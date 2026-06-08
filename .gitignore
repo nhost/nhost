@@ -73,6 +73,8 @@ result
 .vitest
 
 **/.claude/settings.local.json
+.pi/PLAN_*
+.pi/JUDGEMENT*
 
 letsencrypt/*
 
