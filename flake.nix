@@ -280,6 +280,7 @@
           postgres-pg18 = postgresf.packages.pg18-package;
           postgres-pg18-docker-image = postgresf.packages.pg18-docker-image;
           postgres-pg18-as-dir = postgresf.packages.pg18-as-dir;
+          swift-toolchain = pkgs.nhost.swift_6;
         };
         mkPackages = common: flake-utils.lib.flattenTree (common // linuxPackages);
       in
@@ -313,6 +314,9 @@
           templates = templatesf.check;
           tutorials = tutorialsf.check;
           vale = valef.check;
+        }
+        // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          swift-toolchain = nixopsf.swiftToolchainCheck;
         };
 
         apps.sync-ci = {
@@ -320,159 +324,166 @@
           program = "${sharedCI.sync}/bin/sync-ci";
         };
 
-        devShells = flake-utils.lib.flattenTree {
-          default = pkgs.mkShell {
-            buildInputs = with pkgs; [
-              # general
-              gh
-              git-cliff
-              gnused
-              nhost.mcp-publisher
-              skopeo
+        devShells =
+          flake-utils.lib.flattenTree {
+            default = pkgs.mkShell {
+              buildInputs =
+                with pkgs;
+                [
+                  # general
+                  gh
+                  git-cliff
+                  gnused
+                  nhost.mcp-publisher
+                  skopeo
 
-              # cli
-              bash
-              dash
-              nhost.certbot-full
-              kubectl
-              dnsutils
-              jq
-              shellcheck
+                  # cli
+                  bash
+                  dash
+                  nhost.certbot-full
+                  kubectl
+                  dnsutils
+                  jq
+                  shellcheck
 
-              nhost.nhost-cli
+                  nhost.nhost-cli
 
-              # dashboard
-              nhost.vercel
-              nhost.playwright-driver
-              lychee
+                  # dashboard
+                  nhost.vercel
+                  nhost.playwright-driver
+                  lychee
 
-              # javascript
-              nhost.nodejs
-              nhost.pnpm
-              nhost.biome
+                  # javascript
+                  nhost.nodejs
+                  nhost.pnpm
+                  nhost.biome
 
-              # go
-              nhost.go
-              nhost.golines
-              gofumpt
-              nhost.golangci-lint
-              nhost.gqlgen
-              nhost.gqlgenc
-              nhost.oapi-codegen
-              nhost.mockgen
-              nhost.sqlc
-              vacuum-go
-              nhost.govulncheck
+                  # go
+                  nhost.go
+                  nhost.golines
+                  gofumpt
+                  nhost.golangci-lint
+                  nhost.gqlgen
+                  nhost.gqlgenc
+                  nhost.oapi-codegen
+                  nhost.mockgen
+                  nhost.sqlc
+                  vacuum-go
+                  nhost.govulncheck
 
-              # others
-              nhost.postgresql_18-client
-              bun
-              nhost.pi-agent
+                  # others
+                  nhost.postgresql_18-client
+                  bun
+                  nhost.pi-agent
 
-              # docs
-              vale
+                  # docs
+                  vale
 
-              # nix
-              nixfmt
+                  # nix
+                  nixfmt
 
-              # storate
-              clang
-              pkg-config
-              storagef.vips
+                  # storate
+                  clang
+                  pkg-config
+                  storagef.vips
 
-              # internal packages
-              self.packages.${system}.codegen
-              self.packages.${system}.ghactivity
-              self.packages.${system}.govulncheck-wrapper
-            ];
+                  # internal packages
+                  self.packages.${system}.codegen
+                  self.packages.${system}.ghactivity
+                  self.packages.${system}.govulncheck-wrapper
+                ]
+                ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ nhost.swift_6 ];
 
-            shellHook = ''
-              export PLAYWRIGHT_BROWSERS_PATH=${pkgs.nhost.playwright-driver.browsers}
-              export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
+              shellHook = ''
+                export PLAYWRIGHT_BROWSERS_PATH=${pkgs.nhost.playwright-driver.browsers}
+                export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
 
-              export GOEXPERIMENT=jsonv2
-            '';
+                export GOEXPERIMENT=jsonv2
+              '';
+            };
+
+            cliff = pkgs.mkShell {
+              buildInputs = with pkgs; [
+                git-cliff
+              ];
+            };
+
+            mcp-publisher = pkgs.mkShell {
+              buildInputs = with pkgs; [
+                nhost.mcp-publisher
+              ];
+            };
+
+            pnpm = pkgs.mkShell {
+              buildInputs = with pkgs; [
+                nhost.nodejs
+                nhost.pnpm
+              ];
+            };
+
+            security-updates = pkgs.mkShell {
+              buildInputs = with pkgs; [
+                # pnpm audit --fix=update
+                nhost.nodejs
+                nhost.pnpm
+
+                # govulncheck-wrapper -fix → go get / go mod tidy / go mod vendor
+                nhost.go
+                nhost.govulncheck
+                self.packages.${system}.govulncheck-wrapper
+              ];
+
+              shellHook = ''
+                export GOEXPERIMENT=jsonv2
+              '';
+            };
+
+            skopeo = pkgs.mkShell {
+              buildInputs = with pkgs; [
+                skopeo
+              ];
+            };
+
+            vercel = pkgs.mkShell {
+              buildInputs = with pkgs; [
+                nhost.pnpm
+                nhost.nodejs
+                nhost.vercel
+              ];
+            };
+
+            ai = aif.devShell;
+            auth = authf.devShell;
+            betterleaks = betterleaksf.devShell;
+            cli = clif.devShell;
+            codegen = codegenf.devShell;
+            configdocs = configdocsf.devShell;
+            constellation = constellationf.devShell;
+            ghactivity = ghactivityf.devShell;
+            govulncheck-wrapper = govulncheck-wrapperf.devShell;
+            dashboard = dashboardf.devShell;
+            dashboard-docs-screenshots = dashboardf.docsScreenshotsShell;
+            demos = demosf.devShell;
+            guides = guidesf.devShell;
+            docs = docsf.devShell;
+            landing = landingf.devShell;
+            functions = functionsf.devShell;
+            jsontmpl = jsontmplf.devShell;
+            mcp = mcpf.devShell;
+            nhostclient = nhostclientf.devShell;
+            nhost-js = nhost-jsf.devShell;
+            stripe-graphql-js = stripe-graphql-jsf.devShell;
+            nixops = nixopsf.devShell;
+            pgmigrate = pgmigratef.devShell;
+            postgres = postgresf.devShell;
+            storage = storagef.devShell;
+            templates = templatesf.devShell;
+            tutorials = tutorialsf.devShell;
+            vale = valef.devShell;
+          }
+          // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            swift-toolchain = nixops-lib.swift.devShell { };
           };
-
-          cliff = pkgs.mkShell {
-            buildInputs = with pkgs; [
-              git-cliff
-            ];
-          };
-
-          mcp-publisher = pkgs.mkShell {
-            buildInputs = with pkgs; [
-              nhost.mcp-publisher
-            ];
-          };
-
-          pnpm = pkgs.mkShell {
-            buildInputs = with pkgs; [
-              nhost.nodejs
-              nhost.pnpm
-            ];
-          };
-
-          security-updates = pkgs.mkShell {
-            buildInputs = with pkgs; [
-              # pnpm audit --fix=update
-              nhost.nodejs
-              nhost.pnpm
-
-              # govulncheck-wrapper -fix → go get / go mod tidy / go mod vendor
-              nhost.go
-              nhost.govulncheck
-              self.packages.${system}.govulncheck-wrapper
-            ];
-
-            shellHook = ''
-              export GOEXPERIMENT=jsonv2
-            '';
-          };
-
-          skopeo = pkgs.mkShell {
-            buildInputs = with pkgs; [
-              skopeo
-            ];
-          };
-
-          vercel = pkgs.mkShell {
-            buildInputs = with pkgs; [
-              nhost.pnpm
-              nhost.nodejs
-              nhost.vercel
-            ];
-          };
-
-          ai = aif.devShell;
-          auth = authf.devShell;
-          betterleaks = betterleaksf.devShell;
-          cli = clif.devShell;
-          codegen = codegenf.devShell;
-          configdocs = configdocsf.devShell;
-          constellation = constellationf.devShell;
-          ghactivity = ghactivityf.devShell;
-          govulncheck-wrapper = govulncheck-wrapperf.devShell;
-          dashboard = dashboardf.devShell;
-          dashboard-docs-screenshots = dashboardf.docsScreenshotsShell;
-          demos = demosf.devShell;
-          guides = guidesf.devShell;
-          docs = docsf.devShell;
-          landing = landingf.devShell;
-          functions = functionsf.devShell;
-          jsontmpl = jsontmplf.devShell;
-          mcp = mcpf.devShell;
-          nhostclient = nhostclientf.devShell;
-          nhost-js = nhost-jsf.devShell;
-          stripe-graphql-js = stripe-graphql-jsf.devShell;
-          nixops = nixopsf.devShell;
-          pgmigrate = pgmigratef.devShell;
-          postgres = postgresf.devShell;
-          storage = storagef.devShell;
-          templates = templatesf.devShell;
-          tutorials = tutorialsf.devShell;
-          vale = valef.devShell;
-        };
 
         packages = mkPackages {
           ai = aif.package;
