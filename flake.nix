@@ -188,6 +188,14 @@
             ;
         };
 
+        nhost-swiftf = import ./packages/nhost-swift/project.nix {
+          inherit
+            self
+            pkgs
+            nixops-lib
+            ;
+        };
+
         stripe-graphql-jsf = import ./packages/stripe-graphql-js/project.nix {
           inherit
             self
@@ -280,6 +288,7 @@
           postgres-pg18 = postgresf.packages.pg18-package;
           postgres-pg18-docker-image = postgresf.packages.pg18-docker-image;
           postgres-pg18-as-dir = postgresf.packages.pg18-as-dir;
+          nhost-swift = nhost-swiftf.package;
           swift-toolchain = pkgs.nhost.swift_6;
         };
         mkPackages = common: flake-utils.lib.flattenTree (common // linuxPackages);
@@ -316,6 +325,7 @@
           vale = valef.check;
         }
         // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          nhost-swift = nhost-swiftf.check;
           swift-toolchain = nixopsf.swiftToolchainCheck;
         };
 
@@ -482,6 +492,7 @@
             vale = valef.devShell;
           }
           // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            nhost-swift = nhost-swiftf.devShell;
             swift-toolchain = nixops-lib.swift.devShell { };
           };
 
