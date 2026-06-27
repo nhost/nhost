@@ -175,6 +175,4 @@ in
       ];
     };
   };
-
-  swiftpm_6 = final.nhost.swift_6;
 }
