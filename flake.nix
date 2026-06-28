@@ -482,6 +482,7 @@
             mcp = mcpf.devShell;
             nhostclient = nhostclientf.devShell;
             nhost-js = nhost-jsf.devShell;
+            nhost-swift = nhost-swiftf.devShell;
             stripe-graphql-js = stripe-graphql-jsf.devShell;
             nixops = nixopsf.devShell;
             pgmigrate = pgmigratef.devShell;
@@ -492,7 +493,6 @@
             vale = valef.devShell;
           }
           // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-            nhost-swift = nhost-swiftf.devShell;
             swift-toolchain = nixops-lib.swift.devShell { };
           };
 
