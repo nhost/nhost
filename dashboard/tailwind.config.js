@@ -236,6 +236,11 @@ module.exports = {
           '50%': { opacity: 1 },
           '100%': { opacity: 0 },
         },
+        // On or off, no fade, like a real terminal cursor.
+        'cursor-blink': {
+          '0%, 49%': { opacity: 1 },
+          '50%, 100%': { opacity: 0 },
+        },
         toastenter: {
           '0%': { transform: 'scale(0.9)', opacity: 0 },
           '100%': { transform: 'scale(1)', opacity: 1 },
@@ -260,6 +265,7 @@ module.exports = {
       },
       animation: {
         blinking: 'blinking 1s infinite',
+        'cursor-blink': 'cursor-blink 1s step-end infinite',
         toastenter: 'enter 200ms ease-out',
         toastleave: 'leave 150ms ease-in forwards',
         progress: 'progress 1s infinite linear',

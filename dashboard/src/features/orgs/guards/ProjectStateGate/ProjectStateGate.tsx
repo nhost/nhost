@@ -1,5 +1,5 @@
 import { useRouter } from 'next/router';
-import { type PropsWithChildren, useMemo } from 'react';
+import { type PropsWithChildren, useMemo, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/v3/alert';
 import { ApplicationProvisioning } from '@/features/orgs/projects/common/components/ApplicationProvisioning';
 import { ApplicationUnknown } from '@/features/orgs/projects/common/components/ApplicationUnknown';
@@ -22,6 +22,11 @@ function ProjectStateGate({ children }: PropsWithChildren) {
 
   const isOnOverviewPage = route === '/orgs/[orgSlug]/projects/[appSubdomain]';
 
+  // Once provisioning was on screen, it stays a moment after the project goes
+  // live so the terminal can print its last line before the project opens.
+  const showedProvisioning = useRef(false);
+  const [provisioningFinished, setProvisioningFinished] = useState(false);
+
   const projectPageContent = useMemo(() => {
     if (!appSubdomain || state === undefined) {
       return children;
@@ -37,6 +42,7 @@ function ProjectStateGate({ children }: PropsWithChildren) {
             isNotEmptyValue(newProjectSubdomain) &&
             newProjectSubdomain === appSubdomain
           ) {
+            showedProvisioning.current = true;
             return <ApplicationProvisioning />;
           }
         }
@@ -44,6 +50,7 @@ function ProjectStateGate({ children }: PropsWithChildren) {
         return null;
       }
       case ApplicationStatus.Provisioning: {
+        showedProvisioning.current = true;
         sessionStorage.removeItem('newProjectSubdomain');
         return <ApplicationProvisioning />;
       }
@@ -73,13 +80,29 @@ function ProjectStateGate({ children }: PropsWithChildren) {
           children
         );
       case ApplicationStatus.Live:
+        if (showedProvisioning.current && !provisioningFinished) {
+          return (
+            <ApplicationProvisioning
+              ready
+              onFinished={() => setProvisioningFinished(true)}
+            />
+          );
+        }
+        return children;
       case ApplicationStatus.Updating:
       case ApplicationStatus.Migrating:
         return children;
       default:
         return <ApplicationUnknown />;
     }
-  }, [state, children, appSubdomain, isOnOverviewPage, route]);
+  }, [
+    state,
+    children,
+    appSubdomain,
+    isOnOverviewPage,
+    route,
+    provisioningFinished,
+  ]);
 
   return projectPageContent;
 }

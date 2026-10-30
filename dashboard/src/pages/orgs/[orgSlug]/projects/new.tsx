@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { Check } from 'lucide-react';
 import { useRouter } from 'next/router';
 import type { FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
@@ -6,15 +6,9 @@ import slugify from 'slugify';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Container } from '@/components/layout/Container';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/v3/alert';
-import { ButtonWithLoading } from '@/components/ui/v3/button';
+import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/v3/select';
+import { Label } from '@/components/ui/v3/label';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { OrganizationScope } from '@/features/orgs/guards/OrganizationScope';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
@@ -28,78 +22,150 @@ import {
 } from '@/generated/graphql';
 import { useSubmitState } from '@/hooks/useSubmitState';
 import { analytics } from '@/lib/segment';
+import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { getFlagEmoji } from '@/utils/getFlagEmoji';
 
 type NewAppPageProps = {
   regions: PrefetchNewAppRegionsFragment[];
-  orgs: GetOrganizationsQuery['organizations'];
-  preSelectedOrg: GetOrganizationsQuery['organizations'][0];
+  org: GetOrganizationsQuery['organizations'][0];
   preSelectedRegion: PrefetchNewAppRegionsFragment;
 };
 
-type OpenSelect = 'organization' | 'region' | null;
+// A playful greeting in the local language when a region is hovered or picked.
+// Regions not listed get the generic one.
+const REGION_GREETINGS: Record<string, string> = {
+  frankfurt: "Hallo, wie geht's?",
+  london: "Hello. How's it going?",
+  mumbai: 'Namaste, kaise ho?',
+  'n. virginia': "Hey, how's it going?",
+  'north virginia': "Hey, how's it going?",
+  oregon: 'Hey there!',
+  'são paulo': 'Oi, tudo bem?',
+  'sao paulo': 'Oi, tudo bem?',
+  singapore: 'Hello, ready to build?',
+  sydney: "G'day, how are ya?",
+  stockholm: 'Hej, hur mår du?',
+};
 
+function getRegionGreeting(cityName: string) {
+  return REGION_GREETINGS[cityName.toLowerCase()] ?? 'Hello! Ready to build?';
+}
+
+interface RegionOption {
+  id: string;
+  city: string;
+  country: string;
+  code: string;
+  disabled: boolean;
+}
+
+function RegionCard({
+  region,
+  selected,
+  onSelect,
+  onHoverChange,
+}: {
+  region: RegionOption;
+  selected: boolean;
+  onSelect: () => void;
+  onHoverChange: (hovered: boolean) => void;
+}) {
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: custom radio-group option, not a native form control
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      disabled={region.disabled}
+      onClick={onSelect}
+      onMouseEnter={() => onHoverChange(true)}
+      onMouseLeave={() => onHoverChange(false)}
+      onFocus={() => onHoverChange(true)}
+      onBlur={() => onHoverChange(false)}
+      className={cn(
+        'flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'disabled:cursor-not-allowed disabled:opacity-50',
+        selected
+          ? 'border-primary bg-primary/[0.06]'
+          : 'bg-background hover:border-primary/60',
+      )}
+    >
+      <span aria-hidden="true" className="shrink-0 text-xl leading-none">
+        {getFlagEmoji(region.code)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-sm">
+          {region.city}
+        </span>
+        <span className="block truncate text-muted-foreground text-xs">
+          {region.country}
+        </span>
+      </span>
+      {region.disabled ? (
+        <span className="shrink-0 text-muted-foreground text-xs">
+          Unavailable
+        </span>
+      ) : (
+        selected && <Check className="h-4 w-4 shrink-0 text-primary" />
+      )}
+    </button>
+  );
+}
+
+/**
+ * New project in the current organization: a name and a region. There's no
+ * organization picker, a project is always created where the user is.
+ */
 export function NewProjectPageContent({
   regions,
-  orgs,
-  preSelectedOrg,
+  org,
   preSelectedRegion,
 }: NewAppPageProps) {
   const router = useRouter();
-
-  // form
   const [name, setName] = useState('');
-
-  const [selectedOrg, setSelectedOrg] = useState({
-    id: preSelectedOrg.id,
-    name: preSelectedOrg.name,
-    disabled: false,
-    slug: preSelectedOrg.slug,
-  });
-
-  const [selectedRegion, setSelectedRegion] = useState({
-    id: preSelectedRegion.id,
-    name: preSelectedRegion.city,
-    disabled: false,
-    code: preSelectedRegion.country.code,
-  });
-
-  const [openSelect, setOpenSelect] = useState<OpenSelect>(null);
-
+  const [selectedRegionId, setSelectedRegionId] = useState(
+    preSelectedRegion.id,
+  );
+  const [hoveredRegionId, setHoveredRegionId] = useState<string | null>(null);
   const { submitState, setSubmitState } = useSubmitState();
-
   const [insertApp] = useInsertOrgApplicationMutation();
 
-  // options
-  const orgOptions = orgs.map((org) => ({
-    id: org.id,
-    name: `${org.name}`,
-    disabled: false,
-    slug: org.slug,
-  }));
-
-  const regionOptions = regions.map((region) => ({
+  const regionOptions: RegionOption[] = regions.map((region) => ({
     id: region.id,
-    name: region.city,
-    code: region.country.code,
+    city: region.city,
     country: region.country.name,
-    active: region.active,
+    code: region.country.code,
     disabled: !region.active,
   }));
+  const selectedRegion = regionOptions.find(
+    (option) => option.id === selectedRegionId,
+  );
+  // Projects can share a name, but they'd look identical in every list.
+  const nameTaken = org.apps.some(
+    (app) => app.name.trim().toLowerCase() === name.trim().toLowerCase(),
+  );
 
-  async function handleCreateProject(event: FormEvent) {
+  const previewRegion =
+    regionOptions.find((option) => option.id === hoveredRegionId) ??
+    selectedRegion;
+
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
-    setSubmitState({
-      error: null,
-      loading: true,
-    });
+    setSubmitState({ error: null, loading: true });
 
     if (name.length < 1 || name.length > 32) {
       setSubmitState({
         error: Error('The project name must be between 1 and 32 characters'),
         loading: false,
       });
+      return;
+    }
+
+    if (nameTaken) {
+      setSubmitState({ error: null, loading: false });
       return;
     }
 
@@ -112,8 +178,8 @@ export function NewProjectPageContent({
             app: {
               name,
               slug,
-              organizationID: selectedOrg.id,
-              regionId: selectedRegion.id,
+              organizationID: org.id,
+              regionId: selectedRegionId,
             },
           },
         });
@@ -122,272 +188,128 @@ export function NewProjectPageContent({
           analytics.track('Project Created', {
             projectName: name,
             projectSlug: slug,
-            organizationId: selectedOrg.id,
-            organizationName: selectedOrg.name,
-            regionId: selectedRegion.id,
-            regionName: selectedRegion.name,
+            organizationId: org.id,
+            organizationName: org.name,
+            regionId: selectedRegionId,
+            regionName: selectedRegion?.city,
           });
 
           // store the subdomain in session storage to indicate that the user has created a project
           sessionStorage.setItem('newProjectSubdomain', subdomain);
-          await router.push(`/orgs/${selectedOrg.slug}/projects/${subdomain}`);
+          await router.push(`/orgs/${org.slug}/projects/${subdomain}`);
         }
       },
       {
         loadingMessage: 'Creating the project...',
-        successMessage: 'The project has been created successfully.',
+        // The provisioning screen says when the project is ready.
         errorMessage: getCreateProjectErrorMessage,
         onError: () => {
-          setSubmitState({
-            error: null,
-            loading: false,
-          });
+          setSubmitState({ error: null, loading: false });
         },
       },
     );
   }
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    handleCreateProject(event);
-  }
-
-  if (!selectedOrg) {
-    return (
-      <Container>
-        <div className="mx-auto my-64 max-w-full subpixel-antialiased">
-          <div className="relative transform">
-            <div className="mx-auto max-w-3xl text-center">
-              <h1 className="text-center font-semibold text-6xl">
-                Organization Error
-              </h1>
-              <p className="mt-2 text-sm">
-                There is no organization. You must create an organization before
-                creating a project.
-              </p>
-            </div>
-          </div>
-        </div>
-      </Container>
-    );
-  }
-
   return (
-    <Container>
-      <form onSubmit={handleSubmit}>
-        <div className="mx-auto grid max-w-[760px] grid-flow-row gap-4 py-6 sm:py-14">
-          <h1 className="font-medium text-2xl">New Project</h1>
+    <div className="h-full overflow-auto">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-5 pt-8 pb-16">
+        <h1 className="font-semibold text-3xl">Create project</h1>
 
-          <div className="grid grid-flow-row gap-4">
-            <div className="grid gap-1 sm:grid-cols-8 sm:items-center sm:gap-4 sm:py-3">
-              <label
-                htmlFor="name"
-                className="font-medium text-sm+ sm:col-span-2"
-              >
-                Project Name
-              </label>
-              <Input
-                id="name"
-                autoComplete="off"
-                placeholder="Project Name"
-                wrapperClassName="sm:col-span-6"
-                onChange={(event) => {
-                  setSubmitState({
-                    error: null,
-                    loading: false,
-                  });
-                  setName(event.target.value);
-                }}
-                value={name}
-                autoFocus
-              />
-            </div>
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-6 rounded-lg border p-6"
+        >
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="name">Project name</Label>
+            <Input
+              id="name"
+              autoComplete="off"
+              placeholder="My project"
+              value={name}
+              aria-invalid={nameTaken}
+              aria-describedby={nameTaken ? 'name-taken' : undefined}
+              autoFocus
+              onChange={(event) => {
+                setSubmitState({ error: null, loading: false });
+                setName(event.target.value);
+              }}
+            />
+            {nameTaken && (
+              <p id="name-taken" className="text-destructive text-sm">
+                There&apos;s already a project called &quot;{name.trim()}&quot;
+                in this organization. Pick a different name.
+              </p>
+            )}
+          </div>
 
-            <div className="grid gap-1 sm:grid-cols-8 sm:items-center sm:gap-4 sm:py-3">
-              <label
-                htmlFor="organization"
-                className="font-medium text-sm+ sm:col-span-2"
-              >
-                Organization
-              </label>
-              <Select
-                value={selectedOrg.id}
-                open={openSelect === 'organization'}
-                onOpenChange={(open) => {
-                  if (open) {
-                    setOpenSelect('organization');
-                    return;
-                  }
-
-                  setOpenSelect((current) =>
-                    current === 'organization' ? null : current,
-                  );
-                }}
-                onValueChange={(value) => {
-                  const orgInList = orgs.find(({ id }) => id === value)!;
-
-                  setSelectedOrg({
-                    id: orgInList.id,
-                    name: orgInList.name,
-                    disabled: false,
-                    slug: orgInList.slug,
-                  });
-                  setOpenSelect(null);
-                }}
-              >
-                <SelectTrigger
-                  id="organization"
-                  className="sm:col-span-6"
-                  onPointerDownCapture={() => {
-                    setOpenSelect((current) =>
-                      current === 'region' ? null : current,
-                    );
-                  }}
-                >
-                  <SelectValue placeholder="Select an organization">
-                    {selectedOrg.name}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="z-[10000]">
-                  {orgOptions.map((option) => (
-                    <SelectItem
-                      value={option.id}
-                      key={option.id}
-                      textValue={option.name}
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <span className="inline-block h-6 w-6 overflow-hidden rounded-md">
-                          <Image
-                            src="/logos/new.svg"
-                            alt="Nhost Logo"
-                            width={24}
-                            height={24}
-                          />
-                        </span>
-
-                        <span>{option.name}</span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid gap-1 sm:grid-cols-8 sm:items-center sm:gap-4 sm:py-3">
-              <label
-                htmlFor="region"
-                className="font-medium text-sm+ sm:col-span-2"
-              >
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-0.5">
+              <span id="region-label" className="font-medium text-sm">
                 Region
-              </label>
-              <Select
-                value={selectedRegion.id}
-                open={openSelect === 'region'}
-                onOpenChange={(open) => {
-                  if (open) {
-                    setOpenSelect('region');
-                    return;
-                  }
-
-                  setOpenSelect((current) =>
-                    current === 'region' ? null : current,
-                  );
-                }}
-                onValueChange={(value) => {
-                  const regionInList = regions.find(({ id }) => id === value)!;
-                  setSelectedRegion({
-                    id: regionInList.id,
-                    name: regionInList.city,
-                    disabled: false,
-                    code: regionInList.country.code,
-                  });
-                  setOpenSelect(null);
-                }}
-              >
-                <SelectTrigger
-                  id="region"
-                  className="sm:col-span-6 [&>span]:line-clamp-none"
-                  onPointerDownCapture={() => {
-                    setOpenSelect((current) =>
-                      current === 'organization' ? null : current,
-                    );
-                  }}
-                >
-                  <SelectValue placeholder="Select Region">
-                    <span className="flex min-w-0 items-center gap-3">
-                      <Image
-                        src={`/assets/flags/${selectedRegion.code}.svg`}
-                        alt={`${selectedRegion.name} country flag`}
-                        width={16}
-                        height={12}
-                      />
-                      <span className="truncate">{selectedRegion.name}</span>
-                    </span>
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="z-[10000]">
-                  {regionOptions.map((option) => (
-                    <SelectItem
-                      value={option.id}
-                      key={option.id}
-                      textValue={option.name}
-                      disabled={option.disabled}
-                      className="py-2 [&>span:last-child]:block [&>span:last-child]:w-full"
-                    >
-                      <span className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-2 items-center gap-x-3">
-                        <span className="row-span-2 flex">
-                          <Image
-                            src={`/assets/flags/${option.code}.svg`}
-                            alt={`${option.country} country flag`}
-                            width={16}
-                            height={12}
-                          />
-                        </span>
-
-                        <span className="col-start-2 row-start-1 truncate font-medium text-sm leading-5">
-                          {option.name}
-                        </span>
-
-                        <span className="col-start-2 row-start-2 truncate text-muted-foreground text-xs leading-4">
-                          {option.country}
-                        </span>
-
-                        {option.disabled && (
-                          <span className="col-start-3 row-span-2 row-start-1 self-center pl-4 text-muted-foreground text-xs">
-                            Disabled
-                          </span>
-                        )}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              </span>
+              <span className="text-muted-foreground text-sm">
+                Where your project&apos;s servers run. Pick the one closest to
+                most of your users.
+              </span>
             </div>
+            <div
+              role="radiogroup"
+              aria-labelledby="region-label"
+              className="grid gap-2 sm:grid-cols-2"
+            >
+              {regionOptions.map((option) => (
+                <RegionCard
+                  key={option.id}
+                  region={option}
+                  selected={option.id === selectedRegionId}
+                  onSelect={() => setSelectedRegionId(option.id)}
+                  onHoverChange={(hovered) =>
+                    setHoveredRegionId(hovered ? option.id : null)
+                  }
+                />
+              ))}
+            </div>
+
+            {/* A little hello in the region's language, changes on hover. */}
+            {previewRegion && (
+              <p className="mt-2 flex items-center gap-2 text-muted-foreground text-sm">
+                <span aria-hidden="true">
+                  {getFlagEmoji(previewRegion.code)}
+                </span>
+                {getRegionGreeting(previewRegion.city)}
+              </p>
+            )}
           </div>
 
           {submitState.error && (
-            <Alert variant="destructive" className="text-left">
+            <Alert variant="destructive">
               <AlertTitle>Error</AlertTitle>
               <AlertDescription>
-                {submitState.error &&
-                  getErrorMessage(submitState.error, 'application')}
+                {getErrorMessage(submitState.error, 'application')}
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push(`/orgs/${org.slug}/projects`)}
+            >
+              Cancel
+            </Button>
             <ButtonWithLoading
               type="submit"
-              size="sm"
               loading={submitState.loading}
+              disabled={nameTaken}
               id="create-app"
             >
-              Create Project
+              Create project
             </ButtonWithLoading>
           </div>
-        </div>
-      </form>
-    </Container>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -407,24 +329,31 @@ export default function NewProjectPage() {
     );
   }
 
-  const { regions } = data;
+  const org = currentOrg || orgs[0];
 
-  // get pre-selected organization
-  // use query param to get organization or just pick first organization
-  const preSelectedOrg = currentOrg || orgs[0];
+  if (!org) {
+    return (
+      <Container>
+        <div className="mx-auto my-64 max-w-3xl text-center">
+          <h1 className="font-semibold text-6xl">Organization error</h1>
+          <p className="mt-2 text-sm">
+            There is no organization. You must create an organization before
+            creating a project.
+          </p>
+        </div>
+      </Container>
+    );
+  }
+
+  const { regions } = data;
   const preSelectedRegion = regions.find((region) => region.active)!;
 
   return (
-    <div className="flex h-full w-full items-start justify-center p-4">
-      <div className="flex w-full max-w-4xl flex-col items-center justify-center space-y-8 overflow-hidden rounded-md">
-        <NewProjectPageContent
-          regions={regions}
-          orgs={orgs}
-          preSelectedOrg={preSelectedOrg}
-          preSelectedRegion={preSelectedRegion}
-        />
-      </div>
-    </div>
+    <NewProjectPageContent
+      regions={regions}
+      org={org}
+      preSelectedRegion={preSelectedRegion}
+    />
   );
 }
 
