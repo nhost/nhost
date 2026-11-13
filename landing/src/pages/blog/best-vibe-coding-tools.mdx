@@ -24,7 +24,7 @@ export default (props) => <BlogPostLayout article={article} {...props} />
 
 Up front: I had never used a vibe coding tool before. To me, they always felt like toys, a way to throw together a frontend-heavy app or a simple prototype with no real logic behind it.
 
-Vibe coding tools have grown a lot in the last couple of years. So have coding agents, and so has what people build with them.
+Vibe coding tools and coding agents have both grown a lot in the last couple of years.
 
 If I wanted to build a real app today, the fastest and most reliable way I know is a coding agent like Claude Code on top of a managed backend like [Nhost](https://app.nhost.io/signup).
 
@@ -62,7 +62,7 @@ The prompt says what has to stay private, but not how to enforce it. It says not
 
 ## Results
 
-| Tool | Time | Fixes from me | Questions and approvals | Vote privacy enforced in the database | Published without asking |
+| Tool | Time | Fixes from me | Questions and approvals | Vote privacy enforced on the data | Published without asking |
 | --- | --- | --- | --- | --- | --- |
 | Lovable | 3:00 | 0 | 0 | Yes | No |
 | Bolt | 3:50 | 0 | 0 | Yes, with the totals endpoint left open | No |
@@ -87,7 +87,7 @@ This is row-level security: the database checks every row against who's asking, 
 UNIQUE (poll_id, user_id)
 ```
 
-Lovable computed the totals with a view that counts votes without showing who cast them. The view is marked `security_invoker = false`, so it runs with its owner's rights instead of yours. Row-level security doesn't apply to it, which is how it can count every vote, not just yours.
+Lovable computed the totals with a view that counts votes without showing who cast them. The view is marked `security_invoker = false`, so it runs with its owner's rights instead of yours, and those rights bypass row-level security. That's how it can count every vote, not just yours.
 
 Then it changed its mind. The second migration replaced the view with a function that, like the view, runs with its owner's rights, and limited who can call it:
 
@@ -120,9 +120,9 @@ It skipped one line. `get_poll_results`, the function that returns vote counts, 
 
 > `public.get_poll_results(p_poll_id uuid)` can be executed by the `anon` role via `/rest/v1/rpc/get_poll_results`
 
-Anyone with a poll's id and the app's public API key, which ships to every visitor's browser, can read its results over the REST endpoint **without an account**, even though the whole app sits behind a login.
+Anyone with a poll's id and the app's public API key, which ships to every visitor's browser, can read its results over the REST endpoint without an account, even though the whole app sits behind a login.
 
-Individual votes are still private. Only the totals leak. The Security Audit flags this, but the agent didn't fix it or mention it. The Security tab just shows an "Ask Bolt to fix" button, so you only find out if you go looking.
+Individual votes are still private. Only the totals leak. The agent didn't fix it or mention it, and the Security tab just shows an "Ask Bolt to fix" button, so you only find out if you go looking.
 
 ![Bolt's security audit: anon can execute the results function](/images/blog/best-vibe-coding-tools/bolt.png)
 
@@ -171,17 +171,13 @@ At 14 minutes I gave up. There was a login page and a database full of tables, b
 
 ![v0: "Task 0 of 5 complete", and its answer when I asked if the app was finished](/images/blog/best-vibe-coding-tools/v0.png)
 
-## Free plan limits
-
-Each tool counts usage differently, so it's not apples to apples. Lovable spent 1.9 of the 5 build credits it gives per day, enough for about two apps like this a day. Bolt used about 100,000 tokens against a 300,000 daily ceiling and a million a month, so about three apps a day but only around ten a month. Base44 and Replit don't expose a simple per-run figure, and v0's free tier now restricts you to its smallest model.
-
 ## Newly: bonus run
 
 [Newly](https://newly.app) isn't in the table for two reasons. I ran it on a paid plan I already had, since there's no free tier. And it builds native iOS and Android apps, with React Native and Expo code under the hood. So it's not a direct competitor to the other five, but I was curious how a mobile-first vibe coding tool would handle the same task.
 
 It built the polling app for both iOS and Android from one codebase and ran it in a simulator.
 
-The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. Building and compiling two mobile apps takes longer than building a web page. Underneath is Newly's own backend, with the access rules in its API rather than the database, like Replit. There's no permissions screen to screenshot, but you can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
+The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. Building and compiling two mobile apps takes longer than building a web page. Underneath is Newly's own backend, with the access rules in its API rather than the database, like Replit. There's no permissions screen to screenshot. You can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
 
 ![Newly: the polling app running in the iOS simulator](/images/blog/best-vibe-coding-tools/newly.png)
 
@@ -189,17 +185,21 @@ After finishing the build, Newly tested its own work and gave me a list of what 
 
 Then Newly told me what it hadn't tested on screen. The simulator's automation budget ran out before it could walk through the second-user login and the delete confirmation in the app. None of the other tools volunteered what they hadn't checked. I had to find the gaps myself, or ask, like I did with v0.
 
+## Free plan limits
+
+Each of the five tools in the table counts usage differently, so it's not apples to apples. Lovable spent 1.9 of the 5 build credits it gives per day, enough for about two apps like this a day. Bolt used about 100,000 tokens against a 300,000 daily ceiling and a million a month, so about three apps a day but only around ten a month. Base44 and Replit don't expose a simple per-run figure, and v0's free tier now restricts you to its smallest model.
+
 ## Where the rules ended up
 
 I expected the database security to be the weak spot. It turned out to be the strongest part. Three of the four tools that finished put the privacy rule on the data itself, not in app code, without being asked.
 
 Row-level security has a blind spot, though. It controls who can see or change which rows, but a function that runs with its owner's rights instead of the caller's skips those checks. And an obvious way to show vote totals without showing who voted is exactly that kind of function. Lovable locked its version down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and left it open to anyone, logged in or not. **Similar function, one missing REVOKE.**
 
-Replit took a different route and put the rules in its API code. The database itself doesn't block anything, so if one endpoint forgets to check who's asking, the data is exposed. It's also harder to verify. A database policy is a few lines in one place. API rules are spread across every endpoint, and you have to read them all.
+Replit took a different route and put the rules in its API code. The database has no per-user rules of its own, so if one endpoint forgets to check who's asking, the data is exposed. It's also harder to verify. A database policy is a few lines in one place. API rules are spread across every endpoint, and you have to read them all.
 
-Whether a tool notices its own mistakes also varied. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that told me what it hadn't tested.
+Whether a tool notices its own mistakes also varied. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that volunteered what it hadn't tested.
 
-On this test alone, Lovable came out ahead: the fastest build, nothing for me to fix, and no access rule left open. Bolt was close behind, with one open endpoint.
+On this test alone, Lovable came out ahead: the fastest build of the five, nothing for me to fix, and no access rule left open. Bolt and Base44 were close behind, each with one thing to watch: an open endpoint in Bolt's case, and a public URL nobody asked for in Base44's. Replit worked too, but with its rules spread across the API, they're harder to check.
 
 ## Another option: a coding agent on your own backend
 
