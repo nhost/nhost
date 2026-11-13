@@ -38,7 +38,7 @@ I didn't want this to be another generic overview of features, pricing and integ
 - whether it notices its own mistakes
 - how far the free plan gets you
 
-**Spoiler alert.** Four of the five produced a working app. Three locked down individual votes in the database. One shipped the app to a public URL without asking. Another left an endpoint open, even though its own security scanner flagged it.
+**Spoiler alert.** Four of the five produced a working app. Three locked down individual votes in the database. One shipped the app to a public URL without asking. Another left an endpoint open that its own Security Audit had flagged.
 
 ## The prompt
 
@@ -89,7 +89,7 @@ UNIQUE (poll_id, user_id)
 
 Lovable computed the totals with a view that counts votes without showing who cast them. The view is marked `security_invoker = false`, so it runs with its owner's rights instead of yours. Row-level security doesn't apply to it, which is how it can count every vote, not just yours.
 
-Then it changed its mind. The second migration replaced the view with a function and limited who can call it:
+Then it changed its mind. The second migration replaced the view with a function that, like the view, runs with its owner's rights, and limited who can call it:
 
 ```sql
 REVOKE ALL ON FUNCTION public.poll_option_counts() FROM PUBLIC, anon;
@@ -106,7 +106,7 @@ That line takes away direct updates to the options table, counter included, so l
 
 In the same message where it told me individual votes were locked down, it offered to switch off email confirmation so new accounts could log in right away. Handy for testing, but easy to forget to turn back on.
 
-Lovable kept the votes locked down through every rewrite, and covered the risk its own counter column created. Its built-in security scanner reported nothing when I opened it afterwards.
+Lovable kept the votes locked down through every rewrite. Its built-in security scanner reported nothing when I opened it afterwards.
 
 ![Lovable: the votes_select_own policy in the migration it wrote](/images/blog/best-vibe-coding-tools/lovable.png)
 
@@ -181,7 +181,7 @@ Each tool counts usage differently, so it's not apples to apples. Lovable spent 
 
 It built the polling app for both iOS and Android from one codebase and ran it in a simulator.
 
-The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. Building and compiling two mobile apps takes longer than building a web page. Underneath is Newly's own backend, with the access rules in its API, the same trade-off as Replit. There's no permissions screen to screenshot, but you can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
+The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. Building and compiling two mobile apps takes longer than building a web page. Underneath is Newly's own backend, with the access rules in its API rather than the database, like Replit. There's no permissions screen to screenshot, but you can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
 
 ![Newly: the polling app running in the iOS simulator](/images/blog/best-vibe-coding-tools/newly.png)
 
@@ -191,13 +191,13 @@ Then Newly told me what it hadn't tested. The simulator's automation budget ran 
 
 ## Where the rules ended up
 
-I expected the database security to be the weak spot. It turned out to be the strongest part. Three of the four tools that finished put the privacy rule in the database without being asked.
+I expected the database security to be the weak spot. It turned out to be the strongest part. Three of the four tools that finished put the privacy rule on the data itself, not in app code, without being asked.
 
 Row-level security has a gap, though. It controls who can see or change which rows, but a function that runs with its owner's rights instead of the caller's skips those checks. And an obvious way to show vote totals without showing who voted is exactly that kind of function. Lovable locked its version down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and left it open to anyone, logged in or not. **Similar function, one missing REVOKE.**
 
 Replit took a different route and put the rules in its API code. The database itself doesn't block anything, so if one endpoint forgets to check who's asking, the data is exposed. It's also harder to verify. A database policy is a few lines in one place. API rules are spread across every endpoint, and you have to read them all.
 
-Whether a tool notices its own mistakes varied just as much. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that told me what it hadn't tested.
+Whether a tool notices its own mistakes varied too. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that told me what it hadn't tested.
 
 ## Another option: a coding agent on your own backend
 
@@ -211,6 +211,6 @@ Votes are readable only by the person who cast them. The rule for signed-in user
 
 These rules are enforced by Hasura, the GraphQL engine in front of Postgres, not by Postgres itself. Unlike Replit's API, though, they're declared once per table, so every query goes through the same rule and no endpoint can forget to check.
 
-The totals come from a separate view, `poll_option_totals`, that counts votes without showing who cast them. That's the job Lovable's first view and Bolt's function did. Claude Code came up with the view by itself.
+The totals come from a separate view, `poll_option_totals`, that counts votes without showing who cast them. That's the job Lovable's first view and Bolt's function did. In Hasura the view gets its own permission rule, separate from the votes table, so showing totals doesn't loosen the rule on votes. Claude Code came up with the view by itself.
 
 It handed back a local page and didn't publish anything. What I liked about this route is that nothing was hidden. Every rule Claude Code wrote ended up in the Nhost dashboard, where I could open the votes table and read exactly who can see what. You trade the one-click setup of a vibe coding tool for a terminal, but you get a backend you can inspect and keep building on.
