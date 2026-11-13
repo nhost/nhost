@@ -165,9 +165,9 @@ Then came five approval dialogs. Each one said the task "may cause potentially d
 
 The fifth dialog created the accounts table, where passwords and tokens are stored. That's the one statement worth reading closely, but by then I was tired of approving each one separately. I clicked "Approve all", and v0 stopped interrupting.
 
-The run then broke on `BetterAuthError: Database schema mismatch`, with the auth library's own tables missing. A "fix with v0" button created the four missing tables in 2 minutes. That was the only fix in the run.
+The run then broke on `BetterAuthError: Database schema mismatch`. The auth library hadn't found the tables it expected, even after all those approvals. A "fix with v0" button created the four tables it wanted in 2 minutes. That was the only fix in the run.
 
-The progress tracker was still at "Task 0 of 5 complete", right under a message saying the app was built and verified. I asked v0 if it was finished. It said no: the code existed and the sign-in page loaded, but signing up, creating a poll and voting had never been tried.
+The progress tracker was still at "Task 0 of 5 complete", even though the fix message said it had verified the preview loads. I asked v0 if it was finished. It said no: the code existed and the sign-in page loaded, but signing up, creating a poll and voting had never been tried.
 
 At 14 minutes I gave up. There was a login page and a database full of tables, but no working app, and it didn't look like v0 was going to finish it.
 
@@ -187,9 +187,9 @@ The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. 
 
 ![Newly: the polling app running in the iOS simulator](/images/blog/best-vibe-coding-tools/newly.png)
 
-After finishing the build, Newly tested its own work and gave me a list of what passed. It ran these against its backend directly, since the screen can't show them: one vote per person, only the creator can delete a poll, a second account sees the totals but not how the first account voted, and signed-out requests get nothing.
+After finishing the build, Newly tested its own work and gave me a list of what passed. It ran these against its backend directly, since the screen can't show them: one vote per person, only the creator can delete a poll, a second account sees the totals but not how the first account voted, and signed-out requests are refused.
 
-Then Newly told me what it hadn't tested in the app itself. The simulator's automation budget ran out before it could walk through the second-user login and the delete confirmation on screen. With the other tools, I had to find the gaps myself, or ask, like I did with v0.
+Then Newly told me what it hadn't tested in the app itself. It hit its automation limit for that turn before it could walk through the second-user login and the delete confirmation on screen. With the other tools, I had to find the gaps myself, or ask, like I did with v0.
 
 ## Where the rules ended up
 
@@ -199,7 +199,7 @@ Row-level security has a blind spot, though. It controls who can see or change w
 
 Replit took a different route and put the rules in its API code. The database has no per-user rules of its own, so if one endpoint forgets to check who's asking, the data is exposed. It's also harder to verify. A database policy is a few lines in one place. API rules are spread across every endpoint, and you have to read them all.
 
-Whether a tool notices its own mistakes also varied. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that volunteered what it hadn't tested.
+Whether a tool notices its own mistakes also varied. Bolt's Security Audit flagged a problem the agent never mentioned. v0 called the preview verified before anyone had signed up. Newly was the only one that volunteered what it hadn't tested.
 
 On this test alone, Lovable came out ahead: the fastest build of the five, and no access rule left open. Bolt and Base44 were close behind, each with one thing to watch: an open endpoint in Bolt's case, and a public URL nobody asked for in Base44's. Replit worked too, but with its rules spread across the API, they're harder to check.
 
@@ -215,6 +215,6 @@ Votes are readable only by the person who cast them. The rule for signed-in user
 
 These rules are enforced by Hasura, the GraphQL engine in front of Postgres, not by Postgres itself. Unlike Replit's API, though, they're declared once per table, so every query goes through the same rule and no endpoint can forget to check.
 
-The totals come from a separate view, `poll_option_totals`, that counts votes without showing who cast them. That's the job Lovable's first view and Bolt's function did. In Hasura the view gets its own permission rule, separate from the votes table, so showing totals doesn't loosen the rule on votes. Claude Code came up with the view by itself.
+The totals come from a separate view, `poll_option_totals`, that counts votes without showing who cast them. That's the job Lovable's first view and the Bolt and Base44 functions did. In Hasura the view gets its own permission rule, separate from the votes table, so showing totals doesn't loosen the rule on votes. Claude Code came up with the view by itself.
 
 It handed back a local page and didn't publish anything. What I liked about this route is that nothing was hidden. Every rule Claude Code wrote ended up in the Nhost dashboard, where I could open the votes table and read exactly who can see what. You trade the one-click setup of a vibe coding tool for a terminal, but you get a backend you can inspect and keep building on.
