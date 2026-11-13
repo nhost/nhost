@@ -96,17 +96,17 @@ REVOKE ALL ON FUNCTION public.poll_option_counts() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.poll_option_counts() TO authenticated, service_role;
 ```
 
-The third migration dropped the function too. Vote counts became a column on the options table, updated by a trigger whenever someone votes. That created a new hole, since a counter is only as trustworthy as whoever can write to it. Lovable closed it as well:
+The third migration dropped the function too. Vote counts became a column on the options table, updated by a trigger whenever someone votes. That created a new risk, since a counter is only as trustworthy as whoever can write to it. Lovable closed it as well:
 
 ```sql
 REVOKE UPDATE ON public.poll_options FROM authenticated;
 ```
 
-That line takes away direct updates to the options table, counter included, so nobody can fake the results by editing it.
+That line takes away direct updates to the options table, counter included, so logged-in users can't fake the results by editing it.
 
 In the same message where it told me individual votes were locked down, it offered to switch off email confirmation so new accounts could log in right away. Handy for testing, but easy to forget to turn back on.
 
-Lovable kept the votes locked down through every rewrite, and covered the gap its own counter column created. Its built-in security scanner reported nothing when I opened it afterwards.
+Lovable kept the votes locked down through every rewrite, and covered the risk its own counter column created. Its built-in security scanner reported nothing when I opened it afterwards.
 
 ![Lovable: the votes_select_own policy in the migration it wrote](/images/blog/best-vibe-coding-tools/lovable.png)
 
@@ -120,7 +120,7 @@ It skipped one line. `get_poll_results`, the function that returns vote counts, 
 
 > `public.get_poll_results(p_poll_id uuid)` can be executed by the `anon` role via `/rest/v1/rpc/get_poll_results`
 
-Anyone with a poll's id can read its results over the public REST endpoint **without an account**, even though the whole app sits behind a login. Lovable wrote a similar function and revoked public access to it. Bolt wrote its function and stopped.
+Anyone with a poll's id can read its results over the public REST endpoint **without an account**, even though the whole app sits behind a login.
 
 Individual votes are still private. Only the totals leak. The Security Audit caught this, but the agent didn't fix it or mention it. The Security tab just shows an "Ask Bolt to fix" button, so you only find out if you go looking.
 
@@ -151,7 +151,7 @@ I sat there for 10 and a half minutes looking at a loading spinner. [Replit](htt
 
 Instead of letting the page talk to the database, it wrote a server: an API in front of its own Postgres. Sign-in runs on Clerk, a third-party service it added without telling me. The browser never touches the database, so the access rules live in the API.
 
-Replit also ran live checks and reported them: typecheck passes, production build passes, health endpoint returns 200, and a request for poll data without a session returns 401. None of the other four tools in the table tested their login wall on the running app.
+Replit also ran live checks and reported them: typecheck passes, production build passes, health endpoint returns 200, and a request for poll data without a session returns 401. Of the five in the table, only Replit tested its login wall on the running app.
 
 ![Replit's verification list, including the 401 on unauthenticated access](/images/blog/best-vibe-coding-tools/replit.png)
 
@@ -195,9 +195,9 @@ I expected the database security to be the weak spot. It turned out to be the st
 
 Row-level security has a gap, though. It controls who can see or change which rows, but a function that runs with its owner's rights instead of the caller's skips those checks. And an obvious way to show vote totals without showing who voted is exactly that kind of function. Lovable locked its version down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and left it open to anyone, logged in or not. **Similar function, one missing REVOKE.**
 
-Whether a tool notices its own mistakes split the same way. Lovable caught the hole its counter column created. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up.
-
 Replit took a different route and put the rules in its API code. The database itself doesn't block anything, so if one endpoint forgets to check who's asking, the data is exposed. It's also harder to verify. A database policy is a few lines in one place. API rules are spread across every endpoint, and you have to read them all.
+
+Whether a tool notices its own mistakes varied just as much. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that told me what it hadn't tested.
 
 ## Another option: a coding agent on your own backend
 
@@ -211,6 +211,6 @@ Votes are readable only by the person who cast them. The rule for signed-in user
 
 These rules are enforced by Hasura, the GraphQL engine in front of Postgres, not by Postgres itself. Unlike Replit's API, though, they're declared once per table, so every query goes through the same rule and no endpoint can forget to check.
 
-The totals come from a separate view, `poll_option_totals`, that counts votes without showing who cast them. That's the job Bolt gave its results function. Claude Code came up with the view by itself.
+The totals come from a separate view, `poll_option_totals`, that counts votes without showing who cast them. That's the job Lovable's first view and Bolt's function did. Claude Code came up with the view by itself.
 
 It handed back a local page and didn't publish anything. What I liked about this route is that nothing was hidden. Every rule Claude Code wrote ended up in the Nhost dashboard, where I could open the votes table and read exactly who can see what. You trade the one-click setup of a vibe coding tool for a terminal, but you get a backend you can inspect and keep building on.
