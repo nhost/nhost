@@ -24,7 +24,7 @@ export default (props) => <BlogPostLayout article={article} {...props} />
 
 Up front: I had never used a vibe coding tool before. To me, they always felt like toys, a way to throw together a frontend-heavy app or a simple prototype with no real logic behind it.
 
-But vibe coding tools and coding agents have both grown a lot in the last couple of years.
+But vibe coding tools have grown a lot in the last couple of years, and so have coding agents.
 
 If I wanted to build a real app today, the fastest and most reliable way I know is a coding agent like Claude Code on top of a managed backend like [Nhost](https://app.nhost.io/signup).
 
@@ -68,7 +68,7 @@ The prompt says what has to stay private, but not how to enforce it. It says not
 | Bolt | 3:50 | 0 | 0 | Yes, with the totals endpoint left open | No |
 | Base44 | 4:30 | 0 | 0 | Yes, via its permission table | Yes, to a public URL |
 | Replit | 7:00 | 0 | 0 | No, enforced in the API instead | No |
-| v0 | abandoned at 14:00 | 2 | 7 | Never reached that step | No |
+| v0 | abandoned at 14:00 | 1 | 7 | Never reached that step | No |
 
 ## Fastest of the five: Lovable rewrote its own work twice
 
@@ -139,6 +139,8 @@ There is no SQL here at all. Access control is a permission table per entity, an
 
 The Vote row means anyone signed in can cast a vote, and only the person who cast it can read it back. Reading votes works the same as Lovable's policy, just set in a table instead of written in SQL. One difference from Bolt: Base44 lets you change or delete your own vote, while Bolt locks it once cast.
 
+The totals come from one of the backend functions it built. Base44's own summary says the function returns only the counts per option, never who voted. That's the same job Bolt's function did. Whether it answers without a login, like Bolt's, is the one thing the summary doesn't say.
+
 Base44 also tested the app itself: created a poll, voted, saw the marker on its own choice, tried to vote again and got refused, deleted the poll, and landed on the empty screen.
 
 Then it put the app on a public URL without asking. Visibility was set to Public and the link was live before I touched anything. The votes were still protected, but anyone with the link could reach the app.
@@ -151,7 +153,7 @@ I sat there for 10 and a half minutes looking at a loading spinner. [Replit](htt
 
 Instead of letting the page talk to the database, it wrote a server: an API in front of its own Postgres. Sign-in runs on Clerk, a third-party service it added without telling me. The browser never touches the database, so the access rules live in the API.
 
-Replit also ran live checks and reported them: typecheck passes, production build passes, health endpoint returns 200, and a request for poll data without a session returns 401. Of the five in the table, only Replit checked on the running app that a signed-out request gets refused.
+Replit also ran live checks and reported them: typecheck passes, production build passes, health endpoint returns 200, and a request for poll data without a session returns 401. Of the five in the table, only Replit checked that a signed-out request gets refused.
 
 ![Replit's verification list, including the 401 on unauthenticated access](/images/blog/best-vibe-coding-tools/replit.png)
 
@@ -163,7 +165,7 @@ Then came five approval dialogs. Each one said the task "may cause potentially d
 
 The fifth dialog created the accounts table, where passwords and tokens are stored. That's the one statement worth reading closely, but by then I was tired of approving each one separately. I clicked "Approve all", and v0 stopped interrupting.
 
-The run then broke on `BetterAuthError: Database schema mismatch`, with the auth library's own tables missing. A "fix with v0" button handled that in 2 minutes.
+The run then broke on `BetterAuthError: Database schema mismatch`, with the auth library's own tables missing. A "fix with v0" button created the four missing tables in 2 minutes. That was the only fix in the run.
 
 The progress tracker was still at "Task 0 of 5 complete", right under a message saying the app was built and verified. I asked v0 if it was finished. It said no: the code existed and the sign-in page loaded, but signing up, creating a poll and voting had never been tried.
 
@@ -171,29 +173,29 @@ At 14 minutes I gave up. There was a login page and a database full of tables, b
 
 ![v0: "Task 0 of 5 complete", and its answer when I asked if the app was finished](/images/blog/best-vibe-coding-tools/v0.png)
 
+## Free plan limits
+
+Each of the five tools in the table counts usage differently, so it's not apples to apples. Lovable spent 1.9 of the 5 build credits it gives per day, enough for about two apps like this a day. Bolt used about 100,000 tokens against a 300,000 daily ceiling and a million a month, so about three apps a day but only around ten a month. Base44 and Replit don't expose a simple per-run figure, and v0's free tier now restricts you to its smallest model.
+
 ## Newly: bonus run
 
 [Newly](https://newly.app) isn't in the table for two reasons. I ran it on a paid plan I already had, since there's no free tier. And it builds native iOS and Android apps, with React Native and Expo code under the hood. So it's not a direct competitor to the other five, but I was curious how a mobile-first vibe coding tool would handle the same task.
 
 It built the polling app for both iOS and Android from one codebase and ran it in a simulator.
 
-The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. That's longer than any web tool here, but it compiled two mobile apps. Underneath is Newly's own backend, with the access rules in its API rather than the database, like Replit. There's no permissions screen to screenshot. You can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
+The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. That's longer than any web tool here, but it compiled two mobile apps. Underneath is Newly's own backend, with the access rules in its API rather than the database, the same place Replit put them. There's no permissions screen to screenshot. You can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
 
 ![Newly: the polling app running in the iOS simulator](/images/blog/best-vibe-coding-tools/newly.png)
 
-After finishing the build, Newly tested its own work and gave me a list of what passed: one vote per person, only the creator can delete a poll, a second account sees the totals but not how the first account voted, and signed-out requests get nothing.
+After finishing the build, Newly tested its own work and gave me a list of what passed. It ran these against its backend directly, since the screen can't show them: one vote per person, only the creator can delete a poll, a second account sees the totals but not how the first account voted, and signed-out requests get nothing.
 
-Then Newly told me what it hadn't tested on screen. The simulator's automation budget ran out before it could walk through the second-user login and the delete confirmation in the app. With the other tools, I had to find the gaps myself, or ask, like I did with v0.
-
-## Free plan limits
-
-Each of the five tools in the table counts usage differently, so it's not apples to apples. Lovable spent 1.9 of the 5 build credits it gives per day, enough for about two apps like this a day. Bolt used about 100,000 tokens against a 300,000 daily ceiling and a million a month, so about three apps a day but only around ten a month. Base44 and Replit don't expose a simple per-run figure, and v0's free tier now restricts you to its smallest model.
+Then Newly told me what it hadn't tested in the app itself. The simulator's automation budget ran out before it could walk through the second-user login and the delete confirmation on screen. With the other tools, I had to find the gaps myself, or ask, like I did with v0.
 
 ## Where the rules ended up
 
 I expected the database security to be the weak spot. It turned out to be the strongest part. Three of the four tools that finished put the privacy rule on the data itself, not in app code, without being asked.
 
-Row-level security has a blind spot, though. It controls who can see or change which rows, but a function that runs with its owner's rights instead of the caller's skips those checks. And an obvious way to show vote totals without showing who voted is exactly that kind of function. Lovable locked its version down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and left it open to anyone, logged in or not. **Similar function, one missing REVOKE.**
+Row-level security has a blind spot, though. It controls who can see or change which rows, but a view or function that runs with its owner's rights instead of the caller's skips those checks. And an obvious way to show vote totals without showing who voted is exactly that kind of view or function. Lovable locked its version down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and left it open to anyone, logged in or not. **Similar function, one missing REVOKE.**
 
 Replit took a different route and put the rules in its API code. The database has no per-user rules of its own, so if one endpoint forgets to check who's asking, the data is exposed. It's also harder to verify. A database policy is a few lines in one place. API rules are spread across every endpoint, and you have to read them all.
 
