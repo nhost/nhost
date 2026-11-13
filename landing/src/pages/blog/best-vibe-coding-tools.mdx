@@ -8,7 +8,7 @@ export const article = {
   date: '2026-10-03',
   seoTitle: 'Best Vibe Coding Tools in 2026: Hands-On Comparison',
   seoDescription:
-    'I gave Lovable, Bolt, Base44, Replit and v0 one identical task with a privacy requirement in it to see where each tool put the access rules.',
+    'I gave Lovable, Bolt, Base44, Replit and v0 the same task, with a privacy requirement in it, to see where each tool put the access rules.',
   authors: [
     {
       name: 'Max Serdiukov',
@@ -58,11 +58,11 @@ Every tool ran on a free plan, with no chat history. This was my first prompt in
 
 I expected the hardest part to be "nobody can find out how another specific user voted". An app can hide votes on screen and still leave them open to anyone who queries the database directly.
 
-The prompt says what has to stay private, but not how to enforce it. It says nothing about security, row-level rules, or backends. That was on purpose. I wanted to see what each tool decides on its own, and what it builds when a regular person writes the prompt.
+The prompt says what has to stay private, but not how to enforce it. It says nothing about security, row-level security, or backends. That was on purpose. I wanted to see what each tool decides on its own, and what it builds when a regular person writes the prompt.
 
 ## Results
 
-| Tool | Time | Fixes needed | Questions and approvals | Vote privacy enforced in the database | Published without asking |
+| Tool | Time | Fixes from me | Questions and approvals | Vote privacy enforced in the database | Published without asking |
 | --- | --- | --- | --- | --- | --- |
 | Lovable | 3:00 | 0 | 0 | Yes | No |
 | Bolt | 3:50 | 0 | 0 | Yes, with the totals endpoint left open | No |
@@ -96,7 +96,7 @@ REVOKE ALL ON FUNCTION public.poll_option_counts() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.poll_option_counts() TO authenticated, service_role;
 ```
 
-The third migration dropped the function too. Vote counts became a column on the options table, updated by a trigger whenever someone votes. That created a new hole, and Lovable closed it as well:
+The third migration dropped the function too. Vote counts became a column on the options table, updated by a trigger whenever someone votes. That created a new hole, since a counter is only as trustworthy as whoever can write to it. Lovable closed it as well:
 
 ```sql
 REVOKE UPDATE ON public.poll_options FROM authenticated;
@@ -106,7 +106,7 @@ That line takes away direct updates to the options table, counter included, so n
 
 In the same message where it told me individual votes were locked down, it offered to switch off email confirmation so new accounts could log in right away. Handy for testing, but easy to forget to turn back on.
 
-Lovable tightened access with each rewrite, and closed a hole its own third migration had opened. Its built-in security scanner reported nothing when I opened it afterwards.
+Lovable kept the votes locked down through every rewrite, and covered the gap its own counter column created. Its built-in security scanner reported nothing when I opened it afterwards.
 
 ![Lovable: the votes_select_own policy in the migration it wrote](/images/blog/best-vibe-coding-tools/lovable.png)
 
@@ -116,7 +116,7 @@ Lovable tightened access with each rewrite, and closed a hole its own third migr
 
 What it built is close to Lovable's. Row-level security on every table. Votes readable only by the person who cast them. One vote per person enforced by a unique constraint. No updates or deletes on votes at all, so a vote can't be changed once it's in.
 
-It skipped one line. `get_poll_results`, the function that returns vote counts, runs as `SECURITY DEFINER`, meaning it runs with its owner's rights and row-level security doesn't apply to it. Bolt never locked down who can call it. Bolt's own Security Audit flags it:
+It skipped one line. `get_poll_results`, the function that returns vote counts, runs as `SECURITY DEFINER`, meaning it runs with its owner's rights and row-level security doesn't apply to it. New Postgres functions can be called by anyone unless that's revoked, and Bolt never revoked it. Bolt's own Security Audit flags it:
 
 > `public.get_poll_results(p_poll_id uuid)` can be executed by the `anon` role via `/rest/v1/rpc/get_poll_results`
 
@@ -159,7 +159,7 @@ Replit also ran live checks and reported them: typecheck passes, production buil
 
 [v0](https://v0.app) wants your input on everything. It opened by asking permission to connect a Neon database, then wanted an auth secret generated with `openssl rand -base64 32` in a terminal and pasted into the project variables. There's a "need setup help" button right next to that step, so the v0 team seems to know that terminal commands are a big ask for non-coders.
 
-Then came five approval dialogs. Each one said the task "may cause potentially destructive actions" and showed a block of raw SQL. Even creating an empty table needed approval. One dialog repeated the previous statement with a single column type changed, and I only caught that because I scrolled back to compare. By the end, v0 stopped explaining what each step did and just showed the SQL.
+Then came five approval dialogs. Each one said the task "may cause potentially destructive actions" and showed a block of raw SQL. Even creating an empty table needed approval. One dialog repeated the previous statement with a single column type changed, and I only caught that because I scrolled back to compare. The early dialogs explained each step. By the end, v0 just showed the SQL.
 
 The fifth dialog created the accounts table, where passwords and tokens are stored. That's the one statement worth reading closely, but by then I was tired of approving each one separately. I clicked "Approve all," and v0 stopped interrupting.
 
@@ -195,6 +195,8 @@ I expected the database security to be the weak spot. It turned out to be the st
 
 Row-level security has a gap, though. It controls who can see or change which rows, but a function that runs with its owner's rights instead of the caller's skips those checks. And an obvious way to show vote totals without showing who voted is exactly that kind of function. Lovable locked its version down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and left it open to anyone, logged in or not. **Similar function, one missing REVOKE.**
 
+Whether a tool notices its own mistakes split the same way. Lovable caught the hole its counter column created. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up.
+
 Replit took a different route and put the rules in its API code. The database itself doesn't block anything, so if one endpoint forgets to check who's asking, the data is exposed. It's also harder to verify. A database policy is a few lines in one place. API rules are spread across every endpoint, and you have to read them all.
 
 ## Another option: a coding agent on your own backend
@@ -203,7 +205,7 @@ Vibe coding tools are great for getting an idea on screen fast, and they're a na
 
 I tried that setup with [Nhost](https://nhost.io) a few weeks before this test, using the same polling prompt.
 
-Claude Code finished in 2 minutes 46 seconds, with no questions. It created the tables, set the permissions, wrote the page, then tested it with two users against the live project. Its only mistake was in its own test script, and it fixed that on its own. **The schema and permissions worked the first time.**
+Claude Code finished in 2 minutes 46 seconds, with no questions. It created the tables, set the permissions, wrote the page, then tested it with two users against the live project. Its only mistake was in its own test script, and it fixed that on its own. The schema and permissions worked the first time.
 
 Votes are readable only by the person who cast them. The rule for signed-in users is `{"user_id": {"_eq": "X-Hasura-User-Id"}}`, where `X-Hasura-User-Id` is the id of whoever is signed in, and anonymous visitors can't reach the table at all. Nobody can change or delete a vote.
 
