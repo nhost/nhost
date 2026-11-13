@@ -24,7 +24,7 @@ export default (props) => <BlogPostLayout article={article} {...props} />
 
 Up front: I had never used a vibe coding tool before. To me, they always felt like toys, a way to throw together a frontend-heavy app or a simple prototype with no real logic behind it.
 
-Vibe coding tools and coding agents have both grown a lot in the last couple of years.
+But vibe coding tools and coding agents have both grown a lot in the last couple of years.
 
 If I wanted to build a real app today, the fastest and most reliable way I know is a coding agent like Claude Code on top of a managed backend like [Nhost](https://app.nhost.io/signup).
 
@@ -42,7 +42,7 @@ I didn't want this to be another generic overview of features, pricing and integ
 
 ## The prompt
 
-Every tool ran on a free plan, with no chat history. This was my first prompt in each one:
+Every tool in the table ran on a free plan, with no chat history. This was my first prompt in each one:
 
 > Build a polling app.
 >
@@ -96,7 +96,7 @@ REVOKE ALL ON FUNCTION public.poll_option_counts() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.poll_option_counts() TO authenticated, service_role;
 ```
 
-The third migration dropped the function too. Vote counts became a column on the options table, updated by a trigger whenever someone votes. That created a new risk, since a counter is only as trustworthy as whoever can write to it. Lovable closed it as well:
+The third migration dropped the function too. Vote counts became a column on the options table, updated by a trigger, which the database runs automatically whenever someone votes. That created a new risk, since a counter is only as trustworthy as whoever can write to it. Lovable closed it as well:
 
 ```sql
 REVOKE UPDATE ON public.poll_options FROM authenticated;
@@ -161,7 +161,7 @@ Replit also ran live checks and reported them: typecheck passes, production buil
 
 Then came five approval dialogs. Each one said the task "may cause potentially destructive actions" and showed a block of raw SQL. Even creating an empty table needed approval. One dialog repeated the previous statement with a single column type changed, and I only caught that because I scrolled back to compare. The early dialogs explained each step. By the end, v0 just showed the SQL.
 
-The fifth dialog created the accounts table, where passwords and tokens are stored. That's the one statement worth reading closely, but by then I was tired of approving each one separately. I clicked "Approve all," and v0 stopped interrupting.
+The fifth dialog created the accounts table, where passwords and tokens are stored. That's the one statement worth reading closely, but by then I was tired of approving each one separately. I clicked "Approve all", and v0 stopped interrupting.
 
 The run then broke on `BetterAuthError: Database schema mismatch`, with the auth library's own tables missing. A "fix with v0" button handled that in 2 minutes.
 
@@ -177,13 +177,13 @@ At 14 minutes I gave up. There was a login page and a database full of tables, b
 
 It built the polling app for both iOS and Android from one codebase and ran it in a simulator.
 
-The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. Building and compiling two mobile apps takes longer than building a web page. Underneath is Newly's own backend, with the access rules in its API rather than the database, like Replit. There's no permissions screen to screenshot. You can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
+The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. That's longer than any web tool here, but it compiled two mobile apps. Underneath is Newly's own backend, with the access rules in its API rather than the database, like Replit. There's no permissions screen to screenshot. You can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
 
 ![Newly: the polling app running in the iOS simulator](/images/blog/best-vibe-coding-tools/newly.png)
 
-After finishing the build, Newly tested its own work and gave me a list of what passed: one vote per person, only the creator can delete a poll, a second account sees the totals but not your ballot, and signed-out requests get nothing.
+After finishing the build, Newly tested its own work and gave me a list of what passed: one vote per person, only the creator can delete a poll, a second account sees the totals but not how the first account voted, and signed-out requests get nothing.
 
-Then Newly told me what it hadn't tested on screen. The simulator's automation budget ran out before it could walk through the second-user login and the delete confirmation in the app. None of the other tools volunteered what they hadn't checked. I had to find the gaps myself, or ask, like I did with v0.
+Then Newly told me what it hadn't tested on screen. The simulator's automation budget ran out before it could walk through the second-user login and the delete confirmation in the app. With the other tools, I had to find the gaps myself, or ask, like I did with v0.
 
 ## Free plan limits
 
@@ -199,7 +199,7 @@ Replit took a different route and put the rules in its API code. The database ha
 
 Whether a tool notices its own mistakes also varied. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that volunteered what it hadn't tested.
 
-On this test alone, Lovable came out ahead: the fastest build of the five, nothing for me to fix, and no access rule left open. Bolt and Base44 were close behind, each with one thing to watch: an open endpoint in Bolt's case, and a public URL nobody asked for in Base44's. Replit worked too, but with its rules spread across the API, they're harder to check.
+On this test alone, Lovable came out ahead: the fastest build of the five, and no access rule left open. Bolt and Base44 were close behind, each with one thing to watch: an open endpoint in Bolt's case, and a public URL nobody asked for in Base44's. Replit worked too, but with its rules spread across the API, they're harder to check.
 
 ## Another option: a coding agent on your own backend
 
@@ -207,7 +207,7 @@ Vibe coding tools are great for getting an idea on screen fast, and they're a na
 
 I tried that setup with [Nhost](https://nhost.io) a few weeks before this test, using the same polling prompt.
 
-Claude Code finished in 2 minutes 46 seconds, with no questions. It created the tables, set the permissions, wrote the page, then tested it with two users against the live project. Its only mistake was in its own test script, and it fixed that on its own. The schema and permissions worked the first time.
+Claude Code finished in 2 minutes 46 seconds, with no questions. It created the tables, set the permissions, wrote the page, then tested it with two users against the live Nhost backend. Its only mistake was in its own test script, and it fixed that on its own. The schema and permissions worked the first time.
 
 Votes are readable only by the person who cast them. The rule for signed-in users is `{"user_id": {"_eq": "X-Hasura-User-Id"}}`, where `X-Hasura-User-Id` is the id of whoever is signed in, and anonymous visitors can't reach the table at all. Nobody can change or delete a vote.
 
