@@ -22,13 +22,13 @@ export const article = {
 
 export default (props) => <BlogPostLayout article={article} {...props} />
 
-Up front: **I had never used a vibe coding tool before.** To me, they always felt like toys, a way to throw together a frontend-heavy app or a simple prototype with no real logic behind it.
+Up front: I had never used a vibe coding tool before. To me, they always felt like toys, a way to throw together a frontend-heavy app or a simple prototype with no real logic behind it.
 
 Vibe coding tools have grown a lot in the last couple of years. So have coding agents, and so has what people build with them.
 
-If I wanted to build an agentic app today, the fastest and most reliable way I know is a coding agent like Claude Code on top of a managed backend like [Nhost](https://app.nhost.io/signup).
+If I wanted to build a real app today, the fastest and most reliable way I know is a coding agent like Claude Code on top of a managed backend like [Nhost](https://app.nhost.io/signup).
 
-Still, I wanted to give vibe coding tools a fair shot, so this was my first real look at them.
+Still, I wanted to give vibe coding tools a fair shot.
 
 I didn't want this to be another generic overview of features, pricing and integrations. I wanted to see them in action, so I built the same small polling app on five popular vibe coding platforms: Lovable, Bolt, Base44, Replit and v0. By "polling app" I mean an app for creating polls and voting in them, not a client checking a server for updates every few seconds. Here's what I was trying to find out:
 
@@ -38,7 +38,7 @@ I didn't want this to be another generic overview of features, pricing and integ
 - whether it notices its own mistakes
 - how far the free plan gets you
 
-**Spoiler alert.** Four of the five produced a working app. Three locked down individual votes in the database. One shipped the app to a public URL without asking. Another left an endpoint open that its own Security Audit had flagged.
+**Spoiler alert.** Four of the five produced a working app. Three put the vote-privacy rule on the data itself, not in app code. One shipped the app to a public URL without asking. Another left an endpoint open that its own Security Audit had flagged.
 
 ## The prompt
 
@@ -120,9 +120,9 @@ It skipped one line. `get_poll_results`, the function that returns vote counts, 
 
 > `public.get_poll_results(p_poll_id uuid)` can be executed by the `anon` role via `/rest/v1/rpc/get_poll_results`
 
-Anyone with a poll's id can read its results over the public REST endpoint **without an account**, even though the whole app sits behind a login.
+Anyone with a poll's id and the app's public API key, which ships to every visitor's browser, can read its results over the REST endpoint **without an account**, even though the whole app sits behind a login.
 
-Individual votes are still private. Only the totals leak. The Security Audit caught this, but the agent didn't fix it or mention it. The Security tab just shows an "Ask Bolt to fix" button, so you only find out if you go looking.
+Individual votes are still private. Only the totals leak. The Security Audit flags this, but the agent didn't fix it or mention it. The Security tab just shows an "Ask Bolt to fix" button, so you only find out if you go looking.
 
 ![Bolt's security audit: anon can execute the results function](/images/blog/best-vibe-coding-tools/bolt.png)
 
@@ -137,7 +137,7 @@ There is no SQL here at all. Access control is a permission table per entity, an
 | Poll | create, read | update, delete |
 | Vote | create | read, update, delete |
 
-The Vote row means anyone signed in can cast a vote, and only the person who cast it can read it back. Reading votes works the same as Lovable's policy, just set in a table instead of written in SQL. One difference: Base44 lets you change or delete your own vote, while Bolt locks it once cast.
+The Vote row means anyone signed in can cast a vote, and only the person who cast it can read it back. Reading votes works the same as Lovable's policy, just set in a table instead of written in SQL. One difference from Bolt: Base44 lets you change or delete your own vote, while Bolt locks it once cast.
 
 Base44 also tested the app itself: created a poll, voted, saw the marker on its own choice, tried to vote again and got refused, deleted the poll, and landed on the empty screen.
 
@@ -151,7 +151,7 @@ I sat there for 10 and a half minutes looking at a loading spinner. [Replit](htt
 
 Instead of letting the page talk to the database, it wrote a server: an API in front of its own Postgres. Sign-in runs on Clerk, a third-party service it added without telling me. The browser never touches the database, so the access rules live in the API.
 
-Replit also ran live checks and reported them: typecheck passes, production build passes, health endpoint returns 200, and a request for poll data without a session returns 401. Of the five in the table, only Replit tested its login wall on the running app.
+Replit also ran live checks and reported them: typecheck passes, production build passes, health endpoint returns 200, and a request for poll data without a session returns 401. Of the five in the table, only Replit checked on the running app that a signed-out request gets refused.
 
 ![Replit's verification list, including the 401 on unauthenticated access](/images/blog/best-vibe-coding-tools/replit.png)
 
@@ -187,17 +187,19 @@ The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. 
 
 After finishing the build, Newly tested its own work and gave me a list of what passed: one vote per person, only the creator can delete a poll, a second account sees the totals but not your ballot, and signed-out requests get nothing.
 
-Then Newly told me what it hadn't tested. The simulator's automation budget ran out before the second-user login and the delete confirmation got checked. None of the other tools volunteered what they hadn't checked. I had to find the gaps myself, or ask, like I did with v0.
+Then Newly told me what it hadn't tested on screen. The simulator's automation budget ran out before it could walk through the second-user login and the delete confirmation in the app. None of the other tools volunteered what they hadn't checked. I had to find the gaps myself, or ask, like I did with v0.
 
 ## Where the rules ended up
 
 I expected the database security to be the weak spot. It turned out to be the strongest part. Three of the four tools that finished put the privacy rule on the data itself, not in app code, without being asked.
 
-Row-level security has a gap, though. It controls who can see or change which rows, but a function that runs with its owner's rights instead of the caller's skips those checks. And an obvious way to show vote totals without showing who voted is exactly that kind of function. Lovable locked its version down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and left it open to anyone, logged in or not. **Similar function, one missing REVOKE.**
+Row-level security has a blind spot, though. It controls who can see or change which rows, but a function that runs with its owner's rights instead of the caller's skips those checks. And an obvious way to show vote totals without showing who voted is exactly that kind of function. Lovable locked its version down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and left it open to anyone, logged in or not. **Similar function, one missing REVOKE.**
 
 Replit took a different route and put the rules in its API code. The database itself doesn't block anything, so if one endpoint forgets to check who's asking, the data is exposed. It's also harder to verify. A database policy is a few lines in one place. API rules are spread across every endpoint, and you have to read them all.
 
-Whether a tool notices its own mistakes varied too. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that told me what it hadn't tested.
+Whether a tool notices its own mistakes also varied. Bolt's Security Audit flagged a problem the agent never mentioned. v0 said the app was built and verified before anyone had signed up. Newly was the only one that told me what it hadn't tested.
+
+On this test alone, Lovable came out ahead: the fastest build, nothing for me to fix, and no access rule left open. Bolt was close behind, with one open endpoint.
 
 ## Another option: a coding agent on your own backend
 
