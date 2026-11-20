@@ -20,3 +20,6 @@ templates/react/.secrets.example:private-key:4
 templates/react-native/.secrets.example:private-key:4
 templates/svelte/.secrets.example:private-key:4
 templates/vue/.secrets.example:private-key:4
+
+# Made-up password in a unit test's expected sign-in arguments.
+templates/react-native/frontend/src/screens/auth/password/actions.test.ts:generic-password:156
