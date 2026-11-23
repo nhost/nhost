@@ -32,7 +32,10 @@ Pair this with a role you define in your GraphQL permissions specifically for AI
 1. Create a role — for example `user_mcp` — in your GraphQL permissions.
 2. Grant it only what the assistant needs: read-only on some tables, a subset of columns, row filters tied to the user, and no more.
 3. If the assistant needs to read files, grant [Download permission](#storage-permissions) to `user_mcp`. Access to your application tables doesn't grant file access.
-4. Deploy Backend MCP with `--enforce-role=user_mcp`.
+4. Add the role to the users' allowed roles and deploy Backend MCP with `--enforce-role=user_mcp`.
+5. For pre-registered OAuth2 clients, explicitly allow `openid`, `offline_access`, and `graphql:role:user_mcp`. Omit plain `graphql`, which would permit all of the user's roles. The client must allow every scope the server advertises and any other scope the application requests, such as `email` for ChatGPT. See the [client examples](/products/auth/oauth2-provider/restricting-clients#client-examples).
+
+To allow only specific clients, follow [Restricting Clients](/products/auth/oauth2-provider/restricting-clients). This includes disabling CIMD and deleting its stored client records; turning it off alone does not block those clients.
 
 Now the assistant is boxed into that role regardless of what broader permissions the user has in the rest of your app. When enforcement is on, Backend MCP also advertises the scope `graphql:role:user_mcp` in its discovery metadata, so clients request a token with that default role.
 

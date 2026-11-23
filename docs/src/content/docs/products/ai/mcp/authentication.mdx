@@ -10,7 +10,7 @@ head:
 ---
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
-The Backend MCP Server integrates with Nhost Auth as an [OAuth2 authorization server](/products/auth/oauth2-provider), following the [MCP Authorization specification](https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization). Any MCP client that supports OAuth2 can authenticate against your Nhost project automatically — you do not register clients by hand.
+The Backend MCP Server integrates with Nhost Auth as an [OAuth2 authorization server](/products/auth/oauth2-provider), following the [MCP Authorization specification](https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization). Clients can authenticate using either a pre-registered OAuth2 client or a URL-based client ID through CIMD. CIMD is optional: to allow only clients you create in advance, follow [Restricting Clients](/products/auth/oauth2-provider/restricting-clients).
 
 ## Prerequisites
 
@@ -34,9 +34,11 @@ Before the flow works end to end, your Nhost Auth project needs:
 
    Below Login URL, you can optionally change the default expiration values for Access and Refresh tokens.
 
-3. **Enable CIMD**
+3. **Choose how clients register**
 
-   MCP clients register themselves dynamically using a [Client ID Metadata Document (CIMD)](/products/auth/oauth2-provider/cimd-clients) rather than a pre-created client ID and secret. This must be enabled for the flow to work.
+   To accept only clients you create in advance, keep CIMD disabled, [create the clients](/products/auth/oauth2-provider/restricting-clients), and enter each client ID in the corresponding application's OAuth settings.
+
+   Alternatively, enable [Client ID Metadata Document (CIMD)](/products/auth/oauth2-provider/cimd-clients) support to let compatible clients register dynamically using a URL as their client ID:
 
    <Tabs>
    <TabItem label="Dashboard">
@@ -112,7 +114,7 @@ Describes Backend MCP as a protected resource and points to the authorization se
 
 `resource` is derived from the request's scheme and host. When Backend MCP runs behind a proxy or load balancer, the scheme is taken from the `X-Forwarded-Proto` header.
 
-Mirrors the metadata of your Nhost Auth OAuth2 server so clients can find the authorization and token endpoints.
+Lists your Nhost Auth endpoints for clients that look for them on Backend MCP's own URL.
 
 ```json title="/.well-known/oauth-authorization-server"
 {
@@ -131,9 +133,9 @@ Mirrors the metadata of your Nhost Auth OAuth2 server so clients can find the au
 
 Notable values:
 
-- `token_endpoint_auth_methods_supported` is `["none"]` — clients are public and use PKCE instead of a client secret.
-- `code_challenge_methods_supported` is `["S256"]` — PKCE with SHA-256 is required.
-- `client_id_metadata_document_supported` is `true` — clients register via CIMD.
+- `token_endpoint_auth_methods_supported` is always `["none"]` in this document. Nhost Auth's own metadata also lists `client_secret_basic` and `client_secret_post`, which pre-registered confidential clients use.
+- `code_challenge_methods_supported` is `["S256"]` — public clients must use PKCE with SHA-256.
+- `client_id_metadata_document_supported` is always `true` in this document. Nhost Auth's CIMD setting decides whether new URL-based clients can resolve, and Nhost Auth's own metadata includes this field only when CIMD is enabled. With CIMD disabled, use a pre-registered client ID.
 
 ## Scopes
 
@@ -145,6 +147,8 @@ The scopes advertised in the discovery documents depend on whether you enforce a
 | `--enforce-role=user_mcp` | `openid`, `graphql:role:user_mcp` |
 
 The `graphql:role:<role>` scope requests a token whose default Hasura role is `<role>`. See [Roles & permissions](/products/ai/mcp/permissions) for how enforcement works.
+
+A pre-registered client's allowed scopes must include every scope the server advertises. When restricting a client to `graphql:role:<role>`, set `--enforce-role` or `MCP_ENFORCE_ROLE` to that same role. Otherwise, the server advertises plain `graphql`, which the restricted client cannot request. See [Restricting Clients](/products/auth/oauth2-provider/restricting-clients).
 
 ## JWT validation
 

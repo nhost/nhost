@@ -18,7 +18,7 @@ On startup, the server fetches a schema summary from your GraphQL endpoint and i
 
 ## Authentication with OAuth2
 
-The MCP service integrates with Nhost Auth as an [OAuth2 authorization server](https://docs.nhost.io/products/auth/oauth2-provider/), following the [MCP Authorization specification](https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization). This means any MCP client that supports OAuth2 can authenticate with your Nhost project automatically.
+The MCP service integrates with Nhost Auth as an [OAuth2 authorization server](https://docs.nhost.io/products/auth/oauth2-provider/), following the [MCP Authorization specification](https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization). Clients can authenticate using either a pre-registered OAuth2 client or a URL-based client ID through [CIMD](https://docs.nhost.io/products/auth/oauth2-provider/cimd-clients/).
 
 The flow works as follows:
 
@@ -29,7 +29,7 @@ The flow works as follows:
 5. The MCP server validates the JWT signature via JWKS, checks the issuer and expiration, then forwards the token on every GraphQL and storage request.
 6. The backend services enforce permissions based on the JWT's claims, so the AI assistant can only access data and files the authenticated user is allowed to access.
 
-IMPORTANT! [CIMD](https://docs.nhost.io/products/auth/oauth2-provider/cimd-clients/) needs to be enabled.
+CIMD is optional: to allow only clients you create in advance, follow [Restricting Clients](https://docs.nhost.io/products/auth/oauth2-provider/restricting-clients).
 
 ## Enforcing a Specific Role
 
@@ -104,5 +104,6 @@ Point your MCP client to the server URL. For example, in Claude Desktop's config
 
 1. Go to customize -> Connectors
 2. Click on `+` and enter any name you want and the url where your MCP server resides, for instance https://mcp.acme.com
-3. Click "Add"
-4. Once connected you will be redirected to your [Oauth2's consent page](https://docs.nhost.io/products/auth/oauth2-provider/authorization-flow#what-you-build-the-consent-page) to authorize the Oauth2 client.
+3. If CIMD is disabled, under **OAuth client** choose **Use your own OAuth client** and enter the ID of a pre-registered client. Leave the secret blank for a public client. Register Claude's callback URLs on that client as shown in [Restricting Clients](https://docs.nhost.io/products/auth/oauth2-provider/restricting-clients#claude).
+4. Click "Add"
+5. Once connected you will be redirected to your [Oauth2's consent page](https://docs.nhost.io/products/auth/oauth2-provider/authorization-flow#what-you-build-the-consent-page) to authorize the Oauth2 client.
