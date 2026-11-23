@@ -11,11 +11,11 @@ head:
 import { Steps } from '@astrojs/starlight/components';
 import { Prompt } from '@components';
 
-Any MCP-compatible client that supports remote servers with OAuth2 works the same way:
+MCP-compatible clients that support remote servers with OAuth2 follow this flow. URL-only setup requires CIMD; if it is disabled, the application must let you enter a pre-registered client ID by hand. See the [ChatGPT](/products/auth/oauth2-provider/restricting-clients#chatgpt) and [Claude Code](/products/auth/oauth2-provider/restricting-clients#claude-code) examples for client types, callback URLs, and credential setup:
 
 <Steps>
 
-1. Add a remote/HTTP MCP server and give it your service URL (`https://mcp.acme.com`).
+1. Add a remote/HTTP MCP server and give it your service URL (`https://mcp.acme.com`), plus your pre-registered client credentials when CIMD is disabled.
 2. Complete the OAuth2 authorization when the client prompts you.
 3. Confirm the tools (`get-schema`, `graphql-query`, `graphql-mutation`) appear.
 
