@@ -52,6 +52,57 @@ describe('UserSelect', () => {
     vi.clearAllMocks();
   });
 
+  it('describes Admin as the admin secret without a user ID', async () => {
+    mocks.fetchAppUsers.mockResolvedValue(usersResponse);
+    const user = new TestUserEvent();
+
+    render(<UserSelect onUserChange={vi.fn()} />);
+
+    await user.click(screen.getByTestId('graphql-request-as-trigger'));
+
+    expect(
+      await screen.findByRole('option', { name: /Admin/ }),
+    ).toHaveTextContent('Admin secret, no user ID');
+  });
+
+  it('finds a user by the email it shows', async () => {
+    mocks.fetchAppUsers.mockResolvedValue({
+      data: {
+        users: [
+          {
+            id: USER_ID,
+            displayName: 'Jane Doe',
+            email: 'jane@example.com',
+            roles: [{ role: 'user' }],
+          },
+        ],
+        authRoles: [{ role: 'user' }],
+      },
+    });
+    const user = new TestUserEvent();
+
+    render(<UserSelect onUserChange={vi.fn()} />);
+
+    await user.click(screen.getByTestId('graphql-request-as-trigger'));
+    await user.type(screen.getByPlaceholderText('Search users...'), 'jane@');
+
+    expect(
+      await screen.findByRole('option', { name: /Jane Doe/ }),
+    ).toHaveTextContent('jane@example.com');
+    expect(mocks.fetchAppUsers).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        variables: expect.objectContaining({
+          where: {
+            _or: [
+              { displayName: { _ilike: '%jane@%' } },
+              { email: { _ilike: '%jane@%' } },
+            ],
+          },
+        }),
+      }),
+    );
+  });
+
   it('keeps the selected user when the user list is refreshed', async () => {
     let resolveRefetch: (response: typeof usersResponse) => void = () => {};
     const refetchResponse = new Promise<typeof usersResponse>((resolve) => {
@@ -77,8 +128,17 @@ describe('UserSelect', () => {
       ]);
     });
 
-    await user.click(screen.getByRole('combobox'));
-    await user.click(screen.getByRole('option', { name: 'Tutorial User' }));
+    await user.click(screen.getByTestId('graphql-request-as-trigger'));
+    await user.click(screen.getByRole('option', { name: /Tutorial User/ }));
+
+    expect(screen.getByTestId('graphql-request-as-trigger')).toHaveTextContent(
+      'Tutorial User',
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByPlaceholderText('Search users...'),
+      ).not.toBeInTheDocument();
+    });
 
     expect(onUserChange).toHaveBeenLastCalledWith(USER_ID, ['user']);
 
