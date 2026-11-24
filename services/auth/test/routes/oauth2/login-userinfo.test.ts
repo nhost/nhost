@@ -122,12 +122,17 @@ describe('login-userinfo', () => {
     const requestId = await getRequestId(clientId);
 
     const { body: loginInfo } = await nhost.auth.oauth2LoginGet({ request_id: requestId });
+    const { body: discovery } = await nhost.auth.getOpenIDConfiguration();
 
     expect(loginInfo).toEqual({
       requestId: expect.any(String),
       clientId: clientId,
+      clientType: 'registered',
       scopes: ['openid', 'profile', 'email'],
       redirectUri: REDIRECT_URI,
+      grantScopedClaims: false,
+      state: expect.stringMatching(/^login-test-/),
+      issuer: discovery.issuer,
     });
   });
 

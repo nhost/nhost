@@ -4085,17 +4085,46 @@ components:
           format: uuid
         clientId:
           type: string
+        clientType:
+          type: string
+          enum:
+            - registered
+            - client_id_metadata_document
+          description: >-
+            How Auth identifies the client. `registered` means the project
+            created the client. `client_id_metadata_document` means the client
+            ID is the URL of a client ID metadata document (CIMD), so the
+            client's redirect URIs and scopes come from a document that the
+            client controls.
         scopes:
           type: array
           items:
             type: string
         redirectUri:
           type: string
+          description: The client's redirect URI for the authorization response.
+        grantScopedClaims:
+          type: boolean
+          description: >-
+            Whether OAuth2 access tokens for this request contain only the
+            grant-scoped custom claims. When false, a per-grant choice on the
+            consent page has no effect on tokens.
+        state:
+          type: string
+          description: >-
+            The state value from the authorization request, when provided.
+        issuer:
+          type: string
+          description: >-
+            The OAuth2 issuer, matching the issuer in the discovery document.
       required:
         - requestId
         - clientId
+        - clientType
         - scopes
         - redirectUri
+        - grantScopedClaims
+        - issuer
 
     OAuth2LoginRequest:
       type: object
@@ -4114,8 +4143,13 @@ components:
         redirectUri:
           type: string
           format: uri
+        grantId:
+          type: string
+          format: uuid
+          description: The identifier of the grant created for this consent.
       required:
         - redirectUri
+        - grantId
 
   parameters:
     RedirectToQuery:

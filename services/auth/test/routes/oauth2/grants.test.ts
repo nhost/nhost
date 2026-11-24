@@ -69,19 +69,23 @@ describe('OAuth2 grant lifecycle', () => {
     await resetEnvironment();
   });
 
-  async function consent(existingClientId?: string): Promise<Consent> {
-    let clientId = existingClientId;
-    if (!clientId) {
-      const result = await database.query<{ client_id: string }>(
-        'INSERT INTO auth.oauth2_clients(redirect_uris) VALUES ($1) RETURNING client_id',
-        [[REDIRECT_URI]],
-      );
-      clientId = result.rows[0].client_id;
-      clients.push(clientId);
-    }
+  async function createClient(): Promise<string> {
+    const result = await database.query<{ client_id: string }>(
+      'INSERT INTO auth.oauth2_clients(redirect_uris) VALUES ($1) RETURNING client_id',
+      [[REDIRECT_URI]],
+    );
+    const clientId = result.rows[0].client_id;
+    clients.push(clientId);
+    return clientId;
+  }
+
+  async function authorize(
+    clientId: string,
+    state?: string,
+  ): Promise<{ requestId: string; verifier: string }> {
     const verifier = randomBytes(32).toString('base64url');
     const challenge = createHash('sha256').update(verifier).digest('base64url');
-    const authorize = await request
+    const response = await request
       .get('/oauth2/authorize')
       .query({
         client_id: clientId,
@@ -90,20 +94,27 @@ describe('OAuth2 grant lifecycle', () => {
         scope: 'openid offline_access',
         code_challenge: challenge,
         code_challenge_method: 'S256',
+        state,
       })
       .expect(302);
-    const requestId = new URL(authorize.headers.location).searchParams.get(
+    const requestId = new URL(response.headers.location).searchParams.get(
       'request_id',
     );
     if (!requestId) {
       throw new Error('Missing authorization request ID');
     }
+    return { requestId, verifier };
+  }
+
+  async function consent(existingClientId?: string): Promise<Consent> {
+    const clientId = existingClientId ?? (await createClient());
+    const { requestId, verifier } = await authorize(clientId);
     const login = await request
       .post('/oauth2/login')
       .set('Authorization', `Bearer ${accessToken}`)
       .send({ requestId })
       .expect(200);
-    expect(Object.keys(login.body)).toEqual(['redirectUri']);
+    expect(Object.keys(login.body).sort()).toEqual(['grantId', 'redirectUri']);
     const code = new URL(login.body.redirectUri).searchParams.get('code');
     if (!code) {
       throw new Error('Missing authorization code');
@@ -114,8 +125,8 @@ describe('OAuth2 grant lifecycle', () => {
        WHERE ar.id = $1 AND g.user_id = $2 AND g.client_id = $3`,
       [requestId, userId, clientId],
     );
-    expect(grants.rows).toHaveLength(1);
-    return { clientId, requestId, grantId: grants.rows[0].id, code, verifier };
+    expect(grants.rows).toEqual([{ id: login.body.grantId }]);
+    return { clientId, requestId, grantId: login.body.grantId, code, verifier };
   }
 
   async function exchange(connection: Consent): Promise<string> {
@@ -146,6 +157,42 @@ describe('OAuth2 grant lifecycle', () => {
     );
     expect(result.rows).toEqual([{ grant_id: grantId }]);
   }
+
+  it('returns the consent details, including the request state, without sign-in', async () => {
+    const clientId = await createClient();
+    const { requestId } = await authorize(clientId, 'client-state-123');
+    const discovery = await request
+      .get('/.well-known/openid-configuration')
+      .expect(200);
+
+    const details = await request
+      .get('/oauth2/login')
+      .query({ request_id: requestId })
+      .expect(200);
+
+    expect(details.body).toEqual({
+      requestId,
+      clientId,
+      clientType: 'registered',
+      scopes: ['openid', 'offline_access'],
+      redirectUri: REDIRECT_URI,
+      grantScopedClaims: false,
+      issuer: discovery.body.issuer,
+      state: 'client-state-123',
+    });
+  });
+
+  it('omits state from the consent details when the request had none', async () => {
+    const clientId = await createClient();
+    const { requestId } = await authorize(clientId);
+
+    const details = await request
+      .get('/oauth2/login')
+      .query({ request_id: requestId })
+      .expect(200);
+
+    expect(details.body).not.toHaveProperty('state');
+  });
 
   it('creates one distinct grant per consent and preserves it through refresh', async () => {
     const first = await consent();
