@@ -166,9 +166,14 @@ func (p *Provider) IssueTokensFromRefresh( //nolint:funlen
 	refreshTokenTTL := time.Duration(p.config.RefreshTokenTTL) * time.Second
 
 	claims, err := p.buildAccessTokenClaims(
-		ctx, rt.UserID, rt.ClientID, rt.Scopes, logger,
+		ctx, rt.UserID, rt.ClientID, rt.Scopes, rt.GrantID, logger,
 	)
 	if err != nil {
+		if errors.Is(err, ErrGrantNotFound) {
+			logger.WarnContext(ctx, "OAuth2 grant not found", logError(err))
+			return nil, &Error{Err: "invalid_grant", Description: "Invalid grant"}
+		}
+
 		if errors.Is(err, errUserLacksRequestedRole) {
 			logger.WarnContext(ctx, "user lacks requested graphql role", logError(err))
 
@@ -252,9 +257,14 @@ func (p *Provider) issueTokens( //nolint:funlen
 	refreshTokenTTL := time.Duration(p.config.RefreshTokenTTL) * time.Second
 
 	claims, err := p.buildAccessTokenClaims(
-		ctx, userID, authReq.ClientID, authReq.Scopes, logger,
+		ctx, userID, authReq.ClientID, authReq.Scopes, authReq.GrantID, logger,
 	)
 	if err != nil {
+		if errors.Is(err, ErrGrantNotFound) {
+			logger.WarnContext(ctx, "OAuth2 grant not found", logError(err))
+			return nil, &Error{Err: "invalid_grant", Description: "Invalid grant"}
+		}
+
 		if errors.Is(err, errUserLacksRequestedRole) {
 			logger.WarnContext(ctx, "user lacks requested graphql role", logError(err))
 
@@ -338,6 +348,7 @@ func (p *Provider) buildAccessTokenClaims(
 	userID uuid.UUID,
 	clientID string,
 	scopes []string,
+	grantID pgtype.UUID,
 	logger *slog.Logger,
 ) (jwt.MapClaims, error) {
 	audience := p.config.Audience
@@ -352,7 +363,7 @@ func (p *Provider) buildAccessTokenClaims(
 		"scope":     strings.Join(scopes, " "),
 	}
 
-	if err := p.addGraphQLClaims(ctx, claims, scopes, userID, logger); err != nil {
+	if err := p.addGraphQLClaims(ctx, claims, scopes, userID, grantID, logger); err != nil {
 		return nil, err
 	}
 
@@ -379,57 +390,93 @@ func (p *Provider) signAccessToken(
 	return raw, nil
 }
 
-// addGraphQLClaims resolves and adds GraphQL/Hasura claims to the given claims
-// map based on the requested scopes. For "graphql:role:xxxx" scopes, the claims
-// are narrowed to only the requested roles. For the plain "graphql" scope, all
-// user roles are included.
+// addGraphQLClaims adds GraphQL/Hasura claims based on the requested scopes.
+// When the token belongs to a grant and OAuth2 custom claims are configured, it
+// adds a top-level grant_id and uses only the OAuth2 claims, checking the grant
+// even for identity-only scopes. Otherwise it uses the session custom claims and
+// adds nothing without a GraphQL scope.
 func (p *Provider) addGraphQLClaims(
 	ctx context.Context,
 	claims jwt.MapClaims,
 	scopes []string,
 	userID uuid.UUID,
+	grantID pgtype.UUID,
 	logger *slog.Logger,
 ) error {
-	graphqlRoles := extractGraphQLRoles(scopes)
+	scoped := grantID.Valid && p.signer.OAuth2ClaimsConfigured()
 
-	if len(graphqlRoles) == 0 && !slices.Contains(scopes, "graphql") {
+	hasGraphQL := len(extractGraphQLRoles(scopes)) > 0 || slices.Contains(scopes, "graphql")
+	if !scoped && !hasGraphQL {
 		return nil
 	}
 
-	user, err := p.db.GetUser(ctx, userID)
+	roles, err := p.accessTokenGraphQLRoles(ctx, scopes, userID)
 	if err != nil {
-		return fmt.Errorf("error getting user: %w", err)
+		return fmt.Errorf("error resolving GraphQL roles: %w", err)
 	}
 
-	roles, err := p.resolveUserGraphQLRoles(ctx, user, userID)
-	if err != nil {
-		return fmt.Errorf("error resolving user roles: %w", err)
-	}
-
-	allowedRoles := roles.AllowedRoles
-	defaultRole := roles.DefaultRole
-
-	if len(graphqlRoles) > 0 {
-		for _, r := range graphqlRoles {
-			if !slices.Contains(roles.AllowedRoles, r) {
-				return fmt.Errorf("%w: %s", errUserLacksRequestedRole, r)
-			}
-		}
-
-		allowedRoles = graphqlRoles
-		defaultRole = graphqlRoles[0]
-	}
-
-	ns, c, err := p.signer.GraphQLClaims(
-		ctx, userID, roles.IsAnonymous, allowedRoles, defaultRole, nil, logger,
+	var (
+		ns           string
+		customClaims map[string]any
 	)
+
+	if scoped {
+		claims["grant_id"] = uuid.UUID(grantID.Bytes).String()
+		ns, customClaims, err = p.signer.OAuth2GraphQLClaims(
+			ctx, userID, uuid.UUID(grantID.Bytes), roles.IsAnonymous,
+			roles.AllowedRoles, roles.DefaultRole, nil, logger,
+		)
+	} else {
+		ns, customClaims, err = p.signer.GraphQLClaims(
+			ctx, userID, roles.IsAnonymous, roles.AllowedRoles, roles.DefaultRole, nil, logger,
+		)
+	}
+
 	if err != nil {
 		return fmt.Errorf("error creating GraphQL claims: %w", err)
 	}
 
-	claims[ns] = c
+	if hasGraphQL {
+		claims[ns] = customClaims
+	}
 
 	return nil
+}
+
+// accessTokenGraphQLRoles narrows roles for explicit role scopes. Identity-only
+// requests still resolve grant claims, but need no Hasura role information.
+func (p *Provider) accessTokenGraphQLRoles(
+	ctx context.Context,
+	scopes []string,
+	userID uuid.UUID,
+) (*userGraphQLRolesParams, error) {
+	graphqlRoles := extractGraphQLRoles(scopes)
+	if len(graphqlRoles) == 0 && !slices.Contains(scopes, "graphql") {
+		return &userGraphQLRolesParams{IsAnonymous: false, AllowedRoles: nil, DefaultRole: ""}, nil
+	}
+
+	user, err := p.db.GetUser(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("error getting user: %w", err)
+	}
+
+	roles, err := p.resolveUserGraphQLRoles(ctx, user, userID)
+	if err != nil {
+		return nil, fmt.Errorf("error resolving user roles: %w", err)
+	}
+
+	if len(graphqlRoles) > 0 {
+		for _, role := range graphqlRoles {
+			if !slices.Contains(roles.AllowedRoles, role) {
+				return nil, fmt.Errorf("%w: %s", errUserLacksRequestedRole, role)
+			}
+		}
+
+		roles.AllowedRoles = graphqlRoles
+		roles.DefaultRole = graphqlRoles[0]
+	}
+
+	return roles, nil
 }
 
 func (p *Provider) createIDToken(

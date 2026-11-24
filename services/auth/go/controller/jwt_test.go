@@ -3,10 +3,12 @@ package controller_test
 import (
 	"context"
 	"crypto"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -22,6 +24,7 @@ import (
 	"github.com/nhost/nhost/internal/lib/oapi"
 	"github.com/nhost/nhost/services/auth/go/controller"
 	"github.com/nhost/nhost/services/auth/go/controller/mock"
+	"github.com/nhost/nhost/services/auth/go/oauth2"
 	"github.com/nhost/nhost/services/auth/go/sql"
 	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 	"go.uber.org/mock/gomock"
@@ -1520,4 +1523,157 @@ func TestJWTGetterOAuth2ClaimerInterface(t *testing.T) {
 	if !getter.OAuth2ClaimsConfigured() || !getter.OAuth2GrantScopedClaims() {
 		t.Fatal("expected a configured grant-scoped claimer")
 	}
+}
+
+func TestOAuth2GraphQLClaims(t *testing.T) {
+	t.Parallel()
+
+	userID, grantID := uuid.New(), uuid.New()
+
+	tests := []struct {
+		name         string
+		response     string
+		extra        map[string]any
+		wantItems    string
+		wantError    bool
+		missingGrant bool
+	}{
+		{
+			name:      "scoped claims replace session claims",
+			response:  `{"data":{"user":{"id":"user","items":[{"id":"a"},{"id":"b"}]},"grant":{"id":"grant","items":[{"id":"b"}]}}}`,
+			wantItems: `{"b"}`,
+		},
+		{
+			name:      "empty intersection",
+			response:  `{"data":{"user":{"id":"user","items":[{"id":"a"}]},"grant":{"id":"grant","items":[]}}}`,
+			wantItems: `{}`,
+		},
+		{
+			name:      "extra claims override",
+			response:  `{"data":{"user":{"id":"user","items":[]},"grant":{"id":"grant","items":[]}}}`,
+			extra:     map[string]any{"items": []string{"extra"}},
+			wantItems: `{"extra"}`,
+		},
+		{
+			name:         "missing grant",
+			response:     `{"data":{"user":{"id":"user"},"grant":null}}`,
+			wantError:    true,
+			missingGrant: true,
+		},
+		{
+			name:      "query error",
+			response:  `{"errors":[{"message":"broken relationship"}]}`,
+			wantError: true,
+		},
+		{
+			name:      "extra claim encoding error",
+			response:  `{"data":{"user":{"id":"user","items":[]},"grant":{"id":"grant","items":[]}}}`,
+			extra:     map[string]any{"bad": make(chan int)},
+			wantError: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := oauth2ClaimsTestServer(t, userID, grantID, tt.response)
+			defer server.Close()
+
+			claimer, err := controller.NewOAuth2CustomClaims(
+				`[ {"key":"items","value":"items[*].id","grantValue":"items[*].id"} ]`,
+				server.Client(),
+				server.URL,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			sessionClaimer := mock.NewMockCustomClaimer(gomock.NewController(t))
+
+			getter, err := controller.NewJWTGetter(
+				jwtSecretWithClaimsNamespace,
+				time.Hour,
+				sessionClaimer,
+				claimer,
+				controller.ElevationConfig{},
+				nil,
+				"issuer",
+				"",
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			ns, claims, err := getter.OAuth2GraphQLClaims(
+				t.Context(),
+				userID,
+				grantID,
+				true,
+				[]string{"user"},
+				"user",
+				tt.extra,
+				slog.Default(),
+			)
+			if tt.wantError {
+				if err == nil || ns != "" || claims != nil {
+					t.Fatalf("expected no claims and an error, got %q, %v, %v", ns, claims, err)
+				}
+
+				if errors.Is(err, oauth2.ErrGrantNotFound) != tt.missingGrant {
+					t.Errorf("missing grant error = %v", err)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if ns != "some/namespace" {
+				t.Errorf("namespace = %q", ns)
+			}
+
+			want := map[string]any{
+				"x-hasura-allowed-roles":     []string{"user"},
+				"x-hasura-default-role":      "user",
+				"x-hasura-user-id":           userID.String(),
+				"x-hasura-user-is-anonymous": "true",
+				"x-hasura-items":             tt.wantItems,
+			}
+			if diff := cmp.Diff(want, claims); diff != "" {
+				t.Errorf("claims (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func oauth2ClaimsTestServer(
+	t *testing.T,
+	userID, grantID uuid.UUID,
+	response string,
+) *httptest.Server {
+	t.Helper()
+
+	return httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var body struct {
+				Variables map[string]string `json:"variables"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+
+			if diff := cmp.Diff(
+				map[string]string{"userId": userID.String(), "grantId": grantID.String()},
+				body.Variables,
+			); diff != "" {
+				t.Errorf("query variables (-want +got):\n%s", diff)
+			}
+
+			if _, err := w.Write([]byte(response)); err != nil {
+				t.Error(err)
+			}
+		}),
+	)
 }

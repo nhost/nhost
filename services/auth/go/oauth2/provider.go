@@ -71,6 +71,17 @@ type Signer interface {
 		extraClaims map[string]any,
 		logger *slog.Logger,
 	) (string, map[string]any, error)
+	OAuth2ClaimsConfigured() bool
+	OAuth2GraphQLClaims(
+		ctx context.Context,
+		userID uuid.UUID,
+		grantID uuid.UUID,
+		isAnonymous bool,
+		allowedRoles []string,
+		defaultRole string,
+		extraClaims map[string]any,
+		logger *slog.Logger,
+	) (string, map[string]any, error)
 	RawGraphQLClaims(
 		ctx context.Context,
 		userID uuid.UUID,
