@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/nhost/nhost/services/auth/go/api"
 	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 )
@@ -55,7 +57,7 @@ func (p *Provider) IntrospectToken(
 		}
 	}
 
-	if resp := p.introspectAccessToken(req.Token, *req.ClientId); resp != nil {
+	if resp := p.introspectAccessToken(ctx, req.Token, *req.ClientId, logger); resp != nil {
 		return resp, nil
 	}
 
@@ -102,8 +104,10 @@ func (p *Provider) introspectRefreshToken(
 }
 
 func (p *Provider) introspectAccessToken(
+	ctx context.Context,
 	token string,
 	clientID string,
+	logger *slog.Logger,
 ) *api.OAuth2IntrospectResponse {
 	jwtToken, err := p.signer.Validate(token, tokenpurpose.OAuth2AccessToken)
 	if err != nil {
@@ -128,37 +132,27 @@ func (p *Provider) introspectAccessToken(
 		return nil
 	}
 
+	if !p.accessTokenGrantActive(ctx, claims, logger) {
+		return nil
+	}
+
 	exp := int(claims.Exp.Unix())
 	iat := int(claims.Iat.Unix())
 	tokenType := "access_token"
-
-	var scopePtr *string
-	if claims.Scope != "" {
-		scopePtr = &claims.Scope
-	}
 
 	var audPtr *[]string
 	if len(claims.Aud) > 0 {
 		audPtr = &claims.Aud
 	}
 
-	var sidPtr, jtiPtr *string
-	if claims.sid != "" {
-		sidPtr = &claims.sid
-	}
-
-	if claims.jti != "" {
-		jtiPtr = &claims.jti
-	}
-
 	return &api.OAuth2IntrospectResponse{
 		Active:    true,
 		Aud:       audPtr,
-		Jti:       jtiPtr,
-		Sid:       sidPtr,
+		Jti:       nonEmpty(claims.jti),
+		Sid:       nonEmpty(claims.sid),
 		ClientId:  &owner,
 		Sub:       &claims.Sub,
-		Scope:     scopePtr,
+		Scope:     nonEmpty(claims.Scope),
 		Exp:       &exp,
 		Iat:       &iat,
 		Iss:       &claims.Iss,
@@ -178,6 +172,82 @@ func extractClientID(claims jwt.MapClaims) (string, bool, error) {
 	}
 
 	return clientID, true, nil
+}
+
+// accessTokenGrantActive reports whether an access token's grant still exists.
+// Tokens without a grant ID are not checked and stay active: the token endpoint
+// adds one only when the OAuth2 custom claims block is configured, so tokens
+// issued before grants existed, or while the block was unset, have none. A
+// failed lookup reports the token as inactive.
+func (p *Provider) accessTokenGrantActive(
+	ctx context.Context,
+	claims *ValidatedClaims,
+	logger *slog.Logger,
+) bool {
+	if !claims.GrantID.Valid {
+		return true
+	}
+
+	_, err := p.db.GetOAuth2GrantByID(ctx, claims.GrantID.UUID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		logger.ErrorContext(ctx, "error getting OAuth2 grant during introspection", logError(err))
+	}
+
+	return err == nil
+}
+
+// nonEmpty returns a pointer to s, or nil when s is empty.
+func nonEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+
+	return &s
+}
+
+// claimTimes returns the token's issued-at and expiry times; missing claims
+// are zero times.
+func claimTimes(claims jwt.MapClaims) (time.Time, time.Time, error) {
+	var iat, exp time.Time
+
+	expTime, err := claims.GetExpirationTime()
+	if err != nil {
+		return iat, exp, fmt.Errorf("error getting expiration time: %w", err)
+	}
+
+	if expTime != nil {
+		exp = expTime.Time
+	}
+
+	iatTime, err := claims.GetIssuedAt()
+	if err != nil {
+		return iat, exp, fmt.Errorf("error getting issued at: %w", err)
+	}
+
+	if iatTime != nil {
+		iat = iatTime.Time
+	}
+
+	return iat, exp, nil
+}
+
+func grantIDFromClaims(claims jwt.MapClaims) (uuid.NullUUID, error) {
+	value, present := claims["grant_id"]
+	if !present {
+		return uuid.NullUUID{UUID: uuid.Nil, Valid: false}, nil
+	}
+
+	raw, ok := value.(string)
+	if !ok {
+		return uuid.NullUUID{}, fmt.Errorf("unexpected grant ID type %T", value) //nolint:err113
+	}
+
+	id, err := uuid.Parse(raw)
+	if err != nil {
+		return uuid.NullUUID{}, fmt.Errorf("invalid grant ID: %w", err)
+	}
+
+	return uuid.NullUUID{UUID: id, Valid: true}, nil
 }
 
 func extractValidatedClaims(token *jwt.Token) (*ValidatedClaims, error) {
@@ -201,24 +271,9 @@ func extractValidatedClaims(token *jwt.Token) (*ValidatedClaims, error) {
 		return nil, fmt.Errorf("error getting audience: %w", err)
 	}
 
-	expTime, err := claims.GetExpirationTime()
+	iat, exp, err := claimTimes(claims)
 	if err != nil {
-		return nil, fmt.Errorf("error getting expiration time: %w", err)
-	}
-
-	var exp time.Time
-	if expTime != nil {
-		exp = expTime.Time
-	}
-
-	iatTime, err := claims.GetIssuedAt()
-	if err != nil {
-		return nil, fmt.Errorf("error getting issued at: %w", err)
-	}
-
-	var iat time.Time
-	if iatTime != nil {
-		iat = iatTime.Time
+		return nil, err
 	}
 
 	clientID, hasClientID, err := extractClientID(claims)
@@ -236,7 +291,13 @@ func extractValidatedClaims(token *jwt.Token) (*ValidatedClaims, error) {
 		)
 	}
 
+	grantID, err := grantIDFromClaims(claims)
+	if err != nil {
+		return nil, fmt.Errorf("error getting grant ID: %w", err)
+	}
+
 	return &ValidatedClaims{
+		GrantID:     grantID,
 		Sub:         sub,
 		Aud:         aud,
 		clientID:    clientID,

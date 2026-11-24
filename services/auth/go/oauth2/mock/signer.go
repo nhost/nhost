@@ -103,6 +103,20 @@ func (mr *MockSignerMockRecorder) OAuth2ClaimsConfigured() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OAuth2ClaimsConfigured", reflect.TypeOf((*MockSigner)(nil).OAuth2ClaimsConfigured))
 }
 
+// OAuth2GrantScopedClaims mocks base method.
+func (m *MockSigner) OAuth2GrantScopedClaims() bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "OAuth2GrantScopedClaims")
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// OAuth2GrantScopedClaims indicates an expected call of OAuth2GrantScopedClaims.
+func (mr *MockSignerMockRecorder) OAuth2GrantScopedClaims() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OAuth2GrantScopedClaims", reflect.TypeOf((*MockSigner)(nil).OAuth2GrantScopedClaims))
+}
+
 // OAuth2GraphQLClaims mocks base method.
 func (m *MockSigner) OAuth2GraphQLClaims(ctx context.Context, userID, grantID uuid.UUID, isAnonymous bool, allowedRoles []string, defaultRole string, extraClaims map[string]any, logger *slog.Logger) (string, map[string]any, error) {
 	m.ctrl.T.Helper()
@@ -133,6 +147,22 @@ func (m *MockSigner) RawGraphQLClaims(ctx context.Context, userID uuid.UUID, isA
 func (mr *MockSignerMockRecorder) RawGraphQLClaims(ctx, userID, isAnonymous, allowedRoles, defaultRole, extraClaims, logger any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RawGraphQLClaims", reflect.TypeOf((*MockSigner)(nil).RawGraphQLClaims), ctx, userID, isAnonymous, allowedRoles, defaultRole, extraClaims, logger)
+}
+
+// RawOAuth2GraphQLClaims mocks base method.
+func (m *MockSigner) RawOAuth2GraphQLClaims(ctx context.Context, userID, grantID uuid.UUID, isAnonymous bool, allowedRoles []string, defaultRole string, extraClaims map[string]any, logger *slog.Logger) (string, map[string]any, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RawOAuth2GraphQLClaims", ctx, userID, grantID, isAnonymous, allowedRoles, defaultRole, extraClaims, logger)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(map[string]any)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// RawOAuth2GraphQLClaims indicates an expected call of RawOAuth2GraphQLClaims.
+func (mr *MockSignerMockRecorder) RawOAuth2GraphQLClaims(ctx, userID, grantID, isAnonymous, allowedRoles, defaultRole, extraClaims, logger any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RawOAuth2GraphQLClaims", reflect.TypeOf((*MockSigner)(nil).RawOAuth2GraphQLClaims), ctx, userID, grantID, isAnonymous, allowedRoles, defaultRole, extraClaims, logger)
 }
 
 // SignTokenWithClaims mocks base method.

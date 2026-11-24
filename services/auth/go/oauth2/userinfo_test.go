@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -628,7 +630,9 @@ func TestGetUserinfo(t *testing.T) { //nolint:maintidx
 			)
 
 			gotResp, gotErr := provider.GetUserinfo(
-				context.Background(), userID, tc.scopes, logger,
+				context.Background(), jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+					"sub": userID.String(), "scope": strings.Join(tc.scopes, " "),
+				}), logger,
 			)
 
 			if diff := cmp.Diff(tc.expectedResponse, gotResp); diff != "" {

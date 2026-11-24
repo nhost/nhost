@@ -261,6 +261,148 @@ describe('OAuth2 grant-scoped access-token claims', () => {
     expect(claims).not.toHaveProperty('x-hasura-oauth2-grant-id');
   }
 
+  function userinfo(tokens: Tokens, method: 'get' | 'post') {
+    return request[method]('/oauth2/userinfo').set(
+      'Authorization',
+      `Bearer ${tokens.access_token}`,
+    );
+  }
+
+  async function assertUserinfoMatchesToken(tokens: Tokens) {
+    const claims = tokenClaims(tokens);
+    const items = claims['x-hasura-items'] as string;
+    const expected = {
+      ...claims,
+      'x-hasura-user-is-anonymous': false,
+      'x-hasura-items': JSON.parse(`[${items.slice(1, -1)}]`),
+    };
+    for (const method of ['get', 'post'] as const) {
+      const response = await userinfo(tokens, method).expect(200);
+      expect(response.body[NAMESPACE]).toEqual(expected);
+    }
+  }
+
+  function introspect(connection: Consent, tokens: Tokens) {
+    return request.post('/oauth2/introspect').type('form').send({
+      token: tokens.access_token,
+      client_id: connection.clientId,
+      token_type_hint: 'access_token',
+    });
+  }
+
+  async function assertUserinfoRecomputed(connection: Consent) {
+    await selectItems(connection, ['b', 'not-a-membership']);
+    const minted = await exchange(connection).expect(200);
+    await assertUserinfoMatchesToken(minted.body);
+    await database.query(
+      'DELETE FROM public.oauth2_test_memberships WHERE user_id = $1 AND item_id = $2',
+      [userId, 'b'],
+    );
+    const changed = await userinfo(minted.body, 'get').expect(200);
+    expect(changed.body[NAMESPACE]['x-hasura-items']).toEqual([]);
+    const refreshed = await refresh(connection, minted.body).expect(200);
+    await assertUserinfoMatchesToken(refreshed.body);
+  }
+
+  it('recomputes narrowed userinfo claims for GET and POST', async () => {
+    const connection = await consent();
+    await assertUserinfoRecomputed(connection);
+  });
+
+  it('recomputes narrowed userinfo claims for a role-scoped GraphQL grant', async () => {
+    const connection = await consent(
+      'openid offline_access graphql:role:editor',
+    );
+    await assertUserinfoRecomputed(connection);
+  });
+
+  async function exchangeWithActiveAccess(
+    connection: Consent,
+  ): Promise<Tokens> {
+    const minted = await exchange(connection).expect(200);
+    const initial = await userinfo(minted.body, 'get').expect(200);
+    expect(initial.body.sub).toBe(userId);
+    const active = await introspect(connection, minted.body).expect(200);
+    expect(active.body.active).toBe(true);
+    return minted.body;
+  }
+
+  async function revokeAndAssertAccessEnded(
+    connection: Consent,
+    tokens: Tokens,
+  ) {
+    await request
+      .post('/oauth2/revoke')
+      .type('form')
+      .send({ token: tokens.refresh_token, client_id: connection.clientId })
+      .expect(200);
+    for (const method of ['get', 'post'] as const) {
+      const revoked = await userinfo(tokens, method).expect(401);
+      expect(revoked.body.error).toBe('invalid_token');
+    }
+    const inactive = await introspect(connection, tokens).expect(200);
+    expect(inactive.body).toEqual({ active: false });
+  }
+
+  it('rejects userinfo and deactivates introspection after revoke', async () => {
+    const connection = await consent();
+    const tokens = await exchangeWithActiveAccess(connection);
+    await revokeAndAssertAccessEnded(connection, tokens);
+  });
+
+  it('rejects userinfo and deactivates introspection after revoking an identity-only grant', async () => {
+    const connection = await consent('openid offline_access');
+    const tokens = await exchangeWithActiveAccess(connection);
+    await revokeAndAssertAccessEnded(connection, tokens);
+  });
+
+  it('rejects userinfo and deactivates introspection after revoke with the claims block unset', async () => {
+    const connection = await consent('openid offline_access');
+    const tokens = await exchangeWithActiveAccess(connection);
+    await configure('');
+    await revokeAndAssertAccessEnded(connection, tokens);
+  });
+
+  async function grantScopedClaimsAfter(
+    claims: Parameters<typeof configure>[0],
+  ): Promise<boolean> {
+    const connection = await consent();
+    await configure(claims);
+    const login = await request
+      .get('/oauth2/login')
+      .query({ request_id: connection.requestId })
+      .expect(200);
+    return login.body.grantScopedClaims;
+  }
+
+  it('reports grantScopedClaims when a claim reads from the grant', async () => {
+    expect(await grantScopedClaimsAfter(CLAIMS)).toBe(true);
+    expect(
+      await grantScopedClaimsAfter([{ key: 'grant-id', grantValue: 'id' }]),
+    ).toBe(true);
+  });
+
+  it('does not report grantScopedClaims when no claim reads from the grant', async () => {
+    expect(
+      await grantScopedClaimsAfter([{ key: 'name', value: 'displayName' }]),
+    ).toBe(false);
+    expect(await grantScopedClaimsAfter([])).toBe(false);
+    expect(await grantScopedClaimsAfter('')).toBe(false);
+  });
+
+  it('fails userinfo on a claims-query error without falling back', async () => {
+    const connection = await consent();
+    const minted = await exchange(connection).expect(200);
+    await configure([
+      { key: 'items', grantValue: 'missingRelationship[*].item_id' },
+    ]);
+    for (const method of ['get', 'post'] as const) {
+      const failed = await userinfo(minted.body, method).expect(500);
+      expect(failed.body.error).toBe('server_error');
+      expect(failed.body).not.toHaveProperty([NAMESPACE]);
+    }
+  });
+
   it('narrows at mint and refresh, and recomputes after membership removal', async () => {
     const connection = await consent();
     await selectItems(connection, ['b', 'not-a-membership']);
@@ -280,8 +422,10 @@ describe('OAuth2 grant-scoped access-token claims', () => {
     const connection = await consent();
     const minted = await exchange(connection).expect(200);
     assertScoped(minted.body, connection, '{}');
+    await assertUserinfoMatchesToken(minted.body);
     const refreshed = await refresh(connection, minted.body).expect(200);
     assertScoped(refreshed.body, connection, '{}');
+    await assertUserinfoMatchesToken(refreshed.body);
   });
 
   it('supports grant-only list and scalar entries without intersection', async () => {
@@ -296,6 +440,7 @@ describe('OAuth2 grant-scoped access-token claims', () => {
     expect(claims['x-hasura-items']).toBe('{"not-a-membership"}');
     expect(claims['x-hasura-oauth2-grant-id']).toBe(connection.grantId);
     expect(claims).not.toHaveProperty('x-hasura-session-only');
+    await assertUserinfoMatchesToken(minted.body);
   });
 
   it('keeps session claims with the block unset, including after disabling it', async () => {
@@ -307,6 +452,14 @@ describe('OAuth2 grant-scoped access-token claims', () => {
     const scoped = await refresh(connection, minted.body).expect(200);
     assertScoped(scoped.body, connection, '{}');
     await configure('');
+    const restored = await userinfo(scoped.body, 'get').expect(200);
+    expect(restored.body[NAMESPACE]['x-hasura-items']).toEqual(['a', 'b']);
+    expect(restored.body[NAMESPACE]['x-hasura-session-only']).toBe(
+      'Claims user',
+    );
+    expect(restored.body[NAMESPACE]).not.toHaveProperty(
+      'x-hasura-oauth2-grant-id',
+    );
     const legacy = await refresh(connection, scoped.body).expect(200);
     assertLegacy(legacy.body);
   });
@@ -321,6 +474,9 @@ describe('OAuth2 grant-scoped access-token claims', () => {
     assertLegacy(minted.body);
     const refreshed = await refresh(connection, minted.body).expect(200);
     assertLegacy(refreshed.body);
+    const legacy = await userinfo(refreshed.body, 'post').expect(200);
+    expect(legacy.body[NAMESPACE]['x-hasura-items']).toEqual(['a', 'b']);
+    expect(legacy.body[NAMESPACE]['x-hasura-session-only']).toBe('Claims user');
   });
 
   async function assertFailsClosedThenRetries(connection: Consent) {

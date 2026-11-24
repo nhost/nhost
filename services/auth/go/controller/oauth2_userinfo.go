@@ -2,26 +2,10 @@ package controller
 
 import (
 	"context"
-	"strings"
 
-	"github.com/golang-jwt/jwt/v5"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/auth/go/api"
 )
-
-func scopesFromJWT(token *jwt.Token) []string {
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		return nil
-	}
-
-	scopeStr, ok := claims["scope"].(string)
-	if !ok || scopeStr == "" {
-		return nil
-	}
-
-	return strings.Split(scopeStr, " ")
-}
 
 func (ctrl *Controller) Oauth2UserinfoGet( //nolint:ireturn
 	ctx context.Context,
@@ -38,12 +22,7 @@ func (ctrl *Controller) Oauth2UserinfoGet( //nolint:ireturn
 		return oauth2Error("invalid_token", "Invalid access token"), nil
 	}
 
-	userID, err := ctrl.jwtGetter.GetUserID(jwtToken)
-	if err != nil {
-		return oauth2Error("invalid_token", "Invalid access token"), nil //nolint:nilerr
-	}
-
-	resp, oauthErr := ctrl.oauth2.GetUserinfo(ctx, userID, scopesFromJWT(jwtToken), logger)
+	resp, oauthErr := ctrl.oauth2.GetUserinfo(ctx, jwtToken, logger)
 	if oauthErr != nil {
 		return oauth2Error(oauthErr.Err, oauthErr.Description), nil
 	}
@@ -66,12 +45,7 @@ func (ctrl *Controller) Oauth2UserinfoPost( //nolint:ireturn
 		return oauth2Error("invalid_token", "Invalid access token"), nil
 	}
 
-	userID, err := ctrl.jwtGetter.GetUserID(jwtToken)
-	if err != nil {
-		return oauth2Error("invalid_token", "Invalid access token"), nil //nolint:nilerr
-	}
-
-	resp, oauthErr := ctrl.oauth2.GetUserinfo(ctx, userID, scopesFromJWT(jwtToken), logger)
+	resp, oauthErr := ctrl.oauth2.GetUserinfo(ctx, jwtToken, logger)
 	if oauthErr != nil {
 		return oauth2Error(oauthErr.Err, oauthErr.Description), nil
 	}

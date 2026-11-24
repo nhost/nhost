@@ -42,6 +42,7 @@ type Config struct {
 }
 
 type ValidatedClaims struct {
+	GrantID     uuid.NullUUID
 	Sub         string
 	Aud         []string
 	clientID    string
@@ -72,6 +73,17 @@ type Signer interface {
 		logger *slog.Logger,
 	) (string, map[string]any, error)
 	OAuth2ClaimsConfigured() bool
+	OAuth2GrantScopedClaims() bool
+	RawOAuth2GraphQLClaims(
+		ctx context.Context,
+		userID uuid.UUID,
+		grantID uuid.UUID,
+		isAnonymous bool,
+		allowedRoles []string,
+		defaultRole string,
+		extraClaims map[string]any,
+		logger *slog.Logger,
+	) (string, map[string]any, error)
 	OAuth2GraphQLClaims(
 		ctx context.Context,
 		userID uuid.UUID,

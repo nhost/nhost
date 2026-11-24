@@ -1267,7 +1267,7 @@ type OAuth2LoginResponse struct {
 	// ClientType How Auth identifies the client. `registered` means the project created the client. `client_id_metadata_document` means the client ID is the URL of a client ID metadata document (CIMD), so the client's redirect URIs and scopes come from a document that the client controls.
 	ClientType OAuth2LoginResponseClientType `json:"clientType"`
 
-	// GrantScopedClaims Whether OAuth2 access tokens for this request contain only the grant-scoped custom claims. When false, a per-grant choice on the consent page has no effect on tokens.
+	// GrantScopedClaims Whether the project's OAuth2 custom claims read values from the grant. When true, the data linked to a grant at consent determines those claims in access tokens and userinfo for requests that include a GraphQL scope (`graphql` or `graphql:role:<role>`). When false, a per-grant choice has no effect on them. This is a project-wide setting; it doesn't depend on the scopes of this request.
 	GrantScopedClaims bool `json:"grantScopedClaims"`
 
 	// Issuer The OAuth2 issuer, matching the issuer in the discovery document.
