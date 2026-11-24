@@ -1,9 +1,13 @@
 package oauth2
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 )
+
+// ErrGrantNotFound indicates that an OAuth2 grant no longer exists.
+var ErrGrantNotFound = errors.New("OAuth2 grant not found")
 
 type Error struct {
 	Err         string
