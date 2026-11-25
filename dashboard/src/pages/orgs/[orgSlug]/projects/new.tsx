@@ -26,11 +26,11 @@ import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { getFlagEmoji } from '@/utils/getFlagEmoji';
 
-type NewAppPageProps = {
+interface NewAppPageProps {
   regions: PrefetchNewAppRegionsFragment[];
   org: GetOrganizationsQuery['organizations'][0];
   preSelectedRegion: PrefetchNewAppRegionsFragment;
-};
+}
 
 // A playful greeting in the local language when a region is hovered or picked.
 // Regions not listed get the generic one.
