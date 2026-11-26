@@ -143,6 +143,9 @@ type SelectPermissionConfig struct {
 	// Filter is a Hasura-style boolean expression that is AND-ed into the
 	// WHERE clause of every SELECT this role issues against the table.
 	Filter map[string]any `json:"filter,omitempty" toml:"filter,omitempty"`
+	// Limit caps the rows each selection returns to this role. Nil means no
+	// cap; a negative value makes the permission inconsistent.
+	Limit *int `json:"limit,omitempty" toml:"limit,omitempty"`
 	// AllowAggregations permits aggregates for this role. Root allowlists
 	// can further restrict top-level aggregate fields.
 	AllowAggregations bool `json:"allow_aggregations,omitzero" toml:"allow_aggregations,omitempty"`

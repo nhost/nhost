@@ -325,6 +325,7 @@ func convertSelectPermissions(perms []hasura.SelectPermission) []SelectPermissio
 			ComputedFields:         nil,
 			InvalidComputedFields:  nil,
 			Filter:                 normalizePermissionMap(p.Permission.Filter),
+			Limit:                  p.Permission.Limit,
 			AllowAggregations:      p.Permission.AllowAggregations,
 			QueryRootFields:        p.Permission.QueryRootFields,
 			SubscriptionRootFields: p.Permission.SubscriptionRootFields,

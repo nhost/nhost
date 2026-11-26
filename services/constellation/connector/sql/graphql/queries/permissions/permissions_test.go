@@ -258,3 +258,90 @@ func TestStoreHasNonEmptyInsertCheck(t *testing.T) {
 		})
 	}
 }
+
+func TestStoreSelectLimit(t *testing.T) {
+	t.Parallel()
+
+	limit := func(v int) *int { return &v }
+
+	tests := []struct {
+		name      string
+		md        metadata.TableMetadata
+		role      string
+		wantLimit int
+		wantOK    bool
+	}{
+		{
+			name:   "role without a select permission",
+			role:   "user",
+			wantOK: false,
+		},
+		{
+			name: "select permission without a limit",
+			md: metadata.TableMetadata{
+				SelectPermissions: []metadata.SelectPermission{
+					{Role: "user", Permission: metadata.SelectPermissionConfig{}},
+				},
+			},
+			role:   "user",
+			wantOK: false,
+		},
+		{
+			name: "select permission with a limit",
+			md: metadata.TableMetadata{
+				SelectPermissions: []metadata.SelectPermission{
+					{Role: "user", Permission: metadata.SelectPermissionConfig{Limit: limit(25)}},
+				},
+			},
+			role:      "user",
+			wantLimit: 25,
+			wantOK:    true,
+		},
+		{
+			name: "explicit zero limit",
+			md: metadata.TableMetadata{
+				SelectPermissions: []metadata.SelectPermission{
+					{Role: "user", Permission: metadata.SelectPermissionConfig{Limit: limit(0)}},
+				},
+			},
+			role:      "user",
+			wantLimit: 0,
+			wantOK:    true,
+		},
+		{
+			name: "limit belongs to another role",
+			md: metadata.TableMetadata{
+				SelectPermissions: []metadata.SelectPermission{
+					{Role: "editor", Permission: metadata.SelectPermissionConfig{Limit: limit(5)}},
+				},
+			},
+			role:   "user",
+			wantOK: false,
+		},
+	}
+
+	table := hasInsertCheckTable{
+		columns: map[string]*core.Column{
+			"id": {SQLName: "id", GraphqlName: "id"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			store := permissions.NewStore()
+			if err := permissions.Initialize(table, store, tc.md); err != nil {
+				t.Fatalf("Initialize() error = %v", err)
+			}
+
+			got, ok := store.SelectLimit(tc.role)
+			if ok != tc.wantOK || got != tc.wantLimit {
+				t.Errorf(
+					"SelectLimit(%q) = (%d, %v), want (%d, %v)",
+					tc.role, got, ok, tc.wantLimit, tc.wantOK,
+				)
+			}
+		})
+	}
+}

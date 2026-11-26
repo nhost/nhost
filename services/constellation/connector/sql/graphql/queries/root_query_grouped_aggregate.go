@@ -338,6 +338,8 @@ func (t *table) parseGroupedAggregateArguments(
 		return nil, nil, nil, limitOffset, ErrGroupedAggregateDistinctOnUnsupported
 	}
 
+	modifiers = t.capSelectLimit(in.Role, modifiers)
+
 	var orderBy *arguments.OrderBy
 
 	for _, m := range modifiers {
