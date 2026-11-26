@@ -25,6 +25,7 @@ import {
 import { AccountProfileHeader } from '@/features/account/settings/components/AccountProfileHeader';
 import { AccountSettingsLayout } from '@/features/account/settings/components/AccountSettingsLayout';
 import { AuthenticationSettings } from '@/features/account/settings/components/AuthenticationSettings';
+import { CookieSettings } from '@/features/account/settings/components/CookieSettings';
 import { DeleteAccount } from '@/features/account/settings/components/DeleteAccount';
 import { DisplayNameSetting } from '@/features/account/settings/components/DisplayNameSetting';
 import { EmailSetting } from '@/features/account/settings/components/EmailSetting';
@@ -46,6 +47,10 @@ function GeneralSettings() {
 
       <RetryableErrorBoundary>
         <EmailSetting />
+      </RetryableErrorBoundary>
+
+      <RetryableErrorBoundary>
+        <CookieSettings />
       </RetryableErrorBoundary>
 
       <DeleteAccount />
