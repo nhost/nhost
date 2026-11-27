@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { useState } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/v3/tabs';
 import { EventsEmptyState } from '@/features/orgs/projects/events/common/components/EventsEmptyState';
-import { PaginationControls } from '@/features/orgs/projects/events/common/components/PaginationControls';
 import { useEventPagination } from '@/features/orgs/projects/events/common/hooks/useEventPagination';
 import { useGetScheduledEventLogsQuery } from '@/features/orgs/projects/events/common/hooks/useGetScheduledEventLogsQuery';
 import CronJobPaneHeader from '@/features/orgs/projects/events/cron-jobs/components/CronJobPaneHeader';
@@ -44,11 +43,7 @@ export default function CronTriggerView() {
   const {
     offset,
     limit,
-    setLimitAndReset,
-    goPrev,
-    goNext,
-    hasNoPreviousPage,
-    hasNoNextPage,
+    setOffset,
     data: eventsData,
     isLoading: isEventsLoading,
     error: eventsError,
@@ -159,16 +154,8 @@ export default function CronTriggerView() {
             data={eventsData}
             isLoading={isEventsLoading}
             limit={limit}
-          />
-          <PaginationControls
-            className="justify-end px-6 pt-0 pb-6"
-            offset={offset}
-            limit={limit}
-            hasNoPreviousPage={hasNoPreviousPage}
-            hasNoNextPage={hasNoNextPage}
-            onPrev={goPrev}
-            onNext={() => !hasNoNextPage && goNext()}
-            onChangeLimit={setLimitAndReset}
+            page={Math.floor(offset / limit) + 1}
+            onPageChange={(page) => setOffset((page - 1) * limit)}
           />
         </TabsContent>
       </Tabs>

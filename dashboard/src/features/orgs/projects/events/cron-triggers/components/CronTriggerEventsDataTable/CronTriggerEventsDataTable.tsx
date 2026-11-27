@@ -8,7 +8,8 @@ import {
   Skull,
   X,
 } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { Pagination } from '@/components/common/Pagination';
 import { CopyToClipboardButton } from '@/components/presentational/CopyToClipboardButton';
 import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { Dialog } from '@/components/ui/v3/dialog';
@@ -53,6 +54,8 @@ interface CronTriggerEventsDataTableProps {
   data: ScheduledEventLogEntry[] | undefined;
   isLoading: boolean;
   limit: number;
+  page: number;
+  onPageChange: (page: number) => void;
 }
 
 const SECTION_LABELS: Record<CronTriggerEventsSection, string> = {
@@ -222,9 +225,18 @@ export default function CronTriggerEventsDataTable({
   data,
   isLoading,
   limit,
+  page,
+  onPageChange,
 }: CronTriggerEventsDataTableProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const counts = useCronTriggerEventCounts(triggerName);
+  const total = counts.data?.[eventLogsSection];
+  const pages = total === undefined ? undefined : Math.max(1, Math.ceil(total / limit));
+  useEffect(() => {
+    if (pages !== undefined && page > pages) {
+      onPageChange(pages);
+    }
+  }, [page, pages, onPageChange]);
   const events = [...(data ?? [])].sort(
     (a, b) =>
       new Date(b.scheduled_time).getTime() -
@@ -338,6 +350,19 @@ export default function CronTriggerEventsDataTable({
         <p className="py-6 text-center text-muted-foreground text-sm">
           No {SECTION_LABELS[eventLogsSection].toLowerCase()} events.
         </p>
+      )}
+      {pages !== undefined && pages > 1 && total !== undefined && (
+        <Pagination
+          className="mt-4 flex-row-reverse"
+          totalNrOfPages={pages}
+          elementsPerPage={limit}
+          totalNrOfElements={total}
+          itemsLabel="events"
+          currentPageNumber={page}
+          onPrevPageClick={() => onPageChange(Math.max(1, page - 1))}
+          onNextPageClick={() => onPageChange(Math.min(pages, page + 1))}
+          onPageChange={onPageChange}
+        />
       )}
     </div>
   );
