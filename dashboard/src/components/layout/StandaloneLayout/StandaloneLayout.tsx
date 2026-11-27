@@ -10,7 +10,9 @@ import {
   NavigationSearch,
 } from '@/features/command-palette/CommandPaletteProvider';
 
-export type StandaloneLayoutProps = Omit<BaseLayoutProps, 'className'>;
+export type StandaloneLayoutProps = Omit<BaseLayoutProps, 'className'> & {
+  hideHeaderNavigation?: boolean;
+};
 
 /**
  * Header across the top, the page below. For pages outside an organization —
@@ -18,6 +20,7 @@ export type StandaloneLayoutProps = Omit<BaseLayoutProps, 'className'>;
  */
 export default function StandaloneLayout({
   children,
+  hideHeaderNavigation = false,
   ...props
 }: StandaloneLayoutProps) {
   const router = useRouter();
@@ -25,7 +28,10 @@ export default function StandaloneLayout({
   return (
     <BaseLayout className="flex h-full flex-col" {...props}>
       <CommandPaletteProvider>
-        <Header className="shrink-0 py-1" />
+        <Header
+          className="shrink-0 py-1"
+          hideNavigation={hideHeaderNavigation}
+        />
 
         <div className="w-52 p-2">
           <NavigationSearch />
