@@ -1,19 +1,18 @@
 // End-to-end integration tests for the generic OIDC provider against a real
 // Dex identity provider (see build/dev/docker/docker-compose.yaml and
-// build/dev/docker/oidc/). These exercise the browser authorization-code flow
-// that the isolated Go unit tests can only simulate: a genuine IdP login, PKCE
-// to the IdP, the Nhost authorization-code exchange, identity persistence, and
-// the security boundaries (issuer binding, no silent same-email merge, no
-// session on rejected responses).
-import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
+// build/dev/docker/oidc/). These cover browser and ID-token authentication,
+// issuer-bound identities, and explicit account linking.
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { Client } from 'pg';
 
 import { ENV } from '../../src/env';
 import {
   AUTH_OIDC_BASE_URL,
+  authenticateWithDexIdToken,
   CLIENT_URL,
-  DEX_ISSUER,
   completeCallback,
+  completeLinkFlow,
+  DEX_ISSUER,
   driveDexLogin,
   exchangeCode,
   generatePKCE,
@@ -21,6 +20,7 @@ import {
   oidcFetch,
   signInWithDex,
   startBrowserFlow,
+  startLinkFlow,
   waitForStack,
 } from './dex-flow';
 
@@ -28,14 +28,19 @@ const PASSWORD = 'Password123!';
 const ALICE = { login: 'alice@oidc.local', password: PASSWORD };
 const BOB = { login: 'bob@oidc.local', password: PASSWORD };
 const CAROL = { login: 'carol@oidc.local', password: PASSWORD };
+const DAVE = { login: 'dave@oidc.local', password: PASSWORD };
 const LINK_BASE_EMAIL = 'oidc-link-base@example.com';
+const LINK_OTHER_EMAIL = 'oidc-link-other@example.com';
+const STACK_READY_TIMEOUT_MS = 90_000;
 
 // Every email this suite can create, so a repeated run starts from a clean slate.
 const MANAGED_EMAILS = [
   ALICE.login,
   BOB.login,
   CAROL.login,
+  DAVE.login,
   LINK_BASE_EMAIL,
+  LINK_OTHER_EMAIL,
 ];
 
 const oidcIdentities = async (client: Client, userId: string) =>
@@ -45,26 +50,33 @@ const oidcIdentities = async (client: Client, userId: string) =>
     [userId],
   );
 
-describe('oidc/dex browser flow', () => {
+describe('oidc/dex', () => {
   let client: Client;
+  let connected = false;
   let aliceUserId: string;
 
   beforeAll(async () => {
-    await waitForStack();
+    await waitForStack(STACK_READY_TIMEOUT_MS);
 
     client = new Client({ connectionString: ENV.HASURA_GRAPHQL_DATABASE_URL });
     await client.connect();
+    connected = true;
     // Deleting the users cascades to their identities and refresh tokens.
     await client.query(`DELETE FROM auth.users WHERE email = ANY($1)`, [
       MANAGED_EMAILS,
     ]);
-  });
+  }, STACK_READY_TIMEOUT_MS + 10_000);
 
   afterAll(async () => {
-    await client.query(`DELETE FROM auth.users WHERE email = ANY($1)`, [
-      MANAGED_EMAILS,
-    ]);
-    await client.end();
+    if (!connected) return;
+
+    try {
+      await client.query(`DELETE FROM auth.users WHERE email = ANY($1)`, [
+        MANAGED_EMAILS,
+      ]);
+    } finally {
+      await client.end();
+    }
   });
 
   it('signs in through Dex with PKCE and issues an Nhost session', async () => {
@@ -119,48 +131,89 @@ describe('oidc/dex browser flow', () => {
 
   it('enforces PKCE on the Nhost code exchange and single use', async () => {
     const pkce = generatePKCE();
-    const { authorizeUrl, cookie } = await startBrowserFlow('/signin/oidc/dex', {
-      codeChallenge: pkce.challenge,
-    });
+    const { authorizeUrl, cookie } = await startBrowserFlow(
+      '/signin/oidc/dex',
+      {
+        codeChallenge: pkce.challenge,
+      },
+    );
     const callbackUrl = await driveDexLogin(authorizeUrl, ALICE);
     const callback = await completeCallback(callbackUrl, cookie);
     const code = callback.params?.get('code');
-    expect(code).toBeTruthy();
+    if (!code) {
+      throw new Error('Callback did not return an Nhost authorization code');
+    }
 
     // Wrong verifier is rejected, leaving the code usable.
-    const wrong = await exchangeCode(code!, generatePKCE().verifier);
+    const wrong = await exchangeCode(code, generatePKCE().verifier);
     expect(wrong.status).toBe(400);
     expect(wrong.session).toBeNull();
 
     // Correct verifier yields the same user.
-    const right = await exchangeCode(code!, pkce.verifier);
+    const right = await exchangeCode(code, pkce.verifier);
     expect(right.status).toBe(200);
     expect(right.session?.user.id).toBe(aliceUserId);
 
     // The authorization code cannot be replayed.
-    const replay = await exchangeCode(code!, pkce.verifier);
+    const replay = await exchangeCode(code, pkce.verifier);
     expect(replay.status).toBe(400);
     expect(replay.session).toBeNull();
   });
 
-  it('links a new Dex identity to an existing Nhost user', async () => {
+  it('links a Dex identity using the initiating session and PKCE verifier', async () => {
     const base = await getEmailPasswordSession(LINK_BASE_EMAIL, PASSWORD);
+    const other = await getEmailPasswordSession(LINK_OTHER_EMAIL, PASSWORD);
 
-    const { authorizeUrl, cookie } = await startBrowserFlow('/signin/oidc/dex', {
-      connect: base.accessToken,
-    });
+    const { authorizeUrl, verifier } = await startLinkFlow(
+      'dex',
+      base.accessToken,
+      'link-state',
+    );
+    expect(authorizeUrl).not.toContain(base.accessToken);
     const callbackUrl = await driveDexLogin(authorizeUrl, BOB);
-    const callback = await completeCallback(callbackUrl, cookie);
+    const callback = await completeCallback(callbackUrl);
 
-    // Linking redirects back to the client without issuing a session.
     expect(callback.status).toBe(302);
     expect(callback.location?.startsWith(CLIENT_URL)).toBe(true);
     expect(callback.params?.get('code')).toBeNull();
     expect(callback.params?.get('error')).toBeNull();
+    expect(callback.params?.get('state')).toBe('link-state');
+    const code = callback.params?.get('linkCode');
+    if (!code) {
+      throw new Error('Callback did not return a link code');
+    }
+
+    expect((await oidcIdentities(client, base.user.id)).rows).toHaveLength(0);
+    expect((await exchangeCode(code, verifier)).status).toBe(400);
+    expect((await completeLinkFlow('dex', '', code, verifier)).status).toBe(401);
+
+    const wrongUser = await completeLinkFlow(
+      'dex',
+      other.accessToken,
+      code,
+      verifier,
+    );
+    expect(wrongUser.status).toBe(400);
+    expect((await oidcIdentities(client, other.user.id)).rows).toHaveLength(0);
+
+    const wrongVerifier = await completeLinkFlow(
+      'dex',
+      base.accessToken,
+      code,
+      generatePKCE().verifier,
+    );
+    expect(wrongVerifier.status).toBe(400);
+
+    const attempts = await Promise.all([
+      completeLinkFlow('dex', base.accessToken, code, verifier),
+      completeLinkFlow('dex', base.accessToken, code, verifier),
+    ]);
+    expect(attempts.map(({ status }) => status).sort()).toEqual([200, 400]);
 
     // The Bob identity is attached to the existing user, bound to the issuer.
     const { rows } = await oidcIdentities(client, base.user.id);
     expect(rows).toHaveLength(1);
+    expect(rows[0].provider_id).toBe('oidc:dex');
     expect(rows[0].issuer).toBe(DEX_ISSUER);
 
     // No standalone user was created for the IdP email.
@@ -169,6 +222,26 @@ describe('oidc/dex browser flow', () => {
       [BOB.login],
     );
     expect(bob.rows).toHaveLength(0);
+
+    const { session } = await signInWithDex('dex', BOB);
+    expect(session.user.id).toBe(base.user.id);
+  });
+
+  it('signs up and signs in with ID tokens issued by Dex', async () => {
+    const signup = await authenticateWithDexIdToken(DAVE, 'signup');
+    expect(signup.user.email).toBe(DAVE.login);
+    expect(signup.accessToken).toBeTruthy();
+    expect(signup.refreshToken).toBeTruthy();
+
+    const signin = await authenticateWithDexIdToken(DAVE, 'signin');
+    expect(signin.user.id).toBe(signup.user.id);
+    expect(signin.accessToken).toBeTruthy();
+    expect(signin.refreshToken).toBeTruthy();
+
+    const { rows } = await oidcIdentities(client, signup.user.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].provider_id).toBe('oidc:dex');
+    expect(rows[0].issuer).toBe(DEX_ISSUER);
   });
 
   it('does not silently merge a Dex identity into a same-email account', async () => {
@@ -176,9 +249,12 @@ describe('oidc/dex browser flow', () => {
     const existing = await getEmailPasswordSession(CAROL.login, PASSWORD);
 
     const pkce = generatePKCE();
-    const { authorizeUrl, cookie } = await startBrowserFlow('/signin/oidc/dex', {
-      codeChallenge: pkce.challenge,
-    });
+    const { authorizeUrl, cookie } = await startBrowserFlow(
+      '/signin/oidc/dex',
+      {
+        codeChallenge: pkce.challenge,
+      },
+    );
     const callbackUrl = await driveDexLogin(authorizeUrl, CAROL);
     const callback = await completeCallback(callbackUrl, cookie);
 
@@ -202,9 +278,12 @@ describe('oidc/dex browser flow', () => {
 
   it('rejects a tampered state at the callback with no session', async () => {
     const pkce = generatePKCE();
-    const { authorizeUrl, cookie } = await startBrowserFlow('/signin/oidc/dex', {
-      codeChallenge: pkce.challenge,
-    });
+    const { authorizeUrl, cookie } = await startBrowserFlow(
+      '/signin/oidc/dex',
+      {
+        codeChallenge: pkce.challenge,
+      },
+    );
     const callbackUrl = await driveDexLogin(authorizeUrl, ALICE);
 
     const tampered = new URL(callbackUrl);

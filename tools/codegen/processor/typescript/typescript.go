@@ -33,19 +33,23 @@ func quotePropertyIfNeeded(name string) string {
 	return name
 }
 
-func requiresURLParams(method *processor.Method) bool {
+func hasOperationFlag(method *processor.Method, name string) bool {
 	if method.Operation.Extensions == nil {
 		return false
 	}
 
-	value, ok := method.Operation.Extensions.Get(extRequiredURLParams)
+	value, ok := method.Operation.Extensions.Get(name)
 
-	return ok && value != nil && value.Tag == "!!bool" && value.Value == "true" &&
-		method.IsRedirect()
+	return ok && value != nil && value.Tag == "!!bool" && value.Value == "true"
+}
+
+func requiresURLParams(method *processor.Method) bool {
+	return hasOperationFlag(method, extRequiredURLParams) && method.IsRedirect()
 }
 
 func (t *Typescript) GetFuncMap() map[string]any {
 	return map[string]any{
+		"hasOperationFlag":      hasOperationFlag,
 		"quotePropertyIfNeeded": quotePropertyIfNeeded,
 		"requiresURLParams":     requiresURLParams,
 	}

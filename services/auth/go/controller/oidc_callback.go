@@ -15,9 +15,9 @@ import (
 
 const maxOIDCResponseIssuerLength = 2048
 
-func (ctrl *Controller) SignInOidcCallback( //nolint:ireturn
-	ctx context.Context, req api.SignInOidcCallbackRequestObject,
-) (api.SignInOidcCallbackResponseObject, error) {
+func (ctrl *Controller) OidcCallback( //nolint:ireturn
+	ctx context.Context, req api.OidcCallbackRequestObject,
+) (api.OidcCallbackResponseObject, error) {
 	requestCtx := oidcRequestContext(ctx)
 	logger := oapimw.LoggerFromContext(requestCtx).With(slog.String("provider", req.Provider))
 
@@ -35,13 +35,7 @@ func (ctrl *Controller) SignInOidcCallback( //nolint:ireturn
 		return ctrl.sendError(ErrInvalidState), nil
 	}
 
-	deleteCookie := oidcCookie(state.Nonce, "", -1)
-
-	verifier, responseIssuer, apiErr := oidcCallbackVerifier(
-		ctx,
-		deleteCookie.Name,
-		state.UpstreamChallenge,
-	)
+	verifier, responseIssuer, apiErr := ctrl.oidcCallbackVerifier(ctx, state)
 	if apiErr != nil {
 		return ctrl.sendError(apiErr), nil
 	}
@@ -71,16 +65,21 @@ func (ctrl *Controller) SignInOidcCallback( //nolint:ireturn
 		location = ctrl.sendRedirectError(redirect, apiErr).Headers.Location
 	}
 
-	return api.SignInOidcCallback302Response{
-		Headers: api.SignInOidcCallback302ResponseHeaders{
+	var clearCookie *string
+	if state.Link == nil {
+		clearCookie = new(oidcCookie(state.Nonce, "", -1).String())
+	}
+
+	return api.OidcCallback302Response{
+		Headers: api.OidcCallback302ResponseHeaders{
 			Location:  location,
-			SetCookie: new(deleteCookie.String()),
+			SetCookie: clearCookie,
 		},
 	}, nil
 }
 
-func oidcCallbackVerifier(
-	ctx context.Context, cookieName, challenge string,
+func (ctrl *Controller) oidcCallbackVerifier(
+	ctx context.Context, state *oidcBrowserState,
 ) (string, *string, *APIError) {
 	ginCtx, ok := ctx.(*gin.Context)
 	if !ok {
@@ -94,8 +93,8 @@ func oidcCallbackVerifier(
 		}
 	}
 
-	cookie, err := ginCtx.Request.Cookie(cookieName)
-	if err != nil || pkce.ValidateS256(challenge, cookie.Value) != nil {
+	verifier, apiErr := ctrl.oidcUpstreamVerifier(ginCtx.Request, state)
+	if apiErr != nil || pkce.ValidateS256(state.UpstreamChallenge, verifier) != nil {
 		return "", nil, ErrInvalidState
 	}
 
@@ -110,13 +109,13 @@ func oidcCallbackVerifier(
 		responseIssuer = &issuer
 	}
 
-	return cookie.Value, responseIssuer, nil
+	return verifier, responseIssuer, nil
 }
 
 func (ctrl *Controller) finishOIDC(
 	ctx context.Context,
 	provider *oidc.CustomProvider,
-	params api.SignInOidcCallbackParams,
+	params api.OidcCallbackParams,
 	state *oidcBrowserState,
 	verifier string,
 	responseIssuer *string,
@@ -141,15 +140,14 @@ func (ctrl *Controller) finishOIDC(
 
 	profile.ProviderUserID = provider.IdentityKey(profile.ProviderUserID)
 
-	identity := customIdentity(provider)
-	if state.ConnectUserID != nil {
-		return redirect.String(), ctrl.wf.connectProvider(
-			ctx, *state.ConnectUserID, identity, profile.ProviderUserID, logger,
+	if state.Link != nil {
+		return ctrl.createOIDCLinkRedirect(
+			ctx, state, profile.ProviderUserID, redirect, logger,
 		)
 	}
 
 	location, apiErr := ctrl.signinProviderProviderCallbackSession(
-		ctx, identity, profile, &state.Intent, redirect, logger,
+		ctx, customIdentity(provider), profile, &state.Intent, redirect, logger,
 	)
 	if apiErr != nil {
 		return "", apiErr

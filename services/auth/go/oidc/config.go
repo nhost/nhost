@@ -59,7 +59,7 @@ func NewCustomProvider(
 	return &CustomProvider{
 		slug:     slug,
 		config:   config,
-		callback: serverURL.JoinPath("signin", "oidc", slug, "callback"),
+		callback: serverURL.JoinPath("oidc", slug, "callback"),
 		client:   client,
 		discovery: discoveryCache{
 			gate:       semaphore.NewWeighted(1),

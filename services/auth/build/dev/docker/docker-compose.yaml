@@ -258,12 +258,15 @@ services:
     restart: always
 
   auth-oidc-proxy:
-    image: nginx:alpine
+    image: traefik:v3.6
+    command:
+      - --entryPoints.websecure.address=:443
+      - --providers.file.filename=/etc/traefik/auth-oidc.yaml
     depends_on:
       auth-oidc:
         condition: service_healthy
     volumes:
-      - ./oidc/auth-proxy.conf:/etc/nginx/nginx.conf:ro
+      - ./oidc/auth-proxy.yaml:/etc/traefik/auth-oidc.yaml:ro
       - ./oidc/certs/auth.crt:/certs/auth.crt:ro
       - ./oidc/certs/auth.key:/certs/auth.key:ro
     networks:

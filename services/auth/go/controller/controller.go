@@ -126,6 +126,9 @@ type DBClientUserProvider interface {
 	InsertUserProvider(
 		ctx context.Context, arg sql.InsertUserProviderParams,
 	) (sql.AuthUserProvider, error)
+	LinkUserProviderWithPKCECode(
+		ctx context.Context, arg sql.LinkUserProviderWithPKCECodeParams,
+	) (sql.AuthUserProvider, error)
 	InsertUserProviderByEmail(
 		ctx context.Context, arg sql.InsertUserProviderByEmailParams,
 	) (uuid.UUID, error)

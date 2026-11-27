@@ -1027,6 +1027,15 @@ type AuthenticatorSelection struct {
 // AuthenticatorTransport The authenticator transports that can be used
 type AuthenticatorTransport string
 
+// CompleteLinkOidcRequest Proof for linking a verified custom OIDC identity
+type CompleteLinkOidcRequest struct {
+	// Code The one-time link code from the application's callback URL
+	Code string `json:"code"`
+
+	// CodeVerifier The original PKCE verifier kept by the application
+	CodeVerifier string `json:"codeVerifier"`
+}
+
 // ConveyancePreference The attestation conveyance preference
 type ConveyancePreference string
 
@@ -1156,6 +1165,24 @@ type LinkIdTokenRequest struct {
 	// Nonce Nonce used during sign in process
 	Nonce    *string         `json:"nonce,omitempty"`
 	Provider IdTokenProvider `json:"provider"`
+}
+
+// LinkOidcRequest PKCE challenge and application redirect options for linking
+type LinkOidcRequest struct {
+	// CodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
+	CodeChallenge OIDCCodeChallenge `json:"codeChallenge"`
+
+	// RedirectTo Allowed application URL to return to after linking
+	RedirectTo *string `json:"redirectTo,omitempty"`
+
+	// State Application state to include in the callback redirect
+	State *string `json:"state,omitempty"`
+}
+
+// LinkOidcResponse Authorization URL for linking a custom OIDC identity
+type LinkOidcResponse struct {
+	// RedirectUrl The identity provider's authorization URL
+	RedirectUrl string `json:"redirectUrl"`
 }
 
 // MFAChallengePayload Challenge payload for multi-factor authentication
@@ -1290,7 +1317,7 @@ type OAuth2UserinfoResponse struct {
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
-// OIDCCodeChallenge defines model for OIDCCodeChallenge.
+// OIDCCodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
 type OIDCCodeChallenge = string
 
 // OKResponse defines model for OKResponse.
@@ -1832,6 +1859,9 @@ type VerifyTokenRequest struct {
 	Token *string `json:"token,omitempty"`
 }
 
+// OIDCBrowserCodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
+type OIDCBrowserCodeChallenge = OIDCCodeChallenge
+
 // OIDCDefaultRole defines model for OIDCDefaultRole.
 type OIDCDefaultRole = string
 
@@ -1843,9 +1873,6 @@ type OIDCLocale = string
 
 // OIDCRedirectTo defines model for OIDCRedirectTo.
 type OIDCRedirectTo = string
-
-// OIDCSignInCodeChallenge defines model for OIDCSignInCodeChallenge.
-type OIDCSignInCodeChallenge = OIDCCodeChallenge
 
 // OIDCState defines model for OIDCState.
 type OIDCState = string
@@ -1929,15 +1956,33 @@ type Oauth2LoginGetParams struct {
 	RequestId openapi_types.UUID `form:"request_id" json:"request_id"`
 }
 
+// OidcCallbackParams defines parameters for OidcCallback.
+type OidcCallbackParams struct {
+	// State Signed Auth flow state
+	State string `form:"state" json:"state"`
+
+	// Code Authorization code returned by the identity provider
+	Code *string `form:"code,omitempty" json:"code,omitempty"`
+
+	// Iss Issuer identifier returned by the identity provider (RFC 9207); must match the configured issuer when present and is required when discovery requires it
+	Iss *string `form:"iss,omitempty" json:"iss,omitempty"`
+
+	// Error Error returned by the identity provider
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+
+	// ErrorDescription Error detail returned by the identity provider
+	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
+
+	// ErrorUri Error information URL returned by the identity provider
+	ErrorUri *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
+}
+
 // SignInOidcParams defines parameters for SignInOidc.
 type SignInOidcParams struct {
-	// CodeChallenge Base64url-encoded S256 challenge for the Auth authorization code. Required unless linking an identity with connect.
-	CodeChallenge *OIDCSignInCodeChallenge `form:"codeChallenge,omitempty" json:"codeChallenge,omitempty"`
+	// CodeChallenge Base64url-encoded S256 challenge for the Auth authorization code.
+	CodeChallenge OIDCBrowserCodeChallenge `form:"codeChallenge" json:"codeChallenge"`
 
-	// Connect Auth access token for the account to link to this provider. Requires an elevated token when the elevated-claim policy applies.
-	Connect *string `form:"connect,omitempty" json:"connect,omitempty"`
-
-	// RedirectTo Allowed application URL to receive the Auth authorization code
+	// RedirectTo Allowed application URL to return to after the OIDC flow
 	RedirectTo *OIDCRedirectTo `form:"redirectTo,omitempty" json:"redirectTo,omitempty"`
 
 	// State Application state to include in the callback redirect
@@ -1957,27 +2002,6 @@ type SignInOidcParams struct {
 
 	// Metadata JSON-encoded metadata for a new user
 	Metadata *map[string]interface{} `form:"metadata,omitempty" json:"metadata,omitempty"`
-}
-
-// SignInOidcCallbackParams defines parameters for SignInOidcCallback.
-type SignInOidcCallbackParams struct {
-	// State Signed Auth flow state
-	State string `form:"state" json:"state"`
-
-	// Code Authorization code returned by the identity provider
-	Code *string `form:"code,omitempty" json:"code,omitempty"`
-
-	// Iss Issuer identifier returned by the identity provider (RFC 9207); must match the configured issuer when present and is required when discovery requires it
-	Iss *string `form:"iss,omitempty" json:"iss,omitempty"`
-
-	// Error Error returned by the identity provider
-	Error *string `form:"error,omitempty" json:"error,omitempty"`
-
-	// ErrorDescription Error detail returned by the identity provider
-	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
-
-	// ErrorUri Error information URL returned by the identity provider
-	ErrorUri *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
 }
 
 // SignInProviderParams defines parameters for SignInProvider.
@@ -2083,9 +2107,9 @@ type GetProviderTokensParamsProvider string
 // SignUpOidcParams defines parameters for SignUpOidc.
 type SignUpOidcParams struct {
 	// CodeChallenge Base64url-encoded S256 challenge for the Auth authorization code.
-	CodeChallenge OIDCCodeChallenge `form:"codeChallenge" json:"codeChallenge"`
+	CodeChallenge OIDCBrowserCodeChallenge `form:"codeChallenge" json:"codeChallenge"`
 
-	// RedirectTo Allowed application URL to receive the Auth authorization code
+	// RedirectTo Allowed application URL to return to after the OIDC flow
 	RedirectTo *OIDCRedirectTo `form:"redirectTo,omitempty" json:"redirectTo,omitempty"`
 
 	// State Application state to include in the callback redirect
@@ -2178,6 +2202,12 @@ type VerifyElevateWebauthnJSONRequestBody = SignInWebauthnVerifyRequest
 
 // LinkIdTokenJSONRequestBody defines body for LinkIdToken for application/json ContentType.
 type LinkIdTokenJSONRequestBody = LinkIdTokenRequest
+
+// LinkOidcJSONRequestBody defines body for LinkOidc for application/json ContentType.
+type LinkOidcJSONRequestBody = LinkOidcRequest
+
+// CompleteLinkOidcJSONRequestBody defines body for CompleteLinkOidc for application/json ContentType.
+type CompleteLinkOidcJSONRequestBody = CompleteLinkOidcRequest
 
 // Oauth2AuthorizePostFormdataRequestBody defines body for Oauth2AuthorizePost for application/x-www-form-urlencoded ContentType.
 type Oauth2AuthorizePostFormdataRequestBody Oauth2AuthorizePostFormdataBody
@@ -2858,6 +2888,16 @@ type ClientInterface interface {
 
 	LinkIdToken(ctx context.Context, body LinkIdTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// LinkOidcWithBody request with any body
+	LinkOidcWithBody(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	LinkOidc(ctx context.Context, provider OidcProvider, body LinkOidcJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteLinkOidcWithBody request with any body
+	CompleteLinkOidcWithBody(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CompleteLinkOidc(ctx context.Context, provider OidcProvider, body CompleteLinkOidcJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ChangeUserMfa request
 	ChangeUserMfa(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -2901,6 +2941,9 @@ type ClientInterface interface {
 	// Oauth2UserinfoPost request
 	Oauth2UserinfoPost(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// OidcCallback request
+	OidcCallback(ctx context.Context, provider OidcProvider, params *OidcCallbackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreatePATWithBody request with any body
 	CreatePATWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -2928,9 +2971,6 @@ type ClientInterface interface {
 
 	// SignInOidc request
 	SignInOidc(ctx context.Context, provider OidcProvider, params *SignInOidcParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// SignInOidcCallback request
-	SignInOidcCallback(ctx context.Context, provider OidcProvider, params *SignInOidcCallbackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SignInOidcIdTokenWithBody request with any body
 	SignInOidcIdTokenWithBody(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -3353,6 +3393,54 @@ func (c *Client) LinkIdToken(ctx context.Context, body LinkIdTokenJSONRequestBod
 	return c.Client.Do(req)
 }
 
+func (c *Client) LinkOidcWithBody(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLinkOidcRequestWithBody(c.Server, provider, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) LinkOidc(ctx context.Context, provider OidcProvider, body LinkOidcJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLinkOidcRequest(c.Server, provider, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CompleteLinkOidcWithBody(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteLinkOidcRequestWithBody(c.Server, provider, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CompleteLinkOidc(ctx context.Context, provider OidcProvider, body CompleteLinkOidcJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteLinkOidcRequest(c.Server, provider, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ChangeUserMfa(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewChangeUserMfaRequest(c.Server)
 	if err != nil {
@@ -3545,6 +3633,18 @@ func (c *Client) Oauth2UserinfoPost(ctx context.Context, reqEditors ...RequestEd
 	return c.Client.Do(req)
 }
 
+func (c *Client) OidcCallback(ctx context.Context, provider OidcProvider, params *OidcCallbackParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewOidcCallbackRequest(c.Server, provider, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) CreatePATWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreatePATRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -3667,18 +3767,6 @@ func (c *Client) VerifySignInMfaTotp(ctx context.Context, body VerifySignInMfaTo
 
 func (c *Client) SignInOidc(ctx context.Context, provider OidcProvider, params *SignInOidcParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSignInOidcRequest(c.Server, provider, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) SignInOidcCallback(ctx context.Context, provider OidcProvider, params *SignInOidcCallbackParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSignInOidcCallbackRequest(c.Server, provider, params)
 	if err != nil {
 		return nil, err
 	}
@@ -5032,6 +5120,100 @@ func NewLinkIdTokenRequestWithBody(server string, contentType string, body io.Re
 	return req, nil
 }
 
+// NewLinkOidcRequest calls the generic LinkOidc builder with application/json body
+func NewLinkOidcRequest(server string, provider OidcProvider, body LinkOidcJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewLinkOidcRequestWithBody(server, provider, "application/json", bodyReader)
+}
+
+// NewLinkOidcRequestWithBody generates requests for LinkOidc with any type of body
+func NewLinkOidcRequestWithBody(server string, provider OidcProvider, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/link/oidc/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewCompleteLinkOidcRequest calls the generic CompleteLinkOidc builder with application/json body
+func NewCompleteLinkOidcRequest(server string, provider OidcProvider, body CompleteLinkOidcJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCompleteLinkOidcRequestWithBody(server, provider, "application/json", bodyReader)
+}
+
+// NewCompleteLinkOidcRequestWithBody generates requests for CompleteLinkOidc with any type of body
+func NewCompleteLinkOidcRequestWithBody(server string, provider OidcProvider, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/link/oidc/%s/complete", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewChangeUserMfaRequest generates requests for ChangeUserMfa
 func NewChangeUserMfaRequest(server string) (*http.Request, error) {
 	var err error
@@ -5540,6 +5722,123 @@ func NewOauth2UserinfoPostRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewOidcCallbackRequest generates requests for OidcCallback
+func NewOidcCallbackRequest(server string, provider OidcProvider, params *OidcCallbackParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/oidc/%s/callback", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Code != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "code", *params.Code, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Iss != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "iss", *params.Iss, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Error != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "error", *params.Error, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ErrorDescription != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "error_description", *params.ErrorDescription, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ErrorUri != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "error_uri", *params.ErrorUri, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCreatePATRequest calls the generic CreatePAT builder with application/json body
 func NewCreatePATRequest(server string, body CreatePATJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -5775,28 +6074,12 @@ func NewSignInOidcRequest(server string, provider OidcProvider, params *SignInOi
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
-		if params.CodeChallenge != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "codeChallenge", *params.CodeChallenge, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "codeChallenge", params.CodeChallenge, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
 			}
-
-		}
-
-		if params.Connect != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "connect", *params.Connect, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
 		}
 
 		if params.RedirectTo != nil {
@@ -5877,123 +6160,6 @@ func NewSignInOidcRequest(server string, provider OidcProvider, params *SignInOi
 				return nil, err
 			} else {
 				queryValues.Add("metadata", string(queryParamBuf))
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewSignInOidcCallbackRequest generates requests for SignInOidcCallback
-func NewSignInOidcCallbackRequest(server string, provider OidcProvider, params *SignInOidcCallbackParams) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/signin/oidc/%s/callback", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-			return nil, err
-		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
-		}
-
-		if params.Code != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "code", *params.Code, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.Iss != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "iss", *params.Iss, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.Error != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "error", *params.Error, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.ErrorDescription != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "error_description", *params.ErrorDescription, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.ErrorUri != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "error_uri", *params.ErrorUri, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
 			}
 
 		}
@@ -8278,6 +8444,16 @@ type ClientWithResponsesInterface interface {
 
 	LinkIdTokenWithResponse(ctx context.Context, body LinkIdTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*LinkIdTokenR, error)
 
+	// LinkOidcWithBodyWithResponse request with any body
+	LinkOidcWithBodyWithResponse(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LinkOidcR, error)
+
+	LinkOidcWithResponse(ctx context.Context, provider OidcProvider, body LinkOidcJSONRequestBody, reqEditors ...RequestEditorFn) (*LinkOidcR, error)
+
+	// CompleteLinkOidcWithBodyWithResponse request with any body
+	CompleteLinkOidcWithBodyWithResponse(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteLinkOidcR, error)
+
+	CompleteLinkOidcWithResponse(ctx context.Context, provider OidcProvider, body CompleteLinkOidcJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteLinkOidcR, error)
+
 	// ChangeUserMfaWithResponse request
 	ChangeUserMfaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ChangeUserMfaR, error)
 
@@ -8321,6 +8497,9 @@ type ClientWithResponsesInterface interface {
 	// Oauth2UserinfoPostWithResponse request
 	Oauth2UserinfoPostWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*Oauth2UserinfoPostR, error)
 
+	// OidcCallbackWithResponse request
+	OidcCallbackWithResponse(ctx context.Context, provider OidcProvider, params *OidcCallbackParams, reqEditors ...RequestEditorFn) (*OidcCallbackR, error)
+
 	// CreatePATWithBodyWithResponse request with any body
 	CreatePATWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePATR, error)
 
@@ -8348,9 +8527,6 @@ type ClientWithResponsesInterface interface {
 
 	// SignInOidcWithResponse request
 	SignInOidcWithResponse(ctx context.Context, provider OidcProvider, params *SignInOidcParams, reqEditors ...RequestEditorFn) (*SignInOidcR, error)
-
-	// SignInOidcCallbackWithResponse request
-	SignInOidcCallbackWithResponse(ctx context.Context, provider OidcProvider, params *SignInOidcCallbackParams, reqEditors ...RequestEditorFn) (*SignInOidcCallbackR, error)
 
 	// SignInOidcIdTokenWithBodyWithResponse request with any body
 	SignInOidcIdTokenWithBodyWithResponse(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SignInOidcIdTokenR, error)
@@ -8978,6 +9154,68 @@ func (r LinkIdTokenR) ContentType() string {
 	return ""
 }
 
+type LinkOidcR struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *LinkOidcResponse
+	JSONDefault  *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r LinkOidcR) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r LinkOidcR) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r LinkOidcR) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CompleteLinkOidcR struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *OKResponse
+	JSONDefault  *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r CompleteLinkOidcR) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CompleteLinkOidcR) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CompleteLinkOidcR) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ChangeUserMfaR struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9316,6 +9554,36 @@ func (r Oauth2UserinfoPostR) ContentType() string {
 	return ""
 }
 
+type OidcCallbackR struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSONDefault  *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r OidcCallbackR) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r OidcCallbackR) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r OidcCallbackR) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type CreatePATR struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9495,36 +9763,6 @@ func (r SignInOidcR) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SignInOidcR) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type SignInOidcCallbackR struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSONDefault  *ErrorResponse
-}
-
-// Status returns HTTPResponse.Status
-func (r SignInOidcCallbackR) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r SignInOidcCallbackR) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r SignInOidcCallbackR) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -10996,6 +11234,40 @@ func (c *ClientWithResponses) LinkIdTokenWithResponse(ctx context.Context, body 
 	return ParseLinkIdTokenR(rsp)
 }
 
+// LinkOidcWithBodyWithResponse request with arbitrary body returning *LinkOidcR
+func (c *ClientWithResponses) LinkOidcWithBodyWithResponse(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LinkOidcR, error) {
+	rsp, err := c.LinkOidcWithBody(ctx, provider, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLinkOidcR(rsp)
+}
+
+func (c *ClientWithResponses) LinkOidcWithResponse(ctx context.Context, provider OidcProvider, body LinkOidcJSONRequestBody, reqEditors ...RequestEditorFn) (*LinkOidcR, error) {
+	rsp, err := c.LinkOidc(ctx, provider, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLinkOidcR(rsp)
+}
+
+// CompleteLinkOidcWithBodyWithResponse request with arbitrary body returning *CompleteLinkOidcR
+func (c *ClientWithResponses) CompleteLinkOidcWithBodyWithResponse(ctx context.Context, provider OidcProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteLinkOidcR, error) {
+	rsp, err := c.CompleteLinkOidcWithBody(ctx, provider, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteLinkOidcR(rsp)
+}
+
+func (c *ClientWithResponses) CompleteLinkOidcWithResponse(ctx context.Context, provider OidcProvider, body CompleteLinkOidcJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteLinkOidcR, error) {
+	rsp, err := c.CompleteLinkOidc(ctx, provider, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteLinkOidcR(rsp)
+}
+
 // ChangeUserMfaWithResponse request returning *ChangeUserMfaR
 func (c *ClientWithResponses) ChangeUserMfaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ChangeUserMfaR, error) {
 	rsp, err := c.ChangeUserMfa(ctx, reqEditors...)
@@ -11135,6 +11407,15 @@ func (c *ClientWithResponses) Oauth2UserinfoPostWithResponse(ctx context.Context
 	return ParseOauth2UserinfoPostR(rsp)
 }
 
+// OidcCallbackWithResponse request returning *OidcCallbackR
+func (c *ClientWithResponses) OidcCallbackWithResponse(ctx context.Context, provider OidcProvider, params *OidcCallbackParams, reqEditors ...RequestEditorFn) (*OidcCallbackR, error) {
+	rsp, err := c.OidcCallback(ctx, provider, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseOidcCallbackR(rsp)
+}
+
 // CreatePATWithBodyWithResponse request with arbitrary body returning *CreatePATR
 func (c *ClientWithResponses) CreatePATWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePATR, error) {
 	rsp, err := c.CreatePATWithBody(ctx, contentType, body, reqEditors...)
@@ -11227,15 +11508,6 @@ func (c *ClientWithResponses) SignInOidcWithResponse(ctx context.Context, provid
 		return nil, err
 	}
 	return ParseSignInOidcR(rsp)
-}
-
-// SignInOidcCallbackWithResponse request returning *SignInOidcCallbackR
-func (c *ClientWithResponses) SignInOidcCallbackWithResponse(ctx context.Context, provider OidcProvider, params *SignInOidcCallbackParams, reqEditors ...RequestEditorFn) (*SignInOidcCallbackR, error) {
-	rsp, err := c.SignInOidcCallback(ctx, provider, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseSignInOidcCallbackR(rsp)
 }
 
 // SignInOidcIdTokenWithBodyWithResponse request with arbitrary body returning *SignInOidcIdTokenR
@@ -12335,6 +12607,72 @@ func ParseLinkIdTokenR(rsp *http.Response) (*LinkIdTokenR, error) {
 	return response, nil
 }
 
+// ParseLinkOidcR parses an HTTP response from a LinkOidcWithResponse call
+func ParseLinkOidcR(rsp *http.Response) (*LinkOidcR, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &LinkOidcR{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LinkOidcResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCompleteLinkOidcR parses an HTTP response from a CompleteLinkOidcWithResponse call
+func ParseCompleteLinkOidcR(rsp *http.Response) (*CompleteLinkOidcR, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CompleteLinkOidcR{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OKResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseChangeUserMfaR parses an HTTP response from a ChangeUserMfaWithResponse call
 func ParseChangeUserMfaR(rsp *http.Response) (*ChangeUserMfaR, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -12677,6 +13015,32 @@ func ParseOauth2UserinfoPostR(rsp *http.Response) (*Oauth2UserinfoPostR, error) 
 	return response, nil
 }
 
+// ParseOidcCallbackR parses an HTTP response from a OidcCallbackWithResponse call
+func ParseOidcCallbackR(rsp *http.Response) (*OidcCallbackR, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &OidcCallbackR{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCreatePATR parses an HTTP response from a CreatePATWithResponse call
 func ParseCreatePATR(rsp *http.Response) (*CreatePATR, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -12851,32 +13215,6 @@ func ParseSignInOidcR(rsp *http.Response) (*SignInOidcR, error) {
 	}
 
 	response := &SignInOidcR{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
-		var dest ErrorResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSONDefault = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseSignInOidcCallbackR parses an HTTP response from a SignInOidcCallbackWithResponse call
-func ParseSignInOidcCallbackR(rsp *http.Response) (*SignInOidcCallbackR, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &SignInOidcCallbackR{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

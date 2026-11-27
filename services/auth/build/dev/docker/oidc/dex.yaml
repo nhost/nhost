@@ -36,7 +36,8 @@ staticClients:
     name: Nhost Auth (integration test)
     secret: test-secret
     redirectURIs:
-      - https://10.233.0.11/signin/oidc/dex/callback
+      - https://10.233.0.11/oidc/dex/callback
+      - https://10.233.0.11/dex-id-token-callback
 
 # Passwords are "Password123!" (bcrypt, cost 10). Test-only credentials.
 staticPasswords:
@@ -52,3 +53,7 @@ staticPasswords:
     hash: "$2b$10$s93umUcAEnZRQU5dZNHhQONeyhmc.5iLMT.TFBQ4hk5HUAdgKNREi"
     username: carol
     userID: a1b2c3d4-0000-4000-8000-000000000003
+  - email: dave@oidc.local
+    hash: "$2b$10$f3sA1wbBuIKulknScKZ6Cu0E/mBVVq3zGEcp5CfC1h16iW.WvKPL."
+    username: dave
+    userID: a1b2c3d4-0000-4000-8000-000000000004

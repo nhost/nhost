@@ -129,7 +129,15 @@ func (response ErrorResponse) VisitSignUpOidcResponse(w http.ResponseWriter) err
 	return response.visit(w)
 }
 
-func (response ErrorResponse) VisitSignInOidcCallbackResponse(w http.ResponseWriter) error {
+func (response ErrorResponse) VisitOidcCallbackResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response ErrorResponse) VisitLinkOidcResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response ErrorResponse) VisitCompleteLinkOidcResponse(w http.ResponseWriter) error {
 	return response.visit(w)
 }
 
@@ -727,7 +735,7 @@ func (response ErrorRedirectResponse) VisitVerifyTicketResponse(w http.ResponseW
 	return response.visit(w)
 }
 
-func (response ErrorRedirectResponse) VisitSignInOidcCallbackResponse(w http.ResponseWriter) error {
+func (response ErrorRedirectResponse) VisitOidcCallbackResponse(w http.ResponseWriter) error {
 	return response.visit(w)
 }
 

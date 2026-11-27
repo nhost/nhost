@@ -1020,6 +1020,15 @@ type AuthenticatorSelection struct {
 // AuthenticatorTransport The authenticator transports that can be used
 type AuthenticatorTransport string
 
+// CompleteLinkOidcRequest Proof for linking a verified custom OIDC identity
+type CompleteLinkOidcRequest struct {
+	// Code The one-time link code from the application's callback URL
+	Code string `json:"code"`
+
+	// CodeVerifier The original PKCE verifier kept by the application
+	CodeVerifier string `json:"codeVerifier"`
+}
+
 // ConveyancePreference The attestation conveyance preference
 type ConveyancePreference string
 
@@ -1149,6 +1158,24 @@ type LinkIdTokenRequest struct {
 	// Nonce Nonce used during sign in process
 	Nonce    *string         `json:"nonce,omitempty"`
 	Provider IdTokenProvider `json:"provider"`
+}
+
+// LinkOidcRequest PKCE challenge and application redirect options for linking
+type LinkOidcRequest struct {
+	// CodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
+	CodeChallenge OIDCCodeChallenge `json:"codeChallenge"`
+
+	// RedirectTo Allowed application URL to return to after linking
+	RedirectTo *string `json:"redirectTo,omitempty"`
+
+	// State Application state to include in the callback redirect
+	State *string `json:"state,omitempty"`
+}
+
+// LinkOidcResponse Authorization URL for linking a custom OIDC identity
+type LinkOidcResponse struct {
+	// RedirectUrl The identity provider's authorization URL
+	RedirectUrl string `json:"redirectUrl"`
 }
 
 // MFAChallengePayload Challenge payload for multi-factor authentication
@@ -1283,7 +1310,7 @@ type OAuth2UserinfoResponse struct {
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
-// OIDCCodeChallenge defines model for OIDCCodeChallenge.
+// OIDCCodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
 type OIDCCodeChallenge = string
 
 // OKResponse defines model for OKResponse.
@@ -1825,6 +1852,9 @@ type VerifyTokenRequest struct {
 	Token *string `json:"token,omitempty"`
 }
 
+// OIDCBrowserCodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
+type OIDCBrowserCodeChallenge = OIDCCodeChallenge
+
 // OIDCDefaultRole defines model for OIDCDefaultRole.
 type OIDCDefaultRole = string
 
@@ -1836,9 +1866,6 @@ type OIDCLocale = string
 
 // OIDCRedirectTo defines model for OIDCRedirectTo.
 type OIDCRedirectTo = string
-
-// OIDCSignInCodeChallenge defines model for OIDCSignInCodeChallenge.
-type OIDCSignInCodeChallenge = OIDCCodeChallenge
 
 // OIDCState defines model for OIDCState.
 type OIDCState = string
@@ -1922,15 +1949,33 @@ type Oauth2LoginGetParams struct {
 	RequestId openapi_types.UUID `form:"request_id" json:"request_id"`
 }
 
+// OidcCallbackParams defines parameters for OidcCallback.
+type OidcCallbackParams struct {
+	// State Signed Auth flow state
+	State string `form:"state" json:"state"`
+
+	// Code Authorization code returned by the identity provider
+	Code *string `form:"code,omitempty" json:"code,omitempty"`
+
+	// Iss Issuer identifier returned by the identity provider (RFC 9207); must match the configured issuer when present and is required when discovery requires it
+	Iss *string `form:"iss,omitempty" json:"iss,omitempty"`
+
+	// Error Error returned by the identity provider
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+
+	// ErrorDescription Error detail returned by the identity provider
+	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
+
+	// ErrorUri Error information URL returned by the identity provider
+	ErrorUri *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
+}
+
 // SignInOidcParams defines parameters for SignInOidc.
 type SignInOidcParams struct {
-	// CodeChallenge Base64url-encoded S256 challenge for the Auth authorization code. Required unless linking an identity with connect.
-	CodeChallenge *OIDCSignInCodeChallenge `form:"codeChallenge,omitempty" json:"codeChallenge,omitempty"`
+	// CodeChallenge Base64url-encoded S256 challenge for the Auth authorization code.
+	CodeChallenge OIDCBrowserCodeChallenge `form:"codeChallenge" json:"codeChallenge"`
 
-	// Connect Auth access token for the account to link to this provider. Requires an elevated token when the elevated-claim policy applies.
-	Connect *string `form:"connect,omitempty" json:"connect,omitempty"`
-
-	// RedirectTo Allowed application URL to receive the Auth authorization code
+	// RedirectTo Allowed application URL to return to after the OIDC flow
 	RedirectTo *OIDCRedirectTo `form:"redirectTo,omitempty" json:"redirectTo,omitempty"`
 
 	// State Application state to include in the callback redirect
@@ -1950,27 +1995,6 @@ type SignInOidcParams struct {
 
 	// Metadata JSON-encoded metadata for a new user
 	Metadata *map[string]interface{} `form:"metadata,omitempty" json:"metadata,omitempty"`
-}
-
-// SignInOidcCallbackParams defines parameters for SignInOidcCallback.
-type SignInOidcCallbackParams struct {
-	// State Signed Auth flow state
-	State string `form:"state" json:"state"`
-
-	// Code Authorization code returned by the identity provider
-	Code *string `form:"code,omitempty" json:"code,omitempty"`
-
-	// Iss Issuer identifier returned by the identity provider (RFC 9207); must match the configured issuer when present and is required when discovery requires it
-	Iss *string `form:"iss,omitempty" json:"iss,omitempty"`
-
-	// Error Error returned by the identity provider
-	Error *string `form:"error,omitempty" json:"error,omitempty"`
-
-	// ErrorDescription Error detail returned by the identity provider
-	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
-
-	// ErrorUri Error information URL returned by the identity provider
-	ErrorUri *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
 }
 
 // SignInProviderParams defines parameters for SignInProvider.
@@ -2076,9 +2100,9 @@ type GetProviderTokensParamsProvider string
 // SignUpOidcParams defines parameters for SignUpOidc.
 type SignUpOidcParams struct {
 	// CodeChallenge Base64url-encoded S256 challenge for the Auth authorization code.
-	CodeChallenge OIDCCodeChallenge `form:"codeChallenge" json:"codeChallenge"`
+	CodeChallenge OIDCBrowserCodeChallenge `form:"codeChallenge" json:"codeChallenge"`
 
-	// RedirectTo Allowed application URL to receive the Auth authorization code
+	// RedirectTo Allowed application URL to return to after the OIDC flow
 	RedirectTo *OIDCRedirectTo `form:"redirectTo,omitempty" json:"redirectTo,omitempty"`
 
 	// State Application state to include in the callback redirect
@@ -2171,6 +2195,12 @@ type VerifyElevateWebauthnJSONRequestBody = SignInWebauthnVerifyRequest
 
 // LinkIdTokenJSONRequestBody defines body for LinkIdToken for application/json ContentType.
 type LinkIdTokenJSONRequestBody = LinkIdTokenRequest
+
+// LinkOidcJSONRequestBody defines body for LinkOidc for application/json ContentType.
+type LinkOidcJSONRequestBody = LinkOidcRequest
+
+// CompleteLinkOidcJSONRequestBody defines body for CompleteLinkOidc for application/json ContentType.
+type CompleteLinkOidcJSONRequestBody = CompleteLinkOidcRequest
 
 // Oauth2AuthorizePostFormdataRequestBody defines body for Oauth2AuthorizePost for application/x-www-form-urlencoded ContentType.
 type Oauth2AuthorizePostFormdataRequestBody Oauth2AuthorizePostFormdataBody

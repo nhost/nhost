@@ -13,16 +13,20 @@ func TestRedactOIDCLogAttr(t *testing.T) {
 		want string
 	}{
 		{
-			url:  "/v1/signin/oidc/authentik/callback?code=private&state=private",
-			want: "/v1/signin/oidc/authentik/callback",
+			url:  "/v1/oidc/authentik/callback?code=private&state=private",
+			want: "/v1/oidc/authentik/callback",
+		},
+		{
+			url:  "/link/oidc/authentik?state=private",
+			want: "/link/oidc/authentik",
 		},
 		{
 			url:  "/signup/oidc/authentik?state=private",
 			want: "/signup/oidc/authentik",
 		},
 		{
-			url:  "/v1/signin/%6fidc/authentik/callback?code=private",
-			want: "/v1/signin/%6fidc/authentik/callback",
+			url:  "/v1/%6fidc/authentik/callback?code=private",
+			want: "/v1/%6fidc/authentik/callback",
 		},
 		{
 			url:  "/signin/provider/google?state=example",

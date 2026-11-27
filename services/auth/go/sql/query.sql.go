@@ -1687,6 +1687,54 @@ func (q *Queries) InsertUserWithUserProviderAndRefreshToken(ctx context.Context,
 	return i, err
 }
 
+const linkUserProviderWithPKCECode = `-- name: LinkUserProviderWithPKCECode :one
+WITH consumed AS (
+    DELETE FROM auth.pkce_authorization_codes
+    WHERE code_hash = $4
+      AND code_challenge = $5
+      AND user_id = $6
+      AND expires_at > now()
+    RETURNING user_id
+)
+INSERT INTO auth.user_providers (user_id, provider_id, provider_user_id, issuer, access_token)
+SELECT consumed.user_id, $1::text, $2::text, $3::text, 'unset'
+FROM consumed
+RETURNING id, created_at, updated_at, user_id, access_token, refresh_token, provider_id, provider_user_id, issuer
+`
+
+type LinkUserProviderWithPKCECodeParams struct {
+	ProviderID     pgtype.Text
+	ProviderUserID pgtype.Text
+	Issuer         pgtype.Text
+	CodeHash       pgtype.Text
+	CodeChallenge  pgtype.Text
+	UserID         pgtype.UUID
+}
+
+func (q *Queries) LinkUserProviderWithPKCECode(ctx context.Context, arg LinkUserProviderWithPKCECodeParams) (AuthUserProvider, error) {
+	row := q.db.QueryRow(ctx, linkUserProviderWithPKCECode,
+		arg.ProviderID,
+		arg.ProviderUserID,
+		arg.Issuer,
+		arg.CodeHash,
+		arg.CodeChallenge,
+		arg.UserID,
+	)
+	var i AuthUserProvider
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UserID,
+		&i.AccessToken,
+		&i.RefreshToken,
+		&i.ProviderID,
+		&i.ProviderUserID,
+		&i.Issuer,
+	)
+	return i, err
+}
+
 const refreshTokenAndGetUserRoles = `-- name: RefreshTokenAndGetUserRoles :many
 WITH refreshed_token AS (
     UPDATE auth.refresh_tokens

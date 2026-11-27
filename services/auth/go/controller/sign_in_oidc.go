@@ -20,6 +20,7 @@ import (
 
 const (
 	oidcStateClaim     = "oidc"
+	oidcFlowLink       = "link"
 	maxOIDCStateLength = 4096
 )
 
@@ -29,14 +30,17 @@ type oidcBrowserState struct {
 	ClientID          string          `json:"clientId"`
 	Nonce             string          `json:"nonce"`
 	UpstreamChallenge string          `json:"upstreamChallenge"`
-	ConnectUserID     *uuid.UUID      `json:"connectUserId,omitempty"`
+	Link              *oidcLinkState  `json:"link,omitempty"`
 	Intent            providers.State `json:"intent"`
+	expiresAt         time.Time
 }
 
 func (ctrl *Controller) SignInOidc( //nolint:ireturn
 	ctx context.Context, req api.SignInOidcRequestObject,
 ) (api.SignInOidcResponseObject, error) {
-	location, cookie, apiErr := ctrl.startOIDC(ctx, req.Provider, req.Params, providers.FlowSignin)
+	intent := oidcBrowserIntent(req.Params, providers.FlowSignin)
+
+	location, cookie, apiErr := ctrl.startOIDC(ctx, req.Provider, intent)
 	if apiErr != nil {
 		return ctrl.sendError(apiErr), nil
 	}
@@ -49,19 +53,9 @@ func (ctrl *Controller) SignInOidc( //nolint:ireturn
 func (ctrl *Controller) SignUpOidc( //nolint:ireturn
 	ctx context.Context, req api.SignUpOidcRequestObject,
 ) (api.SignUpOidcResponseObject, error) {
-	params := api.SignInOidcParams{
-		CodeChallenge: &req.Params.CodeChallenge,
-		Connect:       nil,
-		RedirectTo:    req.Params.RedirectTo,
-		State:         req.Params.State,
-		AllowedRoles:  req.Params.AllowedRoles,
-		DefaultRole:   req.Params.DefaultRole,
-		DisplayName:   req.Params.DisplayName,
-		Locale:        req.Params.Locale,
-		Metadata:      req.Params.Metadata,
-	}
+	intent := oidcBrowserIntent(api.SignInOidcParams(req.Params), providers.FlowSignup)
 
-	location, cookie, apiErr := ctrl.startOIDC(ctx, req.Provider, params, providers.FlowSignup)
+	location, cookie, apiErr := ctrl.startOIDC(ctx, req.Provider, intent)
 	if apiErr != nil {
 		return ctrl.sendError(apiErr), nil
 	}
@@ -71,19 +65,16 @@ func (ctrl *Controller) SignUpOidc( //nolint:ireturn
 	}, nil
 }
 
-func (ctrl *Controller) startOIDC( //nolint:funlen // Browser authorization keeps the signed state and cookie together.
-	ctx context.Context,
-	slug string,
-	params api.SignInOidcParams,
-	flow string,
+func (ctrl *Controller) startOIDC( //nolint:funlen // The redirect and its signed state are generated together.
+	ctx context.Context, slug string, intent providers.State,
 ) (string, *string, *APIError) {
-	ctx = oidcRequestContext(ctx)
-	logger := oapimw.LoggerFromContext(ctx).With(slog.String("provider", slug))
+	requestCtx := oidcRequestContext(ctx)
+	logger := oapimw.LoggerFromContext(requestCtx).With(slog.String("provider", slug))
 
 	redirect, apiErr := ctrl.validateProviderStart(
-		ctx,
-		params.RedirectTo,
-		params.CodeChallenge,
+		requestCtx,
+		intent.Options.RedirectTo,
+		intent.CodeChallenge,
 		logger,
 	)
 	if apiErr != nil {
@@ -92,44 +83,51 @@ func (ctrl *Controller) startOIDC( //nolint:funlen // Browser authorization keep
 
 	p := ctrl.oidcProviders.Get(slug)
 	if p == nil {
+		if intent.Flow == oidcFlowLink {
+			return "", nil, ErrDisabledEndpoint
+		}
+
 		location := ctrl.sendRedirectError(redirect, ErrDisabledEndpoint).Headers.Location
 
 		return location, nil, nil
 	}
 
-	if flow == providers.FlowSignup && ctrl.config.DisableSignup {
+	if intent.Flow == providers.FlowSignup && ctrl.config.DisableSignup {
 		return "", nil, ErrSignupDisabled
 	}
 
-	if params.Connect == nil && deptr(params.CodeChallenge) == "" {
+	if deptr(intent.CodeChallenge) == "" {
 		return "", nil, ErrInvalidRequest
 	}
 
-	connectUser, expiresAt, apiErr := ctrl.oidcConnectUser(
-		ctx,
-		params.Connect,
-		time.Now().Add(In5Minutes),
-	)
-	if apiErr != nil {
-		return "", nil, apiErr
+	verifier, nonce := oauth2.GenerateVerifier(), oauth2.GenerateVerifier()
+	expiresAt := time.Now().Add(In5Minutes)
+
+	var link *oidcLinkState
+	if intent.Flow == oidcFlowLink {
+		link, expiresAt, apiErr = ctrl.prepareOIDCLink(ctx, verifier, expiresAt, logger)
+		if apiErr != nil {
+			return "", nil, apiErr
+		}
 	}
 
-	verifier, nonce := oauth2.GenerateVerifier(), oauth2.GenerateVerifier()
+	intent.Options.RedirectTo = new(redirect.String())
 	state := oidcBrowserState{
 		ProviderID:        p.ID(),
 		Issuer:            p.Issuer(),
 		ClientID:          p.ClientID(),
 		Nonce:             nonce,
 		UpstreamChallenge: pkce.ComputeS256Challenge(verifier),
-		ConnectUserID:     connectUser,
-		Intent:            oidcBrowserIntent(params, redirect.String(), flow),
+		Link:              link,
+		Intent:            intent,
+		expiresAt:         expiresAt,
 	}
 
 	signedState, err := ctrl.wf.jwtGetter.SignTokenWithClaims(
 		jwt.MapClaims{oidcStateClaim: state}, expiresAt,
 	)
 	if err != nil {
-		logger.ErrorContext(ctx, "failed to sign OIDC state", logError(err))
+		logger.ErrorContext(requestCtx, "failed to sign OIDC state", logError(err))
 		return "", nil, ErrInternalServerError
 	}
 
@@ -137,63 +135,22 @@ func (ctrl *Controller) startOIDC( //nolint:funlen // Browser authorization keep
 		return "", nil, ErrInvalidRequest
 	}
 
-	location, err := p.AuthorizationURL(ctx, signedState, nonce, verifier)
+	location, err := p.AuthorizationURL(requestCtx, signedState, nonce, verifier)
 	if err != nil {
-		logger.WarnContext(ctx, "failed to start OIDC authorization", logError(err))
+		logger.WarnContext(requestCtx, "failed to start OIDC authorization", logError(err))
 		return "", nil, ErrOauthProviderError
 	}
 
-	return location, new(oidcCookie(nonce, verifier, int(In5Minutes.Seconds())).String()), nil
+	if link != nil {
+		return location, nil, nil
+	}
+
+	cookie := oidcCookie(nonce, verifier, int(In5Minutes.Seconds()))
+
+	return location, new(cookie.String()), nil
 }
 
-// Authorize the link before redirecting so the IdP never sees the access token.
-func (ctrl *Controller) oidcConnectUser(
-	ctx context.Context, connect *string, expiresAt time.Time,
-) (*uuid.UUID, time.Time, *APIError) {
-	if connect == nil {
-		return nil, expiresAt, nil
-	}
-
-	token, err := ctrl.wf.jwtGetter.Validate(*connect)
-	if err != nil {
-		return nil, time.Time{}, ErrInvalidRequest
-	}
-
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		return nil, time.Time{}, ErrInvalidRequest
-	}
-
-	// OAuth2 tokens use the same signing key and issuer and carry a client audience.
-	if _, hasAudience := claims["aud"]; hasAudience {
-		return nil, time.Time{}, ErrInvalidRequest
-	}
-
-	userID, err := ctrl.wf.jwtGetter.GetUserID(token)
-	if err != nil || userID == uuid.Nil ||
-		ctrl.wf.jwtGetter.GetCustomClaim(token, "x-hasura-user-id") != userID.String() {
-		return nil, time.Time{}, ErrInvalidRequest
-	}
-
-	// Browser linking must enforce the same elevation policy as the native link API.
-	elevated, err := ctrl.wf.jwtGetter.verifyElevatedClaim(ctx, token, "/link/idtoken")
-	if err != nil || !elevated {
-		return nil, time.Time{}, ErrInvalidRequest
-	}
-
-	expiration, err := token.Claims.GetExpirationTime()
-	if err != nil || expiration == nil {
-		return nil, time.Time{}, ErrInvalidRequest
-	}
-
-	if expiration.Before(expiresAt) {
-		expiresAt = expiration.Time
-	}
-
-	return &userID, expiresAt, nil
-}
-
-func oidcBrowserIntent(params api.SignInOidcParams, redirect, flow string) providers.State {
+func oidcBrowserIntent(params api.SignInOidcParams, flow string) providers.State {
 	return providers.State{
 		Connect: nil,
 		Options: &api.SignUpOptions{
@@ -202,11 +159,11 @@ func oidcBrowserIntent(params api.SignInOidcParams, redirect, flow string) provi
 			DisplayName:  params.DisplayName,
 			Locale:       params.Locale,
 			Metadata:     params.Metadata,
-			RedirectTo:   &redirect,
+			RedirectTo:   params.RedirectTo,
 		},
 		State:         params.State,
 		Flow:          flow,
-		CodeChallenge: params.CodeChallenge,
+		CodeChallenge: &params.CodeChallenge,
 	}
 }
 
@@ -243,6 +200,11 @@ func (ctrl *Controller) decodeOIDCState(raw string) (*oidcBrowserState, *APIErro
 		return nil, ErrInvalidState
 	}
 
+	expiration, err := token.Claims.GetExpirationTime()
+	if err != nil || expiration == nil {
+		return nil, ErrInvalidState
+	}
+
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
 		return nil, ErrInvalidState
@@ -254,22 +216,28 @@ func (ctrl *Controller) decodeOIDCState(raw string) (*oidcBrowserState, *APIErro
 	}
 
 	var state oidcBrowserState
-	if err := json.Unmarshal(encoded, &state); err != nil || state.Intent.Connect != nil ||
-		state.Intent.Options == nil || pkce.ValidateCodeChallengeFormat(state.Nonce) != nil {
+	if err := json.Unmarshal(encoded, &state); err != nil ||
+		pkce.ValidateCodeChallengeFormat(state.Nonce) != nil || !state.validIntent() {
 		return nil, ErrInvalidState
 	}
 
-	if state.Intent.Flow != providers.FlowSignin && state.Intent.Flow != providers.FlowSignup {
-		return nil, ErrInvalidState
-	}
-
-	if state.ConnectUserID == nil {
-		if pkce.ValidateCodeChallengeFormat(deptr(state.Intent.CodeChallenge)) != nil {
-			return nil, ErrInvalidState
-		}
-	} else if state.Intent.Flow != providers.FlowSignin || *state.ConnectUserID == uuid.Nil {
-		return nil, ErrInvalidState
-	}
+	state.expiresAt = expiration.Time
 
 	return &state, nil
+}
+
+func (state *oidcBrowserState) validIntent() bool {
+	if state.Intent.Connect != nil || state.Intent.Options == nil ||
+		pkce.ValidateCodeChallengeFormat(deptr(state.Intent.CodeChallenge)) != nil {
+		return false
+	}
+
+	switch state.Intent.Flow {
+	case providers.FlowSignin, providers.FlowSignup:
+		return state.Link == nil
+	case oidcFlowLink:
+		return state.Link != nil && state.Link.UserID != uuid.Nil && state.Link.Verifier != ""
+	default:
+		return false
+	}
 }

@@ -24,6 +24,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nhost/nhost/internal/lib/oapi"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/auth/go/api"
@@ -46,6 +47,8 @@ const (
 	oidcFixtureEmail        = "example@nhost.io"
 	oidcFixturePrefix       = "/v1"
 	oidcFixtureClientSecret = "fixture-secret"
+	oidcLinkPath            = "/v1/link/oidc/authentik"
+	oidcLinkCompletionPath  = oidcLinkPath + "/complete"
 )
 
 type oidcGrant struct {
@@ -135,7 +138,7 @@ func (f *oidcRouteFixture) authorize(w http.ResponseWriter, r *http.Request) {
 
 	callback, err := url.Parse(query.Get("redirect_uri"))
 	if err != nil || callback.Scheme != "https" ||
-		callback.Path != "/v1/signin/oidc/"+slug+"/callback" ||
+		callback.Path != "/v1/oidc/"+slug+"/callback" ||
 		query.Get("client_id") != "web-"+slug ||
 		query.Get("response_type") != "code" ||
 		query.Get("code_challenge_method") != "S256" ||
@@ -680,6 +683,14 @@ func startOIDCBrowser(
 		t.Fatalf("unexpected OIDC start %d: %s", start.Code, start.Body.String())
 	}
 
+	cookie := oidcStartCookie(t, start)
+
+	return oidcFixtureAuthorize(t, f, start.Header().Get("Location")), cookie
+}
+
+func oidcStartCookie(t *testing.T, start *httptest.ResponseRecorder) *http.Cookie {
+	t.Helper()
+
 	r := start.Result()
 	t.Cleanup(func() { _ = r.Body.Close() })
 
@@ -689,13 +700,19 @@ func startOIDCBrowser(
 		t.Fatal("missing host-bound browser cookie")
 	}
 
+	return cookies[0]
+}
+
+func oidcFixtureAuthorize(t *testing.T, f *oidcRouteFixture, authorizeURL string) string {
+	t.Helper()
+
 	client := *f.server.Client()
 	client.CheckRedirect = func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }
 
 	req, err := http.NewRequestWithContext(
 		t.Context(),
 		http.MethodGet,
-		start.Header().Get("Location"),
+		authorizeURL,
 		nil,
 	)
 	if err != nil {
@@ -712,18 +729,49 @@ func startOIDCBrowser(
 		t.Fatalf("fixture provider returned %d", auth.StatusCode)
 	}
 
-	return auth.Header.Get("Location"), cookies[0]
+	return auth.Header.Get("Location")
 }
 
-func TestOIDCBrowserConnect(t *testing.T) {
+func oidcLinkRequest(
+	t *testing.T, handler http.Handler, path, token string, body any,
+) *httptest.ResponseRecorder {
+	t.Helper()
+
+	data, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(data))
+	req.Header.Set("Content-Type", "application/json")
+
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+
+	resp := httptest.NewRecorder()
+	handler.ServeHTTP(resp, req)
+
+	return resp
+}
+
+func oidcLinkStartRequest(
+	t *testing.T, handler http.Handler, token, challenge string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+
+	return oidcLinkRequest(t, handler, oidcLinkPath, token, api.LinkOidcRequest{
+		CodeChallenge: challenge, RedirectTo: nil, State: nil,
+	})
+}
+
+func TestOIDCBrowserLink(t *testing.T) {
 	t.Parallel()
 
 	fixture := newOIDCRouteFixture(t, true)
 	registry := fixture.registry(t, false)
 	db := mock.NewMockDBClient(gomock.NewController(t))
 	handler, signer := fixture.router(t, registry, db, withElevationMode("disabled"))
-
-	connectURL := "/v1/signin/oidc/authentik?connect="
 
 	userID := uuid.New()
 
@@ -732,6 +780,90 @@ func TestOIDCBrowserConnect(t *testing.T) {
 	)
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	verifier := oauth2.GenerateVerifier()
+	challenge := pkce.ComputeS256Challenge(verifier)
+
+	start := oidcLinkStartRequest(t, handler, accessToken, challenge)
+	if start.Code != http.StatusOK || start.Header().Get("Cache-Control") != "no-store" ||
+		start.Header().Get("Set-Cookie") != "" {
+		t.Fatalf("unexpected link start %d: %s", start.Code, start.Body.String())
+	}
+
+	var body api.LinkOidcResponse
+	if err := json.Unmarshal(start.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+
+	assertOIDCLinkState(t, signer, body.RedirectUrl, accessToken)
+	callback := oidcFixtureAuthorize(t, fixture, body.RedirectUrl)
+
+	var reserved sql.InsertPKCEAuthorizationCodeParams
+	db.EXPECT().InsertPKCEAuthorizationCode(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, params sql.InsertPKCEAuthorizationCodeParams) (sql.AuthPkceAuthorizationCode, error) {
+			reserved = params
+			return sql.AuthPkceAuthorizationCode{}, nil
+		},
+	)
+
+	result := oidcRouteRequest(t, handler, http.MethodGet, callback, nil)
+	if result.Code != http.StatusFound ||
+		result.Header().Get("Set-Cookie") != "" {
+		t.Fatalf("expected link redirect, got %d %s", result.Code, result.Body.String())
+	}
+
+	redirect, err := url.Parse(result.Header().Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	code := redirect.Query().Get("linkCode")
+	if code == "" || reserved.CodeHash != "oidc-link:"+pkce.HashCode(code) ||
+		reserved.UserID != userID || reserved.CodeChallenge != challenge {
+		t.Fatal("callback did not issue a code scoped to the linking user and PKCE challenge")
+	}
+
+	provider := registry.Get(oidcPrimary)
+
+	db.EXPECT().GetUser(gomock.Any(), userID).Return(getSigninUser(userID), nil)
+	db.EXPECT().LinkUserProviderWithPKCECode(gomock.Any(), sql.LinkUserProviderWithPKCECodeParams{
+		UserID:         pgtype.UUID{Bytes: userID, Valid: true},
+		CodeHash:       sql.Text(reserved.CodeHash),
+		CodeChallenge:  sql.Text(challenge),
+		ProviderID:     sql.Text(provider.ID()),
+		Issuer:         sql.Text(provider.Issuer()),
+		ProviderUserID: sql.Text(provider.IdentityKey(oidcFixtureSubject)),
+	}).Return(sql.AuthUserProvider{}, nil)
+
+	complete := oidcLinkRequest(t, handler, oidcLinkCompletionPath, accessToken, api.CompleteLinkOidcRequest{
+		Code: code, CodeVerifier: verifier,
+	})
+	if complete.Code != http.StatusOK || complete.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("unexpected link completion %d: %s", complete.Code, complete.Body.String())
+	}
+}
+
+func assertOIDCLinkState(t *testing.T, signer *controller.JWTGetter, location, accessToken string) {
+	t.Helper()
+
+	authorizeURL, err := url.Parse(location)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(location, accessToken) || authorizeURL.Query().Has("connect") {
+		t.Fatal("the authorization URL exposed the Auth access token")
+	}
+
+	state, err := signer.Validate(authorizeURL.Query().Get("state"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	claims, err := json.Marshal(state.Claims)
+	if err != nil || strings.Contains(string(claims), accessToken) {
+		t.Fatal("the authorization state must not expose the Auth access token")
 	}
 
 	authToken, err := signer.Validate(accessToken)
@@ -744,70 +876,25 @@ func TestOIDCBrowserConnect(t *testing.T) {
 		t.Fatalf("Auth session expiry missing: %v", err)
 	}
 
-	start := oidcRouteRequest(
-		t,
-		handler,
-		http.MethodGet,
-		connectURL+url.QueryEscape(accessToken),
-		nil,
-	)
-
-	authorizeURL, err := url.Parse(start.Header().Get("Location"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if authorizeURL.Query().Has("connect") {
-		t.Fatal("connect was forwarded to the identity provider")
-	}
-
-	state, err := signer.Validate(authorizeURL.Query().Get("state"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	claims, err := json.Marshal(state.Claims)
-	if err != nil || strings.Contains(string(claims), accessToken) {
-		t.Fatal("the authorize state must not expose the Auth access token")
-	}
-
 	stateExpiry, err := state.Claims.GetExpirationTime()
 	if err != nil || stateExpiry == nil || !stateExpiry.Equal(expiry.Time) {
-		t.Fatal("the link state must expire with the connect token")
-	}
-
-	callback, cookie := startOIDCBrowser(t, fixture, start)
-	provider := registry.Get(oidcPrimary)
-
-	db.EXPECT().GetUser(gomock.Any(), userID).Return(getSigninUser(userID), nil)
-	db.EXPECT().InsertUserProvider(gomock.Any(), sql.InsertUserProviderParams{
-		UserID: userID, ProviderID: provider.ID(), Issuer: sql.Text(provider.Issuer()),
-		ProviderUserID: provider.IdentityKey(oidcFixtureSubject),
-	}).Return(sql.AuthUserProvider{}, nil)
-
-	result := oidcRouteRequest(t, handler, http.MethodGet, callback, nil, cookie)
-	if result.Code != http.StatusFound ||
-		result.Header().Get("Location") != getConfig().ClientURL.String() {
-		t.Fatalf(
-			"expected link redirect without a session, got %d %s",
-			result.Code,
-			result.Body.String(),
-		)
+		t.Fatal("the link state must expire with the Auth session token")
 	}
 }
 
-func TestOIDCBrowserConnectRejectsNonSessionTokens(t *testing.T) {
+func TestOIDCBrowserLinkRejectsNonSessionTokens(t *testing.T) {
 	t.Parallel()
 
 	fixture := newOIDCRouteFixture(t, true)
 	db := mock.NewMockDBClient(gomock.NewController(t))
-	handler, signer := fixture.router(t, fixture.registry(t, false), db)
+	handler, signer := fixture.router(t, fixture.registry(t, false), db, withElevationMode("disabled"))
+	challenge := pkce.ComputeS256Challenge(oauth2.GenerateVerifier())
 
-	connectURL := "/v1/signin/oidc/authentik?connect="
-
-	bad := oidcRouteRequest(t, handler, http.MethodGet, connectURL+"invalid", nil)
-	if bad.Code != http.StatusBadRequest {
-		t.Fatal("an invalid connect token started the authorization flow")
+	for _, token := range []string{"", "invalid"} {
+		res := oidcLinkStartRequest(t, handler, token, challenge)
+		if res.Code != http.StatusUnauthorized || res.Header().Get("Set-Cookie") != "" {
+			t.Fatalf("expected an unauthorized link request, got HTTP %d", res.Code)
+		}
 	}
 
 	userID := uuid.New()
@@ -851,10 +938,7 @@ func TestOIDCBrowserConnectRejectsNonSessionTokens(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			res := oidcRouteRequest(
-				t, handler, http.MethodGet,
-				connectURL+url.QueryEscape(token), nil,
-			)
+			res := oidcLinkStartRequest(t, handler, token, challenge)
 			if res.Code != http.StatusBadRequest || res.Header().Get("Location") != "" ||
 				res.Header().Get("Set-Cookie") != "" {
 				t.Fatalf("expected rejection before starting a browser flow, got HTTP %d", res.Code)
@@ -863,12 +947,13 @@ func TestOIDCBrowserConnectRejectsNonSessionTokens(t *testing.T) {
 	}
 }
 
-func TestOIDCBrowserConnectElevation(t *testing.T) {
+func TestOIDCBrowserLinkElevation(t *testing.T) {
 	t.Parallel()
 
 	fixture := newOIDCRouteFixture(t, true)
 	registry := fixture.registry(t, false)
 	userID := uuid.New()
+	challenge := pkce.ComputeS256Challenge(oauth2.GenerateVerifier())
 
 	for _, tt := range []struct {
 		name       string
@@ -878,14 +963,14 @@ func TestOIDCBrowserConnectElevation(t *testing.T) {
 		lookupErr  error
 		wantStatus int
 	}{
-		{name: "required rejects plain session", mode: "required", elevated: "", hasMethod: false, lookupErr: nil, wantStatus: http.StatusBadRequest},
-		{name: "required accepts elevated session", mode: "required", elevated: userID.String(), hasMethod: false, lookupErr: nil, wantStatus: http.StatusFound},
-		{name: "required rejects mismatched elevation", mode: "required", elevated: uuid.NewString(), hasMethod: false, lookupErr: nil, wantStatus: http.StatusBadRequest},
-		{name: "disabled accepts plain session", mode: "disabled", elevated: "", hasMethod: false, lookupErr: nil, wantStatus: http.StatusFound},
-		{name: "recommended rejects plain session with method", mode: "recommended", elevated: "", hasMethod: true, lookupErr: nil, wantStatus: http.StatusBadRequest},
-		{name: "recommended accepts plain session without method", mode: "recommended", elevated: "", hasMethod: false, lookupErr: nil, wantStatus: http.StatusFound},
-		{name: "recommended accepts elevated session", mode: "recommended", elevated: userID.String(), hasMethod: true, lookupErr: nil, wantStatus: http.StatusFound},
-		{name: "recommended fails closed on method lookup error", mode: "recommended", elevated: "", hasMethod: false, lookupErr: pgx.ErrNoRows, wantStatus: http.StatusBadRequest},
+		{name: "required rejects plain session", mode: "required", elevated: "", hasMethod: false, lookupErr: nil, wantStatus: http.StatusUnauthorized},
+		{name: "required accepts elevated session", mode: "required", elevated: userID.String(), hasMethod: false, lookupErr: nil, wantStatus: http.StatusOK},
+		{name: "required rejects mismatched elevation", mode: "required", elevated: uuid.NewString(), hasMethod: false, lookupErr: nil, wantStatus: http.StatusUnauthorized},
+		{name: "disabled accepts plain session", mode: "disabled", elevated: "", hasMethod: false, lookupErr: nil, wantStatus: http.StatusOK},
+		{name: "recommended rejects plain session with method", mode: "recommended", elevated: "", hasMethod: true, lookupErr: nil, wantStatus: http.StatusUnauthorized},
+		{name: "recommended accepts plain session without method", mode: "recommended", elevated: "", hasMethod: false, lookupErr: nil, wantStatus: http.StatusOK},
+		{name: "recommended accepts elevated session", mode: "recommended", elevated: userID.String(), hasMethod: true, lookupErr: nil, wantStatus: http.StatusOK},
+		{name: "recommended fails closed on method lookup error", mode: "recommended", elevated: "", hasMethod: false, lookupErr: pgx.ErrNoRows, wantStatus: http.StatusUnauthorized},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -923,14 +1008,13 @@ func TestOIDCBrowserConnectElevation(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			res := oidcRouteRequest(t, handler, http.MethodGet,
-				"/v1/signin/oidc/authentik?connect="+url.QueryEscape(token), nil)
+			res := oidcLinkStartRequest(t, handler, token, challenge)
 			if res.Code != tt.wantStatus {
 				t.Fatalf("expected HTTP %d, got %d", tt.wantStatus, res.Code)
 			}
 
-			if tt.wantStatus == http.StatusFound {
-				if res.Header().Get("Location") == "" || res.Header().Get("Set-Cookie") == "" {
+			if tt.wantStatus == http.StatusOK {
+				if !strings.Contains(res.Body.String(), `"redirectUrl"`) {
 					t.Fatal("authorized link did not start a browser flow")
 				}
 			} else if res.Header().Get("Location") != "" || res.Header().Get("Set-Cookie") != "" {
@@ -1010,7 +1094,7 @@ func TestOIDCBrowserDisplayNameValidation(t *testing.T) {
 	}
 }
 
-func TestOIDCBrowserSignupRequiresPKCE(t *testing.T) {
+func TestOIDCBrowserRequiresPKCE(t *testing.T) {
 	t.Parallel()
 
 	fixture := newOIDCRouteFixture(t, true)
@@ -1019,11 +1103,12 @@ func TestOIDCBrowserSignupRequiresPKCE(t *testing.T) {
 	handler, _ := fixture.router(t, fixture.registry(t, false), db)
 	for _, tt := range []struct {
 		name      string
-		query     string
+		target    string
 		errorText string
 	}{
-		{name: "missing challenge", query: "", errorText: "codeChallenge"},
-		{name: "malformed challenge", query: "?codeChallenge=invalid", errorText: "schema-validation-error"},
+		{name: "missing signup challenge", target: "/v1/signup/oidc/authentik", errorText: "codeChallenge"},
+		{name: "malformed signup challenge", target: "/v1/signup/oidc/authentik?codeChallenge=invalid", errorText: "schema-validation-error"},
+		{name: "missing signin challenge with legacy query", target: "/v1/signin/oidc/authentik?connect=token", errorText: "codeChallenge"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -1032,7 +1117,7 @@ func TestOIDCBrowserSignupRequiresPKCE(t *testing.T) {
 				t,
 				handler,
 				http.MethodGet,
-				"/v1/signup/oidc/authentik"+tt.query,
+				tt.target,
 				nil,
 			)
 			if res.Code != http.StatusBadRequest ||

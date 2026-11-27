@@ -61,9 +61,14 @@ func classifierCases() []struct {
 		{path: "/signin/webauthn/verify", buckets: []bucket{bucketBruteForce}},
 		{path: "/signin/mfa/totp", buckets: []bucket{bucketBruteForce}},
 		{path: "/signin/anonymous", buckets: []bucket{bucketBruteForce}},
+		{path: "/signin/oidc/dex", buckets: []bucket{bucketBruteForce}},
+		{path: "/signin/oidc/dex/idtoken", buckets: []bucket{bucketBruteForce}},
 		{path: "/signin/provider/google", buckets: []bucket{bucketBruteForce}},
 		{path: "/signin/provider/google/callback", buckets: []bucket{bucketBruteForce}},
 		{path: "/signin/provider/google/callback/tokens", buckets: []bucket{bucketBruteForce}},
+		{path: "/link/oidc/dex", buckets: []bucket{bucketBruteForce}},
+		{path: "/link/oidc/dex/complete", buckets: []bucket{bucketBruteForce}},
+		{path: "/oidc/dex/callback", buckets: []bucket{bucketBruteForce}},
 
 		// Signup endpoints.
 		{
@@ -87,6 +92,8 @@ func classifierCases() []struct {
 			buckets: []bucket{bucketSMS, bucketSignup},
 		},
 		{path: "/signup/idtoken", buckets: []bucket{bucketSignup}},
+		{path: "/signup/oidc/dex", buckets: []bucket{bucketSignup}},
+		{path: "/signup/oidc/dex/idtoken", buckets: []bucket{bucketSignup}},
 		{path: "/signup/provider/google", buckets: []bucket{bucketSignup}},
 		{
 			path:    "/signup/email-password",

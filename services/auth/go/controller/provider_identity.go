@@ -41,6 +41,21 @@ func (wf *Workflows) connectProvider(
 	return wf.insertUserProvider(ctx, userID, provider, subject, logger)
 }
 
+func (wf *Workflows) linkOIDCProviderWithCode(
+	ctx context.Context, params sql.LinkUserProviderWithPKCECodeParams, logger *slog.Logger,
+) *APIError {
+	if _, apiErr := wf.GetUser(ctx, params.UserID.Bytes, logger); apiErr != nil {
+		return apiErr
+	}
+
+	_, err := wf.db.LinkUserProviderWithPKCECode(ctx, params)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrInvalidRequest
+	}
+
+	return providerInsertError(ctx, err, logger)
+}
+
 func (wf *Workflows) resolveOIDCIdentity(
 	ctx context.Context, provider providerIdentity, subject, email string, logger *slog.Logger,
 ) (sql.AuthUser, bool, bool, *APIError) {

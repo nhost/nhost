@@ -51,6 +51,16 @@ func TestOIDCRequests(t *testing.T) {
 			wantLimited: false, wantHeaders: true,
 		},
 		{
+			name: "link over limit", method: http.MethodPost,
+			path: "/v1/link/oidc/x", bodySize: bodyLimit + 1,
+			wantLimited: true, wantHeaders: true,
+		},
+		{
+			name: "shared callback", method: http.MethodGet,
+			path: "/v1/oidc/x/callback", bodySize: 0,
+			wantLimited: false, wantHeaders: true,
+		},
+		{
 			name: "legacy provider GET", method: http.MethodGet,
 			path: "/v1/signin/provider/google", bodySize: bodyLimit + 1,
 			wantLimited: false, wantHeaders: false,

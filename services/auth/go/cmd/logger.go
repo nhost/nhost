@@ -56,8 +56,7 @@ func redactOIDCLogAttr(groups []string, attr slog.Attr) slog.Attr {
 		path, _, _ := strings.Cut(attr.Value.String(), "?")
 
 		decoded, err := url.PathUnescape(path)
-		if err == nil && (strings.Contains(decoded, "/signin/oidc/") ||
-			strings.Contains(decoded, "/signup/oidc/")) {
+		if err == nil && strings.Contains(decoded, "/oidc/") {
 			return slog.String(attr.Key, path)
 		}
 	}

@@ -716,6 +716,21 @@ func (mr *MockDBClientUserProviderMockRecorder) InsertUserWithUserProviderAndRef
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserWithUserProviderAndRefreshToken", reflect.TypeOf((*MockDBClientUserProvider)(nil).InsertUserWithUserProviderAndRefreshToken), ctx, arg)
 }
 
+// LinkUserProviderWithPKCECode mocks base method.
+func (m *MockDBClientUserProvider) LinkUserProviderWithPKCECode(ctx context.Context, arg sql.LinkUserProviderWithPKCECodeParams) (sql.AuthUserProvider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LinkUserProviderWithPKCECode", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUserProvider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LinkUserProviderWithPKCECode indicates an expected call of LinkUserProviderWithPKCECode.
+func (mr *MockDBClientUserProviderMockRecorder) LinkUserProviderWithPKCECode(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LinkUserProviderWithPKCECode", reflect.TypeOf((*MockDBClientUserProvider)(nil).LinkUserProviderWithPKCECode), ctx, arg)
+}
+
 // MockDBClient is a mock of DBClient interface.
 type MockDBClient struct {
 	ctrl     *gomock.Controller
@@ -1387,6 +1402,21 @@ func (m *MockDBClient) InsertUserWithUserProviderAndRefreshToken(ctx context.Con
 func (mr *MockDBClientMockRecorder) InsertUserWithUserProviderAndRefreshToken(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserWithUserProviderAndRefreshToken", reflect.TypeOf((*MockDBClient)(nil).InsertUserWithUserProviderAndRefreshToken), ctx, arg)
+}
+
+// LinkUserProviderWithPKCECode mocks base method.
+func (m *MockDBClient) LinkUserProviderWithPKCECode(ctx context.Context, arg sql.LinkUserProviderWithPKCECodeParams) (sql.AuthUserProvider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LinkUserProviderWithPKCECode", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUserProvider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LinkUserProviderWithPKCECode indicates an expected call of LinkUserProviderWithPKCECode.
+func (mr *MockDBClientMockRecorder) LinkUserProviderWithPKCECode(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LinkUserProviderWithPKCECode", reflect.TypeOf((*MockDBClient)(nil).LinkUserProviderWithPKCECode), ctx, arg)
 }
 
 // RefreshTokenAndGetUserRoles mocks base method.

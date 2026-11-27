@@ -149,13 +149,24 @@ export const createAPIClient = (
     return url;
   {{- else }}
   {{- if .RequestJSON }}
+    {{- $normalizeHeaders := hasOperationFlag . "x-ts-normalize-headers" }}
+    {{- if $normalizeHeaders }}
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    new Headers(options?.headers).forEach((value, name) => {
+      headers[name] = value;
+    });
+    {{- end }}
     const res = await fetch(url, {
       ...options,
       method: "{{ .Method }}",
+      {{- if $normalizeHeaders }}
+      headers,
+      {{- else }}
       headers: {
         "Content-Type": "application/json",
         ...options?.headers,
       },
+      {{- end }}
       body: JSON.stringify(body),
     });
   {{- else if .RequestFormData }}

@@ -1,5 +1,5 @@
-// End-to-end driver for the browser OpenID Connect authorization-code flow
-// against a real Dex identity provider. Everything here runs over HTTPS against
+// End-to-end driver for browser and ID-token flows against a real Dex identity
+// provider. Everything here runs over HTTPS against
 // the isolated OIDC stack defined in build/dev/docker/docker-compose.yaml:
 //
 //   - Dex (the IdP)            https://10.233.0.10:5556/dex
@@ -9,15 +9,15 @@
 // resolve from the Auth container (Docker network) and from this test runner
 // (Linux routes the bridge subnet). TLS is verified against the committed test
 // CA; no certificate verification is disabled.
-import { readFileSync } from 'node:fs';
+
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 // Trust the committed test CA for every request in this flow. The path is
 // resolved from the working directory (services/auth locally, the copied tree
 // in the nix check); override with OIDC_CA_CERT_PATH if needed.
 const CA_PATH =
-  process.env['OIDC_CA_CERT_PATH'] ??
-  'build/dev/docker/oidc/certs/ca.crt';
+  process.env['OIDC_CA_CERT_PATH'] ?? 'build/dev/docker/oidc/certs/ca.crt';
 const CA_CERT = readFileSync(CA_PATH, 'utf-8');
 
 export const AUTH_OIDC_BASE_URL =
@@ -27,6 +27,8 @@ export const DEX_ISSUER =
 export const CLIENT_URL = 'http://localhost:3000';
 
 const AUTH_ORIGIN = new URL(AUTH_OIDC_BASE_URL).origin;
+const DEX_CLIENT_ID = 'web-dex';
+const DEX_CLIENT_SECRET = 'test-secret';
 
 export interface OidcFetchInit extends RequestInit {
   redirect?: RequestRedirect;
@@ -91,7 +93,9 @@ const parseLoginForm = (html: string, currentUrl: string): LoginForm | null => {
   if (!/name="login"/.test(html) || !/name="password"/.test(html)) {
     return null;
   }
-  const formMatch = html.match(/<form[^>]*\baction="([^"]*)"[^>]*>([\s\S]*?)<\/form>/i);
+  const formMatch = html.match(
+    /<form[^>]*\baction="([^"]*)"[^>]*>([\s\S]*?)<\/form>/i,
+  );
   if (!formMatch) {
     return null;
   }
@@ -139,7 +143,9 @@ export const driveDexLogin = async (
       body,
       headers: {
         ...(jar.size ? { Cookie: cookieHeader(jar) } : {}),
-        ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+        ...(body
+          ? { 'Content-Type': 'application/x-www-form-urlencoded' }
+          : {}),
       },
     });
     storeCookies(jar, res);
@@ -183,6 +189,16 @@ export interface StartResult {
   cookie: string; // "__Host-nhost-oidc-<nonce>=<verifier>"
 }
 
+const bindingCookie = (res: Response): string => {
+  const cookie = setCookies(res)
+    .map((value) => value.split(';')[0])
+    .find((pair) => pair.startsWith('__Host-nhost-oidc-'));
+  if (!cookie) {
+    throw new Error('Start response did not set the host-bound OIDC cookie');
+  }
+  return cookie;
+};
+
 /** Begin a sign-in or signup browser flow and capture the host-bound cookie. */
 export const startBrowserFlow = async (
   path: string,
@@ -205,15 +221,53 @@ export const startBrowserFlow = async (
     throw new Error('Authorization redirect is missing a Location header');
   }
 
-  const cookie = setCookies(res)
-    .map((value) => value.split(';')[0])
-    .find((pair) => pair.startsWith('__Host-nhost-oidc-'));
-  if (!cookie) {
-    throw new Error('Start response did not set the host-bound OIDC cookie');
+  return { authorizeUrl, cookie: bindingCookie(res) };
+};
+
+export const startLinkFlow = async (
+  slug: string,
+  accessToken: string,
+  state: string,
+): Promise<{ authorizeUrl: string; verifier: string }> => {
+  const url = new URL(`/link/oidc/${slug}`, AUTH_OIDC_BASE_URL);
+  const { verifier, challenge } = generatePKCE();
+
+  const res = await oidcFetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ state, codeChallenge: challenge }),
+  });
+  if (res.status !== 200) {
+    throw new Error(
+      `OIDC link start failed (${res.status}): ${await res.text()}`,
+    );
   }
 
-  return { authorizeUrl, cookie };
+  const { redirectUrl } = (await res.json()) as { redirectUrl: string };
+  if (res.headers.has('set-cookie')) {
+    throw new Error('The link start issued a browser binding cookie');
+  }
+
+  return { authorizeUrl: redirectUrl, verifier };
 };
+
+export const completeLinkFlow = (
+  slug: string,
+  accessToken: string,
+  code: string,
+  codeVerifier: string,
+): Promise<Response> =>
+  oidcFetch(new URL(`/link/oidc/${slug}/complete`, AUTH_OIDC_BASE_URL), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ code, codeVerifier }),
+  });
 
 export interface CallbackResult {
   status: number;
@@ -224,9 +278,12 @@ export interface CallbackResult {
 /** Complete the Auth callback with the host-bound cookie. */
 export const completeCallback = async (
   callbackUrl: string,
-  cookie: string,
+  cookie?: string,
 ): Promise<CallbackResult> => {
-  const res = await oidcFetch(callbackUrl, { headers: { Cookie: cookie } });
+  const res = await oidcFetch(
+    callbackUrl,
+    cookie ? { headers: { Cookie: cookie } } : undefined,
+  );
   const location = res.headers.get('location');
   return {
     status: res.status,
@@ -268,6 +325,76 @@ const postJson = (path: string, body: unknown): Promise<Response> =>
     body: JSON.stringify(body),
   });
 
+const getDexIdToken = async (
+  credentials: DexCredentials,
+): Promise<{ idToken: string; nonce: string }> => {
+  const { verifier, challenge } = generatePKCE();
+  const nonce = randomBytes(32).toString('base64url');
+  const state = randomBytes(32).toString('base64url');
+  const redirectUri = new URL('/dex-id-token-callback', AUTH_ORIGIN);
+  const authorize = new URL(`${DEX_ISSUER}/auth`);
+  authorize.search = new URLSearchParams({
+    client_id: DEX_CLIENT_ID,
+    redirect_uri: redirectUri.href,
+    response_type: 'code',
+    scope: 'openid email profile',
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    nonce: createHash('sha256').update(nonce).digest('hex'),
+    state,
+  }).toString();
+
+  const callback = new URL(await driveDexLogin(authorize.href, credentials));
+  const code = callback.searchParams.get('code');
+  if (
+    !code ||
+    callback.pathname !== redirectUri.pathname ||
+    callback.searchParams.get('state') !== state
+  ) {
+    throw new Error('Dex did not return the expected authorization response');
+  }
+
+  const clientAuth = Buffer.from(`${DEX_CLIENT_ID}:${DEX_CLIENT_SECRET}`);
+  const res = await oidcFetch(`${DEX_ISSUER}/token`, {
+    method: 'POST',
+    headers: { Authorization: `Basic ${clientAuth.toString('base64')}` },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      code_verifier: verifier,
+      redirect_uri: redirectUri.href,
+    }),
+  });
+  if (res.status !== 200) {
+    throw new Error(
+      `Dex token exchange failed (${res.status}): ${await res.text()}`,
+    );
+  }
+
+  const { id_token: idToken } = (await res.json()) as { id_token?: string };
+  if (!idToken) {
+    throw new Error('Dex token exchange did not return an ID token');
+  }
+  return { idToken, nonce };
+};
+
+export const authenticateWithDexIdToken = async (
+  credentials: DexCredentials,
+  flow: 'signin' | 'signup',
+): Promise<Session> => {
+  const token = await getDexIdToken(credentials);
+  const res = await postJson(`/${flow}/oidc/dex/idtoken`, token);
+  if (res.status !== 200) {
+    throw new Error(`OIDC ${flow} failed (${res.status}): ${await res.text()}`);
+  }
+
+  const { session } = (await res.json()) as { session: Session | null };
+  if (!session) {
+    throw new Error(`OIDC ${flow} did not return a session`);
+  }
+  return session;
+};
+
 /**
  * Ensure an email/password user exists on the HTTPS instance and return a fresh
  * session for it. Signup is best-effort (a repeated run returns 409); the
@@ -302,7 +429,11 @@ export const signInWithDex = async (
   slug: string,
   credentials: DexCredentials,
   options: { flow?: 'signin' | 'signup'; state?: string } = {},
-): Promise<{ session: Session; authorizeUrl: string; callback: CallbackResult }> => {
+): Promise<{
+  session: Session;
+  authorizeUrl: string;
+  callback: CallbackResult;
+}> => {
   const pkce = generatePKCE();
   const query: Record<string, string> = { codeChallenge: pkce.challenge };
   if (options.state) query['state'] = options.state;
@@ -315,16 +446,14 @@ export const signInWithDex = async (
 
   const callbackUrl = await driveDexLogin(authorizeUrl, credentials);
   const callback = await completeCallback(callbackUrl, cookie);
-  if (callback.status !== 302 || !callback.params?.get('code')) {
+  const code = callback.params?.get('code');
+  if (callback.status !== 302 || !code) {
     throw new Error(
       `Callback did not return an Nhost code (status ${callback.status}, location ${callback.location})`,
     );
   }
 
-  const { status, session } = await exchangeCode(
-    callback.params.get('code')!,
-    pkce.verifier,
-  );
+  const { status, session } = await exchangeCode(code, pkce.verifier);
   if (status !== 200 || !session) {
     throw new Error(`Token exchange failed with status ${status}`);
   }
@@ -333,18 +462,24 @@ export const signInWithDex = async (
 };
 
 /** Poll Dex discovery and the Auth health endpoint until both are reachable. */
-export const waitForStack = async (timeoutMs = 90_000): Promise<void> => {
+export const waitForStack = async (timeoutMs: number): Promise<void> => {
   const deadline = Date.now() + timeoutMs;
   const checks: [string, URL][] = [
-    ['Dex discovery', new URL(`${DEX_ISSUER}/.well-known/openid-configuration`)],
+    [
+      'Dex discovery',
+      new URL(`${DEX_ISSUER}/.well-known/openid-configuration`),
+    ],
     ['Auth health', new URL('/healthz', AUTH_OIDC_BASE_URL)],
   ];
 
   let lastError = '';
   while (Date.now() < deadline) {
     try {
+      const signal = AbortSignal.timeout(3000);
       const results = await Promise.all(
-        checks.map(async ([, url]) => (await oidcFetch(url)).status),
+        checks.map(
+          async ([, url]) => (await oidcFetch(url, { signal })).status,
+        ),
       );
       if (results.every((status) => status === 200)) {
         return;

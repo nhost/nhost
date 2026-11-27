@@ -978,6 +978,20 @@ DELETE FROM auth.pkce_authorization_codes
 WHERE code_hash = $1 AND code_challenge = $2 AND expires_at > now()
 RETURNING *;
 
+-- name: LinkUserProviderWithPKCECode :one
+WITH consumed AS (
+    DELETE FROM auth.pkce_authorization_codes
+    WHERE code_hash = @code_hash
+      AND code_challenge = @code_challenge
+      AND user_id = @user_id
+      AND expires_at > now()
+    RETURNING user_id
+)
+INSERT INTO auth.user_providers (user_id, provider_id, provider_user_id, issuer, access_token)
+SELECT consumed.user_id, @provider_id::text, @provider_user_id::text, @issuer::text, 'unset'
+FROM consumed
+RETURNING *;
+
 -- name: DeleteExpiredPKCEAuthorizationCodes :exec
 DELETE FROM auth.pkce_authorization_codes
 WHERE expires_at < now();

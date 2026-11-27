@@ -49,18 +49,19 @@ func turnstileCases() []struct {
 		{"/signup/passwordless/email", true},
 		{"/signup/otp/email", true},
 		{"/signup/passwordless/sms", true},
-		{"/signup/idtoken", true},
 		{"/signup/webauthn", true},
 
 		// Signup — verification endpoint: excluded.
 		{"/signup/webauthn/verify", false},
 
-		// Signup — OAuth: same GET-redirect reasoning as signin.
+		// OAuth and ID-token flows are excluded.
 		{"/signup/provider/google", false},
 		{"/signup/oidc/authentik", false},
-		{"/signin/oidc/authentik/callback", false},
+		{"/signup/idtoken", false},
+		{"/oidc/authentik/callback", false},
 		{"/signin/oidc/authentik/idtoken", false},
-		{"/signup/oidc/authentik/idtoken", true},
+		{"/signup/oidc/authentik/idtoken", false},
+		{"/link/oidc/authentik", false},
 
 		// Password reset.
 		{"/user/password/reset", true},

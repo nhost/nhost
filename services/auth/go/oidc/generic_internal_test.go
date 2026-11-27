@@ -110,7 +110,7 @@ func newOIDCFixture(t *testing.T, wrongUserInfoSubject bool) *oidcFixture {
 			) != fixtureCode || r.PostForm.Get("code_verifier") != f.verifier ||
 			r.PostForm.Get(
 				"redirect_uri",
-			) != "https://auth.example.com/v1/signin/oidc/first/callback" {
+			) != "https://auth.example.com/v1/oidc/first/callback" {
 			t.Error("invalid token request")
 			w.WriteHeader(http.StatusBadRequest)
 
