@@ -21472,20 +21472,27 @@ func (exp *ConfigNetworkingComparisonExp) Matches(o *ConfigNetworking) bool {
 	return true
 }
 
+// OpenID Connect provider configuration. Use non-empty printable ASCII for
+// `clientId` and each entry in `scopes` and `audiences`. Spaces, double quotes,
+// and backslashes are disallowed.
 type ConfigOIDCProvider struct {
 	// Unique provider identifier used in the Auth callback URL.
 	Slug string `json:"slug" toml:"slug"`
-	// Issuer URL configured in the identity provider.
+	// HTTPS issuer URL configured in the identity provider. User info, query strings,
+	// and fragments are disallowed.
 	Issuer string `json:"issuer" toml:"issuer"`
-	// Optional discovery endpoint. Auth derives it from the issuer by default.
+	// HTTPS discovery endpoint without user info or a fragment. Omit this field or
+	// set it to an empty string to derive the discovery endpoint from the issuer.
 	DiscoveryUrl *string `json:"discoveryUrl" toml:"discoveryUrl"`
 	// OAuth client ID registered with the identity provider.
 	ClientId string `json:"clientId" toml:"clientId"`
-	// OAuth client secret. Supports references to project secrets.
+	// OAuth client secret. The value must be non-blank and can come from a project secret.
 	ClientSecret string `json:"clientSecret" toml:"clientSecret"`
-	// Requested OAuth scopes. Auth defaults to openid, email, and profile.
+	// Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults
+	// to `openid`, `email`, and `profile` when the list is omitted or empty.
 	Scopes []string `json:"scopes,omitempty" toml:"scopes,omitempty"`
-	// Additional allowed audiences for ID tokens. Auth always allows the client ID.
+	// Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+	// the client ID automatically. Browser flows require the client ID.
 	Audiences []string `json:"audiences,omitempty" toml:"audiences,omitempty"`
 	// Skip ID-token nonce verification for this provider.
 	DisableNonce *bool `json:"disableNonce" toml:"disableNonce"`

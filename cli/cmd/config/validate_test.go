@@ -53,7 +53,7 @@ func expectedConfig() *model.ConfigConfig {
 		},
 		Functions: &model.ConfigFunctions{Node: &model.ConfigFunctionsNode{Version: new(22)}},
 		Auth: &model.ConfigAuth{
-			Version: new("0.0.0-dev"),
+			Version: new("0.20.0"),
 			Misc: &model.ConfigAuthMisc{
 				ConcealErrors: new(false),
 			},

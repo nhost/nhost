@@ -821,6 +821,9 @@ import (
 	scope?: [...string]
 }
 
+// OpenID Connect provider configuration. Use non-empty printable ASCII for
+// `clientId` and each entry in `scopes` and `audiences`. Spaces, double quotes,
+// and backslashes are disallowed.
 #OIDCProvider: {
 	// Match an HTTPS authority with a host and no user info or fragment.
 	let httpsURL = net.URL & =~"(?i)^https://(?:\\[[^\\]/?#@\\s]+\\]|[^:/?#@\\[\\]\\s]+)(?::[0-9]+)?(?:[/?]|$)" & !~"#"
@@ -828,21 +831,26 @@ import (
 
 	// Unique provider identifier used in the Auth callback URL.
 	slug: =~"^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$"
-	// Issuer URL configured in the identity provider.
+	// HTTPS issuer URL configured in the identity provider. User info, query strings,
+	// and fragments are disallowed.
 	issuer: string & httpsURL & !~"\\?"
-	// Optional discovery endpoint. Auth derives it from the issuer by default.
+	// HTTPS discovery endpoint without user info or a fragment. Omit this field or
+	// set it to an empty string to derive the discovery endpoint from the issuer.
 	discoveryUrl?: string & httpsURL | ""
 	// OAuth client ID registered with the identity provider.
 	clientId: string & oauthValue
-	// OAuth client secret. Supports references to project secrets.
-	clientSecret: string
+	// OAuth client secret. The value must be non-blank and can come from a project secret.
+	clientSecret:         string
 	_clientSecretPresent: (strings.TrimSpace(clientSecret) != "") & true @cuegraph(skip)
-	// Requested OAuth scopes. Auth defaults to openid, email, and profile.
+	// Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults
+	// to `openid`, `email`, and `profile` when the list is omitted or empty.
 	scopes?: [...string & oauthValue]
 	if scopes != _|_ {
 		_openidScopePresent: (len(scopes) == 0 | list.Contains(scopes, "openid")) & true @cuegraph(skip)
 	}
-	// Additional allowed audiences for ID tokens. Auth always allows the client ID.
+
+	// Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+	// the client ID automatically. Browser flows require the client ID.
 	audiences?: [...string & oauthValue]
 	// Skip ID-token nonce verification for this provider.
 	disableNonce?: bool

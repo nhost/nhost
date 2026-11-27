@@ -17,18 +17,47 @@ func traefikHostMatch(name string) string {
 	)
 }
 
-func authPatchPre022(svc Service, useTLS bool) *Service {
-	svc.Labels = Ingresses{
-		{
-			Name:    "auth",
-			TLS:     useTLS,
-			Rule:    traefikHostMatch("auth"),
-			Port:    authPort,
-			Rewrite: nil,
-		},
-	}.Labels()
+func authIngress(version string, useTLS bool) Ingress {
+	ingress := Ingress{
+		Name:    "auth",
+		TLS:     useTLS,
+		Rule:    traefikHostMatch("auth"),
+		Port:    authPort,
+		Rewrite: nil,
+	}
 
-	return &svc
+	// Older Auth images register their routes without the /v1 prefix.
+	if version != "0.0.0-dev" && appconfig.CompareVersions(version, "0.22.0") < 0 {
+		ingress.Rule += " && PathPrefix(`/v1`)"
+		ingress.Rewrite = &Rewrite{
+			Regex:       "/v1(/|$$)(.*)",
+			Replacement: "/$$2",
+		}
+	}
+
+	return ingress
+}
+
+func validateOIDCCallbackBase(serverURL string) error {
+	callbackBase, err := url.Parse(serverURL)
+	if err == nil && callbackBase.Scheme == schemeHTTPS && callbackBase.Hostname() != "" &&
+		callbackBase.User == nil && !callbackBase.ForceQuery && callbackBase.RawQuery == "" &&
+		callbackBase.Fragment == "" {
+		return nil
+	}
+
+	// A project override can contain credentials, including in its path.
+	var location string
+	if err == nil && callbackBase.Scheme != "" && callbackBase.Hostname() != "" {
+		location = fmt.Sprintf(" (got %q)", callbackBase.Scheme+"://"+callbackBase.Host)
+	}
+
+	return fmt.Errorf(
+		"%w%s. Keep TLS enabled and omit --auth-port, or set AUTH_SERVER_URL in global.environment "+
+			"to the HTTPS URL of a TLS-terminating proxy. The URL must omit user info, query strings, and fragments",
+		errOIDCRequiresHTTPS,
+		location,
+	)
 }
 
 func auth( //nolint:funlen
@@ -72,22 +101,18 @@ func auth( //nolint:funlen
 		env[v.Name] = v.Value
 	}
 
+	// Auth requires HTTPS for OIDC callbacks. Check the final AUTH_SERVER_URL
+	// after global.environment overrides so the CLI can report how to fix it.
 	if len(cfg.GetAuth().GetMethod().GetOidc()) > 0 {
-		callbackBase, err := url.Parse(env["AUTH_SERVER_URL"])
-		if err != nil || callbackBase.Scheme != "https" || callbackBase.Hostname() == "" ||
-			callbackBase.User != nil || callbackBase.ForceQuery || callbackBase.RawQuery != "" ||
-			callbackBase.Fragment != "" {
-			return nil, fmt.Errorf(
-				"%w: got %q; keep TLS enabled and do not set --auth-port, "+
-					"or set a clean HTTPS AUTH_SERVER_URL in global.environment "+
-					"through a TLS-terminating proxy (no userinfo, query, or fragment)",
-				errOIDCRequiresHTTPS, env["AUTH_SERVER_URL"],
-			)
+		if err := validateOIDCCallbackBase(env["AUTH_SERVER_URL"]); err != nil {
+			return nil, err
 		}
 	}
 
-	svc := &Service{
-		Image: "nhost/auth:" + *cfg.Auth.Version,
+	version := *cfg.Auth.Version
+
+	return &Service{
+		Image: "nhost/auth:" + version,
 		DependsOn: map[string]DependsOn{
 			"graphql": {
 				Condition: "service_healthy",
@@ -107,16 +132,7 @@ func auth( //nolint:funlen
 			StartPeriod: "60s",
 		},
 		Labels: Ingresses{
-			{
-				Name: "auth",
-				TLS:  useTLS,
-				Rule: traefikHostMatch("auth") + " && PathPrefix(`/v1`)",
-				Port: authPort,
-				Rewrite: &Rewrite{
-					Regex:       "/v1(/|$$)(.*)",
-					Replacement: "/$$2",
-				},
-			},
+			authIngress(version, useTLS),
 		}.Labels(),
 		Networks: networkAliases("hasura-auth-service"),
 		Ports:    ports(exposePort, authPort),
@@ -131,12 +147,5 @@ func auth( //nolint:funlen
 			},
 		},
 		WorkingDir: nil,
-	}
-
-	if *cfg.Auth.Version != "0.0.0-dev" &&
-		appconfig.CompareVersions(*cfg.Auth.Version, "0.22.0") >= 0 {
-		svc = authPatchPre022(*svc, useTLS)
-	}
-
-	return svc, nil
+	}, nil
 }

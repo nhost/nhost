@@ -773,19 +773,19 @@ string & strings.MinRunes(2) & strings.MaxRunes(3)
 
 ### OIDCProvider
 
-OpenID Connect provider configuration. `issuer` and non-empty `discoveryUrl` values must use HTTPS without user info or a fragment. `issuer` must also have no query string. Omit `discoveryUrl` to derive the discovery endpoint from the issuer.
-
-`clientId` and each entry in `scopes` and `audiences` must be non-empty printable ASCII without spaces, double quotes, or backslashes. A non-empty `scopes` list must include `openid`; an empty list is allowed. `clientSecret` must not be empty or contain only whitespace.
+OpenID Connect provider configuration. Use non-empty printable ASCII for
+`clientId` and each entry in `scopes` and `audiences`. Spaces, double quotes,
+and backslashes are disallowed.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `slug` | `=~"^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$"` |  | Unique provider identifier used in the Auth callback URL. |
-| `issuer` | HTTPS URL |  | Issuer URL configured in the identity provider. |
-| `discoveryUrl?` | HTTPS URL or empty string |  | Optional discovery endpoint. Auth derives it from the issuer by default. |
-| `clientId` | OAuth token string |  | OAuth client ID registered with the identity provider. |
-| `clientSecret` | `string` |  | OAuth client secret. Supports references to project secrets. |
-| `scopes?` | list of OAuth token strings |  | Requested OAuth scopes. Auth defaults to openid, email, and profile. |
-| `audiences?` | list of OAuth token strings |  | Additional allowed audiences for ID tokens. Auth always allows the client ID. |
+| `issuer` | `string` |  | HTTPS issuer URL configured in the identity provider. User info, query strings, and fragments are disallowed. |
+| `discoveryUrl?` | `string` \| `""` |  | HTTPS discovery endpoint without user info or a fragment. Omit this field or set it to an empty string to derive the discovery endpoint from the issuer. |
+| `clientId` | `string` |  | OAuth client ID registered with the identity provider. |
+| `clientSecret` | `string` |  | OAuth client secret. The value must be non-blank and can come from a project secret. |
+| `scopes?` | list of `string` |  | Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults to `openid`, `email`, and `profile` when the list is omitted or empty. |
+| `audiences?` | list of `string` |  | Additional audiences for direct ID-token sign-in and sign-up. Auth accepts the client ID automatically. Browser flows require the client ID. |
 | `disableNonce?` | `bool` |  | Skip ID-token nonce verification for this provider. |
 
 ### StandardOauthProvider

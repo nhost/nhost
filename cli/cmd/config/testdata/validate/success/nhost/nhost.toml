@@ -33,7 +33,7 @@ httpPoolSize = 100
 version = 22
 
 [auth]
-version = '0.0.0-dev'
+version = '0.20.0'
 
 [auth.redirections]
 clientUrl = 'https://my.app.com'

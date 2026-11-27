@@ -2,101 +2,11 @@ package dockercompose //nolint:testpackage
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/be/services/mimir/model"
 )
-
-func TestAuthOIDC(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		name       string
-		useTLS     bool
-		exposePort uint
-		serverURL  string
-		wantURL    string
-		wantErr    error
-	}{
-		{
-			name: "HTTPS", useTLS: true, exposePort: 0, serverURL: "",
-			wantURL: "https://dev.auth.local.nhost.run:1336/v1", wantErr: nil,
-		},
-		{
-			name: "disabled TLS", useTLS: false, exposePort: 0, serverURL: "",
-			wantURL: "http://dev.auth.local.nhost.run:1336/v1", wantErr: errOIDCRequiresHTTPS,
-		},
-		{
-			name: "direct Auth port", useTLS: true, exposePort: 8080, serverURL: "",
-			wantURL: "http://dev.auth.local.nhost.run:8080/v1", wantErr: errOIDCRequiresHTTPS,
-		},
-		{
-			name:       "HTTPS through an external proxy",
-			useTLS:     false,
-			exposePort: 0,
-			serverURL:  "https://dev.example.com/v1",
-			wantURL:    "https://dev.example.com/v1",
-			wantErr:    nil,
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			cfg := getConfig()
-			cfg.Auth.Version = new("0.0.0-dev")
-
-			if tc.serverURL != "" {
-				cfg.Global.Environment = append(
-					cfg.Global.Environment,
-					&model.ConfigGlobalEnvironmentVariable{
-						Name: "AUTH_SERVER_URL", Value: tc.serverURL,
-					},
-				)
-			}
-
-			cfg.Auth.Method.Oidc = []*model.ConfigOIDCProvider{
-				{
-					Slug:         "example-idp",
-					Issuer:       "https://id.example.com/tenant",
-					DiscoveryUrl: nil,
-					ClientId:     "local-app",
-					ClientSecret: "example-value",
-					Scopes:       nil,
-					Audiences:    nil,
-					DisableNonce: nil,
-				},
-			}
-
-			svc, err := auth(cfg, "dev", 1336, tc.useTLS, "/tmp/nhost", tc.exposePort)
-			if !errors.Is(err, tc.wantErr) {
-				t.Fatalf("auth() error = %v, want %v", err, tc.wantErr)
-			}
-
-			if tc.wantErr != nil {
-				for _, text := range []string{tc.wantURL, "keep TLS enabled", "do not set --auth-port", "HTTPS AUTH_SERVER_URL in global.environment"} {
-					if !strings.Contains(err.Error(), text) {
-						t.Errorf("auth() error = %q, want it to contain %q", err, text)
-					}
-				}
-
-				return
-			}
-
-			const expected = `{"example-idp":{"issuer":"https://id.example.com/tenant","clientId":"local-app","clientSecret":"example-value"}}`
-			if got := svc.Environment["AUTH_PROVIDER_OIDC"]; got != expected {
-				t.Errorf("AUTH_PROVIDER_OIDC = %s, want %s", got, expected)
-			}
-
-			if got := svc.Environment["AUTH_SERVER_URL"]; got != tc.wantURL {
-				t.Errorf("AUTH_SERVER_URL = %s, want %s", got, tc.wantURL)
-			}
-		})
-	}
-}
 
 func expectedAuth() *Service {
 	return &Service{
@@ -297,22 +207,59 @@ func expectedAuth() *Service {
 	}
 }
 
+func configWithOIDC() *model.ConfigConfig {
+	cfg := getConfig()
+	cfg.Auth.Version = new("0.0.0-dev")
+	cfg.Auth.Method.Oidc = []*model.ConfigOIDCProvider{
+		{
+			Slug:         "example-idp",
+			Issuer:       "https://id.example.com/tenant",
+			DiscoveryUrl: nil,
+			ClientId:     "local-app",
+			ClientSecret: "example-value",
+			Scopes:       nil,
+			Audiences:    nil,
+			DisableNonce: nil,
+		},
+	}
+
+	return cfg
+}
+
+func expectedAuthWithOIDC() *Service {
+	svc := expectedAuth()
+	svc.Image = "nhost/auth:0.0.0-dev"
+	svc.Environment["AUTH_PROVIDER_OIDC"] = `{"example-idp":{"issuer":"https://id.example.com/tenant","clientId":"local-app","clientSecret":"example-value"}}`
+
+	return svc
+}
+
 func TestAuth(t *testing.T) {
 	t.Parallel()
 
+	const (
+		proxyURL      = "https://dev.example.com/v1"
+		httpsGuidance = ". Keep TLS enabled and omit --auth-port, or set AUTH_SERVER_URL in global.environment " +
+			"to the HTTPS URL of a TLS-terminating proxy. The URL must omit user info, query strings, and fragments"
+	)
+
 	cases := []struct {
-		name       string
-		cfg        func() *model.ConfigConfig
-		useTlS     bool
-		exposePort uint
-		expected   func() *Service
+		name          string
+		cfg           func() *model.ConfigConfig
+		useTLS        bool
+		exposePort    uint
+		serverURL     string
+		expected      func() *Service
+		errorLocation string
 	}{
 		{
-			name:       "default",
-			cfg:        getConfig,
-			useTlS:     true,
-			exposePort: 0,
-			expected:   expectedAuth,
+			name:          "default",
+			cfg:           getConfig,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "",
+			expected:      expectedAuth,
+			errorLocation: "",
 		},
 		{
 			name: "pre-0.22.0",
@@ -322,8 +269,9 @@ func TestAuth(t *testing.T) {
 
 				return cfg
 			},
-			useTlS:     true,
+			useTLS:     true,
 			exposePort: 0,
+			serverURL:  "",
 			expected: func() *Service {
 				svc := expectedAuth()
 				svc.Image = "nhost/auth:0.21.3"
@@ -335,12 +283,14 @@ func TestAuth(t *testing.T) {
 
 				return svc
 			},
+			errorLocation: "",
 		},
 		{
 			name:       "custom port",
 			cfg:        getConfig,
-			useTlS:     true,
+			useTLS:     true,
 			exposePort: 8080,
+			serverURL:  "",
 			expected: func() *Service {
 				svc := expectedAuth()
 
@@ -356,6 +306,76 @@ func TestAuth(t *testing.T) {
 
 				return svc
 			},
+			errorLocation: "",
+		},
+		{
+			name:          "OIDC with TLS",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "",
+			expected:      expectedAuthWithOIDC,
+			errorLocation: "",
+		},
+		{
+			name:          "OIDC with TLS disabled",
+			cfg:           configWithOIDC,
+			useTLS:        false,
+			exposePort:    0,
+			serverURL:     "",
+			expected:      nil,
+			errorLocation: ` (got "http://dev.auth.local.nhost.run:1336")`,
+		},
+		{
+			name:          "OIDC with a direct Auth port",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    8080,
+			serverURL:     "",
+			expected:      nil,
+			errorLocation: ` (got "http://dev.auth.local.nhost.run:8080")`,
+		},
+		{
+			name:       "OIDC with an HTTPS proxy",
+			cfg:        configWithOIDC,
+			useTLS:     false,
+			exposePort: 0,
+			serverURL:  proxyURL,
+			expected: func() *Service {
+				svc := expectedAuthWithOIDC()
+				svc.Environment["AUTH_SERVER_URL"] = proxyURL
+				svc.Labels["traefik.http.routers.auth.tls"] = "false"
+
+				return svc
+			},
+			errorLocation: "",
+		},
+		{
+			name:          "OIDC with an HTTP URL override",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "http://dev.example.com/v1",
+			expected:      nil,
+			errorLocation: ` (got "http://dev.example.com")`,
+		},
+		{
+			name:          "OIDC with credentials in the Auth URL",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "https://example-user:example-password@dev.example.com:8443/private-path?token=example-token#private-fragment",
+			expected:      nil,
+			errorLocation: ` (got "https://dev.example.com:8443")`,
+		},
+		{
+			name:          "OIDC with a malformed Auth URL",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "https://dev.example.com/%zz/private-path?token=example-token",
+			expected:      nil,
+			errorLocation: "",
 		},
 	}
 
@@ -363,9 +383,32 @@ func TestAuth(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := auth(tc.cfg(), "dev", 1336, tc.useTlS, "/tmp/nhost", tc.exposePort)
+			cfg := tc.cfg()
+			if tc.serverURL != "" {
+				cfg.Global.Environment = append(
+					cfg.Global.Environment,
+					&model.ConfigGlobalEnvironmentVariable{
+						Name: "AUTH_SERVER_URL", Value: tc.serverURL,
+					},
+				)
+			}
+
+			got, err := auth(cfg, "dev", 1336, tc.useTLS, "/tmp/nhost", tc.exposePort)
+			if tc.expected == nil {
+				if !errors.Is(err, errOIDCRequiresHTTPS) {
+					t.Fatalf("auth() error = %v, want %v", err, errOIDCRequiresHTTPS)
+				}
+
+				want := errOIDCRequiresHTTPS.Error() + tc.errorLocation + httpsGuidance
+				if err.Error() != want {
+					t.Errorf("auth() error = %q, want %q", err, want)
+				}
+
+				return
+			}
+
 			if err != nil {
-				t.Errorf("got error: %v", err)
+				t.Fatalf("auth() error = %v", err)
 			}
 
 			if diff := cmp.Diff(tc.expected(), got); diff != "" {

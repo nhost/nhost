@@ -38,26 +38,30 @@ func TestGenerateOIDCProvider(t *testing.T) {
 		name string
 		want string
 	}{
-		{"HTTPS constraints", "must use HTTPS without user info or a fragment"},
-		{"issuer query", "`issuer` must also have no query string"},
+		{"section description", "OpenID Connect provider configuration."},
+		{
+			"issuer constraints",
+			"HTTPS issuer URL configured in the identity provider. User info, query strings, and fragments are disallowed.",
+		},
 		{
 			"discovery fallback",
-			"Omit `discoveryUrl` to derive the discovery endpoint from the issuer.",
+			"HTTPS discovery endpoint without user info or a fragment. Omit this field or set it to an empty string " +
+				"to derive the discovery endpoint from the issuer.",
 		},
 		{
 			"OAuth characters",
-			"non-empty printable ASCII without spaces, double quotes, or backslashes",
+			"Use non-empty printable ASCII",
 		},
 		{
 			"required scope",
-			"A non-empty `scopes` list must include `openid`; an empty list is allowed",
+			"A non-empty list must include `openid`. Auth defaults to `openid`, `email`, and `profile` when the list is omitted or empty.",
 		},
-		{"non-blank secret", "`clientSecret` must not be empty or contain only whitespace"},
-		{"issuer type", "| `issuer` | HTTPS URL |"},
-		{"optional discovery type", "| `discoveryUrl?` | HTTPS URL or empty string |"},
-		{"client ID type", "| `clientId` | OAuth token string |"},
-		{"scope list type", "| `scopes?` | list of OAuth token strings |"},
-		{"audience list type", "| `audiences?` | list of OAuth token strings |"},
+		{"non-blank secret", "The value must be non-blank and can come from a project secret."},
+		{"issuer type", "| `issuer` | `string` |"},
+		{"optional discovery type", "| `discoveryUrl?` | `string` \\| `\"\"` |"},
+		{"client ID type", "| `clientId` | `string` |"},
+		{"scope list type", "| `scopes?` | list of `string` |"},
+		{"audience list type", "| `audiences?` | list of `string` |"},
 	}
 
 	for _, tt := range tests {

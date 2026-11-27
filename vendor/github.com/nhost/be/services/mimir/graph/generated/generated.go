@@ -7571,7 +7571,9 @@ input ConfigNetworkingComparisonExp {
 }
 
 """
-
+OpenID Connect provider configuration. Use non-empty printable ASCII for
+` + "`" + `clientId` + "`" + ` and each entry in ` + "`" + `scopes` + "`" + ` and ` + "`" + `audiences` + "`" + `. Spaces, double quotes,
+and backslashes are disallowed.
 """
 type ConfigOIDCProvider {
     """
@@ -7579,11 +7581,13 @@ type ConfigOIDCProvider {
     """
     slug: String!
     """
-    Issuer URL configured in the identity provider.
+    HTTPS issuer URL configured in the identity provider. User info, query strings,
+    and fragments are disallowed.
     """
     issuer: String!
     """
-    Optional discovery endpoint. Auth derives it from the issuer by default.
+    HTTPS discovery endpoint without user info or a fragment. Omit this field or
+    set it to an empty string to derive the discovery endpoint from the issuer.
     """
     discoveryUrl: String
     """
@@ -7591,15 +7595,17 @@ type ConfigOIDCProvider {
     """
     clientId: String!
     """
-    OAuth client secret. Supports references to project secrets.
+    OAuth client secret. The value must be non-blank and can come from a project secret.
     """
     clientSecret: String!
     """
-    Requested OAuth scopes. Auth defaults to openid, email, and profile.
+    Requested OAuth scopes. A non-empty list must include ` + "`" + `openid` + "`" + `. Auth defaults
+    to ` + "`" + `openid` + "`" + `, ` + "`" + `email` + "`" + `, and ` + "`" + `profile` + "`" + ` when the list is omitted or empty.
     """
     scopes: [String!]
     """
-    Additional allowed audiences for ID tokens. Auth always allows the client ID.
+    Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+    the client ID automatically. Browser flows require the client ID.
     """
     audiences: [String!]
     """
