@@ -103,7 +103,18 @@ unaffected.
 
 A filter key counts as a computed field only if the table defines or grants it. Any other unknown key, such as a misspelled computed field, keeps the existing behavior: the whole source fails to build. Hasura marks only that permission inconsistent (see [known differences](../../KNOWN_DIFFERENCES.md#computed-fields)).
 
-SQLite sources ignore computed fields and record none of these inconsistencies.
+SQLite sources ignore computed fields and do not record computed-field or predicate inconsistencies.
+
+### `select_permission` for root allowlists (PostgreSQL / SQLite source)
+
+An explicit `query_root_fields` or `subscription_root_fields` allowlist can include
+`select_by_pk` only if the table has a primary key and the role can select every
+primary-key column. It can include `select_aggregate` only if
+`allow_aggregations` is `true`. These checks do not apply to omitted or null lists.
+
+**Effect:** Constellation removes the role's entire select permission for the
+table. The role loses read access through both root fields and relationships.
+Other permissions remain in effect.
 
 ### `function` (PostgreSQL source)
 
@@ -134,14 +145,18 @@ other relationship on the same table, and the table itself, keep serving.
 ### `enum_values` (PostgreSQL / SQLite source)
 
 Recorded when a table is flagged `is_enum: true`, **exists in the source**,
-but cannot be exposed as a GraphQL enum because no usable values came back
-from the driver. Triggers:
+but cannot be exposed as a GraphQL enum. Triggers:
 
 * The table has more than two columns, or no primary key (invalid enum
   shape).
 * The query against the enum table failed (e.g. permissions on the role
   Constellation connects as cannot read it).
 * The table is valid but contains zero rows.
+* Any value is not a GraphQL name (`^[_A-Za-z][_0-9A-Za-z]*$`), is one of
+  the reserved literals `true`, `false` or `null`, or starts with `__`
+  (reserved for GraphQL introspection). The reason identifies the bad value.
+  These checks run before role-schema validation for both PostgreSQL and SQLite,
+  so one invalid value does not drop the `admin` or user-role schemas.
 
 **Effect:** the table is **dropped from the source entirely** — matching
 Hasura. Demoting it to a regular table would silently widen the input
@@ -162,6 +177,11 @@ as plain scalars — they keep their underlying type but lose any `_enum`
 input type and the implicit value constraint that would have come with the
 enum.
 
+**Hasura compatibility:** Hasura v2.50.3 accepts enum values starting with
+`__`. Constellation instead records `enum_values` and drops that enum table
+because its GraphQL validator enforces the reserved prefix. Rename those
+values and any referencing FK values to expose the table as an enum again.
+
 > **Not in this bucket:** a missing-from-source enum table produces a
 > [`table`](#table-postgresql--sqlite-source) inconsistency instead — the
 > "table not in source" check runs first, so the enum-specific path is only
@@ -174,7 +194,7 @@ Recorded when schema composition fails for a specific role. Triggers:
 * `connector/schemamerge.MergeConnectorSchema` rejects an incoming connector's
   schema (duplicate field/type with incompatible shape, conflicting enums,
   conflicting `_comparison_exp` inputs).
-* `BuildValidatedSchema` rejects the merged schema for the role (any
+* `schemamerge.BuildComposedSchema` rejects the merged schema for the role (any
   GraphQL-spec violation that survived merging).
 
 **Effect:** only that role is dropped from `validatedSchemas`. Requests for
@@ -214,6 +234,7 @@ produce.
 | `column` | ✅ | ✅ | — |
 | `function` | ✅ | — | — |
 | `computed_field` | ✅ | — | — |
+| `select_permission` (invalid root allowlists) | ✅ | ✅ | — |
 | `select_permission` / `insert_permission` / `update_permission` / `delete_permission` (computed references or invalid PostgreSQL `_exists`) | ✅ | — | — |
 | `relationship` | ✅ | ✅ | — |
 | `enum_values` | ✅ | ✅ | — |

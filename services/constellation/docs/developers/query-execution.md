@@ -23,11 +23,13 @@ This document traces a GraphQL request through Constellation, from HTTP arrival 
                                   ▼
 ┌──────────────────────────────────────────────────────────────────────┐
 │  Controller.execute (controller/resolve.go)                          │
-│  • Introspection shortcut: __schema / __type → controller/intro…     │
-│  • state.queryPlanner.Plan(operation, fragments, role)               │
+│  • Expand root fragments; prune @skip / @include selections          │
+│  • queries.NormalizeInputVariables (copy-on-write; may reject)       │
+│  • groupFieldsByConnector (route root fields by fieldToConnector)    │
+│  • Resolve local meta-fields and the empty-query fallback            │
+│  • state.queryPlanner.Plan(operation, fragments, role, variables)    │
 │      → QueryPlan { PrimaryQueries, RemoteQueries }                   │
 │  • Reject remote relationships in subscriptions                      │
-│  • groupFieldsByConnector (route root fields by fieldToConnector)    │
 └──────────────────────────────────────────────────────────────────────┘
                                   │
                                   ▼
@@ -85,7 +87,7 @@ defer release()
 
 `acquireState` loads the pointer, increments the state's atomic `inflight` counter, and rechecks the pointer. If it changed, acquisition decrements the old counter and retries without using that state. The successful registration lasts throughout `Resolve`, including parsing, validation, connector execution, and remote-relationship stitching; `defer release()` covers all return paths. New HTTP paths that execute against connectors must use this protocol, not a bare `c.state.Load()`.
 
-The snapshot carries per-role validated schemas, the connector map, `fieldToConnector` routing, the planner/resolver, metadata, inconsistencies, subscription handler maps, and the LRU query cache. All published `controllerState` configuration fields must be rebuilt through `buildState` — never mutate the published snapshot in place. Only synchronized lifecycle state (`done`/`inflight`) and query-cache internals are exempt from that immutable-snapshot contract; cached ASTs and errors remain read-only. The HTTP `inflight` counter is separate from the cache's singleflight loads.
+The snapshot carries per-role validated schemas, the connector map, `fieldToConnector` routing, per-role `emptyQueryRoots` fallback flags, the planner/resolver, metadata, inconsistencies, subscription handler maps, and the LRU query cache. All published `controllerState` configuration fields must be rebuilt through `buildState` — never mutate the published snapshot in place. Only synchronized lifecycle state (`done`/`inflight`) and query-cache internals are exempt from that immutable-snapshot contract; cached ASTs and errors remain read-only. The HTTP `inflight` counter is separate from the cache's singleflight loads.
 
 WebSocket `HandlerGet` still snapshots with `c.state.Load()` and cancels the connection when `state.done` closes; it does not use HTTP registration. See [architecture.md](./architecture.md) for the swap and drain protocol.
 
@@ -99,9 +101,21 @@ WebSocket `HandlerGet` still snapshots with `c.state.Load()` and cancels the con
 
 Validation failures produce a `GraphQLResponse` with `Errors` and `Data: nil` — `Resolve` itself only returns a Go error for unrecoverable internal failures.
 
-## 5. Introspection shortcut
+### Input normalization
 
-`isIntrospectionQuery` (`controller/resolve.go:423`) checks whether any root selection is `__schema` or `__type`. If so, the controller delegates to `controller/introspection.Execute`, which walks the validated schema directly — no connector calls, no planner work. The introspection package is intentionally state-less; it gets the schema and the AST and returns a map.
+`Controller.execute` expands root fragments and prunes `@skip` / `@include` selections, then calls `queries.NormalizeInputVariables` (`connector/sql/graphql/queries/input_variables.go`). This runs before field routing, introspection, planning, and connector validation or execution. It uses the selected operation's variable definitions, coerced variables, and validated argument/input metadata while that provenance is still available:
+
+- An omitted nullable variable uses its operation-variable default, if declared. Otherwise, a nullable list position becomes a `null` literal without reindexing; outside mutation selectors, its argument or input-object field is removed. The owning connector applies schema defaults, including defaults on non-null arguments and input fields. Remote schemas apply their own defaults rather than receiving reconstructed literals.
+- Explicit `null` stays present rather than activating a default. A null variable at a non-null use site is rejected, even when a nullable variable's non-null default made that use statically valid (for example, `$label: String = "keep"` inside `_in: [$label]`).
+- If omission would remove a restriction in a mutation-root `where` tree, the request is rejected instead. This includes `updates[].where`, nested `on_conflict.where`, comparison/relationship objects, and `_or` arms, but not `returning` read selections. Literal or supplied empty filters remain intentional and valid. See [Variables and optional inputs](../user/postgres-features.md#variables-and-optional-inputs) for the filter contract.
+
+Both rejection cases produce a structured `QueryValidationError` with `extensions.code: "validation-failed"`, a `$.selectionSet.<fieldPath>.args` path, and `data: null`, before any connector runs or mutation side effect occurs.
+
+Rewriting is copy-on-write, including reachable fragments, so cached ASTs remain unchanged. The planner and connectors receive the input-normalized operations and fragments; `buildConnectorOperation` later calls `pruneConnectorDocument` to drop unused fragments and variable definitions. `queries.Roots.BuildQuery` reapplies normalization for direct SQL and subscription callers that bypass HTTP `Resolve`; controller-level normalization is still needed before remote planning discards the original input metadata.
+
+## 5. Local fields
+
+`executeWithLocalFields` calls `controller/introspection.Execute` to resolve meta-fields (`__schema`, `__type`, and `__typename`) against the validated schema. It also writes `schemamerge.EmptyQueryMessage` for each selection of `no_queries_available`, using the response alias when present. Composition adds this fallback only when the merged role schema has no query fields (see `connector/schemamerge/empty_query_root.go`). Local selections do not need a planner or connector; mixed operations merge the local results with the connector results.
 
 ## 6. Query planning
 
@@ -129,7 +143,9 @@ Mutations are not rejected here, but mutation pipelines never produce cross-conn
 
 ## 7. Field routing
 
-`groupFieldsByConnector` (`controller/resolve.go`) walks the _original_ operation (not the clean one) and partitions root selections by the operation-qualified `state.fieldToConnector[schemamerge.FieldKey(operation.Operation, field.Name)]` key. The mapping is built at schema composition time by `connector/composer`. Any root field whose owner is empty produces a structured error.
+`groupFieldsByConnector` (`controller/resolve.go`) walks the input-normalized operation, not the planner's clean one. It sets aside selections that match `isMetaField` or select `schemamerge.EmptyQueryField` in a query for a role with `state.emptyQueryRoots[role]` set. The role check keeps the fallback from shadowing a connector field of the same name in another role's schema.
+
+The remaining selections route through `state.fieldToConnector[schemamerge.FieldKey(operation.Operation, field.Name)]`. The composer builds that mapping during schema composition. Any remaining field without an owner returns `errResponseNoConnector`.
 
 ## 8. Pre-execution connector validation
 
@@ -154,7 +170,7 @@ type Connector interface {
 }
 ```
 
-`buildConnectorOperation` (`controller/resolve.go:415`) prefers the planner's `CleanOperation` + `CleanFragments` when they exist. Without a plan (programmatic embedding via `NewFromConnectors`, no relationships), it falls back to `BuildSubOperation` against the raw selections.
+`buildConnectorOperation` (`controller/resolve.go:415`) prefers the planner's `CleanOperation` + `CleanFragments` when they exist. Without a plan (programmatic embedding via `NewFromConnectors`, no relationships), it falls back to `BuildSubOperation` against the input-normalized selections.
 
 `Execute` returns `map[string]any`. Results from all connectors are merged into a single map keyed by root field alias. Errors are accumulated rather than fatal:
 
@@ -188,7 +204,7 @@ SQLite rejects these plans.
 
 ### Remote schema connector
 
-`connector/remoteschema.Connector.Execute` (`connector/remoteschema/connector.go:180`):
+`connector/remoteschema.Connector.Execute` (`connector/remoteschema/connector.go:180`) receives the controller's input-normalized operation and fragments, with unused variable definitions already pruned. Omitted-variable references have therefore been removed, defaulted, or replaced with null list slots before the connector renders the forwarded document:
 
 1. Clones the operation and applies `@preset` argument injection per role and session (`applyPresets`).
 2. Renders the clone + fragments to a GraphQL string with `formatter.NewFormatter`.
@@ -241,6 +257,7 @@ Subscriptions never go through HTTP `Resolve`. They arrive on the WebSocket endp
 | Auth                               | Missing session                | `{"errors": [{"message": "..."}], "data": null}`        |
 | Schema lookup                      | Unknown role                   | `{"errors": [...], "data": null}`                       |
 | Parse / validate                   | gqlparser                      | `{"errors": [...with locations/path...], "data": null}` |
+| Input normalization                | Null at non-null use site / omitted mutation restriction | `{"errors": [...validation-failed...], "data": null}` |
 | Planner                            | Internal failure               | `{"errors": [...], "data": null}`                       |
 | Pre-execution connector validation | Structured argument validation | `{"errors": [...], "data": null}`                       |
 | Connector                          | One failed, others ok          | `{"errors": [...], "data": {partial}}`                  |
