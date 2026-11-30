@@ -47,6 +47,7 @@ import {
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportSubscription } from '@/features/support/hooks/useSupportSubscription';
 import {
+  attentionStatuses,
   PAGE_SIZE,
   STATUSES,
   supportInitials,
@@ -60,6 +61,7 @@ import {
   DashboardSupportTicketsDocument,
   type DashboardSupportTicketsQuery,
 } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 
 const SUGGESTION_LIMIT = 8;
 const PLACE_SUGGESTION_LIMIT = 3;
@@ -124,9 +126,12 @@ export default function TicketList() {
     !isAgent && !!user && router.isReady && queueAvailability.isLoading;
   const showQueueTabs =
     isAgent || (queueAvailability.isSuccess && queueAvailability.data);
-  const search = showQueueTabs
-    ? urlSearch
-    : { ...urlSearch, status: 'all' as const };
+  const search = !showQueueTabs
+    ? { ...urlSearch, status: 'all' as const }
+    : urlSearch.status === 'attention' && !isAgent
+      ? { ...urlSearch, status: 'active' as const }
+      : urlSearch;
+  const needsAttention = attentionStatuses(isAgent);
   const [query, setQuery] = useState(search.q);
   const [suggestionQuery, setSuggestionQuery] = useState('');
   useEffect(() => {
@@ -217,7 +222,9 @@ export default function TicketList() {
     search.page === 0 &&
     !search.q &&
     !search.organization &&
-    (search.status === 'active' || !showQueueTabs) &&
+    (search.status === 'active' ||
+      search.status === 'attention' ||
+      !showQueueTabs) &&
     !search.statusFilters &&
     search.queue === 'all';
   function changeSearch(changes: Partial<TicketSearch>) {
@@ -252,11 +259,11 @@ export default function TicketList() {
         {showQueueTabs && (
           <Tabs
             value={
-              search.status === 'finished'
-                ? 'finished'
-                : search.status === 'active'
-                  ? 'active'
-                  : 'all'
+              search.status === 'finished' ||
+              search.status === 'active' ||
+              search.status === 'attention'
+                ? search.status
+                : 'all'
             }
             onValueChange={(status) =>
               changeSearch({
@@ -269,6 +276,11 @@ export default function TicketList() {
               <TabsTrigger variant="underline" value="active">
                 Open
               </TabsTrigger>
+              {isAgent && (
+                <TabsTrigger variant="underline" value="attention">
+                  Needs attention
+                </TabsTrigger>
+              )}
               <TabsTrigger variant="underline" value="finished">
                 Closed
               </TabsTrigger>
@@ -304,6 +316,9 @@ export default function TicketList() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {STATUSES.filter((status) => {
+                if (search.status === 'attention') {
+                  return needsAttention.includes(status);
+                }
                 const finished = status === 'closed' || status === 'resolved';
                 return search.status === 'finished'
                   ? finished
@@ -382,11 +397,13 @@ export default function TicketList() {
             />
           </div>
           <h2 className="mt-4 font-semibold">
-            {emptyQueue
-              ? isAgent
-                ? 'No tickets in this queue'
-                : 'No tickets yet'
-              : 'No tickets match'}
+            {!emptyQueue
+              ? 'No tickets match'
+              : !isAgent
+                ? 'No tickets yet'
+                : search.status === 'attention'
+                  ? 'Nothing needs attention'
+                  : 'No tickets in this queue'}
           </h2>
           {emptyQueue ? (
             !isAgent && (
@@ -424,7 +441,9 @@ export default function TicketList() {
         <Table className="table-fixed md:table-auto">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="px-2 text-foreground">Ticket</TableHead>
+              <TableHead className="pr-2 pl-5 text-foreground">
+                Ticket
+              </TableHead>
               <TableHead className="hidden text-foreground md:table-cell">
                 Status
               </TableHead>
@@ -444,6 +463,7 @@ export default function TicketList() {
           <TableBody>
             {rows.slice(0, pageSize).map((ticket) => {
               const replies = ticket.comments_aggregate?.aggregate?.count ?? 0;
+              const attention = needsAttention.includes(ticket.status);
               const updated = new Intl.DateTimeFormat(undefined, {
                 month: 'short',
                 day: 'numeric',
@@ -455,13 +475,25 @@ export default function TicketList() {
                   key={ticket.id}
                   className="group relative cursor-pointer hover:bg-muted/20"
                 >
-                  <TableCell className="max-w-md px-2 py-3">
+                  <TableCell className="max-w-md py-3 pr-2 pl-5">
+                    {attention && (
+                      <span
+                        aria-hidden="true"
+                        className="mr-1.5 -ml-3.5 inline-block size-2 rounded-full bg-primary align-middle"
+                      />
+                    )}
                     <Link
                       href={`/support/tickets/${ticket.id}`}
-                      className="break-words font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:text-primary"
+                      className={cn(
+                        'break-words after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:text-primary',
+                        attention ? 'font-semibold' : 'font-medium',
+                      )}
                     >
                       {ticket.title}
                     </Link>
+                    {attention && (
+                      <span className="sr-only"> Needs attention</span>
+                    )}
                     <p className="mt-1 flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
                       <span className="font-mono">#{ticket.number}</span>
                       <span>

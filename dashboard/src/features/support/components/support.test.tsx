@@ -870,6 +870,108 @@ describe('native dashboard support', () => {
       { shallow: true },
     );
   });
+  it('gives agents a Needs attention queue of new tickets and tickets waiting on support', async () => {
+    makeAgent();
+    mocks.useRouter.mockReturnValue({
+      ...mockRouter,
+      query: { status: 'attention' },
+      isReady: true,
+      push,
+      replace,
+    });
+    const user = new TestUserEvent();
+    render(<TicketList />);
+    await screen.findByRole('link', { name: /Storage upload fails/ });
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Open',
+      'Needs attention',
+      'Closed',
+      'All',
+    ]);
+    expect(
+      screen.getByRole('tab', { name: 'Needs attention', selected: true }),
+    ).toBeInTheDocument();
+    expect(requests[0]).toMatchObject({
+      role: 'support',
+      variables: {
+        where: {
+          _and: [{ status: { _in: ['new', 'waiting_for_support'] } }],
+        },
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Status' }));
+    expect(
+      (await screen.findAllByRole('menuitemcheckbox')).map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(['New', 'Waiting on support']);
+  });
+  it('highlights tickets that need an agent and opens the Needs attention queue', async () => {
+    makeAgent();
+    const user = new TestUserEvent();
+    render(<TicketList />);
+    const row = (
+      await screen.findByRole('link', { name: /Storage upload fails/ })
+    ).closest('tr');
+    expect(within(row!).getByText('Needs attention')).toHaveClass('sr-only');
+    await user.click(screen.getByRole('tab', { name: 'Needs attention' }));
+    expect(replace).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({ status: 'attention', page: 0 }),
+      }),
+      undefined,
+      { shallow: true },
+    );
+  });
+  it('tells agents when nothing needs attention', async () => {
+    makeAgent();
+    server.use(
+      nhostGraphQLLink.query('dashboardSupportTickets', () =>
+        HttpResponse.json({ data: { supportTickets: [] } }),
+      ),
+    );
+    mocks.useRouter.mockReturnValue({
+      ...mockRouter,
+      query: { status: 'attention' },
+      isReady: true,
+      push,
+      replace,
+    });
+    render(<TicketList />);
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing needs attention' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Clear filters' }),
+    ).not.toBeInTheDocument();
+  });
+  it('highlights tickets waiting on the customer without giving customers a Needs attention queue', async () => {
+    ticket.status = SupportTicketStatuses_Enum.WaitingForCustomer;
+    mocks.useRouter.mockReturnValue({
+      ...mockRouter,
+      query: { status: 'attention' },
+      isReady: true,
+      push,
+      replace,
+    });
+    render(<TicketList />);
+    const row = (
+      await screen.findByRole('link', { name: /Storage upload fails/ })
+    ).closest('tr');
+    expect(within(row!).getByText('Needs attention')).toHaveClass('sr-only');
+    expect(
+      screen.getByRole('tab', { name: 'Open', selected: true }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: 'Needs attention' }),
+    ).not.toBeInTheDocument();
+    expect(JSON.stringify(requests)).not.toContain('waiting_for_customer');
+  });
+  it('does not highlight customer tickets that are waiting on Nhost', async () => {
+    render(<TicketList />);
+    await screen.findByRole('link', { name: /Storage upload fails/ });
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+  });
   it('does not expose agent queues for the retired plural role', async () => {
     mockSession.accessToken = sessionToken(['user', 'supports']);
     mockSession.decodedToken = {
