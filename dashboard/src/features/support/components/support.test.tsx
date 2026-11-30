@@ -87,8 +87,13 @@ const initialTicket: NonNullable<DashboardSupportTicketQuery['supportTicket']> =
     resolvedAt: null,
     closedAt: null,
     organization: {
-      plan: { supportAllowedSeverities: ['low', 'normal', 'high', 'urgent'] },
+      slug: 'acme-org',
+      plan: {
+        name: 'Team',
+        supportAllowedSeverities: ['low', 'normal', 'high', 'urgent'],
+      },
     },
+    project: { subdomain: 'qjnkgtwfxmyrcspbzhdt' },
   };
 const initialEvent: DashboardSupportEventsQuery['supportTicketEvents'][number] =
   {
@@ -484,7 +489,7 @@ describe('native dashboard support', () => {
       );
       render(<TicketList />);
       await screen.findByRole('heading', {
-        name: agent ? 'No tickets in this queue' : 'No tickets yet',
+        name: agent ? 'Nothing needs attention' : 'No tickets yet',
       });
       expect(
         screen.getByRole('combobox', { name: 'Search tickets' }),
@@ -508,7 +513,7 @@ describe('native dashboard support', () => {
         }) !== null,
       ).toBe(agent);
       const box = screen.getByRole('heading', {
-        name: agent ? 'No tickets in this queue' : 'No tickets yet',
+        name: agent ? 'Nothing needs attention' : 'No tickets yet',
       }).parentElement!;
       expect(box).toHaveClass(
         'min-h-80',
@@ -569,7 +574,7 @@ describe('native dashboard support', () => {
         release();
       }
       await screen.findByRole('heading', {
-        name: agent ? 'No tickets in this queue' : 'No tickets yet',
+        name: agent ? 'Nothing needs attention' : 'No tickets yet',
       });
       expect(
         screen.getAllByRole('link', { name: 'Create ticket' }),
@@ -848,7 +853,7 @@ describe('native dashboard support', () => {
         offset: 100,
         where: {
           _and: [
-            { status: { _nin: ['resolved', 'closed'] } },
+            { status: { _in: ['new', 'waiting_for_support'] } },
             { assigneeID: { _eq: mockSession.user!.id } },
           ],
         },
@@ -859,11 +864,163 @@ describe('native dashboard support', () => {
     );
     expect(replace).toHaveBeenCalledWith(
       expect.objectContaining({
-        query: expect.objectContaining({ queue: 'all', page: 0 }),
+        query: expect.objectContaining({
+          status: 'attention',
+          queue: 'all',
+          page: 0,
+        }),
       }),
       undefined,
       { shallow: true },
     );
+  });
+  it('gives agents a Needs attention queue of new tickets and tickets waiting on support', async () => {
+    makeAgent();
+    mocks.useRouter.mockReturnValue({
+      ...mockRouter,
+      query: { status: 'attention' },
+      isReady: true,
+      push,
+      replace,
+    });
+    const user = new TestUserEvent();
+    render(<TicketList />);
+    await screen.findByRole('link', { name: /Storage upload fails/ });
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Open',
+      'Needs attention',
+      'Closed',
+      'All',
+    ]);
+    expect(
+      screen.getByRole('tab', { name: 'Needs attention', selected: true }),
+    ).toBeInTheDocument();
+    expect(requests[0]).toMatchObject({
+      role: 'support',
+      variables: {
+        where: {
+          _and: [{ status: { _in: ['new', 'waiting_for_support'] } }],
+        },
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Status' }));
+    expect(
+      (await screen.findAllByRole('menuitemcheckbox')).map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(['New', 'Waiting on support']);
+  });
+  it('opens agents on the Needs attention queue and highlights tickets that need them', async () => {
+    makeAgent();
+    const user = new TestUserEvent();
+    render(<TicketList />);
+    const row = (
+      await screen.findByRole('link', { name: /Storage upload fails/ })
+    ).closest('tr');
+    expect(
+      screen.getByRole('tab', { name: 'Needs attention', selected: true }),
+    ).toBeInTheDocument();
+    expect(requests[0]).toMatchObject({
+      role: 'support',
+      variables: {
+        where: {
+          _and: [{ status: { _in: ['new', 'waiting_for_support'] } }],
+        },
+      },
+    });
+    expect(within(row!).getByText('Needs attention')).toHaveClass('sr-only');
+    await user.click(screen.getByRole('tab', { name: 'Open' }));
+    expect(replace).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({ status: 'active', page: 0 }),
+      }),
+      undefined,
+      { shallow: true },
+    );
+  });
+  it.each([
+    ['attention', 'Nothing needs attention'],
+    ['active', 'No tickets in this queue'],
+  ])('names an empty %s queue for agents', async (status, heading) => {
+    makeAgent();
+    server.use(
+      nhostGraphQLLink.query('dashboardSupportTickets', () =>
+        HttpResponse.json({ data: { supportTickets: [] } }),
+      ),
+    );
+    mocks.useRouter.mockReturnValue({
+      ...mockRouter,
+      query: { status },
+      isReady: true,
+      push,
+      replace,
+    });
+    render(<TicketList />);
+    expect(
+      await screen.findByRole('heading', { name: heading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Clear filters' }),
+    ).not.toBeInTheDocument();
+  });
+  it('clears agent filters back to the Needs attention queue', async () => {
+    makeAgent();
+    server.use(
+      nhostGraphQLLink.query('dashboardSupportTickets', () =>
+        HttpResponse.json({ data: { supportTickets: [] } }),
+      ),
+    );
+    mocks.useRouter.mockReturnValue({
+      ...mockRouter,
+      query: { status: 'active', q: 'Missing' },
+      isReady: true,
+      push,
+      replace,
+    });
+    render(<TicketList />);
+    await screen.findByRole('heading', { name: 'No tickets match' });
+    await new TestUserEvent().click(
+      screen.getByRole('button', { name: 'Clear filters' }),
+    );
+    expect(replace).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({
+          q: '',
+          status: 'attention',
+          queue: 'all',
+          page: 0,
+        }),
+      }),
+      undefined,
+      { shallow: true },
+    );
+  });
+  it('highlights tickets waiting on the customer without giving customers a Needs attention queue', async () => {
+    ticket.status = SupportTicketStatuses_Enum.WaitingForCustomer;
+    mocks.useRouter.mockReturnValue({
+      ...mockRouter,
+      query: { status: 'attention' },
+      isReady: true,
+      push,
+      replace,
+    });
+    render(<TicketList />);
+    const row = (
+      await screen.findByRole('link', { name: /Storage upload fails/ })
+    ).closest('tr');
+    expect(within(row!).getByText('Needs attention')).toHaveClass('sr-only');
+    expect(
+      screen.getByRole('tab', { name: 'Open', selected: true }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: 'Needs attention' }),
+    ).not.toBeInTheDocument();
+    expect(JSON.stringify(requests)).not.toContain('waiting_for_customer');
+  });
+  it('does not highlight customer tickets that are waiting on Nhost', async () => {
+    render(<TicketList />);
+    await screen.findByRole('link', { name: /Storage upload fails/ });
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
   });
   it('does not expose agent queues for the retired plural role', async () => {
     mockSession.accessToken = sessionToken(['user', 'supports']);
@@ -1484,6 +1641,71 @@ describe('native dashboard support', () => {
     expect(
       screen.queryByRole('combobox', { name: 'Change ticket severity' }),
     ).not.toBeInTheDocument();
+  });
+  it('uses the same initials and avatar color for a support agent in the conversation and assignee panel', async () => {
+    ticket.assigneeID = 'agent-id';
+    ticket.assigneeName = 'Support Bob';
+    render(<TicketDetail />);
+    const conversation = within(
+      await screen.findByRole('region', { name: 'Conversation' }),
+    );
+    const author = await within(conversation.getByRole('list')).findByText(
+      'SB',
+    );
+    const assignee = within(
+      screen.getByRole('region', { name: 'Assignee' }),
+    ).getByText('SB');
+    expect(author).not.toHaveClass('bg-grey-500');
+    expect(author.className).toBe(assignee.className);
+  });
+  it('shows support agents copyable organization and project identifiers next to the plan in Details', async () => {
+    makeAgent();
+    const user = new TestUserEvent();
+    render(<TicketDetail />);
+    const details = within(
+      await screen.findByRole('region', { name: 'Details' }),
+    );
+    expect(details.getByText('Team')).toHaveTextContent('Team plan');
+    expect(details.getByText('acme-org')).toBeInTheDocument();
+    expect(details.getByText('qjnkgtwfxmyrcspbzhdt')).toBeInTheDocument();
+    expect(
+      details.getByRole('button', { name: 'Copy organization slug' }),
+    ).toBeInTheDocument();
+    await user.click(
+      details.getByRole('button', { name: 'Copy project subdomain' }),
+    );
+    await expect(navigator.clipboard.readText()).resolves.toBe(
+      'qjnkgtwfxmyrcspbzhdt',
+    );
+  });
+  it('shows customers the plan but not the organization or project identifiers', async () => {
+    render(<TicketDetail />);
+    const details = within(
+      await screen.findByRole('region', { name: 'Details' }),
+    );
+    expect(details.getByText('Team')).toHaveTextContent('Team plan');
+    expect(details.getByText('Production')).toBeInTheDocument();
+    expect(details.queryByText('acme-org')).not.toBeInTheDocument();
+    expect(details.queryByText('qjnkgtwfxmyrcspbzhdt')).not.toBeInTheDocument();
+    expect(
+      details.queryByRole('button', { name: /^Copy/ }),
+    ).not.toBeInTheDocument();
+  });
+  it('shows the organization slug without a project subdomain for organization-wide tickets', async () => {
+    makeAgent();
+    ticket.projectID = null;
+    ticket.projectName = null;
+    ticket.project = null;
+    render(<TicketDetail />);
+    const details = within(
+      await screen.findByRole('region', { name: 'Details' }),
+    );
+    expect(details.getByText('Organization-wide')).toBeInTheDocument();
+    expect(details.getByText('acme-org')).toBeInTheDocument();
+    expect(
+      details.queryByRole('button', { name: 'Copy project subdomain' }),
+    ).not.toBeInTheDocument();
+    expect(details.getByText('Team')).toBeInTheDocument();
   });
   it('renders tickets whose services are built-in object property names', async () => {
     ticket.services = ['constructor', '__proto__', 'valueOf', 'hasOwnProperty'];
