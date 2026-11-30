@@ -1,0 +1,112 @@
+import { BlogPostLayout } from '@/components/blog/BlogPostLayout'
+
+export const article = {
+  title: 'What Is an Agentic Application, and What Does It Need in Production?',
+  description:
+    'What an agentic application is, how it differs from an AI assistant, and what it needs once real users show up: live data, the user\'s permissions, tools, a model you can swap and a place to run.',
+  image: '/images/blog/what-is-an-agentic-application/og.png',
+  date: '2027-02-23',
+  seoTitle: 'What Is an Agentic Application? What It Needs in Production',
+  seoDescription:
+    'What agentic applications are, how they differ from AI assistants, and what they need in production: data access, user permissions, tools and a runtime.',
+  authors: [
+    {
+      name: 'Max Serdiukov',
+      title: 'Product Marketer',
+      avatarUrl: '/images/avatars/max.jpeg',
+      url: 'https://twitter.com/true_marketer',
+    },
+  ],
+  tags: ['Guide', 'AI', 'Agents'],
+}
+
+export default (props) => <BlogPostLayout article={article} {...props} />
+
+## TL;DR
+
+- An agentic application is an app where AI agents do real work for your users, with their data.
+- The demo is the easy part, and production is where the agent suddenly needs data access, the user's permissions, tools and a place to run.
+- Most teams solve this by growing a second backend around the agent.
+- Running the agent inside the backend you already have keeps one set of rules for everyone.
+
+**TODO: insert the agents matrix image here.**
+
+Everything is an agent now. Claude Code and Cursor are coding agents. Your CRM has agents. Somebody on LinkedIn just called a cron job with one GPT call an "autonomous agentic workforce". Other people build automation agents in n8n and Zapier. We ran into the same thing at Nhost: whenever the team talked about agents, we had to clarify which agents we were talking about.
+
+So I decided to play Wikipedia and pin down the definitions of agent-related words, and specifically talk about agentic apps and what they need for production.
+
+## What is an agentic app?
+
+An agentic application is software where an AI agent completes tasks on a user's behalf. It plans the steps, uses tools and works with that user's data until the job is done. In practice, the agent looks things up, changes records, books, files and sends.
+
+The important part is "on a user's behalf". The agent works for one specific person, inside your product, with that person's data and permissions.
+
+**TODO: add diagram image: one user, one agent, that user's permissions.**
+
+*The agent works for one user, inside that user's permissions.*
+
+## Agentic app vs chatbot vs "we added AI"
+
+We all know what an AI assistant is. It's essentially a chatbot that goes beyond declarative answers: it understands what exactly you're asking and gives more precise recommendations. "Human in the loop" in this case is the option to connect to an operator, or an offer to leave a message if the AI assistant couldn't give a suitable answer.
+
+An agentic app, in turn, doesn't just read and answer the user's questions. It acts on them. The agent plans the steps, uses tools, works with the user's data and gets the task done: moves the meeting, books the trip, sends the email. "Human in the loop" here means the user confirms the steps with real consequences, like a payment or a message sent on their behalf, before the agent goes ahead.
+
+## Agentic apps with real users and data
+
+I've read dozens of threads on Reddit and other communities from people who built an agentic app, or just an agent. It runs fine locally, and maybe they even set up permissions somehow. The problems start when the agent hits production and real users show up, each with their own data and their own permissions.
+
+### The agent needs real data
+
+An agent is useful only when it can see what the user sees in the app: their orders, files, account settings and history. A support agent has to look up the actual order before it promises a refund. A booking agent has to know the user's home airport and past trips. So the agent reads from the same live database as the rest of your app, with fresh data on every request.
+
+### It needs to know who it's working for
+
+Most quick setups give the agent a database key with full access, because that's the fastest way to get the demo working. In production, that key turns every bug and every clever prompt into a possible leak. One wrong query, and Bob sees Alice's invoices.
+
+The safer setup is to let the agent act as the user it works for. It gets that user's session and goes through the same permission rules as the app. If Bob can't open Alice's invoices in the UI, his agent can't open them either, whatever the prompt says.
+
+**TODO: add diagram image: shared database key vs the user's session.**
+
+*Same agent, same question. The access model decides what it can reach.*
+
+### It needs tools, files and functions
+
+Answering questions only needs read access. Doing work needs tools, like:
+
+- calling your API to change a record
+- reading a PDF the user uploaded
+- running a function that sends an email or charges a card
+
+Every tool is another way into your data, so each one should run under the same user permissions as the rest of the app. Otherwise one new tool can quietly reopen a hole you already closed in the UI.
+
+### It needs a model you can swap
+
+The model you start with will probably be gone from your stack a year from now. New models come out every few months, prices drop, and some tasks run better and cheaper on a smaller model. If every part of your code calls one provider's SDK directly, switching means touching all of it. With one gateway in front of all providers, you change a setting and keep shipping.
+
+### It needs somewhere to run
+
+Agents run longer than a typical API request: they plan, call tools, wait for results and come back with an answer. They need a place that's always on, close to your data and able to handle many users at once, so one long run doesn't block everyone else. A script on your laptop or a single serverless function with a short timeout won't hold up for long.
+
+## Common ways teams connect agents to their data
+
+I spent a lot of time on Reddit, going through threads where people describe how they connect agents to their backend and how it all holds up in production. If I had to sum it up in one word, it'd be duct-taping.
+
+**A separate agent service with its own database login.** The agent runs as its own Python service, often FastAPI plus LangGraph, and talks to Postgres directly. A popular [FastAPI + LangGraph template](https://github.com/wassim249/fastapi-langgraph-agent-production-ready-template) (about 2.8K stars) defaults to the `postgres` user in its config. That's a quick start, and it also means the agent begins with broad database access unless you change it.
+
+**The agent inside your app's API.** In TypeScript apps, the agent often lives in an API route with the [Vercel AI SDK](https://blog.vercel.com/academy/ai-sdk/tool-use), and each tool is your own code calling the app's services or database client. The SDK runs the tools and leaves authorization to you, so whether a tool only reaches the current user's data depends on how you set up its database session and checks.
+
+**A hosted Postgres backend with row-level security.** You can call the database with a privileged key from a server function, which bypasses row-level security. Or you can pass the user's identity through, so the database policies apply. The second keeps authorization in the database, but the agent's execution context has to preserve the user's identity wherever it accesses protected data, and background jobs and webhooks need their own answer for whose permissions they run under.
+
+**No-code automations.** In n8n, the AI Agent node uses a [saved credential](https://docs.n8n.io/integrations/builtin/credentials/postgres/). With a fixed workflow credential, every query runs as that database account, whoever triggered the workflow. Per-user isolation has to come from database permissions or the workflow logic.
+
+### So what's the catch?
+
+You can make any of these setups safe, but it's a lot of manual work, and it's easy to miss a spot. With a shared, privileged credential, your app has to enforce who sees what in code. With the user's identity passed through, the database enforces it, as long as every tool, background job and webhook keeps that identity. Memory, model routing, tracing and a runtime for the agent are another set of decisions: some templates bundle them, others leave them to you.
+
+In every case, the agent needs context your app already has: who the user is and what they're allowed to touch. That's a lot of glue for something your app already knows.
+
+## What we built for this at Nhost
+
+That second backend is the thing we wanted to get rid of. So in Nhost, agents live inside your backend, next to Auth, GraphQL, Postgres, Storage, Functions and containers. When a user asks for something, the agent runs with that user's session, so the permissions you already have apply to every call.
+
+**TODO: after launch, add a short example and link to the agents quickstart.**
