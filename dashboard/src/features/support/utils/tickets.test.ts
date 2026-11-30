@@ -158,14 +158,20 @@ describe('support ticket validation and filters', () => {
       ],
     });
   });
-  it('treats tickets as needing attention when they wait on the viewer', () => {
-    expect(attentionStatuses(true)).toEqual(['new', 'waiting_for_support']);
+  it('includes in-progress tickets in staff attention but not customer attention', () => {
+    expect(attentionStatuses(true)).toEqual([
+      'new',
+      'waiting_for_support',
+      'in_progress',
+    ]);
     expect(attentionStatuses(false)).toEqual(['waiting_for_customer']);
   });
   it('filters the Needs attention queue for staff and falls back to open tickets for customers', () => {
     const search = ticketSearchSchema.parse({ status: 'attention' });
     expect(ticketFilter(search, 'user-id', true)).toEqual({
-      _and: [{ status: { _in: ['new', 'waiting_for_support'] } }],
+      _and: [
+        { status: { _in: ['new', 'waiting_for_support', 'in_progress'] } },
+      ],
     });
     expect(ticketFilter(search, 'user-id', false)).toEqual({
       _and: [{ status: { _nin: ['resolved', 'closed'] } }],
