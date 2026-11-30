@@ -5,6 +5,9 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 )
 
 // Package-level sentinels used by the white-box tests so err113 doesn't flag
@@ -174,79 +177,65 @@ func TestBuildFunctionArguments(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name        string
-		argNames    []string
-		argTypes    []string
-		numDefaults int
-		wantLen     int
-		wantFirst   string
-		wantLast    string
-		wantLastTyp string
-		lastDefault bool
+		name         string
+		argNames     []string
+		argTypes     []string
+		catalogTypes []string
+		numDefaults  int
+		want         []introspection.FunctionArgument
 	}{
 		{
-			name:        "no arguments",
-			argTypes:    nil,
-			wantLen:     0,
-			wantFirst:   "",
-			wantLast:    "",
-			wantLastTyp: "",
-			lastDefault: false,
+			name: "no arguments",
 		},
 		{
-			name:        "named arguments no defaults",
-			argNames:    []string{"user_id", "name"},
-			argTypes:    []string{"integer", "text"},
-			numDefaults: 0,
-			wantLen:     2,
-			wantFirst:   "user_id",
-			wantLast:    "name",
-			wantLastTyp: "text",
-			lastDefault: false,
+			name:         "named arguments no defaults",
+			argNames:     []string{"user_id", "name"},
+			argTypes:     []string{"integer", "text"},
+			catalogTypes: []string{"int4", "text"},
+			want: []introspection.FunctionArgument{
+				{Name: "user_id", Type: "integer", CatalogType: "int4"},
+				{Name: "name", Type: "text", CatalogType: "text"},
+			},
 		},
 		{
-			name:        "named arguments with defaults",
-			argNames:    []string{"user_id", "limit"},
-			argTypes:    []string{"integer", "integer"},
-			numDefaults: 1,
-			wantLen:     2,
-			wantFirst:   "user_id",
-			wantLast:    "limit",
-			wantLastTyp: "integer",
-			lastDefault: true,
+			name:         "named arguments with defaults",
+			argNames:     []string{"user_id", "limit"},
+			argTypes:     []string{"integer", "integer"},
+			catalogTypes: []string{"int4", "int4"},
+			numDefaults:  1,
+			want: []introspection.FunctionArgument{
+				{Name: "user_id", Type: "integer", CatalogType: "int4"},
+				{Name: "limit", Type: "integer", CatalogType: "int4", HasDefault: true},
+			},
 		},
 		{
-			name:        "unnamed arguments stay positional-only",
-			argNames:    []string{"", ""},
-			argTypes:    []string{"integer", "text"},
-			numDefaults: 0,
-			wantLen:     2,
-			wantFirst:   "",
-			wantLast:    "",
-			wantLastTyp: "text",
-			lastDefault: false,
+			name:         "unnamed arguments stay positional-only",
+			argNames:     []string{"", ""},
+			argTypes:     []string{"integer", "text"},
+			catalogTypes: []string{"int4", "text"},
+			want: []introspection.FunctionArgument{
+				{Type: "integer", CatalogType: "int4"},
+				{Type: "text", CatalogType: "text"},
+			},
 		},
 		{
-			name:        "fewer names than types",
-			argNames:    []string{"id"},
-			argTypes:    []string{"integer", "text"},
-			numDefaults: 0,
-			wantLen:     2,
-			wantFirst:   "id",
-			wantLast:    "",
-			wantLastTyp: "text",
-			lastDefault: false,
+			name:         "fewer names than types",
+			argNames:     []string{"id"},
+			argTypes:     []string{"integer", "text"},
+			catalogTypes: []string{"int4", "text"},
+			want: []introspection.FunctionArgument{
+				{Name: "id", Type: "integer", CatalogType: "int4"},
+				{Type: "text", CatalogType: "text"},
+			},
 		},
 		{
-			name:        "schema-prefixed type gets cleaned",
-			argNames:    []string{"val"},
-			argTypes:    []string{"pg_catalog.int4"},
-			numDefaults: 0,
-			wantLen:     1,
-			wantFirst:   "val",
-			wantLast:    "val",
-			wantLastTyp: "int4",
-			lastDefault: false,
+			name:         "schema-qualified array type",
+			argNames:     []string{"val"},
+			argTypes:     []string{"filters.rating[]"},
+			catalogTypes: []string{"_rating"},
+			want: []introspection.FunctionArgument{
+				{Name: "val", Type: "rating[]", CatalogType: "_rating"},
+			},
 		},
 	}
 
@@ -254,30 +243,14 @@ func TestBuildFunctionArguments(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			args := buildFunctionArguments(tt.argNames, tt.argTypes, tt.numDefaults)
-			if len(args) != tt.wantLen {
-				t.Fatalf("got %d args, want %d", len(args), tt.wantLen)
-			}
-
-			if tt.wantLen == 0 {
-				return
-			}
-
-			if args[0].Name != tt.wantFirst {
-				t.Errorf("first arg name = %q, want %q", args[0].Name, tt.wantFirst)
-			}
-
-			last := args[len(args)-1]
-			if last.Name != tt.wantLast {
-				t.Errorf("last arg name = %q, want %q", last.Name, tt.wantLast)
-			}
-
-			if last.Type != tt.wantLastTyp {
-				t.Errorf("last arg Type = %q, want %q", last.Type, tt.wantLastTyp)
-			}
-
-			if last.HasDefault != tt.lastDefault {
-				t.Errorf("last arg HasDefault = %v, want %v", last.HasDefault, tt.lastDefault)
+			args := buildFunctionArguments(
+				tt.argNames,
+				tt.argTypes,
+				tt.catalogTypes,
+				tt.numDefaults,
+			)
+			if diff := cmp.Diff(tt.want, args); diff != "" {
+				t.Errorf("function arguments mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

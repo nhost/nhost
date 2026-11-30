@@ -2,11 +2,15 @@ package schema
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 	"github.com/nhost/nhost/services/constellation/graph"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
+
+var functionScalarNamePattern = regexp.MustCompile(`^[_A-Za-z][_A-Za-z0-9]*$`)
 
 // generateForFunction generates all GraphQL schema elements for a tracked function.
 // Functions returning SETOF table or table inherit permissions from the base table.
@@ -169,7 +173,7 @@ func generateFunctionArgsInputType(
 			continue
 		}
 
-		scalarType := getGraphQLScalarType(arg.Type)
+		scalarType := functionArgumentScalarType(arg)
 		usedScalars[scalarType] = struct{}{}
 
 		// Arguments with defaults are nullable; others are non-null.
@@ -192,6 +196,25 @@ func generateFunctionArgsInputType(
 			Fields: fields,
 		})
 	}
+}
+
+func functionArgumentScalarType(arg introspection.FunctionArgument) string {
+	// Retain valid names such as real that existing operations can reference.
+	scalarType := getGraphQLScalarType(arg.Type)
+	if validFunctionScalarName(scalarType) {
+		return scalarType
+	}
+
+	catalogType := getGraphQLScalarType(arg.CatalogType)
+	if validFunctionScalarName(catalogType) {
+		return catalogType
+	}
+
+	return scalarType
+}
+
+func validFunctionScalarName(name string) bool {
+	return functionScalarNamePattern.MatchString(name) && !strings.HasPrefix(name, "__")
 }
 
 // buildFunctionSelectField creates the GraphQL field for a function that returns a collection (SETOF).
