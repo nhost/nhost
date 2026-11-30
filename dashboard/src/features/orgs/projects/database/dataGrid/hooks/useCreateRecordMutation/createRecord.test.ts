@@ -26,7 +26,9 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-type CapturedRequest = { args: Array<{ args: { sql: string } }> };
+interface CapturedRequest {
+  args: Array<{ args: { sql: string } }>;
+}
 
 describe('createRecord', () => {
   it('inserts scalar values as SQL literals', async () => {
@@ -127,5 +129,60 @@ describe('createRecord', () => {
         columnValues: { name: { value: 'Alice' } },
       }),
     ).rejects.toThrow();
+  });
+
+  describe('PostGIS columns', () => {
+    const point = '{"type":"Point","coordinates":[1,2]}';
+
+    it('inserts GeoJSON into a geometry column through ST_GeomFromGeoJSON', async () => {
+      await createRecord({
+        ...defaultOptions,
+        columnValues: {
+          location: { value: point, spatialType: 'geometry' },
+        },
+      });
+
+      const sql = (capturedBody as CapturedRequest).args[0].args.sql;
+      expect(sql).toContain(`VALUES (ST_GeomFromGeoJSON('${point}'))`);
+    });
+
+    it('casts GeoJSON for a geography column', async () => {
+      await createRecord({
+        ...defaultOptions,
+        columnValues: {
+          location: { value: point, spatialType: 'geography' },
+        },
+      });
+
+      const sql = (capturedBody as CapturedRequest).args[0].args.sql;
+      expect(sql).toContain(
+        `VALUES (ST_GeomFromGeoJSON('${point}')::geography)`,
+      );
+    });
+
+    it('inserts WKT into a spatial column as a plain literal', async () => {
+      await createRecord({
+        ...defaultOptions,
+        columnValues: {
+          location: { value: 'SRID=4326;POINT(1 2)', spatialType: 'geography' },
+        },
+      });
+
+      const sql = (capturedBody as CapturedRequest).args[0].args.sql;
+      expect(sql).toContain("VALUES ('SRID=4326;POINT(1 2)')");
+      expect(sql).not.toContain('ST_GeomFromGeoJSON');
+    });
+
+    it('keeps the DEFAULT fallback for spatial columns', async () => {
+      await createRecord({
+        ...defaultOptions,
+        columnValues: {
+          location: { fallbackValue: 'DEFAULT', spatialType: 'geometry' },
+        },
+      });
+
+      const sql = (capturedBody as CapturedRequest).args[0].args.sql;
+      expect(sql).toContain('VALUES (DEFAULT)');
+    });
   });
 });

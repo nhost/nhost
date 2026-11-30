@@ -1,11 +1,12 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { render, screen } from '@/tests/testUtils';
 import DataGrid from './DataGrid';
+import type { UnknownDataGridRow } from './types';
 
-type MockDataDetails = {
+interface MockDataDetails extends UnknownDataGridRow {
   id: number;
   name: string;
-};
+}
 
 const mockColumns: ColumnDef<MockDataDetails>[] = [
   { id: 'id', header: 'ID', accessorKey: 'id' },

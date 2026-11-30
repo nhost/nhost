@@ -15,6 +15,7 @@ import (
 const (
 	BearerAuthScopes         bearerAuthContextKey         = "BearerAuth.Scopes"
 	BearerAuthElevatedScopes bearerAuthElevatedContextKey = "BearerAuthElevated.Scopes"
+	BearerAuthOAuth2Scopes   bearerAuthOAuth2ContextKey   = "BearerAuthOAuth2.Scopes"
 )
 
 // Defines values for AttestationFormat.
@@ -1198,12 +1199,21 @@ type OAuth2IntrospectRequestTokenTypeHint string
 
 // OAuth2IntrospectResponse defines model for OAuth2IntrospectResponse.
 type OAuth2IntrospectResponse struct {
-	Active    bool    `json:"active"`
-	ClientId  *string `json:"client_id,omitempty"`
-	Exp       *int    `json:"exp,omitempty"`
-	Iat       *int    `json:"iat,omitempty"`
-	Iss       *string `json:"iss,omitempty"`
-	Scope     *string `json:"scope,omitempty"`
+	Active bool `json:"active"`
+
+	// Aud Audiences of an active access token, when present in the token.
+	Aud      *[]string `json:"aud,omitempty"`
+	ClientId *string   `json:"client_id,omitempty"`
+	Exp      *int      `json:"exp,omitempty"`
+	Iat      *int      `json:"iat,omitempty"`
+	Iss      *string   `json:"iss,omitempty"`
+
+	// Jti Unique identifier of an active access token, when present in the token.
+	Jti   *string `json:"jti,omitempty"`
+	Scope *string `json:"scope,omitempty"`
+
+	// Sid Nhost extension identifying the session backing an active access or refresh token.
+	Sid       *string `json:"sid,omitempty"`
 	Sub       *string `json:"sub,omitempty"`
 	TokenType *string `json:"token_type,omitempty"`
 }
@@ -1509,7 +1519,7 @@ type SignInWebauthnVerifyRequest struct {
 
 // SignOutRequest defines model for SignOutRequest.
 type SignOutRequest struct {
-	// All Sign out from all connected devices
+	// All Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.
 	All *bool `json:"all,omitempty"`
 
 	// RefreshToken Refresh token for the current session
@@ -1795,7 +1805,7 @@ type VerifyAddSecurityKeyResponse struct {
 
 // VerifyTokenRequest defines model for VerifyTokenRequest.
 type VerifyTokenRequest struct {
-	// Token JWT token to verify
+	// Token Session access token to verify
 	Token *string `json:"token,omitempty"`
 }
 
@@ -1816,6 +1826,9 @@ type bearerAuthContextKey string
 
 // bearerAuthElevatedContextKey is the context key for BearerAuthElevated security scheme
 type bearerAuthElevatedContextKey string
+
+// bearerAuthOAuth2ContextKey is the context key for BearerAuthOAuth2 security scheme
+type bearerAuthOAuth2ContextKey string
 
 // Oauth2AuthorizeParams defines parameters for Oauth2Authorize.
 type Oauth2AuthorizeParams struct {
