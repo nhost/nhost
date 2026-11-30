@@ -30,21 +30,24 @@ type EmbeddingsGenerator interface { //nolint:revive
 		ctx context.Context,
 		input string,
 		embeddingsModel string,
+		dimensions *int64,
 	) ([]float64, error)
 }
 
 type Process struct {
 	period     time.Duration
 	hasura     SynchWorkerHasuraClient
-	embeddings EmbeddingsGenerator
+	embeddings map[string]EmbeddingsGenerator
 	logger     *slog.Logger
 	inProgress map[string]struct{}
 }
 
+// New creates the worker. embeddings maps a configuration's provider name to
+// the client that generates its embeddings.
 func New(
 	period time.Duration,
 	hasura SynchWorkerHasuraClient,
-	embeddings EmbeddingsGenerator,
+	embeddings map[string]EmbeddingsGenerator,
 	logger *slog.Logger,
 ) *Process {
 	return &Process{
@@ -139,6 +142,15 @@ func (p *Process) run(
 	config *hasura.AiAutoEmbeddingsConfigurationFragment,
 	logger *slog.Logger,
 ) {
+	generator, ok := p.embeddings[config.Provider]
+	if !ok {
+		logger.ErrorContext(
+			ctx, "embedding provider is not configured", slog.String("provider", config.Provider),
+		)
+
+		return
+	}
+
 	vars := map[string]any{}
 
 	var resp struct {
@@ -167,7 +179,7 @@ func (p *Process) run(
 				return
 			}
 
-			embeddings, err := p.genEmbeddings(ctx, vv, config.Model)
+			embeddings, err := genEmbeddings(ctx, generator, vv, config)
 			if err != nil {
 				logger.ErrorContext(
 					ctx, "error generating embeddings", slog.String("error", err.Error()),
@@ -193,17 +205,20 @@ func (p *Process) run(
 	}
 }
 
-func (p *Process) genEmbeddings(
+func genEmbeddings(
 	ctx context.Context,
+	generator EmbeddingsGenerator,
 	v any,
-	model string,
+	config *hasura.AiAutoEmbeddingsConfigurationFragment,
 ) (string, error) {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return "", fmt.Errorf("error marshaling json: %w", err)
 	}
 
-	embeddings, err := p.embeddings.EmbeddingsGenerate(ctx, string(b), model)
+	embeddings, err := generator.EmbeddingsGenerate(
+		ctx, string(b), config.Model, config.Dimensions,
+	)
 	if err != nil {
 		return "", fmt.Errorf("error generating embeddings: %w", err)
 	}

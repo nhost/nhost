@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -496,5 +497,71 @@ func TestAgentToolEnvironmentBindings(t *testing.T) {
 	app.Commands = []*cli.Command{command}
 	if err := app.Run([]string{"ai", "serve"}); err != nil {
 		t.Fatalf("app.Run() error = %v", err)
+	}
+}
+
+func TestServeRejectsInvalidEmbeddingProvidersBeforeExternalWork(t *testing.T) {
+	const sensitiveMarker = "EMBEDDING-PROVIDERS-SENSITIVE-MARKER"
+
+	t.Setenv("AGENT_PROVIDERS", "")
+
+	output, err := os.CreateTemp(t.TempDir(), "serve-stdout-*.log")
+	if err != nil {
+		t.Fatalf("create stdout capture: %v", err)
+	}
+
+	originalStdout := os.Stdout
+	os.Stdout = output
+	t.Cleanup(func() { os.Stdout = originalStdout })
+
+	raw := `[{"name":"openai","api_key":"` + sensitiveMarker + `"},` +
+		`{"name":"openai","api_key":"` + sensitiveMarker + `"}]`
+	app := cli.NewApp()
+	app.Name = "ai"
+	app.Version = "test-version"
+	app.Commands = []*cli.Command{CommandServe()}
+	runErr := app.Run([]string{
+		"ai",
+		"serve",
+		"--" + flagLogFormatJSON,
+		"--" + flagEmbeddingProviders,
+		raw,
+		"--" + flagPostgresConnection,
+		"invalid-postgres-connection",
+	})
+
+	os.Stdout = originalStdout
+
+	if _, err := output.Seek(0, io.SeekStart); err != nil {
+		t.Fatalf("rewind stdout capture: %v", err)
+	}
+
+	logged, err := io.ReadAll(output)
+	if err != nil {
+		t.Fatalf("read stdout capture: %v", err)
+	}
+
+	if err := output.Close(); err != nil {
+		t.Fatalf("close stdout capture: %v", err)
+	}
+
+	if !errors.Is(runErr, errInvalidEmbeddingProviders) {
+		t.Fatalf("app.Run() error = %v, want %v", runErr, errInvalidEmbeddingProviders)
+	}
+
+	text := string(logged)
+	if strings.Contains(runErr.Error(), sensitiveMarker) ||
+		strings.Contains(text, sensitiveMarker) {
+		t.Errorf("startup error or logs contain the API key: %v\n%s", runErr, text)
+	}
+
+	if !strings.Contains(text, `"embedding-providers":"********"`) {
+		t.Errorf("embedding provider flag was not redacted: %q", text)
+	}
+
+	for _, externalWork := range []string{"Applying postgres migrations", "Applying hasura migrations", "starting server"} {
+		if strings.Contains(text, externalWork) {
+			t.Errorf("invalid configuration reached external work %q: %q", externalWork, text)
+		}
 	}
 }
