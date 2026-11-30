@@ -67,7 +67,9 @@ func (ctrl *Controller) SignUpOidc( //nolint:ireturn
 }
 
 func (ctrl *Controller) startOIDC( //nolint:funlen // The redirect and its signed state are generated together.
-	ctx context.Context, slug string, intent providers.State,
+	ctx context.Context,
+	slug string,
+	intent providers.State,
 ) (string, *string, *APIError) {
 	requestCtx := oidcRequestContext(ctx)
 	logger := oapimw.LoggerFromContext(requestCtx).With(slog.String("provider", slug))

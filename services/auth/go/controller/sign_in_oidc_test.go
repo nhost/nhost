@@ -780,7 +780,14 @@ func TestOIDCBrowserLink(t *testing.T) {
 	userID := uuid.New()
 
 	accessToken, _, err := signer.GetToken(
-		t.Context(), userID, uuid.New(), false, []string{"user"}, "user", nil, slog.New(slog.DiscardHandler),
+		t.Context(),
+		userID,
+		uuid.New(),
+		false,
+		[]string{"user"},
+		"user",
+		nil,
+		slog.New(slog.DiscardHandler),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -840,9 +847,15 @@ func TestOIDCBrowserLink(t *testing.T) {
 		ProviderUserID: sql.Text(provider.IdentityKey(oidcFixtureSubject)),
 	}).Return(sql.AuthUserProvider{}, nil)
 
-	complete := oidcLinkRequest(t, handler, oidcLinkCompletionPath, accessToken, api.CompleteLinkOidcRequest{
-		Code: code, CodeVerifier: verifier,
-	})
+	complete := oidcLinkRequest(
+		t,
+		handler,
+		oidcLinkCompletionPath,
+		accessToken,
+		api.CompleteLinkOidcRequest{
+			Code: code, CodeVerifier: verifier,
+		},
+	)
 	if complete.Code != http.StatusOK || complete.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("unexpected link completion %d: %s", complete.Code, complete.Body.String())
 	}
@@ -892,7 +905,11 @@ func TestOIDCBrowserLinkRejectsNonSessionTokens(t *testing.T) {
 	fixture := newOIDCRouteFixture(t, true)
 	db := mock.NewMockDBClient(gomock.NewController(t))
 	handler, signer := fixture.router(
-		t, fixture.registry(t, false), db, withElevationMode("disabled"), withAudience(oidcFixtureAudience),
+		t,
+		fixture.registry(t, false),
+		db,
+		withElevationMode("disabled"),
+		withAudience(oidcFixtureAudience),
 	)
 	challenge := pkce.ComputeS256Challenge(oauth2.GenerateVerifier())
 
@@ -949,7 +966,11 @@ func TestOIDCBrowserLinkRejectsNonSessionTokens(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			token, err := signer.SignTokenWithClaims(tt.claims, time.Now().Add(time.Minute), tt.purpose)
+			token, err := signer.SignTokenWithClaims(
+				tt.claims,
+				time.Now().Add(time.Minute),
+				tt.purpose,
+			)
 			if err != nil {
 				t.Fatal(err)
 			}
