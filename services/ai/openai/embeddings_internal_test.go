@@ -105,7 +105,7 @@ func TestEmbeddingsGenerate(t *testing.T) {
 				}),
 			}
 
-			got, err := client.EmbeddingsGenerate(t.Context(), "input", "model")
+			got, err := client.EmbeddingsGenerate(t.Context(), "input", "model", nil)
 			if !errors.Is(err, testCase.wantErr) {
 				t.Fatalf("EmbeddingsGenerate() error = %v, want %v", err, testCase.wantErr)
 			}
@@ -164,6 +164,7 @@ func TestNewConfiguresCredentials(t *testing.T) {
 				t.Context(),
 				"input",
 				"text-embedding-3-small",
+				nil,
 			); err != nil {
 				t.Fatalf("EmbeddingsGenerate() error: %v", err)
 			}
@@ -214,6 +215,7 @@ func TestNewIgnoresSDKEnvironment(t *testing.T) {
 		t.Context(),
 		"input",
 		"text-embedding-3-small",
+		nil,
 	); err != nil {
 		t.Fatalf("EmbeddingsGenerate() error: %v", err)
 	}
@@ -235,5 +237,66 @@ func TestNewIgnoresSDKEnvironment(t *testing.T) {
 
 	if got := requestHeaders.Values("OpenAI-Project"); got != nil {
 		t.Errorf("OpenAI-Project headers = %q, want none", got)
+	}
+}
+
+func TestEmbeddingsGenerateDimensions(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name       string
+		model      string
+		dimensions *int64
+		want       int64 // 0 means the parameter is not sent
+	}{
+		{
+			name:       "text-embedding-3 sends dimensions",
+			model:      "text-embedding-3-small",
+			dimensions: new(int64(512)),
+			want:       512,
+		},
+		{
+			name:       "nil dimensions uses the model default",
+			model:      "text-embedding-3-large",
+			dimensions: nil,
+			want:       0,
+		},
+		{
+			name:       "ada-002 never sends dimensions",
+			model:      "text-embedding-ada-002",
+			dimensions: new(int64(512)),
+			want:       0,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := &Client{
+				embeddings: embeddingClientFunc(func(
+					_ context.Context,
+					params oai.EmbeddingNewParams,
+					_ ...option.RequestOption,
+				) (*oai.CreateEmbeddingResponse, error) {
+					if got := params.Dimensions.Value; got != testCase.want {
+						t.Errorf("dimensions = %d, want %d", got, testCase.want)
+					}
+
+					return &oai.CreateEmbeddingResponse{
+						Data: []oai.Embedding{{Embedding: []float64{0.25}}},
+					}, nil
+				}),
+			}
+
+			if _, err := client.EmbeddingsGenerate(
+				t.Context(),
+				"input",
+				testCase.model,
+				testCase.dimensions,
+			); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

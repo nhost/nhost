@@ -14,7 +14,6 @@ import (
 	"github.com/gqlgo/gqlgenc/clientv2"
 	"github.com/nhost/nhost/services/ai/autoai"
 	"github.com/nhost/nhost/services/ai/hasura"
-	"github.com/nhost/nhost/services/ai/openai"
 	"github.com/urfave/cli/v2"
 )
 
@@ -24,8 +23,13 @@ const (
 	updateEvent = "UPDATE"
 )
 
-var errUnknownAutoEmbeddingsEventOperation = errors.New(
-	"unknown auto-embeddings event operation",
+var (
+	errUnknownAutoEmbeddingsEventOperation = errors.New(
+		"unknown auto-embeddings event operation",
+	)
+	errMissingConfigurationID = errors.New("configuration_id is required")
+	errConfigurationNotFound  = errors.New("auto-embeddings configuration not found")
+	errUnknownProvider        = errors.New("embedding provider is not configured")
 )
 
 type loggerContextKey struct{}
@@ -41,6 +45,7 @@ type embeddingsGenerator interface {
 	EmbeddingsGenerate(
 		ctx context.Context,
 		input, embeddingsModel string,
+		dimensions *int64,
 	) ([]float64, error)
 }
 
@@ -65,7 +70,7 @@ type autoEmbeddingsSynchronizer interface {
 
 type webhookHandler struct {
 	autoAI     autoEmbeddingsSynchronizer
-	embeddings embeddingsGenerator
+	embeddings map[string]embeddingsGenerator
 	hasura     autoEmbeddingsConfigurationGetter
 }
 
@@ -94,14 +99,14 @@ type autoEmbeddingsConfigurationWebhookEvent struct {
 }
 
 type generateEmbeddingsWebhookRequest struct {
-	Query string `json:"query"`
-	Model string `json:"model"`
+	Query           string `json:"query"`
+	ConfigurationID string `json:"configuration_id"`
 }
 
 func getRouter(
 	cCtx *cli.Context,
 	autoAI *autoai.AutoAI,
-	embeddings *openai.Client,
+	embeddings map[string]embeddingsGenerator,
 	hasuraClient *hasura.Client,
 	agentService agentHandlers,
 	logger *slog.Logger,
@@ -235,6 +240,8 @@ func (h *webhookHandler) resolveAutoEmbeddingsConfiguration(
 			Query:      nil,
 			Mutation:   nil,
 			LastRun:    nil,
+			Provider:   "",
+			Dimensions: nil,
 		}, true, nil
 	default:
 		return nil, false, fmt.Errorf(
@@ -252,10 +259,47 @@ func (h *webhookHandler) handleGenerateEmbeddings(c *gin.Context) {
 		return
 	}
 
-	embeddings, err := h.embeddings.EmbeddingsGenerate(
+	if request.ConfigurationID == "" {
+		webhookFail(c, http.StatusBadRequest, errMissingConfigurationID)
+		return
+	}
+
+	response, err := h.hasura.GetAiAutoEmbeddingsConfiguration(
+		c.Request.Context(),
+		request.ConfigurationID,
+	)
+	if err != nil {
+		webhookFail(
+			c,
+			http.StatusInternalServerError,
+			fmt.Errorf("getting auto embeddings configuration: %w", err),
+		)
+
+		return
+	}
+
+	config := response.GetAiAutoEmbeddingsConfiguration()
+	if config == nil {
+		webhookFail(c, http.StatusNotFound, errConfigurationNotFound)
+		return
+	}
+
+	generator, ok := h.embeddings[config.Provider]
+	if !ok {
+		webhookFail(
+			c,
+			http.StatusUnprocessableEntity,
+			fmt.Errorf("%w: %q", errUnknownProvider, config.Provider),
+		)
+
+		return
+	}
+
+	embeddings, err := generator.EmbeddingsGenerate(
 		c.Request.Context(),
 		request.Query,
-		request.Model,
+		config.Model,
+		config.Dimensions,
 	)
 	if err != nil {
 		webhookFail(
