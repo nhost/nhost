@@ -1,5 +1,6 @@
 import { SupportSeverities_Enum } from '@/generated/graphql';
 import {
+  attentionStatuses,
   getAllowedSupportSeverities,
   supportGap,
   supportLabel,
@@ -155,6 +156,19 @@ describe('support ticket validation and filters', () => {
         { status: { _nin: ['resolved', 'closed'] } },
         { assigneeID: { _is_null: true } },
       ],
+    });
+  });
+  it('treats tickets as needing attention when they wait on the viewer', () => {
+    expect(attentionStatuses(true)).toEqual(['new', 'waiting_for_support']);
+    expect(attentionStatuses(false)).toEqual(['waiting_for_customer']);
+  });
+  it('filters the Needs attention queue for staff and falls back to open tickets for customers', () => {
+    const search = ticketSearchSchema.parse({ status: 'attention' });
+    expect(ticketFilter(search, 'user-id', true)).toEqual({
+      _and: [{ status: { _in: ['new', 'waiting_for_support'] } }],
+    });
+    expect(ticketFilter(search, 'user-id', false)).toEqual({
+      _and: [{ status: { _nin: ['resolved', 'closed'] } }],
     });
   });
 });
