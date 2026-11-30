@@ -141,6 +141,7 @@ Some user information needs to be changed via Auth's API rather than via GraphQL
 - [/user/webauthn/add](/reference/auth/post-user-webauthn-add) and [/user/webauthn/verify](/reference/auth/post-user-webauthn-verify) for adding security keys
 - [/pat](/reference/auth/post-pat) for PAT creation
 - [/link/idtoken](/reference/auth/post-link-idtoken) for linking an identity provider account
+- `/link/oidc/{provider}` and `/link/oidc/{provider}/complete` for linking a custom OIDC identity. See [OIDC account linking](/products/auth/providers/sign-in-oidc#account-linking).
 
 To protect these endpoints and require the elevated claim you can use the following configuration option:
 

@@ -18,13 +18,14 @@ To safeguard your Auth API against automated attacks from scripts and bots, you 
 ## Integration Benefits
 
 1. **Selective Protection**: Auth integrates Turnstile specifically for:
-   - Signup requests via email/password, passwordless email, email OTP, passwordless SMS, ID token, and WebAuthn
+   - Signup requests via email/password, passwordless email, email OTP, passwordless SMS, and WebAuthn
    - Password reset requests
    - Signin requests that trigger an email or SMS: magic-link email, email OTP, and SMS OTP
 2. **API Accessibility**: Other API endpoints remain accessible for legitimate programmatic use. The following are explicitly excluded, so clients don't need to deliver a Turnstile token on them:
    - Verification endpoints (for example `/signin/otp/email/verify`, `/signup/webauthn/verify`, `/signin/passwordless/sms/otp`)
    - OAuth2 callback endpoints (`/signin/provider/{provider}/callback`)
    - OAuth2 redirect initiators (`/signin/provider/{provider}` and `/signup/provider/{provider}`) — these are GET redirects that the browser navigates to via `window.location`, which cannot carry custom headers
+   - Built-in ID-token signup (`/signup/idtoken`) and custom OIDC signup in both browser and native flows. See [OpenID Connect sign-in](/products/auth/providers/sign-in-oidc).
 3. **Bot Deterrence**: Manual verification during signup discourages unwanted bot activity.
 
 This approach balances security with usability, ensuring robust protection where it matters most.
