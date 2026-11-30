@@ -96,7 +96,14 @@ export default function TicketList() {
   const router = useRouter();
   const { user, isAgent, queryKey, request } = useSupportSession();
   const pageSize = PAGE_SIZE;
-  const urlSearch = ticketSearchSchema.parse(router.query);
+  const defaultStatus: TicketSearch['status'] = isAgent
+    ? 'attention'
+    : 'active';
+  const parsedSearch = ticketSearchSchema.parse(router.query);
+  const urlSearch =
+    router.query.status === undefined
+      ? { ...parsedSearch, status: defaultStatus }
+      : parsedSearch;
   const queueAvailability = useQuery({
     queryKey: [...queryKey, 'customer-queue-availability'],
     queryFn: async ({ signal }) => {
@@ -427,7 +434,7 @@ export default function TicketList() {
                 changeSearch({
                   q: '',
                   organization: '',
-                  status: 'active',
+                  status: defaultStatus,
                   statusFilters: '',
                   queue: 'all',
                 })

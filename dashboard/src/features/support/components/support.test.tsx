@@ -489,7 +489,7 @@ describe('native dashboard support', () => {
       );
       render(<TicketList />);
       await screen.findByRole('heading', {
-        name: agent ? 'No tickets in this queue' : 'No tickets yet',
+        name: agent ? 'Nothing needs attention' : 'No tickets yet',
       });
       expect(
         screen.getByRole('combobox', { name: 'Search tickets' }),
@@ -513,7 +513,7 @@ describe('native dashboard support', () => {
         }) !== null,
       ).toBe(agent);
       const box = screen.getByRole('heading', {
-        name: agent ? 'No tickets in this queue' : 'No tickets yet',
+        name: agent ? 'Nothing needs attention' : 'No tickets yet',
       }).parentElement!;
       expect(box).toHaveClass(
         'min-h-80',
@@ -574,7 +574,7 @@ describe('native dashboard support', () => {
         release();
       }
       await screen.findByRole('heading', {
-        name: agent ? 'No tickets in this queue' : 'No tickets yet',
+        name: agent ? 'Nothing needs attention' : 'No tickets yet',
       });
       expect(
         screen.getAllByRole('link', { name: 'Create ticket' }),
@@ -853,7 +853,7 @@ describe('native dashboard support', () => {
         offset: 100,
         where: {
           _and: [
-            { status: { _nin: ['resolved', 'closed'] } },
+            { status: { _in: ['new', 'waiting_for_support'] } },
             { assigneeID: { _eq: mockSession.user!.id } },
           ],
         },
@@ -864,7 +864,11 @@ describe('native dashboard support', () => {
     );
     expect(replace).toHaveBeenCalledWith(
       expect.objectContaining({
-        query: expect.objectContaining({ queue: 'all', page: 0 }),
+        query: expect.objectContaining({
+          status: 'attention',
+          queue: 'all',
+          page: 0,
+        }),
       }),
       undefined,
       { shallow: true },
@@ -906,24 +910,38 @@ describe('native dashboard support', () => {
       ),
     ).toEqual(['New', 'Waiting on support']);
   });
-  it('highlights tickets that need an agent and opens the Needs attention queue', async () => {
+  it('opens agents on the Needs attention queue and highlights tickets that need them', async () => {
     makeAgent();
     const user = new TestUserEvent();
     render(<TicketList />);
     const row = (
       await screen.findByRole('link', { name: /Storage upload fails/ })
     ).closest('tr');
+    expect(
+      screen.getByRole('tab', { name: 'Needs attention', selected: true }),
+    ).toBeInTheDocument();
+    expect(requests[0]).toMatchObject({
+      role: 'support',
+      variables: {
+        where: {
+          _and: [{ status: { _in: ['new', 'waiting_for_support'] } }],
+        },
+      },
+    });
     expect(within(row!).getByText('Needs attention')).toHaveClass('sr-only');
-    await user.click(screen.getByRole('tab', { name: 'Needs attention' }));
+    await user.click(screen.getByRole('tab', { name: 'Open' }));
     expect(replace).toHaveBeenCalledWith(
       expect.objectContaining({
-        query: expect.objectContaining({ status: 'attention', page: 0 }),
+        query: expect.objectContaining({ status: 'active', page: 0 }),
       }),
       undefined,
       { shallow: true },
     );
   });
-  it('tells agents when nothing needs attention', async () => {
+  it.each([
+    ['attention', 'Nothing needs attention'],
+    ['active', 'No tickets in this queue'],
+  ])('names an empty %s queue for agents', async (status, heading) => {
     makeAgent();
     server.use(
       nhostGraphQLLink.query('dashboardSupportTickets', () =>
@@ -932,18 +950,50 @@ describe('native dashboard support', () => {
     );
     mocks.useRouter.mockReturnValue({
       ...mockRouter,
-      query: { status: 'attention' },
+      query: { status },
       isReady: true,
       push,
       replace,
     });
     render(<TicketList />);
     expect(
-      await screen.findByRole('heading', { name: 'Nothing needs attention' }),
+      await screen.findByRole('heading', { name: heading }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Clear filters' }),
     ).not.toBeInTheDocument();
+  });
+  it('clears agent filters back to the Needs attention queue', async () => {
+    makeAgent();
+    server.use(
+      nhostGraphQLLink.query('dashboardSupportTickets', () =>
+        HttpResponse.json({ data: { supportTickets: [] } }),
+      ),
+    );
+    mocks.useRouter.mockReturnValue({
+      ...mockRouter,
+      query: { status: 'active', q: 'Missing' },
+      isReady: true,
+      push,
+      replace,
+    });
+    render(<TicketList />);
+    await screen.findByRole('heading', { name: 'No tickets match' });
+    await new TestUserEvent().click(
+      screen.getByRole('button', { name: 'Clear filters' }),
+    );
+    expect(replace).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({
+          q: '',
+          status: 'attention',
+          queue: 'all',
+          page: 0,
+        }),
+      }),
+      undefined,
+      { shallow: true },
+    );
   });
   it('highlights tickets waiting on the customer without giving customers a Needs attention queue', async () => {
     ticket.status = SupportTicketStatuses_Enum.WaitingForCustomer;
