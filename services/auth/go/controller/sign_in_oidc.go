@@ -16,6 +16,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/api"
 	"github.com/nhost/nhost/services/auth/go/pkce"
 	"github.com/nhost/nhost/services/auth/go/providers"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 )
 
 const (
@@ -124,7 +125,7 @@ func (ctrl *Controller) startOIDC( //nolint:funlen // The redirect and its signe
 	}
 
 	signedState, err := ctrl.wf.jwtGetter.SignTokenWithClaims(
-		jwt.MapClaims{oidcStateClaim: state}, expiresAt,
+		jwt.MapClaims{oidcStateClaim: state}, expiresAt, tokenpurpose.ProviderState,
 	)
 	if err != nil {
 		logger.ErrorContext(requestCtx, "failed to sign OIDC state", logError(err))
@@ -195,7 +196,7 @@ func (ctrl *Controller) decodeOIDCState(raw string) (*oidcBrowserState, *APIErro
 		return nil, ErrInvalidState
 	}
 
-	token, err := ctrl.wf.jwtGetter.Validate(raw)
+	token, err := ctrl.wf.jwtGetter.Validate(raw, tokenpurpose.ProviderState)
 	if err != nil {
 		return nil, ErrInvalidState
 	}

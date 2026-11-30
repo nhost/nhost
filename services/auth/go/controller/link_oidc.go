@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
@@ -127,16 +126,6 @@ func (ctrl *Controller) prepareOIDCLink(
 func (ctrl *Controller) oidcLinkUser(ctx context.Context) (uuid.UUID, time.Time, *APIError) {
 	token, ok := ctrl.wf.jwtGetter.FromContext(ctx)
 	if !ok {
-		return uuid.Nil, time.Time{}, ErrInvalidRequest
-	}
-
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		return uuid.Nil, time.Time{}, ErrInvalidRequest
-	}
-
-	// OAuth2 tokens use the same signing key and issuer and carry a client audience.
-	if _, hasAudience := claims["aud"]; hasAudience {
 		return uuid.Nil, time.Time{}, ErrInvalidRequest
 	}
 

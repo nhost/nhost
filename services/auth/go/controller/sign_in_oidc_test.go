@@ -36,6 +36,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/pkce"
 	"github.com/nhost/nhost/services/auth/go/providers"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 	"go.uber.org/mock/gomock"
 	"golang.org/x/oauth2"
 )
@@ -45,6 +46,7 @@ const (
 	oidcSecondary           = "second"
 	oidcFixtureSubject      = "idp-user"
 	oidcFixtureEmail        = "example@nhost.io"
+	oidcFixtureAudience     = "https://project.example.com"
 	oidcFixturePrefix       = "/v1"
 	oidcFixtureClientSecret = "fixture-secret"
 	oidcLinkPath            = "/v1/link/oidc/authentik"
@@ -261,7 +263,7 @@ func (f *oidcRouteFixture) routerWithLogger(
 	}
 
 	router.Use(middleware.OIDCRequests(oidcFixturePrefix))
-	api.RegisterHandlersWithOptions(router, api.NewStrictHandler(c, nil), api.GinServerOptions{
+	api.RegisterHandlersWithOptions(router, controller.NewStrictHandler(c), api.GinServerOptions{
 		BaseURL:      oidcFixturePrefix,
 		Middlewares:  []api.MiddlewareFunc{validator},
 		ErrorHandler: oapi.RecordError,
@@ -771,12 +773,14 @@ func TestOIDCBrowserLink(t *testing.T) {
 	fixture := newOIDCRouteFixture(t, true)
 	registry := fixture.registry(t, false)
 	db := mock.NewMockDBClient(gomock.NewController(t))
-	handler, signer := fixture.router(t, registry, db, withElevationMode("disabled"))
+	handler, signer := fixture.router(
+		t, registry, db, withElevationMode("disabled"), withAudience(oidcFixtureAudience),
+	)
 
 	userID := uuid.New()
 
 	accessToken, _, err := signer.GetToken(
-		t.Context(), userID, false, []string{"user"}, "user", nil, slog.New(slog.DiscardHandler),
+		t.Context(), userID, uuid.New(), false, []string{"user"}, "user", nil, slog.New(slog.DiscardHandler),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -856,7 +860,7 @@ func assertOIDCLinkState(t *testing.T, signer *controller.JWTGetter, location, a
 		t.Fatal("the authorization URL exposed the Auth access token")
 	}
 
-	state, err := signer.Validate(authorizeURL.Query().Get("state"))
+	state, err := signer.Validate(authorizeURL.Query().Get("state"), tokenpurpose.ProviderState)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -866,7 +870,7 @@ func assertOIDCLinkState(t *testing.T, signer *controller.JWTGetter, location, a
 		t.Fatal("the authorization state must not expose the Auth access token")
 	}
 
-	authToken, err := signer.Validate(accessToken)
+	authToken, err := signer.Validate(accessToken, tokenpurpose.Session)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -887,7 +891,9 @@ func TestOIDCBrowserLinkRejectsNonSessionTokens(t *testing.T) {
 
 	fixture := newOIDCRouteFixture(t, true)
 	db := mock.NewMockDBClient(gomock.NewController(t))
-	handler, signer := fixture.router(t, fixture.registry(t, false), db, withElevationMode("disabled"))
+	handler, signer := fixture.router(
+		t, fixture.registry(t, false), db, withElevationMode("disabled"), withAudience(oidcFixtureAudience),
+	)
 	challenge := pkce.ComputeS256Challenge(oauth2.GenerateVerifier())
 
 	for _, token := range []string{"", "invalid"} {
@@ -907,39 +913,49 @@ func TestOIDCBrowserLinkRejectsNonSessionTokens(t *testing.T) {
 	}
 
 	for _, tt := range []struct {
-		name   string
-		claims jwt.MapClaims
+		name       string
+		purpose    tokenpurpose.Purpose
+		claims     jwt.MapClaims
+		wantStatus int
 	}{
 		{
-			name:   "OAuth2 ID token",
-			claims: jwt.MapClaims{"sub": userID.String(), "aud": "oauth-client"},
+			name:       "OAuth2 ID token",
+			purpose:    tokenpurpose.OIDCIDToken,
+			claims:     jwt.MapClaims{"sub": userID.String(), "aud": "oauth-client"},
+			wantStatus: http.StatusUnauthorized,
 		},
 		{
-			name: "OAuth2 access token with GraphQL claims",
+			name:    "OAuth2 access token with GraphQL claims and project audience",
+			purpose: tokenpurpose.OAuth2AccessToken,
 			claims: jwt.MapClaims{
-				"sub": userID.String(), "aud": "oauth-client", "scope": "graphql",
+				"sub": userID.String(), "aud": oidcFixtureAudience, "scope": "graphql",
 				namespace: sessionClaims,
 			},
+			wantStatus: http.StatusUnauthorized,
 		},
 		{
-			name:   "missing session claims",
-			claims: jwt.MapClaims{"sub": userID.String()},
+			name:       "missing session claims",
+			purpose:    tokenpurpose.Session,
+			claims:     jwt.MapClaims{"sub": userID.String(), "aud": oidcFixtureAudience},
+			wantStatus: http.StatusBadRequest,
 		},
 		{
-			name:   "session subject mismatch",
-			claims: jwt.MapClaims{"sub": uuid.NewString(), namespace: sessionClaims},
+			name:       "session subject mismatch",
+			purpose:    tokenpurpose.Session,
+			claims:     jwt.MapClaims{"sub": uuid.NewString(), "aud": oidcFixtureAudience, namespace: sessionClaims},
+			wantStatus: http.StatusBadRequest,
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			token, err := signer.SignTokenWithClaims(tt.claims, time.Now().Add(time.Minute))
+			token, err := signer.SignTokenWithClaims(tt.claims, time.Now().Add(time.Minute), tt.purpose)
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			res := oidcLinkStartRequest(t, handler, token, challenge)
-			if res.Code != http.StatusBadRequest || res.Header().Get("Location") != "" ||
+			if res.Code != tt.wantStatus || res.Header().Get("Location") != "" ||
 				res.Header().Get("Set-Cookie") != "" {
 				t.Fatalf("expected rejection before starting a browser flow, got HTTP %d", res.Code)
 			}
@@ -1003,7 +1019,7 @@ func TestOIDCBrowserLinkElevation(t *testing.T) {
 
 			token, err := signer.SignTokenWithClaims(jwt.MapClaims{
 				"sub": userID.String(), namespace: claims,
-			}, time.Now().Add(time.Minute))
+			}, time.Now().Add(time.Minute), tokenpurpose.Session)
 			if err != nil {
 				t.Fatal(err)
 			}

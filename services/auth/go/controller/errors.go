@@ -27,6 +27,11 @@ var errDuplicateClientCredentials = errors.New(
 )
 
 var (
+	errTokenPurposeMismatch  = errors.New("token purpose mismatch")
+	errTokenAudienceMismatch = errors.New("token audience mismatch")
+)
+
+var (
 	ErrJWTConfiguration = errors.New("jwt-configuration")
 
 	ErrAnonymousUsersDisabled          = &APIError{api.DisabledEndpoint}

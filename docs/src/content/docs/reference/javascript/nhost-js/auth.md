@@ -407,6 +407,35 @@ This method may return different T based on the response code:
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
 
+#### completeLinkOidc()
+
+```ts
+completeLinkOidc(
+   provider: string,
+   body: CompleteLinkOidcRequest,
+   options?: RequestInit
+): Promise<FetchResponse<"OK">>;
+```
+
+Summary: Complete linking a custom OIDC identity
+Attach the verified identity using the link code and the original PKCE verifier. Authenticate as the same user who started the flow, with elevated permissions when required. When the application supplies state, verify the returned state before completing the link.
+
+This method may return different T based on the response code:
+
+- 200: OKResponse
+
+##### Parameters
+
+| Parameter  | Type                                                  |
+| ---------- | ----------------------------------------------------- |
+| `provider` | `string`                                              |
+| `body`     | [`CompleteLinkOidcRequest`](#completelinkoidcrequest) |
+| `options?` | `RequestInit`                                         |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
+
 #### createPAT()
 
 ```ts
@@ -805,6 +834,35 @@ This method may return different T based on the response code:
 ##### Returns
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
+
+#### linkOidc()
+
+```ts
+linkOidc(
+   provider: string,
+   body: LinkOidcRequest,
+   options?: RequestInit
+): Promise<FetchResponse<LinkOidcResponse>>;
+```
+
+Summary: Start linking a custom OIDC identity
+Start linking an identity from the configured OIDC provider to the authenticated account. Use the Auth session access token, with elevated permissions when required. Generate an S256 PKCE challenge and keep its verifier in the application. Navigate to the returned redirect URL, then send the `linkCode` from the application redirect and the verifier to `POST /link/oidc/{provider}/complete`.
+
+This method may return different T based on the response code:
+
+- 200: LinkOidcResponse
+
+##### Parameters
+
+| Parameter  | Type                                  |
+| ---------- | ------------------------------------- |
+| `provider` | `string`                              |
+| `body`     | [`LinkOidcRequest`](#linkoidcrequest) |
+| `options?` | `RequestInit`                         |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;[`LinkOidcResponse`](#linkoidcresponse)&gt;&gt;
 
 #### oauth2AuthorizePostURL()
 
@@ -1267,7 +1325,7 @@ This method may return different T based on the response code:
 ```ts
 signInOidcURL(
    provider: string,
-   params?: SignInOidcParams,
+   params: SignInOidcParams,
    options?: RequestInit
 ): string;
 ```
@@ -1282,7 +1340,7 @@ As this method is a redirect, it returns a URL string instead of a Promise
 | Parameter  | Type                                    |
 | ---------- | --------------------------------------- |
 | `provider` | `string`                                |
-| `params?`  | [`SignInOidcParams`](#signinoidcparams) |
+| `params`   | [`SignInOidcParams`](#signinoidcparams) |
 | `options?` | `RequestInit`                           |
 
 ##### Returns
@@ -2021,7 +2079,7 @@ verifyToken(body?: VerifyTokenRequest, options?: RequestInit): Promise<FetchResp
 ```
 
 Summary: Verify JWT token
-Verify the validity of a JWT access token. If no request body is provided, the Authorization header will be used for verification.
+Verify the validity of a session access token issued on sign-in. If no request body is provided, the Authorization header will be used for verification. Access tokens and ID tokens issued by the OAuth2 provider are rejected; verify OAuth2 access tokens with /oauth2/introspect instead.
 
 This method may return different T based on the response code:
 
@@ -2037,6 +2095,35 @@ This method may return different T based on the response code:
 ##### Returns
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`string`&gt;&gt;
+
+---
+
+## CompleteLinkOidcRequest
+
+Proof for linking a verified custom OIDC identity
+
+### Properties
+
+#### code
+
+```ts
+code: string;
+```
+
+(`string`) - The one-time link code from the application's callback URL
+
+- MinLength - 1
+- MaxLength - 8192
+
+#### codeVerifier
+
+```ts
+codeVerifier: string;
+```
+
+(`string`) - The original PKCE verifier kept by the application
+
+- Pattern - ^[A-Za-z0-9._~-]{43,128}$
 
 ---
 
@@ -2488,6 +2575,61 @@ provider: IdTokenProvider;
 
 ---
 
+## LinkOidcRequest
+
+PKCE challenge and application redirect options for linking
+
+### Properties
+
+#### codeChallenge
+
+```ts
+codeChallenge: string;
+```
+
+(`string`) - Base64url-encoded S256 challenge derived from the application's PKCE verifier
+
+- Example - `"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"`
+- Pattern - ^[A-Za-z0-9_-]{43}$
+
+#### redirectTo?
+
+```ts
+redirectTo?: string;
+```
+
+Allowed application URL to return to after linking
+MaxLength - 512
+
+#### state?
+
+```ts
+state?: string;
+```
+
+Application state to include in the callback redirect
+MaxLength - 256
+
+---
+
+## LinkOidcResponse
+
+Authorization URL for linking a custom OIDC identity
+
+### Properties
+
+#### redirectUrl
+
+```ts
+redirectUrl: string;
+```
+
+(`string`) - The identity provider's authorization URL
+
+- Format - uri
+
+---
+
 ## MFAChallengePayload
 
 Challenge payload for multi-factor authentication
@@ -2858,6 +3000,14 @@ active: boolean;
 
 (`boolean`) -
 
+#### aud?
+
+```ts
+aud?: string[];
+```
+
+Audiences of an active access token, when present in the token.
+
 #### client\_id?
 
 ```ts
@@ -2882,11 +3032,27 @@ iat?: number;
 iss?: string;
 ```
 
+#### jti?
+
+```ts
+jti?: string;
+```
+
+Unique identifier of an active access token, when present in the token.
+
 #### scope?
 
 ```ts
 scope?: string;
 ```
+
+#### sid?
+
+```ts
+sid?: string;
+```
+
+Nhost extension identifying the session backing an active access or refresh token.
 
 #### sub?
 
@@ -3804,21 +3970,15 @@ allowedRoles?: string[];
 
 Allowed roles for a new user
 
-#### codeChallenge?
+#### codeChallenge
 
 ```ts
-codeChallenge?: string;
+codeChallenge: string;
 ```
 
-Base64url-encoded S256 challenge for the Auth authorization code. Required unless linking an identity with connect.
+(OIDCBrowserCodeChallenge) - Base64url-encoded S256 challenge for the Auth authorization code.
 
-#### connect?
-
-```ts
-connect?: string;
-```
-
-Auth access token for the account to link to this provider. Requires an elevated token when the elevated-claim policy applies.
+- Base64url-encoded S256 challenge derived from the application's PKCE verifier
 
 #### defaultRole?
 
@@ -3858,7 +4018,7 @@ JSON-encoded metadata for a new user
 redirectTo?: string;
 ```
 
-Allowed application URL to receive the Auth authorization code
+Allowed application URL to return to after the OIDC flow
 
 #### state?
 
@@ -4348,7 +4508,9 @@ Allowed roles for a new user
 codeChallenge: string;
 ```
 
-(string) - Base64url-encoded S256 challenge for the Auth authorization code.
+(OIDCBrowserCodeChallenge) - Base64url-encoded S256 challenge for the Auth authorization code.
+
+- Base64url-encoded S256 challenge derived from the application's PKCE verifier
 
 #### defaultRole?
 
@@ -4388,7 +4550,7 @@ JSON-encoded metadata for a new user
 redirectTo?: string;
 ```
 
-Allowed application URL to receive the Auth authorization code
+Allowed application URL to return to after the OIDC flow
 
 #### state?
 
@@ -5308,7 +5470,7 @@ Type of the ticket. Deprecated, no longer used
 token?: string;
 ```
 
-JWT token to verify
+Session access token to verify
 
 # Type Aliases
 
@@ -5464,11 +5626,23 @@ type OAuth2TokenRequestGrant_type = "authorization_code" | "refresh_token";
 
 ---
 
+## OIDCBrowserCodeChallenge
+
+```ts
+type OIDCBrowserCodeChallenge = string;
+```
+
+Base64url-encoded S256 challenge derived from the application's PKCE verifier
+
+---
+
 ## OIDCCodeChallenge
 
 ```ts
 type OIDCCodeChallenge = string;
 ```
+
+Base64url-encoded S256 challenge derived from the application's PKCE verifier
 
 ---
 
@@ -5508,14 +5682,6 @@ type OidcProvider = string;
 
 ```ts
 type OIDCRedirectTo = string;
-```
-
----
-
-## OIDCSignInCodeChallenge
-
-```ts
-type OIDCSignInCodeChallenge = string;
 ```
 
 ---

@@ -11,6 +11,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/api"
 	"github.com/nhost/nhost/services/auth/go/safehttp"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 )
 
 const (
@@ -34,6 +35,7 @@ type Config struct {
 	LoginURL                   string
 	ClientURL                  string
 	ServerURL                  string
+	Audience                   string
 	AccessTokenTTL             int
 	RefreshTokenTTL            int
 	CIMDEnabled                bool
@@ -41,18 +43,24 @@ type Config struct {
 }
 
 type ValidatedClaims struct {
-	Sub   string
-	Aud   []string
-	Scope string
-	Iat   time.Time
-	Exp   time.Time
-	Iss   string
+	Sub         string
+	Aud         []string
+	clientID    string
+	hasClientID bool
+	sid         string
+	jti         string
+	Scope       string
+	Iat         time.Time
+	Exp         time.Time
+	Iss         string
 }
 
 //go:generate mockgen -package mock -destination mock/signer.go . Signer
 type Signer interface {
-	SignTokenWithClaims(claims jwt.MapClaims, exp time.Time) (string, error)
-	Validate(token string) (*jwt.Token, error)
+	SignTokenWithClaims(
+		claims jwt.MapClaims, exp time.Time, purpose tokenpurpose.Purpose,
+	) (string, error)
+	Validate(token string, purpose tokenpurpose.Purpose) (*jwt.Token, error)
 	Issuer() string
 	Alg() string
 	GraphQLClaims(
