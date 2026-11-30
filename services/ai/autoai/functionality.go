@@ -168,7 +168,7 @@ BEGIN
             '{{ .AIURL }}',
             ARRAY[http_header('X-AI-Webhook-Secret','{{ .WebhookSecret }}')],
             'application/json',
-            jsonb_build_object('query', query, 'model', '{{ .Model }}')
+            jsonb_build_object('query', query, 'configuration_id', '{{ .ConfigurationID }}')
         )::http_request
     )
     INTO emb;
@@ -199,7 +199,7 @@ func (ai *AutoAI) DeploySearchFunctionality(
 		"Table":            config.GetTableName(),
 		"IDType":           pkInfo[0].DataType,
 		"IDColumn":         pkInfo[0].ColumnName,
-		"Model":            config.GetModel(),
+		"ConfigurationID":  config.GetID(),
 		"EmbeddingsColumn": config.GetColumnName(),
 		"AIURL":            ai.aiBaseURL + "/v1/webhooks/generate-embeddings",
 		"WebhookSecret":    ai.webhookSecret,
