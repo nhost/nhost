@@ -90,18 +90,27 @@ func (p *Provider) CompleteLogin(
 	}
 
 	code := uuid.NewString()
-	codeHash := HashToken(code)
 	codeExpiresAt := time.Now().Add(AuthCodeTTL)
 
 	_, err := p.db.CompleteOAuth2LoginAndInsertCode(
 		ctx,
 		sql.CompleteOAuth2LoginAndInsertCodeParams{
+			GrantID:   sql.UUID(uuid.New()),
 			ID:        sql.UUID(requestID),
 			UserID:    sql.UUID(userID),
-			CodeHash:  sql.Text(codeHash),
+			CodeHash:  sql.Text(HashToken(code)),
 			ExpiresAt: sql.TimestampTz(codeExpiresAt),
 		},
 	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		logger.WarnContext(ctx, "OAuth2 auth request already completed")
+
+		return nil, &Error{
+			Err:         "invalid_request",
+			Description: "Authorization request already completed",
+		}
+	}
+
 	if err != nil {
 		logger.ErrorContext(ctx, "error completing OAuth2 login", logError(err))
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}

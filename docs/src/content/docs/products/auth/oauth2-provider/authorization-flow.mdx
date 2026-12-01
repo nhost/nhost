@@ -108,6 +108,12 @@ window.location.href = consentResponse.body.redirectUri;
 
 For a full working example of a consent page built with React and the Nhost SDK, see [`Consent.tsx`](https://github.com/nhost/nhost/tree/main/examples/demos/react-demo/src/pages/Consent.tsx) in the [react-demo](https://github.com/nhost/nhost/tree/main/examples/demos/react-demo) example.
 
+## Project tables that reference OAuth2 grants
+
+If a project table has a foreign key to `auth.oauth2_grants(id)`, it must use `ON DELETE CASCADE`. Nhost Auth deletes grants during refresh token revocation, password changes and resets, and orphaned grant cleanup. The cascade deletes the associated project rows in the same operation.
+
+The default PostgreSQL rule (`NO ACTION`) and `RESTRICT` can block grant deletion when project rows still reference the grant.
+
 ## Client Types
 
 The authorization code flow works with all three client types. The differences are in how the client is registered and how it authenticates at the token endpoint:
