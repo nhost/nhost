@@ -12,12 +12,14 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nhost/nhost/services/ai/gemini"
 	"github.com/nhost/nhost/services/ai/openai"
 	"github.com/openai/openai-go/option"
 )
 
 const (
 	embeddingProviderOpenAI = "openai"
+	embeddingProviderGemini = "gemini"
 	maxProviderNameBytes    = 63
 )
 
@@ -55,7 +57,7 @@ func buildEmbeddingProviders(
 
 	providers := make(map[string]embeddingsGenerator, len(declarations)+1)
 	for _, declaration := range declarations {
-		provider, err := newEmbeddingProvider(declaration, httpClient)
+		provider, err := newEmbeddingProvider(ctx, declaration, httpClient)
 		if err != nil {
 			return nil, err
 		}
@@ -139,19 +141,30 @@ func newEmbeddingHTTPClient() *http.Client {
 }
 
 func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a different client.
+	ctx context.Context,
 	declaration embeddingProviderDeclaration,
 	httpClient *http.Client,
 ) (embeddingsGenerator, error) {
 	switch declaration.Name {
-	case embeddingProviderOpenAI:
-		if declaration.APIKey == "" {
-			return nil, fmt.Errorf(
-				"%w: %q requires api_key", errInvalidEmbeddingProviders, declaration.Name,
-			)
-		}
-
-		return openai.New(declaration.APIKey, "", option.WithHTTPClient(httpClient)), nil
+	case embeddingProviderOpenAI, embeddingProviderGemini:
 	default:
 		return nil, fmt.Errorf("%w: %q", errUnsupportedEmbeddingProvider, declaration.Name)
 	}
+
+	if declaration.APIKey == "" {
+		return nil, fmt.Errorf(
+			"%w: %q requires api_key", errInvalidEmbeddingProviders, declaration.Name,
+		)
+	}
+
+	if declaration.Name == embeddingProviderGemini {
+		client, err := gemini.New(ctx, declaration.APIKey)
+		if err != nil {
+			return nil, fmt.Errorf("configuring %q: %w", declaration.Name, err)
+		}
+
+		return client, nil
+	}
+
+	return openai.New(declaration.APIKey, "", option.WithHTTPClient(httpClient)), nil
 }
