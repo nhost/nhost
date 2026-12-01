@@ -35,8 +35,15 @@ let
   # Full node_modules including root deps (audit-ci, etc.) for check and devShell
   node_modules = mkNodeModules "--filter . --filter './${submodule}/**'";
 
-  # Slim node_modules with only runtime deps for the Docker image
-  node_modules_runtime = mkNodeModules "--filter './${submodule}/**'";
+  # Slim node_modules with only runtime deps for the Docker image. pnpm's state
+  # files embed install timestamps and the temporary store path, so drop them:
+  # the image layer digests must match whichever build lands in the cache.
+  node_modules_runtime = (mkNodeModules "--filter './${submodule}/**'").overrideAttrs (old: {
+    installPhase = old.installPhase + ''
+      rm -f $out/${submodule}/node_modules/.modules.yaml \
+        $out/${submodule}/node_modules/.pnpm-workspace-state-v1.json
+    '';
+  });
 
   src = fs.toSource {
     root = ../..;
