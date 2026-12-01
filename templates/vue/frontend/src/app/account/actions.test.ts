@@ -139,10 +139,28 @@ describe('uploadAvatar', () => {
     expect(client.storage.uploadFiles).not.toHaveBeenCalled();
   });
 
+  // The browser guesses the type from the file name, so the one storage read
+  // from the bytes decides.
+  it('drops an upload storage finds is not an image, leaving the account alone', async () => {
+    client.verifiedUser = { id: 'user-1', avatarUrl: `/api/avatar/${OLD}` };
+    client.storage.uploadFiles.mockResolvedValueOnce({
+      body: { processedFiles: [{ id: NEW, mimeType: 'text/html' }] },
+    });
+    client.storage.deleteFile.mockResolvedValueOnce({ body: undefined });
+
+    expect((await uploadAvatar(image())).error).toBe(
+      'Use a PNG, JPEG, WebP or AVIF image.',
+    );
+    expect(client.storage.deleteFile).toHaveBeenCalledWith(NEW);
+    expect(client.storage.deleteFile).not.toHaveBeenCalledWith(OLD);
+    expect(client.graphql.request).not.toHaveBeenCalled();
+    expect(updateSessionUser).not.toHaveBeenCalled();
+  });
+
   it('stores the file, points the account at it, and drops the old one', async () => {
     client.verifiedUser = { id: 'user-1', avatarUrl: `/api/avatar/${OLD}` };
     client.storage.uploadFiles.mockResolvedValueOnce({
-      body: { processedFiles: [{ id: NEW }] },
+      body: { processedFiles: [{ id: NEW, mimeType: 'image/png' }] },
     });
     client.graphql.request.mockResolvedValueOnce({
       body: { data: { updateUser: { id: 'user-1' } } },
@@ -167,7 +185,7 @@ describe('uploadAvatar', () => {
   // would otherwise leave a file nothing refers to.
   it('deletes the new file when the account cannot point at it', async () => {
     client.storage.uploadFiles.mockResolvedValueOnce({
-      body: { processedFiles: [{ id: NEW }] },
+      body: { processedFiles: [{ id: NEW, mimeType: 'image/png' }] },
     });
     client.graphql.request.mockResolvedValueOnce({
       body: { data: { updateUser: null } },

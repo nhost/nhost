@@ -1,5 +1,6 @@
 import {
   AVATAR_TOO_LARGE,
+  AVATAR_WRONG_TYPE,
   avatarFileIdFrom,
   avatarUrlFor,
   isAvatarType,
@@ -142,8 +143,10 @@ export async function uploadAvatar(formData: FormData): Promise<ActionResult> {
     return { error: 'Choose an image first.' };
   }
 
+  // The type the browser guessed, mostly from the file name, so this only
+  // spares an upload. The one that counts is checked after it.
   if (!isAvatarType(file.type)) {
-    return { error: 'Use a PNG, JPEG, WebP or AVIF image.' };
+    return { error: AVATAR_WRONG_TYPE };
   }
 
   if (file.size > MAX_AVATAR_BYTES) {
@@ -163,20 +166,31 @@ export async function uploadAvatar(formData: FormData): Promise<ActionResult> {
       'bucket-id': 'default',
       'file[]': [file],
     });
-    const fileId = uploaded.processedFiles[0]?.id;
+    const stored = uploaded.processedFiles[0];
 
-    if (!fileId) {
+    if (!stored?.id) {
       return { error: 'The storage service did not keep the file.' };
+    }
+
+    const fileId = stored.id;
+
+    // Nothing should refer to a file this rejects, and only this request
+    // knows its id.
+    const discard = () =>
+      nhost.storage.deleteFile(fileId).catch((err: unknown) => {
+        console.error('Could not delete the unused avatar:', err);
+      });
+
+    // Storage reads the type from the file itself.
+    if (!isAvatarType(stored.mimeType)) {
+      await discard();
+      return { error: AVATAR_WRONG_TYPE };
     }
 
     const failure = await setAvatarUrl(user.id, avatarUrlFor(fileId));
 
     if (failure) {
-      // Nothing should refer to the new file, and only this request knows
-      // its id.
-      await nhost.storage.deleteFile(fileId).catch((err: unknown) => {
-        console.error('Could not delete the unused avatar:', err);
-      });
+      await discard();
       return { error: failure };
     }
 
