@@ -10,7 +10,7 @@ Auto-embeddings keep vector columns synchronized with source data. Each configur
 
 The service deploys permission-aware GraphQL functions for natural-language and similarity search.
 
-Each configuration selects a `provider` (`openai` by default, or `gemini`), a `model`, and optional `dimensions` (empty uses the model's default size). Supported OpenAI models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`; Gemini models include `gemini-embedding-001`. The `openai` provider sends `dimensions` only for `text-embedding-3-*` models; older models such as `text-embedding-ada-002` ignore it and always return their native size. The destination vector column must match the size the model returns.
+Each configuration selects a `provider` (`openai` by default, `gemini`, or `voyage`), a `model`, and optional `dimensions` (empty uses the model's default size). Supported OpenAI models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`; Gemini models include `gemini-embedding-001`; Voyage models include `voyage-3.5` and `voyage-3-large`. The `openai` provider sends `dimensions` only for `text-embedding-3-*` models; older models such as `text-embedding-ada-002` ignore it and always return their native size. The destination vector column must match the size the model returns.
 
 ### Embedding provider configuration
 
@@ -19,11 +19,12 @@ Each configuration selects a `provider` (`openai` by default, or `gemini`), a `m
 ```json
 [
   { "name": "openai", "api_key": "sk-..." },
-  { "name": "gemini", "api_key": "..." }
+  { "name": "gemini", "api_key": "..." },
+  { "name": "voyage", "api_key": "pa-..." }
 ]
 ```
 
-The supported names are `openai` and `gemini`, and both require `api_key`. Invalid declarations stop the service at startup.
+The supported names are `openai`, `gemini`, and `voyage`, and all require `api_key`. Invalid declarations stop the service at startup.
 
 When no `openai` entry is declared, `OPENAI_API_KEY` and `OPENAI_ORG` (or `--openai-key` and `--openai-org`) still register `openai` as before. A declared `openai` entry replaces both `OPENAI_API_KEY` and `OPENAI_ORG`, and the service logs a warning when either is set. Declarations cannot set an organization, so keep the legacy variables if you need one. All of these configure **auto-embeddings only**. They never register or authenticate an agent provider.
 
