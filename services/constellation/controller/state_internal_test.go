@@ -288,7 +288,7 @@ func TestShutdownState_WaitsForInflightRequestBeforeClosingConnectors(t *testing
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	go c.shutdownState(ctx, slog.Default())
+	go c.shutdownState(ctx)
 
 	select {
 	case <-closed:
@@ -647,4 +647,81 @@ func TestRun_SuccessfulReloadSwapsStateAndClosesOldConnectors(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run did not return after context cancel")
 	}
+}
+
+func TestRun_WaitsForRetiredAndCurrentConnectors(t *testing.T) {
+	t.Parallel()
+
+	mocks := gomock.NewController(t)
+	oldClosing := make(chan struct{})
+	releaseOld := make(chan struct{})
+
+	release := sync.OnceFunc(func() { close(releaseOld) })
+	defer release()
+
+	oldConn := connectormock.NewMockConnector(mocks)
+	oldConn.EXPECT().Close().Do(func() {
+		close(oldClosing)
+		<-releaseOld
+	})
+
+	currentClosed := make(chan struct{})
+	currentConn := connectormock.NewMockConnector(mocks)
+	currentConn.EXPECT().Close().Do(func() { close(currentClosed) })
+
+	updates := make(chan metadata.Update)
+	src := metadatamock.NewMockSource(mocks)
+	src.EXPECT().Watch(gomock.Any()).Return(updates)
+
+	logger := slog.New(slog.DiscardHandler)
+	c := &Controller{logger: logger, source: src}
+	c.state.Store(&controllerState{
+		connectors: map[string]connector.Connector{"old": oldConn}, done: make(chan struct{}),
+	})
+	c.swapState(t.Context(), &controllerState{
+		connectors: map[string]connector.Connector{
+			"current": currentConn,
+		},
+		done: make(chan struct{}),
+	}, logger)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	done := make(chan struct{})
+	go func() {
+		c.Run(ctx, logger)
+		close(done)
+	}()
+
+	select {
+	case <-oldClosing:
+	case <-time.After(2 * time.Second):
+		t.Fatal("retired connector did not begin closing")
+	}
+
+	cancel()
+	close(updates)
+
+	select {
+	case <-currentClosed:
+	case <-time.After(2 * time.Second):
+		t.Fatal("current connector did not close")
+	}
+
+	select {
+	case <-done:
+		t.Fatal("Run returned while the retired connector was closing")
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	release()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run did not return after the retired connector closed")
+	}
+
+	c.Close(ctx)
 }

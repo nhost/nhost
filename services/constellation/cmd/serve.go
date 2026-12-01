@@ -10,21 +10,11 @@ import (
 	"log/slog"
 	"net/http"
 	_ "net/http/pprof" //nolint:gosec // pprof is gated behind a CLI flag
-	"strings"
 	"time"
 
-	"github.com/99designs/gqlgen/graphql/playground"
-	"github.com/gin-gonic/gin"
-	"github.com/nhost/nhost/internal/lib/oapi"
-	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
-	"github.com/nhost/nhost/services/constellation/api"
+	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/constellation/controller"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
-	"github.com/nhost/nhost/services/constellation/internal/hasuraproxy"
-	"github.com/nhost/nhost/services/constellation/internal/jwt"
-	"github.com/nhost/nhost/services/constellation/internal/jwt/jwtconfig"
-	"github.com/nhost/nhost/services/constellation/metadata"
-	"github.com/nhost/nhost/services/constellation/metadata/source"
+	"github.com/nhost/nhost/services/constellation/server"
 	"github.com/urfave/cli/v3"
 )
 
@@ -258,381 +248,91 @@ func CommandServe() *cli.Command {
 	}
 }
 
-// allowRequestHeader is the AllowHeadersFunc used by the CORS middleware. It
-// approves the small fixed set of standard request headers a browser sends
-// on a GraphQL call plus the open-ended X-Hasura-* and X-Nhost-* families
-// (Hasura session variables and Nhost internal headers like
-// x-nhost-webhook-secret). The match is case-insensitive because browsers
-// may send Access-Control-Request-Headers entries in any casing.
-func allowRequestHeader(name string) bool {
-	switch lower := strings.ToLower(name); lower {
-	case "origin", "content-type", "accept", "authorization":
-		return true
-	default:
-		return strings.HasPrefix(lower, "x-hasura-") || strings.HasPrefix(lower, "x-nhost-")
-	}
-}
-
-// getCorsOptions builds the CORS configuration from the configured
-// allowed-origins flag. An empty allow-list is the safe default: no origin
-// matches, so no Access-Control-Allow-Origin is emitted and credentialed
-// cross-origin reads are denied. A configured allow-all origin combined with
-// credentials is rejected rather than silently reflecting arbitrary origins.
-func getCorsOptions(
-	ctx context.Context,
-	cmd *cli.Command,
-	logger *slog.Logger,
-) (oapimw.CORSOptions, error) {
-	allowedOrigins := cmd.StringSlice(flagCORSAllowedOrigins)
-	if allowedOrigins == nil {
-		// A non-nil, empty slice denies all cross-origin requests; a nil slice
-		// would instead reflect every origin, which is not the safe default.
-		allowedOrigins = []string{}
-	}
-
-	opts := oapimw.CORSOptions{
-		AllowOriginFunc: nil,
-		AllowedOrigins:  allowedOrigins,
-		AllowedMethods: []string{
-			"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
-		},
-		AllowHeadersFunc:                     allowRequestHeader,
-		AllowedHeaders:                       nil,
-		ExposedHeaders:                       nil,
-		AllowCredentials:                     true,
-		MaxAge:                               "86400",
-		UnsafeAllowAllOriginsWithCredentials: false,
-	}
-
-	if err := opts.Validate(); err != nil {
-		return oapimw.CORSOptions{}, fmt.Errorf(
-			"invalid CORS configuration (set %s to explicit origins): %w",
-			flagCORSAllowedOrigins,
-			err,
-		)
-	}
-
-	// Warn once at startup when the resolved allow-list is empty: this is the
-	// fail-safe deny-all default, but it silently breaks deployments that
-	// relied on the previous permissive "*" CORS, so operators get an
-	// actionable signal naming the flag. Only the genuine empty-deny-all case
-	// warrants the warning; an AllowOriginFunc would gate origins dynamically
-	// and is intentionally left to the caller.
-	if opts.AllowOriginFunc == nil && len(opts.AllowedOrigins) == 0 {
-		logger.WarnContext(
-			ctx,
-			"CORS: no allowed origins configured; all cross-origin requests will be denied",
-			slog.String("flag", flagCORSAllowedOrigins),
-			slog.String("env", "CONSTELLATION_CORS_ALLOWED_ORIGINS"),
-		)
-	}
-
-	return opts, nil
-}
-
-func playgroundHandler(path string) gin.HandlerFunc {
-	h := playground.Handler("GraphQL", path)
-
-	return func(c *gin.Context) {
-		h.ServeHTTP(c.Writer, c.Request)
-	}
-}
-
-//nolint:funlen // assembles the full HTTP wiring; splitting fragments the topology
-func getRouter(
-	ctx context.Context,
-	cmd *cli.Command,
-	ctrl *controller.Controller,
-	jwtAuth middleware.JWTAuthenticator,
-	hasuraProxy http.Handler,
-	logger *slog.Logger,
-) (*gin.Engine, error) {
-	corsOpts, err := getCorsOptions(ctx, cmd, logger)
-	if err != nil {
-		return nil, err
-	}
-
-	spec, err := api.GetSpec()
-	if err != nil {
-		return nil, fmt.Errorf("loading embedded OpenAPI spec: %w", err)
-	}
-
-	router, validatorMW, err := oapi.NewRouter( //nolint:contextcheck
-		spec,
-		"",
-		controller.NewAuthFunc(),
-		corsOpts,
-		logger,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create router: %w", err)
-	}
-
-	// Session is service-specific middleware that must run after the shared
-	// logger/tracing middleware (so it can enrich the request logger) and before
-	// per-route OpenAPI validation (so NewAuthFunc can authorize against the
-	// resolved session).
-	router.Use(middleware.Session(cmd.String(flagAdminSecret), jwtAuth)) //nolint:contextcheck
-
-	proxyBodyLimit := cmd.Int64(flagHasuraProxyRequestBodyLimitBytes)
-
-	handler := api.NewStrictHandler(ctrl, nil)
-	api.RegisterHandlersWithOptions(router, handler, api.GinServerOptions{
-		BaseURL: "",
-		// Order matters: CaptureRawBody rejects unauthenticated metadata
-		// requests with 401 first — before reading/allocating the body and
-		// before the ContentLength cap — so an unauthenticated caller cannot
-		// probe the configured limit (413-vs-401) on this admin-only endpoint.
-		// Authenticated requests then get the cheap ContentLength fast-fail and
-		// the streaming MaxBytesReader cap for chunked bodies. The cap is the
-		// same one the proxy NoRoute path uses so a request that would succeed
-		// when routed to /v2/query is not silently rejected when routed to
-		// /v1/metadata.
-		Middlewares: []api.MiddlewareFunc{
-			api.MiddlewareFunc(controller.NewCaptureRawBody(proxyBodyLimit)), //nolint:contextcheck
-			api.MiddlewareFunc(validatorMW),
-		},
-		ErrorHandler: oapi.RecordError,
-	})
-
-	if cmd.Bool(flagEnablePlayground) {
-		router.GET("/", playgroundHandler("/v1/graphql"))
-	}
-
-	maxBodyBytes, err := getMaxGraphQLRequestBodyBytes(cmd)
-	if err != nil {
-		return nil, err
-	}
-
-	//nolint:contextcheck // handler uses per-request contexts; startup ctx must not be captured.
-	postHandler := ctrl.HandlerPostWithMaxBodyBytes(maxBodyBytes)
-	router.POST("/v1/graphql", postHandler)
-	router.GET("/v1/graphql", ctrl.HandlerGet)
-
-	// legacy endpoints for backward compatibility with hasura deployment
-	// to be removed when we do the one binary thing
-	router.POST("/v1", postHandler)
-	router.GET("/v1", ctrl.HandlerGet)
-
-	if hasuraProxy != nil {
-		router.NoRoute(func(c *gin.Context) {
-			// Unhandled paths (/v2/query, /apis/*) are streamed to the Hasura
-			// upstream and are reachable anonymously (Session does not abort
-			// the public role), so bound the body to avoid forwarding an
-			// unbounded payload. MaxBytesReader enforces the cap when the body
-			// is read (not on Content-Length up front); on overflow the proxy's
-			// read fails and the reverse proxy's own ErrorHandler
-			// (hasuraproxy.handleProxyError) maps *http.MaxBytesError to 413 —
-			// not oapi.RecordError, which only runs for the generated api routes.
-			// 0 disables the cap.
-			if proxyBodyLimit > 0 {
-				c.Request.Body = http.MaxBytesReader(
-					c.Writer, c.Request.Body, proxyBodyLimit,
-				)
-			}
-
-			hasuraProxy.ServeHTTP(c.Writer, c.Request)
-		})
-	}
-
-	return router, nil
-}
-
-func getMaxGraphQLRequestBodyBytes(cmd *cli.Command) (int64, error) {
-	maxBodyBytes := cmd.Int64(flagGraphQLRequestBodyLimitBytes)
-	if maxBodyBytes <= 0 {
-		return 0, fmt.Errorf(
-			"%s: %w", flagGraphQLRequestBodyLimitBytes, errFlagMustBeGreaterThanZero,
-		)
-	}
-
-	return maxBodyBytes, nil
-}
-
-// initJWTAuth builds a JWT authenticator from the configured secrets. At least
-// one JWT secret is required: an empty configuration is a fatal
-// misconfiguration, not a request to disable authentication. Starting with
-// authentication silently disabled would be an unsafe posture, so this fails
-// loudly instead.
-func initJWTAuth(
-	ctx context.Context, cmd *cli.Command, logger *slog.Logger,
-) (*jwt.Authenticator, error) {
-	jwtCfg, err := jwtconfig.ParseConfig([]string{cmd.String(flagJWTSecret)})
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse jwt config: %w", err)
-	}
-
-	jwtAuth, err := jwt.NewAuthenticator(ctx, jwtCfg, logger)
-	if err != nil {
-		if errors.Is(err, jwt.ErrNoSecrets) {
-			return nil, fmt.Errorf(
-				"at least one jwt secret must be configured via %s: %w", flagJWTSecret, err,
-			)
-		}
-
-		return nil, fmt.Errorf("failed to create jwt authenticator: %w", err)
-	}
-
-	return jwtAuth, nil
-}
-
 func serve(ctx context.Context, cmd *cli.Command) error {
 	logger := getLogger(cmd.Bool(flagDebug), cmd.Bool(flagLogFormatTEXT))
 	logger.InfoContext(ctx, cmd.Root().Name+" v"+cmd.Root().Version)
 	logFlags(ctx, logger, cmd)
 
-	var metadataSource metadata.Source
-	if metaDBURL := cmd.String(flagMetadataDatabaseURL); metaDBURL != "" {
-		databaseMetadataSource, err := source.NewDatabaseMetadataSource(
-			ctx,
-			metaDBURL,
-			time.Second,
-			logger,
-		)
-		if err != nil {
-			return fmt.Errorf("creating database metadata source: %w", err)
-		}
-
-		metadataSource = databaseMetadataSource
-	} else {
-		metadataSource = source.NewFileMetadataSource(cmd.String(flagMetadataPath))
-	}
-
-	defer metadataSource.Close()
-
-	jwtAuth, err := initJWTAuth(ctx, cmd, logger)
-	if err != nil {
-		return fmt.Errorf("initializing JWT auth: %w", err)
-	}
-
-	defer jwtAuth.Close()
-
-	// Hasura upstream proxy. Used both as the NoRoute fallback (any path
-	// Constellation does not serve natively) and as the per-op fallback
-	// inside the /v1/metadata dispatcher (any metadata op not yet migrated).
-	// The default URL targets the Nhost Hasura sidecar so compatibility routes
-	// proxy in normal side-by-side deployments. A nil proxy means the resolved
-	// flag/env value was explicitly set empty — unimplemented routes return 404
-	// and unknown metadata ops return `not-supported`.
-	var hasuraProxy http.Handler
-
-	if upstream := cmd.String(flagHasuraUpstreamURL); upstream != "" {
-		proxy, err := hasuraproxy.New(upstream, logger)
-		if err != nil {
-			return fmt.Errorf("invalid %s: %w", flagHasuraUpstreamURL, err)
-		}
-
-		hasuraProxy = proxy
-	}
-
-	ctrl, err := controller.New(
-		ctx,
-		cmd.Duration(flagSubscriptionPollInterval),
-		cmd.String(flagAdminSecret),
-		cmd.Bool(flagDevMode),
-		jwtAuth,
-		metadataSource,
-		logger,
-		cmd.Root().Version,
-		hasuraProxy,
-	)
-	if err != nil {
-		return fmt.Errorf("failed to create controller: %w", err)
-	}
-
-	return runServer(ctx, cmd, ctrl, jwtAuth, hasuraProxy, logger)
-}
-
-func runServer(
-	ctx context.Context,
-	cmd *cli.Command,
-	ctrl *controller.Controller,
-	jwtAuth middleware.JWTAuthenticator,
-	hasuraProxy http.Handler,
-	logger *slog.Logger,
-) error {
-	router, err := getRouter(ctx, cmd, ctrl, jwtAuth, hasuraProxy, logger)
-	if err != nil {
-		return fmt.Errorf("building HTTP router: %w", err)
-	}
-
-	server, err := newHTTPServer(cmd, router)
+	opts, err := httpOptions(cmd, logger)
 	if err != nil {
 		return fmt.Errorf("configuring HTTP server: %w", err)
 	}
 
-	ctx, cancel := context.WithCancel(ctx)
+	definition := server.Definition(server.Config{
+		MetadataPath:                     cmd.String(flagMetadataPath),
+		MetadataDatabaseURL:              cmd.String(flagMetadataDatabaseURL),
+		AdminSecret:                      cmd.String(flagAdminSecret),
+		JWTSecret:                        cmd.String(flagJWTSecret),
+		Version:                          cmd.Root().Version,
+		SubscriptionPollInterval:         cmd.Duration(flagSubscriptionPollInterval),
+		DevMode:                          cmd.Bool(flagDevMode),
+		EnablePlayground:                 cmd.Bool(flagEnablePlayground),
+		CORSAllowedOrigins:               cmd.StringSlice(flagCORSAllowedOrigins),
+		GraphQLRequestBodyLimitBytes:     cmd.Int64(flagGraphQLRequestBodyLimitBytes),
+		HasuraUpstreamURL:                cmd.String(flagHasuraUpstreamURL),
+		HasuraProxyRequestBodyLimitBytes: cmd.Int64(flagHasuraProxyRequestBodyLimitBytes),
+	})
 
-	profileServer := startProfileServer(ctx, cmd.String(flagProfileAddress), logger)
-
-	go func() {
-		defer cancel()
-
-		logger.InfoContext(ctx, "starting controller")
-		ctrl.Run(ctx, logger)
-		logger.WarnContext(ctx, "controller has stopped")
-	}()
-
-	go func() {
-		defer cancel()
-
-		logger.InfoContext(ctx, "starting server", slog.String("address", server.Addr))
-
-		if err := server.ListenAndServe(); err != nil {
-			logger.WarnContext(ctx, err.Error())
-		}
-	}()
-
-	<-ctx.Done()
-
-	logger.WarnContext(ctx, "shutting down server")
-
-	shutdownCtx, shutdownCancel := context.WithTimeout(
-		context.Background(),
-		shutdownTimeout,
-	)
-	defer shutdownCancel()
-
-	if profileServer != nil {
-		if err := profileServer.Shutdown( //nolint:contextcheck // parent ctx is cancelled
-			shutdownCtx,
-		); err != nil {
-			return fmt.Errorf("failed to shutdown profiling server: %w", err)
-		}
+	if addr := cmd.String(flagProfileAddress); addr != "" {
+		definition = withProfiling(definition, addr)
 	}
 
-	if err := server.Shutdown( //nolint:contextcheck // parent ctx is cancelled
-		shutdownCtx,
-	); err != nil {
-		return fmt.Errorf("failed to shutdown server: %w", err)
+	if err := serveutil.Run(ctx, opts, definition); err != nil {
+		return fmt.Errorf("serving Constellation: %w", err)
 	}
 
 	return nil
 }
 
-func newHTTPServer(cmd *cli.Command, handler http.Handler) (*http.Server, error) {
+func withProfiling(definition serveutil.Definition, addr string) serveutil.Definition {
+	build := definition.Build
+	definition.Build = func(ctx context.Context, logger *slog.Logger) (*serveutil.Service, error) {
+		service, err := build(ctx, logger)
+		if err != nil {
+			return nil, fmt.Errorf("building profiled service: %w", err)
+		}
+
+		profile := startProfileServer(ctx, addr, logger)
+		closeService := service.Close
+		service.Close = func(ctx context.Context) error {
+			var profileErr error
+			if err := profile.Shutdown(ctx); err != nil {
+				profileErr = fmt.Errorf("failed to shutdown profiling server: %w", err)
+			}
+
+			return errors.Join(profileErr, closeService(ctx))
+		}
+
+		return service, nil
+	}
+
+	return definition
+}
+
+func httpOptions(cmd *cli.Command, logger *slog.Logger) (serveutil.Options, error) {
 	readTimeout, err := positiveDurationFlag(cmd, flagHTTPReadTimeout)
 	if err != nil {
-		return nil, err
+		return serveutil.Options{}, err
 	}
 
 	writeTimeout, err := positiveDurationFlag(cmd, flagHTTPWriteTimeout)
 	if err != nil {
-		return nil, err
+		return serveutil.Options{}, err
 	}
 
 	idleTimeout, err := positiveDurationFlag(cmd, flagHTTPIdleTimeout)
 	if err != nil {
-		return nil, err
+		return serveutil.Options{}, err
 	}
 
-	return &http.Server{ //nolint:exhaustruct
+	return serveutil.Options{
+		Logger:            logger,
 		Addr:              cmd.String(flagBindAddress),
-		Handler:           handler,
-		ReadHeaderTimeout: min(readTimeout, maxHTTPReadHeaderTimeout),
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
+		ReadHeaderTimeout: min(readTimeout, maxHTTPReadHeaderTimeout),
+		ShutdownTimeout:   shutdownTimeout,
 	}, nil
 }
 
@@ -654,10 +354,6 @@ func startProfileServer(
 	profileAddr string,
 	logger *slog.Logger,
 ) *http.Server {
-	if profileAddr == "" {
-		return nil
-	}
-
 	profileServer := &http.Server{ //nolint:exhaustruct
 		Addr:              profileAddr,
 		Handler:           http.DefaultServeMux,

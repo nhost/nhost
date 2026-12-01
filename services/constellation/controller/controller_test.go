@@ -18,6 +18,7 @@ import (
 	gorillaWS "github.com/gorilla/websocket"
 	"github.com/nhost/nhost/services/constellation/connector"
 	"github.com/nhost/nhost/services/constellation/connector/memconnector"
+	connectormock "github.com/nhost/nhost/services/constellation/connector/mock"
 	"github.com/nhost/nhost/services/constellation/connector/remoteschema"
 	sqlconnector "github.com/nhost/nhost/services/constellation/connector/sql"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
@@ -29,6 +30,7 @@ import (
 	"github.com/nhost/nhost/services/constellation/graph"
 	"github.com/nhost/nhost/services/constellation/metadata"
 	"github.com/vektah/gqlparser/v2/ast"
+	"go.uber.org/mock/gomock"
 )
 
 const (
@@ -763,6 +765,37 @@ func TestNew_HappyPath(t *testing.T) {
 
 	if ctrl == nil {
 		t.Fatal("expected non-nil controller")
+	}
+}
+
+func TestRun_NilSourceReturnsImmediately(t *testing.T) {
+	t.Parallel()
+
+	conn := connectormock.NewMockConnector(gomock.NewController(t))
+	conn.EXPECT().GetSchema().Return(map[string]*graph.Schema{}, nil).Times(1)
+	conn.EXPECT().Close().Times(0)
+
+	logger := slog.New(slog.DiscardHandler)
+
+	ctrl, err := controller.NewFromConnectors(
+		testAdminSecret, map[string]connector.Connector{"mock": conn}, nil, logger,
+	)
+	if err != nil {
+		t.Fatalf("NewFromConnectors: %v", err)
+	}
+
+	ctx := t.Context()
+
+	done := make(chan struct{})
+	go func() {
+		ctrl.Run(ctx, logger)
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run did not return without a metadata source")
 	}
 }
 
@@ -1684,4 +1717,23 @@ func TestResolve_NoSessionReturnsError(t *testing.T) {
 	if !strings.Contains(strings.ToLower(msg), "session") {
 		t.Errorf("expected session-related error, got %q", msg)
 	}
+}
+
+func TestClose_BeforeRunAndRepeated(t *testing.T) {
+	t.Parallel()
+
+	conn := connectormock.NewMockConnector(gomock.NewController(t))
+	conn.EXPECT().GetSchema().Return(map[string]*graph.Schema{}, nil).AnyTimes()
+	conn.EXPECT().Close().Times(1)
+
+	ctrl, err := controller.NewFromConnectors(
+		testAdminSecret, map[string]connector.Connector{"mock": conn}, nil,
+		slog.New(slog.DiscardHandler),
+	)
+	if err != nil {
+		t.Fatalf("NewFromConnectors: %v", err)
+	}
+
+	ctrl.Close(t.Context())
+	ctrl.Close(t.Context())
 }
