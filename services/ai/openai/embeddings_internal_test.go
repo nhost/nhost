@@ -245,26 +245,44 @@ func TestEmbeddingsGenerateDimensions(t *testing.T) {
 
 	testCases := []struct {
 		name       string
+		compatible bool
 		model      string
 		dimensions *int64
 		want       int64 // 0 means the parameter is not sent
 	}{
 		{
 			name:       "text-embedding-3 sends dimensions",
+			compatible: false,
 			model:      "text-embedding-3-small",
 			dimensions: new(int64(512)),
 			want:       512,
 		},
 		{
 			name:       "nil dimensions uses the model default",
+			compatible: false,
 			model:      "text-embedding-3-large",
 			dimensions: nil,
 			want:       0,
 		},
 		{
 			name:       "ada-002 never sends dimensions",
+			compatible: false,
 			model:      "text-embedding-ada-002",
 			dimensions: new(int64(512)),
+			want:       0,
+		},
+		{
+			name:       "compatible server sends dimensions for any model",
+			compatible: true,
+			model:      "nomic-embed-text",
+			dimensions: new(int64(512)),
+			want:       512,
+		},
+		{
+			name:       "compatible server with nil dimensions",
+			compatible: true,
+			model:      "nomic-embed-text",
+			dimensions: nil,
 			want:       0,
 		},
 	}
@@ -287,6 +305,7 @@ func TestEmbeddingsGenerateDimensions(t *testing.T) {
 						Data: []oai.Embedding{{Embedding: []float64{0.25}}},
 					}, nil
 				}),
+				compatible: testCase.compatible,
 			}
 
 			if _, err := client.EmbeddingsGenerate(

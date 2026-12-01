@@ -2,9 +2,12 @@ package cmd
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"maps"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -92,7 +95,7 @@ func TestBuildEmbeddingProviders(t *testing.T) {
 		},
 		{
 			name:      "unknown field",
-			raw:       `[{"name":"openai","api_key":"` + secret + `","base_url":"https://example.com"}]`,
+			raw:       `[{"name":"openai","api_key":"` + secret + `","organization":"org"}]`,
 			legacyKey: "",
 			wantNames: nil,
 			wantErr:   errInvalidEmbeddingProviders,
@@ -140,11 +143,60 @@ func TestBuildEmbeddingProviders(t *testing.T) {
 			wantLog:   "",
 		},
 		{
-			name:      "unsupported name",
+			name:      "known provider rejects base_url",
+			raw:       `[{"name":"openai","api_key":"` + secret + `","base_url":"https://example.com/v1"}]`,
+			legacyKey: "",
+			wantNames: nil,
+			wantErr:   errInvalidEmbeddingProviders,
+			wantLog:   "",
+		},
+		{
+			name: "OpenAI-compatible providers",
+			raw: `[{"name":"ollama","base_url":"http://ollama:11434/v1"},` +
+				`{"name":"vllm","api_key":"` + secret + `","base_url":"https://vllm.internal/v1/"}]`,
+			legacyKey: "",
+			wantNames: []string{"ollama", "vllm"},
+			wantErr:   nil,
+			wantLog:   "",
+		},
+		{
+			name:      "OpenAI-compatible provider missing base_url",
 			raw:       `[{"name":"other","api_key":"` + secret + `"}]`,
 			legacyKey: "",
 			wantNames: nil,
-			wantErr:   errUnsupportedEmbeddingProvider,
+			wantErr:   errInvalidEmbeddingProviders,
+			wantLog:   "",
+		},
+		{
+			name:      "OpenAI-compatible provider with relative base_url",
+			raw:       `[{"name":"other","base_url":"ollama:11434/v1"}]`,
+			legacyKey: "",
+			wantNames: nil,
+			wantErr:   errInvalidEmbeddingProviders,
+			wantLog:   "",
+		},
+		{
+			name:      "OpenAI-compatible provider with credentials in base_url",
+			raw:       `[{"name":"other","base_url":"https://user:` + secret + `@vllm.internal/v1"}]`,
+			legacyKey: "",
+			wantNames: nil,
+			wantErr:   errInvalidEmbeddingProviders,
+			wantLog:   "",
+		},
+		{
+			name:      "OpenAI-compatible provider with query in base_url",
+			raw:       `[{"name":"other","base_url":"https://vllm.internal/v1?api-key=` + secret + `"}]`,
+			legacyKey: "",
+			wantNames: nil,
+			wantErr:   errInvalidEmbeddingProviders,
+			wantLog:   "",
+		},
+		{
+			name:      "OpenAI-compatible provider with non-http base_url",
+			raw:       `[{"name":"other","base_url":"ftp://example.com/v1"}]`,
+			legacyKey: "",
+			wantNames: nil,
+			wantErr:   errInvalidEmbeddingProviders,
 			wantLog:   "",
 		},
 	}
@@ -201,5 +253,69 @@ func TestBuildEmbeddingProvidersWarnsWhenOpenAIOrgIsIgnored(t *testing.T) {
 
 	if !strings.Contains(logs.String(), "OPENAI_API_KEY and OPENAI_ORG are ignored") {
 		t.Errorf("logs = %s, want the ignored OPENAI_ORG warning", logs.String())
+	}
+}
+
+func TestOpenAICompatibleEmbeddingProviderRequest(t *testing.T) {
+	t.Parallel()
+
+	var (
+		path  string
+		auth  []string
+		model string
+		dims  float64
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		auth = r.Header.Values("Authorization")
+
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decoding request: %v", err)
+		}
+
+		model, _ = body["model"].(string)
+		dims, _ = body["dimensions"].(float64)
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(
+			[]byte(
+				`{"object":"list","data":[{"object":"embedding","embedding":[0.25],"index":0}]}`,
+			),
+		)
+	}))
+	defer server.Close()
+
+	providers, err := buildEmbeddingProviders(
+		t.Context(),
+		slog.New(slog.DiscardHandler),
+		`[{"name":"local","base_url":"`+server.URL+`/v1"}]`,
+		"",
+		"",
+	)
+	if err != nil {
+		t.Fatalf("buildEmbeddingProviders() error = %v", err)
+	}
+
+	got, err := providers["local"].EmbeddingsGenerate(
+		t.Context(), "hello", "nomic-embed-text", new(int64(256)),
+	)
+	if err != nil {
+		t.Fatalf("EmbeddingsGenerate() error = %v", err)
+	}
+
+	if diff := cmp.Diff([]float64{0.25}, got); diff != "" {
+		t.Errorf("embeddings diff (-want +got):\n%s", diff)
+	}
+
+	if path != "/v1/embeddings" || auth != nil || model != "nomic-embed-text" || dims != 256 {
+		t.Errorf(
+			"request path/auth/model/dimensions = %q/%q/%q/%v, want /v1/embeddings/none/nomic-embed-text/256",
+			path,
+			auth,
+			model,
+			dims,
+		)
 	}
 }
