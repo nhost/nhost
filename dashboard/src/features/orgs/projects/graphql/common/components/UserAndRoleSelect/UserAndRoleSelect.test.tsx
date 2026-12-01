@@ -41,6 +41,7 @@ const usersResponse = {
       {
         id: USER_ID,
         displayName: 'Tutorial User',
+        defaultRole: 'user',
         roles: [{ role: 'user' }, { role: 'editor' }],
       },
     ],
@@ -54,11 +55,13 @@ const multipleUsersResponse = {
       {
         id: USER_ID,
         displayName: 'First User',
+        defaultRole: 'user',
         roles: [{ role: 'user' }],
       },
       {
         id: SECOND_USER_ID,
         displayName: 'Second User',
+        defaultRole: 'user',
         roles: [{ role: 'me' }, { role: 'user' }],
       },
     ],
@@ -217,6 +220,86 @@ describe('UserAndRoleSelect', () => {
     });
   });
 
+  it("offers a user's default role alongside their user roles", async () => {
+    mocks.fetchAppUsers.mockResolvedValue({
+      data: {
+        users: [
+          {
+            id: USER_ID,
+            displayName: 'Editor User',
+            defaultRole: 'user',
+            roles: [{ role: 'editor' }],
+          },
+        ],
+        authRoles: [{ role: 'user' }, { role: 'editor' }],
+      },
+    });
+
+    const user = new TestUserEvent();
+
+    render(<UserAndRoleSelect onSelectionChange={vi.fn()} />);
+
+    await user.click(screen.getByTestId('graphql-request-as-trigger'));
+    await user.click(
+      await screen.findByRole('option', { name: /Editor User/ }),
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Role' }));
+
+    expect(
+      await screen.findByRole('option', { name: 'editor' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'user' })).toBeInTheDocument();
+  });
+
+  it('requests as a user without user roles with their default role', async () => {
+    mocks.fetchAppUsers.mockResolvedValue({
+      data: {
+        users: [
+          {
+            id: USER_ID,
+            displayName: 'First User',
+            defaultRole: 'user',
+            roles: [{ role: 'editor' }],
+          },
+          {
+            id: SECOND_USER_ID,
+            displayName: 'No Roles User',
+            defaultRole: 'user',
+            roles: [],
+          },
+        ],
+        authRoles: [{ role: 'user' }, { role: 'editor' }],
+      },
+    });
+
+    const onSelectionChange = vi.fn();
+    const user = new TestUserEvent();
+
+    render(<UserAndRoleSelect onSelectionChange={onSelectionChange} />);
+
+    await user.click(screen.getByTestId('graphql-request-as-trigger'));
+    await user.click(await screen.findByRole('option', { name: /First User/ }));
+
+    expect(onSelectionChange).toHaveBeenLastCalledWith({
+      userId: USER_ID,
+      role: 'editor',
+    });
+
+    await user.click(screen.getByTestId('graphql-request-as-trigger'));
+    await user.click(
+      await screen.findByRole('option', { name: /No Roles User/ }),
+    );
+
+    expect(screen.getByTestId('graphql-request-as-trigger')).toHaveTextContent(
+      'No Roles User',
+    );
+    expect(screen.getByTestId('graphql-role-tag')).toHaveTextContent('user');
+    expect(onSelectionChange).toHaveBeenLastCalledWith({
+      userId: SECOND_USER_ID,
+      role: 'user',
+    });
+  });
+
   it('finds a role by searching, for projects with many roles', async () => {
     const manyRoles = Array.from({ length: 12 }, (_, i) => ({
       role: `role${i + 1}`,
@@ -224,7 +307,12 @@ describe('UserAndRoleSelect', () => {
     mocks.fetchAppUsers.mockResolvedValue({
       data: {
         users: [
-          { id: USER_ID, displayName: 'Many Roles User', roles: manyRoles },
+          {
+            id: USER_ID,
+            displayName: 'Many Roles User',
+            defaultRole: 'role1',
+            roles: manyRoles,
+          },
         ],
         authRoles: manyRoles,
       },

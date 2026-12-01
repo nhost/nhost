@@ -23,6 +23,21 @@ import {
 } from '@/generated/graphql';
 import { cn, isNotEmptyValue } from '@/lib/utils';
 
+type User = RemoteAppGetUsersAndAuthRolesQuery['users'][number];
+
+/**
+ * The roles a user can request as: their user roles and their default role,
+ * which the auth service adds to their allowed roles even without a user role
+ * for it.
+ */
+function getUserRoles(user: User) {
+  const roles = user.roles.map(({ role }) => role);
+
+  return roles.includes(user.defaultRole)
+    ? roles
+    : [...roles, user.defaultRole];
+}
+
 export interface UserSelectProps {
   /**
    * Function to be called when the user changes. The Admin pseudo-entry
@@ -40,10 +55,7 @@ export default function UserSelect({
   className,
 }: UserSelectProps) {
   const [inputValue, setInputValue] = useState('');
-  const [users, setUsers] = useState<
-    RemoteAppGetUsersAndAuthRolesQuery['users']
-  >([]);
-  const [active, setActive] = useState(true);
+  const [users, setUsers] = useState<User[]>([]);
   const [adminAuthRoles, setAdminAuthRoles] = useState<string[]>(() =>
     getAdminRoles(),
   ); // Roles from the auth.roles table
@@ -91,18 +103,28 @@ export default function UserSelect({
   const fetchOptions = useMemo(() => debounce(fetchUsers, 1000), [fetchUsers]);
 
   useEffect(() => {
-    fetchOptions({ input: inputValue }, (results) => {
-      if (active || inputValue === '') {
-        setUsers(results?.users ?? []);
+    // A response to an earlier search can arrive after a newer search was
+    // sent: only the newest one counts.
+    let isCurrent = true;
 
-        // The search only filters users: Admin's roles come from every
-        // response, whether it found users or not.
-        if (isNotEmptyValue(results?.authRoles)) {
-          setAdminAuthRoles(results.authRoles.map((authRole) => authRole.role));
-        }
+    fetchOptions({ input: inputValue }, (results) => {
+      if (!isCurrent) {
+        return;
+      }
+
+      setUsers(results?.users ?? []);
+
+      // The search only filters users: Admin's roles come from every
+      // response, whether it found users or not.
+      if (isNotEmptyValue(results?.authRoles)) {
+        setAdminAuthRoles(results.authRoles.map((authRole) => authRole.role));
       }
     });
-  }, [inputValue, fetchOptions, active]);
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [inputValue, fetchOptions]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only want to run the effect when adminAuthRoles changes
   useEffect(() => {
@@ -143,31 +165,46 @@ export default function UserSelect({
     },
   ].filter((group) => group.items.length > 0);
 
+  // A closed picker forgets its search: its search box is empty when it opens
+  // again, so the list must be unfiltered too.
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+
+    if (!nextOpen) {
+      setInputValue('');
+    }
+  };
+
   const handleChange = (value: string, label: string) => {
     if (!value) {
       return;
     }
-    setActive(false);
-    setSelectedUserId(value);
-    setSelectedLabel(label);
-    setOpen(false);
+    handleOpenChange(false);
 
     if (value === 'admin') {
+      setSelectedUserId(value);
+      setSelectedLabel(label);
       onUserChange('', getAdminRoles(adminAuthRoles));
       return;
     }
 
     const user = users.find(({ id }) => id === value);
-    if (user && isNotEmptyValue(user.roles)) {
-      const roles = user.roles.map(({ role }) => role);
-      onUserChange(value, roles);
+
+    if (!user) {
+      return;
     }
+
+    // Every user shown as selected is reported, so requests always go out as
+    // the user the picker names.
+    setSelectedUserId(value);
+    setSelectedLabel(label);
+    onUserChange(value, getUserRoles(user));
   };
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
       <span className="shrink-0 text-muted-foreground text-sm">Request as</span>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <Button
             type="button"
