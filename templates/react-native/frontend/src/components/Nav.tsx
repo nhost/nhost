@@ -1,6 +1,6 @@
 import { Link, usePathname } from 'expo-router';
 import type { NativeStackNavigationOptions } from 'expo-router/native-stack';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import NavAccount from '@/components/NavAccount';
 import NhostLogo from '@/components/NhostLogo';
 import UserAvatar from '@/components/UserAvatar';
@@ -93,6 +93,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    // iOS 26 draws a glass pill around a header item, as tight as its
+    // content; Android draws none.
+    ...Platform.select({ ios: { paddingHorizontal: 12 } }),
   },
   brand: {
     color: colors.foreground,
