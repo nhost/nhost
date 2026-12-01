@@ -3,6 +3,7 @@ package serve_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -466,6 +467,70 @@ func TestRun_WorkerExit(t *testing.T) {
 					closeCalls.Load(),
 					ctx.Err(),
 				)
+			}
+		})
+	}
+}
+
+func TestRun_WorkerExitAfterCancellation(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		result func(error) error
+		want   error
+	}{
+		{"plain cancellation", func(err error) error { return err }, nil},
+		{
+			"wrapped cancellation",
+			func(err error) error { return fmt.Errorf("stopping: %w", err) },
+			nil,
+		},
+		{"joined cancellation", func(err error) error {
+			return errors.Join(err, fmt.Errorf("stopping: %w", err))
+		}, nil},
+		{"joined failure", func(err error) error { return errors.Join(err, errTest) }, errTest},
+		{"wrapped cancellation alongside failure", func(err error) error {
+			return errors.Join(fmt.Errorf("stopping: %w", err), errTest)
+		}, errTest},
+		{"nested failure", func(err error) error {
+			return errors.Join(err, fmt.Errorf("stopping: %w", errors.Join(errTest, err)))
+		}, errTest},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			started := make(chan struct{})
+			service := &serve.Service{
+				Handler: http.NewServeMux(),
+				Background: func(ctx context.Context) error {
+					close(started)
+					<-ctx.Done()
+
+					return tc.result(ctx.Err())
+				},
+			}
+
+			const name = "test worker"
+
+			result := make(chan error, 1)
+			go func() { result <- serve.Run(ctx, options(), definition(name, service)) }()
+
+			receive(t, started)
+			cancel()
+
+			err := receive(t, result)
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("Run = %v; want %v", err, tc.want)
+			}
+
+			if tc.want != nil &&
+				(!errors.Is(err, context.Canceled) || !strings.Contains(err.Error(), name)) {
+				t.Errorf("Run = %v; want cancellation preserved and worker %q named", err, name)
 			}
 		})
 	}

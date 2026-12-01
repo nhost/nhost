@@ -295,8 +295,10 @@ func startWorker(
 	result := make(chan error, 1)
 	go func() {
 		err := work(ctx)
+		cancelErr := ctx.Err()
+
 		switch {
-		case ctx.Err() != nil && errors.Is(err, ctx.Err()):
+		case cancelErr != nil && onlyCancellation(err, cancelErr):
 			err = nil
 		case err != nil:
 			err = fmt.Errorf("running background for %s: %w", name, err)
@@ -308,6 +310,32 @@ func startWorker(
 	}()
 
 	return result
+}
+
+// onlyCancellation checks every leaf: errors.Is on the whole tree can match
+// cancellation even when another branch reports a failure.
+func onlyCancellation(err, cancelErr error) bool {
+	switch wrapped := err.(type) { //nolint:errorlint // errors.As can skip siblings by matching a descendant.
+	case interface{ Unwrap() error }:
+		if child := wrapped.Unwrap(); child != nil {
+			return onlyCancellation(child, cancelErr)
+		}
+	case interface{ Unwrap() []error }:
+		children := wrapped.Unwrap()
+		if len(children) == 0 {
+			break
+		}
+
+		for _, child := range children {
+			if !onlyCancellation(child, cancelErr) {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	return errors.Is(err, cancelErr)
 }
 
 func notifyStop(stopped chan<- struct{}) {
