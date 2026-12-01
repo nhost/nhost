@@ -25,6 +25,6 @@ const styles = StyleSheet.create({
   link: {
     alignSelf: 'center',
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

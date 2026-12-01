@@ -13,7 +13,7 @@ function Label({ style, ...props }: TextProps & { nativeID: string }) {
 const styles = StyleSheet.create({
   label: {
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '500',
   },
 });

@@ -106,13 +106,13 @@ const styles = StyleSheet.create({
   },
   sent: {
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   change: {
     alignSelf: 'center',
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

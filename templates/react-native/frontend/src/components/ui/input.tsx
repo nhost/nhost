@@ -46,15 +46,15 @@ function Input({
 
 const styles = StyleSheet.create({
   input: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.md,
+    minHeight: 50,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.input,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     color: colors.foreground,
-    fontSize: fontSize.base,
+    fontSize: fontSize.body,
   },
   invalid: {
     borderColor: colors.destructive,

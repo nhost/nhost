@@ -28,11 +28,11 @@ const styles = StyleSheet.create({
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: colors.border,
     color: colors.foreground,
-    fontSize: fontSize['2xl'],
+    fontSize: fontSize.title,
     fontWeight: '500',
   },
   message: {
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

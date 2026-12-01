@@ -8,7 +8,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { colors, fontSize, radius } from '@/theme';
+import { colors, fontSize, minTouch, radius } from '@/theme';
 
 type Variant =
   | 'default'
@@ -18,7 +18,9 @@ type Variant =
   | 'ghost'
   | 'link';
 
-type Size = 'default' | 'sm' | 'lg' | 'icon';
+// `default` is the full-width action of a form or sheet; `sm` is a secondary
+// one, still tall enough to hit with a thumb.
+type Size = 'default' | 'sm' | 'icon';
 
 const labelColor: Record<Variant, string> = {
   default: colors.primaryForeground,
@@ -29,7 +31,10 @@ const labelColor: Record<Variant, string> = {
   link: colors.primary,
 };
 
-/** A button labelled `title`, after any icon passed as `children`. */
+/**
+ * A button labelled `title`, after any icon passed as `children`. In a column
+ * it stretches to the column's width.
+ */
 function Button({
   title,
   variant = 'default',
@@ -66,8 +71,8 @@ function Button({
         <Text
           style={[
             styles.label,
+            size === 'default' ? styles.labelDefault : styles.labelSmall,
             { color: labelColor[variant] },
-            variant === 'link' && styles.linkLabel,
             labelStyle,
           ]}
         >
@@ -84,14 +89,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
   },
   label: {
-    fontSize: fontSize.sm,
-    fontWeight: '500',
+    fontWeight: '600',
+    textAlign: 'center',
   },
-  linkLabel: {
-    textDecorationLine: 'underline',
+  labelDefault: {
+    fontSize: fontSize.body,
+  },
+  labelSmall: {
+    fontSize: fontSize.subhead,
   },
   pressed: {
     opacity: 0.8,
@@ -115,10 +123,9 @@ const variants = StyleSheet.create({
 });
 
 const sizes = StyleSheet.create({
-  default: { minHeight: 36, paddingHorizontal: 16, paddingVertical: 8 },
-  sm: { minHeight: 32, paddingHorizontal: 12, gap: 6 },
-  lg: { minHeight: 40, paddingHorizontal: 24 },
-  icon: { width: 36, height: 36 },
+  default: { minHeight: 50, paddingHorizontal: 20, paddingVertical: 12 },
+  sm: { minHeight: minTouch, paddingHorizontal: 16, gap: 6 },
+  icon: { width: minTouch, height: minTouch },
 });
 
 export { Button };

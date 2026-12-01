@@ -23,7 +23,7 @@ const styles = StyleSheet.create({
   },
   link: {
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '500',
   },
 });

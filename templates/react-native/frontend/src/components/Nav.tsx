@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   },
   brand: {
     color: colors.foreground,
-    fontSize: fontSize.base,
+    fontSize: fontSize.body,
     fontWeight: '600',
   },
   actions: {

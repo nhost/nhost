@@ -218,11 +218,11 @@ const styles = StyleSheet.create({
   },
   removeLabel: {
     color: colors.mutedForeground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
     textAlign: 'center',
   },
 });

@@ -87,10 +87,10 @@ const styles = StyleSheet.create({
   },
   message: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   code: {
     fontFamily: monospace,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
   },
 });
