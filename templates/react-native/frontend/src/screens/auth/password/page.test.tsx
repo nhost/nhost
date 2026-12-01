@@ -145,6 +145,10 @@ describe('password screen', () => {
 
     expect(screen.queryByLabelText('Password')).toBeNull();
     expect(screen).toHavePathname('/auth/password');
+    // Which authenticator entry to read, for a device with two accounts.
+    expect(
+      screen.getByText(/Nhost \+ React Native: ada@example\.com/),
+    ).toBeOnTheScreen();
 
     await type('Authenticator code', '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));

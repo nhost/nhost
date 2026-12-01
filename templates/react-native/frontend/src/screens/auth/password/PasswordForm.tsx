@@ -12,6 +12,7 @@ import {
   signUp,
   verifyMfa,
 } from '@/screens/auth/password/actions';
+import { totpEntry } from '@/screens/auth/password/mfa/totp';
 import PasswordRequirements from '@/screens/auth/password/PasswordRequirements';
 import { meetsRequirements } from '@/screens/auth/password/requirements';
 import { DEFAULT_DESTINATION } from '@/screens/signin/destination';
@@ -218,6 +219,10 @@ export default function PasswordForm({
     // which `autoFocus` would not act on.
     return (
       <View key="mfa" style={styles.form}>
+        <Text style={styles.sent}>
+          Enter the code from {totpEntry(email.trim())} in your authenticator
+          app.
+        </Text>
         <View style={styles.field}>
           <Label nativeID={codeId}>Authenticator code</Label>
           <Input

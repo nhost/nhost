@@ -24,7 +24,12 @@ import {
   generateMfa,
   type MfaSetup,
 } from '@/screens/auth/password/mfa/actions';
-import { groupedKey, totpUri } from '@/screens/auth/password/mfa/totp';
+import {
+  groupedKey,
+  totpAccount,
+  totpEntry,
+  totpUri,
+} from '@/screens/auth/password/mfa/totp';
 import { colors, fontSize, monospace, radius } from '@/theme';
 
 /** Two-factor, as a row on the account screen. */
@@ -146,6 +151,7 @@ export default function MfaSetting({ user }: { user: User }) {
   };
 
   const turning = turningOff ? 'off' : 'on';
+  const entry = totpEntry(totpAccount(user));
 
   return (
     <DialogSetting
@@ -161,7 +167,7 @@ export default function MfaSetting({ user }: { user: User }) {
       title={turningOff ? 'Turn off two-factor' : 'Set up two-factor'}
       description={
         turningOff
-          ? 'Enter a current code from your authenticator app to turn it off.'
+          ? `Enter the current code from ${entry} in your authenticator app to turn it off.`
           : 'Asks for a code from an authenticator app when you sign in with your password. Other sign-in methods and emailed links skip it.'
       }
       open={open}
@@ -178,9 +184,12 @@ export default function MfaSetting({ user }: { user: User }) {
             bottom: get the key into the app, then prove it with a code. */}
         {turningOff ? null : (
           <View style={styles.step}>
-            <Text style={styles.stepTitle}>
-              1. Add this account to your authenticator app.
-            </Text>
+            <View style={styles.stepText}>
+              <Text style={styles.stepTitle}>
+                1. Add this account to your authenticator app.
+              </Text>
+              <Text style={styles.entry}>It shows up as {entry}.</Text>
+            </View>
             <View style={styles.setup}>
               <Button
                 title="Open in authenticator"
@@ -295,10 +304,17 @@ const styles = StyleSheet.create({
   step: {
     gap: 12,
   },
+  stepText: {
+    gap: 4,
+  },
   stepTitle: {
     color: colors.foreground,
     fontSize: fontSize.body,
     fontWeight: '500',
+  },
+  entry: {
+    color: colors.mutedForeground,
+    fontSize: fontSize.subhead,
   },
   setup: {
     alignItems: 'center',
