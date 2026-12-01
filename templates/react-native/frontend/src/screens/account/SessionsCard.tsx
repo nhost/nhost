@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 4,
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '600',
   },
   item: {
@@ -56,10 +56,10 @@ const styles = StyleSheet.create({
   },
   loading: {
     color: colors.mutedForeground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

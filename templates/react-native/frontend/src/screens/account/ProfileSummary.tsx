@@ -60,11 +60,11 @@ const styles = StyleSheet.create({
   },
   joined: {
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   meta: {
     color: colors.mutedForeground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
     opacity: 0.7,
   },
   value: {

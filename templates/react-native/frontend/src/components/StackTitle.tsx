@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   },
   word: {
     color: colors.foreground,
-    fontSize: fontSize['3xl'],
+    fontSize: fontSize.title,
     lineHeight: WORD_LINE,
     fontWeight: '600',
     letterSpacing: -0.5,

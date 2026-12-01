@@ -145,12 +145,12 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.foreground,
-    fontSize: fontSize.lg,
+    fontSize: fontSize.title3,
     fontWeight: '600',
   },
   description: {
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   footer: {
     flexDirection: 'row',

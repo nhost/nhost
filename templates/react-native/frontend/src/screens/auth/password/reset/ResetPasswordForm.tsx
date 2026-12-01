@@ -147,6 +147,6 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

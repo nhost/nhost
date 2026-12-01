@@ -108,6 +108,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.secondary,
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

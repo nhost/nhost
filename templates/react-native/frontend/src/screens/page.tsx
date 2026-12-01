@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   },
   tagline: {
     color: colors.mutedForeground,
-    fontSize: fontSize.base,
+    fontSize: fontSize.body,
     textAlign: 'center',
   },
   section: {
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '500',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   numberText: {
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '500',
   },
   stepBody: {
@@ -175,12 +175,12 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     color: colors.foreground,
-    fontSize: fontSize.base,
+    fontSize: fontSize.body,
     fontWeight: '500',
   },
   text: {
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     lineHeight: 20,
   },
   link: {

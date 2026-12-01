@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 4,
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '600',
   },
   unverified: {
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     color: colors.mutedForeground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
   },
 });

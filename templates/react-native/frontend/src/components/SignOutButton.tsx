@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
   error: {
     maxWidth: 220,
     color: colors.destructive,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
     textAlign: 'right',
   },
 });

@@ -113,13 +113,13 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     textAlign: 'center',
   },
   hint: {
     marginTop: 8,
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     textAlign: 'center',
   },
 });

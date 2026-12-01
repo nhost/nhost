@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   nameText: {
     flexShrink: 1,
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   badge: {
     overflow: 'hidden',
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.secondary,
     color: colors.foreground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
   },
   destructive: {
     color: colors.destructive,
@@ -269,10 +269,10 @@ const styles = StyleSheet.create({
   },
   muted: {
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

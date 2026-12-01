@@ -116,14 +116,14 @@ const styles = StyleSheet.create({
   label: {
     width: 96,
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '500',
   },
   value: {
     flex: 1,
     minWidth: 0,
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   destructive: {
     color: colors.destructive,

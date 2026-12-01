@@ -54,13 +54,13 @@ const styles = StyleSheet.create({
   mark: {
     width: 10,
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '700',
     textAlign: 'center',
   },
   label: {
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   met: {
     color: colors.success,

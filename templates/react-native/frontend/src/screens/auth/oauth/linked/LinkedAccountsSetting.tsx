@@ -76,10 +76,10 @@ export default function LinkedAccountsSetting({ user }: { user: User }) {
 const styles = StyleSheet.create({
   muted: {
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

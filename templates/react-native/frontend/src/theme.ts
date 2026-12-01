@@ -23,25 +23,30 @@ export const colors = {
 
 export const radius = {
   md: 8,
-  lg: 10,
-  xl: 14,
+  lg: 12,
+  xl: 20,
 } as const;
 
 // Horizontal space on a phone's width: from the screen's edge to its content,
-// and from a card's edge to its rows.
+// and from a grouped list's edge to its rows.
 export const inset = {
-  screen: 16,
+  screen: 20,
   card: 16,
 } as const;
 
+// Apple's text styles, which Android's type scale is close to. Body is each
+// platform's reading size: 17 points on iOS, 16 on Android.
 export const fontSize = {
-  xs: 12,
-  sm: 14,
-  base: 16,
-  lg: 18,
-  '2xl': 24,
-  '3xl': 30,
+  caption: 12,
+  footnote: 13,
+  subhead: 15,
+  body: Platform.select({ ios: 17, default: 16 }),
+  title3: 20,
+  title: 28,
 } as const;
+
+// The least a control is tall: Apple asks for 44 points, Android for 48.
+export const minTouch = Platform.select({ ios: 44, default: 48 });
 
 export const monospace = Platform.select({
   ios: 'Menlo',

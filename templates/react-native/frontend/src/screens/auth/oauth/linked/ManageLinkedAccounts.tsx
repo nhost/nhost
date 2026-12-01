@@ -191,18 +191,18 @@ const styles = StyleSheet.create({
   },
   nameText: {
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '500',
   },
   muted: {
     color: colors.mutedForeground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
   },
   destructive: {
     color: colors.destructive,
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

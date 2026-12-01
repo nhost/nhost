@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   name: {
     flexShrink: 1,
     color: colors.foreground,
-    fontSize: fontSize.lg,
+    fontSize: fontSize.title3,
     fontWeight: '600',
   },
   edit: {
@@ -172,6 +172,6 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });

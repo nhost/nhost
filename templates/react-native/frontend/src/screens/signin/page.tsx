@@ -143,13 +143,13 @@ const styles = StyleSheet.create({
   },
   methodTitle: {
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '500',
     textAlign: 'center',
   },
   methodDescription: {
     color: colors.mutedForeground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
     textAlign: 'center',
   },
   divider: {
@@ -165,12 +165,12 @@ const styles = StyleSheet.create({
   },
   or: {
     color: colors.mutedForeground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
   },
   switch: {
     paddingTop: 24,
     color: colors.mutedForeground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     textAlign: 'center',
   },
   switchLink: {

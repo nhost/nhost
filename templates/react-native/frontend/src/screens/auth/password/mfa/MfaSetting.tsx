@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     color: colors.foreground,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
     fontWeight: '500',
   },
   setup: {
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     color: colors.mutedForeground,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
     textAlign: 'center',
   },
   key: {
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.mutedForeground,
     fontFamily: monospace,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.footnote,
     letterSpacing: 0.5,
     textAlign: 'center',
   },
@@ -360,6 +360,6 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.subhead,
   },
 });
