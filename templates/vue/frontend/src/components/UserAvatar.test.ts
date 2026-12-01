@@ -68,4 +68,27 @@ describe('UserAvatar', () => {
     expect(await srcFor(undefined)).toBeNull();
     expect(mounted.el.textContent?.trim()).toBe('A');
   });
+
+  // Google's image host refuses some requests, and a broken image would sit
+  // over the initial.
+  it('drops a picture that fails to load, and tries the next one', async () => {
+    const google = 'https://lh3.googleusercontent.com/a/abc=s96-c';
+    const gravatar = 'https://www.gravatar.com/avatar/abc?d=blank';
+
+    expect(await srcFor(google)).toBe(google);
+    mounted.el.querySelector('img')?.dispatchEvent(new Event('error'));
+    await settle();
+
+    expect(mounted.el.querySelector('img')).toBeNull();
+    expect(mounted.el.textContent?.trim()).toBe('A');
+    expect(await srcFor(gravatar)).toBe(gravatar);
+  });
+
+  it('sends no referrer for the picture', async () => {
+    await srcFor('https://lh3.googleusercontent.com/a/abc=s96-c');
+
+    expect(
+      mounted.el.querySelector('img')?.getAttribute('referrerpolicy'),
+    ).toBe('no-referrer');
+  });
 });

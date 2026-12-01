@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, shallowRef } from 'vue';
 import type { AvatarWidth } from '@/app/account/avatar';
 import { useAvatarSrc } from '@/app/account/useAvatarSrc';
 
@@ -18,6 +18,12 @@ const src = useAvatarSrc(
   () => props.width,
 );
 
+// A picture that fails to load comes off, so the initial shows rather than a
+// broken image. Kept per URL, so a new avatar gets its own try. Google's image
+// host turns some requests away with a 403 or 429, more often ones that carry
+// a Referer, so the image sends none.
+const failed = shallowRef<string>();
+
 // Falls back to a dot rather than an empty disc: a display name can be an
 // empty string, and an account made by magic link often starts that way.
 const initial = computed(
@@ -32,10 +38,12 @@ const initial = computed(
   >
     {{ initial }}
     <img
-      v-if="src"
+      v-if="src && src !== failed"
       :src="src"
       alt=""
+      referrerpolicy="no-referrer"
       class="absolute inset-0 size-full object-cover"
+      @error="failed = src"
     >
   </div>
 </template>
