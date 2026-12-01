@@ -8,6 +8,8 @@ import (
 	"context"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/nhost/nhost/services/constellation/cmd"
 	metadatacmd "github.com/nhost/nhost/services/constellation/cmd/metadata"
@@ -72,7 +74,16 @@ func main() {
 		},
 	}
 
-	if err := app.Run(context.Background(), os.Args); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// Let a second signal terminate the process even while the runner is draining.
+	stopOnSignal := context.AfterFunc(ctx, stop)
+
+	err := app.Run(ctx, os.Args)
+
+	stopOnSignal()
+	stop()
+
+	if err != nil {
 		log.Fatal(err)
 	}
 }

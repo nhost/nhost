@@ -6,24 +6,33 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
+	"path"
 	"slices"
+	"strings"
+	"unicode"
 )
 
 var (
-	errLoggerRequired  = errors.New("serve: logger is required")
-	errShutdownTimeout = errors.New("serve: shutdown timeout must be positive")
-	errNoDefinitions   = errors.New("serve: at least one definition is required")
-	errNameRequired    = errors.New("serve: definition name is required")
-	errDuplicateName   = errors.New("serve: duplicate service name")
-	errBuildRequired   = errors.New("serve: build function is required")
-	errNilService      = errors.New("build returned a nil service")
-	errHandlerCount    = errors.New("serve: exactly one handler is required")
+	errLoggerRequired   = errors.New("serve: logger is required")
+	errShutdownTimeout  = errors.New("serve: shutdown timeout must be positive")
+	errNoDefinitions    = errors.New("serve: at least one definition is required")
+	errNameRequired     = errors.New("serve: definition name is required")
+	errDuplicateName    = errors.New("serve: duplicate service name")
+	errBuildRequired    = errors.New("serve: build function is required")
+	errNilService       = errors.New("build returned a nil service")
+	errNoHandler        = errors.New("serve: at least one handler is required")
+	errMountNoHandler   = errors.New("mount path requires a handler")
+	errInvalidMount     = errors.New("invalid mount path")
+	errMountRequired    = errors.New("explicit mount path required with multiple handlers")
+	errOverlappingMount = errors.New("duplicate or overlapping mount path")
 )
 
 type builtService struct {
-	name    string
-	service *Service
-	worker  <-chan error
+	name      string
+	mountPath string
+	service   *Service
+	worker    <-chan error
 }
 
 // Run builds the definitions in order, binds the public listener and starts the
@@ -93,11 +102,84 @@ func buildAll(ctx context.Context, opts Options, definitions []Definition) ([]bu
 
 		services = append(
 			services,
-			builtService{name: definition.Name, service: service, worker: nil},
+			builtService{
+				name:      definition.Name,
+				mountPath: definition.MountPath,
+				service:   service,
+				worker:    nil,
+			},
 		)
 	}
 
 	return services, nil
+}
+
+func assembleHandler(services []builtService) (http.Handler, error) {
+	var handlers []builtService
+	for _, built := range services {
+		mount := built.mountPath
+		if built.service.Handler == nil {
+			if mount != "" {
+				return nil, fmt.Errorf("%s: %w %q", built.name, errMountNoHandler, mount)
+			}
+
+			continue
+		}
+
+		if mount != "" && !validMount(mount) {
+			return nil, fmt.Errorf("%s: %w %q", built.name, errInvalidMount, mount)
+		}
+
+		handlers = append(handlers, built)
+	}
+
+	switch {
+	case len(handlers) == 0:
+		return nil, errNoHandler
+	case len(handlers) == 1 && handlers[0].mountPath == "":
+		return handlers[0].service.Handler, nil
+	}
+
+	mux := http.NewServeMux()
+	for i, built := range handlers {
+		mount := built.mountPath
+		if mount == "" {
+			return nil, fmt.Errorf("%s: %w (got %q)", built.name, errMountRequired, mount)
+		}
+
+		for _, other := range handlers[:i] {
+			if mount == other.mountPath || strings.HasPrefix(mount, other.mountPath+"/") ||
+				strings.HasPrefix(other.mountPath, mount+"/") {
+				return nil, fmt.Errorf("%s: %w %q conflicts with %s at %q",
+					built.name, errOverlappingMount, mount, other.name, other.mountPath)
+			}
+		}
+
+		// ServeMux unescapes pattern segments. Escape literal mount paths first
+		// so distinct URL.Path prefixes remain distinct patterns.
+		pattern := (&url.URL{Path: mount}).EscapedPath() //nolint:exhaustruct // Only Path is used.
+		handler := mountedHandler(mount, built.service.Handler)
+		mux.Handle(pattern, handler)
+		mux.Handle(pattern+"/", handler)
+	}
+
+	return mux, nil
+}
+
+func validMount(mount string) bool {
+	return strings.HasPrefix(mount, "/") && mount != "/" && mount == path.Clean(mount) &&
+		!strings.ContainsAny(mount, "{}") && strings.IndexFunc(mount, unicode.IsSpace) < 0
+}
+
+func mountedHandler(mount string, handler http.Handler) http.Handler {
+	return http.StripPrefix(mount, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "" {
+			// StripPrefix copies the request and URL before passing them here.
+			r.URL.Path = "/"
+		}
+
+		handler.ServeHTTP(w, r)
+	}))
 }
 
 func bind(
@@ -105,19 +187,9 @@ func bind(
 	opts Options,
 	services []builtService,
 ) (*http.Server, net.Listener, error) {
-	var handler http.Handler
-	for _, built := range services {
-		if built.service.Handler != nil {
-			if handler != nil {
-				return nil, nil, errHandlerCount
-			}
-
-			handler = built.service.Handler
-		}
-	}
-
-	if handler == nil {
-		return nil, nil, errHandlerCount
+	handler, err := assembleHandler(services)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	addr := opts.Addr

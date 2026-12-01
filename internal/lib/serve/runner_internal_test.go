@@ -68,6 +68,44 @@ func (l *observedListener) Close() error {
 	return nil
 }
 
+func TestBind_StandaloneHandlerAndTimeouts(t *testing.T) {
+	t.Parallel()
+
+	opts := Options{
+		Addr:              "127.0.0.1:0",
+		ReadTimeout:       41 * time.Second,
+		WriteTimeout:      42 * time.Second,
+		IdleTimeout:       43 * time.Second,
+		ReadHeaderTimeout: 4 * time.Second,
+	}
+	handler := http.NewServeMux()
+
+	server, listener, err := bind(t.Context(), opts, []builtService{
+		{name: "standalone", service: &Service{Handler: handler}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := listener.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	if server.Handler != handler {
+		t.Error("standalone handler was wrapped")
+	}
+
+	if got, want := [4]time.Duration{
+		server.ReadTimeout, server.WriteTimeout, server.IdleTimeout, server.ReadHeaderTimeout,
+	}, [4]time.Duration{
+		opts.ReadTimeout, opts.WriteTimeout, opts.IdleTimeout, opts.ReadHeaderTimeout,
+	}; got != want {
+		t.Errorf("read, write, idle and read-header timeouts = %v; want %v", got, want)
+	}
+}
+
 func TestRunHTTP_DrainAndTeardown(t *testing.T) {
 	t.Parallel()
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -468,13 +469,35 @@ func TestHasuraProxyBodyLimitAcceptsZero(t *testing.T) {
 func TestServeOccupiedPublicPort(t *testing.T) {
 	t.Parallel()
 
+	listener := standaloneListener(t)
+
+	cmd, args := standaloneServeFixture(t, listener.Addr().String())
+	if err := cmd.Run(t.Context(), args); !errors.Is(err, syscall.EADDRINUSE) {
+		t.Fatalf("serve error = %v; want address in use", err)
+	}
+}
+
+func standaloneListener(t *testing.T) net.Listener {
+	t.Helper()
+
 	var config net.ListenConfig
 
 	listener, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer listener.Close()
+
+	t.Cleanup(func() {
+		if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			t.Error(err)
+		}
+	})
+
+	return listener
+}
+
+func standaloneServeFixture(t *testing.T, address string) (*cli.Command, []string) {
+	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "metadata.toml")
 	if err := os.WriteFile(path, []byte("databases = []\n"), 0o600); err != nil {
@@ -486,15 +509,149 @@ func TestServeOccupiedPublicPort(t *testing.T) {
 		clearFlagSourcesForTest(t, flag)
 	}
 
-	err = cmd.Run(t.Context(), []string{
+	return cmd, []string{
 		"serve",
-		"--" + flagBindAddress, listener.Addr().String(),
+		"--" + flagBindAddress, address,
 		"--" + flagMetadataPath, path,
 		"--" + flagAdminSecret, "test-admin-secret",
 		"--" + flagJWTSecret, `{"type":"HS256","key":"test-jwt-secret-32-bytes-long-1234"}`,
 		"--" + flagHasuraUpstreamURL, "",
+	}
+}
+
+func TestServeRepeatedCORSAllowedOrigins(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstOrigin  = "https://first.example.com"
+		secondOrigin = "https://second.example.com"
+		waitLimit    = 5 * time.Second
+	)
+
+	listener := standaloneListener(t)
+	addr := listener.Addr().String()
+
+	cmd, args := standaloneServeFixture(t, addr)
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	args = append(
+		args,
+		"--"+flagCORSAllowedOrigins,
+		firstOrigin,
+		"--"+flagCORSAllowedOrigins,
+		secondOrigin,
+	)
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var serveErr error
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		serveErr = cmd.Run(ctx, args)
+	}()
+
+	t.Cleanup(func() {
+		cancel()
+
+		select {
+		case <-done:
+			if serveErr != nil {
+				t.Errorf("serve failed: %v", serveErr)
+			}
+		case <-time.After(waitLimit):
+			t.Error("serve did not exit after cancellation")
+		}
 	})
-	if !errors.Is(err, syscall.EADDRINUSE) {
-		t.Fatalf("serve error = %v; want address in use", err)
+
+	client := &http.Client{Timeout: time.Second}
+	t.Cleanup(client.CloseIdleConnections)
+
+	baseURL := "http://" + addr
+
+	readyCtx, cancelReadiness := context.WithTimeout(ctx, waitLimit)
+	t.Cleanup(cancelReadiness)
+	waitForHealth(readyCtx, t, client, baseURL+"/healthz", done)
+
+	for _, tc := range []struct{ origin, want string }{
+		{firstOrigin, firstOrigin},
+		{secondOrigin, secondOrigin},
+		{"https://unlisted.example.com", ""},
+	} {
+		t.Run(tc.origin, func(t *testing.T) {
+			t.Parallel()
+			assertCORSPreflight(t, client, baseURL, tc.origin, tc.want)
+		})
+	}
+}
+
+func waitForHealth(
+	ctx context.Context,
+	t *testing.T,
+	client *http.Client,
+	url string,
+	done <-chan struct{},
+) {
+	t.Helper()
+
+	ticker := time.NewTicker(20 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if resp, err := client.Do(req); err == nil {
+			if err := resp.Body.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			if resp.StatusCode == http.StatusOK {
+				return
+			}
+		}
+
+		select {
+		case <-done:
+			t.Fatal("serve exited before readiness")
+		case <-ctx.Done():
+			t.Fatalf("waiting for readiness: %v", ctx.Err())
+		case <-ticker.C:
+		}
+	}
+}
+
+func assertCORSPreflight(t *testing.T, client *http.Client, baseURL, origin, want string) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(
+		t.Context(),
+		http.MethodOptions,
+		baseURL+"/v1/graphql",
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req.Header.Set("Origin", origin)
+	req.Header.Set("Access-Control-Request-Method", http.MethodPost)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := resp.Body.Close(); err != nil {
+		t.Error(err)
+	}
+
+	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != want {
+		t.Errorf("Access-Control-Allow-Origin = %q; want %q", got, want)
 	}
 }

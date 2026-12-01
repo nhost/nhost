@@ -3,6 +3,7 @@ package serve_test
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -119,7 +120,6 @@ func TestRun_Rollback(t *testing.T) {
 		{"nil build result", nil, 1, []string{"second", "first"}},
 		{"startup cancelled", context.Canceled, 1, []string{"second", "first"}},
 		{"no handler", nil, 0, []string{"second", "first"}},
-		{"multiple handlers", nil, 2, []string{"second", "first"}},
 		{"occupied port", syscall.EADDRINUSE, 1, []string{"second", "first"}},
 	}
 	for _, tc := range tests {
@@ -216,6 +216,195 @@ func rollbackDefinitions(ctx context.Context, t *testing.T, cancel context.Cance
 	}
 
 	return defs
+}
+
+func TestRun_MountRollback(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		firstMount    string
+		secondMount   string
+		secondHandler bool
+		want          string
+	}{
+		{"relative", "/a", "b", true, `second: invalid mount path "b"`},
+		{"unclean", "/a", "/b/../c", true, `second: invalid mount path "/b/../c"`},
+		{"trailing slash", "/a", "/b/", true, `second: invalid mount path "/b/"`},
+		{"root", "/a", "/", true, `second: invalid mount path "/"`},
+		{"pattern", "/a", "/{b}", true, `second: invalid mount path "/{b}"`},
+		{"whitespace", "/a", "/b c", true, `second: invalid mount path "/b c"`},
+		{"duplicate", "/a", "/a", true, `second: duplicate or overlapping mount path "/a"`},
+		{"nested", "/a", "/a/b", true, `second: duplicate or overlapping mount path "/a/b"`},
+		{"inverse nested", "/a/b", "/a", true, `second: duplicate or overlapping mount path "/a"`},
+		{"background only", "/a", "/b", false, `second: mount path requires a handler "/b"`},
+		{
+			"missing",
+			"/a",
+			"",
+			true,
+			`second: explicit mount path required with multiple handlers (got "")`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, cancel := context.WithTimeout(t.Context(), waitLimit)
+			defer cancel()
+
+			opts := options()
+			closed := make(chan string, 2)
+
+			handlerCount := 1
+			if tc.secondHandler {
+				handlerCount++
+			}
+
+			defs := rollbackDefinitions(ctx, t, cancel, opts.Logger, "", handlerCount, closed)
+			defs[0] = serve.Mount(tc.firstMount, defs[0])
+			defs[1] = serve.Mount(tc.secondMount, defs[1])
+
+			if err := serve.Run(
+				ctx,
+				opts,
+				defs...); err == nil ||
+				!strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("Run = %v; want error containing %q", err, tc.want)
+			}
+
+			if got := []string{
+				receive(t, closed),
+				receive(t, closed),
+			}; !slices.Equal(
+				got,
+				[]string{"second", "first"},
+			) {
+				t.Fatalf("close order = %v; want second, first", got)
+			}
+		})
+	}
+}
+
+func TestRun_Mounts(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	opts := options()
+
+	var config net.ListenConfig
+
+	listener, err := config.Listen(ctx, "tcp", opts.Addr)
+	if err != nil {
+		cancel()
+		t.Fatal(err)
+	}
+
+	opts.Addr = listener.Addr().String()
+	if err := listener.Close(); err != nil {
+		cancel()
+		t.Fatal(err)
+	}
+
+	mounted := func(name, path string) serve.Definition {
+		handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Service", name)
+			w.Header().Set("X-Path", r.URL.Path)
+			w.Header().Set("X-Raw-Path", r.URL.RawPath)
+			w.WriteHeader(http.StatusNoContent)
+		})
+
+		return serve.Mount(path, definition(name, &serve.Service{Handler: handler}))
+	}
+
+	started := make(chan struct{})
+
+	result := make(chan error, 1)
+	go func() {
+		result <- serve.Run(ctx, opts,
+			mounted("first", "/a"),
+			mounted("second", "/ab"),
+			definition("worker", &serve.Service{Background: func(ctx context.Context) error {
+				close(started)
+				<-ctx.Done()
+
+				return ctx.Err()
+			}}),
+		)
+	}()
+
+	t.Cleanup(func() {
+		cancel()
+
+		if err := receive(t, result); err != nil {
+			t.Errorf("Run failed: %v", err)
+		}
+	})
+
+	receive(t, started) // Workers start after Run binds the listener.
+
+	client := &http.Client{
+		Timeout:       waitLimit,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	t.Cleanup(client.CloseIdleConnections)
+
+	tests := []struct {
+		path     string
+		status   int
+		service  string
+		stripped string
+		rawPath  string
+	}{
+		{"/a/v1/x", http.StatusNoContent, "first", "/v1/x", ""},
+		{"/ab/v1/x", http.StatusNoContent, "second", "/v1/x", ""},
+		{"/ab/v1%2Fx", http.StatusNoContent, "second", "/v1/x", "/v1%2Fx"},
+		{"/a", http.StatusNoContent, "first", "/", ""},
+		{"/outside", http.StatusNotFound, "", "", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.path, func(t *testing.T) {
+			t.Parallel()
+
+			status, headers := getMount(t, client, "http://"+opts.Addr+tc.path)
+			if status != tc.status {
+				t.Errorf("status = %d; want %d", status, tc.status)
+			}
+
+			got := [3]string{
+				headers.Get("X-Service"),
+				headers.Get("X-Path"),
+				headers.Get("X-Raw-Path"),
+			}
+			if want := [3]string{tc.service, tc.stripped, tc.rawPath}; got != want {
+				t.Errorf("service, path, raw path = %q; want %q", got, want)
+			}
+		})
+	}
+}
+
+func getMount(t *testing.T, client *http.Client, url string) (int, http.Header) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+		t.Error(err)
+	}
+
+	if err := resp.Body.Close(); err != nil {
+		t.Error(err)
+	}
+
+	return resp.StatusCode, resp.Header
 }
 
 func occupyPort(t *testing.T, addr string) string {
