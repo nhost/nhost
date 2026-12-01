@@ -367,6 +367,40 @@ func (j *JWTGetter) GraphQLClaims(
 	return j.claimsNamespace, c, nil
 }
 
+// OAuth2GraphQLClaims builds base Hasura claims with only the OAuth2 custom claims.
+// Query and encoding failures are returned without falling back to session claims.
+func (j *JWTGetter) OAuth2GraphQLClaims(
+	ctx context.Context,
+	userID uuid.UUID,
+	grantID uuid.UUID,
+	isAnonymous bool,
+	allowedRoles []string,
+	defaultRole string,
+	extraClaims map[string]any,
+	_ *slog.Logger,
+) (string, map[string]any, error) {
+	customClaims, err := j.oauth2CustomClaimer.GetClaims(ctx, userID.String(), grantID.String())
+	if err != nil {
+		return "", nil, fmt.Errorf("error getting OAuth2 custom claims: %w", err)
+	}
+
+	claims := map[string]any{
+		"x-hasura-allowed-roles":     allowedRoles,
+		"x-hasura-default-role":      defaultRole,
+		"x-hasura-user-id":           userID.String(),
+		"x-hasura-user-is-anonymous": strconv.FormatBool(isAnonymous),
+	}
+	if err := j.addClaimsToMap(claims, customClaims, false); err != nil {
+		return "", nil, fmt.Errorf("error adding OAuth2 custom claims: %w", err)
+	}
+
+	if err := j.addClaimsToMap(claims, extraClaims, true); err != nil {
+		return "", nil, fmt.Errorf("error adding extra claims: %w", err)
+	}
+
+	return j.claimsNamespace, claims, nil
+}
+
 // RawGraphQLClaims returns the same claims as GraphQLClaims but without
 // Postgres-encoding values. Arrays remain as []any, booleans as bool, etc.
 // This is suitable for JSON responses (e.g. UserInfo) consumed by third
