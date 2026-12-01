@@ -12,20 +12,56 @@ import { groupSchemaTypes } from '@/features/orgs/projects/graphql/common/utils/
 import { cn } from '@/lib/utils';
 import TypeName from './TypeName';
 
-/** A section title with its count after it, like "Tables 12". */
+/**
+ * A section title with its count after it, like "Tables 12". With `onToggle`
+ * the title folds its section: the button goes inside the heading, so screen
+ * readers still list it as one.
+ */
 export function SectionTitle({
   title,
   count,
+  expanded,
+  onToggle,
 }: {
   title: string;
   count?: number;
+  expanded?: boolean;
+  onToggle?: VoidFunction;
 }) {
-  return (
-    <h2 className={PLAYGROUND_SECTION_TITLE_CLASSES}>
+  const text = (
+    <>
       {title}
       {count !== undefined && (
         <span className="ml-1.5 font-normal tracking-normal">{count}</span>
       )}
+    </>
+  );
+
+  if (!onToggle) {
+    return <h2 className={PLAYGROUND_SECTION_TITLE_CLASSES}>{text}</h2>;
+  }
+
+  return (
+    <h2>
+      {/* The title's classes go on the button: buttons reset text-transform. */}
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={onToggle}
+        className={cn(
+          PLAYGROUND_SECTION_TITLE_CLASSES,
+          'flex items-center gap-1 text-left',
+        )}
+      >
+        <span>{text}</span>
+        <ChevronRight
+          aria-hidden="true"
+          className={cn(
+            'size-4 text-muted-foreground transition-transform',
+            expanded && 'rotate-90',
+          )}
+        />
+      </button>
     </h2>
   );
 }
@@ -135,21 +171,12 @@ export default function SchemaTypeGroups({
       )}
 
       <section className="flex flex-col gap-2">
-        <button
-          type="button"
-          aria-expanded={showOtherTypes}
-          onClick={() => setShowOtherTypes((value) => !value)}
-          className="flex items-center gap-1 text-left"
-        >
-          <SectionTitle title="Other types" count={otherTypes.length} />
-          <ChevronRight
-            aria-hidden="true"
-            className={cn(
-              'size-4 text-muted-foreground transition-transform',
-              showOtherTypes && 'rotate-90',
-            )}
-          />
-        </button>
+        <SectionTitle
+          title="Other types"
+          count={otherTypes.length}
+          expanded={showOtherTypes}
+          onToggle={() => setShowOtherTypes((value) => !value)}
+        />
         {showOtherTypes && <TypeRows types={otherTypes} />}
       </section>
     </div>
