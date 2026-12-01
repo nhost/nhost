@@ -75,6 +75,11 @@ rec {
       export GOEXPERIMENT=jsonv2;
       export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
     '';
+
+    extraCheck = ''
+      echo "➜ Running shared runner tests (go test -race ./internal/lib/serve)"
+      go test -race -v ./internal/lib/serve
+    '';
   };
 
   devShell = nixops-lib.go.devShell {
