@@ -14,6 +14,9 @@ the code email. The end of How it works lists what works differently.
   `frontend/src/screens/auth/`
 - An account screen: profile, avatar, email, password, two-factor, passkeys,
   linked accounts, sessions, and account deletion
+- A layout made for a phone: native headers with the platform's back button,
+  grouped lists, bottom sheets, and text and controls sized for touch in
+  `frontend/src/theme.ts`
 - The session kept in the device's keychain by the Nhost SDK, and every link
   back into the app carried as a one-time PKCE code
 - `nhost/`: the backend config, Hasura permissions, and email templates
@@ -88,7 +91,7 @@ expo-device` for passkeys, `pnpm remove expo-web-browser` for OAuth.
 
 Sign-in opens the provider in an in-app browser, which closes when auth sends
 the user back to the app. Linking one from the account screen closes the
-Linked accounts dialog before the browser opens, and the result shows on the
+Linked accounts sheet before the browser opens, and the result shows on the
 account screen.
 
 ### Turning on passkeys
@@ -385,6 +388,12 @@ A few things that differ from writing for the web:
   function: the function was dropped on device.
 
 ### Compared with the React and Next.js starters
+
+The screens are laid out for a phone rather than ported from the web: a
+native header with the platform's back button instead of a nav bar, grouped
+settings rows instead of cards, and bottom sheets instead of dialogs. Text
+follows each platform's sizes, 17 points for body text on iOS and 16 on
+Android, and controls are at least 44 points tall, 48 on Android.
 
 On a phone, with no browser and no server, some guarantees change:
 
