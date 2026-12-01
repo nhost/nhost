@@ -6,6 +6,12 @@ export interface HistoryEntry {
   copies: QueryStoreItem[];
 }
 
+/** The actions of GraphiQL's history store that a History row uses. */
+export interface HistoryActions {
+  toggleFavorite: (item: QueryStoreItem) => void;
+  deleteFromHistory: (item: QueryStoreItem) => void;
+}
+
 // Two runs are the same entry when the query and variables match. Whitespace
 // around them doesn't count, headers never do (they aren't kept).
 export function getHistoryKey(
@@ -56,6 +62,32 @@ export function groupHistory(items: readonly QueryStoreItem[]) {
     starred: [...starred.values()],
     recent: [...recent.values()],
   };
+}
+
+/**
+ * Stars or unstars a History row. Older runs of the same query go, so it
+ * isn't left behind. They go before the toggle: unstarring adds the query
+ * back to the history, which drops its oldest run when full, and deleting
+ * that run by value afterwards would delete the query instead.
+ */
+export function toggleHistoryEntryStar(
+  { item, copies }: HistoryEntry,
+  { toggleFavorite, deleteFromHistory }: HistoryActions,
+) {
+  for (const copy of copies.slice(1)) {
+    deleteFromHistory(copy);
+  }
+  toggleFavorite(item);
+}
+
+/** Deletes a History row: every run of its query, starred or not. */
+export function deleteHistoryEntry(
+  { copies }: HistoryEntry,
+  { deleteFromHistory }: Pick<HistoryActions, 'deleteFromHistory'>,
+) {
+  for (const copy of copies) {
+    deleteFromHistory(copy);
+  }
 }
 
 /**
