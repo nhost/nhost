@@ -13,11 +13,13 @@ import (
 
 	"github.com/nhost/nhost/services/ai/gemini"
 	"github.com/nhost/nhost/services/ai/openai"
+	"github.com/nhost/nhost/services/ai/voyage"
 )
 
 const (
 	embeddingProviderOpenAI = "openai"
 	embeddingProviderGemini = "gemini"
+	embeddingProviderVoyage = "voyage"
 	maxProviderNameBytes    = 63
 )
 
@@ -124,7 +126,7 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 	declaration embeddingProviderDeclaration,
 ) (embeddingsGenerator, error) {
 	switch declaration.Name {
-	case embeddingProviderOpenAI, embeddingProviderGemini:
+	case embeddingProviderOpenAI, embeddingProviderGemini, embeddingProviderVoyage:
 	default:
 		return nil, fmt.Errorf("%w: %q", errUnsupportedEmbeddingProvider, declaration.Name)
 	}
@@ -142,6 +144,10 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 		}
 
 		return client, nil
+	}
+
+	if declaration.Name == embeddingProviderVoyage {
+		return voyage.New(declaration.APIKey), nil
 	}
 
 	return openai.New(declaration.APIKey, ""), nil
