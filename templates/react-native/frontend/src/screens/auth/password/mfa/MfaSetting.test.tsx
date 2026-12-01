@@ -1,7 +1,7 @@
 import type { User } from '@nhost/nhost-js/auth';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
-import { SettingsList } from '@/components/Setting';
+import { SettingsSection } from '@/components/Setting';
 import ToastProvider from '@/components/Toast';
 import MfaSetting from '@/screens/auth/password/mfa/MfaSetting';
 import { totpUri } from '@/screens/auth/password/mfa/totp';
@@ -40,11 +40,11 @@ const open = (active: boolean) =>
     {
       index: () => (
         <ToastProvider>
-          <SettingsList>
+          <SettingsSection>
             <MfaSetting
               user={{ ...user, activeMfaType: active ? 'totp' : '' }}
             />
-          </SettingsList>
+          </SettingsSection>
         </ToastProvider>
       ),
     },
@@ -87,7 +87,7 @@ describe('two-factor row', () => {
     mockActions.enableMfa.mockResolvedValueOnce({ success: true });
     await open(false);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Set up' }));
+    await fireEvent.press(screen.getByHintText('Set up'));
 
     expect(mockActions.generateMfa).toHaveBeenCalledTimes(1);
     expect(
@@ -111,14 +111,14 @@ describe('two-factor row', () => {
     // Before the refreshed screen arrives, so opening it again offers the way
     // back rather than another setup.
     expect(screen.getByText(/On$/)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Turn off' })).toBeOnTheScreen();
+    expect(screen.getByHintText('Turn off')).toBeOnTheScreen();
   });
 
   it('opens the authenticator app on this device with the key', async () => {
     mockActions.generateMfa.mockResolvedValueOnce({ setup });
     openURL.mockResolvedValueOnce(true);
     await open(false);
-    await fireEvent.press(screen.getByRole('button', { name: 'Set up' }));
+    await fireEvent.press(screen.getByHintText('Set up'));
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Open in authenticator' }),
@@ -135,7 +135,7 @@ describe('two-factor row', () => {
     mockActions.generateMfa.mockResolvedValueOnce({ setup });
     openURL.mockRejectedValueOnce(new Error('No app'));
     await open(false);
-    await fireEvent.press(screen.getByRole('button', { name: 'Set up' }));
+    await fireEvent.press(screen.getByHintText('Set up'));
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Open in authenticator' }),
@@ -152,7 +152,7 @@ describe('two-factor row', () => {
   it('copies the key without the spaces it is shown with', async () => {
     mockActions.generateMfa.mockResolvedValueOnce({ setup });
     await open(false);
-    await fireEvent.press(screen.getByRole('button', { name: 'Set up' }));
+    await fireEvent.press(screen.getByHintText('Set up'));
 
     await fireEvent.press(screen.getByRole('button', { name: 'Copy key' }));
 
@@ -171,7 +171,7 @@ describe('two-factor row', () => {
     mockActions.disableMfa.mockResolvedValueOnce({ success: true });
     await open(true);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Turn off' }));
+    await fireEvent.press(screen.getByHintText('Turn off'));
 
     expect(mockActions.generateMfa).not.toHaveBeenCalled();
     expect(
@@ -181,7 +181,7 @@ describe('two-factor row', () => {
     await enterCode('654321', 'Code');
 
     expect(mockActions.disableMfa).toHaveBeenCalledWith('654321');
-    expect(screen.getByRole('button', { name: 'Set up' })).toBeOnTheScreen();
+    expect(screen.getByHintText('Set up')).toBeOnTheScreen();
   });
 
   it('says why the code was refused and stays open', async () => {
@@ -190,7 +190,7 @@ describe('two-factor row', () => {
       error: 'Could not turn on two-factor: Invalid TOTP',
     });
     await open(false);
-    await fireEvent.press(screen.getByRole('button', { name: 'Set up' }));
+    await fireEvent.press(screen.getByHintText('Set up'));
 
     await enterCode('000000');
 

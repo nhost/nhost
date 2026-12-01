@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fontSize, radius } from '@/theme';
+import { colors, fontSize } from '@/theme';
 
 type ShowToast = (message: string) => VoidFunction;
 type Toast = { id: number; message: string };
@@ -101,9 +101,9 @@ const styles = StyleSheet.create({
   },
   toast: {
     overflow: 'hidden',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: radius.lg,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     backgroundColor: colors.secondary,

@@ -1,11 +1,10 @@
 import type { User } from '@nhost/nhost-js/auth';
 import { StyleSheet, Text, View } from 'react-native';
 import UserAvatar from '@/components/UserAvatar';
-import { Card } from '@/components/ui/card';
 import AvatarForm from '@/screens/account/AvatarForm';
 import CopyUserId from '@/screens/account/CopyUserId';
 import DisplayNameField from '@/screens/account/DisplayNameField';
-import { colors, fontSize, inset } from '@/theme';
+import { colors, fontSize } from '@/theme';
 
 // A fixed zone rather than the device's: the day it says has to be the one the
 // auth service stored.
@@ -14,16 +13,17 @@ const joined = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
+/** The top of the account screen: who this is, centred under the avatar. */
 export default function ProfileSummary({ user }: { user: User }) {
   return (
-    <Card style={styles.card}>
+    <View style={styles.profile}>
       {/* Nothing to take down when the account has no avatar at all. */}
       <AvatarForm canRemove={Boolean(user.avatarUrl)}>
         <UserAvatar
           avatarUrl={user.avatarUrl}
           displayName={user.displayName}
           width={192}
-          size={72}
+          size={96}
         />
       </AvatarForm>
 
@@ -32,7 +32,7 @@ export default function ProfileSummary({ user }: { user: User }) {
       <View style={styles.details}>
         <DisplayNameField displayName={user.displayName} />
         <CopyUserId id={user.id} />
-        <Text style={styles.joined}>
+        <Text style={styles.meta}>
           Joined {joined.format(new Date(user.createdAt))}
         </Text>
         {/* The default role on its own: `user.roles` always carries `me` as
@@ -42,32 +42,25 @@ export default function ProfileSummary({ user }: { user: User }) {
           <Text style={styles.value}>{user.locale}</Text>
         </Text>
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
+  profile: {
     alignItems: 'center',
     gap: 16,
-    padding: inset.card,
   },
   details: {
-    flex: 1,
-    minWidth: 0,
-    gap: 6,
-  },
-  joined: {
-    color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: 8,
   },
   meta: {
     color: colors.mutedForeground,
     fontSize: fontSize.footnote,
-    opacity: 0.7,
   },
   value: {
-    fontWeight: '500',
+    fontWeight: '600',
   },
 });

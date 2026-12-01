@@ -2,10 +2,9 @@ import type { User } from '@nhost/nhost-js/auth';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Code from '@/components/Code';
-import { SettingsList } from '@/components/Setting';
+import { SettingsSection } from '@/components/Setting';
 import SignOutButton from '@/components/SignOutButton';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { useRefresh } from '@/components/useRefresh';
 import { goTo } from '@/lib/goTo';
 import { getVerifiedUser, nhost } from '@/lib/nhost/client';
@@ -64,12 +63,7 @@ export default function Account() {
           <Text role="alert" style={styles.error}>
             Could not load your account.
           </Text>
-          <Button
-            title="Try again"
-            variant="outline"
-            size="sm"
-            onPress={refresh}
-          />
+          <Button title="Try again" variant="secondary" onPress={refresh} />
         </View>
       );
     }
@@ -83,13 +77,11 @@ export default function Account() {
       <SignInSettings user={user} />
       <SessionsCard />
       <SignOutButton />
-      {/* Untitled: the label says what the row is, and the dialog it opens
-          spells out what the button does. */}
-      <Card style={styles.card}>
-        <SettingsList>
-          <DeleteAccountSetting />
-        </SettingsList>
-      </Card>
+      {/* Untitled: the row says what it does, and the sheet it opens spells
+          out what that means. */}
+      <SettingsSection>
+        <DeleteAccountSetting />
+      </SettingsSection>
 
       <Text style={styles.hint}>
         Edit this screen in <Code>src/screens/account/</Code>.
@@ -100,18 +92,11 @@ export default function Account() {
 
 const styles = StyleSheet.create({
   page: {
-    width: '100%',
-    maxWidth: 672,
-    alignSelf: 'center',
-    gap: 16,
-  },
-  card: {
-    gap: 0,
-    paddingVertical: 0,
+    gap: 32,
+    paddingTop: 8,
   },
   unavailable: {
-    alignItems: 'center',
-    gap: 12,
+    gap: 16,
   },
   error: {
     color: colors.destructive,
@@ -119,9 +104,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   hint: {
-    marginTop: 8,
     color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.footnote,
     textAlign: 'center',
   },
 });

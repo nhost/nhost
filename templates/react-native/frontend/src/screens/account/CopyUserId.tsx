@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useToast } from '@/components/Toast';
-import { colors, monospace } from '@/theme';
+import { colors, fontSize, monospace } from '@/theme';
 
 /** The account's id as a chip that copies it. */
 export default function CopyUserId({ id }: { id: string }) {
@@ -22,6 +22,7 @@ export default function CopyUserId({ id }: { id: string }) {
     <Pressable
       role="button"
       aria-label="Copy user ID"
+      hitSlop={6}
       onPress={() => void copy()}
       style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
     >
@@ -34,8 +35,8 @@ export default function CopyUserId({ id }: { id: string }) {
         {id}
       </Text>
       <Svg
-        width={12}
-        height={12}
+        width={14}
+        height={14}
         viewBox="0 0 24 24"
         fill="none"
         stroke={colors.mutedForeground}
@@ -54,12 +55,12 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     maxWidth: '100%',
-    height: 24,
-    gap: 6,
-    paddingHorizontal: 10,
-    borderRadius: 12,
+    height: 32,
+    gap: 8,
+    paddingHorizontal: 12,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     backgroundColor: colors.secondary,
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
   },
   text: {
     color: colors.mutedForeground,
-    fontSize: 11,
+    fontSize: fontSize.footnote,
   },
   id: {
     flexShrink: 1,

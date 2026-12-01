@@ -1,50 +1,54 @@
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, Text, View, type ViewProps } from 'react-native';
+import Chevron from '@/components/Chevron';
 import Dialog from '@/components/Dialog';
-import { Button } from '@/components/ui/button';
-import { colors, fontSize, inset } from '@/theme';
+import ListRow from '@/components/ListRow';
+import { colors, fontSize, inset, radius } from '@/theme';
 
 /**
- * The rows of the account screen's settings, a line between each. Every row
- * draws the line above it, and the list hides the first one.
+ * A grouped list of the account screen's settings, as a phone's settings app
+ * draws one: a heading over it, a note under it, a line between its rows.
+ * Every row draws the line above it, and the list hides the first one.
  */
-export function SettingsList({ children }: { children: ReactNode }) {
+export function SettingsSection({
+  title,
+  footer,
+  children,
+}: {
+  title?: string;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <View style={styles.list}>
-      <View style={styles.firstLineHidden}>{children}</View>
+    <View>
+      {title ? (
+        <Text role="heading" style={styles.heading}>
+          {title}
+        </Text>
+      ) : null}
+      <View style={styles.list}>
+        <View style={styles.firstLineHidden}>{children}</View>
+      </View>
+      {footer ? <Text style={styles.footer}>{footer}</Text> : null}
     </View>
   );
 }
 
-/** One row of a `SettingsList`. */
+/** One row of a `SettingsSection`. */
 export function SettingsItem({ style, ...props }: ViewProps) {
   return <View style={[styles.item, style]} {...props} />;
 }
 
-function SettingRow({
-  label,
-  value,
-  children,
-}: {
-  label: string;
-  value: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <SettingsItem style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value} numberOfLines={1}>
-        {value}
-      </Text>
-      {children}
-    </SettingsItem>
-  );
-}
-
-/** A row whose button opens a dialog with `children` in it. */
+/**
+ * A row that opens a sheet with `children` in it. The row names the setting
+ * and its value; `action` is what opening it does, which VoiceOver and
+ * TalkBack read as the row's hint. A destructive row is just its label, in
+ * red. `valueLabel` stands in for a `value` that is not text.
+ */
 export function DialogSetting({
   label,
   value,
+  valueLabel,
   action,
   title,
   description,
@@ -56,32 +60,45 @@ export function DialogSetting({
 }: {
   label: string;
   value: ReactNode;
+  valueLabel?: string;
   action: string;
   title: string;
   description?: ReactNode;
   destructive?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Called as the row's button opens the dialog. */
+  /** Called as the row opens the sheet. */
   onOpen?: VoidFunction;
   children: ReactNode;
 }) {
   const [ownOpen, setOwnOpen] = useState(false);
   const open = givenOpen ?? ownOpen;
   const setOpen = onOpenChange ?? setOwnOpen;
+  const spoken = valueLabel ?? (typeof value === 'string' ? value : '');
 
   return (
-    <SettingRow label={label} value={value}>
-      <Button
-        title={action}
-        variant="outline"
-        size="sm"
-        labelStyle={destructive ? styles.destructive : undefined}
+    <SettingsItem>
+      <ListRow
+        role="button"
+        aria-label={spoken ? `${label}, ${spoken}` : label}
+        accessibilityHint={action}
         onPress={() => {
           onOpen?.();
           setOpen(true);
         }}
-      />
+      >
+        <Text style={[styles.label, destructive && styles.destructive]}>
+          {label}
+        </Text>
+        {destructive ? null : (
+          <>
+            <Text style={styles.value} numberOfLines={1}>
+              {value}
+            </Text>
+            <Chevron />
+          </>
+        )}
+      </ListRow>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -90,13 +107,26 @@ export function DialogSetting({
       >
         {children}
       </Dialog>
-    </SettingRow>
+    </SettingsItem>
   );
 }
 
 const styles = StyleSheet.create({
+  heading: {
+    paddingHorizontal: inset.card,
+    paddingBottom: 8,
+    color: colors.mutedForeground,
+    fontSize: fontSize.footnote,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
   list: {
     overflow: 'hidden',
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
   },
   firstLineHidden: {
     marginTop: -StyleSheet.hairlineWidth,
@@ -105,25 +135,23 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 56,
+  footer: {
     paddingHorizontal: inset.card,
-    paddingVertical: 8,
+    paddingTop: 8,
+    color: colors.mutedForeground,
+    fontSize: fontSize.footnote,
+    lineHeight: 18,
   },
   label: {
-    width: 96,
     color: colors.foreground,
-    fontSize: fontSize.subhead,
-    fontWeight: '500',
+    fontSize: fontSize.body,
   },
   value: {
     flex: 1,
     minWidth: 0,
     color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
+    textAlign: 'right',
   },
   destructive: {
     color: colors.destructive,
