@@ -10,7 +10,7 @@ Auto-embeddings keep vector columns synchronized with source data. Each configur
 
 The service deploys permission-aware GraphQL functions for natural-language and similarity search.
 
-Each configuration selects a `provider` (`openai` by default, `gemini`, or `voyage`), a `model`, and optional `dimensions` (empty uses the model's default size). Supported OpenAI models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`; Gemini models include `gemini-embedding-001`; Voyage models include `voyage-3.5` and `voyage-3-large`. The `openai` provider sends `dimensions` only for `text-embedding-3-*` models; older models such as `text-embedding-ada-002` ignore it and always return their native size. The destination vector column must match the size the model returns.
+Each configuration selects a `provider` (`openai` by default, `gemini`, `voyage`, or the name of an OpenAI-compatible server), a `model`, and optional `dimensions` (empty uses the model's default size). Supported OpenAI models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`; Gemini models include `gemini-embedding-001`; Voyage models include `voyage-3.5` and `voyage-3-large`. The `openai` provider sends `dimensions` only for `text-embedding-3-*` models; older models such as `text-embedding-ada-002` ignore it and always return their native size. The destination vector column must match the size the model returns.
 
 ### Embedding provider configuration
 
@@ -20,11 +20,13 @@ Each configuration selects a `provider` (`openai` by default, `gemini`, or `voya
 [
   { "name": "openai", "api_key": "sk-..." },
   { "name": "gemini", "api_key": "..." },
-  { "name": "voyage", "api_key": "pa-..." }
+  { "name": "voyage", "api_key": "pa-..." },
+  { "name": "ollama", "base_url": "http://ollama:11434/v1" },
+  { "name": "vllm", "base_url": "https://vllm.internal/v1", "api_key": "..." }
 ]
 ```
 
-The supported names are `openai`, `gemini`, and `voyage`, and all require `api_key`. Invalid declarations stop the service at startup.
+`openai`, `gemini`, and `voyage` use their production endpoints, require `api_key`, and do not accept `base_url`. Any other name is an OpenAI-compatible server such as Ollama or vLLM: it requires an absolute HTTP or HTTPS `base_url` without credentials, a query, or a fragment (requests go to `<base_url>/embeddings`), `api_key` is optional and is the only place for credentials, and `dimensions` is sent whenever the configuration sets it. Invalid declarations stop the service at startup.
 
 When no `openai` entry is declared, `OPENAI_API_KEY` and `OPENAI_ORG` (or `--openai-key` and `--openai-org`) still register `openai` as before. A declared `openai` entry replaces both `OPENAI_API_KEY` and `OPENAI_ORG`, and the service logs a warning when either is set. Declarations cannot set an organization, so keep the legacy variables if you need one. All of these configure **auto-embeddings only**. They never register or authenticate an agent provider.
 
