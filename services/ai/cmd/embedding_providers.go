@@ -11,11 +11,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nhost/nhost/services/ai/gemini"
 	"github.com/nhost/nhost/services/ai/openai"
 )
 
 const (
 	embeddingProviderOpenAI = "openai"
+	embeddingProviderGemini = "gemini"
 	maxProviderNameBytes    = 63
 )
 
@@ -50,7 +52,7 @@ func buildEmbeddingProviders(
 
 	providers := make(map[string]embeddingsGenerator, len(declarations)+1)
 	for _, declaration := range declarations {
-		provider, err := newEmbeddingProvider(declaration)
+		provider, err := newEmbeddingProvider(ctx, declaration)
 		if err != nil {
 			return nil, err
 		}
@@ -118,18 +120,29 @@ func parseEmbeddingProviders(raw string) ([]embeddingProviderDeclaration, error)
 }
 
 func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a different client.
+	ctx context.Context,
 	declaration embeddingProviderDeclaration,
 ) (embeddingsGenerator, error) {
 	switch declaration.Name {
-	case embeddingProviderOpenAI:
-		if declaration.APIKey == "" {
-			return nil, fmt.Errorf(
-				"%w: %q requires api_key", errInvalidEmbeddingProviders, declaration.Name,
-			)
-		}
-
-		return openai.New(declaration.APIKey, ""), nil
+	case embeddingProviderOpenAI, embeddingProviderGemini:
 	default:
 		return nil, fmt.Errorf("%w: %q", errUnsupportedEmbeddingProvider, declaration.Name)
 	}
+
+	if declaration.APIKey == "" {
+		return nil, fmt.Errorf(
+			"%w: %q requires api_key", errInvalidEmbeddingProviders, declaration.Name,
+		)
+	}
+
+	if declaration.Name == embeddingProviderGemini {
+		client, err := gemini.New(ctx, declaration.APIKey)
+		if err != nil {
+			return nil, fmt.Errorf("configuring %q: %w", declaration.Name, err)
+		}
+
+		return client, nil
+	}
+
+	return openai.New(declaration.APIKey, ""), nil
 }

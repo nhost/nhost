@@ -51,6 +51,22 @@ func TestBuildEmbeddingProviders(t *testing.T) {
 			wantLog:   "",
 		},
 		{
+			name:      "declared gemini with legacy openai",
+			raw:       `[{"name":"gemini","api_key":"` + secret + `"}]`,
+			legacyKey: "legacy-key",
+			wantNames: []string{"gemini", "openai"},
+			wantErr:   nil,
+			wantLog:   "",
+		},
+		{
+			name:      "gemini missing api_key",
+			raw:       `[{"name":"gemini"}]`,
+			legacyKey: "",
+			wantNames: nil,
+			wantErr:   errInvalidEmbeddingProviders,
+			wantLog:   "",
+		},
+		{
 			name:      "declared openai wins over OPENAI_API_KEY",
 			raw:       `[{"name":"openai","api_key":"` + secret + `"}]`,
 			legacyKey: "legacy-key",
