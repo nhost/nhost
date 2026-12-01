@@ -6,7 +6,8 @@ const stop = vi.fn();
 const state: {
   isFetching: boolean;
   subscription: { unsubscribe: VoidFunction } | null;
-} = { isFetching: false, subscription: null };
+  executingOperation: { operation: 'query' | 'subscription' } | undefined;
+} = { isFetching: false, subscription: null, executingOperation: undefined };
 
 vi.mock('@graphiql/react', () => ({
   formatShortcutForOS: (shortcut: string) => shortcut,
@@ -23,6 +24,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.isFetching = false;
   state.subscription = null;
+  state.executingOperation = undefined;
 });
 
 it('runs the query', async () => {
@@ -40,7 +42,10 @@ it('runs the query', async () => {
 });
 
 it('stops a query in progress before running it again', async () => {
+  // GraphiQL streams queries through its transport too.
   state.isFetching = true;
+  state.subscription = { unsubscribe: vi.fn() };
+  state.executingOperation = { operation: 'query' };
   const user = new TestUserEvent();
   render(<RunButton onRun={vi.fn()} />);
 
@@ -53,7 +58,9 @@ it('stops a query in progress before running it again', async () => {
 });
 
 it('stops an open subscription without running it again', async () => {
+  state.isFetching = true;
   state.subscription = { unsubscribe: vi.fn() };
+  state.executingOperation = { operation: 'subscription' };
   const onRun = vi.fn();
   const user = new TestUserEvent();
   render(<RunButton onRun={onRun} />);
