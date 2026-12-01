@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -24,16 +25,18 @@ const (
 )
 
 var (
-	errInvalidEmbeddingProviders    = errors.New("invalid embedding providers")
-	errUnsupportedEmbeddingProvider = errors.New("unsupported embedding provider")
-	errEmbeddingProviderRedirect    = errors.New("embedding provider redirects are not allowed")
+	errInvalidEmbeddingProviders = errors.New("invalid embedding providers")
+	errEmbeddingProviderRedirect = errors.New("embedding provider redirects are not allowed")
 )
 
 // embeddingProviderDeclaration is one EMBEDDING_PROVIDERS entry. The name is the
-// value stored in a configuration's provider column and selects the client.
+// value stored in a configuration's provider column and selects the client:
+// openai and gemini use their fixed endpoints, and any other name is an
+// OpenAI-compatible server at BaseURL.
 type embeddingProviderDeclaration struct {
-	Name   string `json:"name"`
-	APIKey string `json:"api_key"`
+	Name    string `json:"name"`
+	APIKey  string `json:"api_key"`
+	BaseURL string `json:"base_url"`
 }
 
 // buildEmbeddingProviders creates the embedding clients declared in raw, keyed
@@ -148,7 +151,13 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 	switch declaration.Name {
 	case embeddingProviderOpenAI, embeddingProviderGemini:
 	default:
-		return nil, fmt.Errorf("%w: %q", errUnsupportedEmbeddingProvider, declaration.Name)
+		return newCompatibleEmbeddingProvider(declaration)
+	}
+
+	if declaration.BaseURL != "" {
+		return nil, fmt.Errorf(
+			"%w: %q does not accept base_url", errInvalidEmbeddingProviders, declaration.Name,
+		)
 	}
 
 	if declaration.APIKey == "" {
@@ -167,4 +176,37 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 	}
 
 	return openai.New(declaration.APIKey, "", option.WithHTTPClient(httpClient)), nil
+}
+
+// newCompatibleEmbeddingProvider requires an absolute http(s) base_url without
+// credentials, query, or fragment; api_key is optional for servers such as
+// Ollama that need none.
+func newCompatibleEmbeddingProvider(
+	declaration embeddingProviderDeclaration,
+) (*openai.Client, error) {
+	parsed, err := url.Parse(declaration.BaseURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return nil, fmt.Errorf(
+			"%w: %q requires an absolute http(s) base_url",
+			errInvalidEmbeddingProviders,
+			declaration.Name,
+		)
+	}
+
+	// SDK errors include the request URL, so it must not carry secrets.
+	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return nil, fmt.Errorf(
+			"%w: %q base_url must not contain credentials, a query, or a fragment; use api_key",
+			errInvalidEmbeddingProviders,
+			declaration.Name,
+		)
+	}
+
+	// openai-go resolves request paths relative to the base URL, which therefore
+	// needs a trailing slash.
+	if !strings.HasSuffix(parsed.Path, "/") {
+		parsed.Path += "/"
+	}
+
+	return openai.NewCompatible(parsed.String(), declaration.APIKey), nil
 }
