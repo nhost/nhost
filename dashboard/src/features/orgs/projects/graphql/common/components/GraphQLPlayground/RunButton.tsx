@@ -28,9 +28,13 @@ interface RunButtonProps {
  */
 export default function RunButton({ className, onRun }: RunButtonProps) {
   const { run, stop } = useGraphiQLActions();
-  const { isFetching, subscription } = useGraphiQL(
-    pick('isFetching', 'subscription'),
+  const { isFetching, subscription, executingOperation } = useGraphiQL(
+    pick('isFetching', 'subscription', 'executingOperation'),
   );
+  // GraphiQL streams every request through its transport, queries too, so
+  // an open stream alone doesn't mean a subscription.
+  const isSubscribed =
+    subscription !== null && executingOperation?.operation === 'subscription';
   const [query] = useOperationsEditorState();
   const hasQuery = query.replace(/#.*$/gm, '').trim() !== '';
   const shortcut = formatShortcutForOS('Ctrl+Enter');
@@ -45,7 +49,7 @@ export default function RunButton({ className, onRun }: RunButtonProps) {
     run();
   }
 
-  if (subscription) {
+  if (isSubscribed) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
