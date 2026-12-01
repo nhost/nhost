@@ -156,6 +156,24 @@ describe('password screen', () => {
     expect(screen).toHavePathname('/account');
   });
 
+  // `autoFocus` only acts on a field as it mounts: one carried over from the
+  // email step would leave the keyboard closed.
+  it('puts the code in a field of its own, focused', async () => {
+    mockAuth.signInEmailPassword.mockResolvedValueOnce({
+      body: { mfa: { ticket: 'mfaTotp:abc' } },
+    });
+    await open('/auth/password?intent=sign-in');
+    await type('Email', 'ada@example.com');
+    await type('Password', 'correct horse');
+    const email = screen.getByLabelText('Email');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+
+    const code = screen.getByLabelText('Authenticator code');
+    expect(code).not.toBe(email);
+    expect(code).toHaveProp('autoFocus', true);
+  });
+
   // Auth spends the ticket on the first attempt, even a wrong one, so a retry
   // on the same ticket could never succeed.
   it('signs in again for a fresh ticket after a wrong code', async () => {

@@ -214,8 +214,10 @@ export default function PasswordForm({
   }
 
   if (mfaTicket) {
+    // Keyed so React mounts a new field rather than reusing the email one,
+    // which `autoFocus` would not act on.
     return (
-      <View style={styles.form}>
+      <View key="mfa" style={styles.form}>
         <View style={styles.field}>
           <Label nativeID={codeId}>Authenticator code</Label>
           <Input
