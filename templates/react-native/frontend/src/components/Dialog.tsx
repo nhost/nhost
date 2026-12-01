@@ -54,56 +54,61 @@ function Sheet({
   }, [rise]);
 
   // Android too: drawn edge to edge, the modal's window does not shrink for
-  // the keyboard. The top inset keeps a tall sheet under the status bar.
+  // the keyboard. The backdrop keeps a tall sheet under the status bar.
+  //
+  // No dimmed view spans the screen: iOS takes a screen-sized translucent
+  // view for a dimming one and marks it modal, and React Native reuses the
+  // view with that mark, which hides the next sheet from VoiceOver
+  // (react-native#58361). The dim is the backdrop above the sheet and the
+  // strip behind it instead.
   return (
-    <KeyboardAvoidingView
-      style={[styles.foot, { paddingTop: top + 8 }]}
-      behavior="padding"
-    >
+    <KeyboardAvoidingView style={styles.foot} behavior="padding">
       <Pressable
         accessibilityLabel="Close"
-        style={styles.backdrop}
+        style={[styles.backdrop, { minHeight: top + 8 }]}
         onPress={onClose}
       />
-      <Animated.View
-        role="dialog"
-        aria-modal
-        aria-label={title}
-        style={[
-          styles.sheet,
-          { paddingBottom: bottom + 16 },
-          {
-            transform: [
-              {
-                translateY: rise.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [480, 0],
-                }),
-              },
-            ],
-          },
-        ]}
-      >
-        <View aria-hidden style={styles.grabber} />
-        {/* Scrolls when a small phone, or the keyboard, leaves less room than
-            the sheet needs. */}
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          bounces={false}
+      <View style={styles.behind}>
+        <Animated.View
+          role="dialog"
+          aria-modal
+          aria-label={title}
+          style={[
+            styles.sheet,
+            { paddingBottom: bottom + 16 },
+            {
+              transform: [
+                {
+                  translateY: rise.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [480, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
         >
-          <View style={styles.header}>
-            <Text role="heading" style={styles.title}>
-              {title}
-            </Text>
-            {description ? (
-              <Text style={styles.description}>{description}</Text>
-            ) : null}
-          </View>
-          {children}
-        </ScrollView>
-      </Animated.View>
+          <View aria-hidden style={styles.grabber} />
+          {/* Scrolls when a small phone, or the keyboard, leaves less room
+              than the sheet needs. */}
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
+            <View style={styles.header}>
+              <Text role="heading" style={styles.title}>
+                {title}
+              </Text>
+              {description ? (
+                <Text style={styles.description}>{description}</Text>
+              ) : null}
+            </View>
+            {children}
+          </ScrollView>
+        </Animated.View>
+      </View>
       <ToastStatus />
     </KeyboardAvoidingView>
   );
@@ -192,17 +197,20 @@ export function DialogClose({
 
 const styles = StyleSheet.create({
   backdrop: {
-    ...StyleSheet.absoluteFill,
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+  },
+  behind: {
+    flexShrink: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
   },
   foot: {
     flex: 1,
-    justifyContent: 'flex-end',
   },
   sheet: {
     width: '100%',
     maxWidth: 640,
-    maxHeight: '100%',
+    flexShrink: 1,
     alignSelf: 'center',
     gap: 12,
     paddingHorizontal: inset.screen,
