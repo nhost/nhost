@@ -159,11 +159,8 @@ when its token expires.
 ### Rate limits
 
 Auth's limits in `nhost/nhost.toml` count requests per visitor address. Every
-auth call comes from the SvelteKit server, so the server sends the visitor's
-address as `X-Forwarded-For`, taken from SvelteKit's `getClientAddress()`. On
-Vercel, the adapter reads it from a header Vercel sets itself. With
-`adapter-node` behind a proxy, set `ADDRESS_HEADER` and `XFF_DEPTH` to match
-that proxy, or every visitor shares its address.
+auth call comes from the SvelteKit server, so the server passes the visitor's
+address on as `X-Forwarded-For`.
 
 This relies on Nhost Cloud passing the forwarded address on to auth. If it
 doesn't, every visitor shares the server's budget, and the fix is to raise the
@@ -249,8 +246,9 @@ Before you deploy:
   project's production domain, so set the `APP_ORIGIN` secret to that.
 - On another host, swap `@sveltejs/adapter-vercel` in `vite.config.ts` for that
   host's adapter. With `adapter-node`, also set `ORIGIN` to the app's URL,
-  which SvelteKit checks remote calls against, `BODY_SIZE_LIMIT=5M` for avatar
-  uploads, and the address headers under Rate limits.
+  which SvelteKit checks remote calls against, and `BODY_SIZE_LIMIT=5M` for
+  avatar uploads. Behind a proxy, set `ADDRESS_HEADER` and `XFF_DEPTH` to match
+  it, or every visitor shares the proxy's address and its rate limits.
 - For OAuth, use the callback URL
   `https://<subdomain>.auth.<region>.nhost.run/v1/signin/provider/github/callback`
   and set the client ID and secret with `nhost secrets`.
