@@ -1,12 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet } from 'react-native';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { StyleSheet, View } from 'react-native';
+import ScreenTitle from '@/components/ScreenTitle';
 import type { SearchParam } from '@/lib/utils';
 import { signInDestination } from '@/screens/signin/destination';
 import { signInIntent } from '@/screens/signin/intent';
@@ -24,28 +18,21 @@ export default function MagicLink() {
   const query = signInQuery(destination, signInIntent(params.intent));
 
   return (
-    <Card style={styles.card}>
-      <CardHeader>
-        <CardTitle>Magic link</CardTitle>
-        <CardDescription>
-          Enter your email and we will send you a link that signs you in.
-        </CardDescription>
-      </CardHeader>
-      <CardContent style={styles.content}>
+    <View>
+      <ScreenTitle
+        title="Magic link"
+        description="Enter your email and we will send you a link that signs you in."
+      />
+      <View style={styles.content}>
         <MagicLinkForm next={destination} />
         <OtherWaysLink query={query} />
-      </CardContent>
-    </Card>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    width: '100%',
-    maxWidth: 384,
-    alignSelf: 'center',
-  },
   content: {
-    gap: 16,
+    gap: 24,
   },
 });

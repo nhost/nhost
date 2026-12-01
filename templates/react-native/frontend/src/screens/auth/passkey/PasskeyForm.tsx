@@ -202,11 +202,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   switch: {
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
   },
   sent: {
     color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
+    lineHeight: 23,
   },
   error: {
     color: colors.destructive,

@@ -8,14 +8,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AuthErrorFromUrl from '@/components/AuthErrorFromUrl';
-import Footer from '@/components/Footer';
 import SessionGuard from '@/components/SessionGuard';
 import { colors, inset } from '@/theme';
 
 /**
- * What the web layout's <main> and footer are, around one screen: one scroll
- * view, so short screens centre and long ones scroll, behind the session
- * guard.
+ * What the web layout's <main> is, around one screen: one scroll view under
+ * the header, behind the session guard.
  */
 export default function ScreenLayout({ children }: { children: ReactNode }) {
   const { bottom } = useSafeAreaInsets();
@@ -32,14 +30,16 @@ export default function ScreenLayout({ children }: { children: ReactNode }) {
       >
         <ScrollView
           style={styles.screen}
-          contentContainerStyle={[styles.content, { paddingBottom: bottom }]}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: bottom + 16 },
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.main}>
             <AuthErrorFromUrl />
             {children}
           </View>
-          <Footer />
         </ScrollView>
       </KeyboardAvoidingView>
     </SessionGuard>
@@ -74,9 +74,9 @@ const styles = StyleSheet.create({
   main: {
     flexGrow: 1,
     width: '100%',
-    maxWidth: 896,
+    maxWidth: 640,
     alignSelf: 'center',
     paddingHorizontal: inset.screen,
-    paddingVertical: 24,
+    paddingTop: 8,
   },
 });

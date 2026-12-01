@@ -1,14 +1,9 @@
 import { Link, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import CenteredLayout from '@/components/CenteredLayout';
+import { StyleSheet, Text, View } from 'react-native';
+import Chevron from '@/components/Chevron';
 import LastUsedBadge from '@/components/LastUsedBadge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import ListRow from '@/components/ListRow';
+import ScreenTitle from '@/components/ScreenTitle';
 import type { SearchParam } from '@/lib/utils';
 import { signInDestination } from '@/screens/signin/destination';
 import { type Intent, signInIntent } from '@/screens/signin/intent';
@@ -59,104 +54,108 @@ export default function SignIn() {
   const lastUsed = lastUsedSignIn();
 
   return (
-    <CenteredLayout>
-      <Card style={styles.card}>
-        {/* Everything is centred, the links included, to match the provider
-            buttons, which centre their own label. */}
-        <CardHeader>
-          <CardTitle style={styles.centred}>{copy[chosen].title}</CardTitle>
-          <CardDescription style={styles.centred}>
-            {copy[chosen].description}
-          </CardDescription>
-        </CardHeader>
-        <CardContent style={styles.content}>
-          {methods.map((method) => (
+    <View>
+      <ScreenTitle
+        title={copy[chosen].title}
+        description={copy[chosen].description}
+      />
+
+      {methods.length > 0 ? (
+        <View style={styles.list}>
+          {methods.map((method, index) => (
             <Link key={method.href} href={`${method.href}${query}`} asChild>
-              <Pressable role="link" style={styles.method}>
-                {method.href === lastUsed ? <LastUsedBadge /> : null}
-                <Text style={styles.methodTitle}>{method.title}</Text>
-                <Text style={styles.methodDescription}>
-                  {method.description}
-                </Text>
-              </Pressable>
+              <ListRow role="link" style={index > 0 && styles.line}>
+                <View style={styles.methodText}>
+                  <View style={styles.methodTitleLine}>
+                    <Text style={styles.methodTitle}>{method.title}</Text>
+                    {method.href === lastUsed ? <LastUsedBadge /> : null}
+                  </View>
+                  <Text style={styles.methodDescription}>
+                    {method.description}
+                  </Text>
+                </View>
+                <Chevron />
+              </ListRow>
             </Link>
           ))}
-          {buttons.length > 0 ? (
-            <>
-              {/* Set apart from the links: these leave for the provider
-                  straight away, where a link opens a screen of the app's. */}
-              {methods.length > 0 ? (
-                <View style={styles.divider}>
-                  <View style={styles.rule} />
-                  <Text style={styles.or}>or</Text>
-                  <View style={styles.rule} />
-                </View>
-              ) : null}
-              {buttons.map((Buttons) => (
-                <Buttons
-                  key={Buttons.name}
-                  destination={destination}
-                  lastUsed={lastUsed}
-                />
-              ))}
-            </>
+        </View>
+      ) : null}
+
+      {buttons.length > 0 ? (
+        <>
+          {/* Set apart from the list: these leave for the provider straight
+              away, where a row opens a screen of the app's. */}
+          {methods.length > 0 ? (
+            <View style={styles.divider}>
+              <View style={styles.rule} />
+              <Text style={styles.or}>or</Text>
+              <View style={styles.rule} />
+            </View>
           ) : null}
-          {/* A clear gap, not a nudge: this is the way out of the list, not
-              another item in it. */}
-          <Text style={styles.switch}>
-            {`${switchTo.prompt} `}
-            <Link
-              href={`/signin${signInQuery(destination, switchTo.intent)}`}
-              asChild
-            >
-              <Text role="link" style={styles.switchLink}>
-                {switchTo.label}
-              </Text>
-            </Link>
+          <View style={styles.buttons}>
+            {buttons.map((Buttons) => (
+              <Buttons
+                key={Buttons.name}
+                destination={destination}
+                lastUsed={lastUsed}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {/* A clear gap, not a nudge: this is the way out of the list, not
+          another item in it. */}
+      <Text style={styles.switch}>
+        {`${switchTo.prompt} `}
+        <Link
+          href={`/signin${signInQuery(destination, switchTo.intent)}`}
+          asChild
+        >
+          <Text role="link" style={styles.switchLink}>
+            {switchTo.label}
           </Text>
-        </CardContent>
-      </Card>
-    </CenteredLayout>
+        </Link>
+      </Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    width: '100%',
-    maxWidth: 384,
-    alignSelf: 'center',
-  },
-  centred: {
-    textAlign: 'center',
-  },
-  content: {
-    gap: 12,
-  },
-  method: {
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: radius.md,
-    borderWidth: 1,
+  list: {
+    overflow: 'hidden',
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  line: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  methodText: {
+    flex: 1,
+    gap: 2,
+  },
+  methodTitleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   methodTitle: {
     color: colors.foreground,
-    fontSize: fontSize.subhead,
-    fontWeight: '500',
-    textAlign: 'center',
+    fontSize: fontSize.body,
+    fontWeight: '600',
   },
   methodDescription: {
     color: colors.mutedForeground,
-    fontSize: fontSize.footnote,
-    textAlign: 'center',
+    fontSize: fontSize.subhead,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 8,
+    paddingVertical: 20,
   },
   rule: {
     flex: 1,
@@ -167,13 +166,18 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     fontSize: fontSize.footnote,
   },
+  buttons: {
+    gap: 12,
+  },
   switch: {
-    paddingTop: 24,
+    paddingTop: 32,
     color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
+    lineHeight: 24,
     textAlign: 'center',
   },
   switchLink: {
     color: colors.foreground,
+    fontWeight: '600',
   },
 });

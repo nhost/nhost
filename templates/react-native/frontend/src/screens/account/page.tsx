@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Code from '@/components/Code';
 import { SettingsList } from '@/components/Setting';
+import SignOutButton from '@/components/SignOutButton';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useRefresh } from '@/components/useRefresh';
@@ -81,6 +82,7 @@ export default function Account() {
       <ProfileSummary user={user} />
       <SignInSettings user={user} />
       <SessionsCard />
+      <SignOutButton />
       {/* Untitled: the label says what the row is, and the dialog it opens
           spells out what the button does. */}
       <Card style={styles.card}>

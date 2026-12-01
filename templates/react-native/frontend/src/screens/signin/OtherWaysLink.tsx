@@ -24,7 +24,10 @@ export default function OtherWaysLink({ query }: { query: string }) {
 const styles = StyleSheet.create({
   link: {
     alignSelf: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     color: colors.mutedForeground,
     fontSize: fontSize.subhead,
+    fontWeight: '500',
   },
 });

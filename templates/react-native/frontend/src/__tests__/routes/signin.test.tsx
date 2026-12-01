@@ -9,6 +9,7 @@ import { Text } from 'react-native';
 import RootLayout from '@/app/_layout';
 import Home from '@/app/index';
 import SignIn from '@/app/signin/index';
+import SignOutButton from '@/components/SignOutButton';
 import { nhost } from '@/lib/nhost/client';
 import { liveSession } from '@/test/session';
 
@@ -54,10 +55,13 @@ describe('/signin', () => {
   });
 });
 
-describe('signing out from the nav', () => {
+describe('signing out from the account', () => {
   it('goes home with nothing to go back to', async () => {
     nhost.sessionStorage.set(liveSession());
-    await renderRouter(routes, { initialUrl: '/' });
+    await renderRouter(
+      { ...routes, 'account/index': SignOutButton },
+      { initialUrl: '/' },
+    );
     await act(() => router.push('/account'));
 
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
@@ -65,7 +69,7 @@ describe('signing out from the nav', () => {
     expect(nhost.getUserSession()).toBeNull();
     expect(screen).toHavePathname('/');
     expect(router.canGoBack()).toBe(false);
-    expect(screen.queryByText('account')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     expect(
       screen.getAllByRole('link', { name: 'Sign in' }).length,
     ).toBeGreaterThan(0);

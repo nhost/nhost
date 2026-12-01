@@ -1,13 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import NotFound from '@/components/NotFound';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import ScreenTitle from '@/components/ScreenTitle';
 import { passkeyDomain } from '@/lib/nhost/env';
 import type { SearchParam } from '@/lib/utils';
 import PasskeyForm from '@/screens/auth/passkey/PasskeyForm';
@@ -31,28 +25,21 @@ export default function PasskeySignIn() {
   }
 
   return (
-    <Card style={styles.card}>
-      <CardHeader>
-        <CardTitle>Passkey</CardTitle>
-        <CardDescription>
-          Face ID, your fingerprint or a security key. Nothing to remember.
-        </CardDescription>
-      </CardHeader>
-      <CardContent style={styles.content}>
+    <View>
+      <ScreenTitle
+        title="Passkey"
+        description="Face ID, your fingerprint or a security key. Nothing to remember."
+      />
+      <View style={styles.content}>
         <PasskeyForm next={destination} intent={chosen} />
         <OtherWaysLink query={query} />
-      </CardContent>
-    </Card>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    width: '100%',
-    maxWidth: 384,
-    alignSelf: 'center',
-  },
   content: {
-    gap: 16,
+    gap: 24,
   },
 });

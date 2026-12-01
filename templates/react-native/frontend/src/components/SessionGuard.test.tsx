@@ -220,9 +220,13 @@ describe('screenLayout', () => {
     );
   });
 
+  // The frame shows an auth error from the URL, so a second frame would show
+  // it twice.
   it('frames each screen once', async () => {
-    await renderRouter(routes, { initialUrl: '/auth/one' });
+    await renderRouter(routes, {
+      initialUrl: '/auth/one?error=invalid-ticket',
+    });
 
-    expect(screen.getAllByRole('link', { name: 'Docs' })).toHaveLength(1);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 });

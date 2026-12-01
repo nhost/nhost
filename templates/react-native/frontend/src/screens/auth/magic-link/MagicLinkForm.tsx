@@ -106,7 +106,8 @@ const styles = StyleSheet.create({
   },
   sent: {
     color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
+    lineHeight: 23,
   },
   change: {
     alignSelf: 'center',

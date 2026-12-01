@@ -84,11 +84,13 @@ describe('magic link screen', () => {
     );
   });
 
-  // The nested stack guards and frames its own screens, once each.
-  it('frames the screen once, inside the nav', async () => {
-    await open('/auth/magic-link');
+  // The nested stack guards and frames its own screens, once each, and the
+  // root's header stays over them. The frame shows an auth error from the URL,
+  // so a second frame would show it twice.
+  it('frames the screen once, under the header', async () => {
+    await open('/auth/magic-link?error=invalid-ticket');
 
-    expect(screen.getAllByRole('link', { name: 'Docs' })).toHaveLength(1);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getAllByRole('link', { name: 'Nhost' })).toHaveLength(1);
   });
 

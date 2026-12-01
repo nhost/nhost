@@ -71,9 +71,8 @@ describe('/account', () => {
     await renderRouter(routes, { initialUrl: '/account' });
 
     expect(screen.getByText(/ada@example\.com/)).toBeOnTheScreen();
-    expect(
-      screen.getByRole('link', { name: 'Your account' }),
-    ).toBeOnTheScreen();
+    // The header does not link to the screen it is on.
+    expect(screen.queryByRole('link', { name: 'Your account' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Sessions' })).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Delete account' }),
