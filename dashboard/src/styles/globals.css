@@ -51,8 +51,7 @@ body {
    named dashboard token converted from HSL: update them together.
    graphiql-colors.test.ts checks each value against its token. Type names
    are all teal (--chart-2), apart from the blue field names. Keyed on the
-   dashboard's theme class, which theme-init.js sets before the first paint,
-   not on GraphiQL's data-theme, which it only sets in an effect. */
+   dashboard's theme class, which theme-init.js sets before the first paint. */
 .light .graphiql-themed .graphiql-container {
   --bg-canvas: 100% 0 0; /* --background */
   --bg-elevated: 98.48% 0 0; /* --muted */

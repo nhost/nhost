@@ -2,7 +2,8 @@ import {
   PortalProvider,
   Tooltip,
   tryParseJSONC,
-  useGraphiQLSettings,
+  useGraphiQL,
+  useMonaco,
 } from '@graphiql/react';
 import debounce from 'lodash.debounce';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -58,21 +59,20 @@ export default function PlaygroundLayout({
     null,
   );
   const { resolvedTheme } = useThemePreference();
-  // Puts GraphiQL's theme on the container and on the Monaco editors.
-  const { theme, setTheme } = useGraphiQLSettings(containerRef);
+  const monaco = useMonaco((state) => state.monaco);
+  const editorTheme = useGraphiQL((state) => state.editorTheme);
   const panes = useSplitPanes({
     storageKey: 'playgroundSplit',
     minPaneWidth: MIN_PANE_WIDTH,
   });
 
-  // GraphiQL follows the dashboard's theme. globals.css maps the main colors
-  // from the dashboard's own theme class; this covers the Monaco editors and
-  // the colors it doesn't map.
+  // GraphiQL follows the dashboard's theme: its styles through `data-theme` on
+  // the container below, and the Monaco editors, which share one global theme,
+  // here. Not through GraphiQL's settings: every browser tab shares them, so
+  // tabs on different themes would keep overwriting each other.
   useEffect(() => {
-    if (theme !== resolvedTheme) {
-      setTheme(resolvedTheme);
-    }
-  }, [resolvedTheme, setTheme, theme]);
+    monaco?.editor.setTheme(editorTheme[resolvedTheme]);
+  }, [editorTheme, monaco, resolvedTheme]);
 
   function showPanel(nextTab: PlaygroundPanelTab) {
     setTab(nextTab);
@@ -110,6 +110,7 @@ export default function PlaygroundLayout({
             containerRef.current = node;
             setPortalContainer(node);
           }}
+          data-theme={resolvedTheme}
           className="graphiql-container flex flex-col"
         >
           <PlaygroundHeader onSelectionChange={onSelectionChange} />
