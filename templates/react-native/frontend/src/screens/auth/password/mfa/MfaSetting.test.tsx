@@ -100,6 +100,13 @@ describe('two-factor row', () => {
         /when you sign in with your password\. Other sign-in methods and emailed links skip it\./,
       ),
     ).toBeOnTheScreen();
+    // The entry the QR code adds, named as the screens that ask for a code
+    // name it.
+    expect(
+      screen.getByText(
+        'It shows up as Nhost + React Native: user@example.com.',
+      ),
+    ).toBeOnTheScreen();
 
     await enterCode('123456');
 
@@ -177,6 +184,9 @@ describe('two-factor row', () => {
     expect(
       screen.queryByRole('button', { name: 'Open in authenticator' }),
     ).toBeNull();
+    expect(
+      screen.getByText(/from Nhost \+ React Native: user@example\.com in/),
+    ).toBeOnTheScreen();
 
     await enterCode('654321', 'Code');
 

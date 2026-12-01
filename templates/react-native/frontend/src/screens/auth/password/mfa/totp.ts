@@ -5,12 +5,27 @@ import type { User } from '@nhost/nhost-js/auth';
 export const TOTP_ISSUER = 'Nhost + React Native';
 
 /**
+ * The account as auth names it in its QR code: by email, else display name,
+ * else id.
+ */
+export const totpAccount = (
+  user: Pick<User, 'email' | 'displayName' | 'id'>,
+): string => user.email || user.displayName || user.id;
+
+/**
+ * The entry an authenticator app lists for the account, which the screens name
+ * wherever they ask for a code: with two accounts on one device, a code from
+ * the other's entry is the likeliest reason one is refused.
+ */
+export const totpEntry = (account: string): string =>
+  `${TOTP_ISSUER}: ${account}`;
+
+/**
  * The `otpauth://` link auth's QR code holds, for an authenticator app on this
- * device. Auth does not send it, so it is built the way auth builds it: the
- * account named by email, else display name, else id.
+ * device. Auth does not send it, so it is built the way auth builds it.
  */
 export function totpUri(secret: string, user: User): string {
-  const account = user.email || user.displayName || user.id;
+  const account = totpAccount(user);
   const label = `${encodeURIComponent(TOTP_ISSUER)}:${encodeURIComponent(account)}`;
   const query = [
     `secret=${encodeURIComponent(secret)}`,
