@@ -30,7 +30,7 @@ export default function OAuthButtons({
           style={styles.button}
         >
           <ProviderIcon id={button.id} />
-          {button.lastUsed ? <LastUsedBadge /> : null}
+          {button.lastUsed ? <LastUsedBadge style={styles.badge} /> : null}
         </Button>
       ))}
     </View>
@@ -44,5 +44,11 @@ const styles = StyleSheet.create({
   button: {
     width: '100%',
     backgroundColor: 'transparent',
+  },
+  // On the button's corner, clear of its centred label.
+  badge: {
+    position: 'absolute',
+    top: -9,
+    right: 12,
   },
 });

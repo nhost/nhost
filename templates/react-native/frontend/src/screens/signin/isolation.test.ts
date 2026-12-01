@@ -214,7 +214,7 @@ describe('the isolation check', () => {
           'screens/signin/methods.ts':
             "import Setting from '@/screens/auth/password/Setting';",
           'screens/auth/layout.tsx':
-            "export { default } from '@/components/CenteredLayout';",
+            "import { screenLayout } from '@/components/ScreenLayout';",
           'app/auth/_layout.tsx':
             "export { default } from '@/screens/auth/layout';",
           'app/signin/index.tsx':

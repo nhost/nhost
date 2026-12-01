@@ -1,12 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet } from 'react-native';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { StyleSheet, View } from 'react-native';
+import ScreenTitle from '@/components/ScreenTitle';
 import type { SearchParam } from '@/lib/utils';
 import { signInDestination } from '@/screens/signin/destination';
 import { signInIntent } from '@/screens/signin/intent';
@@ -23,28 +17,21 @@ export default function OtpSignIn() {
   const query = signInQuery(destination, signInIntent(params.intent));
 
   return (
-    <Card style={styles.card}>
-      <CardHeader>
-        <CardTitle>Email code</CardTitle>
-        <CardDescription>
-          We email you a one-time code and you type it in here.
-        </CardDescription>
-      </CardHeader>
-      <CardContent style={styles.content}>
+    <View>
+      <ScreenTitle
+        title="Email code"
+        description="We email you a one-time code and you type it in here."
+      />
+      <View style={styles.content}>
         <OtpForm next={destination} />
         <OtherWaysLink query={query} />
-      </CardContent>
-    </Card>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    width: '100%',
-    maxWidth: 384,
-    alignSelf: 'center',
-  },
   content: {
-    gap: 16,
+    gap: 24,
   },
 });

@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontSize } from '@/theme';
 
+/** The link to the docs, at the foot of the home screen. */
 export default function Footer() {
   return (
     <View style={styles.footer}>
@@ -17,12 +18,11 @@ export default function Footer() {
 const styles = StyleSheet.create({
   footer: {
     alignItems: 'center',
-    paddingVertical: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
   link: {
-    color: colors.foreground,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    color: colors.mutedForeground,
     fontSize: fontSize.subhead,
     fontWeight: '500',
   },

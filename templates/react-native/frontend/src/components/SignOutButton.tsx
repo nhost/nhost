@@ -10,8 +10,7 @@ export default function SignOutButton() {
     <View style={styles.column}>
       <Button
         title={isSigningOut ? 'Signing out…' : 'Sign out'}
-        variant="outline"
-        size="sm"
+        variant="secondary"
         disabled={isSigningOut}
         onPress={handleSignOut}
       />
@@ -26,13 +25,11 @@ export default function SignOutButton() {
 
 const styles = StyleSheet.create({
   column: {
-    alignItems: 'flex-end',
-    gap: 4,
+    gap: 8,
   },
   error: {
-    maxWidth: 220,
     color: colors.destructive,
-    fontSize: fontSize.footnote,
-    textAlign: 'right',
+    fontSize: fontSize.subhead,
+    textAlign: 'center',
   },
 });

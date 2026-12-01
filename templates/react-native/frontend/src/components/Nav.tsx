@@ -1,81 +1,94 @@
-import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Link, usePathname } from 'expo-router';
+import type { NativeStackNavigationOptions } from 'expo-router/native-stack';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import NavAccount from '@/components/NavAccount';
 import NhostLogo from '@/components/NhostLogo';
-import SignOutButton from '@/components/SignOutButton';
 import UserAvatar from '@/components/UserAvatar';
-import { Button } from '@/components/ui/button';
 import { useSession } from '@/lib/nhost/AuthProvider';
-import { DEFAULT_DESTINATION } from '@/screens/signin/destination';
 import { methods } from '@/screens/signin/methods';
-import { signInQuery } from '@/screens/signin/query';
-import { colors, fontSize, inset } from '@/theme';
-
-const signInLink = `/signin${signInQuery(DEFAULT_DESTINATION, 'sign-in')}`;
-const signUpLink = `/signin${signInQuery(DEFAULT_DESTINATION, 'sign-up')}`;
+import { colors, fontSize } from '@/theme';
 
 const signedOutPaths = methods.flatMap((method) => method.signedOutPaths ?? []);
 
-/** The header of every screen. */
-export default function Nav() {
-  const { top } = useSafeAreaInsets();
-  const user = useSession()?.user;
-
+/**
+ * The header's left end on a screen with nothing to go back to: the way home,
+ * in place of the screen it is on.
+ */
+export function NavHome() {
   return (
-    <View style={[styles.nav, { paddingTop: top + 12 }]}>
-      <Link href="/" asChild>
-        <Pressable role="link" style={styles.home}>
-          <NhostLogo size={20} />
-          <Text style={styles.brand}>Nhost</Text>
-        </Pressable>
-      </Link>
-
-      <NavAccount
-        signedOutPaths={signedOutPaths}
-        signedIn={
-          user ? (
-            <View style={styles.actions}>
-              <SignOutButton />
-              <Link href="/account" asChild>
-                <Pressable role="link" aria-label="Your account">
-                  <UserAvatar
-                    avatarUrl={user.avatarUrl}
-                    displayName={user.displayName}
-                    width={64}
-                    size={32}
-                  />
-                </Pressable>
-              </Link>
-            </View>
-          ) : null
-        }
-        signedOut={
-          <View style={styles.actions}>
-            <Link href={signInLink} asChild>
-              <Button title="Sign in" variant="outline" size="sm" role="link" />
-            </Link>
-            <Link href={signUpLink} asChild>
-              <Button title="Sign up" size="sm" role="link" />
-            </Link>
-          </View>
-        }
-      />
-    </View>
+    <Link href="/" replace asChild>
+      <Pressable role="link" hitSlop={8} style={styles.home}>
+        <NhostLogo size={22} />
+        <Text style={styles.brand}>Nhost</Text>
+      </Pressable>
+    </Link>
   );
 }
 
+/** The header's right end: the account, while there is a session. */
+export function NavUser() {
+  const user = useSession()?.user;
+  const pathname = usePathname();
+
+  if (pathname === '/account') {
+    return null;
+  }
+
+  return (
+    <NavAccount
+      signedOutPaths={signedOutPaths}
+      signedIn={
+        user ? (
+          <Link href="/account" asChild>
+            <Pressable role="link" aria-label="Your account" hitSlop={8}>
+              <UserAvatar
+                avatarUrl={user.avatarUrl}
+                displayName={user.displayName}
+                width={64}
+                size={34}
+              />
+            </Pressable>
+          </Link>
+        ) : null
+      }
+      signedOut={null}
+    />
+  );
+}
+
+// Screens that leave the account out of the header: the account itself, and
+// the sign-in screens, which a signed-in visitor only sees mid-reset.
+const withoutAccount = new Set(['account', 'auth', 'signin/index']);
+
+/**
+ * Every screen's native header: the platform's way back, or home where there
+ * is nothing to go back to, and the account. Titles are in the screens. Each
+ * end is left out rather than left empty, since iOS draws a button's
+ * background for it either way.
+ */
+export function navOptions(
+  { route }: { route: { name: string } },
+  signedIn: boolean,
+): NativeStackNavigationOptions {
+  return {
+    title: '',
+    headerBackButtonDisplayMode: 'minimal',
+    headerShadowVisible: false,
+    headerStyle: { backgroundColor: colors.background },
+    headerTintColor: colors.foreground,
+    // The stack says whether there is a way back; the back button stays
+    // beside a left end that is empty.
+    headerBackVisible: true,
+    headerLeft: ({ canGoBack }) => (canGoBack ? null : <NavHome />),
+    headerRight:
+      signedIn && !withoutAccount.has(route.name)
+        ? () => <NavUser />
+        : undefined,
+    contentStyle: { backgroundColor: colors.background },
+  };
+}
+
 const styles = StyleSheet.create({
-  nav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: inset.screen,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.background,
-  },
   home: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -85,10 +98,5 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     fontSize: fontSize.body,
     fontWeight: '600',
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
   },
 });

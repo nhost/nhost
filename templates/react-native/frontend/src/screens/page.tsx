@@ -1,8 +1,8 @@
 import { Link } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import CenteredLayout from '@/components/CenteredLayout';
 import Code from '@/components/Code';
+import Footer from '@/components/Footer';
 import SignOutLink from '@/components/SignOutLink';
 import StackTitle from '@/components/StackTitle';
 import { Button } from '@/components/ui/button';
@@ -38,13 +38,16 @@ function Step({
   );
 }
 
-/** The starter's home screen: what this is and what to try first. */
+/**
+ * The starter's home screen: what this is and what to try first, with the way
+ * in at the foot of the screen, under the thumb.
+ */
 export default function Home() {
   const user = useSession()?.user;
 
   return (
-    <CenteredLayout>
-      <View style={styles.page}>
+    <View style={styles.page}>
+      <View style={styles.top}>
         <View style={styles.header}>
           <StackTitle />
           <Text style={styles.tagline}>
@@ -58,22 +61,11 @@ export default function Home() {
           </Text>
           <View style={styles.steps}>
             <Step n={1} title="Create an account">
-              {user ? (
-                <Text style={styles.text}>
-                  Done: you are signed in as {user.email ?? user.id}.
-                </Text>
-              ) : (
-                <>
-                  <Text style={styles.text}>
-                    Sign up with any of the ways the sign-in screen offers.
-                  </Text>
-                  <View style={styles.actions}>
-                    <Link href={signUpLink} asChild>
-                      <Button title="Sign up" size="sm" role="link" />
-                    </Link>
-                  </View>
-                </>
-              )}
+              <Text style={styles.text}>
+                {user
+                  ? `Done: you are signed in as ${user.email ?? user.id}.`
+                  : 'Sign up with any of the ways the sign-in screen offers.'}
+              </Text>
             </Step>
 
             <Step n={2} title="Explore your account">
@@ -96,18 +88,6 @@ export default function Home() {
                   .
                 </Text>
               )}
-              {user ? (
-                <View style={styles.actions}>
-                  <Link href="/account" asChild>
-                    <Button
-                      title="Go to your account"
-                      size="sm"
-                      variant="outline"
-                      role="link"
-                    />
-                  </Link>
-                </View>
-              ) : null}
             </Step>
 
             <Step n={3} title="Make it yours">
@@ -119,14 +99,37 @@ export default function Home() {
           </View>
         </View>
       </View>
-    </CenteredLayout>
+
+      <View style={styles.actions}>
+        {user ? (
+          <Link href="/account" asChild>
+            <Button title="Go to your account" role="link" />
+          </Link>
+        ) : (
+          <>
+            <Link href={signUpLink} asChild>
+              <Button title="Sign up" role="link" />
+            </Link>
+            <Link href={signInLink} asChild>
+              <Button title="Sign in" variant="secondary" role="link" />
+            </Link>
+          </>
+        )}
+        <Footer />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: {
-    gap: 48,
-    paddingBottom: 24,
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    gap: 40,
+  },
+  top: {
+    gap: 40,
+    paddingTop: 16,
   },
   header: {
     alignItems: 'center',
@@ -138,57 +141,55 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   section: {
-    gap: 24,
+    gap: 20,
   },
   sectionTitle: {
     color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
-    fontWeight: '500',
+    fontSize: fontSize.footnote,
+    fontWeight: '600',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   steps: {
-    gap: 32,
+    gap: 24,
   },
   step: {
     flexDirection: 'row',
     gap: 16,
   },
   number: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderRadius: 16,
+    backgroundColor: colors.secondary,
   },
   numberText: {
     color: colors.foreground,
     fontSize: fontSize.subhead,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   stepBody: {
     flex: 1,
-    gap: 8,
-    paddingTop: 2,
+    gap: 4,
+    paddingTop: 4,
   },
   stepTitle: {
     color: colors.foreground,
     fontSize: fontSize.body,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   text: {
     color: colors.mutedForeground,
     fontSize: fontSize.subhead,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   link: {
     color: colors.foreground,
     textDecorationLine: 'underline',
   },
   actions: {
-    flexDirection: 'row',
-    paddingTop: 4,
+    gap: 12,
   },
 });

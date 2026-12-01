@@ -211,16 +211,15 @@ const styles = StyleSheet.create({
     letterSpacing: 4,
   },
   links: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: 8,
+    alignItems: 'center',
   },
   haveCode: {
     alignSelf: 'center',
   },
   sent: {
     color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
+    lineHeight: 23,
   },
   error: {
     color: colors.destructive,

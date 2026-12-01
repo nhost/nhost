@@ -358,17 +358,15 @@ const styles = StyleSheet.create({
     letterSpacing: 4,
   },
   links: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    columnGap: 16,
+    alignItems: 'center',
   },
   startOver: {
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
   },
   sent: {
     color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
+    lineHeight: 23,
   },
   error: {
     color: colors.destructive,
