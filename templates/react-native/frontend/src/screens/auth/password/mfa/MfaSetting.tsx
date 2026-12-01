@@ -156,6 +156,7 @@ export default function MfaSetting({ user }: { user: User }) {
           {active ? 'On' : 'Off'}
         </>
       }
+      valueLabel={active ? 'On' : 'Off'}
       action={active ? 'Turn off' : 'Set up'}
       title={turningOff ? 'Turn off two-factor' : 'Set up two-factor'}
       description={
@@ -271,7 +272,6 @@ export default function MfaSetting({ user }: { user: User }) {
             title={
               isPending && ready ? `Turning ${turning}…` : `Turn ${turning}`
             }
-            size="sm"
             variant={turningOff ? 'destructive' : 'default'}
             disabled={!canSubmit}
             onPress={() => void handleSubmit()}
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     color: colors.foreground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
     fontWeight: '500',
   },
   setup: {
@@ -337,15 +337,15 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.mutedForeground,
     fontFamily: monospace,
-    fontSize: fontSize.footnote,
+    fontSize: fontSize.subhead,
     letterSpacing: 0.5,
     textAlign: 'center',
   },
   copy: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: 24,
-    height: 24,
+    width: 36,
+    height: 36,
     borderRadius: radius.md,
   },
   pressed: {

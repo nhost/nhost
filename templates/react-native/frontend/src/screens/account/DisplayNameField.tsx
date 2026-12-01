@@ -73,8 +73,8 @@ export default function DisplayNameField({
           onPress={() => setEditing(true)}
         >
           <Svg
-            width={14}
-            height={14}
+            width={16}
+            height={16}
             viewBox="0 0 24 24"
             fill="none"
             stroke={colors.mutedForeground}
@@ -109,21 +109,22 @@ export default function DisplayNameField({
         onChangeText={setName}
         onSubmitEditing={() => void handleSubmit()}
         editable={!isPending}
-        style={styles.input}
       />
       <View style={styles.buttons}>
+        <Button
+          title="Cancel"
+          variant="secondary"
+          size="sm"
+          disabled={isPending}
+          onPress={stopEditing}
+          style={styles.button}
+        />
         <Button
           title={isPending ? 'Saving…' : 'Save'}
           size="sm"
           disabled={isPending}
           onPress={() => void handleSubmit()}
-        />
-        <Button
-          title="Cancel"
-          variant="outline"
-          size="sm"
-          disabled={isPending}
-          onPress={stopEditing}
+          style={styles.button}
         />
       </View>
 
@@ -140,20 +141,24 @@ const styles = StyleSheet.create({
   shown: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
+    paddingLeft: 40,
   },
   name: {
     flexShrink: 1,
     color: colors.foreground,
     fontSize: fontSize.title3,
-    fontWeight: '600',
+    fontWeight: '700',
+    textAlign: 'center',
   },
   edit: {
-    width: 28,
-    height: 28,
+    width: 36,
+    height: 36,
   },
   form: {
-    gap: 8,
+    alignSelf: 'stretch',
+    gap: 12,
   },
   hidden: {
     position: 'absolute',
@@ -162,13 +167,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     opacity: 0,
   },
-  input: {
-    minHeight: 32,
-    paddingVertical: 4,
-  },
   buttons: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 12,
+  },
+  button: {
+    flex: 1,
   },
   error: {
     color: colors.destructive,

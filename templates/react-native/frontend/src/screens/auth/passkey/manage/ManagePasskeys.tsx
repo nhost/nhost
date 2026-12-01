@@ -209,7 +209,6 @@ export default function ManagePasskeys({ keys: listed }: { keys: Passkey[] }) {
         />
         <Button
           title={pending === 'add' ? 'Waiting for your device…' : 'Add passkey'}
-          size="sm"
           disabled={Boolean(pending)}
           onPress={() => void handleAdd()}
         />
@@ -232,8 +231,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
+    minHeight: 52,
     paddingVertical: 4,
-    paddingLeft: 12,
+    paddingLeft: 16,
     paddingRight: 4,
   },
   rowLine: {
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   nameText: {
     flexShrink: 1,
     color: colors.foreground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
   },
   badge: {
     overflow: 'hidden',

@@ -1,10 +1,9 @@
 import type { User } from '@nhost/nhost-js/auth';
 import { StyleSheet, Text } from 'react-native';
-import { DialogSetting, SettingsList } from '@/components/Setting';
-import { Card } from '@/components/ui/card';
+import { DialogSetting, SettingsSection } from '@/components/Setting';
 import ChangeEmailForm from '@/screens/account/ChangeEmailForm';
 import { buttonSettings, methods } from '@/screens/signin/methods';
-import { colors, fontSize, inset } from '@/theme';
+import { colors } from '@/theme';
 
 /** Every sign-in method, as the account screen shows it. */
 
@@ -20,72 +19,54 @@ export default function SignInSettings({ user }: { user: User }) {
   const unmanaged = methods.filter((method) => !method.account);
 
   return (
-    <Card style={styles.card}>
-      <Text role="heading" style={styles.heading}>
-        Sign-in
-      </Text>
-      <SettingsList>
-        <DialogSetting
-          label="Email"
-          value={
-            user.email ? (
-              <>
-                {user.email}
-                {user.emailVerified ? null : (
-                  <Text style={styles.unverified}> · not verified</Text>
-                )}
-              </>
-            ) : (
-              'None'
-            )
-          }
-          action="Change"
-          title="Change email"
-          description="We'll send a link to the new address to confirm it."
-        >
-          <ChangeEmailForm email={user.email} verified={user.emailVerified} />
-        </DialogSetting>
-        {methods.flatMap((method) =>
-          Object.entries(method.account ?? {}).map(([name, Setting]) => (
-            <Setting key={`${method.href}#${name}`} user={user} />
-          )),
-        )}
-        {buttonSettings.map((Setting, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed at startup
-          <Setting key={`buttons#${index}`} user={user} />
-        ))}
-      </SettingsList>
-      {unmanaged.length > 0 ? (
-        <Text style={styles.unmanaged}>
-          {`${sentenceList(unmanaged.map((method) => method.title))} also ${unmanaged.length === 1 ? 'signs' : 'sign'} in to this account, no additional set up needed.`}
-        </Text>
-      ) : null}
-    </Card>
+    <SettingsSection
+      title="Sign-in"
+      footer={
+        unmanaged.length > 0
+          ? `${sentenceList(unmanaged.map((method) => method.title))} also ${unmanaged.length === 1 ? 'signs' : 'sign'} in to this account, no additional set up needed.`
+          : undefined
+      }
+    >
+      <DialogSetting
+        label="Email"
+        value={
+          user.email ? (
+            <>
+              {user.email}
+              {user.emailVerified ? null : (
+                <Text style={styles.unverified}> · not verified</Text>
+              )}
+            </>
+          ) : (
+            'None'
+          )
+        }
+        valueLabel={
+          user.email
+            ? `${user.email}${user.emailVerified ? '' : ', not verified'}`
+            : 'None'
+        }
+        action="Change"
+        title="Change email"
+        description="We'll send a link to the new address to confirm it."
+      >
+        <ChangeEmailForm email={user.email} verified={user.emailVerified} />
+      </DialogSetting>
+      {methods.flatMap((method) =>
+        Object.entries(method.account ?? {}).map(([name, Setting]) => (
+          <Setting key={`${method.href}#${name}`} user={user} />
+        )),
+      )}
+      {buttonSettings.map((Setting, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed at startup
+        <Setting key={`buttons#${index}`} user={user} />
+      ))}
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: 0,
-    paddingVertical: 0,
-  },
-  heading: {
-    paddingHorizontal: inset.card,
-    paddingTop: 16,
-    paddingBottom: 4,
-    color: colors.mutedForeground,
-    fontSize: fontSize.subhead,
-    fontWeight: '600',
-  },
   unverified: {
     color: colors.destructive,
-  },
-  unmanaged: {
-    paddingHorizontal: inset.card,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    color: colors.mutedForeground,
-    fontSize: fontSize.footnote,
   },
 });

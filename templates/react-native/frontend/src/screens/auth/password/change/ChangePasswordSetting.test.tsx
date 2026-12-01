@@ -47,7 +47,7 @@ describe('change password row', () => {
   it('keeps a two-factor account signed in, with a code to sign back in', async () => {
     await open({ ...user, activeMfaType: 'totp' });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Change' }));
+    await fireEvent.press(screen.getByHintText('Change'));
 
     expect(
       screen.getByText(
@@ -60,7 +60,7 @@ describe('change password row', () => {
   it('warns an account without an email that this device signs out too', async () => {
     await open({ ...user, email: undefined } as unknown as User);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Change' }));
+    await fireEvent.press(screen.getByHintText('Change'));
 
     expect(
       screen.getByText(
@@ -79,7 +79,7 @@ describe('change password row', () => {
     });
     await open(user);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Change' }));
+    await fireEvent.press(screen.getByHintText('Change'));
     await fireEvent.changeText(
       screen.getByLabelText('New password'),
       'a new password',

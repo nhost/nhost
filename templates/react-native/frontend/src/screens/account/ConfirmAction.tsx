@@ -75,7 +75,6 @@ export default function ConfirmAction({
         <DialogClose title={cancel} disabled={pending} />
         <Button
           title={pending ? pendingLabel : confirm}
-          size="sm"
           variant={destructive ? 'destructive' : 'default'}
           disabled={pending || !confirmed}
           onPress={() => void handleConfirm()}

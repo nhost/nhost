@@ -1,13 +1,17 @@
-import { createContext, type ReactNode, use, useRef } from 'react';
+import { createContext, type ReactNode, use, useEffect, useRef } from 'react';
 import {
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ToastStatus } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
 import { colors, fontSize, inset, radius } from '@/theme';
@@ -24,7 +28,91 @@ export function useCloseDialog(): Close {
   return use(CloseDialog);
 }
 
-/** A modal over the whole app; a press on the backdrop closes it. */
+// Mounted with the modal's content, so it rises on every opening. The
+// backdrop fades in with the modal; the sheet slides up over it.
+function Sheet({
+  title,
+  description,
+  onClose,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  onClose: VoidFunction;
+  children: ReactNode;
+}) {
+  const { top, bottom } = useSafeAreaInsets();
+  const rise = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(rise, {
+      toValue: 1,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [rise]);
+
+  // Android too: drawn edge to edge, the modal's window does not shrink for
+  // the keyboard. The top inset keeps a tall sheet under the status bar.
+  return (
+    <KeyboardAvoidingView
+      style={[styles.foot, { paddingTop: top + 8 }]}
+      behavior="padding"
+    >
+      <Pressable
+        accessibilityLabel="Close"
+        style={styles.backdrop}
+        onPress={onClose}
+      />
+      <Animated.View
+        role="dialog"
+        aria-modal
+        aria-label={title}
+        style={[
+          styles.sheet,
+          { paddingBottom: bottom + 16 },
+          {
+            transform: [
+              {
+                translateY: rise.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [480, 0],
+                }),
+              },
+            ],
+          },
+        ]}
+      >
+        <View aria-hidden style={styles.grabber} />
+        {/* Scrolls when a small phone, or the keyboard, leaves less room than
+            the sheet needs. */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          bounces={false}
+        >
+          <View style={styles.header}>
+            <Text role="heading" style={styles.title}>
+              {title}
+            </Text>
+            {description ? (
+              <Text style={styles.description}>{description}</Text>
+            ) : null}
+          </View>
+          {children}
+        </ScrollView>
+      </Animated.View>
+      <ToastStatus />
+    </KeyboardAvoidingView>
+  );
+}
+
+/**
+ * A sheet that rises from the foot of the screen over the whole app, where a
+ * thumb already is; a press on the backdrop closes it.
+ */
 export default function Dialog({
   open,
   onOpenChange,
@@ -67,32 +155,17 @@ export default function Dialog({
       onRequestClose={() => close()}
       onDismiss={dismissed}
     >
-      {/* Android too: drawn edge to edge, the modal's window does not shrink
-          for the keyboard. */}
-      <KeyboardAvoidingView style={styles.center} behavior="padding">
-        <Pressable
-          accessibilityLabel="Close"
-          style={styles.backdrop}
-          onPress={() => close()}
-        />
-        <View role="dialog" aria-modal aria-label={title} style={styles.dialog}>
-          <View style={styles.header}>
-            <Text role="heading" style={styles.title}>
-              {title}
-            </Text>
-            {description ? (
-              <Text style={styles.description}>{description}</Text>
-            ) : null}
-          </View>
-          <CloseDialog value={close}>{children}</CloseDialog>
-        </View>
-        <ToastStatus />
-      </KeyboardAvoidingView>
+      <Sheet title={title} description={description} onClose={() => close()}>
+        <CloseDialog value={close}>{children}</CloseDialog>
+      </Sheet>
     </Modal>
   );
 }
 
-/** The buttons at the foot of a dialog, with the one that acts last. */
+/**
+ * The buttons at the foot of a sheet, full width, given with the one that acts
+ * last and shown with it on top.
+ */
 export function DialogFooter({ children }: { children: ReactNode }) {
   return <View style={styles.footer}>{children}</View>;
 }
@@ -110,8 +183,7 @@ export function DialogClose({
   return (
     <Button
       title={title}
-      variant="outline"
-      size="sm"
+      variant="secondary"
       disabled={disabled}
       onPress={() => close()}
     />
@@ -123,22 +195,37 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
   },
-  center: {
+  foot: {
     flex: 1,
-    justifyContent: 'center',
-    padding: inset.screen,
+    justifyContent: 'flex-end',
   },
-  dialog: {
+  sheet: {
     width: '100%',
-    maxWidth: 448,
+    maxWidth: 640,
+    maxHeight: '100%',
     alignSelf: 'center',
-    gap: 20,
-    paddingHorizontal: inset.card,
-    paddingVertical: 20,
-    borderRadius: radius.xl,
+    gap: 12,
+    paddingHorizontal: inset.screen,
+    paddingTop: 8,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 0,
     borderColor: colors.border,
     backgroundColor: colors.card,
+  },
+  grabber: {
+    alignSelf: 'center',
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.muted,
+  },
+  scroll: {
+    flexShrink: 1,
+  },
+  content: {
+    gap: 20,
   },
   header: {
     gap: 6,
@@ -151,10 +238,10 @@ const styles = StyleSheet.create({
   description: {
     color: colors.mutedForeground,
     fontSize: fontSize.subhead,
+    lineHeight: 20,
   },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 8,
+    flexDirection: 'column-reverse',
+    gap: 12,
   },
 });

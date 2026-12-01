@@ -154,8 +154,8 @@ export default function AvatarForm({
           onPress={() => void handlePick()}
         >
           <Svg
-            width={12}
-            height={12}
+            width={16}
+            height={16}
             viewBox="0 0 24 24"
             fill="none"
             stroke={colors.foreground}
@@ -191,8 +191,7 @@ export default function AvatarForm({
 const styles = StyleSheet.create({
   form: {
     alignItems: 'center',
-    gap: 4,
-    maxWidth: 120,
+    maxWidth: 240,
   },
   pending: {
     ...StyleSheet.absoluteFill,
@@ -205,11 +204,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -2,
     bottom: -2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 2,
-    borderColor: colors.card,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 3,
+    borderColor: colors.background,
   },
   remove: {
     height: 'auto',
@@ -218,11 +217,11 @@ const styles = StyleSheet.create({
   },
   removeLabel: {
     color: colors.mutedForeground,
-    fontSize: fontSize.footnote,
+    fontSize: fontSize.subhead,
   },
   error: {
     color: colors.destructive,
-    fontSize: fontSize.footnote,
+    fontSize: fontSize.subhead,
     textAlign: 'center',
   },
 });

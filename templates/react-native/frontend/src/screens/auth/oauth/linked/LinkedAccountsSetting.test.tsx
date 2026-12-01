@@ -1,6 +1,6 @@
 import type { User } from '@nhost/nhost-js/auth';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { SettingsList } from '@/components/Setting';
+import { SettingsSection } from '@/components/Setting';
 import type { listLinkedAccounts } from '@/screens/auth/oauth/linked/actions';
 import LinkedAccountsSetting from '@/screens/auth/oauth/linked/LinkedAccountsSetting';
 
@@ -19,9 +19,9 @@ const open = () =>
   renderRouter(
     {
       account: () => (
-        <SettingsList>
+        <SettingsSection>
           <LinkedAccountsSetting user={user} />
-        </SettingsList>
+        </SettingsSection>
       ),
     },
     { initialUrl: '/account' },
@@ -52,7 +52,7 @@ describe('linked accounts setting', () => {
 
     expect(screen.getAllByText('Loading…')[0]).toBeOnTheScreen();
     expect(screen.queryByText('None')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+    expect(screen.queryByHintText('Add')).toBeNull();
   });
 
   it('names the providers the account is linked to', async () => {
@@ -66,7 +66,7 @@ describe('linked accounts setting', () => {
 
     expect(screen.getByText('GitHub')).toBeOnTheScreen();
     expect(screen.queryByText('Google')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Manage' })).toBeOnTheScreen();
+    expect(screen.getByHintText('Manage')).toBeOnTheScreen();
   });
 
   it('offers to add one when there are none', async () => {
@@ -75,6 +75,6 @@ describe('linked accounts setting', () => {
     await open();
 
     expect(screen.getByText('None')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Add' })).toBeOnTheScreen();
+    expect(screen.getByHintText('Add')).toBeOnTheScreen();
   });
 });

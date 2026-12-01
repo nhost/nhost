@@ -177,8 +177,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    minHeight: 60,
     paddingVertical: 8,
-    paddingLeft: 12,
+    paddingLeft: 16,
     paddingRight: 8,
   },
   rowLine: {
@@ -191,12 +192,12 @@ const styles = StyleSheet.create({
   },
   nameText: {
     color: colors.foreground,
-    fontSize: fontSize.subhead,
+    fontSize: fontSize.body,
     fontWeight: '500',
   },
   muted: {
     color: colors.mutedForeground,
-    fontSize: fontSize.footnote,
+    fontSize: fontSize.subhead,
   },
   destructive: {
     color: colors.destructive,

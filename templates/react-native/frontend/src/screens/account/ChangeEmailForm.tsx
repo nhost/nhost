@@ -132,7 +132,6 @@ export default function ChangeEmailForm({
         <DialogClose disabled={isPending} />
         <Button
           title={isPending ? 'Sending…' : 'Send link'}
-          size="sm"
           disabled={!canSubmit}
           onPress={() => void handleSubmit()}
         />

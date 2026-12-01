@@ -11,7 +11,7 @@ import { NETWORK_ERROR } from '@/lib/nhost/errors';
 import { type AccountSession, signOutSession } from '@/screens/account/actions';
 import ConfirmAction from '@/screens/account/ConfirmAction';
 import { formatSessionTime } from '@/screens/account/sessions';
-import { colors, fontSize, inset, monospace } from '@/theme';
+import { colors, fontSize, inset, minTouch, monospace } from '@/theme';
 
 /** One line per session on the account, each with a way to sign it out. */
 export default function SessionList({
@@ -135,9 +135,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 48,
+    minHeight: minTouch + 8,
     paddingHorizontal: inset.card,
-    paddingVertical: 8,
+    paddingVertical: 12,
   },
   details: {
     flex: 1,
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary,
     color: colors.mutedForeground,
     fontFamily: monospace,
-    fontSize: 11,
+    fontSize: fontSize.caption,
   },
   time: {
     color: colors.mutedForeground,

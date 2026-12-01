@@ -12,6 +12,8 @@ export default function ChangePasswordSetting({ user }: { user: User }) {
     <DialogSetting
       label="Password"
       value="••••••••"
+      // Read out, the mask is just eight bullets.
+      valueLabel=""
       action="Change"
       title="Change password"
       description={

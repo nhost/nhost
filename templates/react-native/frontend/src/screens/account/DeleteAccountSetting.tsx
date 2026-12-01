@@ -25,9 +25,9 @@ export default function DeleteAccountSetting() {
 
   return (
     <DialogSetting
-      label="Account"
+      label="Delete account"
       value=""
-      action="Delete account"
+      action="Opens a confirmation"
       destructive
       title="Delete account?"
       description="This removes your account, its sign-in methods and its avatar. It can't be undone."

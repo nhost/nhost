@@ -162,7 +162,6 @@ export default function ChangePasswordForm({
         <DialogClose disabled={isPending} />
         <Button
           title={isPending ? 'Changing…' : 'Change password'}
-          size="sm"
           disabled={isPending || !ready}
           onPress={() => void handleSubmit()}
         />
