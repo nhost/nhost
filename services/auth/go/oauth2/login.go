@@ -72,7 +72,7 @@ func (p *Provider) GetLoginRequest(
 		ClientType:        p.consentClientType(client),
 		Scopes:            authReq.Scopes,
 		RedirectUri:       authReq.RedirectUri,
-		GrantScopedClaims: false,
+		GrantScopedClaims: p.signer.OAuth2GrantScopedClaims(),
 		State:             state,
 		Issuer:            p.signer.Issuer(),
 	}, nil

@@ -6,10 +6,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/nhost/nhost/services/auth/go/api"
 	"github.com/nhost/nhost/services/auth/go/controller"
 	"github.com/nhost/nhost/services/auth/go/controller/mock"
+	"github.com/nhost/nhost/services/auth/go/sql"
 	"go.uber.org/mock/gomock"
 )
 
@@ -66,11 +70,12 @@ func TestChangeEnvOAuth2CustomClaims(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+			db := mock.NewMockDBClient(gomock.NewController(t))
 			ctrl, getter := getController(
 				t,
 				gomock.NewController(t),
-				getConfig,
-				func(c *gomock.Controller) controller.DBClient { return mock.NewMockDBClient(c) },
+				getConfigOAuth2Enabled,
+				func(_ *gomock.Controller) controller.DBClient { return db },
 			)
 			// Start configured so clearing the block must replace the running claimer.
 			apply := func(raw, url string) *httptest.ResponseRecorder {
@@ -108,9 +113,33 @@ func TestChangeEnvOAuth2CustomClaims(t *testing.T) {
 				t.Fatal("setup did not install a grant-scoped claimer")
 			}
 
+			requestID := uuid.New()
+			db.EXPECT().
+				GetOAuth2AuthRequest(t.Context(), requestID).
+				Return(sql.AuthOauth2AuthRequest{
+					ID:        requestID,
+					ClientID:  "client",
+					ExpiresAt: sql.TimestampTz(time.Now().Add(time.Hour)),
+				}, nil)
+			db.EXPECT().
+				GetOAuth2ClientByClientID(t.Context(), "client").
+				Return(sql.AuthOauth2Client{ClientID: "client"}, nil)
+
 			w := apply(tt.raw, tt.url)
 			if w.Code != tt.status {
 				t.Fatalf("status %d; want %d: %s", w.Code, tt.status, w.Body)
+			}
+
+			response, err := ctrl.Oauth2LoginGet(t.Context(), api.Oauth2LoginGetRequestObject{
+				Params: api.Oauth2LoginGetParams{RequestId: requestID},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			login, ok := response.(api.Oauth2LoginGet200JSONResponse)
+			if !ok || login.GrantScopedClaims != tt.scoped {
+				t.Fatalf("consent response = %v; want grantScopedClaims %v", response, tt.scoped)
 			}
 
 			if getter.OAuth2ClaimsConfigured() != tt.configured ||

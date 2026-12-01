@@ -644,8 +644,10 @@ func TestGetLoginRequestConsentDetails(t *testing.T) {
 		name          string
 		state         pgtype.Text
 		expectedState *string
+		grantScoped   bool
 	}{
 		{name: "without state", state: pgtype.Text{}, expectedState: nil},
+		{name: "with grant-scoped claims", grantScoped: true},
 		{
 			name:          "with state",
 			state:         sql.Text("opaque-state &?=value"),
@@ -673,6 +675,7 @@ func TestGetLoginRequestConsentDetails(t *testing.T) {
 			db.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), authReq.ClientID).
 				Return(sql.AuthOauth2Client{ClientID: authReq.ClientID}, nil)
 			signer.EXPECT().Issuer().Return(issuer)
+			signer.EXPECT().OAuth2GrantScopedClaims().Return(tc.grantScoped)
 			provider := oauth2.NewProvider(db, signer, nil, nil, oauth2.Config{}, nil)
 
 			response, oauthErr := provider.GetLoginRequest(t.Context(), requestID, slog.Default())
@@ -686,7 +689,7 @@ func TestGetLoginRequestConsentDetails(t *testing.T) {
 				ClientType:        api.Registered,
 				Scopes:            authReq.Scopes,
 				RedirectUri:       authReq.RedirectUri,
-				GrantScopedClaims: false,
+				GrantScopedClaims: tc.grantScoped,
 				State:             tc.expectedState,
 				Issuer:            issuer,
 			}
@@ -798,6 +801,7 @@ func TestGetLoginRequestClientType(t *testing.T) {
 			db.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), tc.client.ClientID).
 				Return(tc.client, nil)
 			signer.EXPECT().Issuer().Return("https://auth.example.com")
+			signer.EXPECT().OAuth2GrantScopedClaims().Return(false)
 			provider := oauth2.NewProvider(db, signer, nil, nil, tc.config, nil)
 
 			response, oauthErr := provider.GetLoginRequest(t.Context(), requestID, slog.Default())

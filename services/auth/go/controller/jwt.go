@@ -379,6 +379,13 @@ func (j *JWTGetter) OAuth2GraphQLClaims(
 	extraClaims map[string]any,
 	_ *slog.Logger,
 ) (string, map[string]any, error) {
+	if j.oauth2CustomClaimer == nil {
+		return "", nil, fmt.Errorf(
+			"%w: OAuth2 custom claims are not configured",
+			ErrJWTConfiguration,
+		)
+	}
+
 	customClaims, err := j.oauth2CustomClaimer.GetClaims(ctx, userID.String(), grantID.String())
 	if err != nil {
 		return "", nil, fmt.Errorf("error getting OAuth2 custom claims: %w", err)
@@ -427,6 +434,42 @@ func (j *JWTGetter) RawGraphQLClaims(
 	addRawClaimsToMap(c, extraClaims, true)
 
 	return j.claimsNamespace, c, nil
+}
+
+// RawOAuth2GraphQLClaims returns OAuth2-only claims with JSON-native values.
+// Query failures are returned without falling back to session claims.
+func (j *JWTGetter) RawOAuth2GraphQLClaims(
+	ctx context.Context,
+	userID uuid.UUID,
+	grantID uuid.UUID,
+	isAnonymous bool,
+	allowedRoles []string,
+	defaultRole string,
+	extraClaims map[string]any,
+	_ *slog.Logger,
+) (string, map[string]any, error) {
+	if j.oauth2CustomClaimer == nil {
+		return "", nil, fmt.Errorf(
+			"%w: OAuth2 custom claims are not configured",
+			ErrJWTConfiguration,
+		)
+	}
+
+	customClaims, err := j.oauth2CustomClaimer.GetClaims(ctx, userID.String(), grantID.String())
+	if err != nil {
+		return "", nil, fmt.Errorf("error getting OAuth2 custom claims: %w", err)
+	}
+
+	claims := map[string]any{
+		"x-hasura-allowed-roles":     allowedRoles,
+		"x-hasura-default-role":      defaultRole,
+		"x-hasura-user-id":           userID.String(),
+		"x-hasura-user-is-anonymous": isAnonymous,
+	}
+	addRawClaimsToMap(claims, customClaims, false)
+	addRawClaimsToMap(claims, extraClaims, true)
+
+	return j.claimsNamespace, claims, nil
 }
 
 func addRawClaimsToMap(

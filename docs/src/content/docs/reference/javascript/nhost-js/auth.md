@@ -2912,7 +2912,7 @@ clientType: OAuth2LoginResponseClientType;
 grantScopedClaims: boolean;
 ```
 
-(`boolean`) - Whether OAuth2 access tokens for this request contain only the grant-scoped custom claims. When false, a per-grant choice on the consent page has no effect on tokens.
+(`boolean`) - Whether the project's OAuth2 custom claims read values from the grant. When true, the data linked to a grant at consent determines those claims in access tokens and userinfo for requests that include a GraphQL scope (`graphql` or `graphql:role:<role>`). When false, a per-grant choice has no effect on them. This is a project-wide setting; it doesn't depend on the scopes of this request.
 
 #### issuer
 
