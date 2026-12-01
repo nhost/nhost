@@ -8,17 +8,26 @@ let
 
   fs = pkgs.lib.fileset;
 
+  cspCheck = fs.toSource {
+    root = ./.;
+    fileset = fs.unions [
+      ./csp-check.mjs
+      ./csp-check.test.mjs
+    ];
+  };
+
   templates = [
     { name = "nextjs"; }
     {
       name = "vue";
       typecheck = "pnpm exec vue-tsc --noEmit";
+      postCheck = ''
+        echo "➜ vue: csp-check test"
+        node --test ${cspCheck}/csp-check.test.mjs
+      '';
       # vercel.json's CSP only runs scripts loaded from the site itself.
       postBuild = ''
-        if grep -o '<script[^>]*>' dist/index.html | grep -v ' src='; then
-          echo "dist/index.html has an inline script, which the CSP blocks"
-          exit 1
-        fi
+        node ${cspCheck}/csp-check.mjs dist/index.html
       '';
     }
   ];
@@ -130,6 +139,7 @@ in
 
           echo "➜ ${template.name}: test"
           pnpm test
+          ${template.postCheck or ""}
 
           popd
         '')}
