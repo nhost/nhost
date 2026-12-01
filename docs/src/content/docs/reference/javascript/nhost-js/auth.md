@@ -2832,6 +2832,16 @@ keys: JWK[];
 
 ### Properties
 
+#### grantId
+
+```ts
+grantId: string;
+```
+
+(`string`) - The identifier of the grant created for this consent.
+
+- Format - uuid
+
 #### redirectUri
 
 ```ts
@@ -2888,13 +2898,37 @@ clientId: string;
 
 (`string`) -
 
+#### clientType
+
+```ts
+clientType: OAuth2LoginResponseClientType;
+```
+
+(`OAuth2LoginResponseClientType`) - How Auth identifies the client. `registered` means the project created the client. `client_id_metadata_document` means the client ID is the URL of a client ID metadata document (CIMD), so the client's redirect URIs and scopes come from a document that the client controls.
+
+#### grantScopedClaims
+
+```ts
+grantScopedClaims: boolean;
+```
+
+(`boolean`) - Whether OAuth2 access tokens for this request contain only the grant-scoped custom claims. When false, a per-grant choice on the consent page has no effect on tokens.
+
+#### issuer
+
+```ts
+issuer: string;
+```
+
+(`string`) - The OAuth2 issuer, matching the issuer in the discovery document.
+
 #### redirectUri
 
 ```ts
 redirectUri: string;
 ```
 
-(`string`) -
+(`string`) - The client's redirect URI for the authorization response.
 
 #### requestId
 
@@ -2913,6 +2947,14 @@ scopes: string[];
 ```
 
 (`string[]`) -
+
+#### state?
+
+```ts
+state?: string;
+```
+
+The state value from the authorization request, when provided.
 
 ---
 
@@ -5138,6 +5180,17 @@ type IdTokenProvider = "apple" | "google";
 ```ts
 type OAuth2IntrospectRequestToken_type_hint = "access_token" | "refresh_token";
 ```
+
+---
+
+## OAuth2LoginResponseClientType
+
+```ts
+type OAuth2LoginResponseClientType =
+  "registered" | "client_id_metadata_document";
+```
+
+How Auth identifies the client. `registered` means the project created the client. `client_id_metadata_document` means the client ID is the URL of a client ID metadata document (CIMD), so the client's redirect URIs and scopes come from a document that the client controls.
 
 ---
 

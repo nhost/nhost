@@ -80,16 +80,21 @@ const response = await nhost.auth.oauth2LoginGet({
   request_id: requestId,
 });
 
-// response.body contains:
+// response.body includes:
 // {
-//   requestId: "550e8400-...",
-//   clientId: "nhoa_a1b2c3d4e5f67890",
-//   redirectUri: "https://thirdparty.example.com/callback",
-//   scopes: ["openid", "profile", "email"]
+//   requestId: '550e8400-...',
+//   clientId: 'nhoa_a1b2c3d4e5f67890',
+//   clientType: 'registered',
+//   redirectUri: 'https://thirdparty.example.com/callback',
+//   scopes: ['openid', 'profile', 'email'],
+//   issuer: 'https://auth.example.com',
+//   state: 'example-state', // present only if the app sent state
 // }
 ```
 
-Display this information to the user so they know which app is requesting access and what permissions it needs.
+Show the user which app is requesting access and which scopes it needs. Keep `redirectUri`, `issuer`, and the optional `state` from the response for the denial redirect.
+
+`clientType` is `registered` for clients your project created. It's `client_id_metadata_document` for [CIMD clients](/products/auth/oauth2-provider/cimd-clients), which set their own redirect URIs and scopes. To apply stricter rules to CIMD clients, for example refusing broad scopes, check `clientType` instead of inspecting `clientId` yourself, so your rule always matches Auth's.
 
 ### Submit the User's Approval
 
@@ -102,6 +107,23 @@ const consentResponse = await nhost.auth.oauth2LoginPost({
 
 // Redirect the user to the third-party app with the authorization code
 window.location.href = consentResponse.body.redirectUri;
+```
+
+`consentResponse.body.grantId` identifies the grant created for this consent.
+
+### Deny the Request
+
+If the user denies consent, don't call `oauth2LoginPost`. Use the callback URL returned by `oauth2LoginGet`, not a URL supplied to the consent page. Send `error=access_denied` and `iss` set to the returned `issuer`. Echo `state` unchanged if it was present in the response.
+
+```js
+const { redirectUri, issuer, state } = response.body;
+const callback = new URL(redirectUri);
+callback.searchParams.set('error', 'access_denied');
+callback.searchParams.set('iss', issuer);
+if (state !== undefined) {
+  callback.searchParams.set('state', state);
+}
+window.location.href = callback.toString();
 ```
 
 ### React Example

@@ -309,6 +309,24 @@ func (e OAuth2IntrospectRequestTokenTypeHint) Valid() bool {
 	}
 }
 
+// Defines values for OAuth2LoginResponseClientType.
+const (
+	ClientIdMetadataDocument OAuth2LoginResponseClientType = "client_id_metadata_document"
+	Registered               OAuth2LoginResponseClientType = "registered"
+)
+
+// Valid indicates whether the value is a known member of the OAuth2LoginResponseClientType enum.
+func (e OAuth2LoginResponseClientType) Valid() bool {
+	switch e {
+	case ClientIdMetadataDocument:
+		return true
+	case Registered:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OAuth2RevokeRequestTokenTypeHint.
 const (
 	OAuth2RevokeRequestTokenTypeHintAccessToken  OAuth2RevokeRequestTokenTypeHint = "access_token"
@@ -1225,7 +1243,9 @@ type OAuth2JWKSResponse struct {
 
 // OAuth2LoginCompleteResponse defines model for OAuth2LoginCompleteResponse.
 type OAuth2LoginCompleteResponse struct {
-	RedirectUri string `json:"redirectUri"`
+	// GrantId The identifier of the grant created for this consent.
+	GrantId     openapi_types.UUID `json:"grantId"`
+	RedirectUri string             `json:"redirectUri"`
 }
 
 // OAuth2LoginRequest defines model for OAuth2LoginRequest.
@@ -1235,11 +1255,28 @@ type OAuth2LoginRequest struct {
 
 // OAuth2LoginResponse defines model for OAuth2LoginResponse.
 type OAuth2LoginResponse struct {
-	ClientId    string             `json:"clientId"`
+	ClientId string `json:"clientId"`
+
+	// ClientType How Auth identifies the client. `registered` means the project created the client. `client_id_metadata_document` means the client ID is the URL of a client ID metadata document (CIMD), so the client's redirect URIs and scopes come from a document that the client controls.
+	ClientType OAuth2LoginResponseClientType `json:"clientType"`
+
+	// GrantScopedClaims Whether OAuth2 access tokens for this request contain only the grant-scoped custom claims. When false, a per-grant choice on the consent page has no effect on tokens.
+	GrantScopedClaims bool `json:"grantScopedClaims"`
+
+	// Issuer The OAuth2 issuer, matching the issuer in the discovery document.
+	Issuer string `json:"issuer"`
+
+	// RedirectUri The client's redirect URI for the authorization response.
 	RedirectUri string             `json:"redirectUri"`
 	RequestId   openapi_types.UUID `json:"requestId"`
 	Scopes      []string           `json:"scopes"`
+
+	// State The state value from the authorization request, when provided.
+	State *string `json:"state,omitempty"`
 }
+
+// OAuth2LoginResponseClientType How Auth identifies the client. `registered` means the project created the client. `client_id_metadata_document` means the client ID is the URL of a client ID metadata document (CIMD), so the client's redirect URIs and scopes come from a document that the client controls.
+type OAuth2LoginResponseClientType string
 
 // OAuth2RevokeRequest defines model for OAuth2RevokeRequest.
 type OAuth2RevokeRequest struct {

@@ -35,10 +35,6 @@ func TestGetLoginRequest(t *testing.T) {
 		ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
 	}
 
-	client := sql.AuthOauth2Client{
-		ClientID: clientID,
-	}
-
 	cases := []struct {
 		name             string
 		db               func(ctrl *gomock.Controller) *mock.MockDBClient
@@ -46,29 +42,6 @@ func TestGetLoginRequest(t *testing.T) {
 		expectedResponse *api.OAuth2LoginResponse
 		expectedErr      *oauth2.Error
 	}{
-		{
-			name: "success",
-			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
-				m := mock.NewMockDBClient(ctrl)
-				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
-					Return(validAuthReq, nil)
-				m.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), clientID).
-					Return(client, nil)
-
-				return m
-			},
-			signer: func(ctrl *gomock.Controller) *mock.MockSigner {
-				m := mock.NewMockSigner(ctrl)
-				return m
-			},
-			expectedResponse: &api.OAuth2LoginResponse{
-				RequestId:   requestID,
-				ClientId:    clientID,
-				Scopes:      []string{"openid", "profile"},
-				RedirectUri: redirectURI,
-			},
-			expectedErr: nil,
-		},
 		{
 			name: "error - auth request not found",
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
@@ -206,6 +179,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 	clientID := "test-client"
 	redirectURI := "https://example.com/callback"
 	issuer := "https://auth.example.com"
+	grantID := uuid.MustParse("6e5dba0d-8ba3-438e-a1ec-7b81b2281ebf")
 
 	validAuthReq := sql.AuthOauth2AuthRequest{
 		ID:          requestID,
@@ -235,7 +209,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 					Return(validAuthReq, nil)
 				m.EXPECT().
 					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
-					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{GrantID: grantID}, nil)
 
 				return m
 			},
@@ -293,7 +267,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 					Return(authReqWithState, nil)
 				m.EXPECT().
 					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
-					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{GrantID: grantID}, nil)
 
 				return m
 			},
@@ -343,7 +317,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 					Return(authReqEmptyState, nil)
 				m.EXPECT().
 					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
-					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{GrantID: grantID}, nil)
 
 				return m
 			},
@@ -383,7 +357,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 					Return(authReqInvalidState, nil)
 				m.EXPECT().
 					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
-					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{GrantID: grantID}, nil)
 
 				return m
 			},
@@ -423,7 +397,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 					Return(authReqWithParams, nil)
 				m.EXPECT().
 					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
-					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{GrantID: grantID}, nil)
 
 				return m
 			},
@@ -646,6 +620,8 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 			}
 
 			tc.verifyResp(t, gotResp)
+
+			assertOAuth2LoginGrant(t, gotResp, grantID)
 		})
 	}
 }
@@ -655,5 +631,195 @@ func assertNoOAuth2LoginResponse(t *testing.T, resp *api.OAuth2LoginCompleteResp
 
 	if resp != nil {
 		t.Errorf("expected nil response, got %v", resp)
+	}
+}
+
+func TestGetLoginRequestConsentDetails(t *testing.T) {
+	t.Parallel()
+
+	requestID := uuid.MustParse("db477732-48fa-4289-b694-2886a646b6eb")
+	issuer := "https://auth.example.com"
+
+	cases := []struct {
+		name          string
+		state         pgtype.Text
+		expectedState *string
+	}{
+		{name: "without state", state: pgtype.Text{}, expectedState: nil},
+		{
+			name:          "with state",
+			state:         sql.Text("opaque-state &?=value"),
+			expectedState: new("opaque-state &?=value"),
+		},
+		{name: "with empty state", state: sql.Text(""), expectedState: new("")},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			db := mock.NewMockDBClient(ctrl)
+			signer := mock.NewMockSigner(ctrl)
+			authReq := sql.AuthOauth2AuthRequest{
+				ID:          requestID,
+				ClientID:    "test-client",
+				Scopes:      []string{"openid", "profile"},
+				RedirectUri: "https://example.com/callback",
+				ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
+				State:       tc.state,
+			}
+			db.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).Return(authReq, nil)
+			db.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), authReq.ClientID).
+				Return(sql.AuthOauth2Client{ClientID: authReq.ClientID}, nil)
+			signer.EXPECT().Issuer().Return(issuer)
+			provider := oauth2.NewProvider(db, signer, nil, nil, oauth2.Config{}, nil)
+
+			response, oauthErr := provider.GetLoginRequest(t.Context(), requestID, slog.Default())
+			if oauthErr != nil {
+				t.Fatalf("unexpected error: %v", oauthErr)
+			}
+
+			expected := &api.OAuth2LoginResponse{
+				RequestId:         requestID,
+				ClientId:          authReq.ClientID,
+				ClientType:        api.Registered,
+				Scopes:            authReq.Scopes,
+				RedirectUri:       authReq.RedirectUri,
+				GrantScopedClaims: false,
+				State:             tc.expectedState,
+				Issuer:            issuer,
+			}
+			if diff := cmp.Diff(expected, response); diff != "" {
+				t.Errorf("response mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestGetLoginRequestClientType(t *testing.T) {
+	t.Parallel()
+
+	requestID := uuid.MustParse("db477732-48fa-4289-b694-2886a646b6eb")
+	documentURL := "https://app.example.com/oauth/client-metadata.json"
+
+	cases := []struct {
+		name     string
+		client   sql.AuthOauth2Client
+		config   oauth2.Config
+		expected api.OAuth2LoginResponseClientType
+	}{
+		{
+			name: "registered client",
+			client: sql.AuthOauth2Client{
+				ClientID: "nhoa_0c992eeef5cf349a",
+				Type:     sql.OAuth2ClientTypeRegistered,
+			},
+			config:   oauth2.Config{CIMDEnabled: true},
+			expected: api.Registered,
+		},
+		{
+			name:     "client stored from a metadata document",
+			client:   sql.AuthOauth2Client{ClientID: documentURL, Type: sql.OAuth2ClientTypeCIMD},
+			config:   oauth2.Config{CIMDEnabled: true},
+			expected: api.ClientIdMetadataDocument,
+		},
+		{
+			name:     "client stored from a metadata document after CIMD is disabled",
+			client:   sql.AuthOauth2Client{ClientID: documentURL, Type: sql.OAuth2ClientTypeCIMD},
+			config:   oauth2.Config{CIMDEnabled: false},
+			expected: api.ClientIdMetadataDocument,
+		},
+		{
+			name: "registered client with a URL client ID while CIMD is enabled",
+			client: sql.AuthOauth2Client{
+				ClientID: documentURL,
+				Type:     sql.OAuth2ClientTypeRegistered,
+			},
+			config:   oauth2.Config{CIMDEnabled: true},
+			expected: api.ClientIdMetadataDocument,
+		},
+		{
+			name: "registered client with a URL client ID while CIMD is disabled",
+			client: sql.AuthOauth2Client{
+				ClientID: documentURL,
+				Type:     sql.OAuth2ClientTypeRegistered,
+			},
+			config:   oauth2.Config{CIMDEnabled: false},
+			expected: api.Registered,
+		},
+		{
+			name: "dot-segment URL path that auth resolves through CIMD",
+			client: sql.AuthOauth2Client{
+				ClientID: "https://app.example.com/.",
+				Type:     sql.OAuth2ClientTypeRegistered,
+			},
+			config:   oauth2.Config{CIMDEnabled: true},
+			expected: api.ClientIdMetadataDocument,
+		},
+		{
+			name: "HTTP client ID without insecure transport",
+			client: sql.AuthOauth2Client{
+				ClientID: "http://app.example.com/oauth/client-metadata.json",
+				Type:     sql.OAuth2ClientTypeRegistered,
+			},
+			config:   oauth2.Config{CIMDEnabled: true},
+			expected: api.Registered,
+		},
+		{
+			name: "HTTP client ID with insecure transport",
+			client: sql.AuthOauth2Client{
+				ClientID: "http://app.example.com/oauth/client-metadata.json",
+				Type:     sql.OAuth2ClientTypeRegistered,
+			},
+			config:   oauth2.Config{CIMDEnabled: true, CIMDAllowInsecureTransport: true},
+			expected: api.ClientIdMetadataDocument,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			db := mock.NewMockDBClient(ctrl)
+			signer := mock.NewMockSigner(ctrl)
+
+			db.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).Return(
+				sql.AuthOauth2AuthRequest{
+					ID:          requestID,
+					ClientID:    tc.client.ClientID,
+					Scopes:      []string{"openid"},
+					RedirectUri: "https://example.com/callback",
+					ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
+				},
+				nil,
+			)
+			db.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), tc.client.ClientID).
+				Return(tc.client, nil)
+			signer.EXPECT().Issuer().Return("https://auth.example.com")
+			provider := oauth2.NewProvider(db, signer, nil, nil, tc.config, nil)
+
+			response, oauthErr := provider.GetLoginRequest(t.Context(), requestID, slog.Default())
+			if oauthErr != nil {
+				t.Fatalf("unexpected error: %v", oauthErr)
+			}
+
+			if response.ClientType != tc.expected {
+				t.Errorf("client type = %q, want %q", response.ClientType, tc.expected)
+			}
+		})
+	}
+}
+
+func assertOAuth2LoginGrant(
+	t *testing.T,
+	resp *api.OAuth2LoginCompleteResponse,
+	grantID uuid.UUID,
+) {
+	t.Helper()
+
+	if resp != nil && resp.GrantId != grantID {
+		t.Errorf("expected stored grant ID %s, got %s", grantID, resp.GrantId)
 	}
 }

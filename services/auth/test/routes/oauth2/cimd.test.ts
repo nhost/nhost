@@ -163,6 +163,24 @@ describe('cimd', () => {
     });
   });
 
+  it('should report a CIMD client to the consent page', async () => {
+    const authorizeUrl = nhost.auth.oauth2AuthorizeURL({
+      client_id: CIMD_CLIENT_ID,
+      redirect_uri: REDIRECT_URI,
+      response_type: 'code',
+      scope: 'openid profile email',
+      code_challenge: generatePKCE().challenge,
+      code_challenge_method: 'S256',
+    } as any);
+    const authResp = await fetch(authorizeUrl, { redirect: 'manual' });
+    const requestId = new URL(authResp.headers.get('location')!).searchParams.get('request_id')!;
+
+    const { body: loginInfo } = await nhost.auth.oauth2LoginGet({ request_id: requestId });
+
+    expect(loginInfo.clientId).toBe(CIMD_CLIENT_ID);
+    expect(loginInfo.clientType).toBe('client_id_metadata_document');
+  });
+
   it('should fetch userinfo after CIMD flow', async () => {
     const pkce = generatePKCE();
     const authCode = await getAuthCode(jwt, pkce);

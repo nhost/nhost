@@ -2207,12 +2207,23 @@ export interface OAuth2IntrospectResponse {
 }
 
 /**
+ * How Auth identifies the client. `registered` means the project created the client. `client_id_metadata_document` means the client ID is the URL of a client ID metadata document (CIMD), so the client's redirect URIs and scopes come from a document that the client controls.
+ */
+export type OAuth2LoginResponseClientType =
+  | 'registered'
+  | 'client_id_metadata_document';
+
+/**
  * 
  @property requestId (`string`) - 
     *    Format - uuid
  @property clientId (`string`) - 
+ @property clientType (`OAuth2LoginResponseClientType`) - How Auth identifies the client. `registered` means the project created the client. `client_id_metadata_document` means the client ID is the URL of a client ID metadata document (CIMD), so the client's redirect URIs and scopes come from a document that the client controls.
  @property scopes (`string[]`) - 
- @property redirectUri (`string`) - */
+ @property redirectUri (`string`) - The client's redirect URI for the authorization response.
+ @property grantScopedClaims (`boolean`) - Whether OAuth2 access tokens for this request contain only the grant-scoped custom claims. When false, a per-grant choice on the consent page has no effect on tokens.
+ @property state? (`string`) - The state value from the authorization request, when provided.
+ @property issuer (`string`) - The OAuth2 issuer, matching the issuer in the discovery document.*/
 export interface OAuth2LoginResponse {
   /**
    *
@@ -2224,13 +2235,29 @@ export interface OAuth2LoginResponse {
    */
   clientId: string;
   /**
+   * How Auth identifies the client. `registered` means the project created the client. `client_id_metadata_document` means the client ID is the URL of a client ID metadata document (CIMD), so the client's redirect URIs and scopes come from a document that the client controls.
+   */
+  clientType: OAuth2LoginResponseClientType;
+  /**
    *
    */
   scopes: string[];
   /**
-   *
+   * The client's redirect URI for the authorization response.
    */
   redirectUri: string;
+  /**
+   * Whether OAuth2 access tokens for this request contain only the grant-scoped custom claims. When false, a per-grant choice on the consent page has no effect on tokens.
+   */
+  grantScopedClaims: boolean;
+  /**
+   * The state value from the authorization request, when provided.
+   */
+  state?: string;
+  /**
+   * The OAuth2 issuer, matching the issuer in the discovery document.
+   */
+  issuer: string;
 }
 
 /**
@@ -2248,13 +2275,20 @@ export interface OAuth2LoginRequest {
 /**
  * 
  @property redirectUri (`string`) - 
-    *    Format - uri*/
+    *    Format - uri
+ @property grantId (`string`) - The identifier of the grant created for this consent.
+    *    Format - uuid*/
 export interface OAuth2LoginCompleteResponse {
   /**
    *
    *    Format - uri
    */
   redirectUri: string;
+  /**
+   * The identifier of the grant created for this consent.
+   *    Format - uuid
+   */
+  grantId: string;
 }
 
 /**

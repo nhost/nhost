@@ -114,10 +114,14 @@ func TestOauth2LoginGet(t *testing.T) {
 				},
 			},
 			expectedResponse: api.Oauth2LoginGet200JSONResponse{
-				RequestId:   requestID,
-				ClientId:    clientID,
-				RedirectUri: "https://example.com/callback",
-				Scopes:      scopes,
+				RequestId:         requestID,
+				ClientId:          clientID,
+				ClientType:        api.Registered,
+				RedirectUri:       "https://example.com/callback",
+				Scopes:            scopes,
+				GrantScopedClaims: false,
+				State:             new("test-state"),
+				Issuer:            "https://local.auth.nhost.run",
 			},
 		},
 	}
@@ -143,6 +147,7 @@ func TestOauth2LoginPost(t *testing.T) {
 
 	requestID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	userID := uuid.MustParse("db477732-48fa-4289-b694-2886a646b6eb")
+	grantID := uuid.MustParse("6e5dba0d-8ba3-438e-a1ec-7b81b2281ebf")
 
 	jwtTokenFn := func() *jwt.Token {
 		return &jwt.Token{
@@ -288,7 +293,7 @@ func TestOauth2LoginPost(t *testing.T) {
 				mock.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
 					Return(authReq, nil)
 				mock.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
-					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{GrantID: grantID}, nil)
 
 				return mock
 			},
@@ -300,6 +305,7 @@ func TestOauth2LoginPost(t *testing.T) {
 			},
 			expectedResponse: api.Oauth2LoginPost200JSONResponse{
 				RedirectUri: "", // dynamic - checked via cmp option
+				GrantId:     grantID,
 			},
 		},
 	}
