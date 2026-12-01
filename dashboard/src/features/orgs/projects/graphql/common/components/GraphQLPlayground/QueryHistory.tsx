@@ -20,8 +20,10 @@ import {
 import { useOpenQueryInTab } from '@/features/orgs/projects/graphql/common/hooks/useOpenQueryInTab';
 import { getQueryLabel } from '@/features/orgs/projects/graphql/common/utils/getQueryLabel';
 import {
+  deleteHistoryEntry,
   groupHistory,
   type HistoryEntry,
+  toggleHistoryEntryStar,
 } from '@/features/orgs/projects/graphql/common/utils/groupHistory';
 import { cn } from '@/lib/utils';
 
@@ -31,8 +33,8 @@ interface HistoryRowProps {
 }
 
 function HistoryRow({ entry, onOpenQuery }: HistoryRowProps) {
-  const { item, copies } = entry;
-  const { toggleFavorite, deleteFromHistory } = useHistoryActions();
+  const { item } = entry;
+  const historyActions = useHistoryActions();
   const openQueryInTab = useOpenQueryInTab();
   // GraphiQL saves the name of the operation that ran, which matters when the
   // query holds more than one.
@@ -60,13 +62,7 @@ function HistoryRow({ entry, onOpenQuery }: HistoryRowProps) {
             // One name for both states: pressed says whether it's starred.
             aria-label={`Star ${label}`}
             aria-pressed={!!item.favorite}
-            onClick={() => {
-              toggleFavorite(item);
-              // Older runs of the same query go, so it isn't left behind.
-              for (const copy of copies.slice(1)) {
-                deleteFromHistory(copy);
-              }
-            }}
+            onClick={() => toggleHistoryEntryStar(entry, historyActions)}
             className={cn(
               'shrink-0',
               !item.favorite &&
@@ -94,11 +90,7 @@ function HistoryRow({ entry, onOpenQuery }: HistoryRowProps) {
             variant="subtle"
             size="icon-xs"
             aria-label={`Delete ${label}`}
-            onClick={() => {
-              for (const copy of copies) {
-                deleteFromHistory(copy);
-              }
-            }}
+            onClick={() => deleteHistoryEntry(entry, historyActions)}
             className="shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
           >
             <Trash2 className="size-3.5 text-muted-foreground" />

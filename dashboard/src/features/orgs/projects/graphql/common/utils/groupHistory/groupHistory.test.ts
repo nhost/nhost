@@ -1,13 +1,21 @@
 import { HistoryStore, StorageAPI } from '@graphiql/toolkit';
-import { groupHistory, withoutDuplicateRuns } from './groupHistory';
+import {
+  deleteHistoryEntry,
+  groupHistory,
+  type HistoryActions,
+  toggleHistoryEntryStar,
+  withoutDuplicateRuns,
+} from './groupHistory';
 
 const users = { query: 'query Users { users { id } }', variables: '' };
 const files = { query: '{ files { id } }', variables: '{"limit":3}' };
+const posts = { query: '{ posts { id } }', variables: '' };
+const tags = { query: '{ tags { id } }', variables: '' };
 
 // GraphiQL's own history, in memory: run users, run files, star users, run
 // users again. GraphiQL saves that last run unstarred.
-function createHistoryWithStarredRerun() {
-  const history = new HistoryStore(new StorageAPI(null), 20);
+function createHistoryWithStarredRerun(maxHistoryLength = 20) {
+  const history = new HistoryStore(new StorageAPI(null), maxHistoryLength);
 
   history.updateHistory(users);
   history.updateHistory(files);
@@ -19,6 +27,14 @@ function createHistoryWithStarredRerun() {
   history.updateHistory(users);
 
   return history;
+}
+
+// The History row's actions, on GraphiQL's own history.
+function historyActions(history: HistoryStore): HistoryActions {
+  return {
+    toggleFavorite: (item) => history.toggleFavorite(item),
+    deleteFromHistory: (item) => history.deleteHistory(item),
+  };
 }
 
 describe('groupHistory', () => {
@@ -64,9 +80,10 @@ describe('groupHistory', () => {
   it('deletes a starred query with its runs since it was starred', () => {
     const history = createHistoryWithStarredRerun();
 
-    for (const copy of groupHistory(history.queries).starred[0].copies) {
-      history.deleteHistory(copy);
-    }
+    deleteHistoryEntry(
+      groupHistory(history.queries).starred[0],
+      historyActions(history),
+    );
 
     const { starred, recent } = groupHistory(history.queries);
 
@@ -74,15 +91,54 @@ describe('groupHistory', () => {
     expect(recent.map((entry) => entry.item.query)).toEqual([files.query]);
   });
 
+  it('stars a query run several times into a single starred row', () => {
+    const history = new HistoryStore(new StorageAPI(null), 20);
+    history.updateHistory(users);
+    history.updateHistory(files);
+    history.updateHistory(users);
+
+    toggleHistoryEntryStar(
+      groupHistory(history.queries).recent[0],
+      historyActions(history),
+    );
+
+    const { starred, recent } = groupHistory(history.queries);
+
+    expect(starred).toHaveLength(1);
+    expect(starred[0].copies).toHaveLength(1);
+    expect(recent.map((entry) => entry.item.query)).toEqual([files.query]);
+  });
+
+  it('unstars a query into a recent row when the history is full', () => {
+    // Three runs fit: posts and tags push files out, which leaves the run of
+    // users the oldest, the one the next run drops.
+    const history = createHistoryWithStarredRerun(3);
+    history.updateHistory(posts);
+    history.updateHistory(tags);
+
+    toggleHistoryEntryStar(
+      groupHistory(history.queries).starred[0],
+      historyActions(history),
+    );
+
+    const { starred, recent } = groupHistory(history.queries);
+
+    expect(starred).toEqual([]);
+    expect(recent.map((entry) => entry.item.query)).toEqual([
+      users.query,
+      tags.query,
+      posts.query,
+    ]);
+    expect(recent[0].copies).toHaveLength(1);
+  });
+
   it('unstars a query into a single recent row', () => {
     const history = createHistoryWithStarredRerun();
-    const [{ item, copies }] = groupHistory(history.queries).starred;
 
-    // What the History row's star button does.
-    history.toggleFavorite(item);
-    for (const copy of copies.slice(1)) {
-      history.deleteHistory(copy);
-    }
+    toggleHistoryEntryStar(
+      groupHistory(history.queries).starred[0],
+      historyActions(history),
+    );
 
     const { starred, recent } = groupHistory(history.queries);
 
