@@ -63,27 +63,31 @@ func markdownDocs() *cli.Command {
 }
 
 func main() {
+	serve := cmd.CommandServe()
+	action := serve.Action
+	serve.Action = func(ctx context.Context, command *cli.Command) error {
+		ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer stop()
+
+		// Let a second signal terminate the process even while the runner is draining.
+		stopOnSignal := context.AfterFunc(ctx, stop)
+		defer stopOnSignal()
+
+		return action(ctx, command)
+	}
+
 	app := &cli.Command{ //nolint:exhaustruct
 		Name:    "constellation",
 		Version: Version,
 		Usage:   "GraphQL backend server for Nhost",
 		Commands: []*cli.Command{
 			markdownDocs(),
-			cmd.CommandServe(),
+			serve,
 			metadatacmd.CommandMetadata(),
 		},
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	// Let a second signal terminate the process even while the runner is draining.
-	stopOnSignal := context.AfterFunc(ctx, stop)
-
-	err := app.Run(ctx, os.Args)
-
-	stopOnSignal()
-	stop()
-
-	if err != nil {
+	if err := app.Run(context.Background(), os.Args); err != nil {
 		log.Fatal(err)
 	}
 }
