@@ -6,7 +6,7 @@ This file provides project-specific guidance for the Nhost AI service.
 
 The service is written in Go and provides two features:
 
-- **Auto-embeddings** — generates OpenAI embeddings for database rows, keeps vector columns synchronized, and deploys permission-aware search functions.
+- **Auto-embeddings** — generates embeddings for database rows with each configuration's `provider` (`openai` by default, or `gemini`; providers are declared in `EMBEDDING_PROVIDERS`), keeps vector columns synchronized, and deploys permission-aware search functions.
 - **Multi-provider agents** — streams agent responses through explicitly configured OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapter instances and supports GraphQL, MCP, web search, and web fetch tools.
 
 ## Build and development commands
@@ -51,6 +51,7 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 - `autoai/` — auto-embeddings configuration and database functionality.
 - `autoai/embeddings/` — background embedding synchronization.
 - `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`.
+- `gemini/` — narrow Gemini embedding client built on `google.golang.org/genai`, pinned to the production Gemini API endpoint and backend regardless of SDK environment variables.
 - `hasura/` — generated GraphQL client plus metadata helpers.
 - `migrations/` — PostgreSQL migrations and Hasura table, relationship, and event-trigger setup.
 
@@ -58,7 +59,7 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 
 1. Gin serves health/version routes, agent SSE routes, and auto-embeddings webhooks.
 2. Hasura event triggers notify the service when auto-embeddings configuration changes.
-3. The background synchronization process fetches pending rows through Hasura, generates vectors through the OpenAI SDK, and writes results through the configured mutation.
+3. The background synchronization process fetches pending rows through Hasura, generates vectors through the generator registered for the configuration's `provider`, and writes results through the configured mutation.
 4. Agent routes load agent/session/message data through Hasura and stream provider events to clients.
 
 ### Database
