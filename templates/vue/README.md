@@ -49,14 +49,17 @@ routes come from the files.
 
 ### Turning on OAuth
 
-1. Create an OAuth app with GitHub or Google. The callback URL is
+1. Create an OAuth app with GitHub, or an OAuth client of type Web application
+   in the Google Cloud console. The callback URL is
    `https://local.auth.local.nhost.run/v1/signin/provider/github/callback`
-   (use `google` for Google).
+   (use `google` for Google). Google asks for a consent screen before the
+   client; add `nhost.run` to its authorized domains, which Google requires
+   for the callback URL. The client needs no JavaScript origins.
 2. Add the client ID and secret to `.secrets`.
 3. Set `enabled = true` for the provider in `nhost/nhost.toml` and restart
    `nhost up`.
-4. Add `VITE_NHOST_OAUTH_PROVIDERS=github` (or `github,google`) to
-   `frontend/.env.local` and restart `pnpm dev`.
+4. Set `VITE_NHOST_OAUTH_PROVIDERS` in `frontend/.env.local` to the providers
+   you turned on, such as `google` or `github,google`, and restart `pnpm dev`.
 
 ### Unlinking a provider
 
@@ -311,5 +314,6 @@ Before you deploy:
   isn't a file with `index.html`, or links in emails and reloads end on a 404.
   Send the headers from `vercel.json` there too.
 - For OAuth, use the callback URL
-  `https://<subdomain>.auth.<region>.nhost.run/v1/signin/provider/github/callback`
-  and set the client ID and secret with `nhost secrets`.
+  `https://<subdomain>.auth.<region>.nhost.run/v1/signin/provider/github/callback`,
+  with `google` in place of `github` for Google, and set the client ID and
+  secret with `nhost secrets`.
