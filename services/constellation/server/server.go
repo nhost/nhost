@@ -43,7 +43,8 @@ type Config struct {
 // Definition returns the Constellation service definition for cfg.
 func Definition(cfg Config) serve.Definition {
 	return serve.Definition{
-		Name: "constellation",
+		Name:      "constellation",
+		MountPath: "",
 		Build: func(ctx context.Context, logger *slog.Logger) (*serve.Service, error) {
 			return build(ctx, cfg, logger, initJWTAuth)
 		},
