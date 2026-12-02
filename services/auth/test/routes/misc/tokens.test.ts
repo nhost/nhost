@@ -46,21 +46,37 @@ describe('token', () => {
     expect(mfa).toBe(undefined);
   });
 
-  it('should keep sid and issue a new jti on refresh', async () => {
+  it('should keep sid and session metadata and issue a new jti on refresh', async () => {
     await request.post('/change-env').send({
       AUTH_DISABLE_NEW_USERS: false,
       AUTH_ANONYMOUS_USERS_ENABLED: true,
     });
 
+    const ip = '192.0.2.10';
+    const userAgent = 'auth-session-test/1.0';
     const { body } = await request
       .post('/signin/anonymous')
+      .set('X-Forwarded-For', ip)
+      .set('User-Agent', userAgent)
       .send()
       .expect(StatusCodes.OK);
 
+    const sessionQuery = 'SELECT type, metadata FROM auth.refresh_tokens WHERE id = $1;';
+    const sessionID = body.session.refreshTokenId;
+    const initial = await client.query(sessionQuery, [sessionID]);
+    expect(initial.rows).toEqual([
+      { type: 'regular', metadata: { session: { ip, userAgent } } },
+    ]);
+
     const { body: refreshed } = await request
       .post('/token')
+      .set('X-Forwarded-For', '198.51.100.20')
+      .set('User-Agent', 'auth-session-test/2.0')
       .send({ refreshToken: body.session.refreshToken })
       .expect(StatusCodes.OK);
+
+    const afterRefresh = await client.query(sessionQuery, [sessionID]);
+    expect(afterRefresh.rows).toEqual(initial.rows);
 
     const initialClaims = jose.decodeJwt(body.session.accessToken);
     const refreshedClaims = jose.decodeJwt(refreshed.accessToken);

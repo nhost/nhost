@@ -3,6 +3,7 @@ package controller_test
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"net/http"
 	"testing"
 	"time"
 
@@ -42,8 +43,9 @@ func TestTokenExchange(t *testing.T) {
 
 	cases := []testRequest[api.TokenExchangeRequestObject, api.TokenExchangeResponseObject]{
 		{
-			name:   "successful token exchange",
-			config: getConfig,
+			name:               "successful token exchange",
+			sessionRequestPath: "/token/exchange",
+			config:             getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
 
@@ -73,7 +75,12 @@ func TestTokenExchange(t *testing.T) {
 
 				mock.EXPECT().InsertRefreshtoken(
 					gomock.Any(),
-					gomock.Any(),
+					cmpDBParams(sql.InsertRefreshtokenParams{
+						UserID:    userID,
+						ExpiresAt: sql.TimestampTz(time.Now().Add(30 * 24 * time.Hour)),
+						Type:      sql.RefreshTokenTypeRegular,
+						Metadata:  []byte(testSessionMetadata),
+					}),
 				).Return(refreshTokenID, nil)
 
 				mock.EXPECT().GetUserRoles(
@@ -263,7 +270,7 @@ func TestTokenExchange(t *testing.T) {
 			c, jwtGetter := getController(t, ctrl, tc.config, tc.db, tc.getControllerOpts...)
 
 			resp := assertRequest(
-				t.Context(),
+				tc.sessionRequestContext(t.Context(), http.MethodPost),
 				t,
 				c.TokenExchange,
 				tc.request,
