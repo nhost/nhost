@@ -14,6 +14,7 @@ import (
 	"github.com/nhost/nhost/services/constellation/connector/sql/postgres"
 	"github.com/nhost/nhost/services/constellation/connector/sql/postgres/mock"
 	sqlsub "github.com/nhost/nhost/services/constellation/connector/sql/subscription"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 )
 
 func discardLogger() *slog.Logger {
@@ -305,6 +306,67 @@ func TestExecuteOperations(t *testing.T) {
 
 			if tt.wantResult != nil {
 				tt.wantResult(t, result)
+			}
+		})
+	}
+}
+
+func TestExecuteOperationsMutationSession(t *testing.T) {
+	t.Parallel()
+
+	const (
+		setSession = "SELECT pg_catalog.set_config('hasura.user', $1, true)"
+		payload    = `{"x-hasura-role":"user","x-hasura-user-id":"42"}`
+		operation  = "SELECT write_row()"
+	)
+
+	tests := []struct {
+		name   string
+		setErr error
+	}{
+		{name: "sets session before writes", setErr: nil},
+		{name: "setting failure rolls back before writes", setErr: errQueryFailed},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			pool := mock.NewMockPool(ctrl)
+			tx := mock.NewMockTx(ctrl)
+			row := mock.NewMockRow(ctrl)
+			begin := pool.EXPECT().BeginTx(gomock.Any()).Return(tx, nil)
+			setup := tx.EXPECT().Exec(gomock.Any(), setSession, payload).Return(tt.setErr)
+
+			if tt.setErr == nil {
+				gomock.InOrder(begin, setup,
+					tx.EXPECT().QueryRow(gomock.Any(), operation).Return(row),
+					row.EXPECT().Scan(gomock.Any()).DoAndReturn(scanJSONInto(t, []byte("1"))),
+					tx.EXPECT().Commit(gomock.Any()).Return(nil),
+				)
+			} else {
+				gomock.InOrder(begin, setup, tx.EXPECT().Rollback(gomock.Any()).Return(nil))
+			}
+
+			ctx := requestcontext.MutationSessionToContext(
+				t.Context(),
+				requestcontext.MutationSession{
+					Role: "user",
+					Variables: map[string]any{
+						"X-Hasura-User-Id": "42",
+						"x-hasura-role":    "ignored",
+						"Authorization":    "ignored",
+					},
+				},
+			)
+			result, err := postgres.NewClient(pool).ExecuteOperations(
+				ctx, []core.SQLOperation{{Name: "write", SQL: operation}}, discardLogger(),
+			)
+			expectExecuteErr(t, err, "", tt.setErr)
+
+			if tt.setErr == nil {
+				expectJSONTextResult(t, result, "write", "1")
 			}
 		})
 	}
