@@ -11,6 +11,16 @@ let
   templates = [
     { name = "nextjs"; }
     {
+      name = "react";
+      # vercel.json's CSP only runs scripts loaded from the site itself.
+      postBuild = ''
+        if grep -o '<script[^>]*>' dist/index.html | grep -v ' src='; then
+          echo "dist/index.html has an inline script, which the CSP blocks"
+          exit 1
+        fi
+      '';
+    }
+    {
       name = "svelte";
       # svelte-check covers .svelte files, which tsc cannot read.
       typecheck = "pnpm check";
@@ -70,7 +80,7 @@ let
 
   src = fs.toSource {
     root = ../.;
-    fileset = fs.unions (map (template: ./. + "/${template.name}") templates);
+    fileset = fs.unions ([ ./biome.json ] ++ map (template: ./. + "/${template.name}") templates);
   };
 
   nativeBuildInputs = with pkgs; [
@@ -96,14 +106,17 @@ let
 in
 {
   devShell = pkgs.mkShell {
-    buildInputs = nativeBuildInputs ++ [ pkgs.nhost.nhost-cli ];
+    buildInputs = nativeBuildInputs ++ [
+      pkgs.nhost.nhost-cli
+      pkgs.nhost.biome
+    ];
   };
 
   check =
     pkgs.runCommand "${name}-check"
       {
         __noChroot = true;
-        inherit nativeBuildInputs;
+        nativeBuildInputs = nativeBuildInputs ++ [ pkgs.nhost.biome ];
       }
       ''
         ${setup}
@@ -116,10 +129,16 @@ in
           echo "➜ ${template.name}: audit"
           (cd src && pnpm audit-ci --directory templates/${template.name}/frontend)
 
-          pushd src/templates/${template.name}/frontend
-
+          # Linted with the shared templates/biome.json, so scaffolded copies
+          # ship without a linter. The second run lints a copy of the config
+          # inside frontend/, as the README suggests, which exercises the
+          # bare src/ override paths.
           echo "➜ ${template.name}: lint"
-          pnpm lint
+          (cd src/templates && biome check ${template.name}/frontend)
+          cp src/templates/biome.json src/templates/${template.name}/frontend/
+          (cd src/templates/${template.name}/frontend && biome check . && rm biome.json)
+
+          pushd src/templates/${template.name}/frontend
 
           echo "➜ ${template.name}: typecheck"
           ${template.typecheck or "pnpm exec tsc --noEmit"}
@@ -147,6 +166,7 @@ in
 
           echo "➜ ${template.name}: build"
           pnpm build
+          ${template.postBuild or ""}
 
           popd
         '')}

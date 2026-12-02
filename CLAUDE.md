@@ -54,8 +54,10 @@ Hybrid Go + TypeScript monorepo containing Nhost's open-source services, SDK, CL
 ### Templates (`templates/`)
 
 - `templates/nextjs/` - Next.js starter with server-side Nhost auth. A standalone app with its own lockfile, outside the root pnpm workspace, so it builds exactly as a scaffolded copy does
+- `templates/react/` - Vite + React Router port of the Next.js starter, with the session held by the SDK browser client. Same layout, features, tests and backend; its README lists what differs from the Next.js starter. Standalone like `templates/nextjs/`
 - `templates/svelte/` - SvelteKit starter with server-side Nhost auth, the same app as `templates/nextjs/` on a server hook and remote functions. Standalone in the same way
-- `templates/project.nix` and `templates/Makefile` - lint, typecheck, test and build every template in CI (`templates_checks.yaml`); they live outside each template so scaffolded copies stay clean
+- `templates/project.nix` and `templates/Makefile` - lint, typecheck, test and build every template in CI (`templates_checks.yaml`); they live outside each template so scaffolded copies stay clean. A new template is added to the `templates` list in `templates/project.nix`, and its `.secrets.example` needs a line in `tools/betterleaks/.betterleaksignore`
+- `templates/biome.json` - the one Biome config for every template, run with the Nix-pinned Biome by the check and by `make -C templates lint` and `make -C templates format`. Templates ship without a linter or formatter, so none adds a `biome.json`, a Biome dependency or `lint`/`format` scripts. A per-file rule override lists each file twice, by its template path (`nextjs/frontend/src/...`) and by its bare path (`src/...`), never with `**/`; the check lints each template both from `templates/` and with the config copied into its `frontend/`, so a stale path in either form fails
 
 ### Build System (`build/`)
 

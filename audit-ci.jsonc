@@ -24,6 +24,11 @@
     // minimatch 11; keep this exception specific to its dependency path.
     "GHSA-g3hv-75wg-m249|typedoc>minimatch",
     "GHSA-g3hv-75wg-m249|*>typedoc>minimatch",
+    // GHSA-c859-jr93-m5j4 affects only minimatch.escape(), which TypeDoc never
+    // calls; it is blocked on the same minimatch 11 support. Remove with the
+    // exceptions above.
+    "GHSA-c859-jr93-m5j4|typedoc>minimatch",
+    "GHSA-c859-jr93-m5j4|*>typedoc>minimatch",
     // Expo CLI still requires Zod 3, which has no patched release for this
     // collection-validation DoS. Scope the exception to Expo's local dev CLI;
     // other Zod consumers must use patched v4. Remove when Expo migrates to v4
@@ -35,6 +40,20 @@
     // tooling; remove when the quickstart's Expo/Metro supports patched v2.
     "GHSA-w3rx-r6r6-pgpr|*>metro>image-size", // CVE-2025-71330
     "GHSA-5p2g-fcmc-qvqq|*>metro>image-size", // CVE-2025-71329
+    // Expo's local dev/build tooling in the React Native examples pins
+    // cross-spawn 7.0.x and glob 14.0.x below the patched releases. cross-spawn's
+    // command injection affects only batch files on Windows; glob's unbounded
+    // brace expansion affects only `ignore` patterns, which come from Expo's
+    // own config. Remove when the examples' Expo version ships patched ranges.
+    "GHSA-ghv9-86vm-4v8m|*>@expo/spawn-async>cross-spawn",
+    "GHSA-ghv9-86vm-4v8m|*>@react-native/debugger-shell>cross-spawn",
+    "GHSA-qxr8-q827-836c|*>@expo/cli>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/config>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/config-plugins>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/fingerprint>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/metro-config>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/config>sucrase>glob",
+    "GHSA-qxr8-q827-836c|*>expo-modules-autolinking>glob",
     // SvelteKit fixes these remote functions bugs only in 3.x. The Svelte
     // tutorial, the only consumer, uses no remote functions (`form`,
     // `query.batch`), so the major upgrade is deferred. Remove when the

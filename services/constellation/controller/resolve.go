@@ -11,13 +11,13 @@ import (
 
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector/schemamerge"
+	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries"
 	"github.com/nhost/nhost/services/constellation/controller/introspection"
 	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/controller/planner/transform"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
-	"github.com/vektah/gqlparser/v2/validator"
 )
 
 // GraphQLRequest is the JSON payload accepted by HandlerPost (and used as
@@ -159,23 +159,6 @@ func gqlValidationErrors(err error) (gqlerror.List, bool) {
 	return nil, false
 }
 
-func coerceVariables(
-	schema *ast.Schema,
-	operation *ast.OperationDefinition,
-	variables map[string]any,
-) (map[string]any, error) {
-	if operation == nil || (len(variables) == 0 && len(operation.VariableDefinitions) == 0) {
-		return variables, nil
-	}
-
-	validated, err := validator.VariableValues(schema, operation, variables)
-	if err != nil {
-		return nil, fmt.Errorf("coercing variables: %w", err)
-	}
-
-	return validated, nil
-}
-
 func (c *Controller) execute(
 	ctx context.Context,
 	state *controllerState,
@@ -203,17 +186,25 @@ func (c *Controller) execute(
 	)
 	fragments = pruneFragments(fragments, variables)
 
-	// Partition the normalized root fields into introspection meta-fields
-	// (__schema/__type/__typename), resolved locally, and connector-backed data
-	// fields, routed to their owning connector.
-	dataByConnector, metaSelections, resp := groupFieldsByConnector(state, operation)
+	// Remote plans retain selection subtrees but generated target operations lose
+	// the selected operation's definitions and validated argument metadata. Apply
+	// input presence while that provenance is still available, before either
+	// prevalidation or execution (including mutation response relationships).
+	operation, fragments, err := queries.NormalizeInputVariables(operation, fragments, variables)
+	if err != nil {
+		return errorsResponse(nil, c.classifyConnectorError(ctx, logger, err))
+	}
+
+	dataByConnector, localSelections, resp := groupFieldsByConnector(
+		state, operation, state.emptyQueryRoots[role],
+	)
 	if resp != nil {
 		return resp
 	}
 
-	if len(metaSelections) > 0 {
-		return c.executeWithMeta(
-			ctx, state, schema, query, operation, metaSelections,
+	if len(localSelections) > 0 {
+		return c.executeWithLocalFields(
+			ctx, state, schema, query, operation, localSelections,
 			dataByConnector, fragments, variables, role, sessionVariables, logger,
 		)
 	}
@@ -230,18 +221,16 @@ func (c *Controller) execute(
 	)
 }
 
-// executeWithMeta resolves introspection meta-fields locally and, for mixed
-// operations, merges the connector-backed data into the same payload.
-// Introspection produces Go maps, so the response is always marshalled (no raw
-// fast path); raw jsontext.Value data values still marshal correctly inside the
-// merged map.
-func (c *Controller) executeWithMeta(
+// executeWithLocalFields resolves introspection and the empty-query fallback.
+// Mixed operations merge connector results into the same map, which is always
+// marshalled rather than using the raw response fast path.
+func (c *Controller) executeWithLocalFields(
 	ctx context.Context,
 	state *controllerState,
 	schema *ast.Schema,
 	query *ast.QueryDocument,
 	operation *ast.OperationDefinition,
-	metaSelections []ast.Selection,
+	localSelections []ast.Selection,
 	dataByConnector map[string][]ast.Selection,
 	fragments ast.FragmentDefinitionList,
 	variables map[string]any,
@@ -249,10 +238,21 @@ func (c *Controller) executeWithMeta(
 	sessionVariables map[string]any,
 	logger *slog.Logger,
 ) *GraphQLResponse {
-	metaOp := transform.BuildSubOperation(operation, metaSelections)
-	metaQuery := *query
-	metaQuery.Fragments = fragments
-	results := introspection.Execute(schema, metaOp, &metaQuery)
+	localOp := transform.BuildSubOperation(operation, localSelections)
+	localQuery := *query
+	localQuery.Fragments = fragments
+	results := introspection.Execute(schema, localOp, &localQuery)
+
+	for _, selection := range localSelections {
+		if field, ok := selection.(*ast.Field); ok && field.Name == schemamerge.EmptyQueryField {
+			name := field.Alias
+			if name == "" {
+				name = field.Name
+			}
+
+			results[name] = schemamerge.EmptyQueryMessage
+		}
+	}
 
 	if len(dataByConnector) == 0 {
 		return &GraphQLResponse{Data: results, Errors: nil, rawResponse: nil}
@@ -420,19 +420,16 @@ func (c *Controller) resolveData(
 	return results, nil, nil
 }
 
-// groupFieldsByConnector partitions the normalized root selection set into
-// introspection meta-fields (resolved locally) and per-connector data fields.
-// It assumes normalizeRootSelections already expanded root fragments, so every
-// selection is a plain *ast.Field. Meta-fields (__schema/__type/__typename) are
-// returned separately; every other field is routed to its owning connector.
-// Returns an error response when a data field has no connector.
+// groupFieldsByConnector separates locally resolved fields from connector data.
+// It assumes normalizeRootSelections has already expanded root fragments.
 func groupFieldsByConnector(
 	state *controllerState,
 	operation *ast.OperationDefinition,
+	emptyQueryRoot bool,
 ) (map[string][]ast.Selection, []ast.Selection, *GraphQLResponse) {
 	fieldsByConnector := make(map[string][]ast.Selection)
 
-	var metaSelections []ast.Selection
+	var localSelections []ast.Selection
 
 	for _, selection := range operation.SelectionSet {
 		field, ok := selection.(*ast.Field)
@@ -440,8 +437,9 @@ func groupFieldsByConnector(
 			continue
 		}
 
-		if isMetaField(field.Name) {
-			metaSelections = append(metaSelections, selection)
+		if isMetaField(field.Name) ||
+			(emptyQueryRoot && operation.Operation == ast.Query && field.Name == schemamerge.EmptyQueryField) {
+			localSelections = append(localSelections, selection)
 
 			continue
 		}
@@ -454,7 +452,7 @@ func groupFieldsByConnector(
 		fieldsByConnector[connName] = append(fieldsByConnector[connName], selection)
 	}
 
-	return fieldsByConnector, metaSelections, nil
+	return fieldsByConnector, localSelections, nil
 }
 
 // validateConnectors runs each owning connector's pre-execution validation over
