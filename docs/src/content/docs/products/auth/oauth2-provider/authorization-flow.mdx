@@ -106,6 +106,24 @@ const consentResponse = await nhost.auth.oauth2LoginPost({
 window.location.href = consentResponse.body.redirectUri;
 ```
 
+### Let the User Choose Scopes
+
+By default, approval grants every requested scope. To let the user grant fewer scopes, pass an optional `scopes` array to `oauth2LoginPost`:
+
+```js
+const consentResponse = await nhost.auth.oauth2LoginPost({
+  requestId,
+  scopes: ['openid', 'email'],
+});
+window.location.href = consentResponse.body.redirectUri;
+```
+
+Select only scopes returned by `oauth2LoginGet`, and list each scope once. The selection must not be empty. Auth keeps the original request order, regardless of the array's order, so the first granted `graphql:role:...` scope remains the default role.
+
+An empty selection, a duplicate, or a scope that wasn't requested returns HTTP 400 `invalid-request`, with a message identifying the invalid value. `null` or non-string items return HTTP 400 `schema-validation-error`. These errors leave the request unchanged, so the user can correct the selection and try again.
+
+Without `openid`, Auth issues no ID token at code exchange or refresh. Without `offline_access`, Auth still issues refresh tokens; that scope is only removed from the granted list. Clients should read the token response's `scope` to learn what was granted.
+
 ### Deny the Request
 
 If the user denies consent, don't call `oauth2LoginPost`. Use the callback URL returned by `oauth2LoginGet`, not a URL supplied to the consent page. Send `error=access_denied` and `iss` set to the returned `issuer`. Echo `state` unchanged if it was present in the response.
