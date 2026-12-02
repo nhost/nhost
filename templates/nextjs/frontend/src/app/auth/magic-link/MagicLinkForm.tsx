@@ -35,7 +35,7 @@ export default function MagicLinkForm({ next }: { next: string }) {
     }
   };
 
-  const useDifferentAddress = (): void => {
+  const resetToForm = (): void => {
     setSent(false);
     setEmail('');
     setError(undefined);
@@ -52,7 +52,7 @@ export default function MagicLinkForm({ next }: { next: string }) {
           type="button"
           variant="ghost"
           size="sm"
-          onClick={useDifferentAddress}
+          onClick={resetToForm}
           className="self-center"
         >
           Use a different address
