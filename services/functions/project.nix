@@ -21,10 +21,7 @@ let
       src = fs.toSource {
         root = ../..;
         fileset = fs.unions [
-          ../../.npmrc
-          ../../package.json
-          ../../pnpm-workspace.yaml
-          ../../pnpm-lock.yaml
+          nixops-lib.js.pnpmWorkspaceFiles
           ./package.json
           ./pnpm-lock.yaml
         ];
@@ -57,12 +54,9 @@ let
     root = ../..;
     fileset = fs.unions [
       ../../.gitignore
-      ../../.npmrc
       ../../biome.json
       ../../audit-ci.jsonc
-      ../../package.json
-      ../../pnpm-workspace.yaml
-      ../../pnpm-lock.yaml
+      nixops-lib.js.pnpmWorkspaceFiles
       ./server.js
       ./local-wrapper.js
       ./start.sh

@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  typedoc@0.28.20>minimatch: ^11.0.9
   graphql-config>minimatch: ^11.0.4
   '@typescript-eslint/typescript-estree>minimatch': ^11.0.4
   '@expo/cli>minimatch': ^11.0.4
@@ -96,6 +97,9 @@ overrides:
 
 packageExtensionsChecksum: sha256-gRFeykwiwMfEE6etcYx6N48XwVeKzxbqNveL7KTQgSQ=
 
+patchedDependencies:
+  typedoc@0.28.20: 0b07f1268b648f29351c06e1a156b41406658d10fd714a806072956b3d67615a
+
 importers:
 
   .:
@@ -136,7 +140,7 @@ importers:
         version: 2.2.4(rollup@4.68.4)
       terser:
         specifier: ^5.51.2
-        version: 5.51.2
+        version: 5.51.3
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -593,8 +597,8 @@ packages:
     resolution: {integrity: sha512-OUA32uhNoSoM6wOodyFbV+3IBCoO140uzdXmBArQ0S88D4EbH91xl2v+Ml1sKalcFKUBadHLeHfU/p9AbsOfGw==}
     engines: {node: '>=12.*'}
 
-  terser@5.51.2:
-    resolution: {integrity: sha512-bWnjSNscmuI+GJze6ZupnHP8G/cTcsJF+bXCeQknk2SHQsgbNJnLrqiH9jZ2W4STPVXH2mDKKRX3iwPhc9Cn/Q==}
+  terser@5.51.3:
+    resolution: {integrity: sha512-j5jPZZ6Sz0Eg2unusKhdRzUhUlHXJ3Bw2AkIXyJ6AqajWwihUlZOdJS+KSnZzmtVk6mFGdm3hHg0+M2sgyEz5Q==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -1067,7 +1071,7 @@ snapshots:
       '@types/node': 20.19.43
       qs: 6.17.1
 
-  terser@5.51.2:
+  terser@5.51.3:
     dependencies:
       '@jridgewell/source-map': 0.3.11
       acorn: 8.19.0
