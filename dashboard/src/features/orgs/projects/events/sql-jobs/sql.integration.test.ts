@@ -90,29 +90,6 @@ function assertSql(condition: string) {
     ]);
   });
 
-  it("selects each job's latest run using numeric rather than text IDs", () => {
-    const output = sql(`
-      SELECT cron.schedule('first-job', '0 * * * *', 'SELECT 1');
-      SELECT cron.schedule('second-job', '0 * * * *', 'SELECT 2');
-      INSERT INTO cron.job_run_details (jobid, runid, status, start_time, command)
-      VALUES
-        (1, 9, 'failed', '2026-01-01T10:00:00Z', 'SELECT 1'),
-        (1, 10, 'succeeded', '2026-01-01T11:00:00Z', 'SELECT 1'),
-        (2, 99, 'succeeded', '2026-01-01T10:00:00Z', 'SELECT 2'),
-        (2, 100, 'failed', '2026-01-01T11:00:00Z', 'SELECT 2');
-      ${SQL_JOBS_SQL}
-    `);
-    const jobs = output
-      .split('\n')
-      .filter((line) => line.startsWith('{'))
-      .map((line) => JSON.parse(line) as SqlJob);
-
-    expect(jobs).toMatchObject([
-      { jobname: 'second-job', lastRun: { runid: '100', status: 'failed' } },
-      { jobname: 'first-job', lastRun: { runid: '10', status: 'succeeded' } },
-    ]);
-  });
-
   it('creates, edits, disables, deletes and rolls back without replaying numeric IDs', () => {
     const job = { ...sqlJobFixture, jobid: '99999' };
     const create = createSqlJobChange(

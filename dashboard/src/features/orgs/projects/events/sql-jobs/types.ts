@@ -12,7 +12,6 @@ export interface SqlJob extends Omit<SqlJobValues, 'jobname'> {
   jobname: string | null;
   nodename: string;
   nodeport: number;
-  lastRun: SqlJobRun | null;
 }
 
 export interface SqlJobRun {

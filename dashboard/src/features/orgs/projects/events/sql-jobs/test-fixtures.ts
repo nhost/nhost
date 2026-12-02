@@ -13,7 +13,6 @@ export const sqlJobFixture: SqlJob = {
   active: true,
   nodename: 'localhost',
   nodeport: 5432,
-  lastRun: null,
 };
 
 export const cronStateFixture: CronState = {

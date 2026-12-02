@@ -20,13 +20,7 @@ export const CRON_STATE_SQL = withPostgresRole(`SELECT json_build_object(
 export const SQL_JOBS_SQL =
   withPostgresRole(`SELECT row_to_json(j) AS data FROM (
   SELECT job.jobid::text, job.jobname, job.schedule, job.command,
-    job.database, job.username, job.active, job.nodename, job.nodeport,
-    (SELECT row_to_json(r) FROM (
-      SELECT runid::text, jobid::text, status, return_message,
-        start_time, end_time, command
-      FROM cron.job_run_details AS runs WHERE runs.jobid = job.jobid
-      ORDER BY runs.runid DESC LIMIT 1
-    ) r) AS "lastRun"
+    job.database, job.username, job.active, job.nodename, job.nodeport
   FROM cron.job job ORDER BY job.jobid DESC
 ) j`);
 
@@ -207,7 +201,6 @@ export function createSqlJobChange(
     jobid: '',
     nodename: '',
     nodeport: 0,
-    lastRun: null,
   };
   return {
     name: migrationName('create', values.jobname),
