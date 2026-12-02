@@ -2888,6 +2888,14 @@ clientId: string;
 
 (`string`) -
 
+#### issuer
+
+```ts
+issuer: string;
+```
+
+(`string`) - The OAuth2 issuer, matching the issuer in the discovery document.
+
 #### redirectUri
 
 ```ts
@@ -2913,6 +2921,14 @@ scopes: string[];
 ```
 
 (`string[]`) -
+
+#### state?
+
+```ts
+state?: string;
+```
+
+The non-empty state value from the authorization request, when provided.
 
 ---
 

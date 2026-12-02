@@ -28,13 +28,13 @@ async function hashSecret(secret: string): Promise<string> {
 }
 
 /** Run the authorize step and return the request_id (without completing login). */
-async function getRequestId(clientId: string): Promise<string> {
+async function getRequestId(clientId: string, state?: string): Promise<string> {
   const authorizeUrl = nhost.auth.oauth2AuthorizeURL({
     client_id: clientId,
     redirect_uri: REDIRECT_URI,
     response_type: 'code',
     scope: 'openid profile email',
-    state: `login-test-${Date.now()}`,
+    state,
   });
 
   const authResp = await fetch(authorizeUrl, { redirect: 'manual' });
@@ -119,16 +119,41 @@ describe('login-userinfo', () => {
   // --- GET /oauth2/login tests ---
 
   it('should return client info for valid request_id via GET /oauth2/login', async () => {
-    const requestId = await getRequestId(clientId);
+    const state = 'opaque-state &?=value';
+    const requestId = await getRequestId(clientId, state);
+    const { body: discovery } = await nhost.auth.getOpenIDConfiguration();
 
     const { body: loginInfo } = await nhost.auth.oauth2LoginGet({ request_id: requestId });
 
     expect(loginInfo).toEqual({
-      requestId: expect.any(String),
-      clientId: clientId,
+      requestId,
+      clientId,
       scopes: ['openid', 'profile', 'email'],
       redirectUri: REDIRECT_URI,
+      state,
+      issuer: discovery.issuer,
     });
+  });
+
+  it.each([
+    ['omitted', undefined],
+    ['empty', ''],
+  ])('should omit %s state from login details and the success redirect', async (_, state) => {
+    const requestId = await getRequestId(clientId, state);
+    const { body: discovery } = await nhost.auth.getOpenIDConfiguration();
+    const { body: loginInfo } = await nhost.auth.oauth2LoginGet({ request_id: requestId });
+
+    expect(loginInfo).not.toHaveProperty('state');
+    expect(loginInfo.issuer).toBe(discovery.issuer);
+
+    const { body: loginResp } = await nhost.auth.oauth2LoginPost(
+      { requestId },
+      { headers: { Authorization: `Bearer ${jwt}` } },
+    );
+    const callback = new URL(loginResp.redirectUri);
+    expect(callback.searchParams.has('state')).toBe(false);
+    expect(callback.searchParams.get('code')).toBeTruthy();
+    expect(callback.searchParams.get('iss')).toBe(discovery.issuer);
   });
 
   it('should reject GET /oauth2/login with unknown request_id', async () => {

@@ -4093,11 +4093,20 @@ components:
             type: string
         redirectUri:
           type: string
+        state:
+          type: string
+          description: >-
+            The non-empty state value from the authorization request, when provided.
+        issuer:
+          type: string
+          description: >-
+            The OAuth2 issuer, matching the issuer in the discovery document.
       required:
         - requestId
         - clientId
         - scopes
         - redirectUri
+        - issuer
 
     OAuth2LoginRequest:
       type: object
