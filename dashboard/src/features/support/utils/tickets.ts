@@ -125,6 +125,7 @@ export function attentionStatuses(
     ? [
         SupportTicketStatuses_Enum.New,
         SupportTicketStatuses_Enum.WaitingForSupport,
+        SupportTicketStatuses_Enum.InProgress,
       ]
     : [SupportTicketStatuses_Enum.WaitingForCustomer];
 }

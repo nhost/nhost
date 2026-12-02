@@ -35,6 +35,20 @@
     // tooling; remove when the quickstart's Expo/Metro supports patched v2.
     "GHSA-w3rx-r6r6-pgpr|*>metro>image-size", // CVE-2025-71330
     "GHSA-5p2g-fcmc-qvqq|*>metro>image-size", // CVE-2025-71329
+    // Expo's local dev/build tooling in the React Native examples pins
+    // cross-spawn 7.0.x and glob 14.0.x below the patched releases. cross-spawn's
+    // command injection affects only batch files on Windows; glob's unbounded
+    // brace expansion affects only `ignore` patterns, which come from Expo's
+    // own config. Remove when the examples' Expo version ships patched ranges.
+    "GHSA-ghv9-86vm-4v8m|*>@expo/spawn-async>cross-spawn",
+    "GHSA-ghv9-86vm-4v8m|*>@react-native/debugger-shell>cross-spawn",
+    "GHSA-qxr8-q827-836c|*>@expo/cli>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/config>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/config-plugins>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/fingerprint>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/metro-config>glob",
+    "GHSA-qxr8-q827-836c|*>@expo/config>sucrase>glob",
+    "GHSA-qxr8-q827-836c|*>expo-modules-autolinking>glob",
     // SvelteKit fixes these remote functions bugs only in 3.x. The Svelte
     // tutorial, the only consumer, uses no remote functions (`form`,
     // `query.batch`), so the major upgrade is deferred. Remove when the
