@@ -77,16 +77,20 @@ function getDots({ minLon, maxLon, minLat, maxLat }: Bounds) {
   return dots;
 }
 
-const MASK_BOTTOM = LAND_MASK.top - LAND_MASK.rows * LAND_MASK.step;
-
 // The whole world, whatever regions exist, minus Antarctica and the high
 // Arctic: at this resolution its small islands only show up as stray dots.
 const MAP_TOP = 72;
+// Cuts off the tip of South America: the southernmost regions (Sydney,
+// São Paulo) still have room below them for their label.
+const MAP_BOTTOM = -46;
+// Rows sit a touch closer than columns, so the map is a little less tall.
+// Too slight to read as stretched.
+const MAP_SQUASH = 0.94;
 
 const WORLD: Bounds = {
   minLon: LAND_MASK.left,
   maxLon: LAND_MASK.left + LAND_MASK.cols * LAND_MASK.step,
-  minLat: MASK_BOTTOM,
+  minLat: MAP_BOTTOM,
   maxLat: MAP_TOP,
 };
 
@@ -274,7 +278,7 @@ function DotMap() {
       context.beginPath();
       for (const dot of WORLD_DOTS) {
         const x = Math.round(dot.x * scale);
-        const y = Math.round(dot.y * scale);
+        const y = Math.round(dot.y * scale * MAP_SQUASH);
         context.moveTo(x + radius, y);
         context.arc(x, y, radius, 0, Math.PI * 2);
       }
@@ -393,7 +397,7 @@ export default function RegionPicker({
         <div
           className="relative w-full overflow-hidden rounded-md border bg-muted/10"
           style={{
-            aspectRatio: `${WORLD.maxLon - WORLD.minLon} / ${WORLD.maxLat - WORLD.minLat}`,
+            aspectRatio: `${WORLD.maxLon - WORLD.minLon} / ${(WORLD.maxLat - WORLD.minLat) * MAP_SQUASH}`,
           }}
         >
           {!selectedId && (
