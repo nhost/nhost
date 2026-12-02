@@ -314,7 +314,7 @@ export default function ApplicationProvisioning({
               down. Sits over the text and stays put while it scrolls. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_2px,rgb(0_0_0/0.25)_2px,rgb(0_0_0/0.25)_4px)]"
+              className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_2px,rgb(0_0_0/0.12)_2px,rgb(0_0_0/0.12)_4px)]"
             />
           </div>
         </div>
