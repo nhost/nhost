@@ -381,7 +381,12 @@ func setMutationSession(ctx context.Context, tx Tx, session requestcontext.Mutat
 
 	variables["x-hasura-role"] = session.Role
 
-	payload, err := json.Marshal(variables, json.Deterministic(true))
+	// Match Hasura's replacement of invalid UTF-8 bytes in HTTP session headers.
+	payload, err := json.Marshal(
+		variables,
+		json.Deterministic(true),
+		jsontext.AllowInvalidUTF8(true),
+	)
 	if err != nil {
 		return fmt.Errorf("failed to encode mutation session: %w", err)
 	}

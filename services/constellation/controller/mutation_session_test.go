@@ -23,7 +23,16 @@ import (
 )
 
 const mutationSessionDDL = `
-CREATE TABLE session_probe (id serial PRIMARY KEY, note text, seen_session jsonb);
+CREATE TABLE session_probe (
+    id serial PRIMARY KEY,
+    note text,
+    seen_session jsonb,
+    backend_pid integer NOT NULL DEFAULT pg_backend_pid()
+);
+CREATE VIEW session_state AS
+    SELECT pg_backend_pid() AS backend_pid,
+           nullif(current_setting('hasura.user', true), '')::jsonb AS seen_session;
+
 CREATE FUNCTION capture_mutation_session() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     NEW.seen_session := nullif(current_setting('hasura.user', true), '')::jsonb;
@@ -110,6 +119,10 @@ func TestPostgresMutationSessionsHTTP(t *testing.T) {
 		})
 	}
 
+	t.Run("query on the same connection does not see either session", func(t *testing.T) {
+		assertMutationSessionIsolation(t, router, token)
+	})
+
 	t.Run("trigger rejection rolls back earlier mutation fields", func(t *testing.T) {
 		got := runMutationSessionRequest(
 			t,
@@ -140,6 +153,40 @@ func TestPostgresMutationSessionsHTTP(t *testing.T) {
 			)
 		}
 	})
+}
+
+func assertMutationSessionIsolation(t *testing.T, router http.Handler, token string) {
+	t.Helper()
+
+	mutation := runMutationSessionRequest(
+		t,
+		router,
+		http.Header{"X-Hasura-Admin-Secret": {testAdminSecret}},
+		`mutation { insert_session_probe_one(object:{note:"committed"}) { backend_pid } }`,
+	)
+	data, _ := mutation["data"].(map[string]any)
+	inserted, _ := data["insert_session_probe_one"].(map[string]any)
+
+	backendPID, ok := inserted["backend_pid"].(float64)
+	if !ok || mutation["errors"] != nil {
+		t.Fatalf("expected the committed mutation's PostgreSQL backend PID: %v", mutation)
+	}
+
+	// The requests are serial. Assert reuse so an idle connection without a
+	// prior mutation cannot make the isolation check pass by accident.
+	got := runMutationSessionRequest(
+		t,
+		router,
+		http.Header{"Authorization": {"Bearer " + token}},
+		`query { session_state { backend_pid seen_session } }`,
+	)
+
+	want := map[string]any{"data": map[string]any{
+		"session_state": []any{map[string]any{"backend_pid": backendPID, "seen_session": nil}},
+	}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("expected no session on the mutation's connection (-want +got): %s", diff)
+	}
 }
 
 func assertMutationSessionTriggerRejection(t *testing.T, response map[string]any) {
@@ -177,6 +224,13 @@ func mutationSessionMetadata(connString string) *metadata.Metadata {
 			UpdatePermissions: []metadata.UpdatePermission{{
 				Role: "user", Permission: metadata.UpdatePermissionConfig{
 					Columns: []string{"note"}, Filter: map[string]any{}, Check: map[string]any{},
+				},
+			}},
+		}, {
+			Table: metadata.TableSource{Schema: "public", Name: "session_state"},
+			SelectPermissions: []metadata.SelectPermission{{
+				Role: "user", Permission: metadata.SelectPermissionConfig{
+					Columns: []string{"backend_pid", "seen_session"}, Filter: map[string]any{},
 				},
 			}},
 		}},
