@@ -1,18 +1,27 @@
-import type { ErrorResponse } from '@nhost/nhost-js/auth';
+import type { ErrorResponse, OAuth2LoginResponse } from '@nhost/nhost-js/auth';
 import type { FetchError } from '@nhost/nhost-js/fetch';
 import { type JSX, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../lib/nhost/AuthProvider';
 
-interface AuthRequestInfo {
-  requestId: string;
-  clientId: string;
-  redirectUri: string;
-  scopes: string[];
+function clientDisplayName(info: OAuth2LoginResponse): string {
+  return info.clientId || new URL(info.redirectUri).hostname;
 }
 
-function clientDisplayName(info: AuthRequestInfo): string {
-  return info.clientId || new URL(info.redirectUri).hostname;
+// Auth has no deny endpoint: the consent page sends the error response to the
+// client's callback itself, with the issuer and the client's original state.
+function denialRedirectUrl(request: OAuth2LoginResponse): string {
+  const callback = new URL(request.redirectUri);
+  callback.searchParams.set('error', 'access_denied');
+  callback.searchParams.set(
+    'error_description',
+    'The user denied the authorization request.',
+  );
+  callback.searchParams.set('iss', request.issuer);
+  if (request.state !== undefined) {
+    callback.searchParams.set('state', request.state);
+  }
+  return callback.toString();
 }
 
 export default function Consent(): JSX.Element {
@@ -21,7 +30,9 @@ export default function Consent(): JSX.Element {
   const params = new URLSearchParams(location.search);
   const requestId = params.get('request_id');
 
-  const [authRequest, setAuthRequest] = useState<AuthRequestInfo | null>(null);
+  const [authRequest, setAuthRequest] = useState<OAuth2LoginResponse | null>(
+    null,
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -155,6 +166,18 @@ export default function Consent(): JSX.Element {
             Sign in
           </Link>
         )}
+
+        <button
+          type="button"
+          className="btn btn-secondary w-full mt-4"
+          style={{ backgroundColor: 'var(--text-muted)' }}
+          disabled={isLoading}
+          onClick={() => {
+            window.location.href = denialRedirectUrl(authRequest);
+          }}
+        >
+          Deny
+        </button>
       </div>
     </div>
   );

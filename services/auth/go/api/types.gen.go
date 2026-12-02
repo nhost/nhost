@@ -1235,10 +1235,16 @@ type OAuth2LoginRequest struct {
 
 // OAuth2LoginResponse defines model for OAuth2LoginResponse.
 type OAuth2LoginResponse struct {
-	ClientId    string             `json:"clientId"`
+	ClientId string `json:"clientId"`
+
+	// Issuer The OAuth2 issuer, matching the issuer in the discovery document.
+	Issuer      string             `json:"issuer"`
 	RedirectUri string             `json:"redirectUri"`
 	RequestId   openapi_types.UUID `json:"requestId"`
 	Scopes      []string           `json:"scopes"`
+
+	// State The non-empty state value from the authorization request, when provided.
+	State *string `json:"state,omitempty"`
 }
 
 // OAuth2RevokeRequest defines model for OAuth2RevokeRequest.
