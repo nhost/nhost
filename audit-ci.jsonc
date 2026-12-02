@@ -24,6 +24,11 @@
     // minimatch 11; keep this exception specific to its dependency path.
     "GHSA-g3hv-75wg-m249|typedoc>minimatch",
     "GHSA-g3hv-75wg-m249|*>typedoc>minimatch",
+    // GHSA-c859-jr93-m5j4 affects only minimatch.escape(), which TypeDoc never
+    // calls; it is blocked on the same minimatch 11 support. Remove with the
+    // exceptions above.
+    "GHSA-c859-jr93-m5j4|typedoc>minimatch",
+    "GHSA-c859-jr93-m5j4|*>typedoc>minimatch",
     // Expo CLI still requires Zod 3, which has no patched release for this
     // collection-validation DoS. Scope the exception to Expo's local dev CLI;
     // other Zod consumers must use patched v4. Remove when Expo migrates to v4
