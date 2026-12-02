@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import { useRouter } from 'next/router';
 import type { FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
@@ -11,6 +10,11 @@ import { Input } from '@/components/ui/v3/input';
 import { Label } from '@/components/ui/v3/label';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { OrganizationScope } from '@/features/orgs/guards/OrganizationScope';
+import {
+  RegionLabel,
+  type RegionOption,
+  RegionPicker,
+} from '@/features/orgs/projects/common/components/RegionPicker';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { getCreateProjectErrorMessage } from '@/features/orgs/utils/getCreateProjectErrorMessage';
@@ -22,113 +26,75 @@ import {
 } from '@/generated/graphql';
 import { useSubmitState } from '@/hooks/useSubmitState';
 import { analytics } from '@/lib/segment';
-import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/getErrorMessage';
-import { getFlagEmoji } from '@/utils/getFlagEmoji';
 
 interface NewAppPageProps {
   regions: PrefetchNewAppRegionsFragment[];
   org: GetOrganizationsQuery['organizations'][0];
-  preSelectedRegion: PrefetchNewAppRegionsFragment;
 }
 
-// A playful greeting in the local language when a region is hovered or picked.
-// Regions not listed get the generic one.
-const REGION_GREETINGS: Record<string, string> = {
-  frankfurt: "Hallo, wie geht's?",
-  london: "Hello. How's it going?",
-  mumbai: 'Namaste, kaise ho?',
-  'n. virginia': "Hey, how's it going?",
-  'north virginia': "Hey, how's it going?",
-  oregon: 'Hey there!',
-  'são paulo': 'Oi, tudo bem?',
-  'sao paulo': 'Oi, tudo bem?',
-  singapore: 'Hello, ready to build?',
-  sydney: "G'day, how are ya?",
-  stockholm: 'Hej, hur mår du?',
-};
-
-function getRegionGreeting(cityName: string) {
-  return REGION_GREETINGS[cityName.toLowerCase()] ?? 'Hello! Ready to build?';
-}
-
-interface RegionOption {
-  id: string;
-  city: string;
-  country: string;
-  code: string;
-  disabled: boolean;
-}
-
-function RegionCard({
-  region,
-  selected,
-  onSelect,
-  onHoverChange,
-}: {
-  region: RegionOption;
-  selected: boolean;
-  onSelect: () => void;
-  onHoverChange: (hovered: boolean) => void;
-}) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: custom radio-group option, not a native form control
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      disabled={region.disabled}
-      onClick={onSelect}
-      onMouseEnter={() => onHoverChange(true)}
-      onMouseLeave={() => onHoverChange(false)}
-      onFocus={() => onHoverChange(true)}
-      onBlur={() => onHoverChange(false)}
-      className={cn(
-        'flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        'disabled:cursor-not-allowed disabled:opacity-50',
-        selected
-          ? 'border-primary bg-primary/[0.06]'
-          : 'bg-background hover:border-primary/60',
-      )}
-    >
-      <span aria-hidden="true" className="shrink-0 text-xl leading-none">
-        {getFlagEmoji(region.code)}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-sm">
-          {region.city}
-        </span>
-        <span className="block truncate text-muted-foreground text-xs">
-          {region.country}
-        </span>
-      </span>
-      {region.disabled ? (
-        <span className="shrink-0 text-muted-foreground text-xs">
-          Unavailable
-        </span>
-      ) : (
-        selected && <Check className="h-4 w-4 shrink-0 text-primary" />
-      )}
-    </button>
-  );
-}
+// TEMPORARY, see the note where it's used.
+const PREVIEW_REGIONS: RegionOption[] = [
+  {
+    id: 'preview-aragon',
+    city: 'Aragón',
+    country: 'Spain',
+    code: 'ES',
+    disabled: false,
+  },
+  {
+    id: 'preview-montreal',
+    city: 'Montreal',
+    country: 'Canada',
+    code: 'CA',
+    disabled: false,
+  },
+  {
+    id: 'preview-mumbai',
+    city: 'Mumbai',
+    country: 'India',
+    code: 'IN',
+    disabled: false,
+  },
+  {
+    id: 'preview-oregon',
+    city: 'Oregon',
+    country: 'United States of America',
+    code: 'US',
+    disabled: false,
+  },
+  {
+    id: 'preview-sao-paulo',
+    city: 'São Paulo',
+    country: 'Brazil',
+    code: 'BR',
+    disabled: false,
+  },
+  {
+    id: 'preview-stockholm',
+    city: 'Stockholm',
+    country: 'Sweden',
+    code: 'SE',
+    disabled: false,
+  },
+  {
+    id: 'preview-sydney',
+    city: 'Sydney',
+    country: 'Australia',
+    code: 'AU',
+    disabled: false,
+  },
+];
 
 /**
  * New project in the current organization: a name and a region. There's no
  * organization picker, a project is always created where the user is.
  */
-export function NewProjectPageContent({
-  regions,
-  org,
-  preSelectedRegion,
-}: NewAppPageProps) {
+export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
   const router = useRouter();
   const [name, setName] = useState('');
-  const [selectedRegionId, setSelectedRegionId] = useState(
-    preSelectedRegion.id,
-  );
-  const [hoveredRegionId, setHoveredRegionId] = useState<string | null>(null);
+  // Nothing picked up front: the user chooses where their project runs.
+  const [selectedRegionId, setSelectedRegionId] = useState('');
   const { submitState, setSubmitState } = useSubmitState();
   const [insertApp] = useInsertOrgApplicationMutation();
 
@@ -139,6 +105,15 @@ export function NewProjectPageContent({
     code: region.country.code,
     disabled: !region.active,
   }));
+  // TEMPORARY, local design preview only, remove before committing: the live
+  // regions staging doesn't have, so the map can be seen with all of them.
+  if (process.env.NODE_ENV === 'development') {
+    for (const preview of PREVIEW_REGIONS) {
+      if (!regionOptions.some((option) => option.city === preview.city)) {
+        regionOptions.push(preview);
+      }
+    }
+  }
   const selectedRegion = regionOptions.find(
     (option) => option.id === selectedRegionId,
   );
@@ -146,10 +121,6 @@ export function NewProjectPageContent({
   const nameTaken = org.apps.some(
     (app) => app.name.trim().toLowerCase() === name.trim().toLowerCase(),
   );
-
-  const previewRegion =
-    regionOptions.find((option) => option.id === hoveredRegionId) ??
-    selectedRegion;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -212,33 +183,46 @@ export function NewProjectPageContent({
 
   return (
     <div className="h-full overflow-auto">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-5 pt-8 pb-16">
+      <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-5 py-8">
         <h1 className="font-semibold text-3xl">Create project</h1>
 
         <form
           onSubmit={handleSubmit}
           className="flex flex-col gap-6 rounded-lg border p-6"
         >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="name">Project name</Label>
-            <Input
-              id="name"
-              autoComplete="off"
-              placeholder="My project"
-              value={name}
-              aria-invalid={nameTaken}
-              aria-describedby={nameTaken ? 'name-taken' : undefined}
-              autoFocus
-              onChange={(event) => {
-                setSubmitState({ error: null, loading: false });
-                setName(event.target.value);
-              }}
-            />
-            {nameTaken && (
-              <p id="name-taken" className="text-destructive text-sm">
-                There&apos;s already a project called &quot;{name.trim()}&quot;
-                in this organization. Pick a different name.
-              </p>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="name">Project name</Label>
+              <Input
+                id="name"
+                autoComplete="off"
+                value={name}
+                aria-invalid={nameTaken}
+                aria-describedby={nameTaken ? 'name-taken' : undefined}
+                autoFocus
+                onChange={(event) => {
+                  setSubmitState({ error: null, loading: false });
+                  setName(event.target.value);
+                }}
+              />
+              {nameTaken && (
+                <Alert id="name-taken" variant="destructive" className="mt-1">
+                  <AlertDescription>
+                    There&apos;s already a project called &quot;{name.trim()}
+                    &quot; in this organization. Pick a different name.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+
+            {/* Appears once a pin is picked. Phones show it in the dropdown. */}
+            {selectedRegion && (
+              <div className="hidden flex-col gap-2 sm:flex">
+                <span className="font-medium text-sm">Selected region</span>
+                <div className="flex h-9 items-center truncate text-sm">
+                  <RegionLabel region={selectedRegion} />
+                </div>
+              </div>
             )}
           </div>
 
@@ -252,33 +236,12 @@ export function NewProjectPageContent({
                 most of your users.
               </span>
             </div>
-            <div
-              role="radiogroup"
-              aria-labelledby="region-label"
-              className="grid gap-2 sm:grid-cols-2"
-            >
-              {regionOptions.map((option) => (
-                <RegionCard
-                  key={option.id}
-                  region={option}
-                  selected={option.id === selectedRegionId}
-                  onSelect={() => setSelectedRegionId(option.id)}
-                  onHoverChange={(hovered) =>
-                    setHoveredRegionId(hovered ? option.id : null)
-                  }
-                />
-              ))}
-            </div>
-
-            {/* A little hello in the region's language, changes on hover. */}
-            {previewRegion && (
-              <p className="mt-2 flex items-center gap-2 text-muted-foreground text-sm">
-                <span aria-hidden="true">
-                  {getFlagEmoji(previewRegion.code)}
-                </span>
-                {getRegionGreeting(previewRegion.city)}
-              </p>
-            )}
+            <RegionPicker
+              regions={regionOptions}
+              selectedId={selectedRegionId}
+              onSelect={setSelectedRegionId}
+              labelledBy="region-label"
+            />
           </div>
 
           {submitState.error && (
@@ -290,22 +253,24 @@ export function NewProjectPageContent({
             </Alert>
           )}
 
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push(`/orgs/${org.slug}/projects`)}
-            >
-              Cancel
-            </Button>
-            <ButtonWithLoading
-              type="submit"
-              loading={submitState.loading}
-              disabled={nameTaken}
-              id="create-app"
-            >
-              Create project
-            </ButtonWithLoading>
+          <div className="flex justify-end">
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.push(`/orgs/${org.slug}/projects`)}
+              >
+                Cancel
+              </Button>
+              <ButtonWithLoading
+                type="submit"
+                loading={submitState.loading}
+                disabled={!name.trim() || !selectedRegionId || nameTaken}
+                id="create-app"
+              >
+                Create project
+              </ButtonWithLoading>
+            </div>
           </div>
         </form>
       </div>
@@ -346,15 +311,8 @@ export default function NewProjectPage() {
   }
 
   const { regions } = data;
-  const preSelectedRegion = regions.find((region) => region.active)!;
 
-  return (
-    <NewProjectPageContent
-      regions={regions}
-      org={org}
-      preSelectedRegion={preSelectedRegion}
-    />
-  );
+  return <NewProjectPageContent regions={regions} org={org} />;
 }
 
 NewProjectPage.getLayout = function getLayout(page: ReactElement) {
