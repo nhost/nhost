@@ -154,7 +154,7 @@ export default function MfaSetting({ user }: { user: User }) {
             </p>
             <div className="flex flex-col items-center gap-2 text-center">
               {setup ? (
-                // biome-ignore lint/performance/noImgElement: a data URL the auth service just generated, nothing for next/image to optimise
+                // A data URL the auth service just generated, nothing for next/image to optimise.
                 <img
                   src={setup.imageUrl}
                   alt="QR code for the authenticator app"
