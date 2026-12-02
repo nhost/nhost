@@ -316,7 +316,7 @@ func TestExecuteOperationsMutationSession(t *testing.T) {
 
 	const (
 		setSession = "SELECT pg_catalog.set_config('hasura.user', $1, true)"
-		payload    = `{"x-hasura-role":"user","x-hasura-user-id":"42"}`
+		payload    = `{"x-hasura-display-name":"Jos�","x-hasura-role":"user","x-hasura-user-id":"42"}`
 		operation  = "SELECT write_row()"
 	)
 
@@ -354,9 +354,10 @@ func TestExecuteOperationsMutationSession(t *testing.T) {
 				requestcontext.MutationSession{
 					Role: "user",
 					Variables: map[string]any{
-						"X-Hasura-User-Id": "42",
-						"x-hasura-role":    "ignored",
-						"Authorization":    "ignored",
+						"X-Hasura-Display-Name": "Jos\xe9",
+						"X-Hasura-User-Id":      "42",
+						"x-hasura-role":         "ignored",
+						"Authorization":         "ignored",
 					},
 				},
 			)
