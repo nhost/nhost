@@ -259,6 +259,60 @@ func rollbackDefinitions(ctx context.Context, t *testing.T, cancel context.Cance
 	return defs
 }
 
+// TestRun_InvalidMountsRunNoBuilders checks that statically invalid,
+// duplicate and overlapping mount paths are rejected before any Build runs.
+func TestRun_InvalidMountsRunNoBuilders(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, firstMount, secondMount, want string
+	}{
+		{"relative", "/a", "b", `second: invalid mount path "b"`},
+		{"unclean", "/a", "/b/../c", `second: invalid mount path "/b/../c"`},
+		{"trailing slash", "/a", "/b/", `second: invalid mount path "/b/"`},
+		{"root", "/a", "/", `second: invalid mount path "/"`},
+		{"pattern", "/a", "/{b}", `second: invalid mount path "/{b}"`},
+		{"whitespace", "/a", "/b c", `second: invalid mount path "/b c"`},
+		{
+			"duplicate",
+			"/a",
+			"/a",
+			`second: duplicate or overlapping mount path "/a" conflicts with first at "/a"`,
+		},
+		{"nested", "/a", "/a/b", `second: duplicate or overlapping mount path "/a/b"`},
+		{"inverse nested", "/a/b", "/a", `second: duplicate or overlapping mount path "/a"`},
+		{"first invalid", "a", "/b", `first: invalid mount path "a"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var builds atomic.Int32
+
+			build := func(context.Context, *slog.Logger) (*serve.Service, error) {
+				builds.Add(1)
+
+				return &serve.Service{Handler: http.NewServeMux()}, nil
+			}
+			defs := []serve.Definition{
+				serve.Mount(tc.firstMount, serve.Definition{Name: "first", Build: build}),
+				serve.Mount(tc.secondMount, serve.Definition{Name: "second", Build: build}),
+			}
+
+			err := serve.Run(t.Context(), options(), defs...)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("Run = %v; want error containing %q", err, tc.want)
+			}
+
+			if n := builds.Load(); n != 0 {
+				t.Errorf("%d builders ran; want none for a statically invalid mount", n)
+			}
+		})
+	}
+}
+
+// TestRun_MountRollback covers mount rules that depend on what Build returns.
+// Both services are built, then closed in reverse order.
 func TestRun_MountRollback(t *testing.T) {
 	t.Parallel()
 
@@ -269,15 +323,6 @@ func TestRun_MountRollback(t *testing.T) {
 		secondHandler bool
 		want          string
 	}{
-		{"relative", "/a", "b", true, `second: invalid mount path "b"`},
-		{"unclean", "/a", "/b/../c", true, `second: invalid mount path "/b/../c"`},
-		{"trailing slash", "/a", "/b/", true, `second: invalid mount path "/b/"`},
-		{"root", "/a", "/", true, `second: invalid mount path "/"`},
-		{"pattern", "/a", "/{b}", true, `second: invalid mount path "/{b}"`},
-		{"whitespace", "/a", "/b c", true, `second: invalid mount path "/b c"`},
-		{"duplicate", "/a", "/a", true, `second: duplicate or overlapping mount path "/a"`},
-		{"nested", "/a", "/a/b", true, `second: duplicate or overlapping mount path "/a/b"`},
-		{"inverse nested", "/a/b", "/a", true, `second: duplicate or overlapping mount path "/a"`},
 		{"background only", "/a", "/b", false, `second: mount path requires a handler "/b"`},
 		{
 			"missing",
@@ -1123,5 +1168,73 @@ func TestRun_CloseTimeoutDoesNotResetDeadline(t *testing.T) {
 			end,
 			ctx.Err(),
 		)
+	}
+}
+
+// syncBuffer is a log sink that is safe for concurrent writes and reads.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf strings.Builder
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.Write(p) //nolint:wrapcheck // strings.Builder never fails.
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.String()
+}
+
+func TestRun_LogsBoundAddressAndRoutineStop(t *testing.T) {
+	t.Parallel()
+
+	var logs syncBuffer
+
+	opts := options()
+	opts.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+
+	started := make(chan struct{})
+	ctx, cancel := context.WithCancel(t.Context())
+
+	result := make(chan error, 1)
+	go func() {
+		result <- serve.Run(ctx, opts, definition("logged", &serve.Service{
+			Handler: http.NewServeMux(),
+			Background: func(ctx context.Context) error {
+				close(started)
+				<-ctx.Done()
+
+				return ctx.Err()
+			},
+		}))
+	}()
+
+	receive(t, started)
+	cancel()
+
+	if err := receive(t, result); err != nil {
+		t.Fatalf("Run = %v", err)
+	}
+
+	out := logs.String()
+	if strings.Contains(out, "address=127.0.0.1:0 ") ||
+		!strings.Contains(out, "address=127.0.0.1:") {
+		t.Errorf("starting log does not show the bound port:\n%s", out)
+	}
+
+	if !strings.Contains(out, `level=INFO msg="shutting down server"`) ||
+		strings.Contains(out, "level=WARN") {
+		t.Errorf("routine shutdown logged a warning:\n%s", out)
+	}
+
+	if !strings.Contains(out, `level=INFO msg="server stopped"`) ||
+		strings.Contains(out, "Server closed") {
+		t.Errorf("normal shutdown is not logged as routine:\n%s", out)
 	}
 }

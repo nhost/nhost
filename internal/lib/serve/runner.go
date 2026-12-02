@@ -88,7 +88,7 @@ func validate(opts Options, definitions []Definition) error {
 	}
 
 	names := make(map[string]bool, len(definitions))
-	for _, definition := range definitions {
+	for i, definition := range definitions {
 		switch {
 		case definition.Name == "":
 			return errNameRequired
@@ -102,10 +102,42 @@ func validate(opts Options, definitions []Definition) error {
 			return fmt.Errorf("%s: Write timeout %w", definition.Name, errNegativeTimeout)
 		}
 
+		if err := validateMountPath(definition, definitions[:i]); err != nil {
+			return err
+		}
+
 		names[definition.Name] = true
 	}
 
 	return nil
+}
+
+// validateMountPath checks an explicit mount path against the static rules
+// before any service is built: it must be a valid mount and must not equal or
+// overlap an earlier explicit mount. Rules that depend on what a build
+// returns, such as a mount without a handler, are checked after building.
+func validateMountPath(definition Definition, earlier []Definition) error {
+	mount := definition.MountPath
+	if mount == "" {
+		return nil
+	}
+
+	if !validMount(mount) {
+		return fmt.Errorf("%s: %w %q", definition.Name, errInvalidMount, mount)
+	}
+
+	for _, other := range earlier {
+		if other.MountPath != "" && mountsOverlap(mount, other.MountPath) {
+			return fmt.Errorf("%s: %w %q conflicts with %s at %q",
+				definition.Name, errOverlappingMount, mount, other.Name, other.MountPath)
+		}
+	}
+
+	return nil
+}
+
+func mountsOverlap(a, b string) bool {
+	return a == b || strings.HasPrefix(a, b+"/") || strings.HasPrefix(b, a+"/")
 }
 
 func buildAll(ctx context.Context, opts Options, definitions []Definition) ([]builtService, error) {
@@ -156,15 +188,6 @@ func assembleHandler(
 			}
 
 			continue
-		}
-
-		if mount != "" && !validMount(mount) {
-			return nil, serverTimeouts{}, fmt.Errorf(
-				"%s: %w %q",
-				built.name,
-				errInvalidMount,
-				mount,
-			)
 		}
 
 		handlers = append(handlers, built)
@@ -231,7 +254,7 @@ func newServer(
 // one ServeMux.
 func mountHandlers(handlers []builtService, logger *slog.Logger) (*http.ServeMux, error) {
 	mux := http.NewServeMux()
-	for i, built := range handlers {
+	for _, built := range handlers {
 		mount := built.mountPath
 		if mount == "" {
 			return nil, fmt.Errorf(
@@ -242,18 +265,10 @@ func mountHandlers(handlers []builtService, logger *slog.Logger) (*http.ServeMux
 			)
 		}
 
-		for _, other := range handlers[:i] {
-			if mount == other.mountPath || strings.HasPrefix(mount, other.mountPath+"/") ||
-				strings.HasPrefix(other.mountPath, mount+"/") {
-				return nil, fmt.Errorf("%s: %w %q conflicts with %s at %q",
-					built.name, errOverlappingMount, mount, other.name, other.mountPath)
-			}
-		}
-
 		// ServeMux unescapes pattern segments. Escape literal mount paths first
 		// so distinct URL.Path prefixes remain distinct patterns.
 		pattern := (&url.URL{Path: mount}).EscapedPath() //nolint:exhaustruct // Only Path is used.
-		handler := mountedHandler(mount, withRequestDeadlines(built, logger))
+		handler := mountedHandler(mount, pattern, withRequestDeadlines(built, logger))
 		mux.Handle(pattern, handler)
 		mux.Handle(pattern+"/", handler)
 	}
@@ -264,17 +279,6 @@ func mountHandlers(handlers []builtService, logger *slog.Logger) (*http.ServeMux
 func validMount(mount string) bool {
 	return strings.HasPrefix(mount, "/") && mount != "/" && mount == path.Clean(mount) &&
 		!strings.ContainsAny(mount, "{}") && strings.IndexFunc(mount, unicode.IsSpace) < 0
-}
-
-func mountedHandler(mount string, handler http.Handler) http.Handler {
-	return http.StripPrefix(mount, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "" {
-			// StripPrefix copies the request and URL before passing them here.
-			r.URL.Path = "/"
-		}
-
-		handler.ServeHTTP(w, r)
-	}))
 }
 
 // withRequestDeadlines applies a mounted service's own limits at dispatch: the
@@ -385,7 +389,7 @@ func runHTTP(
 
 	serveResult := make(chan error, 1)
 	go func() {
-		opts.Logger.InfoContext(ctx, "starting server", "address", server.Addr)
+		opts.Logger.InfoContext(ctx, "starting server", "address", listener.Addr().String())
 
 		err := server.Serve(listener)
 
@@ -398,7 +402,10 @@ func runHTTP(
 
 		notifyStop(stopped)
 
-		if err != nil {
+		switch {
+		case errors.Is(err, http.ErrServerClosed):
+			opts.Logger.InfoContext(ctx, "server stopped")
+		case err != nil:
 			opts.Logger.WarnContext(ctx, err.Error())
 		}
 	}()
@@ -417,7 +424,7 @@ func runHTTP(
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), opts.ShutdownTimeout)
 	defer cancel()
 
-	opts.Logger.WarnContext(ctx, "shutting down server")
+	opts.Logger.InfoContext(ctx, "shutting down server")
 
 	drainErr := server.Shutdown(shutdownCtx)
 	if drainErr != nil {
