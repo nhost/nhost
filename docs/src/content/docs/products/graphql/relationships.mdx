@@ -8,7 +8,7 @@ head:
 sidebar:
   label: Relationships
 ---
-import { Icon, Steps } from '@astrojs/starlight/components';
+import { Icon, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
 import { Pencil, Trash2 } from '@lucide/astro';
 
 A relationship is a field on a table's GraphQL type that returns related data, so a single query can read across tables. Relationships are stored in your project's metadata, so adding or removing a relationship doesn't change your tables.
@@ -212,7 +212,10 @@ In a local project, relationships live in the metadata files under `nhost/metada
 | Remote schema | `remote_relationships` | `definition.to_remote_schema` |
 | Another database | `remote_relationships` | `definition.to_source` |
 
-```yaml title="nhost/metadata/databases/default/tables/public_community_members.yaml"
+<Tabs>
+  <TabItem label="public_community_members.yaml">
+
+```yaml
 table:
   name: community_members
   schema: public
@@ -222,7 +225,10 @@ object_relationships:
       foreign_key_constraint_on: community_id
 ```
 
-```yaml title="nhost/metadata/databases/default/tables/public_communities.yaml"
+  </TabItem>
+  <TabItem label="public_communities.yaml">
+
+```yaml
 table:
   name: communities
   schema: public
@@ -265,6 +271,9 @@ remote_relationships:
         field_mapping:
           id: community_id
 ```
+
+  </TabItem>
+</Tabs>
 
 Add the keys to the table's existing file rather than replacing the file, then run `nhost up` to apply the metadata. Remote relationships require their remote schema or database to exist.
 
