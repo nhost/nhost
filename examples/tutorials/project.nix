@@ -18,7 +18,11 @@ let
     src = fs.toSource {
       root = ../..;
       fileset = fs.unions [
-        nixops-lib.js.pnpmWorkspaceFiles
+        ../../.npmrc
+        ../../package.json
+        ../../pnpm-workspace.yaml
+        ../../pnpm-lock.yaml
+        ../../docs/patches
         ./package.json
         ./pnpm-lock.yaml
         ./nhost-nextjs-tutorial/package.json
@@ -46,9 +50,13 @@ let
     root = ../../.;
     fileset = fs.unions [
       ../../.gitignore
+      ../../.npmrc
       ../../audit-ci.jsonc
       ../../biome.json
-      nixops-lib.js.pnpmWorkspaceFiles
+      ../../package.json
+      ../../pnpm-workspace.yaml
+      ../../pnpm-lock.yaml
+      ../../docs/patches
       ../../turbo.json
       ../../build
       ./.
