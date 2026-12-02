@@ -16,6 +16,12 @@ const config: CodegenConfig = {
     './src/lib/graphql/__generated__/graphql.ts': {
       documents: ['src/lib/graphql/**/*.graphql'],
       plugins: [
+        // The generated hooks call the custom fetcher at runtime.
+        {
+          add: {
+            content: "import { useAuthenticatedFetcher } from '../queryHooks';",
+          },
+        },
         'typescript',
         'typescript-operations',
         'typescript-react-query',
@@ -33,7 +39,7 @@ const config: CodegenConfig = {
         exposeQueryKeys: true,
         exposeFetcher: true,
         fetcher: {
-          func: '../queryHooks#useAuthenticatedFetcher',
+          func: 'useAuthenticatedFetcher',
           isReactHook: true,
         },
         useTypeImports: true,

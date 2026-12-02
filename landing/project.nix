@@ -18,10 +18,7 @@ let
     src = fs.toSource {
       root = ../.;
       fileset = fs.unions [
-        ../.npmrc
-        ../package.json
-        ../pnpm-workspace.yaml
-        ../pnpm-lock.yaml
+        nixops-lib.js.pnpmWorkspaceFiles
         ./package.json
         ./pnpm-lock.yaml
       ];
@@ -31,12 +28,9 @@ let
   src = fs.toSource {
     root = ../.;
     fileset = fs.unions [
-      ../.npmrc
       ../.gitignore
       ../audit-ci.jsonc
-      ../package.json
-      ../pnpm-workspace.yaml
-      ../pnpm-lock.yaml
+      nixops-lib.js.pnpmWorkspaceFiles
       ../turbo.json
       # Shared Vale styles.
       ../.vale/styles

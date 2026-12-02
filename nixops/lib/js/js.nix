@@ -7,6 +7,14 @@ let
     nhost.biome
   ];
 
+  pnpmWorkspaceFiles = pkgs.lib.fileset.unions [
+    ../../../.npmrc
+    ../../../package.json
+    ../../../pnpm-workspace.yaml
+    ../../../pnpm-lock.yaml
+    ../../../docs/patches
+  ];
+
   mkNodeModules =
     {
       src,
@@ -338,6 +346,7 @@ let
 in
 {
   inherit
+    pnpmWorkspaceFiles
     mkNodeModules
     devShell
     check
