@@ -82,7 +82,7 @@ The `LinkedAccounts` component on the profile page lets a signed-in user link an
 
 ### Consent Page (`/oauth2/consent`)
 
-Handles the OAuth2 authorization flow for third-party applications. Displays the requesting application name (derived from the redirect URI), requested scopes, and the current user's email. Unauthenticated users are redirected to sign in first.
+Handles the OAuth2 authorization flow for third-party applications. Displays the requesting application name (derived from the redirect URI), requested scopes, and the current user's email. Users must sign in before they can authorize. Deny works without signing in: it sends the user back to the application with `error=access_denied`, the issuer as `iss`, and the application's original `state`.
 
 ### Client Management (`/oauth2-providers`)
 
