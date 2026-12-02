@@ -18,7 +18,7 @@ export default function RefreshOnSessionChange({
   const router = useRouter();
   const pathname = usePathname();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the path is the trigger, not an input
+  // The path is the trigger, not an input.
   useEffect(() => {
     if (isSignedIn(document.cookie) !== signedIn) {
       router.refresh();
