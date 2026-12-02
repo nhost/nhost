@@ -10,7 +10,7 @@ Auto-embeddings keep vector columns synchronized with source data. Each configur
 
 The service deploys permission-aware GraphQL functions for natural-language and similarity search.
 
-Supported embedding models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`. `OPENAI_API_KEY`, `OPENAI_ORG`, `--openai-key`, and `--openai-org` configure **auto-embeddings only**. They never register or authenticate an agent provider.
+Supported embedding models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`. For `ai serve`, `OPENAI_API_KEY`, `OPENAI_ORG`, `--openai-key`, and `--openai-org` configure **auto-embeddings only**. They never register or authenticate an agent provider.
 
 ### Multi-provider agents
 
@@ -29,6 +29,16 @@ POST /v1/agents/sessions/:sessionID/approve-tools
 ```
 
 Both routes remain registered when no providers are configured. An authorized, resolvable session whose selected provider is unavailable receives the secret-free HTTP 400 response `provider not available`.
+
+### Local document search
+
+Search a directory of UTF-8 TXT and Markdown files with the `knowledge` command. The command builds an in-memory index and sends the chunks and query to OpenAI for embeddings. Set `OPENAI_API_KEY` in your environment to run it. `OPENAI_ORG` is optional.
+
+```bash
+ai knowledge --dir ./documents --query 'How do I restrict file downloads?' --limit 3
+```
+
+The JSON response contains `keyword`, `semantic`, and `hybrid` rankings. Each passage includes its path relative to the source directory, its Markdown heading when available, and one-based source line numbers. Use `--embedding-model` to select the model for both the documents and the query. The default is `text-embedding-3-small`.
 
 ## Agent provider configuration
 
@@ -49,7 +59,7 @@ Both routes remain registered when no providers are configured. An authorized, r
 ]
 ```
 
-A provider named `openai` exists only when this declaration is present. `OPENAI_API_KEY` and `OPENAI_ORG` remain auto-embeddings-only.
+A provider named `openai` exists only when this declaration is present.
 
 Four adapter types are available:
 
