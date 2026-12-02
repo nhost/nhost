@@ -127,7 +127,7 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
   return (
     <div className="h-full overflow-auto">
       <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-5 py-8">
-        <h1 className="font-semibold text-3xl">Create project</h1>
+        <h1 className="font-normal text-3xl">Create project</h1>
 
         <form
           onSubmit={handleSubmit}
@@ -146,7 +146,13 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
               <Label htmlFor="name">Project name</Label>
               <Input
                 id="name"
+                // No typing suggestions: in Safari, macOS keeps an
+                // autocorrect or predictive text suggestion open after typing,
+                // and the next click (on the map, say) only dismisses it.
                 autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
                 value={name}
                 aria-invalid={nameTaken}
                 aria-describedby={nameTaken ? 'name-taken' : undefined}

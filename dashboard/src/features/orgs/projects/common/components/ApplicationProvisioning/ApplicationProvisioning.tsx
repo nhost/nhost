@@ -221,7 +221,7 @@ export default function ApplicationProvisioning({
     <div className="h-full overflow-auto">
       <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-5 py-8">
         <div className="flex flex-col gap-1">
-          <h1 className="truncate font-semibold text-3xl">{project?.name}</h1>
+          <h1 className="truncate font-normal text-3xl">{project?.name}</h1>
           <p className="text-muted-foreground">
             {done
               ? 'Your project is ready, opening it now.'
@@ -271,41 +271,51 @@ export default function ApplicationProvisioning({
             </span>
           </div>
 
-          {/* A faint glow on the text, like an old CRT screen. */}
-          <div
-            ref={scrollRef}
-            className="h-96 overflow-y-auto p-4 [text-shadow:0_0_2px_currentColor]"
-          >
-            <p className="mb-3 font-mono text-sm text-zinc-400">
-              <span className="text-emerald-400">$</span> nhost provision{' '}
-              {project?.subdomain}
-            </p>
-            <ol
-              ref={logRef}
-              role="log"
-              aria-label="Provisioning progress"
-              className="flex flex-col gap-2 font-mono text-sm"
+          <div className="relative">
+            {/* A faint glow on the text, like an old CRT screen. */}
+            <div
+              ref={scrollRef}
+              className="h-96 overflow-y-auto p-4 [text-shadow:0_0_2px_currentColor]"
             >
-              {visiblePhrases.map((phrase, index) => (
-                <TerminalLine
-                  key={phrase}
-                  time={new Date(startedAt + index * SECONDS_PER_PHRASE * 1000)}
-                  status={
-                    !done && index === visiblePhrases.length - 1
-                      ? 'running'
-                      : 'done'
-                  }
-                  text={phrase}
-                />
-              ))}
-              {done && (
-                <TerminalLine
-                  time={new Date(now)}
-                  status="ready"
-                  text={READY_PHRASE}
-                />
-              )}
-            </ol>
+              <p className="mb-3 font-mono text-sm text-zinc-400">
+                <span className="text-emerald-400">$</span> nhost provision{' '}
+                {project?.subdomain}
+              </p>
+              <ol
+                ref={logRef}
+                role="log"
+                aria-label="Provisioning progress"
+                className="flex flex-col gap-2 font-mono text-sm"
+              >
+                {visiblePhrases.map((phrase, index) => (
+                  <TerminalLine
+                    key={phrase}
+                    time={
+                      new Date(startedAt + index * SECONDS_PER_PHRASE * 1000)
+                    }
+                    status={
+                      !done && index === visiblePhrases.length - 1
+                        ? 'running'
+                        : 'done'
+                    }
+                    text={phrase}
+                  />
+                ))}
+                {done && (
+                  <TerminalLine
+                    time={new Date(now)}
+                    status="ready"
+                    text={READY_PHRASE}
+                  />
+                )}
+              </ol>
+            </div>
+            {/* CRT scanlines: a clear line, then a faint black one, all the way
+              down. Sits over the text and stays put while it scrolls. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_2px,rgb(0_0_0/0.25)_2px,rgb(0_0_0/0.25)_4px)]"
+            />
           </div>
         </div>
 

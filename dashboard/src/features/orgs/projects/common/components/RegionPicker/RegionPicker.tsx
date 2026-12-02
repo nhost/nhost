@@ -377,10 +377,16 @@ export default function RegionPicker({
                 onBlur={() => setHoveredId(null)}
                 style={{ left: `${x}%`, top: `${y}%` }}
                 className={cn(
-                  'group absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full',
+                  'group absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full',
                   'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  region.disabled ? 'cursor-not-allowed' : 'cursor-pointer',
-                  isSelected ? 'z-20' : 'z-10',
+                  // Pins can sit close (London and Frankfurt). Unavailable
+                  // ones get a smaller hit area and sit underneath, so their
+                  // invisible edge never swallows a click meant for a
+                  // neighbour you can pick.
+                  region.disabled
+                    ? 'z-0 h-4 w-4 cursor-not-allowed'
+                    : 'z-10 h-6 w-6 cursor-pointer',
+                  isSelected && 'z-20',
                 )}
               >
                 {isSelected && (
