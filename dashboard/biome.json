@@ -1,6 +1,9 @@
 {
   "root": false,
   "extends": "//",
+  "files": {
+    "includes": ["**", "!src/utils/__generated__/graphql.ts"]
+  },
   "linter": {
     "enabled": true,
     "rules": {
