@@ -1,5 +1,5 @@
 import { FetchError } from '@nhost/nhost-js/fetch';
-import { errorMessage, RETRY_IN } from '@/lib/nhost/errors';
+import { errorMessage, RETRY_IN, UNREADABLE_ANSWER } from '@/lib/nhost/errors';
 
 const failed = (status: number, body: unknown = '') =>
   new FetchError(body, status, new Headers());
@@ -14,6 +14,19 @@ describe('errorMessage', () => {
         }),
       ),
     ).toBe('Incorrect email or password');
+  });
+
+  // The SDK parses an error's body as JSON, so a proxy's plain-text or HTML
+  // page, while auth restarts or is down, throws a parse error instead.
+  it('says the answer could not be read, not the parse error', () => {
+    let parseError: unknown;
+    try {
+      JSON.parse('404 page not found');
+    } catch (err) {
+      parseError = err;
+    }
+
+    expect(errorMessage(parseError)).toBe(UNREADABLE_ANSWER);
   });
 
   it('says how long to wait when rate-limited', () => {

@@ -19,10 +19,18 @@ export const RETRY_IN = {
 
 export type RetryIn = (typeof RETRY_IN)[keyof typeof RETRY_IN];
 
+export const UNREADABLE_ANSWER =
+  'The server is not answering as it should right now. Try again in a moment.';
+
 export function errorMessage(
   err: unknown,
   retryIn: RetryIn = RETRY_IN.request,
 ): string {
+  // The SDK parses an error's body as JSON, so a proxy's own page in front of
+  // auth, while it restarts or is down, throws a parse error instead.
+  if (err instanceof SyntaxError) {
+    return UNREADABLE_ANSWER;
+  }
   const { status, message } = err as FetchError<ErrorResponse>;
   return status === 429
     ? `Too many attempts. Try again in ${retryIn}.`
