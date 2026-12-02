@@ -12,25 +12,25 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@nhost/nhost-js": "^4.8.0",
-    "@radix-ui/react-slot": "^1.1.1",
+    "@nhost/nhost-js": "^4.10.0",
+    "@radix-ui/react-slot": "^1.5.0",
     "@simplewebauthn/browser": "^14.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "next": "^16.4.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.2"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.15",
-    "@tailwindcss/postcss": "^4.0.0",
-    "@types/node": "^22.10.5",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
+    "@biomejs/biome": "^2.6.9",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "happy-dom": "^21.0.4",
-    "tailwindcss": "^4.0.0",
-    "typescript": "^5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
     "vitest": "^4.1.12"
   }
 }
