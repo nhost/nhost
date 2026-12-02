@@ -55,7 +55,8 @@ const user = computed(() => session.value?.user);
                  would only send on to the account. -->
             <p v-if="user">
               Edit your profile and how you sign in, then
-              <SignOutLink>sign out</SignOutLink> and try another way in.
+              <SignOutLink>sign out</SignOutLink>
+              and try another way in.
             </p>
             <p v-else>
               Edit your profile and how you sign in, then sign out and try

@@ -35,8 +35,12 @@ work.
 Emails the local stack sends, such as sign-in links and codes, land in Mailhog
 at https://local.mailhog.local.nhost.run.
 
-Other commands in `frontend/`: `pnpm test`, `pnpm lint`, `pnpm typecheck` and
-`pnpm build`.
+Other commands in `frontend/`: `pnpm test`, `pnpm typecheck` and `pnpm build`.
+
+The template ships without a linter or formatter, so add the one you prefer.
+Nhost lints it with Biome and
+[`templates/biome.json`](https://github.com/nhost/nhost/blob/main/templates/biome.json);
+copy that file into `frontend/` to use the same rules.
 
 ## Sign-in methods
 
@@ -288,8 +292,8 @@ The behaviour is the same. What differs is how Vue does it:
   the address bar can show `?next=/account` where the React starter shows
   `?next=%2Faccount`. Both read the same.
 - The UI components are shadcn-vue, on reka-ui.
-- Tests mount components with Vue's own `createApp`, `pnpm typecheck` runs
-  `vue-tsc`, and Biome lints `.vue` files with its experimental full support.
+- Tests mount components with Vue's own `createApp`, and `pnpm typecheck`
+  runs `vue-tsc`.
 
 ## Deploying
 

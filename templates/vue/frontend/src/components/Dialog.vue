@@ -47,7 +47,7 @@ function onClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <!-- biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard's way out is Escape, which the element handles itself -->
+  <!-- The keyboard's way out is Escape, which the element handles itself. -->
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
