@@ -96,7 +96,9 @@ export type TicketFormValues = z.infer<typeof ticketFormSchema>;
 
 export const ticketSearchSchema = z.object({
   q: z.string().trim().max(200).catch(''),
-  status: z.enum(['active', 'all', 'finished', ...STATUSES]).catch('active'),
+  status: z
+    .enum(['active', 'attention', 'all', 'finished', ...STATUSES])
+    .catch('active'),
   statusFilters: z
     .string()
     .catch('')
@@ -116,13 +118,28 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
+export function attentionStatuses(
+  isAgent: boolean,
+): readonly SupportTicketStatuses_Enum[] {
+  return isAgent
+    ? [
+        SupportTicketStatuses_Enum.New,
+        SupportTicketStatuses_Enum.WaitingForSupport,
+        SupportTicketStatuses_Enum.InProgress,
+      ]
+    : [SupportTicketStatuses_Enum.WaitingForCustomer];
+}
+
 export function ticketFilter(
   search: TicketSearch,
   userId: string,
   isAgent: boolean,
 ): SupportTickets_Bool_Exp {
   const filters: SupportTickets_Bool_Exp[] = [];
-  if (search.status === 'active') {
+  if (
+    search.status === 'active' ||
+    (search.status === 'attention' && !isAgent)
+  ) {
     filters.push({
       status: {
         _nin: [
@@ -131,6 +148,8 @@ export function ticketFilter(
         ],
       },
     });
+  } else if (search.status === 'attention') {
+    filters.push({ status: { _in: [...attentionStatuses(true)] } });
   } else if (search.status === 'finished') {
     filters.push({
       status: {

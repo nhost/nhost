@@ -1,3 +1,20 @@
+## [@nhost/dashboard@3.13.1] - 2026-11-30
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Include in-progress tickets in Needs attention (#5482)
+
+## [@nhost/dashboard@3.13.0] - 2026-11-30
+
+### 🚀 Features
+
+- *(dashboard)* Add support ticket context and avatar colors (#5471)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Softer red on organization status strip (#5459)
+
 ## [@nhost/dashboard@3.12.0] - 2026-11-27
 
 ### 🚀 Features
