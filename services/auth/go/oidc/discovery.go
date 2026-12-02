@@ -172,7 +172,8 @@ func (p *CustomProvider) getJSON(
 
 	resp, err := p.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("sending OIDC request: %w", err)
+		// The client error can contain credentials from the request URL.
+		return fmt.Errorf("%w: request failed", errDiscovery)
 	}
 	defer resp.Body.Close()
 

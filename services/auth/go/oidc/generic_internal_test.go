@@ -824,6 +824,32 @@ func TestOIDCDiscoveryUsesHardenedClient(t *testing.T) {
 	}
 }
 
+func TestOIDCDiscoveryTransportErrorOmitsCredentials(t *testing.T) {
+	t.Parallel()
+
+	const credential = "fixture-secret"
+
+	f := &oidcFixture{
+		issuer: "https://issuer.example",
+		client: &http.Client{Transport: oidcMetadataTransport(
+			func(*http.Request) (*http.Response, error) {
+				return nil, errOIDCFixtureTransport
+			},
+		)},
+	}
+	p := f.provider(t)
+	p.config.DiscoveryURL = "https://issuer.example/metadata?token=" + credential
+
+	_, err := p.AuthorizationURL(t.Context(), "state", fixtureNonce, oauth2.GenerateVerifier())
+	if !errors.Is(err, errDiscovery) {
+		t.Fatal("expected an OIDC discovery error")
+	}
+
+	if strings.Contains(err.Error(), credential) {
+		t.Fatal("discovery error contains credentials")
+	}
+}
+
 func TestOIDCDiscoveryRejectsInvalidMetadata(t *testing.T) {
 	t.Parallel()
 
