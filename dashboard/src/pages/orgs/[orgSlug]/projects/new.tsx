@@ -11,7 +11,8 @@ import { Label } from '@/components/ui/v3/label';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { OrganizationScope } from '@/features/orgs/guards/OrganizationScope';
 import {
-  RegionLabel,
+  getRegionLocation,
+  getUtcOffset,
   type RegionOption,
   RegionPicker,
 } from '@/features/orgs/projects/common/components/RegionPicker';
@@ -26,65 +27,14 @@ import {
 } from '@/generated/graphql';
 import { useSubmitState } from '@/hooks/useSubmitState';
 import { analytics } from '@/lib/segment';
+import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { getFlagEmoji } from '@/utils/getFlagEmoji';
 
 interface NewAppPageProps {
   regions: PrefetchNewAppRegionsFragment[];
   org: GetOrganizationsQuery['organizations'][0];
 }
-
-// TEMPORARY, see the note where it's used.
-const PREVIEW_REGIONS: RegionOption[] = [
-  {
-    id: 'preview-aragon',
-    city: 'Aragón',
-    country: 'Spain',
-    code: 'ES',
-    disabled: false,
-  },
-  {
-    id: 'preview-montreal',
-    city: 'Montreal',
-    country: 'Canada',
-    code: 'CA',
-    disabled: false,
-  },
-  {
-    id: 'preview-mumbai',
-    city: 'Mumbai',
-    country: 'India',
-    code: 'IN',
-    disabled: false,
-  },
-  {
-    id: 'preview-oregon',
-    city: 'Oregon',
-    country: 'United States of America',
-    code: 'US',
-    disabled: false,
-  },
-  {
-    id: 'preview-sao-paulo',
-    city: 'São Paulo',
-    country: 'Brazil',
-    code: 'BR',
-    disabled: false,
-  },
-  {
-    id: 'preview-stockholm',
-    city: 'Stockholm',
-    country: 'Sweden',
-    code: 'SE',
-    disabled: false,
-  },
-  {
-    id: 'preview-sydney',
-    city: 'Sydney',
-    country: 'Australia',
-    code: 'AU',
-    disabled: false,
-  },
-];
 
 /**
  * New project in the current organization: a name and a region. There's no
@@ -105,18 +55,11 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
     code: region.country.code,
     disabled: !region.active,
   }));
-  // TEMPORARY, local design preview only, remove before committing: the live
-  // regions staging doesn't have, so the map can be seen with all of them.
-  if (process.env.NODE_ENV === 'development') {
-    for (const preview of PREVIEW_REGIONS) {
-      if (!regionOptions.some((option) => option.city === preview.city)) {
-        regionOptions.push(preview);
-      }
-    }
-  }
   const selectedRegion = regionOptions.find(
     (option) => option.id === selectedRegionId,
   );
+  const selectedTimeZone =
+    selectedRegion && getRegionLocation(selectedRegion.city)?.timeZone;
   // Projects can share a name, but they'd look identical in every list.
   const nameTaken = org.apps.some(
     (app) => app.name.trim().toLowerCase() === name.trim().toLowerCase(),
@@ -190,7 +133,15 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
           onSubmit={handleSubmit}
           className="flex flex-col gap-6 rounded-lg border p-6"
         >
-          <div className="grid gap-6 sm:grid-cols-2">
+          {/* Full width name until a region is picked, then name and region
+              share the row. Touch screens keep the region in the dropdown. */}
+          <div
+            className={cn(
+              'grid gap-6',
+              selectedRegion &&
+                'lg:grid-cols-2 [@media(pointer:coarse)]:grid-cols-1',
+            )}
+          >
             <div className="flex flex-col gap-2">
               <Label htmlFor="name">Project name</Label>
               <Input
@@ -215,13 +166,29 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
               )}
             </div>
 
-            {/* Appears once a pin is picked. Phones show it in the dropdown. */}
+            {/* Appears once a pin is picked. Touch screens show it in the dropdown. */}
             {selectedRegion && (
-              <div className="hidden flex-col gap-2 sm:flex">
-                <span className="font-medium text-sm">Selected region</span>
-                <div className="flex h-9 items-center truncate text-sm">
-                  <RegionLabel region={selectedRegion} />
+              <div className="hidden gap-4 lg:grid lg:grid-cols-[2fr_1fr] [@media(pointer:coarse)]:hidden">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="selected-region">Selected region</Label>
+                  <Input
+                    id="selected-region"
+                    value={`${getFlagEmoji(selectedRegion.code)} ${selectedRegion.city}, ${selectedRegion.country}`}
+                    disabled
+                    readOnly
+                  />
                 </div>
+                {selectedTimeZone && (
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="selected-time-zone">Time zone</Label>
+                    <Input
+                      id="selected-time-zone"
+                      value={getUtcOffset(selectedTimeZone)}
+                      disabled
+                      readOnly
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>

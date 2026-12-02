@@ -219,7 +219,7 @@ export default function ApplicationProvisioning({
 
   return (
     <div className="h-full overflow-auto">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 pt-8 pb-16">
+      <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-5 py-8">
         <div className="flex flex-col gap-1">
           <h1 className="truncate font-semibold text-3xl">{project?.name}</h1>
           <p className="text-muted-foreground">

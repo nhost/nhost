@@ -1,3 +1,4 @@
+import { MapPin } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Select,
@@ -40,54 +41,6 @@ interface Bounds {
   maxLat: number;
 }
 
-// Width to height, in degrees. Wide enough to sit nicely in the form.
-const MAP_ASPECT = 2.2;
-const PAD_LON = 16;
-const PAD_LAT = 12;
-const MIN_LON_SPAN = 70;
-
-const MASK_BOTTOM = LAND_MASK.top - LAND_MASK.rows * LAND_MASK.step;
-
-/**
- * Only the part of the world that has regions, so a few regions in Europe
- * show Europe, not a whole world map with three dots on it.
- */
-function getBounds(locations: RegionLocation[]): Bounds {
-  const lons = locations.map((location) => location.lon);
-  const lats = locations.map((location) => location.lat);
-  let lonSpan = Math.max(
-    Math.max(...lons) - Math.min(...lons) + PAD_LON * 2,
-    MIN_LON_SPAN,
-  );
-  let latSpan = Math.max(...lats) - Math.min(...lats) + PAD_LAT * 2;
-
-  if (lonSpan / latSpan > MAP_ASPECT) {
-    latSpan = lonSpan / MAP_ASPECT;
-  } else {
-    lonSpan = latSpan * MAP_ASPECT;
-  }
-  lonSpan = Math.min(lonSpan, 360);
-  latSpan = Math.min(latSpan, LAND_MASK.top - MASK_BOTTOM);
-
-  const centerLon = (Math.max(...lons) + Math.min(...lons)) / 2;
-  const centerLat = (Math.max(...lats) + Math.min(...lats)) / 2;
-  const minLon = Math.min(
-    Math.max(centerLon - lonSpan / 2, -180),
-    180 - lonSpan,
-  );
-  const minLat = Math.min(
-    Math.max(centerLat - latSpan / 2, MASK_BOTTOM),
-    LAND_MASK.top - latSpan,
-  );
-
-  return {
-    minLon,
-    maxLon: minLon + lonSpan,
-    minLat,
-    maxLat: minLat + latSpan,
-  };
-}
-
 let landBits: Uint8Array | null = null;
 
 function isLand(row: number, col: number) {
@@ -121,6 +74,18 @@ function getDotsPath({ minLon, maxLon, minLat, maxLat }: Bounds) {
   return parts.join('');
 }
 
+const MASK_BOTTOM = LAND_MASK.top - LAND_MASK.rows * LAND_MASK.step;
+
+// The whole world (minus Antarctica), whatever regions exist.
+const WORLD: Bounds = {
+  minLon: LAND_MASK.left,
+  maxLon: LAND_MASK.left + LAND_MASK.cols * LAND_MASK.step,
+  minLat: MASK_BOTTOM,
+  maxLat: LAND_MASK.top,
+};
+
+const WORLD_DOTS = getDotsPath(WORLD);
+
 const CONTINENT_ORDER: (Continent | 'Other')[] = [
   'Americas',
   'Europe',
@@ -129,7 +94,7 @@ const CONTINENT_ORDER: (Continent | 'Other')[] = [
   'Other',
 ];
 
-export function RegionLabel({ region }: { region: RegionOption }) {
+function RegionLabel({ region }: { region: RegionOption }) {
   const timeZone = getRegionLocation(region.city)?.timeZone;
   return (
     <span className="flex items-center gap-1.5">
@@ -275,8 +240,8 @@ function MapLabel({
 }
 
 /**
- * Region selection: a dot map with a pin per region on larger screens, a
- * dropdown on phones where the pins would be too small to tap.
+ * Region selection: a dot map with a pin per region on desktop, a dropdown on
+ * phones, tablets and any touch screen, where the pins are too small to tap.
  */
 export default function RegionPicker({
   regions,
@@ -297,15 +262,6 @@ export default function RegionPicker({
     (region) => !located.some((item) => item.region.id === region.id),
   );
 
-  const bounds = useMemo(
-    () =>
-      located.length > 0
-        ? getBounds(located.map((item) => item.location))
-        : null,
-    [located],
-  );
-  const dotsPath = useMemo(() => (bounds ? getDotsPath(bounds) : ''), [bounds]);
-
   const selected = located.find((item) => item.region.id === selectedId);
   const hovered =
     hoveredId === selectedId
@@ -321,16 +277,9 @@ export default function RegionPicker({
   })).filter((group) => group.regions.length > 0);
 
   function getPosition(location: RegionLocation) {
-    if (!bounds) {
-      return { x: 0, y: 0 };
-    }
     return {
-      x:
-        ((location.lon - bounds.minLon) / (bounds.maxLon - bounds.minLon)) *
-        100,
-      y:
-        ((bounds.maxLat - location.lat) / (bounds.maxLat - bounds.minLat)) *
-        100,
+      x: ((location.lon - WORLD.minLon) / (WORLD.maxLon - WORLD.minLon)) * 100,
+      y: ((WORLD.maxLat - location.lat) / (WORLD.maxLat - WORLD.minLat)) * 100,
     };
   }
 
@@ -349,7 +298,7 @@ export default function RegionPicker({
 
   return (
     <>
-      <div className="sm:hidden">
+      <div className="lg:hidden [@media(pointer:coarse)]:block">
         <Select value={selectedId} onValueChange={onSelect}>
           <SelectTrigger aria-labelledby={labelledBy}>
             <SelectValue placeholder="Select a region" />
@@ -376,100 +325,104 @@ export default function RegionPicker({
       <div
         role="radiogroup"
         aria-labelledby={labelledBy}
-        className="hidden flex-col gap-2 sm:flex"
+        className="hidden flex-col gap-2 lg:flex [@media(pointer:coarse)]:hidden"
       >
-        {bounds && (
-          <div
-            className="relative w-full overflow-hidden rounded-md border bg-muted/10"
-            style={{
-              aspectRatio: `${bounds.maxLon - bounds.minLon} / ${bounds.maxLat - bounds.minLat}`,
-            }}
+        <div
+          className="relative w-full overflow-hidden rounded-md border bg-muted/10"
+          style={{
+            aspectRatio: `${WORLD.maxLon - WORLD.minLon} / ${WORLD.maxLat - WORLD.minLat}`,
+          }}
+        >
+          {!selectedId && (
+            <span className="pointer-events-none absolute top-1/2 left-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-lg border border-primary/50 bg-background px-4 py-2.5 font-medium text-sm shadow-lg">
+              <MapPin className="h-4 w-4 shrink-0 animate-pin-bob text-primary" />
+              Pick your region
+            </span>
+          )}
+          <svg
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full text-muted-foreground"
+            viewBox={`0 0 ${WORLD.maxLon - WORLD.minLon} ${WORLD.maxLat - WORLD.minLat}`}
+            preserveAspectRatio="none"
           >
-            <svg
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full text-muted-foreground"
-              viewBox={`0 0 ${bounds.maxLon - bounds.minLon} ${bounds.maxLat - bounds.minLat}`}
-              preserveAspectRatio="none"
-            >
-              <path
-                d={dotsPath}
-                stroke="currentColor"
-                strokeOpacity={0.15}
-                strokeWidth={LAND_MASK.step * 0.5}
-                strokeLinecap="round"
-              />
-            </svg>
+            <path
+              d={WORLD_DOTS}
+              stroke="currentColor"
+              strokeOpacity={0.15}
+              strokeWidth={LAND_MASK.step * 0.5}
+              strokeLinecap="round"
+            />
+          </svg>
 
-            {located.map(({ region, location }) => {
-              const { x, y } = getPosition(location);
-              const isSelected = region.id === selectedId;
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: custom radio-group option, not a native form control
-                <button
-                  key={region.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  aria-disabled={region.disabled}
-                  aria-label={`${region.city}, ${region.country}${region.disabled ? ', unavailable' : ''}`}
-                  onClick={() => {
-                    if (!region.disabled) {
-                      onSelect(region.id);
-                    }
-                  }}
-                  onMouseEnter={() => setHoveredId(region.id)}
-                  onMouseLeave={() => setHoveredId(null)}
-                  onFocus={() => setHoveredId(region.id)}
-                  onBlur={() => setHoveredId(null)}
-                  style={{ left: `${x}%`, top: `${y}%` }}
+          {located.map(({ region, location }) => {
+            const { x, y } = getPosition(location);
+            const isSelected = region.id === selectedId;
+            return (
+              // biome-ignore lint/a11y/useSemanticElements: custom radio-group option, not a native form control
+              <button
+                key={region.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                aria-disabled={region.disabled}
+                aria-label={`${region.city}, ${region.country}${region.disabled ? ', unavailable' : ''}`}
+                onClick={() => {
+                  if (!region.disabled) {
+                    onSelect(region.id);
+                  }
+                }}
+                onMouseEnter={() => setHoveredId(region.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                onFocus={() => setHoveredId(region.id)}
+                onBlur={() => setHoveredId(null)}
+                style={{ left: `${x}%`, top: `${y}%` }}
+                className={cn(
+                  'group absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full',
+                  'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  region.disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+                  isSelected ? 'z-20' : 'z-10',
+                )}
+              >
+                {isSelected && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-30" />
+                )}
+                <span
                   className={cn(
-                    'group absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full',
-                    'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    region.disabled ? 'cursor-not-allowed' : 'cursor-pointer',
-                    isSelected ? 'z-20' : 'z-10',
+                    'relative rounded-full transition-all',
+                    isSelected &&
+                      'h-3.5 w-3.5 bg-success ring-4 ring-success/30',
+                    !isSelected &&
+                      region.disabled &&
+                      'h-2 w-2 bg-muted-foreground ring-2 ring-background',
+                    !isSelected &&
+                      !region.disabled &&
+                      'h-2.5 w-2.5 bg-primary ring-2 ring-background group-hover:scale-125',
                   )}
-                >
-                  {isSelected && (
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-30" />
-                  )}
-                  <span
-                    className={cn(
-                      'relative rounded-full transition-all',
-                      isSelected &&
-                        'h-3.5 w-3.5 bg-success ring-4 ring-success/30',
-                      !isSelected &&
-                        region.disabled &&
-                        'h-2 w-2 bg-muted-foreground ring-2 ring-background',
-                      !isSelected &&
-                        !region.disabled &&
-                        'h-2.5 w-2.5 bg-primary ring-2 ring-background group-hover:scale-125',
-                    )}
-                  />
-                </button>
-              );
-            })}
+                />
+              </button>
+            );
+          })}
 
-            {selected && selectedPosition && (
-              <MapLabel
-                x={selectedPosition.x}
-                y={selectedPosition.y}
-                otherPins={getOtherPins(selected.region.id)}
-                selected
-              >
-                <RegionLabel region={selected.region} />
-              </MapLabel>
-            )}
-            {hovered && hoveredPosition && (
-              <MapLabel
-                x={hoveredPosition.x}
-                y={hoveredPosition.y}
-                otherPins={getOtherPins(hovered.region.id)}
-              >
-                <RegionLabel region={hovered.region} />
-              </MapLabel>
-            )}
-          </div>
-        )}
+          {selected && selectedPosition && (
+            <MapLabel
+              x={selectedPosition.x}
+              y={selectedPosition.y}
+              otherPins={getOtherPins(selected.region.id)}
+              selected
+            >
+              <RegionLabel region={selected.region} />
+            </MapLabel>
+          )}
+          {hovered && hoveredPosition && (
+            <MapLabel
+              x={hoveredPosition.x}
+              y={hoveredPosition.y}
+              otherPins={getOtherPins(hovered.region.id)}
+            >
+              <RegionLabel region={hovered.region} />
+            </MapLabel>
+          )}
+        </div>
 
         {/* Regions the map doesn't know where to put yet still get picked. */}
         {unlocated.length > 0 && (
