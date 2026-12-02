@@ -11,10 +11,9 @@
     page: Page,
     props = {},
   }: {
-    // A route layout's props include its data, which a test has no use for.
-    // biome-ignore lint/suspicious/noExplicitAny: any layout, given children
+    // Any layout, given children, and any page, with its own props. A route
+    // layout's props include its data, which a test has no use for.
     layout: Component<any>;
-    // biome-ignore lint/suspicious/noExplicitAny: any page, with its own props
     page: Component<any>;
     props?: Record<string, unknown>;
   } = $props();

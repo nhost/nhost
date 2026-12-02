@@ -9,7 +9,7 @@
   }: HTMLLabelAttributes = $props();
 </script>
 
-<!-- biome-ignore lint/a11y/noLabelWithoutControl: every use passes for -->
+<!-- Every use passes for. -->
 <label
   data-slot="label"
   class={cn(

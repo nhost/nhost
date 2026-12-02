@@ -12,8 +12,6 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "lint": "biome check .",
-    "format": "biome check --write .",
     "test": "vitest run"
   },
   "dependencies": {
@@ -25,7 +23,6 @@
     "valibot": "^1.5.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
     "@sveltejs/adapter-vercel": "^7.0.5",
     "@sveltejs/kit": "^3.4.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",

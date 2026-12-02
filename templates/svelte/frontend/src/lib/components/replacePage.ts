@@ -1,6 +1,6 @@
 import { type Component, getContext, setContext } from 'svelte';
 
-// biome-ignore lint/suspicious/noExplicitAny: any component, with its own props
+// Any component, with its own props.
 export type ReplaceWith = <Props extends Record<string, any>>(
   page: Component<Props>,
   props: Props,
