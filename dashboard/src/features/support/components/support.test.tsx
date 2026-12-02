@@ -853,7 +853,7 @@ describe('native dashboard support', () => {
         offset: 100,
         where: {
           _and: [
-            { status: { _in: ['new', 'waiting_for_support'] } },
+            { status: { _in: ['new', 'waiting_for_support', 'in_progress'] } },
             { assigneeID: { _eq: mockSession.user!.id } },
           ],
         },
@@ -874,7 +874,7 @@ describe('native dashboard support', () => {
       { shallow: true },
     );
   });
-  it('gives agents a Needs attention queue of new tickets and tickets waiting on support', async () => {
+  it('gives agents a Needs attention queue for new, waiting on support, and in-progress tickets', async () => {
     makeAgent();
     mocks.useRouter.mockReturnValue({
       ...mockRouter,
@@ -899,7 +899,9 @@ describe('native dashboard support', () => {
       role: 'support',
       variables: {
         where: {
-          _and: [{ status: { _in: ['new', 'waiting_for_support'] } }],
+          _and: [
+            { status: { _in: ['new', 'waiting_for_support', 'in_progress'] } },
+          ],
         },
       },
     });
@@ -908,10 +910,11 @@ describe('native dashboard support', () => {
       (await screen.findAllByRole('menuitemcheckbox')).map(
         (item) => item.textContent,
       ),
-    ).toEqual(['New', 'Waiting on support']);
+    ).toEqual(['New', 'Waiting on support', 'In progress']);
   });
-  it('opens agents on the Needs attention queue and highlights tickets that need them', async () => {
+  it('opens agents on the Needs attention queue and highlights in-progress tickets', async () => {
     makeAgent();
+    ticket.status = SupportTicketStatuses_Enum.InProgress;
     const user = new TestUserEvent();
     render(<TicketList />);
     const row = (
@@ -924,7 +927,9 @@ describe('native dashboard support', () => {
       role: 'support',
       variables: {
         where: {
-          _and: [{ status: { _in: ['new', 'waiting_for_support'] } }],
+          _and: [
+            { status: { _in: ['new', 'waiting_for_support', 'in_progress'] } },
+          ],
         },
       },
     });
@@ -1017,7 +1022,11 @@ describe('native dashboard support', () => {
     ).not.toBeInTheDocument();
     expect(JSON.stringify(requests)).not.toContain('waiting_for_customer');
   });
-  it('does not highlight customer tickets that are waiting on Nhost', async () => {
+  it.each([
+    SupportTicketStatuses_Enum.New,
+    SupportTicketStatuses_Enum.InProgress,
+  ])('does not highlight customer tickets with status %s', async (status) => {
+    ticket.status = status;
     render(<TicketList />);
     await screen.findByRole('link', { name: /Storage upload fails/ });
     expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
