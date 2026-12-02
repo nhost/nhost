@@ -124,7 +124,7 @@ if (scopes.length === 0) {
 }
 ```
 
-When nothing is left to grant, [deny the request](/products/auth/oauth2-provider/authorization-flow#deny-the-request). Follow these rules when you adapt the example:
+When nothing is left to grant, [deny the request](/products/auth/oauth2-provider/authorization-flow#deny-the-request). The [react-demo consent page](https://github.com/nhost/nhost/tree/main/examples/demos/react-demo/src/pages/Consent.tsx) applies this policy, reading the lists from environment variables. Follow these rules when you adapt the example:
 
 - **List the clients you trust and treat every other client ID as a third party,** including registered clients you created for other parties. Don't decide from the format of the client ID.
 - **List the scopes third-party clients may get** instead of the scopes to remove, so scopes added in later releases are excluded by default. Tokens without a `graphql` or `graphql:role:<role>` scope carry no Hasura claims.
