@@ -7,8 +7,6 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "biome check .",
-    "format": "biome check --write .",
     "test": "vitest run"
   },
   "dependencies": {
@@ -23,7 +21,6 @@
     "tailwind-merge": "^3.7.2"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
