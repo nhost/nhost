@@ -15,37 +15,62 @@ import (
 const completeOAuth2LoginAndInsertCode = `-- name: CompleteOAuth2LoginAndInsertCode :one
 WITH updated_request AS (
     UPDATE auth.oauth2_auth_requests
-    SET user_id = $3, done = true, auth_time = now()
-    WHERE id = $4 AND done = false
+    SET user_id = $1, done = true, auth_time = now(), grant_id = $2
+    WHERE id = $3 AND done = false
+    RETURNING id, client_id, user_id, grant_id
+), inserted_grant AS (
+    INSERT INTO auth.oauth2_grants (id, client_id, user_id)
+    SELECT grant_id, client_id, user_id FROM updated_request
     RETURNING id
+), inserted_code AS (
+    INSERT INTO auth.oauth2_authorization_codes (code_hash, auth_request_id, expires_at)
+    SELECT $4, updated_request.id, $5
+    FROM updated_request JOIN inserted_grant ON inserted_grant.id = updated_request.grant_id
+    RETURNING id, code_hash, auth_request_id, created_at, expires_at
 )
-INSERT INTO auth.oauth2_authorization_codes (code_hash, auth_request_id, expires_at)
-SELECT $1, id, $2
-FROM updated_request
-RETURNING id, code_hash, auth_request_id, created_at, expires_at
+SELECT inserted_code.id, inserted_code.code_hash, inserted_code.auth_request_id, inserted_code.created_at, inserted_code.expires_at, inserted_grant.id AS grant_id
+FROM inserted_code CROSS JOIN inserted_grant
 `
 
 type CompleteOAuth2LoginAndInsertCodeParams struct {
+	UserID    pgtype.UUID
+	GrantID   pgtype.UUID
+	ID        pgtype.UUID
 	CodeHash  pgtype.Text
 	ExpiresAt pgtype.Timestamptz
-	UserID    pgtype.UUID
-	ID        pgtype.UUID
 }
 
-func (q *Queries) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg CompleteOAuth2LoginAndInsertCodeParams) (AuthOauth2AuthorizationCode, error) {
+type CompleteOAuth2LoginAndInsertCodeRow struct {
+	ID            uuid.UUID
+	CodeHash      string
+	AuthRequestID uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+	GrantID       uuid.UUID
+}
+
+// New consent completions must assign grant_id; code exchange and refresh
+// rotation must preserve it. Only unfinished requests and legacy rows may
+// have a NULL grant_id.
+//
+// The conditional update serializes competing completions. The immediate grant
+// FK is checked at statement end, after the grant has been inserted from its row.
+func (q *Queries) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg CompleteOAuth2LoginAndInsertCodeParams) (CompleteOAuth2LoginAndInsertCodeRow, error) {
 	row := q.db.QueryRow(ctx, completeOAuth2LoginAndInsertCode,
+		arg.UserID,
+		arg.GrantID,
+		arg.ID,
 		arg.CodeHash,
 		arg.ExpiresAt,
-		arg.UserID,
-		arg.ID,
 	)
-	var i AuthOauth2AuthorizationCode
+	var i CompleteOAuth2LoginAndInsertCodeRow
 	err := row.Scan(
 		&i.ID,
 		&i.CodeHash,
 		&i.AuthRequestID,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.GrantID,
 	)
 	return i, err
 }
@@ -57,11 +82,12 @@ WITH deleted_code AS (
     RETURNING auth_request_id
 )
 INSERT INTO auth.oauth2_refresh_tokens (
-    token_hash, auth_request_id, client_id, user_id, scopes, expires_at
+    token_hash, auth_request_id, client_id, user_id, scopes, expires_at, grant_id
 )
-SELECT $2, dc.auth_request_id, $3, $4, $5, $6
+SELECT $2, dc.auth_request_id, $3, $4, $5, $6, ar.grant_id
 FROM deleted_code dc
-RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at
+JOIN auth.oauth2_auth_requests ar ON ar.id = dc.auth_request_id
+RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, grant_id
 `
 
 type ConsumeOAuth2CodeAndInsertRefreshTokenParams struct {
@@ -92,6 +118,7 @@ func (q *Queries) ConsumeOAuth2CodeAndInsertRefreshToken(ctx context.Context, ar
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.GrantID,
 	)
 	return i, err
 }
@@ -183,8 +210,15 @@ func (q *Queries) DeleteOAuth2AuthRequest(ctx context.Context, id uuid.UUID) err
 }
 
 const deleteOAuth2RefreshTokenByHashAndClientID = `-- name: DeleteOAuth2RefreshTokenByHashAndClientID :exec
+WITH revoked_grant AS (
+    DELETE FROM auth.oauth2_grants
+    WHERE id = (
+        SELECT grant_id FROM auth.oauth2_refresh_tokens
+        WHERE token_hash = $1::text AND client_id = $2::text
+    )
+)
 DELETE FROM auth.oauth2_refresh_tokens
-WHERE token_hash = $1 AND client_id = $2
+WHERE token_hash = $1::text AND client_id = $2::text AND grant_id IS NULL
 `
 
 type DeleteOAuth2RefreshTokenByHashAndClientIDParams struct {
@@ -204,6 +238,20 @@ WHERE user_id = $1
 
 func (q *Queries) DeleteOAuth2RefreshTokensByUserID(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteOAuth2RefreshTokensByUserID, userID)
+	return err
+}
+
+const deleteOrphanedOAuth2Grants = `-- name: DeleteOrphanedOAuth2Grants :exec
+DELETE FROM auth.oauth2_grants AS grants
+WHERE NOT EXISTS (
+    SELECT 1 FROM auth.oauth2_auth_requests WHERE grant_id = grants.id
+) AND NOT EXISTS (
+    SELECT 1 FROM auth.oauth2_refresh_tokens WHERE grant_id = grants.id
+)
+`
+
+func (q *Queries) DeleteOrphanedOAuth2Grants(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteOrphanedOAuth2Grants)
 	return err
 }
 
@@ -297,7 +345,7 @@ func (q *Queries) GetElevationMethods(ctx context.Context, id uuid.UUID) (GetEle
 }
 
 const getOAuth2AuthRequest = `-- name: GetOAuth2AuthRequest :one
-SELECT id, client_id, scopes, redirect_uri, state, nonce, response_type, code_challenge, code_challenge_method, resource, user_id, done, auth_time, created_at, expires_at FROM auth.oauth2_auth_requests
+SELECT id, client_id, scopes, redirect_uri, state, nonce, response_type, code_challenge, code_challenge_method, resource, user_id, done, auth_time, created_at, expires_at, grant_id FROM auth.oauth2_auth_requests
 WHERE id = $1
 LIMIT 1
 `
@@ -321,13 +369,14 @@ func (q *Queries) GetOAuth2AuthRequest(ctx context.Context, id uuid.UUID) (AuthO
 		&i.AuthTime,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.GrantID,
 	)
 	return i, err
 }
 
 const getOAuth2AuthorizationCodeAuthRequest = `-- name: GetOAuth2AuthorizationCodeAuthRequest :one
 
-SELECT ar.id, ar.client_id, ar.scopes, ar.redirect_uri, ar.state, ar.nonce, ar.response_type, ar.code_challenge, ar.code_challenge_method, ar.resource, ar.user_id, ar.done, ar.auth_time, ar.created_at, ar.expires_at FROM auth.oauth2_auth_requests ar
+SELECT ar.id, ar.client_id, ar.scopes, ar.redirect_uri, ar.state, ar.nonce, ar.response_type, ar.code_challenge, ar.code_challenge_method, ar.resource, ar.user_id, ar.done, ar.auth_time, ar.created_at, ar.expires_at, ar.grant_id FROM auth.oauth2_auth_requests ar
 JOIN auth.oauth2_authorization_codes ac ON ac.auth_request_id = ar.id
 WHERE ac.code_hash = $1 AND ac.expires_at > now()
 LIMIT 1
@@ -355,6 +404,7 @@ func (q *Queries) GetOAuth2AuthorizationCodeAuthRequest(ctx context.Context, cod
 		&i.AuthTime,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.GrantID,
 	)
 	return i, err
 }
@@ -387,9 +437,25 @@ func (q *Queries) GetOAuth2ClientByClientID(ctx context.Context, clientID string
 	return i, err
 }
 
+const getOAuth2GrantByID = `-- name: GetOAuth2GrantByID :one
+SELECT id, client_id, user_id, created_at FROM auth.oauth2_grants WHERE id = $1
+`
+
+func (q *Queries) GetOAuth2GrantByID(ctx context.Context, id uuid.UUID) (AuthOauth2Grant, error) {
+	row := q.db.QueryRow(ctx, getOAuth2GrantByID, id)
+	var i AuthOauth2Grant
+	err := row.Scan(
+		&i.ID,
+		&i.ClientID,
+		&i.UserID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getOAuth2RefreshTokenByHash = `-- name: GetOAuth2RefreshTokenByHash :one
 
-SELECT id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at FROM auth.oauth2_refresh_tokens
+SELECT id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, grant_id FROM auth.oauth2_refresh_tokens
 WHERE token_hash = $1 AND expires_at > now()
 LIMIT 1
 `
@@ -409,6 +475,7 @@ func (q *Queries) GetOAuth2RefreshTokenByHash(ctx context.Context, tokenHash str
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.GrantID,
 	)
 	return i, err
 }
@@ -945,7 +1012,7 @@ INSERT INTO auth.oauth2_auth_requests (
     $6, $7, $8,
     $9, $10
 )
-RETURNING id, client_id, scopes, redirect_uri, state, nonce, response_type, code_challenge, code_challenge_method, resource, user_id, done, auth_time, created_at, expires_at
+RETURNING id, client_id, scopes, redirect_uri, state, nonce, response_type, code_challenge, code_challenge_method, resource, user_id, done, auth_time, created_at, expires_at, grant_id
 `
 
 type InsertOAuth2AuthRequestParams struct {
@@ -994,6 +1061,7 @@ func (q *Queries) InsertOAuth2AuthRequest(ctx context.Context, arg InsertOAuth2A
 		&i.AuthTime,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.GrantID,
 	)
 	return i, err
 }
@@ -1680,7 +1748,7 @@ const updateOAuth2RefreshToken = `-- name: UpdateOAuth2RefreshToken :one
 UPDATE auth.oauth2_refresh_tokens
 SET token_hash = $2, expires_at = $3
 WHERE token_hash = $1
-RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at
+RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, grant_id
 `
 
 type UpdateOAuth2RefreshTokenParams struct {
@@ -1701,6 +1769,7 @@ func (q *Queries) UpdateOAuth2RefreshToken(ctx context.Context, arg UpdateOAuth2
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.GrantID,
 	)
 	return i, err
 }
@@ -1760,6 +1829,10 @@ WITH candidate AS (
       )
       AND NOT EXISTS (
           SELECT 1 FROM auth.oauth2_refresh_tokens
+          WHERE user_id = users.id
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM auth.oauth2_grants
           WHERE user_id = users.id
       )
       AND NOT EXISTS (
@@ -1920,9 +1993,13 @@ revoked_refresh_tokens AS (
     WHERE user_id = $2::uuid
     AND type = 'regular'
 ),
+revoked_oauth2_grants AS (
+    DELETE FROM auth.oauth2_grants
+    WHERE user_id = $2::uuid
+),
 revoked_oauth2_refresh_tokens AS (
     DELETE FROM auth.oauth2_refresh_tokens
-    WHERE user_id = $2::uuid
+    WHERE user_id = $2::uuid AND grant_id IS NULL
 )
 SELECT id FROM updated_user
 `

@@ -281,6 +281,7 @@ func getController(
 		[]byte(config.JWTSecret),
 		time.Second*time.Duration(config.AccessTokenExpiresIn),
 		cc,
+		nil,
 		controller.ElevationConfig{
 			Mode:            controllerOpts.elevationMode,
 			TOTPEnabled:     config.TOTPEnabled,

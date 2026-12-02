@@ -59,6 +59,10 @@ WITH candidate AS (
           WHERE user_id = users.id
       )
       AND NOT EXISTS (
+          SELECT 1 FROM auth.oauth2_grants
+          WHERE user_id = users.id
+      )
+      AND NOT EXISTS (
           SELECT 1 FROM auth.pkce_authorization_codes
           WHERE user_id = users.id
       )
@@ -595,9 +599,13 @@ revoked_refresh_tokens AS (
     WHERE user_id = @id::uuid
     AND type = 'regular'
 ),
+revoked_oauth2_grants AS (
+    DELETE FROM auth.oauth2_grants
+    WHERE user_id = @id::uuid
+),
 revoked_oauth2_refresh_tokens AS (
     DELETE FROM auth.oauth2_refresh_tokens
-    WHERE user_id = @id::uuid
+    WHERE user_id = @id::uuid AND grant_id IS NULL
 )
 SELECT id FROM updated_user;
 
@@ -869,16 +877,29 @@ WHERE id = $1
 LIMIT 1;
 
 -- name: CompleteOAuth2LoginAndInsertCode :one
+-- New consent completions must assign grant_id; code exchange and refresh
+-- rotation must preserve it. Only unfinished requests and legacy rows may
+-- have a NULL grant_id.
+--
+-- The conditional update serializes competing completions. The immediate grant
+-- FK is checked at statement end, after the grant has been inserted from its row.
 WITH updated_request AS (
     UPDATE auth.oauth2_auth_requests
-    SET user_id = sqlc.arg(user_id), done = true, auth_time = now()
-    WHERE id = sqlc.arg(id) AND done = false
+    SET user_id = @user_id, done = true, auth_time = now(), grant_id = @grant_id
+    WHERE id = @id AND done = false
+    RETURNING id, client_id, user_id, grant_id
+), inserted_grant AS (
+    INSERT INTO auth.oauth2_grants (id, client_id, user_id)
+    SELECT grant_id, client_id, user_id FROM updated_request
     RETURNING id
+), inserted_code AS (
+    INSERT INTO auth.oauth2_authorization_codes (code_hash, auth_request_id, expires_at)
+    SELECT @code_hash, updated_request.id, @expires_at
+    FROM updated_request JOIN inserted_grant ON inserted_grant.id = updated_request.grant_id
+    RETURNING *
 )
-INSERT INTO auth.oauth2_authorization_codes (code_hash, auth_request_id, expires_at)
-SELECT sqlc.arg(code_hash), id, sqlc.arg(expires_at)
-FROM updated_request
-RETURNING *;
+SELECT inserted_code.*, inserted_grant.id AS grant_id
+FROM inserted_code CROSS JOIN inserted_grant;
 
 -- name: DeleteOAuth2AuthRequest :exec
 DELETE FROM auth.oauth2_auth_requests
@@ -905,10 +926,11 @@ WITH deleted_code AS (
     RETURNING auth_request_id
 )
 INSERT INTO auth.oauth2_refresh_tokens (
-    token_hash, auth_request_id, client_id, user_id, scopes, expires_at
+    token_hash, auth_request_id, client_id, user_id, scopes, expires_at, grant_id
 )
-SELECT $2, dc.auth_request_id, $3, $4, $5, $6
+SELECT $2, dc.auth_request_id, $3, $4, $5, $6, ar.grant_id
 FROM deleted_code dc
+JOIN auth.oauth2_auth_requests ar ON ar.id = dc.auth_request_id
 RETURNING *;
 
 -- name: DeleteExpiredOAuth2AuthorizationCodes :exec
@@ -925,8 +947,15 @@ WHERE token_hash = $1 AND expires_at > now()
 LIMIT 1;
 
 -- name: DeleteOAuth2RefreshTokenByHashAndClientID :exec
+WITH revoked_grant AS (
+    DELETE FROM auth.oauth2_grants
+    WHERE id = (
+        SELECT grant_id FROM auth.oauth2_refresh_tokens
+        WHERE token_hash = @token_hash::text AND client_id = @client_id::text
+    )
+)
 DELETE FROM auth.oauth2_refresh_tokens
-WHERE token_hash = $1 AND client_id = $2;
+WHERE token_hash = @token_hash::text AND client_id = @client_id::text AND grant_id IS NULL;
 
 -- name: UpdateOAuth2RefreshToken :one
 UPDATE auth.oauth2_refresh_tokens
@@ -941,6 +970,17 @@ WHERE user_id = $1;
 -- name: DeleteExpiredOAuth2RefreshTokens :exec
 DELETE FROM auth.oauth2_refresh_tokens
 WHERE expires_at < now();
+
+-- name: DeleteOrphanedOAuth2Grants :exec
+DELETE FROM auth.oauth2_grants AS grants
+WHERE NOT EXISTS (
+    SELECT 1 FROM auth.oauth2_auth_requests WHERE grant_id = grants.id
+) AND NOT EXISTS (
+    SELECT 1 FROM auth.oauth2_refresh_tokens WHERE grant_id = grants.id
+);
+
+-- name: GetOAuth2GrantByID :one
+SELECT * FROM auth.oauth2_grants WHERE id = $1;
 
 -- =============================================================================
 -- PKCE Authorization Codes

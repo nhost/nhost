@@ -61,12 +61,43 @@ func (p *Provider) GetLoginRequest(
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
 	}
 
+	var state *string
+	if authReq.State.Valid {
+		state = &authReq.State.String
+	}
+
 	return &api.OAuth2LoginResponse{
-		RequestId:   authReq.ID,
-		ClientId:    client.ClientID,
-		Scopes:      authReq.Scopes,
-		RedirectUri: authReq.RedirectUri,
+		RequestId:         authReq.ID,
+		ClientId:          client.ClientID,
+		ClientType:        p.consentClientType(client),
+		Scopes:            authReq.Scopes,
+		RedirectUri:       authReq.RedirectUri,
+		GrantScopedClaims: false,
+		State:             state,
+		Issuer:            p.signer.Issuer(),
 	}, nil
+}
+
+// resolvesThroughCIMD reports whether the authorization endpoint fetches this
+// client's metadata document instead of reading a stored client.
+func (p *Provider) resolvesThroughCIMD(clientID string) bool {
+	return p.config.CIMDEnabled &&
+		IsCIMDClientID(clientID, p.config.CIMDAllowInsecureTransport)
+}
+
+// consentClientType reports whether a metadata document the client controls
+// sets its redirect URIs and scopes. That's true for clients stored from a
+// document, which keep working after CIMD is disabled, and for any client ID
+// that the authorization endpoint resolves through CIMD, including a URL
+// client ID that was first stored as a registered client.
+func (p *Provider) consentClientType(
+	client sql.AuthOauth2Client,
+) api.OAuth2LoginResponseClientType {
+	if client.Type == sql.OAuth2ClientTypeCIMD || p.resolvesThroughCIMD(client.ClientID) {
+		return api.ClientIdMetadataDocument
+	}
+
+	return api.Registered
 }
 
 func (p *Provider) CompleteLogin(
@@ -90,18 +121,26 @@ func (p *Provider) CompleteLogin(
 	}
 
 	code := uuid.NewString()
-	codeHash := HashToken(code)
-	codeExpiresAt := time.Now().Add(AuthCodeTTL)
 
-	_, err := p.db.CompleteOAuth2LoginAndInsertCode(
+	completion, err := p.db.CompleteOAuth2LoginAndInsertCode(
 		ctx,
 		sql.CompleteOAuth2LoginAndInsertCodeParams{
+			GrantID:   sql.UUID(uuid.New()),
 			ID:        sql.UUID(requestID),
 			UserID:    sql.UUID(userID),
-			CodeHash:  sql.Text(codeHash),
-			ExpiresAt: sql.TimestampTz(codeExpiresAt),
+			CodeHash:  sql.Text(HashToken(code)),
+			ExpiresAt: sql.TimestampTz(time.Now().Add(AuthCodeTTL)),
 		},
 	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		logger.WarnContext(ctx, "OAuth2 auth request already completed")
+
+		return nil, &Error{
+			Err:         "invalid_request",
+			Description: "Authorization request already completed",
+		}
+	}
+
 	if err != nil {
 		logger.ErrorContext(ctx, "error completing OAuth2 login", logError(err))
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
@@ -125,5 +164,6 @@ func (p *Provider) CompleteLogin(
 
 	return &api.OAuth2LoginCompleteResponse{
 		RedirectUri: parsedRedirectURI.String(),
+		GrantId:     completion.GrantID,
 	}, nil
 }

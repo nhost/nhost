@@ -65,8 +65,7 @@ func (p *Provider) resolveClient(
 	clientID string,
 	logger *slog.Logger,
 ) (sql.AuthOauth2Client, *Error) {
-	if p.config.CIMDEnabled &&
-		IsCIMDClientID(clientID, p.config.CIMDAllowInsecureTransport) {
+	if p.resolvesThroughCIMD(clientID) {
 		return p.ResolveCIMDClient(ctx, clientID, logger)
 	}
 

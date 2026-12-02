@@ -131,6 +131,12 @@ type CustomClaimer interface {
 	GetClaims(ctx context.Context, userID string) (map[string]any, error)
 }
 
+// OAuth2CustomClaimer supplies claims for an OAuth2 access token.
+type OAuth2CustomClaimer interface {
+	GetClaims(ctx context.Context, userID, grantID string) (map[string]any, error)
+	GrantScoped() bool
+}
+
 type JWTGetter struct {
 	claimsNamespace       string
 	issuer                string
@@ -141,6 +147,7 @@ type JWTGetter struct {
 	validatingKey         any
 	method                jwt.SigningMethod
 	customClaimer         CustomClaimer
+	oauth2CustomClaimer   OAuth2CustomClaimer
 	accessTokenExpiresIn  time.Duration
 	elevatedClaimMode     string
 	totpEnabled           bool
@@ -170,6 +177,7 @@ func NewJWTGetter(
 	jwtSecretb []byte,
 	accessTokenExpiresIn time.Duration,
 	customClaimer CustomClaimer,
+	oauth2CustomClaimer OAuth2CustomClaimer,
 	elevation ElevationConfig,
 	db DBClient,
 	defaultIssuer string,
@@ -187,6 +195,11 @@ func NewJWTGetter(
 		providerStateAudience = strings.TrimSuffix(audience, "/") + "/auth/provider-callback"
 	}
 
+	// NewOAuth2CustomClaims returns a nil pointer when the block is disabled.
+	if claims, ok := oauth2CustomClaimer.(*OAuth2CustomClaims); ok && claims == nil {
+		oauth2CustomClaimer = nil
+	}
+
 	return &JWTGetter{
 		claimsNamespace:       jwtSecret.ClaimsNamespace,
 		issuer:                jwtSecret.Issuer,
@@ -197,6 +210,7 @@ func NewJWTGetter(
 		validatingKey:         jwtSecret.Key,
 		method:                method,
 		customClaimer:         customClaimer,
+		oauth2CustomClaimer:   oauth2CustomClaimer,
 		accessTokenExpiresIn:  accessTokenExpiresIn,
 		elevatedClaimMode:     elevation.Mode,
 		totpEnabled:           elevation.TOTPEnabled,
@@ -211,6 +225,16 @@ func NewJWTGetter(
 // Audience returns the configured project audience, or an empty string when unset.
 func (j *JWTGetter) Audience() string {
 	return j.audience
+}
+
+// OAuth2ClaimsConfigured reports whether an OAuth2-only claims block is configured.
+func (j *JWTGetter) OAuth2ClaimsConfigured() bool {
+	return j.oauth2CustomClaimer != nil
+}
+
+// OAuth2GrantScopedClaims reports whether any OAuth2 claim reads the grant root.
+func (j *JWTGetter) OAuth2GrantScopedClaims() bool {
+	return j.oauth2CustomClaimer != nil && j.oauth2CustomClaimer.GrantScoped()
 }
 
 func (j *JWTGetter) JWKS() []api.JWK {
@@ -231,6 +255,10 @@ func pgEncode(v any) (string, error) {
 	}
 
 	if reflect.TypeOf(v).Kind() == reflect.Slice {
+		if reflect.ValueOf(v).IsNil() {
+			return "{}", nil
+		}
+
 		b, err := json.Marshal(v)
 		if err != nil {
 			return "", fmt.Errorf("error marshalling: %w", err)
@@ -337,6 +365,40 @@ func (j *JWTGetter) GraphQLClaims(
 	}
 
 	return j.claimsNamespace, c, nil
+}
+
+// OAuth2GraphQLClaims builds base Hasura claims with only the OAuth2 custom claims.
+// Query and encoding failures are returned without falling back to session claims.
+func (j *JWTGetter) OAuth2GraphQLClaims(
+	ctx context.Context,
+	userID uuid.UUID,
+	grantID uuid.UUID,
+	isAnonymous bool,
+	allowedRoles []string,
+	defaultRole string,
+	extraClaims map[string]any,
+	_ *slog.Logger,
+) (string, map[string]any, error) {
+	customClaims, err := j.oauth2CustomClaimer.GetClaims(ctx, userID.String(), grantID.String())
+	if err != nil {
+		return "", nil, fmt.Errorf("error getting OAuth2 custom claims: %w", err)
+	}
+
+	claims := map[string]any{
+		"x-hasura-allowed-roles":     allowedRoles,
+		"x-hasura-default-role":      defaultRole,
+		"x-hasura-user-id":           userID.String(),
+		"x-hasura-user-is-anonymous": strconv.FormatBool(isAnonymous),
+	}
+	if err := j.addClaimsToMap(claims, customClaims, false); err != nil {
+		return "", nil, fmt.Errorf("error adding OAuth2 custom claims: %w", err)
+	}
+
+	if err := j.addClaimsToMap(claims, extraClaims, true); err != nil {
+		return "", nil, fmt.Errorf("error adding extra claims: %w", err)
+	}
+
+	return j.claimsNamespace, claims, nil
 }
 
 // RawGraphQLClaims returns the same claims as GraphQLClaims but without

@@ -71,6 +71,17 @@ type Signer interface {
 		extraClaims map[string]any,
 		logger *slog.Logger,
 	) (string, map[string]any, error)
+	OAuth2ClaimsConfigured() bool
+	OAuth2GraphQLClaims(
+		ctx context.Context,
+		userID uuid.UUID,
+		grantID uuid.UUID,
+		isAnonymous bool,
+		allowedRoles []string,
+		defaultRole string,
+		extraClaims map[string]any,
+		logger *slog.Logger,
+	) (string, map[string]any, error)
 	RawGraphQLClaims(
 		ctx context.Context,
 		userID uuid.UUID,
@@ -93,7 +104,7 @@ type DBClient interface { //nolint:interfacebloat
 	GetOAuth2AuthRequest(ctx context.Context, id uuid.UUID) (sql.AuthOauth2AuthRequest, error)
 	CompleteOAuth2LoginAndInsertCode(
 		ctx context.Context, arg sql.CompleteOAuth2LoginAndInsertCodeParams,
-	) (sql.AuthOauth2AuthorizationCode, error)
+	) (sql.CompleteOAuth2LoginAndInsertCodeRow, error)
 	DeleteOAuth2AuthRequest(ctx context.Context, id uuid.UUID) error
 	DeleteExpiredOAuth2AuthRequests(ctx context.Context) error
 	GetOAuth2AuthorizationCodeAuthRequest(
@@ -114,6 +125,8 @@ type DBClient interface { //nolint:interfacebloat
 	) (sql.AuthOauth2RefreshToken, error)
 	DeleteOAuth2RefreshTokensByUserID(ctx context.Context, userID uuid.UUID) error
 	DeleteExpiredOAuth2RefreshTokens(ctx context.Context) error
+	DeleteOrphanedOAuth2Grants(ctx context.Context) error
+	GetOAuth2GrantByID(ctx context.Context, id uuid.UUID) (sql.AuthOauth2Grant, error)
 	UpsertOAuth2CIMDClient(
 		ctx context.Context, arg sql.UpsertOAuth2CIMDClientParams,
 	) (sql.AuthOauth2Client, error)
@@ -193,6 +206,10 @@ func (p *Provider) DeleteExpiredRecords(ctx context.Context, logger *slog.Logger
 
 	if err := p.db.DeleteExpiredOAuth2RefreshTokens(ctx); err != nil {
 		logger.ErrorContext(ctx, "error deleting expired OAuth2 refresh tokens", logError(err))
+	}
+
+	if err := p.db.DeleteOrphanedOAuth2Grants(ctx); err != nil {
+		logger.ErrorContext(ctx, "error deleting orphaned OAuth2 grants", logError(err))
 	}
 }
 
