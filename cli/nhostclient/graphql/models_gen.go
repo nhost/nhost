@@ -99,6 +99,7 @@ type ConfigAuthMethod struct {
 	EmailPassword     *ConfigAuthMethodEmailPassword     `json:"emailPassword,omitempty"`
 	EmailPasswordless *ConfigAuthMethodEmailPasswordless `json:"emailPasswordless,omitempty"`
 	Oauth             *ConfigAuthMethodOauth             `json:"oauth,omitempty"`
+	Oidc              []*ConfigOIDCProvider              `json:"oidc,omitempty"`
 	Otp               *ConfigAuthMethodOtp               `json:"otp,omitempty"`
 	SmsPasswordless   *ConfigAuthMethodSmsPasswordless   `json:"smsPasswordless,omitempty"`
 	Webauthn          *ConfigAuthMethodWebauthn          `json:"webauthn,omitempty"`
@@ -285,6 +286,7 @@ type ConfigAuthMethodUpdateInput struct {
 	EmailPassword     *ConfigAuthMethodEmailPasswordUpdateInput     `json:"emailPassword,omitempty"`
 	EmailPasswordless *ConfigAuthMethodEmailPasswordlessUpdateInput `json:"emailPasswordless,omitempty"`
 	Oauth             *ConfigAuthMethodOauthUpdateInput             `json:"oauth,omitempty"`
+	Oidc              []*ConfigOIDCProviderUpdateInput              `json:"oidc,omitempty"`
 	Otp               *ConfigAuthMethodOtpUpdateInput               `json:"otp,omitempty"`
 	SmsPasswordless   *ConfigAuthMethodSmsPasswordlessUpdateInput   `json:"smsPasswordless,omitempty"`
 	Webauthn          *ConfigAuthMethodWebauthnUpdateInput          `json:"webauthn,omitempty"`
@@ -1021,6 +1023,28 @@ type ConfigNetworking struct {
 
 type ConfigNetworkingUpdateInput struct {
 	Ingresses []*ConfigIngressUpdateInput `json:"ingresses,omitempty"`
+}
+
+type ConfigOIDCProvider struct {
+	Audiences    []string `json:"audiences,omitempty"`
+	ClientID     string   `json:"clientId"`
+	ClientSecret string   `json:"clientSecret"`
+	DisableNonce *bool    `json:"disableNonce,omitempty"`
+	DiscoveryURL *string  `json:"discoveryUrl,omitempty"`
+	Issuer       string   `json:"issuer"`
+	Scopes       []string `json:"scopes,omitempty"`
+	Slug         string   `json:"slug"`
+}
+
+type ConfigOIDCProviderUpdateInput struct {
+	Audiences    []string `json:"audiences,omitempty"`
+	ClientID     *string  `json:"clientId,omitempty"`
+	ClientSecret *string  `json:"clientSecret,omitempty"`
+	DisableNonce *bool    `json:"disableNonce,omitempty"`
+	DiscoveryURL *string  `json:"discoveryUrl,omitempty"`
+	Issuer       *string  `json:"issuer,omitempty"`
+	Scopes       []string `json:"scopes,omitempty"`
+	Slug         *string  `json:"slug,omitempty"`
 }
 
 type ConfigObservability struct {
@@ -1931,28 +1955,33 @@ type AppStateHistoryVarianceOrderBy struct {
 
 // columns and relationships of "apps"
 type Apps struct {
-	ID                         string         `json:"id"`
-	CreatedAt                  time.Time      `json:"createdAt"`
-	UpdatedAt                  time.Time      `json:"updatedAt"`
-	Name                       string         `json:"name"`
-	Slug                       string         `json:"slug"`
-	GithubRepositoryID         *string        `json:"githubRepositoryId,omitempty"`
-	Subdomain                  string         `json:"subdomain"`
-	RepositoryProductionBranch string         `json:"repositoryProductionBranch"`
-	MetadataFunctions          map[string]any `json:"metadataFunctions"`
-	DesiredState               int64          `json:"desiredState"`
-	CreatorUserID              *string        `json:"creatorUserId,omitempty"`
-	NhostBaseFolder            string         `json:"nhostBaseFolder"`
-	IsLocked                   *bool          `json:"isLocked,omitempty"`
-	IsLockedReason             *string        `json:"isLockedReason,omitempty"`
-	OrganizationID             string         `json:"organizationID"`
-	AutomaticDeploys           bool           `json:"automaticDeploys"`
+	ID                         string                 `json:"id"`
+	CreatedAt                  time.Time              `json:"createdAt"`
+	UpdatedAt                  time.Time              `json:"updatedAt"`
+	Name                       string                 `json:"name"`
+	Slug                       string                 `json:"slug"`
+	GithubRepositoryID         *string                `json:"githubRepositoryId,omitempty"`
+	Subdomain                  string                 `json:"subdomain"`
+	RepositoryProductionBranch string                 `json:"repositoryProductionBranch"`
+	MetadataFunctions          map[string]any         `json:"metadataFunctions"`
+	DesiredState               int64                  `json:"desiredState"`
+	CreatorUserID              *string                `json:"creatorUserId,omitempty"`
+	NhostBaseFolder            string                 `json:"nhostBaseFolder"`
+	IsLocked                   *bool                  `json:"isLocked,omitempty"`
+	IsLockedReason             *string                `json:"isLockedReason,omitempty"`
+	OrganizationID             string                 `json:"organizationID"`
+	AutomaticDeploys           bool                   `json:"automaticDeploys"`
+	ParentAppID                *string                `json:"parentAppId,omitempty"`
+	BranchSourceType           *BranchSourceTypesEnum `json:"branchSourceType,omitempty"`
+	BranchSourceID             *string                `json:"branchSourceId,omitempty"`
 	// An object relationship
 	Creator *Users `json:"creator,omitempty"`
 	// An object relationship
 	GithubRepository *GithubRepositories `json:"githubRepository,omitempty"`
 	// An object relationship
 	Organization *Organizations `json:"organization"`
+	// An object relationship
+	ParentApp *Apps `json:"parentApp,omitempty"`
 	// An object relationship
 	Region *Regions `json:"region"`
 	// An array relationship
@@ -1961,6 +1990,8 @@ type Apps struct {
 	Backups []*Backups `json:"backups"`
 	// An array relationship
 	BillingTimeBasedUsages []*BillingTimeBasedUsage `json:"billingTimeBasedUsages"`
+	// An array relationship
+	BranchApps []*Apps `json:"branchApps"`
 	// An array relationship
 	Deployments []*Deployments `json:"deployments"`
 	// An array relationship
@@ -1991,6 +2022,13 @@ type AppsAggregateOrderBy struct {
 	Variance   *AppsVarianceOrderBy   `json:"variance,omitempty"`
 }
 
+// input type for inserting array relation for remote table "apps"
+type AppsArrRelInsertInput struct {
+	Data []*AppsInsertInput `json:"data"`
+	// upsert condition
+	OnConflict *AppsOnConflict `json:"on_conflict,omitempty"`
+}
+
 // order by avg() on columns of table "apps"
 type AppsAvgOrderBy struct {
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
@@ -1998,37 +2036,42 @@ type AppsAvgOrderBy struct {
 
 // Boolean expression to filter rows from the table "apps". All fields are combined with a logical 'AND'.
 type AppsBoolExp struct {
-	And                        []*AppsBoolExp                `json:"_and,omitempty"`
-	Not                        *AppsBoolExp                  `json:"_not,omitempty"`
-	Or                         []*AppsBoolExp                `json:"_or,omitempty"`
-	ID                         *UUIDComparisonExp            `json:"id,omitempty"`
-	CreatedAt                  *TimestamptzComparisonExp     `json:"createdAt,omitempty"`
-	UpdatedAt                  *TimestamptzComparisonExp     `json:"updatedAt,omitempty"`
-	Name                       *StringComparisonExp          `json:"name,omitempty"`
-	Slug                       *StringComparisonExp          `json:"slug,omitempty"`
-	GithubRepositoryID         *UUIDComparisonExp            `json:"githubRepositoryId,omitempty"`
-	Subdomain                  *StringComparisonExp          `json:"subdomain,omitempty"`
-	RepositoryProductionBranch *StringComparisonExp          `json:"repositoryProductionBranch,omitempty"`
-	MetadataFunctions          *JsonbComparisonExp           `json:"metadataFunctions,omitempty"`
-	DesiredState               *IntComparisonExp             `json:"desiredState,omitempty"`
-	CreatorUserID              *UUIDComparisonExp            `json:"creatorUserId,omitempty"`
-	NhostBaseFolder            *StringComparisonExp          `json:"nhostBaseFolder,omitempty"`
-	IsLocked                   *BooleanComparisonExp         `json:"isLocked,omitempty"`
-	IsLockedReason             *StringComparisonExp          `json:"isLockedReason,omitempty"`
-	OrganizationID             *UUIDComparisonExp            `json:"organizationID,omitempty"`
-	AutomaticDeploys           *BooleanComparisonExp         `json:"automaticDeploys,omitempty"`
-	Creator                    *UsersBoolExp                 `json:"creator,omitempty"`
-	GithubRepository           *GithubRepositoriesBoolExp    `json:"githubRepository,omitempty"`
-	Organization               *OrganizationsBoolExp         `json:"organization,omitempty"`
-	Region                     *RegionsBoolExp               `json:"region,omitempty"`
-	AppStates                  *AppStateHistoryBoolExp       `json:"appStates,omitempty"`
-	Backups                    *BackupsBoolExp               `json:"backups,omitempty"`
-	BillingTimeBasedUsages     *BillingTimeBasedUsageBoolExp `json:"billingTimeBasedUsages,omitempty"`
-	Deployments                *DeploymentsBoolExp           `json:"deployments,omitempty"`
-	FeatureFlags               *FeatureFlagsBoolExp          `json:"featureFlags,omitempty"`
-	PipelineRuns               *PipelineRunsBoolExp          `json:"pipelineRuns,omitempty"`
-	RunServices                *RunServiceBoolExp            `json:"runServices,omitempty"`
-	RunServicesAggregate       *RunServiceAggregateBoolExp   `json:"runServices_aggregate,omitempty"`
+	And                        []*AppsBoolExp                      `json:"_and,omitempty"`
+	Not                        *AppsBoolExp                        `json:"_not,omitempty"`
+	Or                         []*AppsBoolExp                      `json:"_or,omitempty"`
+	ID                         *UUIDComparisonExp                  `json:"id,omitempty"`
+	CreatedAt                  *TimestamptzComparisonExp           `json:"createdAt,omitempty"`
+	UpdatedAt                  *TimestamptzComparisonExp           `json:"updatedAt,omitempty"`
+	Name                       *StringComparisonExp                `json:"name,omitempty"`
+	Slug                       *StringComparisonExp                `json:"slug,omitempty"`
+	GithubRepositoryID         *UUIDComparisonExp                  `json:"githubRepositoryId,omitempty"`
+	Subdomain                  *StringComparisonExp                `json:"subdomain,omitempty"`
+	RepositoryProductionBranch *StringComparisonExp                `json:"repositoryProductionBranch,omitempty"`
+	MetadataFunctions          *JsonbComparisonExp                 `json:"metadataFunctions,omitempty"`
+	DesiredState               *IntComparisonExp                   `json:"desiredState,omitempty"`
+	CreatorUserID              *UUIDComparisonExp                  `json:"creatorUserId,omitempty"`
+	NhostBaseFolder            *StringComparisonExp                `json:"nhostBaseFolder,omitempty"`
+	IsLocked                   *BooleanComparisonExp               `json:"isLocked,omitempty"`
+	IsLockedReason             *StringComparisonExp                `json:"isLockedReason,omitempty"`
+	OrganizationID             *UUIDComparisonExp                  `json:"organizationID,omitempty"`
+	AutomaticDeploys           *BooleanComparisonExp               `json:"automaticDeploys,omitempty"`
+	ParentAppID                *UUIDComparisonExp                  `json:"parentAppId,omitempty"`
+	BranchSourceType           *BranchSourceTypesEnumComparisonExp `json:"branchSourceType,omitempty"`
+	BranchSourceID             *StringComparisonExp                `json:"branchSourceId,omitempty"`
+	Creator                    *UsersBoolExp                       `json:"creator,omitempty"`
+	GithubRepository           *GithubRepositoriesBoolExp          `json:"githubRepository,omitempty"`
+	Organization               *OrganizationsBoolExp               `json:"organization,omitempty"`
+	ParentApp                  *AppsBoolExp                        `json:"parentApp,omitempty"`
+	Region                     *RegionsBoolExp                     `json:"region,omitempty"`
+	AppStates                  *AppStateHistoryBoolExp             `json:"appStates,omitempty"`
+	Backups                    *BackupsBoolExp                     `json:"backups,omitempty"`
+	BillingTimeBasedUsages     *BillingTimeBasedUsageBoolExp       `json:"billingTimeBasedUsages,omitempty"`
+	BranchApps                 *AppsBoolExp                        `json:"branchApps,omitempty"`
+	Deployments                *DeploymentsBoolExp                 `json:"deployments,omitempty"`
+	FeatureFlags               *FeatureFlagsBoolExp                `json:"featureFlags,omitempty"`
+	PipelineRuns               *PipelineRunsBoolExp                `json:"pipelineRuns,omitempty"`
+	RunServices                *RunServiceBoolExp                  `json:"runServices,omitempty"`
+	RunServicesAggregate       *RunServiceAggregateBoolExp         `json:"runServices_aggregate,omitempty"`
 }
 
 // input type for incrementing numeric columns in table "apps"
@@ -2042,6 +2085,8 @@ type AppsInsertInput struct {
 	Slug           *string                        `json:"slug,omitempty"`
 	RegionID       *string                        `json:"regionId,omitempty"`
 	OrganizationID *string                        `json:"organizationID,omitempty"`
+	ParentApp      *AppsObjRelInsertInput         `json:"parentApp,omitempty"`
+	BranchApps     *AppsArrRelInsertInput         `json:"branchApps,omitempty"`
 	FeatureFlags   *FeatureFlagsArrRelInsertInput `json:"featureFlags,omitempty"`
 	PipelineRuns   *PipelineRunsArrRelInsertInput `json:"pipelineRuns,omitempty"`
 }
@@ -2064,6 +2109,8 @@ type AppsMaxOrderBy struct {
 	IsLockedReason             *OrderBy `json:"isLockedReason,omitempty"`
 	OrganizationID             *OrderBy `json:"organizationID,omitempty"`
 	AutomaticDeploys           *OrderBy `json:"automaticDeploys,omitempty"`
+	ParentAppID                *OrderBy `json:"parentAppId,omitempty"`
+	BranchSourceID             *OrderBy `json:"branchSourceId,omitempty"`
 }
 
 // order by min() on columns of table "apps"
@@ -2084,6 +2131,8 @@ type AppsMinOrderBy struct {
 	IsLockedReason             *OrderBy `json:"isLockedReason,omitempty"`
 	OrganizationID             *OrderBy `json:"organizationID,omitempty"`
 	AutomaticDeploys           *OrderBy `json:"automaticDeploys,omitempty"`
+	ParentAppID                *OrderBy `json:"parentAppId,omitempty"`
+	BranchSourceID             *OrderBy `json:"branchSourceId,omitempty"`
 }
 
 // response of any mutation on the table "apps"
@@ -2126,13 +2175,18 @@ type AppsOrderBy struct {
 	IsLockedReason                  *OrderBy                               `json:"isLockedReason,omitempty"`
 	OrganizationID                  *OrderBy                               `json:"organizationID,omitempty"`
 	AutomaticDeploys                *OrderBy                               `json:"automaticDeploys,omitempty"`
+	ParentAppID                     *OrderBy                               `json:"parentAppId,omitempty"`
+	BranchSourceType                *OrderBy                               `json:"branchSourceType,omitempty"`
+	BranchSourceID                  *OrderBy                               `json:"branchSourceId,omitempty"`
 	Creator                         *UsersOrderBy                          `json:"creator,omitempty"`
 	GithubRepository                *GithubRepositoriesOrderBy             `json:"githubRepository,omitempty"`
 	Organization                    *OrganizationsOrderBy                  `json:"organization,omitempty"`
+	ParentApp                       *AppsOrderBy                           `json:"parentApp,omitempty"`
 	Region                          *RegionsOrderBy                        `json:"region,omitempty"`
 	AppStatesAggregate              *AppStateHistoryAggregateOrderBy       `json:"appStates_aggregate,omitempty"`
 	BackupsAggregate                *BackupsAggregateOrderBy               `json:"backups_aggregate,omitempty"`
 	BillingTimeBasedUsagesAggregate *BillingTimeBasedUsageAggregateOrderBy `json:"billingTimeBasedUsages_aggregate,omitempty"`
+	BranchAppsAggregate             *AppsAggregateOrderBy                  `json:"branchApps_aggregate,omitempty"`
 	DeploymentsAggregate            *DeploymentsAggregateOrderBy           `json:"deployments_aggregate,omitempty"`
 	FeatureFlagsAggregate           *FeatureFlagsAggregateOrderBy          `json:"featureFlags_aggregate,omitempty"`
 	PipelineRunsAggregate           *PipelineRunsAggregateOrderBy          `json:"pipelineRuns_aggregate,omitempty"`
@@ -2180,22 +2234,25 @@ type AppsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type AppsStreamCursorValueInput struct {
-	ID                         *string        `json:"id,omitempty"`
-	CreatedAt                  *time.Time     `json:"createdAt,omitempty"`
-	UpdatedAt                  *time.Time     `json:"updatedAt,omitempty"`
-	Name                       *string        `json:"name,omitempty"`
-	Slug                       *string        `json:"slug,omitempty"`
-	GithubRepositoryID         *string        `json:"githubRepositoryId,omitempty"`
-	Subdomain                  *string        `json:"subdomain,omitempty"`
-	RepositoryProductionBranch *string        `json:"repositoryProductionBranch,omitempty"`
-	MetadataFunctions          map[string]any `json:"metadataFunctions,omitempty"`
-	DesiredState               *int64         `json:"desiredState,omitempty"`
-	CreatorUserID              *string        `json:"creatorUserId,omitempty"`
-	NhostBaseFolder            *string        `json:"nhostBaseFolder,omitempty"`
-	IsLocked                   *bool          `json:"isLocked,omitempty"`
-	IsLockedReason             *string        `json:"isLockedReason,omitempty"`
-	OrganizationID             *string        `json:"organizationID,omitempty"`
-	AutomaticDeploys           *bool          `json:"automaticDeploys,omitempty"`
+	ID                         *string                `json:"id,omitempty"`
+	CreatedAt                  *time.Time             `json:"createdAt,omitempty"`
+	UpdatedAt                  *time.Time             `json:"updatedAt,omitempty"`
+	Name                       *string                `json:"name,omitempty"`
+	Slug                       *string                `json:"slug,omitempty"`
+	GithubRepositoryID         *string                `json:"githubRepositoryId,omitempty"`
+	Subdomain                  *string                `json:"subdomain,omitempty"`
+	RepositoryProductionBranch *string                `json:"repositoryProductionBranch,omitempty"`
+	MetadataFunctions          map[string]any         `json:"metadataFunctions,omitempty"`
+	DesiredState               *int64                 `json:"desiredState,omitempty"`
+	CreatorUserID              *string                `json:"creatorUserId,omitempty"`
+	NhostBaseFolder            *string                `json:"nhostBaseFolder,omitempty"`
+	IsLocked                   *bool                  `json:"isLocked,omitempty"`
+	IsLockedReason             *string                `json:"isLockedReason,omitempty"`
+	OrganizationID             *string                `json:"organizationID,omitempty"`
+	AutomaticDeploys           *bool                  `json:"automaticDeploys,omitempty"`
+	ParentAppID                *string                `json:"parentAppId,omitempty"`
+	BranchSourceType           *BranchSourceTypesEnum `json:"branchSourceType,omitempty"`
+	BranchSourceID             *string                `json:"branchSourceId,omitempty"`
 }
 
 // order by sum() on columns of table "apps"
@@ -2906,6 +2963,50 @@ type BpcharComparisonExp struct {
 	Regex *string `json:"_regex,omitempty"`
 	// does the column match the given SQL regular expression
 	Similar *string `json:"_similar,omitempty"`
+}
+
+// columns and relationships of "branch_source_types"
+type BranchSourceTypes struct {
+	Value   string  `json:"value"`
+	Comment *string `json:"comment,omitempty"`
+}
+
+// Boolean expression to filter rows from the table "branch_source_types". All fields are combined with a logical 'AND'.
+type BranchSourceTypesBoolExp struct {
+	And     []*BranchSourceTypesBoolExp `json:"_and,omitempty"`
+	Not     *BranchSourceTypesBoolExp   `json:"_not,omitempty"`
+	Or      []*BranchSourceTypesBoolExp `json:"_or,omitempty"`
+	Value   *StringComparisonExp        `json:"value,omitempty"`
+	Comment *StringComparisonExp        `json:"comment,omitempty"`
+}
+
+// Boolean expression to compare columns of type "branchSourceTypes_enum". All fields are combined with logical 'AND'.
+type BranchSourceTypesEnumComparisonExp struct {
+	Eq     *BranchSourceTypesEnum  `json:"_eq,omitempty"`
+	In     []BranchSourceTypesEnum `json:"_in,omitempty"`
+	IsNull *bool                   `json:"_is_null,omitempty"`
+	Neq    *BranchSourceTypesEnum  `json:"_neq,omitempty"`
+	Nin    []BranchSourceTypesEnum `json:"_nin,omitempty"`
+}
+
+// Ordering options when selecting data from "branch_source_types".
+type BranchSourceTypesOrderBy struct {
+	Value   *OrderBy `json:"value,omitempty"`
+	Comment *OrderBy `json:"comment,omitempty"`
+}
+
+// Streaming cursor of the table "branchSourceTypes"
+type BranchSourceTypesStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *BranchSourceTypesStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type BranchSourceTypesStreamCursorValueInput struct {
+	Value   *string `json:"value,omitempty"`
+	Comment *string `json:"comment,omitempty"`
 }
 
 // Boolean expression to compare columns of type "citext". All fields are combined with logical 'AND'.
@@ -5042,6 +5143,12 @@ type SubscriptionRoot struct {
 	Backup *Backups `json:"backup,omitempty"`
 	// fetch data from the table in a streaming manner: "backups"
 	BackupsStream []*Backups `json:"backups_stream"`
+	// fetch data from the table: "branch_source_types"
+	BranchSourceTypes []*BranchSourceTypes `json:"branchSourceTypes"`
+	// fetch data from the table: "branch_source_types" using primary key columns
+	BranchSourceTypesByPk *BranchSourceTypes `json:"branchSourceTypes_by_pk,omitempty"`
+	// fetch data from the table in a streaming manner: "branch_source_types"
+	BranchSourceTypesStream []*BranchSourceTypes `json:"branchSourceTypes_stream"`
 	// fetch data from the table: "cli_tokens"
 	CliTokens []*CliTokens `json:"cliTokens"`
 	// fetch data from the table: "cli_tokens" using primary key columns
@@ -7386,6 +7493,12 @@ const (
 	AppsSelectColumnOrganizationID AppsSelectColumn = "organizationID"
 	// column name
 	AppsSelectColumnAutomaticDeploys AppsSelectColumn = "automaticDeploys"
+	// column name
+	AppsSelectColumnParentAppID AppsSelectColumn = "parentAppId"
+	// column name
+	AppsSelectColumnBranchSourceType AppsSelectColumn = "branchSourceType"
+	// column name
+	AppsSelectColumnBranchSourceID AppsSelectColumn = "branchSourceId"
 )
 
 var AllAppsSelectColumn = []AppsSelectColumn{
@@ -7405,11 +7518,14 @@ var AllAppsSelectColumn = []AppsSelectColumn{
 	AppsSelectColumnIsLockedReason,
 	AppsSelectColumnOrganizationID,
 	AppsSelectColumnAutomaticDeploys,
+	AppsSelectColumnParentAppID,
+	AppsSelectColumnBranchSourceType,
+	AppsSelectColumnBranchSourceID,
 }
 
 func (e AppsSelectColumn) IsValid() bool {
 	switch e {
-	case AppsSelectColumnID, AppsSelectColumnCreatedAt, AppsSelectColumnUpdatedAt, AppsSelectColumnName, AppsSelectColumnSlug, AppsSelectColumnGithubRepositoryID, AppsSelectColumnSubdomain, AppsSelectColumnRepositoryProductionBranch, AppsSelectColumnMetadataFunctions, AppsSelectColumnDesiredState, AppsSelectColumnCreatorUserID, AppsSelectColumnNhostBaseFolder, AppsSelectColumnIsLocked, AppsSelectColumnIsLockedReason, AppsSelectColumnOrganizationID, AppsSelectColumnAutomaticDeploys:
+	case AppsSelectColumnID, AppsSelectColumnCreatedAt, AppsSelectColumnUpdatedAt, AppsSelectColumnName, AppsSelectColumnSlug, AppsSelectColumnGithubRepositoryID, AppsSelectColumnSubdomain, AppsSelectColumnRepositoryProductionBranch, AppsSelectColumnMetadataFunctions, AppsSelectColumnDesiredState, AppsSelectColumnCreatorUserID, AppsSelectColumnNhostBaseFolder, AppsSelectColumnIsLocked, AppsSelectColumnIsLockedReason, AppsSelectColumnOrganizationID, AppsSelectColumnAutomaticDeploys, AppsSelectColumnParentAppID, AppsSelectColumnBranchSourceType, AppsSelectColumnBranchSourceID:
 		return true
 	}
 	return false
@@ -8155,6 +8271,118 @@ func (e *BillingTimeBasedUsageSelectColumn) UnmarshalJSON(b []byte) error {
 }
 
 func (e BillingTimeBasedUsageSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type BranchSourceTypesEnum string
+
+const (
+	// Branch created from a GitHub pull request
+	BranchSourceTypesEnumGithubPullRequest BranchSourceTypesEnum = "github_pull_request"
+)
+
+var AllBranchSourceTypesEnum = []BranchSourceTypesEnum{
+	BranchSourceTypesEnumGithubPullRequest,
+}
+
+func (e BranchSourceTypesEnum) IsValid() bool {
+	switch e {
+	case BranchSourceTypesEnumGithubPullRequest:
+		return true
+	}
+	return false
+}
+
+func (e BranchSourceTypesEnum) String() string {
+	return string(e)
+}
+
+func (e *BranchSourceTypesEnum) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = BranchSourceTypesEnum(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid branchSourceTypes_enum", str)
+	}
+	return nil
+}
+
+func (e BranchSourceTypesEnum) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *BranchSourceTypesEnum) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e BranchSourceTypesEnum) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "branch_source_types"
+type BranchSourceTypesSelectColumn string
+
+const (
+	// column name
+	BranchSourceTypesSelectColumnValue BranchSourceTypesSelectColumn = "value"
+	// column name
+	BranchSourceTypesSelectColumnComment BranchSourceTypesSelectColumn = "comment"
+)
+
+var AllBranchSourceTypesSelectColumn = []BranchSourceTypesSelectColumn{
+	BranchSourceTypesSelectColumnValue,
+	BranchSourceTypesSelectColumnComment,
+}
+
+func (e BranchSourceTypesSelectColumn) IsValid() bool {
+	switch e {
+	case BranchSourceTypesSelectColumnValue, BranchSourceTypesSelectColumnComment:
+		return true
+	}
+	return false
+}
+
+func (e BranchSourceTypesSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *BranchSourceTypesSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = BranchSourceTypesSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid branchSourceTypes_select_column", str)
+	}
+	return nil
+}
+
+func (e BranchSourceTypesSelectColumn) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *BranchSourceTypesSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e BranchSourceTypesSelectColumn) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
