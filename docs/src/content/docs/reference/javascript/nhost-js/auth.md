@@ -1909,7 +1909,7 @@ verifyToken(body?: VerifyTokenRequest, options?: RequestInit): Promise<FetchResp
 ```
 
 Summary: Verify JWT token
-Verify the validity of a JWT access token. If no request body is provided, the Authorization header will be used for verification.
+Verify the validity of a session access token issued on sign-in. If no request body is provided, the Authorization header will be used for verification. Access tokens and ID tokens issued by the OAuth2 provider are rejected; verify OAuth2 access tokens with /oauth2/introspect instead.
 
 This method may return different T based on the response code:
 
@@ -2746,6 +2746,14 @@ active: boolean;
 
 (`boolean`) -
 
+#### aud?
+
+```ts
+aud?: string[];
+```
+
+Audiences of an active access token, when present in the token.
+
 #### client\_id?
 
 ```ts
@@ -2770,11 +2778,27 @@ iat?: number;
 iss?: string;
 ```
 
+#### jti?
+
+```ts
+jti?: string;
+```
+
+Unique identifier of an active access token, when present in the token.
+
 #### scope?
 
 ```ts
 scope?: string;
 ```
+
+#### sid?
+
+```ts
+sid?: string;
+```
+
+Nhost extension identifying the session backing an active access or refresh token.
 
 #### sub?
 
@@ -4978,7 +5002,7 @@ Type of the ticket. Deprecated, no longer used
 token?: string;
 ```
 
-JWT token to verify
+Session access token to verify
 
 # Type Aliases
 
