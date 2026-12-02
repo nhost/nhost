@@ -82,3 +82,57 @@ Nhost Auth enforces several security measures when fetching client metadata:
 - Metadata is **cached for 1 hour** to avoid excessive fetching
 - Maximum response size is **5 KB** with a **5-second timeout**
 - Redirect URIs in the metadata must be on the **same origin** as the client ID URL
+
+## Limiting What CIMD Clients Can Access
+
+A CIMD client gets the scopes listed in its metadata document, or the default scopes if it lists none. The defaults include `graphql`, which gives the client access to your GraphQL API with all of the user's roles. Editing a CIMD client's scopes doesn't last: Auth replaces them the next time it fetches the metadata document.
+
+To keep CIMD enabled but limit what third-party clients can get, apply a policy in your [consent page](/products/auth/oauth2-provider/authorization-flow#what-you-build-the-consent-page) and always approve with an explicit list of [scopes](/products/auth/oauth2-provider/authorization-flow#let-the-user-choose-scopes):
+
+```js
+// Clients you trust with every scope they request, usually your own apps.
+// Every other client ID belongs to a third party, even if it's registered.
+const TRUSTED_CLIENT_IDS = new Set(['nhoa_a1b2c3d4e5f67890']);
+
+// Third-party clients you accept, by exact client ID. Leave empty to accept any.
+const ALLOWED_CLIENT_IDS = new Set([
+  'https://client.example.com/oauth/client-metadata.json',
+]);
+
+// The only scopes third-party clients can get.
+const THIRD_PARTY_SCOPES = new Set(['openid', 'profile', 'email', 'offline_access']);
+
+function scopesToGrant(clientId, requestedScopes) {
+  const requested = [...new Set(requestedScopes)];
+  if (TRUSTED_CLIENT_IDS.has(clientId)) {
+    return requested;
+  }
+  if (ALLOWED_CLIENT_IDS.size > 0 && !ALLOWED_CLIENT_IDS.has(clientId)) {
+    return [];
+  }
+  return requested.filter((scope) => THIRD_PARTY_SCOPES.has(scope));
+}
+
+const { body: request } = await nhost.auth.oauth2LoginGet({ request_id: requestId });
+const scopes = scopesToGrant(request.clientId, request.scopes);
+
+if (scopes.length === 0) {
+  // Deny the request instead.
+} else {
+  const { body } = await nhost.auth.oauth2LoginPost({ requestId: request.requestId, scopes });
+  window.location.href = body.redirectUri;
+}
+```
+
+When nothing is left to grant, [deny the request](/products/auth/oauth2-provider/authorization-flow#deny-the-request). Follow these rules when you adapt the example:
+
+- **List the clients you trust and treat every other client ID as a third party,** including registered clients you created for other parties. Don't decide from the format of the client ID.
+- **List the scopes third-party clients may get** instead of the scopes to remove, so scopes added in later releases are excluded by default. Tokens without a `graphql` or `graphql:role:<role>` scope carry no Hasura claims.
+- **Always send `scopes`.** Leaving it out grants every requested scope. Apply the same policy in every app that approves authorization requests for your users.
+- **Allow third-party clients by their exact client ID,** not by prefix or domain. A client ID only identifies who published the metadata document.
+- **The policy protects your users from third-party apps, not from themselves.** A user can still approve any scope a client allows with their own session.
+- **A stricter policy only applies to new approvals.** To apply it to clients users already approved, delete the stored CIMD clients: the rows in `auth.oauth2_clients` with type `client_id_metadata_document`. Their refresh tokens are deleted with them, and each client registers again the next time a user authorizes it. Access tokens already issued stay valid until they expire.
+
+AI assistants that connect to the [Backend MCP server](/products/ai/mcp/authentication) use CIMD client IDs, so this policy treats them as third parties. They request `graphql`, or `graphql:role:<role>` when the server [enforces a role](/products/ai/mcp/permissions#enforce-a-dedicated-role). Without that scope their tokens carry no Hasura claims, and their MCP requests fail. To keep them working, add their exact client IDs to `TRUSTED_CLIENT_IDS`. Alternatively, enforce a dedicated role in Backend MCP and add its scope, such as `graphql:role:user_mcp`, to `THIRD_PARTY_SCOPES`. Any third-party client can then get that role, but never `graphql`.
+
+To allow only clients you register yourself, disable CIMD instead. Backend MCP needs CIMD, so MCP clients can't connect either.

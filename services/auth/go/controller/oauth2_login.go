@@ -76,7 +76,18 @@ func (ctrl *Controller) Oauth2LoginPost( //nolint:ireturn
 		return ctrl.respondWithError(apiErr), nil
 	}
 
-	resp, oauthErr := ctrl.oauth2.CompleteLogin(ctx, request.Body.RequestId, user.ID, logger)
+	var scopes []string
+	if request.Body.Scopes != nil {
+		scopes = *request.Body.Scopes
+	}
+
+	resp, oauthErr := ctrl.oauth2.CompleteLogin(
+		ctx,
+		request.Body.RequestId,
+		user.ID,
+		scopes,
+		logger,
+	)
 	if oauthErr != nil {
 		statusCode := oauth2provider.ErrorStatusCode(oauthErr.Err)
 
