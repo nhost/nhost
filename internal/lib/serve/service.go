@@ -73,9 +73,11 @@ type Definition struct {
 // Run rejects an invalid, duplicate or overlapping path before building any
 // service. The handler sees requests with the path removed: from URL.Path, and
 // from URL.RawPath when that starts with the path's canonical escaped form;
-// other spellings of the path get a 404. A 301 or 307 self-redirect the handler
-// emits for its own request path, such as a trailing-slash correction, keeps
-// the mount in its Location; other redirects pass through unchanged.
+// other spellings of the path get a 404. A 301 or 307 that only adds or removes
+// one trailing slash on the handler's own request path, with the same query,
+// keeps the mount in its Location, however the router escapes the path; other
+// redirects, including case-only corrections, pass through unchanged. Trusted ingress prefixes, such as
+// X-Forwarded-Prefix, are not handled here.
 func Mount(path string, def Definition) Definition {
 	def.MountPath = path
 

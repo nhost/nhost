@@ -2,17 +2,12 @@ package serve
 
 import (
 	"bufio"
-	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
-	"path"
 	"strings"
 )
-
-// firstChunkSize bounds the read that decides whether ReadFrom commits.
-const firstChunkSize = 32 * 1024
 
 // mountedHandler serves handler under mount. mount is the decoded path and
 // escapedMount its canonical escaped form, which is also the ServeMux pattern.
@@ -23,9 +18,9 @@ const firstChunkSize = 32 * 1024
 // /x/y and RawPath /x%2Fy. Other spellings of the mount, such as /%61 for /a,
 // get a 404. The exact mount path reaches the handler as "/".
 //
-// A 301 or 307 self-redirect that the handler emits for its own request path,
-// such as a router's trailing-slash or case correction, gets the escaped mount
-// prepended to its Location. Other redirects pass through unchanged.
+// A 301 or 307 trailing-slash correction of the handler's own request path
+// gets the escaped mount prepended to its Location. Other redirects pass
+// through unchanged.
 func mountedHandler(mount, escapedMount string, handler http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		stripped, ok := stripMount(r, mount, escapedMount)
@@ -43,7 +38,6 @@ func mountedHandler(mount, escapedMount string, handler http.Handler) http.Handl
 				rawQuery:   stripped.URL.RawQuery,
 				forceQuery: stripped.URL.ForceQuery,
 			},
-			committed: false,
 		}, stripped)
 	})
 }
@@ -99,55 +93,46 @@ type requestTarget struct {
 }
 
 // mountedLocation returns location with escapedMount prepended when location
-// is a self-redirect for request. A self-redirect is path-absolute (one
-// leading "/", no scheme, host, fragment or backslash), keeps the request's
-// query, differs from the request path, is clean apart from an optional
-// trailing slash, and names the same path as the request once both are
-// cleaned, comparing each unescaped segment case-insensitively. An encoded
-// "/" stays inside its segment, so it never matches a path separator.
+// is a trailing-slash correction of request: the same path with one trailing
+// "/" added or removed, followed by the same query. Paths are split on literal
+// "/" before each segment is unescaped and compared exactly, so an encoded "/"
+// stays inside its segment and case must match, while a router that re-escapes
+// the path, such as Gin writing "(" as "%28", still qualifies. A Location with
+// a fragment, a backslash in its path, a scheme, a host or a protocol-relative
+// form is left unchanged, as are case-only and unrelated redirects.
 func mountedLocation(location, escapedMount string, request requestTarget) (string, bool) {
-	// A backslash in the path could be read as a separator by some clients; one
-	// in the unchanged query is harmless.
-	locationPath, _, _ := strings.Cut(location, "?")
-	if !strings.HasPrefix(location, "/") || strings.HasPrefix(location, "//") ||
-		strings.Contains(location, "#") || strings.Contains(locationPath, "\\") {
+	locationPath, query, hasQuery := strings.Cut(location, "?")
+	if !strings.HasPrefix(locationPath, "/") || strings.HasPrefix(locationPath, "//") ||
+		strings.Contains(location, "#") || strings.Contains(locationPath, "\\") ||
+		hasQuery != (request.rawQuery != "" || request.forceQuery) || query != request.rawQuery {
 		return "", false
 	}
 
-	target, err := url.Parse(location)
-	if err != nil || target.Scheme != "" || target.Host != "" || target.Opaque != "" ||
-		target.RawQuery != request.rawQuery || target.ForceQuery != request.forceQuery {
-		return "", false
-	}
-
-	targetPath := target.EscapedPath()
-	if targetPath == request.path || !cleanExceptTrailingSlash(targetPath) ||
-		!sameSegments(path.Clean(targetPath), path.Clean(request.path)) {
+	if !trailingSlashChange(
+		strings.Split(locationPath, "/"), strings.Split(request.path, "/"),
+	) {
 		return "", false
 	}
 
 	return escapedMount + location, true
 }
 
-func cleanExceptTrailingSlash(p string) bool {
-	if len(p) > 1 {
-		p = strings.TrimSuffix(p, "/")
+// trailingSlashChange reports whether one segment list is the other plus one
+// trailing empty segment, comparing the shared segments after unescaping.
+func trailingSlashChange(a, b []string) bool {
+	if len(a) < len(b) {
+		a, b = b, a
 	}
 
-	return path.Clean(p) == p
-}
-
-func sameSegments(a, b string) bool {
-	aSegments, bSegments := strings.Split(a, "/"), strings.Split(b, "/")
-	if len(aSegments) != len(bSegments) {
+	if len(a) != len(b)+1 || a[len(a)-1] != "" {
 		return false
 	}
 
-	for i := range aSegments {
-		aSegment, aErr := url.PathUnescape(aSegments[i])
-		bSegment, bErr := url.PathUnescape(bSegments[i])
+	for i := range b {
+		aSegment, aErr := url.PathUnescape(a[i])
+		bSegment, bErr := url.PathUnescape(b[i])
 
-		if aErr != nil || bErr != nil || !strings.EqualFold(aSegment, bSegment) {
+		if aErr != nil || bErr != nil || aSegment != bSegment {
 			return false
 		}
 	}
@@ -155,123 +140,65 @@ func sameSegments(a, b string) bool {
 	return true
 }
 
-// mountedWriter rebases self-redirects for a mounted handler. It forwards
-// flushing, hijacking, body copies and the legacy close notification to the
-// underlying writer, and exposes it through Unwrap so http.ResponseController
-// can still set deadlines and enable full duplex.
+// mountedWriter rebases trailing-slash redirects for a mounted handler. It
+// keeps no response state of its own: the underlying writer decides whether
+// the response is already committed. It forwards flushing, hijacking, body
+// copies and the legacy close notification, and exposes the underlying writer
+// through Unwrap so http.ResponseController can still set deadlines and
+// enable full duplex.
 type mountedWriter struct {
 	http.ResponseWriter
 
-	mount     string // escaped
-	request   requestTarget
-	committed bool
+	mount   string // escaped
+	request requestTarget
 }
 
 func (w *mountedWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
 }
 
+// WriteHeader sends a qualifying 301 or 307 with the mounted Location, then
+// restores the handler's own header value. net/http snapshots the headers
+// when it writes the status, and ignores a status written after the response
+// is committed, so a late redirect changes nothing.
 func (w *mountedWriter) WriteHeader(code int) {
-	if !w.committed {
-		// Informational responses other than 101 do not commit the response.
-		if code >= 100 && code < 200 && code != http.StatusSwitchingProtocols {
-			w.ResponseWriter.WriteHeader(code)
+	if code != http.StatusMovedPermanently && code != http.StatusTemporaryRedirect {
+		w.ResponseWriter.WriteHeader(code)
 
-			return
-		}
-
-		w.committed = true
-
-		if code == http.StatusMovedPermanently || code == http.StatusTemporaryRedirect {
-			w.rebaseSelfRedirect()
-		}
-	}
-
-	w.ResponseWriter.WriteHeader(code)
-}
-
-func (w *mountedWriter) rebaseSelfRedirect() {
-	header := w.Header()
-
-	locations := header.Values("Location")
-	if len(locations) != 1 {
 		return
 	}
 
-	if location, ok := mountedLocation(locations[0], w.mount, w.request); ok {
-		header.Set("Location", location)
+	header := w.Header()
+	original := header.Values("Location")
+
+	location, ok := "", len(original) == 1
+	if ok {
+		location, ok = mountedLocation(original[0], w.mount, w.request)
 	}
-}
 
-func (w *mountedWriter) Write(b []byte) (int, error) {
-	w.committed = true
+	if !ok {
+		w.ResponseWriter.WriteHeader(code)
 
-	return w.ResponseWriter.Write(b) //nolint:wrapcheck // Transparent pass-through.
+		return
+	}
+
+	header.Set("Location", location)
+	w.ResponseWriter.WriteHeader(code)
+
+	header["Location"] = original
 }
 
 func (w *mountedWriter) WriteString(s string) (int, error) {
-	w.committed = true
-
 	return io.WriteString(w.ResponseWriter, s) //nolint:wrapcheck // Transparent pass-through.
 }
 
 // ReadFrom keeps net/http's native body copy, such as sendfile, available.
-// Like net/http, it commits the response only once a byte is written: an
-// empty source, or one that fails before yielding data, leaves a later
-// redirect eligible for mount correction.
 func (w *mountedWriter) ReadFrom(src io.Reader) (int64, error) {
-	var written int64
-
-	if !w.committed {
-		n, err := w.copyFirstChunk(src)
-		written += n
-
-		if err != nil || !w.committed {
-			return written, err
-		}
-	}
-
-	var (
-		n   int64
-		err error
-	)
-
 	if from, ok := w.ResponseWriter.(io.ReaderFrom); ok {
-		n, err = from.ReadFrom(src)
-	} else {
-		n, err = io.Copy(struct{ io.Writer }{w.ResponseWriter}, src)
+		return from.ReadFrom(src) //nolint:wrapcheck // Transparent pass-through.
 	}
 
-	return written + n, err //nolint:wrapcheck // Transparent pass-through.
-}
-
-// copyFirstChunk reads until src yields data or ends, and writes that data
-// through Write, which commits the response. At end of input it returns nil.
-func (w *mountedWriter) copyFirstChunk(src io.Reader) (int64, error) {
-	buf := make([]byte, firstChunkSize)
-
-	for {
-		n, err := src.Read(buf)
-		if n > 0 {
-			m, writeErr := w.Write(buf[:n])
-			if writeErr != nil {
-				return int64(m), writeErr
-			}
-
-			if errors.Is(err, io.EOF) {
-				err = nil
-			}
-
-			return int64(m), err
-		}
-
-		switch {
-		case errors.Is(err, io.EOF):
-			return 0, nil
-		case err != nil:
-			return 0, err
-		}
-	}
+	return io.Copy(struct{ io.Writer }{w.ResponseWriter}, src) //nolint:wrapcheck // Pass-through.
 }
 
 func (w *mountedWriter) Flush() {
@@ -280,14 +207,10 @@ func (w *mountedWriter) Flush() {
 
 // FlushError reports flush failures, such as an expired write deadline.
 func (w *mountedWriter) FlushError() error {
-	w.committed = true
-
 	return http.NewResponseController(w.ResponseWriter).Flush() //nolint:wrapcheck // Pass-through.
 }
 
 func (w *mountedWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
-	w.committed = true
-
 	return http.NewResponseController(w.ResponseWriter).Hijack() //nolint:wrapcheck // Pass-through.
 }
 

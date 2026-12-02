@@ -6,9 +6,11 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"net/http/httptest"
+	"net/http/httptrace"
+	"net/textproto"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,6 +21,9 @@ import (
 // redirects. Unmatched paths report what the handler saw.
 func mountedTestRouter() http.Handler {
 	router := gin.New()
+	router.GET("/v1/files/:id", func(c *gin.Context) {
+		c.String(http.StatusOK, "file %s", c.Param("id"))
+	})
 	router.GET("/v1/version", func(c *gin.Context) {
 		c.String(http.StatusOK, "version %s", c.Request.URL.RawQuery)
 	})
@@ -37,6 +42,10 @@ func mountedTestRouter() http.Handler {
 	})
 	router.GET("/auth", func(c *gin.Context) {
 		c.Redirect(http.StatusMovedPermanently, "/signin")
+	})
+	// An intentional case-only redirect is not a trailing-slash correction.
+	router.GET("/Docs", func(c *gin.Context) {
+		c.Redirect(http.StatusMovedPermanently, "/docs")
 	})
 	router.NoRoute(func(c *gin.Context) {
 		c.String(http.StatusOK, "path=%s raw=%s", c.Request.URL.Path, c.Request.URL.RawPath)
@@ -177,6 +186,24 @@ func TestMountedRedirects(t *testing.T) {
 				)
 			}
 
+			// Gin re-escapes the path in its Location; the mount is still kept.
+			got = mountedRequest(
+				t,
+				client,
+				http.MethodGet,
+				base+escaped+"/v1/files/report(1).pdf/",
+				"",
+			)
+			if want := escaped + "/v1/files/report%281%29.pdf"; got.status != http.StatusMovedPermanently ||
+				got.location != want {
+				t.Fatalf(
+					"re-escaped GET redirect = %d %q; want 301 %q",
+					got.status,
+					got.location,
+					want,
+				)
+			}
+
 			// POST correction keeps 307, so the method and body survive.
 			got = mountedRequest(t, client, http.MethodPost, base+escaped+"/v1/upload/", "data")
 			if want := escaped + "/v1/upload"; got.status != http.StatusTemporaryRedirect ||
@@ -202,6 +229,7 @@ func TestMountedRedirects(t *testing.T) {
 			for path, want := range map[string]string{
 				"/external": "https://example.com/v1/version",
 				"/auth":     "/signin",
+				"/Docs":     "/docs",
 			} {
 				if got := mountedRequest(
 					t,
@@ -329,22 +357,41 @@ func TestMountedLocationRule(t *testing.T) {
 		name, location, want string
 		request              requestTarget
 	}{
-		{"trailing slash", "/v1/version?q=1", "/m/v1/version?q=1", request},
-		{"case fix", "/V1/Version?q=1", "/m/V1/Version?q=1", requestTarget{path: "/v1/version", rawQuery: "q=1"}},
+		{"removed slash", "/v1/version?q=1", "/m/v1/version?q=1", request},
+		{
+			"added slash", "/v1/version/", "/m/v1/version/",
+			requestTarget{path: "/v1/version"},
+		},
+		{
+			"empty query kept", "/v1/version?", "/m/v1/version?",
+			requestTarget{path: "/v1/version/", forceQuery: true},
+		},
+		{"empty query dropped", "/v1/version", "", requestTarget{path: "/v1/version/", forceQuery: true}},
+		{"case only", "/V1/Version/?q=1", "", request},
+		{"case and slash", "/V1/Version?q=1", "", request},
 		{"changed query", "/v1/version?q=2", "", request},
 		{"dropped query", "/v1/version", "", request},
 		{"other path", "/signin?q=1", "", request},
 		{"same path", "/v1/version/?q=1", "", request},
-		{"unclean target", "/v1/../v1/version?q=1", "", request},
+		{"two slashes", "/v1?q=1", "", requestTarget{path: "/v1//", rawQuery: "q=1"}},
+		{
+			"re-escaped path", "/f/report%281%29.pdf", "/m/f/report%281%29.pdf",
+			requestTarget{path: "/f/report(1).pdf/"},
+		},
+		{"re-escaped hex case", "/f/a%2A", "/m/f/a%2A", requestTarget{path: "/f/a%2a/"}},
+		{"encoded case differs", "/f/A", "", requestTarget{path: "/f/%61/"}},
 		{"absolute URL", "https://example.com/v1/version?q=1", "", request},
 		{"network path", "//example.com/v1/version?q=1", "", request},
-		{"backslash", "/\\example.com?q=1", "", request},
+		{"root to network path", "//", "", requestTarget{path: "/"}},
+		{"literal backslash for %5C", "/a\\b", "", requestTarget{path: "/a%5Cb/"}},
+		{"literal fragment for %23", "/a#b", "", requestTarget{path: "/a%23b/"}},
 		{
 			"backslash in query", `/v1/version?q=a\b`, `/m/v1/version?q=a\b`,
 			requestTarget{path: "/v1/version/", rawQuery: `q=a\b`},
 		},
 		{"fragment", "/v1/version?q=1#top", "", request},
-		{"encoded separator", "/a/b", "", requestTarget{path: "/a%2Fb/"}},
+		{"encoded separator kept", "/a%2Fb", "/m/a%2Fb", requestTarget{path: "/a%2Fb/"}},
+		{"encoded separator decoded", "/a/b", "", requestTarget{path: "/a%2Fb/"}},
 	} {
 		got, ok := mountedLocation(tc.location, "/m", tc.request)
 		if got != tc.want || ok != (tc.want != "") {
@@ -360,43 +407,136 @@ func TestMountedLocationRule(t *testing.T) {
 	}
 }
 
-func TestMountedWriterCommittedHeaderNotRewritten(t *testing.T) {
+// TestMountedRedirectEncodedSeparator checks over HTTP that a correction
+// keeping an encoded "/" is rebased and one that decodes it is not.
+func TestMountedRedirectEncodedSeparator(t *testing.T) {
 	t.Parallel()
 
-	recorder := httptest.NewRecorder()
-	writer := &mountedWriter{
-		ResponseWriter: recorder,
-		mount:          "/m",
-		request:        requestTarget{path: "/v1/version/"},
+	base := serveForTest(t, []builtService{mountedService("enc", "/m",
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			target := r.URL.EscapedPath()
+			if r.URL.Query().Has("decoded") {
+				target = r.URL.Path
+			}
+
+			w.Header().Set("Location", strings.TrimSuffix(target, "/")+"?"+r.URL.RawQuery)
+			w.WriteHeader(http.StatusMovedPermanently)
+		}),
+	)})
+	client := noFollowClient(t)
+
+	for query, want := range map[string]string{
+		"escaped": "/m/a%2Fb?escaped",
+		"decoded": "/a/b?decoded",
+	} {
+		got := mountedRequest(t, client, http.MethodGet, base+"/m/a%2Fb/?"+query, "")
+		if got.status != http.StatusMovedPermanently || got.location != want {
+			t.Errorf("%s redirect = %d %q; want 301 %q", query, got.status, got.location, want)
+		}
+	}
+}
+
+// requestCountingEarlyHints sends a GET and counts the 103 responses before
+// the final one.
+func requestCountingEarlyHints(
+	t *testing.T, client *http.Client, url string,
+) (mountedResponse, int) {
+	t.Helper()
+
+	var early atomic.Int32
+
+	ctx := httptrace.WithClientTrace(t.Context(), &httptrace.ClientTrace{
+		Got1xxResponse: func(code int, _ textproto.MIMEHeader) error {
+			if code == http.StatusEarlyHints {
+				early.Add(1)
+			}
+
+			return nil
+		},
+	})
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	// A 103 does not commit; the later 301 is still rebased.
-	writer.Header().Set("Location", "/v1/version")
-	writer.WriteHeader(http.StatusEarlyHints)
-	writer.WriteHeader(http.StatusMovedPermanently)
-
-	if got := recorder.Header().Get("Location"); got != "/m/v1/version" {
-		t.Errorf("Location after 103 then 301 = %q; want /m/v1/version", got)
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	recorder = httptest.NewRecorder()
-	writer = &mountedWriter{
-		ResponseWriter: recorder,
-		mount:          "/m",
-		request:        requestTarget{path: "/v1/version/"},
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	// Once the body has started, a late WriteHeader cannot change headers.
-	_, _ = writer.Write([]byte("body"))
-	writer.Header().Set("Location", "/v1/version")
-	writer.WriteHeader(http.StatusMovedPermanently)
+	return mountedResponse{resp.StatusCode, resp.Header.Get("Location"), string(body)},
+		int(early.Load())
+}
 
-	if got := recorder.Header().Get("Location"); got != "/v1/version" {
-		t.Errorf("Location after a committed write = %q; want it untouched", got)
-	}
+// TestMountedRedirectCommitment checks over HTTP that net/http, not the
+// mounted writer, decides whether a redirect can still change the response,
+// and that the handler's own Location is restored after the status is sent.
+func TestMountedRedirectCommitment(t *testing.T) {
+	t.Parallel()
 
-	if _, ok := any(writer).(interface{ Unwrap() http.ResponseWriter }); !ok {
-		t.Error("mounted writer does not expose Unwrap for http.ResponseController")
+	base := serveForTest(t, []builtService{mountedService("late", "/m",
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, ok := w.(interface{ Unwrap() http.ResponseWriter }); !ok {
+				t.Error("mounted writer does not expose Unwrap for http.ResponseController")
+			}
+
+			location := strings.TrimSuffix(r.URL.Path, "/")
+			w.Header().Set("Location", location)
+
+			switch r.URL.Path {
+			case "/early/":
+				w.WriteHeader(http.StatusEarlyHints)
+			case "/body/":
+				_, _ = io.WriteString(w, "body")
+			case "/flush/":
+				if err := http.NewResponseController(w).Flush(); err != nil {
+					t.Error(err)
+				}
+			}
+
+			w.WriteHeader(http.StatusMovedPermanently)
+
+			if got := w.Header().Get("Location"); got != location {
+				t.Errorf("%s: handler Location after WriteHeader = %q; want %q restored",
+					r.URL.Path, got, location)
+			}
+		}),
+	)})
+	client := noFollowClient(t)
+
+	for _, tc := range []struct {
+		path     string
+		status   int
+		location string
+		body     string
+		early    int
+	}{
+		// A 103 does not commit the response, so the 301 is still rebased.
+		{"/early/", http.StatusMovedPermanently, "/m/early", "", 1},
+		{"/plain/", http.StatusMovedPermanently, "/m/plain", "", 0},
+		// Body output or a flush commits a 200; the late 301 changes nothing.
+		{"/body/", http.StatusOK, "/body", "body", 0},
+		{"/flush/", http.StatusOK, "/flush", "", 0},
+	} {
+		got, early := requestCountingEarlyHints(t, client, base+"/m"+tc.path)
+		if got.status != tc.status || got.location != tc.location || got.body != tc.body ||
+			early != tc.early {
+			t.Errorf("%s = %d %q %q with %d early hints; want %d %q %q with %d",
+				tc.path, got.status, got.location, got.body, early,
+				tc.status, tc.location, tc.body, tc.early)
+		}
 	}
 }
 
@@ -409,8 +549,9 @@ type failingReader struct{}
 
 func (failingReader) Read([]byte) (int, error) { return 0, errSourceFailed }
 
-// TestMountedReadFromCommit checks over HTTP that ReadFrom commits the
-// response only when the source yields bytes.
+// TestMountedReadFromCommit checks over HTTP that a body copy through the
+// mounted writer commits the response only when the source yields bytes, so an
+// empty or failed copy leaves a later redirect eligible for correction.
 func TestMountedReadFromCommit(t *testing.T) {
 	t.Parallel()
 
