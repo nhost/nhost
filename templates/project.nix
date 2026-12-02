@@ -51,7 +51,13 @@ let
 
     src = fs.toSource {
       root = ../.;
-      fileset = nixops-lib.js.pnpmWorkspaceFiles;
+      fileset = fs.unions [
+        ../.npmrc
+        ../package.json
+        ../pnpm-workspace.yaml
+        ../pnpm-lock.yaml
+        ../docs/patches
+      ];
     };
 
     pnpmOpts = "--filter .";
@@ -60,8 +66,12 @@ let
   auditSrc = fs.toSource {
     root = ../.;
     fileset = fs.unions [
+      ../.npmrc
       ../audit-ci.jsonc
-      nixops-lib.js.pnpmWorkspaceFiles
+      ../package.json
+      ../pnpm-workspace.yaml
+      ../pnpm-lock.yaml
+      ../docs/patches
     ];
   };
 
