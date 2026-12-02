@@ -1,0 +1,85 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.11/schema.json",
+  "root": true,
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "files": {
+    "ignoreUnknown": false,
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/.next",
+      "!**/next-env.d.ts",
+      "!**/dist",
+      "!**/.vercel"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space"
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "useLiteralKeys": "off"
+      },
+      "suspicious": {
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error", "warn", "info"]
+          }
+        }
+      }
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": { "source": { "organizeImports": "on" } }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "**/src/components/RefreshOnSessionChange.tsx",
+        "**/src/app/account/useAvatarSrc.ts",
+        "**/src/components/SessionGuard.tsx",
+        "**/src/lib/useLoad.ts"
+      ],
+      "linter": {
+        "rules": { "correctness": { "useExhaustiveDependencies": "off" } }
+      }
+    },
+    {
+      "includes": [
+        "**/src/app/account/SignInSettings.tsx",
+        "**/src/app/account/useAvatarSrc.test.tsx"
+      ],
+      "linter": {
+        "rules": { "suspicious": { "noArrayIndexKey": "off" } }
+      }
+    },
+    {
+      "includes": ["**/src/components/ui/label.tsx"],
+      "linter": {
+        "rules": { "a11y": { "noLabelWithoutControl": "off" } }
+      }
+    },
+    {
+      "includes": ["**/src/components/Dialog.tsx"],
+      "linter": {
+        "rules": { "a11y": { "useKeyWithClickEvents": "off" } }
+      }
+    },
+    {
+      "includes": [
+        "**/src/app/auth/password/mfa/MfaSetting.tsx",
+        "**/src/components/UserAvatar.tsx"
+      ],
+      "linter": {
+        "rules": { "performance": { "noImgElement": "off" } }
+      }
+    }
+  ]
+}

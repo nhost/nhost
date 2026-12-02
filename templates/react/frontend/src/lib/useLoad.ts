@@ -14,7 +14,7 @@ export function useLoad<T>(load: () => Promise<T>): T | undefined {
     latest.current = load;
   });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key is the trigger, not an input
+  // The key is the trigger, not an input.
   useEffect(() => {
     let current = true;
     latest.current().then(
