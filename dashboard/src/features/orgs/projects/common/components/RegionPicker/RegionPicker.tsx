@@ -41,6 +41,11 @@ interface Bounds {
   maxLat: number;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 let landBits: Uint8Array | null = null;
 
 function isLand(row: number, col: number) {
@@ -53,10 +58,10 @@ function isLand(row: number, col: number) {
   return ((landBits[index >> 3] >> (7 - (index & 7))) & 1) === 1;
 }
 
-/** One path of zero length strokes with round caps: a dot per land cell. */
-function getDotsPath({ minLon, maxLon, minLat, maxLat }: Bounds) {
+/** The land cells inside the bounds, in degrees from its top left corner. */
+function getDots({ minLon, maxLon, minLat, maxLat }: Bounds) {
   const { step, top, left, cols, rows } = LAND_MASK;
-  const parts: string[] = [];
+  const dots: Point[] = [];
   for (let row = 0; row < rows; row += 1) {
     const lat = top - step / 2 - row * step;
     if (lat < minLat || lat > maxLat) {
@@ -65,26 +70,27 @@ function getDotsPath({ minLon, maxLon, minLat, maxLat }: Bounds) {
     for (let col = 0; col < cols; col += 1) {
       const lon = left + step / 2 + col * step;
       if (lon >= minLon && lon <= maxLon && isLand(row, col)) {
-        parts.push(
-          `M${(lon - minLon).toFixed(2)} ${(maxLat - lat).toFixed(2)}h0`,
-        );
+        dots.push({ x: lon - minLon, y: maxLat - lat });
       }
     }
   }
-  return parts.join('');
+  return dots;
 }
 
 const MASK_BOTTOM = LAND_MASK.top - LAND_MASK.rows * LAND_MASK.step;
 
-// The whole world (minus Antarctica), whatever regions exist.
+// The whole world, whatever regions exist, minus Antarctica and the high
+// Arctic: at this resolution its small islands only show up as stray dots.
+const MAP_TOP = 72;
+
 const WORLD: Bounds = {
   minLon: LAND_MASK.left,
   maxLon: LAND_MASK.left + LAND_MASK.cols * LAND_MASK.step,
   minLat: MASK_BOTTOM,
-  maxLat: LAND_MASK.top,
+  maxLat: MAP_TOP,
 };
 
-const WORLD_DOTS = getDotsPath(WORLD);
+const WORLD_DOTS = getDots(WORLD);
 
 const CONTINENT_ORDER: (Continent | 'Other')[] = [
   'Americas',
@@ -110,11 +116,6 @@ function RegionLabel({ region }: { region: RegionOption }) {
       )}
     </span>
   );
-}
-
-interface Point {
-  x: number;
-  y: number;
 }
 
 // Gap between a pin's center and its label, and the room kept around other
@@ -240,6 +241,68 @@ function MapLabel({
 }
 
 /**
+ * The land dots, drawn on a canvas with every dot snapped to a whole screen
+ * pixel. As tiny SVG dots they landed between pixels, so rows rounded to
+ * uneven gaps and the coastlines looked broken. Redrawn on resize and when
+ * the theme changes, in the muted text color.
+ */
+function DotMap() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) {
+      return undefined;
+    }
+
+    function draw() {
+      const context = canvas?.getContext('2d');
+      if (!canvas || !context) {
+        return;
+      }
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.round(canvas.clientWidth * ratio);
+      const height = Math.round(canvas.clientHeight * ratio);
+      canvas.width = width;
+      canvas.height = height;
+
+      const scale = width / (WORLD.maxLon - WORLD.minLon);
+      const radius = Math.max((LAND_MASK.step * scale) / 4, ratio * 0.75);
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = getComputedStyle(canvas).color;
+      context.globalAlpha = 0.15;
+      context.beginPath();
+      for (const dot of WORLD_DOTS) {
+        const x = Math.round(dot.x * scale);
+        const y = Math.round(dot.y * scale);
+        context.moveTo(x + radius, y);
+        context.arc(x, y, radius, 0, Math.PI * 2);
+      }
+      context.fill();
+    }
+
+    draw();
+    const resize = new ResizeObserver(draw);
+    resize.observe(canvas);
+    const theme = new MutationObserver(draw);
+    theme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => {
+      resize.disconnect();
+      theme.disconnect();
+    };
+  }, []);
+
+  return (
+    <div aria-hidden="true" className="absolute inset-0">
+      <canvas ref={ref} className="h-full w-full text-muted-foreground" />
+    </div>
+  );
+}
+
+/**
  * Region selection: a dot map with a pin per region on desktop, a dropdown on
  * phones, tablets and any touch screen, where the pins are too small to tap.
  */
@@ -339,20 +402,7 @@ export default function RegionPicker({
               Pick your region
             </span>
           )}
-          <svg
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full text-muted-foreground"
-            viewBox={`0 0 ${WORLD.maxLon - WORLD.minLon} ${WORLD.maxLat - WORLD.minLat}`}
-            preserveAspectRatio="none"
-          >
-            <path
-              d={WORLD_DOTS}
-              stroke="currentColor"
-              strokeOpacity={0.15}
-              strokeWidth={LAND_MASK.step * 0.5}
-              strokeLinecap="round"
-            />
-          </svg>
+          <DotMap />
 
           {located.map(({ region, location }) => {
             const { x, y } = getPosition(location);
