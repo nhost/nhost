@@ -70,7 +70,7 @@ func TestGraphQLRequestBodyLimitFlagFromEnv(t *testing.T) {
 	}
 }
 
-func runHTTPOptions(t *testing.T, args []string) (serveutil.Options, error) {
+func runHTTPOptions(t *testing.T, args []string) (serveutil.Options, serveutil.Definition, error) {
 	t.Helper()
 
 	return runHTTPOptionsWithFlags(
@@ -89,19 +89,25 @@ func runHTTPOptionsWithFlags(
 	t *testing.T,
 	flags []cli.Flag,
 	args []string,
-) (serveutil.Options, error) {
+) (serveutil.Options, serveutil.Definition, error) {
 	t.Helper()
 
 	var (
-		gotServer serveutil.Options
-		gotErr    error
+		gotOptions    serveutil.Options
+		gotDefinition serveutil.Definition
+		gotErr        error
 	)
 
 	cmd := &cli.Command{
 		Name:  "serve",
 		Flags: flags,
 		Action: func(_ context.Context, cmd *cli.Command) error {
-			gotServer, gotErr = httpOptions(cmd, slog.New(slog.DiscardHandler))
+			var timeouts serveutil.RequestTimeouts
+
+			gotOptions, timeouts, gotErr = httpOptions(cmd, slog.New(slog.DiscardHandler))
+			if gotErr == nil {
+				gotDefinition = serviceDefinition(cmd, timeouts)
+			}
 
 			return nil
 		},
@@ -111,7 +117,7 @@ func runHTTPOptionsWithFlags(
 		t.Fatalf("running cli: %v", err)
 	}
 
-	return gotServer, gotErr
+	return gotOptions, gotDefinition, gotErr
 }
 
 func TestHTTPOptionsConfig(t *testing.T) {
@@ -184,7 +190,7 @@ func TestHTTPOptionsConfig(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, err := runHTTPOptions(t, tt.args)
+			opts, definition, err := runHTTPOptions(t, tt.args)
 			if tt.wantErrText != "" {
 				if err == nil {
 					t.Fatalf("expected error containing %q", tt.wantErrText)
@@ -201,24 +207,24 @@ func TestHTTPOptionsConfig(t *testing.T) {
 				t.Fatalf("httpOptions unexpected error: %v", err)
 			}
 
-			if server.ReadTimeout != tt.wantRead {
-				t.Errorf("ReadTimeout = %s; want %s", server.ReadTimeout, tt.wantRead)
+			if definition.Timeouts.Read != tt.wantRead {
+				t.Errorf("Timeouts.Read = %s; want %s", definition.Timeouts.Read, tt.wantRead)
 			}
 
-			if server.ReadHeaderTimeout != tt.wantReadHeader {
+			if opts.ReadHeaderTimeout != tt.wantReadHeader {
 				t.Errorf(
 					"ReadHeaderTimeout = %s; want %s",
-					server.ReadHeaderTimeout,
+					opts.ReadHeaderTimeout,
 					tt.wantReadHeader,
 				)
 			}
 
-			if server.WriteTimeout != tt.wantWrite {
-				t.Errorf("WriteTimeout = %s; want %s", server.WriteTimeout, tt.wantWrite)
+			if definition.Timeouts.Write != tt.wantWrite {
+				t.Errorf("Timeouts.Write = %s; want %s", definition.Timeouts.Write, tt.wantWrite)
 			}
 
-			if server.IdleTimeout != tt.wantIdle {
-				t.Errorf("IdleTimeout = %s; want %s", server.IdleTimeout, tt.wantIdle)
+			if opts.IdleTimeout != tt.wantIdle {
+				t.Errorf("IdleTimeout = %s; want %s", opts.IdleTimeout, tt.wantIdle)
 			}
 		})
 	}
@@ -235,7 +241,7 @@ func TestHTTPOptionsConfigFromEnv(t *testing.T) {
 	t.Setenv("CONSTELLATION_HTTP_WRITE_TIMEOUT", envWriteTimeout.String())
 	t.Setenv("CONSTELLATION_HTTP_IDLE_TIMEOUT", envIdleTimeout.String())
 
-	server, err := runHTTPOptionsWithFlags(
+	opts, definition, err := runHTTPOptionsWithFlags(
 		t,
 		serverFlagsByNameForTest(
 			t,
@@ -249,24 +255,37 @@ func TestHTTPOptionsConfigFromEnv(t *testing.T) {
 		t.Fatalf("httpOptions unexpected error: %v", err)
 	}
 
-	if server.ReadTimeout != envReadTimeout {
-		t.Errorf("ReadTimeout = %s; want %s", server.ReadTimeout, envReadTimeout)
+	if definition.Timeouts.Read != envReadTimeout {
+		t.Errorf("Timeouts.Read = %s; want %s", definition.Timeouts.Read, envReadTimeout)
 	}
 
-	if server.ReadHeaderTimeout != maxHTTPReadHeaderTimeout {
+	if opts.ReadHeaderTimeout != maxHTTPReadHeaderTimeout {
 		t.Errorf(
 			"ReadHeaderTimeout = %s; want %s",
-			server.ReadHeaderTimeout,
+			opts.ReadHeaderTimeout,
 			maxHTTPReadHeaderTimeout,
 		)
 	}
 
-	if server.WriteTimeout != envWriteTimeout {
-		t.Errorf("WriteTimeout = %s; want %s", server.WriteTimeout, envWriteTimeout)
+	if definition.Timeouts.Write != envWriteTimeout {
+		t.Errorf("Timeouts.Write = %s; want %s", definition.Timeouts.Write, envWriteTimeout)
 	}
 
-	if server.IdleTimeout != envIdleTimeout {
-		t.Errorf("IdleTimeout = %s; want %s", server.IdleTimeout, envIdleTimeout)
+	if opts.IdleTimeout != envIdleTimeout {
+		t.Errorf("IdleTimeout = %s; want %s", opts.IdleTimeout, envIdleTimeout)
+	}
+}
+
+func TestWithProfiling_PreservesMountAndTimeouts(t *testing.T) {
+	t.Parallel()
+
+	limits := serveutil.RequestTimeouts{Read: time.Second, Write: time.Minute}
+	definition := serveutil.Mount("/constellation", serviceDefinition(&cli.Command{}, limits))
+
+	profiled := withProfiling(definition, "127.0.0.1:0")
+	if profiled.MountPath != definition.MountPath || profiled.Timeouts != limits {
+		t.Errorf("profiled mount and timeouts = %q, %+v; want %q, %+v",
+			profiled.MountPath, profiled.Timeouts, definition.MountPath, limits)
 	}
 }
 

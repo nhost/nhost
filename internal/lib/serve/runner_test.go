@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptrace"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -102,6 +104,44 @@ func TestRun_ValidatesBeforeBuilding(t *testing.T) {
 			defs = tc.alter(&opts, defs)
 			if err := serve.Run(t.Context(), opts, defs...); err == nil {
 				t.Fatal("expected validation error")
+			}
+		})
+	}
+}
+
+func TestRun_RejectsNegativeRequestTimeoutsBeforeBuilding(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		field  string
+		limits serve.RequestTimeouts
+	}{
+		{"Read", serve.RequestTimeouts{Read: -time.Second}},
+		{"Write", serve.RequestTimeouts{Write: -time.Second}},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			t.Parallel()
+
+			first := serve.Definition{
+				Name: "first",
+				Build: func(context.Context, *slog.Logger) (*serve.Service, error) {
+					t.Error("built before validating request timeouts")
+
+					return nil, errTest
+				},
+			}
+			invalid := definition("invalid", nil)
+			invalid.Timeouts = tc.limits
+
+			want := "invalid: " + tc.field + " timeout must not be negative"
+			if err := serve.Run(
+				t.Context(),
+				options(),
+				first,
+				invalid,
+			); err == nil ||
+				err.Error() != want {
+				t.Errorf("Run = %v; want %q", err, want)
 			}
 		})
 	}
@@ -381,6 +421,380 @@ func TestRun_Mounts(t *testing.T) {
 				t.Errorf("service, path, raw path = %q; want %q", got, want)
 			}
 		})
+	}
+}
+
+const (
+	requestLimit = 120 * time.Millisecond
+	pastLimit    = 2 * requestLimit
+)
+
+func runMountedTimeouts(
+	t *testing.T, limits serve.RequestTimeouts, capped, unlimited http.Handler,
+) (*http.Client, string) {
+	t.Helper()
+
+	opts := options()
+
+	var cfg net.ListenConfig
+
+	listener, err := cfg.Listen(t.Context(), "tcp", opts.Addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	opts.Addr = listener.Addr().String()
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	started := make(chan struct{})
+	limited := serve.Mount("/capped", definition("capped", &serve.Service{
+		Handler: capped,
+		Background: func(ctx context.Context) error {
+			close(started)
+			<-ctx.Done()
+
+			return ctx.Err()
+		},
+	}))
+	limited.Timeouts = limits
+	unbounded := serve.Mount(
+		"/unlimited",
+		definition("unlimited", &serve.Service{Handler: unlimited}),
+	)
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	result := make(chan error, 1)
+	go func() { result <- serve.Run(ctx, opts, limited, unbounded) }()
+
+	t.Cleanup(func() {
+		cancel()
+
+		if err := receive(t, result); err != nil {
+			t.Errorf("Run failed: %v", err)
+		}
+	})
+
+	receive(t, started) // The runner has bound the listener before starting workers.
+
+	client := &http.Client{Transport: &http.Transport{}, Timeout: waitLimit}
+	t.Cleanup(client.CloseIdleConnections)
+
+	return client, "http://" + opts.Addr
+}
+
+func TestRun_MountedTimeouts_Upload(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		path string
+		want error
+	}{
+		{"/capped", os.ErrDeadlineExceeded},
+		{"/unlimited", nil},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			t.Parallel()
+
+			firstRead := make(chan struct{})
+			readResult := make(chan error, 1)
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				err := readPacedUpload(r, firstRead)
+				readResult <- err
+
+				if err != nil {
+					http.Error(w, "reading upload failed", http.StatusRequestTimeout)
+
+					return
+				}
+
+				w.WriteHeader(http.StatusOK)
+			})
+			client, url := runMountedTimeouts(
+				t,
+				serve.RequestTimeouts{Read: requestLimit},
+				handler,
+				handler,
+			)
+			req := pacedUpload(t.Context(), t, url+tc.path, firstRead)
+
+			resp, err := client.Do(req)
+			if tc.want == nil {
+				assertTimeoutResponse(t, resp, err, http.StatusOK, "", nil)
+			} else if err == nil {
+				// The capped connection may close while the client is still uploading.
+				// The handler's read error, not the client result, proves the timeout.
+				assertTimeoutResponse(
+					t,
+					resp,
+					nil,
+					http.StatusRequestTimeout,
+					"reading upload failed\n",
+					nil,
+				)
+			}
+
+			receive(t, firstRead)
+
+			if got := receive(t, readResult); !errors.Is(got, tc.want) {
+				t.Errorf("handler body read = %v; want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func pacedUpload(
+	ctx context.Context,
+	t *testing.T,
+	url string,
+	firstRead <-chan struct{},
+) *http.Request {
+	t.Helper()
+
+	reader, writer := io.Pipe()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer func() {
+			if err := writer.Close(); err != nil {
+				t.Error(err)
+			}
+		}()
+
+		if _, err := io.WriteString(writer, "a"); err != nil {
+			return // The HTTP client closed the pipe.
+		}
+
+		select {
+		case <-firstRead:
+		case <-ctx.Done():
+			return
+		}
+
+		select {
+		case <-time.After(pastLimit):
+			if _, err := io.WriteString(
+				writer,
+				"b",
+			); err != nil &&
+				!errors.Is(err, io.ErrClosedPipe) {
+				t.Error(err)
+			}
+		case <-ctx.Done():
+		}
+	}()
+
+	t.Cleanup(func() {
+		if err := reader.Close(); err != nil {
+			t.Error(err)
+		}
+
+		receive(t, done)
+	})
+
+	return req
+}
+
+func readPacedUpload(r *http.Request, firstRead chan<- struct{}) error {
+	var first [1]byte
+	if _, err := io.ReadFull(r.Body, first[:]); err != nil {
+		return fmt.Errorf("reading first chunk: %w", err)
+	}
+
+	if first[0] != 'a' || r.ContentLength != -1 {
+		return fmt.Errorf("unexpected first chunk (%q, length %d): %w",
+			first, r.ContentLength, errTest)
+	}
+
+	close(firstRead)
+
+	rest, err := io.ReadAll(r.Body)
+	if err != nil {
+		return fmt.Errorf("reading remaining chunks: %w", err)
+	}
+
+	if string(rest) != "b" {
+		return fmt.Errorf("unexpected remaining chunks %q: %w", rest, errTest)
+	}
+
+	return nil
+}
+
+func TestRun_MountedTimeouts_Stream(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		path    string
+		body    string
+		flush   error
+		readErr error
+	}{
+		{"/capped", "first\n", os.ErrDeadlineExceeded, io.ErrUnexpectedEOF},
+		{"/unlimited", "first\nlast\n", nil, nil},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			t.Parallel()
+
+			flushResult := make(chan error, 1)
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				flushResult <- streamPastDeadline(t, w, r)
+			})
+			client, url := runMountedTimeouts(
+				t,
+				serve.RequestTimeouts{Write: requestLimit},
+				handler,
+				handler,
+			)
+			resp, err := client.Get(url + tc.path)
+			assertTimeoutResponse(t, resp, err, http.StatusOK, tc.body, tc.readErr)
+
+			if got := receive(t, flushResult); !errors.Is(got, tc.flush) {
+				t.Errorf("late flush = %v; want %v", got, tc.flush)
+			}
+		})
+	}
+}
+
+func streamPastDeadline(t *testing.T, w http.ResponseWriter, r *http.Request) error {
+	t.Helper()
+
+	if _, ok := w.(http.Flusher); !ok {
+		t.Error("response writer does not implement http.Flusher")
+	}
+
+	controller := http.NewResponseController(w)
+	if _, err := io.WriteString(w, "first\n"); err != nil {
+		return fmt.Errorf("writing first chunk: %w", err)
+	}
+
+	if err := controller.Flush(); err != nil {
+		t.Errorf("first flush: %v", err)
+
+		return fmt.Errorf("flushing first chunk: %w", err)
+	}
+
+	select {
+	case <-time.After(pastLimit):
+	case <-r.Context().Done():
+		return fmt.Errorf("waiting to flush last chunk: %w", r.Context().Err())
+	}
+
+	// Past the deadline either the final write or the flush can report it.
+	if _, err := io.WriteString(w, "last\n"); err != nil {
+		return fmt.Errorf("writing last chunk: %w", err)
+	}
+
+	if err := controller.Flush(); err != nil {
+		return fmt.Errorf("flushing last chunk: %w", err)
+	}
+
+	return nil
+}
+
+func TestRun_MountedTimeouts_BodylessGet(t *testing.T) {
+	t.Parallel()
+
+	result := make(chan error, 1)
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-time.After(pastLimit):
+		case <-r.Context().Done():
+		}
+
+		result <- r.Context().Err()
+
+		w.WriteHeader(http.StatusOK)
+	})
+	client, url := runMountedTimeouts(
+		t,
+		serve.RequestTimeouts{Read: requestLimit},
+		handler,
+		http.NewServeMux(),
+	)
+	resp, err := client.Get(url + "/capped")
+	assertTimeoutResponse(t, resp, err, http.StatusOK, "", nil)
+
+	if err := receive(t, result); err != nil {
+		t.Errorf("bodyless request context cancelled: %v", err)
+	}
+}
+
+func TestRun_MountedTimeouts_ReusedConnection(t *testing.T) {
+	t.Parallel()
+
+	firstRead := make(chan struct{})
+	streamResult := make(chan error, 1)
+	capped := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := io.Copy(io.Discard, r.Body); err != nil {
+			t.Errorf("reading short upload: %v", err)
+			http.Error(w, "reading short upload failed", http.StatusRequestTimeout)
+
+			return
+		}
+
+		if _, err := io.WriteString(w, "accepted"); err != nil {
+			t.Errorf("writing short upload response: %v", err)
+		}
+	})
+	unlimited := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := readPacedUpload(r, firstRead); err != nil {
+			streamResult <- err
+
+			http.Error(w, "reading paced upload failed", http.StatusRequestTimeout)
+
+			return
+		}
+
+		streamResult <- streamPastDeadline(t, w, r)
+	})
+	limits := serve.RequestTimeouts{Read: requestLimit, Write: requestLimit}
+	client, url := runMountedTimeouts(t, limits, capped, unlimited)
+	resp, err := client.Post(url+"/capped", "text/plain", strings.NewReader("short upload"))
+	assertTimeoutResponse(t, resp, err, http.StatusOK, "accepted", nil)
+
+	var reused atomic.Bool
+
+	ctx := httptrace.WithClientTrace(t.Context(), &httptrace.ClientTrace{
+		GotConn: func(info httptrace.GotConnInfo) { reused.Store(info.Reused) },
+	})
+	req := pacedUpload(ctx, t, url+"/unlimited", firstRead)
+	resp, err = client.Do(req)
+	assertTimeoutResponse(t, resp, err, http.StatusOK, "first\nlast\n", nil)
+
+	if !reused.Load() {
+		t.Error("second request did not reuse the first request's connection")
+	}
+
+	if err := receive(t, streamResult); err != nil {
+		t.Errorf("unlimited upload and stream: %v", err)
+	}
+}
+
+func assertTimeoutResponse(
+	t *testing.T, resp *http.Response, err error, status int, body string, wantReadErr error,
+) {
+	t.Helper()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, readErr := io.ReadAll(resp.Body)
+	if err := resp.Body.Close(); err != nil {
+		t.Error(err)
+	}
+
+	if resp.StatusCode != status || string(got) != body || !errors.Is(readErr, wantReadErr) {
+		t.Errorf("response = %d, %q, %v; want %d, %q, %v",
+			resp.StatusCode, got, readErr, status, body, wantReadErr)
 	}
 }
 

@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
 	"path"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -20,6 +22,7 @@ var (
 	errNameRequired     = errors.New("serve: definition name is required")
 	errDuplicateName    = errors.New("serve: duplicate service name")
 	errBuildRequired    = errors.New("serve: build function is required")
+	errNegativeTimeout  = errors.New("must not be negative")
 	errNilService       = errors.New("build returned a nil service")
 	errNoHandler        = errors.New("serve: at least one handler is required")
 	errMountNoHandler   = errors.New("mount path requires a handler")
@@ -28,9 +31,26 @@ var (
 	errOverlappingMount = errors.New("duplicate or overlapping mount path")
 )
 
+// mountedFallbackTimeout is the native http.Server ReadTimeout and
+// WriteTimeout of the mounted server. It bounds every request until a matched service replaces it at
+// dispatch: requests net/http answers before routing, such as OPTIONS *, and
+// the mux's own 404s and path-cleaning redirects. Without it net/http could
+// wait indefinitely to discard an unfinished request body before responding.
+const mountedFallbackTimeout = 10 * time.Second
+
+// disabledTimeout tells net/http not to apply a header or idle timeout. A zero
+// field would inherit ReadTimeout instead.
+const disabledTimeout time.Duration = -1
+
+// serverTimeouts are the native http.Server timeouts for the public listener.
+type serverTimeouts struct {
+	read, write, readHeader, idle time.Duration
+}
+
 type builtService struct {
 	name      string
 	mountPath string
+	timeouts  RequestTimeouts
 	service   *Service
 	worker    <-chan error
 }
@@ -76,6 +96,10 @@ func validate(opts Options, definitions []Definition) error {
 			return fmt.Errorf("%w: %s", errDuplicateName, definition.Name)
 		case definition.Build == nil:
 			return fmt.Errorf("%s: %w", definition.Name, errBuildRequired)
+		case definition.Timeouts.Read < 0:
+			return fmt.Errorf("%s: Read timeout %w", definition.Name, errNegativeTimeout)
+		case definition.Timeouts.Write < 0:
+			return fmt.Errorf("%s: Write timeout %w", definition.Name, errNegativeTimeout)
 		}
 
 		names[definition.Name] = true
@@ -105,6 +129,7 @@ func buildAll(ctx context.Context, opts Options, definitions []Definition) ([]bu
 			builtService{
 				name:      definition.Name,
 				mountPath: definition.MountPath,
+				timeouts:  definition.Timeouts,
 				service:   service,
 				worker:    nil,
 			},
@@ -114,20 +139,32 @@ func buildAll(ctx context.Context, opts Options, definitions []Definition) ([]bu
 	return services, nil
 }
 
-func assembleHandler(services []builtService) (http.Handler, error) {
+func assembleHandler(
+	services []builtService, opts Options, fallback time.Duration,
+) (http.Handler, serverTimeouts, error) {
 	var handlers []builtService
 	for _, built := range services {
 		mount := built.mountPath
 		if built.service.Handler == nil {
 			if mount != "" {
-				return nil, fmt.Errorf("%s: %w %q", built.name, errMountNoHandler, mount)
+				return nil, serverTimeouts{}, fmt.Errorf(
+					"%s: %w %q",
+					built.name,
+					errMountNoHandler,
+					mount,
+				)
 			}
 
 			continue
 		}
 
 		if mount != "" && !validMount(mount) {
-			return nil, fmt.Errorf("%s: %w %q", built.name, errInvalidMount, mount)
+			return nil, serverTimeouts{}, fmt.Errorf(
+				"%s: %w %q",
+				built.name,
+				errInvalidMount,
+				mount,
+			)
 		}
 
 		handlers = append(handlers, built)
@@ -135,16 +172,74 @@ func assembleHandler(services []builtService) (http.Handler, error) {
 
 	switch {
 	case len(handlers) == 0:
-		return nil, errNoHandler
+		return nil, serverTimeouts{}, errNoHandler
 	case len(handlers) == 1 && handlers[0].mountPath == "":
-		return handlers[0].service.Handler, nil
+		// A lone root handler keeps native net/http timeouts, including the
+		// inheritance of zero header and idle timeouts from ReadTimeout.
+		return handlers[0].service.Handler, serverTimeouts{
+			read:       handlers[0].timeouts.Read,
+			write:      handlers[0].timeouts.Write,
+			readHeader: opts.ReadHeaderTimeout,
+			idle:       opts.IdleTimeout,
+		}, nil
 	}
 
+	mux, err := mountHandlers(handlers, opts.Logger)
+	if err != nil {
+		return nil, serverTimeouts{}, err
+	}
+
+	// The native fallback bounds everything until a matched service sets its
+	// own deadlines. Header and idle options must not inherit the fallback, so
+	// a zero option becomes net/http's negative "disabled" value.
+	return mux, serverTimeouts{
+		read:       fallback,
+		write:      fallback,
+		readHeader: disabledIfZero(opts.ReadHeaderTimeout),
+		idle:       disabledIfZero(opts.IdleTimeout),
+	}, nil
+}
+
+func disabledIfZero(timeout time.Duration) time.Duration {
+	if timeout == 0 {
+		return disabledTimeout
+	}
+
+	return timeout
+}
+
+// newServer assembles the handler and the native timeouts for the listener.
+func newServer(
+	opts Options, services []builtService, fallback time.Duration,
+) (*http.Server, error) {
+	handler, timeouts, err := assembleHandler(services, opts, fallback)
+	if err != nil {
+		return nil, err
+	}
+
+	return &http.Server{ //nolint:exhaustruct // only listener settings are configurable.
+		Addr:              opts.Addr,
+		Handler:           handler,
+		ReadTimeout:       timeouts.read,
+		WriteTimeout:      timeouts.write,
+		IdleTimeout:       timeouts.idle,
+		ReadHeaderTimeout: timeouts.readHeader,
+	}, nil
+}
+
+// mountHandlers registers each mounted service, with its own deadlines, on
+// one ServeMux.
+func mountHandlers(handlers []builtService, logger *slog.Logger) (*http.ServeMux, error) {
 	mux := http.NewServeMux()
 	for i, built := range handlers {
 		mount := built.mountPath
 		if mount == "" {
-			return nil, fmt.Errorf("%s: %w (got %q)", built.name, errMountRequired, mount)
+			return nil, fmt.Errorf(
+				"%s: %w (got %q)",
+				built.name,
+				errMountRequired,
+				mount,
+			)
 		}
 
 		for _, other := range handlers[:i] {
@@ -158,7 +253,7 @@ func assembleHandler(services []builtService) (http.Handler, error) {
 		// ServeMux unescapes pattern segments. Escape literal mount paths first
 		// so distinct URL.Path prefixes remain distinct patterns.
 		pattern := (&url.URL{Path: mount}).EscapedPath() //nolint:exhaustruct // Only Path is used.
-		handler := mountedHandler(mount, built.service.Handler)
+		handler := mountedHandler(mount, withRequestDeadlines(built, logger))
 		mux.Handle(pattern, handler)
 		mux.Handle(pattern+"/", handler)
 	}
@@ -182,12 +277,74 @@ func mountedHandler(mount string, handler http.Handler) http.Handler {
 	}))
 }
 
+// withRequestDeadlines applies a mounted service's own limits at dispatch: the
+// write deadline always, and the read deadline for requests with a body. It
+// always wraps the handler, because a zero limit must clear the mounted
+// server's native fallback. If a deadline cannot be set, it logs the error and
+// responds 500 without calling the handler.
+func withRequestDeadlines(built builtService, logger *slog.Logger) http.Handler {
+	handler := built.service.Handler
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := setDeadlines(w, r, built.timeouts); err != nil {
+			logger.ErrorContext(
+				r.Context(),
+				"applying request deadlines",
+				"service",
+				built.name,
+				"error",
+				err,
+			)
+			http.Error(
+				w,
+				http.StatusText(http.StatusInternalServerError),
+				http.StatusInternalServerError,
+			)
+
+			return
+		}
+
+		handler.ServeHTTP(w, r)
+	})
+}
+
+// setDeadlines returns the first failure, wrapped with the operation that
+// failed. A zero limit clears the deadline.
+func setDeadlines(w http.ResponseWriter, r *http.Request, limits RequestTimeouts) error {
+	now := time.Now()
+	controller := http.NewResponseController(w)
+
+	if err := controller.SetWriteDeadline(deadlineAfter(now, limits.Write)); err != nil {
+		return fmt.Errorf("setting write deadline: %w", err)
+	}
+
+	// A bodyless request has a background read to detect disconnects.
+	// Expiring that read would cancel the request context.
+	if r.ContentLength != 0 {
+		if err := controller.SetReadDeadline(deadlineAfter(now, limits.Read)); err != nil {
+			return fmt.Errorf("setting read deadline: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// deadlineAfter returns the deadline for limit, or the zero time (no deadline)
+// when limit is zero.
+func deadlineAfter(now time.Time, limit time.Duration) time.Time {
+	if limit <= 0 {
+		return time.Time{}
+	}
+
+	return now.Add(limit)
+}
+
 func bind(
 	ctx context.Context,
 	opts Options,
 	services []builtService,
 ) (*http.Server, net.Listener, error) {
-	handler, err := assembleHandler(services)
+	server, err := newServer(opts, services, mountedFallbackTimeout)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -213,14 +370,7 @@ func bind(
 		return nil, nil, errors.Join(fmt.Errorf("before serving HTTP: %w", err), closeErr)
 	}
 
-	return &http.Server{ //nolint:exhaustruct // only listener settings are configurable.
-		Addr:              opts.Addr,
-		Handler:           handler,
-		ReadTimeout:       opts.ReadTimeout,
-		WriteTimeout:      opts.WriteTimeout,
-		IdleTimeout:       opts.IdleTimeout,
-		ReadHeaderTimeout: opts.ReadHeaderTimeout,
-	}, listener, nil
+	return server, listener, nil
 }
 
 func runHTTP(

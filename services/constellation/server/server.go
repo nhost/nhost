@@ -45,6 +45,7 @@ func Definition(cfg Config) serve.Definition {
 	return serve.Definition{
 		Name:      "constellation",
 		MountPath: "",
+		Timeouts:  serve.RequestTimeouts{Read: 0, Write: 0},
 		Build: func(ctx context.Context, logger *slog.Logger) (*serve.Service, error) {
 			return build(ctx, cfg, logger, initJWTAuth)
 		},

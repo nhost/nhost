@@ -253,11 +253,24 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	logger.InfoContext(ctx, cmd.Root().Name+" v"+cmd.Root().Version)
 	logFlags(ctx, logger, cmd)
 
-	opts, err := httpOptions(cmd, logger)
+	opts, timeouts, err := httpOptions(cmd, logger)
 	if err != nil {
 		return fmt.Errorf("configuring HTTP server: %w", err)
 	}
 
+	definition := serviceDefinition(cmd, timeouts)
+	if addr := cmd.String(flagProfileAddress); addr != "" {
+		definition = withProfiling(definition, addr)
+	}
+
+	if err := serveutil.Run(ctx, opts, definition); err != nil {
+		return fmt.Errorf("serving Constellation: %w", err)
+	}
+
+	return nil
+}
+
+func serviceDefinition(cmd *cli.Command, timeouts serveutil.RequestTimeouts) serveutil.Definition {
 	definition := server.Definition(server.Config{
 		MetadataPath:                     cmd.String(flagMetadataPath),
 		MetadataDatabaseURL:              cmd.String(flagMetadataDatabaseURL),
@@ -272,16 +285,9 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		HasuraUpstreamURL:                cmd.String(flagHasuraUpstreamURL),
 		HasuraProxyRequestBodyLimitBytes: cmd.Int64(flagHasuraProxyRequestBodyLimitBytes),
 	})
+	definition.Timeouts = timeouts
 
-	if addr := cmd.String(flagProfileAddress); addr != "" {
-		definition = withProfiling(definition, addr)
-	}
-
-	if err := serveutil.Run(ctx, opts, definition); err != nil {
-		return fmt.Errorf("serving Constellation: %w", err)
-	}
-
-	return nil
+	return definition
 }
 
 func withProfiling(definition serveutil.Definition, addr string) serveutil.Definition {
@@ -309,31 +315,31 @@ func withProfiling(definition serveutil.Definition, addr string) serveutil.Defin
 	return definition
 }
 
-func httpOptions(cmd *cli.Command, logger *slog.Logger) (serveutil.Options, error) {
+func httpOptions(
+	cmd *cli.Command, logger *slog.Logger,
+) (serveutil.Options, serveutil.RequestTimeouts, error) {
 	readTimeout, err := positiveDurationFlag(cmd, flagHTTPReadTimeout)
 	if err != nil {
-		return serveutil.Options{}, err
+		return serveutil.Options{}, serveutil.RequestTimeouts{}, err
 	}
 
 	writeTimeout, err := positiveDurationFlag(cmd, flagHTTPWriteTimeout)
 	if err != nil {
-		return serveutil.Options{}, err
+		return serveutil.Options{}, serveutil.RequestTimeouts{}, err
 	}
 
 	idleTimeout, err := positiveDurationFlag(cmd, flagHTTPIdleTimeout)
 	if err != nil {
-		return serveutil.Options{}, err
+		return serveutil.Options{}, serveutil.RequestTimeouts{}, err
 	}
 
 	return serveutil.Options{
 		Logger:            logger,
 		Addr:              cmd.String(flagBindAddress),
-		ReadTimeout:       readTimeout,
-		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 		ReadHeaderTimeout: min(readTimeout, maxHTTPReadHeaderTimeout),
 		ShutdownTimeout:   shutdownTimeout,
-	}, nil
+	}, serveutil.RequestTimeouts{Read: readTimeout, Write: writeTimeout}, nil
 }
 
 func positiveDurationFlag(cmd *cli.Command, name string) (time.Duration, error) {

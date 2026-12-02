@@ -13,8 +13,6 @@ import (
 type Options struct {
 	Logger            *slog.Logger // required; passed unchanged to Build
 	Addr              string       // empty means ":http"
-	ReadTimeout       time.Duration
-	WriteTimeout      time.Duration
 	IdleTimeout       time.Duration
 	ReadHeaderTimeout time.Duration
 	ShutdownTimeout   time.Duration // required and positive; shared across shutdown steps
@@ -38,11 +36,36 @@ type Service struct {
 	Close func(context.Context) error
 }
 
+// RequestTimeouts limits request reads and response writes. A zero value for
+// either limit means unlimited. Negative limits are invalid.
+//
+// A lone unmounted handler uses them as the native net/http ReadTimeout and
+// WriteTimeout, so its read clock starts when the server begins reading the
+// request, headers included, and zero header and idle options inherit
+// ReadTimeout as net/http defines.
+//
+// With mounted handlers the server runs with an internal native read and
+// write fallback. Its read clock also starts when the server begins reading
+// the request, so time spent reading headers counts against it. It bounds
+// requests net/http answers before routing, such as OPTIONS *, and the mux's
+// own 404s and redirects. A matched service replaces that fallback at
+// dispatch with its own limits, measured from dispatch: Write always, Read
+// only for requests with a body; a zero limit clears the deadline, so the
+// service can take as long as it needs. Options.ReadHeaderTimeout and
+// IdleTimeout keep their own meaning in mounted mode, with zero meaning no
+// timeout rather than inheriting the fallback. If setting a mounted deadline
+// fails, the runner logs the error and returns 500 without calling the handler.
+type RequestTimeouts struct {
+	Read  time.Duration
+	Write time.Duration
+}
+
 // Definition names a service and provides its startup function. A failing Build
 // releases its own partial resources; a successful Build returns a non-nil Service.
 type Definition struct {
 	Name      string // used in logs and errors, independent of routing
 	MountPath string // a clean absolute path, or empty for a lone handler at the root
+	Timeouts  RequestTimeouts
 	Build     func(context.Context, *slog.Logger) (*Service, error)
 }
 

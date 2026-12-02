@@ -1,12 +1,16 @@
 package serve
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -73,16 +77,36 @@ func TestBind_StandaloneHandlerAndTimeouts(t *testing.T) {
 
 	opts := Options{
 		Addr:              "127.0.0.1:0",
-		ReadTimeout:       41 * time.Second,
-		WriteTimeout:      42 * time.Second,
 		IdleTimeout:       43 * time.Second,
 		ReadHeaderTimeout: 4 * time.Second,
 	}
 	handler := http.NewServeMux()
-
-	server, listener, err := bind(t.Context(), opts, []builtService{
-		{name: "standalone", service: &Service{Handler: handler}},
+	limits := RequestTimeouts{Read: 41 * time.Second, Write: 42 * time.Second}
+	server := bindForTest(t, opts, []builtService{
+		{name: "standalone", timeouts: limits, service: &Service{Handler: handler}},
+		{
+			name: "worker", timeouts: RequestTimeouts{Read: time.Second, Write: time.Second},
+			service: &Service{Background: func(context.Context) error { return nil }},
+		},
 	})
+
+	if server.Handler != handler {
+		t.Error("standalone handler was wrapped")
+	}
+
+	if got, want := [4]time.Duration{
+		server.ReadTimeout, server.WriteTimeout, server.IdleTimeout, server.ReadHeaderTimeout,
+	}, [4]time.Duration{
+		limits.Read, limits.Write, opts.IdleTimeout, opts.ReadHeaderTimeout,
+	}; got != want {
+		t.Errorf("read, write, idle and read-header timeouts = %v; want %v", got, want)
+	}
+}
+
+func bindForTest(t *testing.T, opts Options, services []builtService) *http.Server {
+	t.Helper()
+
+	server, listener, err := bind(t.Context(), opts, services)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,16 +117,165 @@ func TestBind_StandaloneHandlerAndTimeouts(t *testing.T) {
 		}
 	})
 
-	if server.Handler != handler {
-		t.Error("standalone handler was wrapped")
+	return server
+}
+
+func TestBind_SingleMountedTimeouts(t *testing.T) {
+	t.Parallel()
+
+	server := bindForTest(t, Options{Addr: "127.0.0.1:0"}, []builtService{{
+		name: "mounted", mountPath: "/mounted",
+		timeouts: RequestTimeouts{Read: time.Second, Write: time.Minute},
+		service:  &Service{Handler: http.NewServeMux()},
+	}})
+
+	// The native fallback, not the service's limits, is on the listener.
+	if server.ReadTimeout != 10*time.Second {
+		t.Errorf("mounted ReadTimeout = %s; want the 10s fallback", server.ReadTimeout)
 	}
 
-	if got, want := [4]time.Duration{
-		server.ReadTimeout, server.WriteTimeout, server.IdleTimeout, server.ReadHeaderTimeout,
-	}, [4]time.Duration{
-		opts.ReadTimeout, opts.WriteTimeout, opts.IdleTimeout, opts.ReadHeaderTimeout,
-	}; got != want {
-		t.Errorf("read, write, idle and read-header timeouts = %v; want %v", got, want)
+	if server.WriteTimeout != 10*time.Second {
+		t.Errorf("mounted WriteTimeout = %s; want the 10s fallback", server.WriteTimeout)
+	}
+}
+
+func TestBind_HeaderAndIdleTimeouts(t *testing.T) {
+	t.Parallel()
+
+	// anyNegative expects net/http's "disabled" value without depending on the
+	// constant the runner uses to express it.
+	const anyNegative = time.Duration(math.MinInt64)
+
+	mounted := func() []builtService {
+		return []builtService{{
+			name: "mounted", mountPath: "/mounted", service: &Service{Handler: http.NewServeMux()},
+		}}
+	}
+	standalone := func() []builtService {
+		return []builtService{{name: "standalone", service: &Service{Handler: http.NewServeMux()}}}
+	}
+
+	for _, tc := range []struct {
+		name                 string
+		services             func() []builtService
+		header, idle         time.Duration
+		wantHeader, wantIdle time.Duration
+	}{
+		{"mounted zero header", mounted, 0, 7 * time.Second, anyNegative, 7 * time.Second},
+		{"mounted zero idle", mounted, 3 * time.Second, 0, 3 * time.Second, anyNegative},
+		{"mounted both zero", mounted, 0, 0, anyNegative, anyNegative},
+		{
+			"mounted negative passes through", mounted, -2 * time.Second, -5 * time.Second,
+			-2 * time.Second, -5 * time.Second,
+		},
+		{"standalone zero passes through", standalone, 0, 0, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			opts := Options{Addr: "127.0.0.1:0", ReadHeaderTimeout: tc.header, IdleTimeout: tc.idle}
+			server := bindForTest(t, opts, tc.services())
+
+			for _, field := range []struct {
+				name      string
+				got, want time.Duration
+			}{
+				{"ReadHeaderTimeout", server.ReadHeaderTimeout, tc.wantHeader},
+				{"IdleTimeout", server.IdleTimeout, tc.wantIdle},
+			} {
+				switch {
+				case field.want == anyNegative && field.got >= 0:
+					t.Errorf("%s = %s; want a negative (disabled) value", field.name, field.got)
+				case field.want != anyNegative && field.got != field.want:
+					t.Errorf("%s = %s; want %s", field.name, field.got, field.want)
+				}
+			}
+		})
+	}
+}
+
+var (
+	errWriteDeadline = errors.New("write deadline refused")
+	errReadDeadline  = errors.New("read deadline refused")
+)
+
+// deadlineWriter lets a test choose which deadline setter fails.
+type deadlineWriter struct {
+	*httptest.ResponseRecorder
+
+	writeErr, readErr error
+}
+
+func (w *deadlineWriter) SetWriteDeadline(time.Time) error { return w.writeErr }
+
+func (w *deadlineWriter) SetReadDeadline(time.Time) error { return w.readErr }
+
+func TestRequestDeadlines_SetterFailures(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name              string
+		writeErr, readErr error
+		wantOperation     string
+		wantErr           error
+	}{
+		{"write deadline fails", errWriteDeadline, nil, "setting write deadline", errWriteDeadline},
+		{"read deadline fails", nil, errReadDeadline, "setting read deadline", errReadDeadline},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				logs   strings.Builder
+				called bool
+			)
+
+			logger := slog.New(slog.NewTextHandler(&logs, nil))
+			built := builtService{
+				name:     "mounted",
+				timeouts: RequestTimeouts{Read: time.Second, Write: time.Second},
+				service: &Service{
+					Handler: http.HandlerFunc(
+						func(http.ResponseWriter, *http.Request) { called = true },
+					),
+				},
+			}
+			writer := &deadlineWriter{
+				ResponseRecorder: httptest.NewRecorder(),
+				writeErr:         tc.writeErr,
+				readErr:          tc.readErr,
+			}
+			// The request has a body, so the read deadline is attempted when
+			// the write deadline succeeds.
+			req := httptest.NewRequestWithContext(
+				t.Context(),
+				http.MethodPost,
+				"/",
+				strings.NewReader("body"),
+			)
+			withRequestDeadlines(built, logger).ServeHTTP(writer, req)
+
+			if called {
+				t.Error("handler ran without its configured deadline")
+			}
+
+			if writer.Code != http.StatusInternalServerError {
+				t.Errorf("status = %d; want 500", writer.Code)
+			}
+
+			for _, want := range []string{
+				tc.wantOperation + ": " + tc.wantErr.Error(),
+				"service=mounted",
+			} {
+				if !strings.Contains(logs.String(), want) {
+					t.Errorf("log %q does not contain %q", logs.String(), want)
+				}
+			}
+
+			if n := strings.Count(logs.String(), "level=ERROR"); n != 1 {
+				t.Errorf("logged %d errors; want 1", n)
+			}
+		})
 	}
 }
 
@@ -318,4 +491,252 @@ func TestRunHTTP_ServeExit(t *testing.T) {
 			}
 		})
 	}
+}
+
+const (
+	muxTestFallback = 150 * time.Millisecond
+	// redirectStatus stands for any 3xx: ServeMux picks the redirect code
+	// (307 for a POST to an uncleaned path in Go 1.27).
+	redirectStatus = 300
+)
+
+// TestMountedFallback checks the native fallback on a real listener: requests
+// net/http or the mux answer themselves are bounded, while matched services
+// with zero or longer limits can finish an upload and respond after it.
+func TestMountedFallback(t *testing.T) {
+	t.Parallel()
+
+	addr, client := serveMountedForTest(t)
+
+	for _, tc := range []struct {
+		name, path string
+		status     int
+	}{
+		{"outer 404", "/unknown", http.StatusNotFound},
+		{"outer redirect", "/unlimited/x/../y", redirectStatus},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assertBounded(t, addr, "POST "+tc.path, tc.status)
+
+			got := postStatus(t, client, "http://"+addr+tc.path, strings.NewReader("complete"))
+			if !matchStatus(got, tc.status) {
+				t.Errorf("complete-body status = %d; want %d", got, tc.status)
+			}
+		})
+	}
+
+	t.Run("OPTIONS *", func(t *testing.T) {
+		t.Parallel()
+
+		// net/http answers OPTIONS * itself, before the mux.
+		assertBounded(t, addr, "OPTIONS *", http.StatusOK)
+
+		got, header, err := rawStatus(t, addr, "OPTIONS * HTTP/1.1\r\nHost: test\r\n\r\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got != http.StatusOK || header.Get("Content-Length") != "0" {
+			t.Errorf("OPTIONS * = %d with Content-Length %q; want 200 and 0",
+				got, header.Get("Content-Length"))
+		}
+	})
+
+	for _, tc := range []struct {
+		name, path string
+		status     int
+	}{
+		{"longer limits finish upload", "/capped/upload", http.StatusOK},
+		{"zero limits finish upload", "/unlimited/upload", http.StatusOK},
+		{"zero limits keep service 404", "/unlimited/missing", http.StatusNotFound},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			reader, writer := io.Pipe()
+			go func() {
+				_, _ = io.WriteString(writer, "a")
+
+				time.Sleep(2 * muxTestFallback)
+
+				_, _ = io.WriteString(writer, "b")
+				_ = writer.Close()
+			}()
+
+			if got := postStatus(t, client, "http://"+addr+tc.path, reader); got != tc.status {
+				t.Errorf("status = %d; want %d from the service", got, tc.status)
+			}
+		})
+	}
+}
+
+// slowUploadHandler reads the whole body, then responds only after the
+// fallback would have expired. A failed or wrong body read is a 400.
+func slowUploadHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil || string(body) != "ab" {
+			http.Error(w, fmt.Sprintf("body %q: %v", body, err), http.StatusBadRequest)
+
+			return
+		}
+
+		time.Sleep(2 * muxTestFallback)
+
+		if r.URL.Path == "/missing" {
+			http.NotFound(w, r)
+
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+	})
+}
+
+// serveMountedForTest serves a service with longer limits and one with zero
+// limits through the runner's real server configuration, with a short fallback.
+func serveMountedForTest(t *testing.T) (string, *http.Client) {
+	t.Helper()
+
+	opts := Options{Logger: slog.New(slog.DiscardHandler), ReadHeaderTimeout: testWait}
+
+	server, err := newServer(opts, []builtService{
+		{
+			name: "capped", mountPath: "/capped", service: &Service{Handler: slowUploadHandler()},
+			timeouts: RequestTimeouts{Read: time.Minute, Write: time.Minute},
+		},
+		{
+			name:      "unlimited",
+			mountPath: "/unlimited",
+			service:   &Service{Handler: slowUploadHandler()},
+		},
+	}, muxTestFallback)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if server.ReadTimeout != muxTestFallback || server.WriteTimeout != muxTestFallback {
+		t.Fatalf("server read/write timeouts = %s/%s; want the %s fallback",
+			server.ReadTimeout, server.WriteTimeout, muxTestFallback)
+	}
+
+	listener := loopback(t)
+
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(listener) }()
+
+	t.Cleanup(func() {
+		if err := server.Close(); err != nil {
+			t.Error(err)
+		}
+
+		if err := waitFor(t, served); !errors.Is(err, http.ErrServerClosed) {
+			t.Error(err)
+		}
+	})
+
+	client := &http.Client{
+		Transport:     &http.Transport{},
+		Timeout:       testWait,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	t.Cleanup(client.CloseIdleConnections)
+
+	return listener.Addr().String(), client
+}
+
+// assertBounded sends the request line with one chunk of a chunked body and
+// then stalls. Without the fallback net/http would wait for the rest of the
+// body before responding. When the read fallback expires the write fallback
+// has expired too, so the server may close instead of answering; both
+// outcomes are bounded.
+func assertBounded(t *testing.T, addr, requestLine string, want int) {
+	t.Helper()
+
+	start := time.Now()
+
+	got, _, err := rawStatus(t, addr, requestLine+" HTTP/1.1\r\nHost: test\r\n"+
+		"Transfer-Encoding: chunked\r\n\r\n1\r\na\r\n")
+
+	switch {
+	case err == nil && !matchStatus(got, want):
+		t.Errorf("status = %d; want %d", got, want)
+	case err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF):
+		t.Errorf("reading response: %v", err)
+	}
+
+	if elapsed := time.Since(start); elapsed > testWait/2 {
+		t.Errorf("response took %s; want it bounded near %s", elapsed, muxTestFallback)
+	}
+}
+
+func matchStatus(got, want int) bool {
+	if want == redirectStatus {
+		return got >= 300 && got < 400
+	}
+
+	return got == want
+}
+
+func postStatus(t *testing.T, client *http.Client, url string, body io.Reader) int {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+
+	if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+		t.Logf("reading response: %v", err)
+	}
+
+	return resp.StatusCode
+}
+
+// rawStatus writes request on a new connection and returns the response status
+// and headers, or the read error if the server closed instead. The connection
+// is bounded by testWait.
+func rawStatus(t *testing.T, addr, request string) (int, http.Header, error) {
+	t.Helper()
+
+	var dialer net.Dialer
+
+	conn, err := dialer.DialContext(t.Context(), "tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer conn.Close()
+
+	if err := conn.SetDeadline(time.Now().Add(testWait)); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := io.WriteString(conn, request); err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
+	if err != nil {
+		return 0, nil, err //nolint:wrapcheck // Callers distinguish a closed connection.
+	}
+
+	if err := resp.Body.Close(); err != nil {
+		t.Logf("closing response: %v", err)
+	}
+
+	return resp.StatusCode, resp.Header, nil
 }
