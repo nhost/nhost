@@ -31,9 +31,8 @@ export default function UserAvatar({
     >
       {initialOf(displayName)}
       {avatarUrl ? (
-        // next/image's optimizer would fetch this route itself and keep the
-        // result in a cache shared across visitors.
-        // biome-ignore lint/performance/noImgElement: the avatar route needs the visitor's session cookie, which next/image's optimizer does not send
+        // next/image's optimizer would fetch this route without the visitor's
+        // session cookie and keep the result in a cache shared across visitors.
         <img
           src={avatarSrc(avatarUrl, width)}
           alt=""
