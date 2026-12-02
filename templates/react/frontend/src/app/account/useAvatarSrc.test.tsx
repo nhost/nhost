@@ -55,10 +55,7 @@ async function render(
 ): Promise<string[]> {
   await act(async () =>
     root.render(
-      avatars.map((props, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list per render
-        <Avatar key={index} {...props} />
-      )),
+      avatars.map((props, index) => <Avatar key={index} {...props} />),
     ),
   );
   return [...container.querySelectorAll('p')].map((p) => p.textContent ?? '');

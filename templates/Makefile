@@ -15,3 +15,13 @@ _dev-env-down:
 .PHONY: _dev-env-build
 _dev-env-build:
 	@echo "Nothing to do"
+
+
+.PHONY: lint
+lint: ## Lint and format-check every template frontend with Biome.
+	nix develop .\#$(NAME) -c biome check */frontend
+
+
+.PHONY: format
+format: ## Format every template frontend and apply Biome's safe fixes.
+	nix develop .\#$(NAME) -c biome check --write */frontend
