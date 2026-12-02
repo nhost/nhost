@@ -124,7 +124,7 @@ export default function SqlJobForm({
       <Dialog open onOpenChange={(open) => !open && close()}>
         <DialogContent
           disableOutsideClick
-          className="flex max-h-[90vh] max-w-3xl flex-col gap-0 overflow-hidden p-0 text-foreground"
+          className="flex h-[85vh] max-h-[56rem] max-w-3xl flex-col gap-0 overflow-hidden p-0 text-foreground"
         >
           <Form {...form}>
             <form

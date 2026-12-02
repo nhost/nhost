@@ -231,7 +231,8 @@ export default function CronTriggerEventsDataTable({
   const [expanded, setExpanded] = useState<string | null>(null);
   const counts = useCronTriggerEventCounts(triggerName);
   const total = counts.data?.[eventLogsSection];
-  const pages = total === undefined ? undefined : Math.max(1, Math.ceil(total / limit));
+  const pages =
+    total === undefined ? undefined : Math.max(1, Math.ceil(total / limit));
   useEffect(() => {
     if (pages !== undefined && page > pages) {
       onPageChange(pages);
