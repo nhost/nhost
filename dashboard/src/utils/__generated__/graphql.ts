@@ -32222,6 +32222,20 @@ export type GetUserSessionsQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type GetUserSessionsQuery = { __typename?: 'query_root', sessions: Array<{ __typename?: 'authRefreshTokens', id: any, createdAt: any, expiresAt: any }> };
 
+export type DeleteOtherUserSessionsMutationVariables = Exact<{
+  currentSessionId: Scalars['uuid'];
+}>;
+
+
+export type DeleteOtherUserSessionsMutation = { __typename?: 'mutation_root', deleteAuthRefreshTokens?: { __typename?: 'authRefreshTokens_mutation_response', affected_rows: number } | null };
+
+export type DeleteUserSessionMutationVariables = Exact<{
+  id: Scalars['uuid'];
+}>;
+
+
+export type DeleteUserSessionMutation = { __typename?: 'mutation_root', deleteAuthRefreshToken?: { __typename?: 'authRefreshTokens', id: any } | null };
+
 export type SecurityKeysQueryVariables = Exact<{
   userId: Scalars['uuid'];
 }>;
@@ -34161,6 +34175,74 @@ export type GetUserSessionsQueryResult = Apollo.QueryResult<GetUserSessionsQuery
 export function refetchGetUserSessionsQuery(variables?: GetUserSessionsQueryVariables) {
       return { query: GetUserSessionsDocument, variables: variables }
     }
+export const DeleteOtherUserSessionsDocument = gql`
+    mutation DeleteOtherUserSessions($currentSessionId: uuid!) {
+  deleteAuthRefreshTokens(
+    where: {type: {_eq: regular}, id: {_neq: $currentSessionId}}
+  ) {
+    affected_rows
+  }
+}
+    `;
+export type DeleteOtherUserSessionsMutationFn = Apollo.MutationFunction<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>;
+
+/**
+ * __useDeleteOtherUserSessionsMutation__
+ *
+ * To run a mutation, you first call `useDeleteOtherUserSessionsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteOtherUserSessionsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteOtherUserSessionsMutation, { data, loading, error }] = useDeleteOtherUserSessionsMutation({
+ *   variables: {
+ *      currentSessionId: // value for 'currentSessionId'
+ *   },
+ * });
+ */
+export function useDeleteOtherUserSessionsMutation(baseOptions?: Apollo.MutationHookOptions<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>(DeleteOtherUserSessionsDocument, options);
+      }
+export type DeleteOtherUserSessionsMutationHookResult = ReturnType<typeof useDeleteOtherUserSessionsMutation>;
+export type DeleteOtherUserSessionsMutationResult = Apollo.MutationResult<DeleteOtherUserSessionsMutation>;
+export type DeleteOtherUserSessionsMutationOptions = Apollo.BaseMutationOptions<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>;
+export const DeleteUserSessionDocument = gql`
+    mutation DeleteUserSession($id: uuid!) {
+  deleteAuthRefreshToken(id: $id) {
+    id
+  }
+}
+    `;
+export type DeleteUserSessionMutationFn = Apollo.MutationFunction<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>;
+
+/**
+ * __useDeleteUserSessionMutation__
+ *
+ * To run a mutation, you first call `useDeleteUserSessionMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteUserSessionMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteUserSessionMutation, { data, loading, error }] = useDeleteUserSessionMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteUserSessionMutation(baseOptions?: Apollo.MutationHookOptions<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>(DeleteUserSessionDocument, options);
+      }
+export type DeleteUserSessionMutationHookResult = ReturnType<typeof useDeleteUserSessionMutation>;
+export type DeleteUserSessionMutationResult = Apollo.MutationResult<DeleteUserSessionMutation>;
+export type DeleteUserSessionMutationOptions = Apollo.BaseMutationOptions<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>;
 export const SecurityKeysDocument = gql`
     query securityKeys($userId: uuid!) {
   authUserSecurityKeys(where: {userId: {_eq: $userId}}) {

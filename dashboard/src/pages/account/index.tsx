@@ -164,7 +164,7 @@ function AccountSettingsContent() {
 
   return (
     <div className="grid grid-flow-row gap-6">
-      <h1 className="font-semibold text-2.5xl">
+      <h1 className="font-normal text-3xl">
         {ACCOUNT_SETTINGS_TABS[tab].title}
       </h1>
       <RetryableErrorBoundary>
