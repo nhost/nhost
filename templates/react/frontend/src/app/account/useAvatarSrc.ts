@@ -143,7 +143,7 @@ export function useAvatarSrc(
       : undefined;
   const [loaded, setLoaded] = useState<{ key: string; src?: string }>();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key names both the file and the width
+  // The key names both the file and the width.
   useEffect(() => {
     if (!key || !fileId) {
       return;

@@ -7,32 +7,29 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "biome check .",
-    "format": "biome check --write .",
     "test": "vitest run"
   },
   "dependencies": {
-    "@nhost/nhost-js": "^4.9.0",
-    "@radix-ui/react-slot": "^1.1.1",
+    "@nhost/nhost-js": "^4.10.0",
+    "@radix-ui/react-slot": "^1.5.0",
     "@simplewebauthn/browser": "^14.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.0",
-    "tailwind-merge": "^3.7.0"
+    "react-router": "^8.5.3",
+    "tailwind-merge": "^3.7.2"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.15",
-    "@tailwindcss/vite": "^4.0.0",
-    "@types/node": "^22.10.5",
-    "@types/react": "^19.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
+    "@vitejs/plugin-react": "^6.3.0",
     "happy-dom": "^21.0.4",
-    "tailwindcss": "^4.0.0",
-    "typescript": "^5",
-    "vite": "^8.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
     "vitest": "^4.1.12"
   }
 }
