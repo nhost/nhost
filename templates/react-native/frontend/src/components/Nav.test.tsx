@@ -59,10 +59,6 @@ describe('navOptions on Android', () => {
     expect(left(false)).not.toBeNull();
   });
 
-  it('leaves the mark off home itself', () => {
-    expect(options('index', false).headerLeft).toBeUndefined();
-  });
-
   it('shows the account only when there is one, and not on its own screen', () => {
     expect(options('index', true).headerRight).toEqual(expect.any(Function));
     expect(options('index', false).headerRight).toBeUndefined();
@@ -100,10 +96,7 @@ describe('navOptions on iOS', () => {
     expect(unstable_headerRightItems?.({})).toEqual([]);
   });
 
-  it('leaves the mark off home itself, and the account off its own screen', () => {
-    expect(
-      options('index', false).unstable_headerLeftItems?.({ canGoBack: false }),
-    ).toEqual([]);
+  it('leaves the account off its own screen', () => {
     expect(options('account', true).unstable_headerRightItems?.({})).toEqual(
       [],
     );
@@ -118,6 +111,14 @@ describe('NavHome', () => {
 
     expect(screen).toHavePathname('/');
     expect(router.canGoBack()).toBe(false);
+  });
+
+  // A link there would lead to the screen it is on.
+  it('is the mark alone on home', async () => {
+    await renderRouter({ index: () => <NavHome isHome /> });
+
+    expect(screen.getByText('Nhost')).toBeOnTheScreen();
+    expect(screen.queryByRole('link', { name: 'Nhost' })).toBeNull();
   });
 });
 

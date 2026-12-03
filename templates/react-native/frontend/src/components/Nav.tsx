@@ -4,7 +4,7 @@ import type {
   NativeStackNavigationOptions,
 } from 'expo-router/native-stack';
 import type { ReactElement } from 'react';
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import NavAccount from '@/components/NavAccount';
 import NhostLogo from '@/components/NhostLogo';
 import UserAvatar from '@/components/UserAvatar';
@@ -14,16 +14,32 @@ import { colors, fontSize } from '@/theme';
 
 const signedOutPaths = methods.flatMap((method) => method.signedOutPaths ?? []);
 
+function Mark() {
+  return (
+    <>
+      <NhostLogo size={22} />
+      <Text style={styles.brand}>Nhost</Text>
+    </>
+  );
+}
+
 /**
  * The header's left end on a screen with nothing to go back to: the way home,
- * in place of the screen it is on.
+ * in place of the screen it is on. Home shows the mark alone.
  */
-export function NavHome() {
+export function NavHome({ isHome = false }: { isHome?: boolean }) {
+  if (isHome) {
+    return (
+      <View style={styles.home}>
+        <Mark />
+      </View>
+    );
+  }
+
   return (
     <Link href="/" replace asChild>
       <Pressable role="link" hitSlop={8} style={styles.home}>
-        <NhostLogo size={22} />
-        <Text style={styles.brand}>Nhost</Text>
+        <Mark />
       </Pressable>
     </Link>
   );
@@ -74,15 +90,13 @@ const withoutPill = (element: ReactElement): NativeStackHeaderItem => ({
 
 /**
  * Every screen's native header: the platform's way back, or home where there
- * is nothing to go back to, and the account. Titles are in the screens. Home
- * itself leaves the mark out: it shows it larger, and the link would lead
- * nowhere.
+ * is nothing to go back to, and the account. Titles are in the screens.
  */
 export function navOptions(
   { route }: { route: { name: string } },
   signedIn: boolean,
 ): NativeStackNavigationOptions {
-  const showHome = route.name !== 'index';
+  const home = <NavHome isHome={route.name === 'index'} />;
   const showAccount = signedIn && !withoutAccount.has(route.name);
 
   return {
@@ -99,14 +113,12 @@ export function navOptions(
           // Header items, the only way to leave out iOS's pill; they take the
           // place of `headerLeft` and `headerRight` there.
           unstable_headerLeftItems: ({ canGoBack }) =>
-            showHome && !canGoBack ? [withoutPill(<NavHome />)] : [],
+            canGoBack ? [] : [withoutPill(home)],
           unstable_headerRightItems: () =>
             showAccount ? [withoutPill(<NavUser />)] : [],
         }
       : {
-          headerLeft: showHome
-            ? ({ canGoBack }) => (canGoBack ? null : <NavHome />)
-            : undefined,
+          headerLeft: ({ canGoBack }) => (canGoBack ? null : home),
           headerRight: showAccount ? () => <NavUser /> : undefined,
         }),
     contentStyle: { backgroundColor: colors.background },
