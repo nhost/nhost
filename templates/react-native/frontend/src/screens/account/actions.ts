@@ -1,4 +1,5 @@
 import { File } from 'expo-file-system';
+import { INVALID_EMAIL, looksLikeEmail } from '@/lib/email';
 import { signOut } from '@/lib/nhost/actions';
 import {
   getVerifiedUser,
@@ -41,6 +42,9 @@ export async function changeEmail(newEmail: string): Promise<ActionResult> {
   const address = newEmail.trim();
   if (!address) {
     return { error: 'A new email address is required.' };
+  }
+  if (!looksLikeEmail(address)) {
+    return { error: INVALID_EMAIL };
   }
 
   try {

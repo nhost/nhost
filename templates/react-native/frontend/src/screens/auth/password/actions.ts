@@ -1,3 +1,4 @@
+import { emailProblem, INVALID_EMAIL, looksLikeEmail } from '@/lib/email';
 import { nhost } from '@/lib/nhost/client';
 import { type ActionResult, errorMessage, RETRY_IN } from '@/lib/nhost/errors';
 import { startFlow } from '@/lib/nhost/links';
@@ -21,6 +22,9 @@ export async function signIn(
   const address = email.trim();
   if (!address || !password) {
     return { error: 'Email and password are required.' };
+  }
+  if (!looksLikeEmail(address)) {
+    return { error: INVALID_EMAIL };
   }
 
   // Auth would refuse it as a malformed request rather than a wrong password.
@@ -85,6 +89,9 @@ export async function signUp(
   if (!address || !password) {
     return { error: 'Email and password are required.' };
   }
+  if (!looksLikeEmail(address)) {
+    return { error: INVALID_EMAIL };
+  }
 
   const problem = newPasswordProblem(password);
   if (problem) {
@@ -117,10 +124,11 @@ export async function signUp(
 export async function requestPasswordReset(
   email: string,
 ): Promise<ActionResult> {
-  const address = email.trim();
-  if (!address) {
-    return { error: 'Email is required.' };
+  const problem = emailProblem(email);
+  if (problem) {
+    return { error: problem };
   }
+  const address = email.trim();
 
   try {
     const { codeChallenge, redirectTo } = await startFlow(

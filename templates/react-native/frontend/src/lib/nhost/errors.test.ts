@@ -29,6 +29,16 @@ describe('errorMessage', () => {
     expect(errorMessage(parseError)).toBe(UNREADABLE_ANSWER);
   });
 
+  // Auth's request validation answers `{ msg }`, which the SDK reads as "An
+  // unexpected error occurred".
+  it('says the address is not valid when auth refuses its format', () => {
+    expect(
+      errorMessage(
+        failed(400, { msg: 'email: failed to pass regex validation' }),
+      ),
+    ).toBe('Enter a valid email address.');
+  });
+
   it('says how long to wait when rate-limited', () => {
     expect(errorMessage(failed(429))).toBe(
       'Too many attempts. Try again in a minute.',

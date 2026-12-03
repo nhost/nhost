@@ -5,6 +5,7 @@ import type {
   PublicKeyCredentialRequestOptions,
 } from '@nhost/nhost-js/auth';
 import type { FetchError } from '@nhost/nhost-js/fetch';
+import { emailProblem } from '@/lib/email';
 import { nhost } from '@/lib/nhost/client';
 import { type ActionResult, errorMessage, RETRY_IN } from '@/lib/nhost/errors';
 import { startFlow } from '@/lib/nhost/links';
@@ -19,10 +20,11 @@ import { signInDestination } from '@/screens/signin/destination';
 export async function beginSignUp(
   email: string,
 ): Promise<ActionResult & { options?: PublicKeyCredentialCreationOptions }> {
-  const address = email.trim();
-  if (!address) {
-    return { error: 'Email is required.' };
+  const problem = emailProblem(email);
+  if (problem) {
+    return { error: problem };
   }
+  const address = email.trim();
 
   try {
     const { body } = await nhost.auth.signUpWebauthn({ email: address });

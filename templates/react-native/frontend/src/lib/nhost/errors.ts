@@ -1,5 +1,6 @@
 import type { ErrorResponse } from '@nhost/nhost-js/auth';
 import type { FetchError } from '@nhost/nhost-js/fetch';
+import { INVALID_EMAIL } from '@/lib/email';
 
 // What every action answers with: an error as a value, never thrown to the
 // form that called it.
@@ -31,7 +32,13 @@ export function errorMessage(
   if (err instanceof SyntaxError) {
     return UNREADABLE_ANSWER;
   }
-  const { status, message } = err as FetchError<ErrorResponse>;
+  const { status, message, body } = err as FetchError<ErrorResponse>;
+  // Auth's request validation answers `{ msg }`, which the SDK reads no
+  // message from; of what it validates, a person only ever types the address.
+  const msg = (body as { msg?: unknown } | undefined)?.msg;
+  if (status === 400 && typeof msg === 'string' && msg.startsWith('email:')) {
+    return INVALID_EMAIL;
+  }
   return status === 429
     ? `Too many attempts. Try again in ${retryIn}.`
     : message;
