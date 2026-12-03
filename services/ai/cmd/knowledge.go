@@ -53,16 +53,30 @@ func CommandKnowledge() *cli.Command {
 }
 
 func knowledgeAction(c *cli.Context) error {
+	return runKnowledge(
+		c,
+		os.Getenv("OPENAI_API_KEY"),
+		func(apiKey string) knowledge.EmbeddingsGenerator {
+			return openai.New(apiKey, os.Getenv("OPENAI_ORG"))
+		},
+	)
+}
+
+func runKnowledge(
+	c *cli.Context,
+	apiKey string,
+	newEmbedder func(string) knowledge.EmbeddingsGenerator,
+) error {
 	if strings.TrimSpace(c.String("query")) == "" || c.Int("limit") <= 0 {
 		return errKnowledgeSearchInput
 	}
 
-	apiKey := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
+	apiKey = strings.TrimSpace(apiKey)
 	if apiKey == "" {
 		return errKnowledgeEmbeddings
 	}
 
-	client := openai.New(apiKey, os.Getenv("OPENAI_ORG"))
+	client := newEmbedder(apiKey)
 	if err := writeKnowledgeResults(c, client); err != nil {
 		if apiError, ok := errors.AsType[*oai.Error](err); ok {
 			return fmt.Errorf("%w (HTTP %d)", errKnowledgeProvider, apiError.StatusCode)
