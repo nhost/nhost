@@ -1,0 +1,315 @@
+{
+  "Version": "fixture-auth-version",
+  "APIPrefix": "fixture-api-prefix",
+  "EncryptionKey": "fixture-encryption-key",
+  "Postgres": {
+    "URL": "fixture-postgres",
+    "MigrationsURL": "fixture-postgres-migrations"
+  },
+  "Hasura": {
+    "GraphQLURL": "fixture-graphql-url",
+    "AdminSecret": "fixture-hasura-admin-secret",
+    "JWTSecret": "fixture-hasura-graphql-jwt-secret"
+  },
+  "ServerURL": "fixture-server-url",
+  "ClientURL": "fixture-client-url",
+  "AllowRedirectURLs": [
+    "fixture-allow-redirect-urls-first",
+    "fixture-allow-redirect-urls-second"
+  ],
+  "Users": {
+    "ConcealErrors": false,
+    "DisableSignup": false,
+    "DisableNewUsers": false,
+    "DefaultAllowedRoles": [
+      "fixture-default-allowed-roles-first",
+      "fixture-default-allowed-roles-second"
+    ],
+    "DefaultRole": "fixture-default-role",
+    "DefaultLocale": "fixture-default-locale",
+    "AllowedLocales": [
+      "fixture-allowed-locales-first",
+      "fixture-allowed-locales-second"
+    ],
+    "GravatarEnabled": true,
+    "GravatarDefault": "identicon",
+    "GravatarRating": "pg",
+    "PasswordMinLength": 10038,
+    "PasswordHIBPEnabled": false,
+    "RequireEmailVerification": true,
+    "EmailPasswordlessEnabled": false,
+    "AllowedEmailDomains": [
+      "fixture-allowed-email-domains-first",
+      "fixture-allowed-email-domains-second"
+    ],
+    "BlockedEmailDomains": [
+      "fixture-block-email-domains-first",
+      "fixture-block-email-domains-second"
+    ],
+    "AllowedEmails": [
+      "fixture-allowed-emails-first",
+      "fixture-allowed-emails-second"
+    ],
+    "BlockedEmails": [
+      "fixture-block-emails-first",
+      "fixture-block-emails-second"
+    ],
+    "AnonymousUsersEnabled": false
+  },
+  "JWT": {
+    "AccessTokenExpiresIn": 10018,
+    "RefreshTokenExpiresIn": 10017,
+    "Audience": "fixture-jwt-audience",
+    "CustomClaims": "fixture-custom-claims",
+    "CustomClaimsDefaults": "fixture-custom-claims-defaults",
+    "RequireElevatedClaim": "required"
+  },
+  "SMTP": {
+    "Host": "fixture-smtp-host",
+    "Port": 10023,
+    "Secure": false,
+    "User": "fixture-smtp-user",
+    "Password": "fixture-smtp-password",
+    "Sender": "fixture-smtp-sender",
+    "APIHeader": "fixture-smtp-api-header",
+    "AuthMethod": "LOGIN",
+    "TemplatesPath": "fixture-templates-path"
+  },
+  "SMS": {
+    "Provider": "fixture-sms-provider",
+    "DevOutputDir": "fixture-sms-dev-output-dir",
+    "Twilio": {
+      "AccountSID": "fixture-sms-twilio-account-sid",
+      "AuthToken": "fixture-sms-twilio-auth-token",
+      "MessagingServiceID": "fixture-sms-twilio-messaging-service-id"
+    },
+    "Modica": {
+      "Username": "fixture-sms-modica-username",
+      "Password": "fixture-sms-modica-password"
+    },
+    "Generic": {
+      "URL": "fixture-sms-generic-url",
+      "ContentType": "fixture-sms-generic-content-type",
+      "Headers": "fixture-sms-generic-headers",
+      "BodyTemplate": "fixture-sms-generic-body-template",
+      "Timeout": 10082000000
+    }
+  },
+  "OTP": {
+    "EmailEnabled": false,
+    "SMSEnabled": false
+  },
+  "WebAuthn": {
+    "Enabled": false,
+    "RPID": "fixture-webauthn-rp-id",
+    "RPName": "fixture-webauthn-rp-name",
+    "RPOrigins": [
+      "fixture-webauthn-rp-origins-first",
+      "fixture-webauthn-rp-origins-second"
+    ],
+    "AttestationTimeout": 0
+  },
+  "TOTP": {
+    "Enabled": false,
+    "Issuer": "fixture-totp-issuer"
+  },
+  "IDToken": {
+    "AppleAudience": [
+      "fixture-apple-audience-first",
+      "fixture-apple-audience-second"
+    ],
+    "GoogleAudience": [
+      "fixture-google-audience-first",
+      "fixture-google-audience-second"
+    ]
+  },
+  "OAuth": {
+    "DisableAutoSignup": false,
+    "Google": {
+      "Enabled": false,
+      "ClientID": "fixture-google-client-id",
+      "ClientSecret": "fixture-google-client-secret",
+      "Scope": [
+        "fixture-google-scope-first",
+        "fixture-google-scope-second"
+      ]
+    },
+    "GitHub": {
+      "Enabled": false,
+      "ClientID": "fixture-github-client-id",
+      "ClientSecret": "fixture-github-client-secret",
+      "Scope": [
+        "fixture-github-scope-first",
+        "fixture-github-scope-second"
+      ],
+      "AuthorizationURL": "fixture-github-authorization-url",
+      "TokenURL": "fixture-github-token-url",
+      "UserProfileURL": "fixture-github-user-profile-url"
+    },
+    "Apple": {
+      "Enabled": false,
+      "ClientID": "fixture-apple-client-id",
+      "Scope": [
+        "fixture-apple-scope-first",
+        "fixture-apple-scope-second"
+      ],
+      "TeamID": "fixture-apple-team-id",
+      "KeyID": "fixture-apple-key-id",
+      "PrivateKey": "fixture-apple-private-key"
+    },
+    "LinkedIn": {
+      "Enabled": false,
+      "ClientID": "fixture-linkedin-client-id",
+      "ClientSecret": "fixture-linkedin-client-secret",
+      "Scope": [
+        "fixture-linkedin-scope-first",
+        "fixture-linkedin-scope-second"
+      ]
+    },
+    "Discord": {
+      "Enabled": false,
+      "ClientID": "fixture-discord-client-id",
+      "ClientSecret": "fixture-discord-client-secret",
+      "Scope": [
+        "fixture-discord-scope-first",
+        "fixture-discord-scope-second"
+      ]
+    },
+    "Spotify": {
+      "Enabled": false,
+      "ClientID": "fixture-spotify-client-id",
+      "ClientSecret": "fixture-spotify-client-secret",
+      "Scope": [
+        "fixture-spotify-scope-first",
+        "fixture-spotify-scope-second"
+      ]
+    },
+    "Twitch": {
+      "Enabled": false,
+      "ClientID": "fixture-twitch-client-id",
+      "ClientSecret": "fixture-twitch-client-secret",
+      "Scope": [
+        "fixture-twitch-scope-first",
+        "fixture-twitch-scope-second"
+      ]
+    },
+    "GitLab": {
+      "Enabled": false,
+      "ClientID": "fixture-gitlab-client-id",
+      "ClientSecret": "fixture-gitlab-client-secret",
+      "Scope": [
+        "fixture-gitlab-scope-first",
+        "fixture-gitlab-scope-second"
+      ]
+    },
+    "Bitbucket": {
+      "Enabled": false,
+      "ClientID": "fixture-bitbucket-client-id",
+      "ClientSecret": "fixture-bitbucket-client-secret",
+      "Scope": [
+        "fixture-bitbucket-scope-first",
+        "fixture-bitbucket-scope-second"
+      ]
+    },
+    "WorkOS": {
+      "Enabled": false,
+      "ClientID": "fixture-workos-client-id",
+      "ClientSecret": "fixture-workos-client-secret",
+      "DefaultOrganization": "fixture-workos-default-organization",
+      "DefaultConnection": "fixture-workos-default-connection",
+      "DefaultDomain": "fixture-workos-default-domain"
+    },
+    "AzureAD": {
+      "Enabled": false,
+      "ClientID": "fixture-azuread-client-id",
+      "ClientSecret": "fixture-azuread-client-secret",
+      "Scope": [
+        "fixture-azuread-scope-first",
+        "fixture-azuread-scope-second"
+      ],
+      "Tenant": "fixture-azuread-tenant"
+    },
+    "EntraID": {
+      "Enabled": false,
+      "ClientID": "fixture-entraid-client-id",
+      "ClientSecret": "fixture-entraid-client-secret",
+      "Scope": [
+        "fixture-entraid-scope-first",
+        "fixture-entraid-scope-second"
+      ],
+      "Tenant": "fixture-entraid-tenant"
+    },
+    "Facebook": {
+      "Enabled": false,
+      "ClientID": "fixture-facebook-client-id",
+      "ClientSecret": "fixture-facebook-client-secret",
+      "Scope": [
+        "fixture-facebook-scope-first",
+        "fixture-facebook-scope-second"
+      ]
+    },
+    "WindowsLive": {
+      "Enabled": false,
+      "ClientID": "fixture-windowslive-client-id",
+      "ClientSecret": "fixture-windowslive-client-secret",
+      "Scope": [
+        "fixture-windowslive-scope-first",
+        "fixture-windowslive-scope-second"
+      ]
+    },
+    "Strava": {
+      "Enabled": false,
+      "ClientID": "fixture-strava-client-id",
+      "ClientSecret": "fixture-strava-client-secret",
+      "Scope": [
+        "fixture-strava-scope-first",
+        "fixture-strava-scope-second"
+      ]
+    },
+    "Twitter": {
+      "Enabled": false,
+      "ConsumerKey": "fixture-twitter-consumer-key",
+      "ConsumerSecret": "fixture-twitter-consumer-secret"
+    }
+  },
+  "OAuth2Provider": {
+    "Enabled": false,
+    "LoginURL": "fixture-oauth2-provider-login-url",
+    "AccessTokenTTL": 10163,
+    "RefreshTokenTTL": 10164,
+    "CIMDEnabled": false,
+    "CIMDAllowInsecureTransport": false
+  },
+  "RateLimit": {
+    "Enabled": false,
+    "EmailIsGlobal": false,
+    "MemcacheServer": "fixture-rate-limit-memcache-server",
+    "MemcachePrefix": "fixture-rate-limit-memcache-prefix",
+    "Global": {
+      "Burst": 10053,
+      "Interval": 10054000000
+    },
+    "Email": {
+      "Burst": 10055,
+      "Interval": 10056000000
+    },
+    "SMS": {
+      "Burst": 10058,
+      "Interval": 10059000000
+    },
+    "BruteForce": {
+      "Burst": 10060,
+      "Interval": 10061000000
+    },
+    "Signups": {
+      "Burst": 10062,
+      "Interval": 10063000000
+    },
+    "OAuth2Server": {
+      "Burst": 10064,
+      "Interval": 10065000000
+    }
+  },
+  "TurnstileSecret": "fixture-turnstile-secret",
+  "EnableChangeEnv": false
+}
