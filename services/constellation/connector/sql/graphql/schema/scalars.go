@@ -21,8 +21,8 @@ func sortedKeys(m map[string]struct{}) []string {
 	return keys
 }
 
-// generateScalars generates scalar type declarations and their comparison input types.
-func generateScalars(
+// generateScalarInputs generates comparison and cast inputs for visible columns.
+func generateScalarInputs(
 	schema *graph.Schema,
 	usedScalars map[string]struct{},
 	selectUsedScalars map[string]struct{},
@@ -60,8 +60,10 @@ func generateScalars(
 			schema.Inputs = append(schema.Inputs, castExp)
 		}
 	}
+}
 
-	// Add scalar type declarations for custom scalars (from all used scalars, including mutation-only).
+// generateScalarDeclarations includes custom scalars used by any operation.
+func generateScalarDeclarations(schema *graph.Schema, usedScalars map[string]struct{}) {
 	for _, scalarType := range sortedKeys(usedScalars) {
 		if isCustomScalar(scalarType) {
 			schema.Scalars = append(schema.Scalars, &graph.ScalarType{ //nolint:exhaustruct
