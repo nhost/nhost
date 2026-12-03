@@ -26,7 +26,7 @@ func expectedConfig() *model.ConfigConfig {
 				{
 					Type:       new("RS256"),
 					Key:        new("test-public-key"),
-					SigningKey: new("test-private-key"),
+					SigningKey: new("test-private-key-line-1\ntest-private-key-line-2"),
 					Kid:        new("test-kid"),
 				},
 			},

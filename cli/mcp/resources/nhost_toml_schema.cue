@@ -43,6 +43,9 @@ import (
 	// Experimental configuration for unreleased services. Subject to breaking changes.
 	experimental?: #Experimental
 
+	// Configuration for ephemeral branch projects created for pull requests.
+	branching?: #Branching
+
 	_totalResourcesCPU: (
 				hasura.resources.replicas*hasura.resources.compute.cpu +
 		auth.resources.replicas*auth.resources.compute.cpu +
@@ -80,6 +83,12 @@ import (
 		hasura.jwtSecrets[0].type == "RS256" |
 		hasura.jwtSecrets[0].type == "RS384" |
 		hasura.jwtSecrets[0].type == "RS512") & true @cuegraph(skip)
+
+	// Hasura rejects every Auth token whose `aud` differs from its JWT secret's audience.
+	_validateAuthAudienceMatchesHasuraJWTAudience: (
+							auth.audience == _|_ |
+		hasura.jwtSecrets[0].audience == _|_ |
+		auth.audience == hasura.jwtSecrets[0].audience) & true @cuegraph(skip)
 }
 
 // Global configuration that applies to all services
@@ -444,10 +453,17 @@ import (
 	// Releases:
 	//
 	// https://github.com/nhost/hasura-auth/releases
-	version: string | *"0.53.0"
+	version: string | *"0.54.0"
 
 	// Resources for the service
 	resources?: #Resources
+
+	// Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+	// and provider-state tokens, and requires when validating them.
+	// When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+	// `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+	// Keep it equal to the `audience` of any Hasura JWT secret.
+	audience?: string & strings.MinRunes(1)
 
 	// Settings for elevated-privilege operations.
 	elevatedPrivileges: {
@@ -1016,6 +1032,19 @@ import (
 		// Polling interval for GraphQL subscriptions.
 		subscriptionPollInterval: string & time.Duration | *"1s"
 	}
+}
+
+#Branching: {
+	// Enable creating ephemeral branch projects for pull requests opened against
+	// the connected repository. Disabling stops new branch creation but does not
+	// affect existing branch projects.
+	enabled: bool | *false
+
+	// How a newly created branch project's database is initialized. Changing
+	// this only affects branch projects created afterwards; it does not
+	// reinitialize existing ones. "parentBackup" initializes the branch from
+	// the parent project's latest eligible backup.
+	initialData: "seed" | "parentBackup" | *"empty"
 }
 
 #AI: {

@@ -157,6 +157,28 @@ func appendAuthGlobalEnv(
 	return env
 }
 
+// jwtAudience returns the audience Auth issues and validates. A configured
+// auth.audience wins. Otherwise defaultJWTAudience applies, unless a Hasura JWT
+// secret sets its own audience; Hasura's value is never copied to Auth. Any
+// present Hasura audience counts, even an empty one, because Hasura passes it
+// through to its verifier.
+func jwtAudience(config *model.ConfigConfig, defaultJWTAudience string) string {
+	if audience := unptr(config.GetAuth().GetAudience()); audience != "" {
+		return audience
+	}
+
+	for _, secret := range config.GetHasura().GetJwtSecrets() {
+		if secret.GetAudience() != nil {
+			return ""
+		}
+	}
+
+	return defaultJWTAudience
+}
+
+// HasuraAuthEnv returns the environment of the Auth service. defaultJWTAudience
+// is the AUTH_JWT_AUDIENCE used when auth.audience is unset and no Hasura JWT
+// secret sets an audience; pass "" for no default.
 func HasuraAuthEnv( //nolint:funlen,cyclop,maintidx
 	config *model.ConfigConfig,
 	hasuraGraphqlURL,
@@ -168,6 +190,7 @@ func HasuraAuthEnv( //nolint:funlen,cyclop,maintidx
 	autoScalerEnabled bool,
 	appID string,
 	encryptionKey string,
+	defaultJWTAudience string,
 ) ([]EnvVar, error) {
 	customClaims := make(
 		map[string]string,
@@ -502,6 +525,15 @@ func HasuraAuthEnv( //nolint:funlen,cyclop,maintidx
 			SecretName: "",
 			IsSecret:   false,
 		},
+	}
+
+	if audience := jwtAudience(config, defaultJWTAudience); audience != "" {
+		env = append(env, EnvVar{
+			Name:       "AUTH_JWT_AUDIENCE",
+			Value:      audience,
+			IsSecret:   false,
+			SecretName: "",
+		})
 	}
 
 	env = append(env, []EnvVar{

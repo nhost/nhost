@@ -264,6 +264,14 @@ type ConfigAuth {
     """
     resources: ConfigResources
     """
+    Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+    and provider-state tokens, and requires when validating them.
+    When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+    `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+    Keep it equal to the `audience` of any Hasura JWT secret.
+    """
+    audience: String
+    """
     Settings for elevated-privilege operations.
     """
     elevatedPrivileges: ConfigAuthElevatedPrivileges
@@ -308,6 +316,7 @@ type ConfigAuth {
 input ConfigAuthUpdateInput {
     version: String
     resources: ConfigResourcesUpdateInput
+    audience: String
     elevatedPrivileges: ConfigAuthElevatedPrivilegesUpdateInput
     redirections: ConfigAuthRedirectionsUpdateInput
     signUp: ConfigAuthSignUpUpdateInput
@@ -323,6 +332,7 @@ input ConfigAuthUpdateInput {
 input ConfigAuthInsertInput {
     version: String
     resources: ConfigResourcesInsertInput
+    audience: String
     elevatedPrivileges: ConfigAuthElevatedPrivilegesInsertInput
     redirections: ConfigAuthRedirectionsInsertInput
     signUp: ConfigAuthSignUpInsertInput
@@ -341,6 +351,7 @@ input ConfigAuthComparisonExp {
     _or: [ConfigAuthComparisonExp!]
     version: ConfigStringComparisonExp
     resources: ConfigResourcesComparisonExp
+    audience: ConfigStringComparisonExp
     elevatedPrivileges: ConfigAuthElevatedPrivilegesComparisonExp
     redirections: ConfigAuthRedirectionsComparisonExp
     signUp: ConfigAuthSignUpComparisonExp
@@ -1864,6 +1875,43 @@ input ConfigAutoscalerComparisonExp {
 """
 
 """
+type ConfigBranching {
+    """
+    Enable creating ephemeral branch projects for pull requests opened against
+    the connected repository. Disabling stops new branch creation but does not
+    affect existing branch projects.
+    """
+    enabled: Boolean
+    """
+    How a newly created branch project's database is initialized. Changing
+    this only affects branch projects created afterwards; it does not
+    reinitialize existing ones. "parentBackup" initializes the branch from
+    the parent project's latest eligible backup.
+    """
+    initialData: String
+}
+
+input ConfigBranchingUpdateInput {
+    enabled: Boolean
+    initialData: String
+}
+
+input ConfigBranchingInsertInput {
+    enabled: Boolean
+    initialData: String
+}
+
+input ConfigBranchingComparisonExp {
+    _and: [ConfigBranchingComparisonExp!]
+    _not: ConfigBranchingComparisonExp
+    _or: [ConfigBranchingComparisonExp!]
+    enabled: ConfigBooleanComparisonExp
+    initialData: ConfigStringComparisonExp
+}
+
+"""
+
+"""
 type ConfigClaimMap {
     """
 
@@ -1987,6 +2035,10 @@ type ConfigConfig {
     Experimental configuration for unreleased services. Subject to breaking changes.
     """
     experimental: ConfigExperimental
+    """
+    Configuration for ephemeral branch projects created for pull requests.
+    """
+    branching: ConfigBranching
 }
 
 input ConfigConfigUpdateInput {
@@ -2001,6 +2053,7 @@ input ConfigConfigUpdateInput {
     ai: ConfigAIUpdateInput
     observability: ConfigObservabilityUpdateInput
     experimental: ConfigExperimentalUpdateInput
+    branching: ConfigBranchingUpdateInput
 }
 
 input ConfigConfigInsertInput {
@@ -2015,6 +2068,7 @@ input ConfigConfigInsertInput {
     ai: ConfigAIInsertInput
     observability: ConfigObservabilityInsertInput!
     experimental: ConfigExperimentalInsertInput
+    branching: ConfigBranchingInsertInput
 }
 
 input ConfigConfigComparisonExp {
@@ -2032,6 +2086,7 @@ input ConfigConfigComparisonExp {
     ai: ConfigAIComparisonExp
     observability: ConfigObservabilityComparisonExp
     experimental: ConfigExperimentalComparisonExp
+    branching: ConfigBranchingComparisonExp
 }
 
 """

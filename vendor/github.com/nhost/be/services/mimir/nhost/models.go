@@ -48,6 +48,9 @@ type App struct {
 	IsLockedReason             pgtype.Text
 	OrganizationID             uuid.UUID
 	AutomaticDeploys           bool
+	ParentAppID                pgtype.UUID
+	BranchSourceType           pgtype.Text
+	BranchSourceID             pgtype.Text
 	TriggerUpdateCounter       int32
 }
 
@@ -332,6 +335,11 @@ type BillingTimeBasedUsage struct {
 }
 
 type BillingTimeBasedUsageProductType struct {
+	Value   string
+	Comment pgtype.Text
+}
+
+type BranchSourceType struct {
 	Value   string
 	Comment pgtype.Text
 }

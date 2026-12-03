@@ -76,6 +76,7 @@ type ComplexityRoot struct {
 	}
 
 	ConfigAuth struct {
+		Audience           func(childComplexity int) int
 		ElevatedPrivileges func(childComplexity int) int
 		Method             func(childComplexity int) int
 		Misc               func(childComplexity int) int
@@ -321,6 +322,11 @@ type ComplexityRoot struct {
 		MaxReplicas func(childComplexity int) int
 	}
 
+	ConfigBranching struct {
+		Enabled     func(childComplexity int) int
+		InitialData func(childComplexity int) int
+	}
+
 	ConfigClaimMap struct {
 		Claim   func(childComplexity int) int
 		Default func(childComplexity int) int
@@ -336,6 +342,7 @@ type ComplexityRoot struct {
 	ConfigConfig struct {
 		Ai            func(childComplexity int) int
 		Auth          func(childComplexity int) int
+		Branching     func(childComplexity int) int
 		Experimental  func(childComplexity int) int
 		Functions     func(childComplexity int) int
 		Global        func(childComplexity int) int
@@ -989,6 +996,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.ConfigAppSystemConfig.SystemConfig(childComplexity), true
 
+	case "ConfigAuth.audience":
+		if e.ComplexityRoot.ConfigAuth.Audience == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConfigAuth.Audience(childComplexity), true
 	case "ConfigAuth.elevatedPrivileges":
 		if e.ComplexityRoot.ConfigAuth.ElevatedPrivileges == nil {
 			break
@@ -1785,6 +1798,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.ConfigAutoscaler.MaxReplicas(childComplexity), true
 
+	case "ConfigBranching.enabled":
+		if e.ComplexityRoot.ConfigBranching.Enabled == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConfigBranching.Enabled(childComplexity), true
+	case "ConfigBranching.initialData":
+		if e.ComplexityRoot.ConfigBranching.InitialData == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConfigBranching.InitialData(childComplexity), true
+
 	case "ConfigClaimMap.claim":
 		if e.ComplexityRoot.ConfigClaimMap.Claim == nil {
 			break
@@ -1835,6 +1861,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ConfigConfig.Auth(childComplexity), true
+	case "ConfigConfig.branching":
+		if e.ComplexityRoot.ConfigConfig.Branching == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConfigConfig.Branching(childComplexity), true
 	case "ConfigConfig.experimental":
 		if e.ComplexityRoot.ConfigConfig.Experimental == nil {
 			break
@@ -3870,6 +3902,8 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputConfigAutoscalerComparisonExp,
 		ec.unmarshalInputConfigAutoscalerInsertInput,
 		ec.unmarshalInputConfigBooleanComparisonExp,
+		ec.unmarshalInputConfigBranchingComparisonExp,
+		ec.unmarshalInputConfigBranchingInsertInput,
 		ec.unmarshalInputConfigClaimMapComparisonExp,
 		ec.unmarshalInputConfigClaimMapInsertInput,
 		ec.unmarshalInputConfigComputeResourcesComparisonExp,
@@ -4521,6 +4555,14 @@ type ConfigAuth {
     """
     resources: ConfigResources
     """
+    Audience (` + "`" + `aud` + "`" + `) that Auth issues in session tokens, OAuth2 access tokens
+    and provider-state tokens, and requires when validating them.
+    When unset, Nhost Cloud uses ` + "`" + `https://<subdomain>.nhost.run` + "`" + ` and the CLI
+    ` + "`" + `https://local.nhost.run` + "`" + `, unless a Hasura JWT secret sets ` + "`" + `audience` + "`" + `.
+    Keep it equal to the ` + "`" + `audience` + "`" + ` of any Hasura JWT secret.
+    """
+    audience: String
+    """
     Settings for elevated-privilege operations.
     """
     elevatedPrivileges: ConfigAuthElevatedPrivileges
@@ -4565,6 +4607,7 @@ type ConfigAuth {
 input ConfigAuthUpdateInput {
     version: String
     resources: ConfigResourcesUpdateInput
+    audience: String
     elevatedPrivileges: ConfigAuthElevatedPrivilegesUpdateInput
     redirections: ConfigAuthRedirectionsUpdateInput
     signUp: ConfigAuthSignUpUpdateInput
@@ -4580,6 +4623,7 @@ input ConfigAuthUpdateInput {
 input ConfigAuthInsertInput {
     version: String
     resources: ConfigResourcesInsertInput
+    audience: String
     elevatedPrivileges: ConfigAuthElevatedPrivilegesInsertInput
     redirections: ConfigAuthRedirectionsInsertInput
     signUp: ConfigAuthSignUpInsertInput
@@ -4598,6 +4642,7 @@ input ConfigAuthComparisonExp {
     _or: [ConfigAuthComparisonExp!]
     version: ConfigStringComparisonExp
     resources: ConfigResourcesComparisonExp
+    audience: ConfigStringComparisonExp
     elevatedPrivileges: ConfigAuthElevatedPrivilegesComparisonExp
     redirections: ConfigAuthRedirectionsComparisonExp
     signUp: ConfigAuthSignUpComparisonExp
@@ -6121,6 +6166,43 @@ input ConfigAutoscalerComparisonExp {
 """
 
 """
+type ConfigBranching {
+    """
+    Enable creating ephemeral branch projects for pull requests opened against
+    the connected repository. Disabling stops new branch creation but does not
+    affect existing branch projects.
+    """
+    enabled: Boolean
+    """
+    How a newly created branch project's database is initialized. Changing
+    this only affects branch projects created afterwards; it does not
+    reinitialize existing ones. "parentBackup" initializes the branch from
+    the parent project's latest eligible backup.
+    """
+    initialData: String
+}
+
+input ConfigBranchingUpdateInput {
+    enabled: Boolean
+    initialData: String
+}
+
+input ConfigBranchingInsertInput {
+    enabled: Boolean
+    initialData: String
+}
+
+input ConfigBranchingComparisonExp {
+    _and: [ConfigBranchingComparisonExp!]
+    _not: ConfigBranchingComparisonExp
+    _or: [ConfigBranchingComparisonExp!]
+    enabled: ConfigBooleanComparisonExp
+    initialData: ConfigStringComparisonExp
+}
+
+"""
+
+"""
 type ConfigClaimMap {
     """
 
@@ -6244,6 +6326,10 @@ type ConfigConfig {
     Experimental configuration for unreleased services. Subject to breaking changes.
     """
     experimental: ConfigExperimental
+    """
+    Configuration for ephemeral branch projects created for pull requests.
+    """
+    branching: ConfigBranching
 }
 
 input ConfigConfigUpdateInput {
@@ -6258,6 +6344,7 @@ input ConfigConfigUpdateInput {
     ai: ConfigAIUpdateInput
     observability: ConfigObservabilityUpdateInput
     experimental: ConfigExperimentalUpdateInput
+    branching: ConfigBranchingUpdateInput
 }
 
 input ConfigConfigInsertInput {
@@ -6272,6 +6359,7 @@ input ConfigConfigInsertInput {
     ai: ConfigAIInsertInput
     observability: ConfigObservabilityInsertInput!
     experimental: ConfigExperimentalInsertInput
+    branching: ConfigBranchingInsertInput
 }
 
 input ConfigConfigComparisonExp {
@@ -6289,6 +6377,7 @@ input ConfigConfigComparisonExp {
     ai: ConfigAIComparisonExp
     observability: ConfigObservabilityComparisonExp
     experimental: ConfigExperimentalComparisonExp
+    branching: ConfigBranchingComparisonExp
 }
 
 """
@@ -9397,6 +9486,8 @@ func (ec *executionContext) childFields_ConfigAuth(ctx context.Context, field gr
 		return ec.fieldContext_ConfigAuth_version(ctx, field)
 	case "resources":
 		return ec.fieldContext_ConfigAuth_resources(ctx, field)
+	case "audience":
+		return ec.fieldContext_ConfigAuth_audience(ctx, field)
 	case "elevatedPrivileges":
 		return ec.fieldContext_ConfigAuth_elevatedPrivileges(ctx, field)
 	case "redirections":
@@ -9883,6 +9974,16 @@ func (ec *executionContext) childFields_ConfigAutoscaler(ctx context.Context, fi
 	return nil, fmt.Errorf("no field named %q was found under type ConfigAutoscaler", field.Name)
 }
 
+func (ec *executionContext) childFields_ConfigBranching(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "enabled":
+		return ec.fieldContext_ConfigBranching_enabled(ctx, field)
+	case "initialData":
+		return ec.fieldContext_ConfigBranching_initialData(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ConfigBranching", field.Name)
+}
+
 func (ec *executionContext) childFields_ConfigClaimMap(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "claim":
@@ -9931,6 +10032,8 @@ func (ec *executionContext) childFields_ConfigConfig(ctx context.Context, field 
 		return ec.fieldContext_ConfigConfig_observability(ctx, field)
 	case "experimental":
 		return ec.fieldContext_ConfigConfig_experimental(ctx, field)
+	case "branching":
+		return ec.fieldContext_ConfigConfig_branching(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ConfigConfig", field.Name)
 }
@@ -12872,6 +12975,29 @@ func (ec *executionContext) fieldContext_ConfigAuth_resources(_ context.Context,
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _ConfigAuth_audience(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConfigAuth_audience(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Audience, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ConfigAuth_audience(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ConfigAuth", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
 func (ec *executionContext) _ConfigAuth_elevatedPrivileges(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuth) (ret graphql.Marshaler) {
@@ -16230,6 +16356,52 @@ func (ec *executionContext) fieldContext_ConfigAutoscaler_maxReplicas(_ context.
 	return graphql.NewScalarFieldContext("ConfigAutoscaler", field, false, false, errors.New("field of type ConfigUint8 does not have child fields"))
 }
 
+func (ec *executionContext) _ConfigBranching_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigBranching) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConfigBranching_enabled(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Enabled, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *bool) graphql.Marshaler {
+			return ec.marshalOBoolean2ᚖbool(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ConfigBranching_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ConfigBranching", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _ConfigBranching_initialData(ctx context.Context, field graphql.CollectedField, obj *model.ConfigBranching) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConfigBranching_initialData(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.InitialData, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ConfigBranching_initialData(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ConfigBranching", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
 func (ec *executionContext) _ConfigClaimMap_claim(ctx context.Context, field graphql.CollectedField, obj *model.ConfigClaimMap) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -16715,6 +16887,38 @@ func (ec *executionContext) fieldContext_ConfigConfig_experimental(_ context.Con
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ConfigExperimental(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ConfigConfig_branching(ctx context.Context, field graphql.CollectedField, obj *model.ConfigConfig) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConfigConfig_branching(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Branching, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.ConfigBranching) graphql.Marshaler {
+			return ec.marshalOConfigBranching2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranching(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ConfigConfig_branching(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ConfigConfig",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ConfigBranching(ctx, field)
 		},
 	}
 	return fc, nil
@@ -25934,7 +26138,7 @@ func (ec *executionContext) unmarshalInputConfigAuthComparisonExp(ctx context.Co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"_and", "_not", "_or", "version", "resources", "elevatedPrivileges", "redirections", "signUp", "user", "session", "method", "totp", "oauth2Provider", "misc", "rateLimit"}
+	fieldsInOrder := [...]string{"_and", "_not", "_or", "version", "resources", "audience", "elevatedPrivileges", "redirections", "signUp", "user", "session", "method", "totp", "oauth2Provider", "misc", "rateLimit"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -25976,6 +26180,13 @@ func (ec *executionContext) unmarshalInputConfigAuthComparisonExp(ctx context.Co
 				return it, err
 			}
 			it.Resources = data
+		case "audience":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("audience"))
+			data, err := ec.unmarshalOConfigStringComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐGenericComparisonExp(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Audience = data
 		case "elevatedPrivileges":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("elevatedPrivileges"))
 			data, err := ec.unmarshalOConfigAuthElevatedPrivilegesComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigAuthElevatedPrivilegesComparisonExp(ctx, v)
@@ -26143,7 +26354,7 @@ func (ec *executionContext) unmarshalInputConfigAuthInsertInput(ctx context.Cont
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"version", "resources", "elevatedPrivileges", "redirections", "signUp", "user", "session", "method", "totp", "oauth2Provider", "misc", "rateLimit"}
+	fieldsInOrder := [...]string{"version", "resources", "audience", "elevatedPrivileges", "redirections", "signUp", "user", "session", "method", "totp", "oauth2Provider", "misc", "rateLimit"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -26164,6 +26375,13 @@ func (ec *executionContext) unmarshalInputConfigAuthInsertInput(ctx context.Cont
 				return it, err
 			}
 			it.Resources = data
+		case "audience":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("audience"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Audience = data
 		case "elevatedPrivileges":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("elevatedPrivileges"))
 			data, err := ec.unmarshalOConfigAuthElevatedPrivilegesInsertInput2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigAuthElevatedPrivilegesInsertInput(ctx, v)
@@ -30418,6 +30636,101 @@ func (ec *executionContext) unmarshalInputConfigBooleanComparisonExp(ctx context
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputConfigBranchingComparisonExp(ctx context.Context, obj any) (model.ConfigBranchingComparisonExp, error) {
+	var it model.ConfigBranchingComparisonExp
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"_and", "_not", "_or", "enabled", "initialData"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "_and":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("_and"))
+			data, err := ec.unmarshalOConfigBranchingComparisonExp2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingComparisonExpᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.And = data
+		case "_not":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("_not"))
+			data, err := ec.unmarshalOConfigBranchingComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingComparisonExp(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Not = data
+		case "_or":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("_or"))
+			data, err := ec.unmarshalOConfigBranchingComparisonExp2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingComparisonExpᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Or = data
+		case "enabled":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enabled"))
+			data, err := ec.unmarshalOConfigBooleanComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐGenericComparisonExp(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Enabled = data
+		case "initialData":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("initialData"))
+			data, err := ec.unmarshalOConfigStringComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐGenericComparisonExp(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.InitialData = data
+		}
+	}
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputConfigBranchingInsertInput(ctx context.Context, obj any) (model.ConfigBranchingInsertInput, error) {
+	var it model.ConfigBranchingInsertInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"enabled", "initialData"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "enabled":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enabled"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Enabled = data
+		case "initialData":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("initialData"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.InitialData = data
+		}
+	}
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputConfigClaimMapComparisonExp(ctx context.Context, obj any) (model.ConfigClaimMapComparisonExp, error) {
 	var it model.ConfigClaimMapComparisonExp
 	if obj == nil {
@@ -30647,7 +30960,7 @@ func (ec *executionContext) unmarshalInputConfigConfigComparisonExp(ctx context.
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"_and", "_not", "_or", "global", "hasura", "graphql", "functions", "auth", "postgres", "provider", "storage", "ai", "observability", "experimental"}
+	fieldsInOrder := [...]string{"_and", "_not", "_or", "global", "hasura", "graphql", "functions", "auth", "postgres", "provider", "storage", "ai", "observability", "experimental", "branching"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -30752,6 +31065,13 @@ func (ec *executionContext) unmarshalInputConfigConfigComparisonExp(ctx context.
 				return it, err
 			}
 			it.Experimental = data
+		case "branching":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("branching"))
+			data, err := ec.unmarshalOConfigBranchingComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingComparisonExp(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Branching = data
 		}
 	}
 	return it, nil
@@ -30768,7 +31088,7 @@ func (ec *executionContext) unmarshalInputConfigConfigInsertInput(ctx context.Co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"global", "hasura", "graphql", "functions", "auth", "postgres", "provider", "storage", "ai", "observability", "experimental"}
+	fieldsInOrder := [...]string{"global", "hasura", "graphql", "functions", "auth", "postgres", "provider", "storage", "ai", "observability", "experimental", "branching"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -30852,6 +31172,13 @@ func (ec *executionContext) unmarshalInputConfigConfigInsertInput(ctx context.Co
 				return it, err
 			}
 			it.Experimental = data
+		case "branching":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("branching"))
+			data, err := ec.unmarshalOConfigBranchingInsertInput2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingInsertInput(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Branching = data
 		}
 	}
 	return it, nil
@@ -40074,6 +40401,11 @@ func (ec *executionContext) _ConfigAuth(ctx context.Context, sel ast.SelectionSe
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
+		case "audience":
+			out.Values[i] = ec._ConfigAuth_audience(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
 		case "elevatedPrivileges":
 			out.Values[i] = ec._ConfigAuth_elevatedPrivileges(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -42043,6 +42375,50 @@ func (ec *executionContext) _ConfigAutoscaler(ctx context.Context, sel ast.Selec
 	return out
 }
 
+var configBranchingImplementors = []string{"ConfigBranching"}
+
+func (ec *executionContext) _ConfigBranching(ctx context.Context, sel ast.SelectionSet, obj *model.ConfigBranching) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, configBranchingImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ConfigBranching")
+		case "enabled":
+			out.Values[i] = ec._ConfigBranching_enabled(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "initialData":
+			out.Values[i] = ec._ConfigBranching_initialData(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var configClaimMapImplementors = []string{"ConfigClaimMap"}
 
 func (ec *executionContext) _ConfigClaimMap(ctx context.Context, sel ast.SelectionSet, obj *model.ConfigClaimMap) graphql.Marshaler {
@@ -42204,6 +42580,11 @@ func (ec *executionContext) _ConfigConfig(ctx context.Context, sel ast.Selection
 			}
 		case "experimental":
 			out.Values[i] = ec._ConfigConfig_experimental(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "branching":
+			out.Values[i] = ec._ConfigConfig_branching(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
@@ -47012,6 +47393,11 @@ func (ec *executionContext) unmarshalNConfigAutoscalerComparisonExp2ᚖgithubᚗ
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNConfigBranchingComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingComparisonExp(ctx context.Context, v any) (*model.ConfigBranchingComparisonExp, error) {
+	res, err := ec.unmarshalInputConfigBranchingComparisonExp(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) marshalNConfigClaimMap2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigClaimMap(ctx context.Context, sel ast.SelectionSet, v *model.ConfigClaimMap) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
@@ -50722,6 +51108,56 @@ func (ec *executionContext) unmarshalOConfigBooleanComparisonExp2ᚖgithubᚗcom
 	}
 	res, err := ec.unmarshalInputConfigBooleanComparisonExp(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOConfigBranching2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranching(ctx context.Context, sel ast.SelectionSet, v *model.ConfigBranching) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._ConfigBranching(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOConfigBranchingComparisonExp2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingComparisonExpᚄ(ctx context.Context, v any) ([]*model.ConfigBranchingComparisonExp, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]*model.ConfigBranchingComparisonExp, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNConfigBranchingComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingComparisonExp(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) unmarshalOConfigBranchingComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingComparisonExp(ctx context.Context, v any) (*model.ConfigBranchingComparisonExp, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputConfigBranchingComparisonExp(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalOConfigBranchingInsertInput2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingInsertInput(ctx context.Context, v any) (*model.ConfigBranchingInsertInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputConfigBranchingInsertInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalOConfigBranchingUpdateInput2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigBranchingUpdateInput(ctx context.Context, v any) (*model.ConfigBranchingUpdateInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.ConfigBranchingUpdateInput)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalOConfigClaimMap2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigClaimMapᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ConfigClaimMap) graphql.Marshaler {

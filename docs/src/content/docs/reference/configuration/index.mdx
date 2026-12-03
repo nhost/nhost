@@ -53,6 +53,7 @@ The root of `nhost.toml` is made up of the following sections.
 | [`ai`](#ai) | Configuration for graphite service |
 | [`observability`](#observability) | Configuration for observability service |
 | [`experimental`](#experimental) | Experimental configuration for unreleased services. Subject to breaking changes. |
+| [`branching`](#branching) | Configuration for ephemeral branch projects created for pull requests. |
 
 ## global
 
@@ -153,8 +154,9 @@ Configuration for auth service
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `version` | `string` | `"0.53.0"` | Version of auth, you can see available versions in the URL below: https://hub.docker.com/r/nhost/hasura-auth/tags Releases: https://github.com/nhost/hasura-auth/releases |
+| `version` | `string` | `"0.54.0"` | Version of auth, you can see available versions in the URL below: https://hub.docker.com/r/nhost/hasura-auth/tags Releases: https://github.com/nhost/hasura-auth/releases |
 | `resources?` | [`Resources`](#resources) |  | Resources for the service |
+| `audience?` | `string & strings.MinRunes(1)` |  | Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens and provider-state tokens, and requires when validating them. When unset, Nhost Cloud uses `https://&lt;subdomain&gt;.nhost.run` and the CLI `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`. Keep it equal to the `audience` of any Hasura JWT secret. |
 | `elevatedPrivileges` | object |  | Settings for elevated-privilege operations. |
 | `redirections` | object |  | Allowed post-authentication redirect URLs. |
 | `signUp` | object |  | User sign-up settings. |
@@ -649,6 +651,15 @@ Configuration for observability service
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `constellation?` | [`Constellation`](#constellation) |  | Constellation GraphQL engine settings. |
+
+## branching
+
+*Optional.* Configuration for ephemeral branch projects created for pull requests.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `false` | Enable creating ephemeral branch projects for pull requests opened against the connected repository. Disabling stops new branch creation but does not affect existing branch projects. |
+| `initialData` | `"seed"` \| `"parentBackup"` \| `"empty"` | `"empty"` | How a newly created branch project's database is initialized. Changing this only affects branch projects created afterwards; it does not reinitialize existing ones. "parentBackup" initializes the branch from the parent project's latest eligible backup. |
 
 ## Shared types
 

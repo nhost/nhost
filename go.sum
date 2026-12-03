@@ -430,6 +430,8 @@ github.com/nhost/be v0.0.0-20261126093518-098dee14a331 h1:AA1WhKeLO7Qcvr+F7tZgkx
 github.com/nhost/be v0.0.0-20261126093518-098dee14a331/go.mod h1:lIgQn/wkB5lTjUnWXUX23abgi6jYwkgr1TinQI45fT4=
 github.com/nhost/be v0.0.0-20261127153700-a0bb5e9c3dfb h1:GmY/XQpOcDIofIjQFUaQq7eoP834wKZ1xJhQvPoBjbg=
 github.com/nhost/be v0.0.0-20261127153700-a0bb5e9c3dfb/go.mod h1:lIgQn/wkB5lTjUnWXUX23abgi6jYwkgr1TinQI45fT4=
+github.com/nhost/be v0.0.0-20261201133412-38d6e540de29 h1:rBkmx01Z2k20QW9NuqA/lN+NR6oQ1cJeiK+x/ZXtC4A=
+github.com/nhost/be v0.0.0-20261201133412-38d6e540de29/go.mod h1:lIgQn/wkB5lTjUnWXUX23abgi6jYwkgr1TinQI45fT4=
 github.com/oapi-codegen/nullable v1.1.0 h1:eAh8JVc5430VtYVnq00Hrbpag9PFRGWLjxR1/3KntMs=
 github.com/oapi-codegen/nullable v1.1.0/go.mod h1:KUZ3vUzkmEKY90ksAmit2+5juDIhIZhfDl+0PwOQlFY=
 github.com/oapi-codegen/runtime v1.4.1 h1:9nwLoI+KrWxzbBcp0jO/R8uXqbik/HUyCvPeU68Y/qo=

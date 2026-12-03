@@ -39,6 +39,7 @@ func expectedAuth() *Service {
 			"AUTH_GRAVATAR_ENABLED":                     "true",
 			"AUTH_GRAVATAR_RATING":                      "gravatarRating",
 			"AUTH_HOST":                                 "0.0.0.0",
+			"AUTH_JWT_AUDIENCE":                         "https://local.nhost.run",
 			"AUTH_JWT_CUSTOM_CLAIMS":                    `{"customClaimKey":"customClaimValue"}`,
 			"AUTH_JWT_CUSTOM_CLAIMS_DEFAULTS":           `{}`,
 			"AUTH_LOCALE_ALLOWED_LOCALES":               "en,se,ca,es",
@@ -259,6 +260,49 @@ func TestAuth(t *testing.T) {
 			exposePort:    0,
 			serverURL:     "",
 			expected:      expectedAuth,
+			errorLocation: "",
+		},
+		{
+			name: "Hasura audience suppresses the Auth default",
+			cfg: func() *model.ConfigConfig {
+				cfg := getConfig()
+				cfg.Hasura.JwtSecrets[0].Audience = new("hasura-api")
+
+				return cfg
+			},
+			useTLS:     true,
+			exposePort: 0,
+			serverURL:  "",
+			expected: func() *Service {
+				svc := expectedAuth()
+				delete(svc.Environment, "AUTH_JWT_AUDIENCE")
+				svc.Environment["HASURA_GRAPHQL_JWT_SECRET"] =
+					`{"audience":"hasura-api",` + svc.Environment["HASURA_GRAPHQL_JWT_SECRET"][1:]
+
+				return svc
+			},
+			errorLocation: "",
+		},
+		{
+			name: "explicit Auth audience",
+			cfg: func() *model.ConfigConfig {
+				cfg := getConfig()
+				cfg.Hasura.JwtSecrets[0].Audience = new("auth-api")
+				cfg.Auth.Audience = new("auth-api")
+
+				return cfg
+			},
+			useTLS:     true,
+			exposePort: 0,
+			serverURL:  "",
+			expected: func() *Service {
+				svc := expectedAuth()
+				svc.Environment["AUTH_JWT_AUDIENCE"] = "auth-api"
+				svc.Environment["HASURA_GRAPHQL_JWT_SECRET"] =
+					`{"audience":"auth-api",` + svc.Environment["HASURA_GRAPHQL_JWT_SECRET"][1:]
+
+				return svc
+			},
 			errorLocation: "",
 		},
 		{

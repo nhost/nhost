@@ -941,6 +941,12 @@ type ConfigAuth struct {
 	Version *string `json:"version" toml:"version"`
 	// Resources for the service
 	Resources *ConfigResources `json:"resources,omitempty" toml:"resources,omitempty"`
+	// Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+	// and provider-state tokens, and requires when validating them.
+	// When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+	// `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+	// Keep it equal to the `audience` of any Hasura JWT secret.
+	Audience *string `json:"audience" toml:"audience"`
 	// Settings for elevated-privilege operations.
 	ElevatedPrivileges *ConfigAuthElevatedPrivileges `json:"elevatedPrivileges,omitempty" toml:"elevatedPrivileges,omitempty"`
 	// Allowed post-authentication redirect URLs.
@@ -970,6 +976,9 @@ func (o *ConfigAuth) MarshalJSON() ([]byte, error) {
 	}
 	if o.Resources != nil {
 		m["resources"] = o.Resources
+	}
+	if o.Audience != nil {
+		m["audience"] = o.Audience
 	}
 	if o.ElevatedPrivileges != nil {
 		m["elevatedPrivileges"] = o.ElevatedPrivileges
@@ -1016,6 +1025,13 @@ func (o *ConfigAuth) GetResources() *ConfigResources {
 		return nil
 	}
 	return o.Resources
+}
+
+func (o *ConfigAuth) GetAudience() *string {
+	if o == nil {
+		o = &ConfigAuth{}
+	}
+	return o.Audience
 }
 
 func (o *ConfigAuth) GetElevatedPrivileges() *ConfigAuthElevatedPrivileges {
@@ -1093,6 +1109,8 @@ type ConfigAuthUpdateInput struct {
 	IsSetVersion            bool                                     `json:"-"`
 	Resources               *ConfigResourcesUpdateInput              `json:"resources,omitempty" toml:"resources,omitempty"`
 	IsSetResources          bool                                     `json:"-"`
+	Audience                *string                                  `json:"audience,omitempty" toml:"audience,omitempty"`
+	IsSetAudience           bool                                     `json:"-"`
 	ElevatedPrivileges      *ConfigAuthElevatedPrivilegesUpdateInput `json:"elevatedPrivileges,omitempty" toml:"elevatedPrivileges,omitempty"`
 	IsSetElevatedPrivileges bool                                     `json:"-"`
 	Redirections            *ConfigAuthRedirectionsUpdateInput       `json:"redirections,omitempty" toml:"redirections,omitempty"`
@@ -1146,6 +1164,23 @@ func (o *ConfigAuthUpdateInput) UnmarshalGQL(v interface{}) error {
 			o.Resources = t
 		}
 		o.IsSetResources = true
+	}
+	if v, ok := m["audience"]; ok {
+		if v == nil {
+			o.Audience = nil
+		} else {
+			// clearly a not very efficient shortcut
+			b, err := json.Marshal(v)
+			if err != nil {
+				return err
+			}
+			var x string
+			if err := json.Unmarshal(b, &x); err != nil {
+				return err
+			}
+			o.Audience = &x
+		}
+		o.IsSetAudience = true
 	}
 	if x, ok := m["elevatedPrivileges"]; ok {
 		if x != nil {
@@ -1272,6 +1307,13 @@ func (o *ConfigAuthUpdateInput) GetResources() *ConfigResourcesUpdateInput {
 	return o.Resources
 }
 
+func (o *ConfigAuthUpdateInput) GetAudience() *string {
+	if o == nil {
+		o = &ConfigAuthUpdateInput{}
+	}
+	return o.Audience
+}
+
 func (o *ConfigAuthUpdateInput) GetElevatedPrivileges() *ConfigAuthElevatedPrivilegesUpdateInput {
 	if o == nil {
 		return nil
@@ -1358,6 +1400,9 @@ func (s *ConfigAuth) Update(v *ConfigAuthUpdateInput) {
 			}
 			s.Resources.Update(v.Resources)
 		}
+	}
+	if v.IsSetAudience || v.Audience != nil {
+		s.Audience = v.Audience
 	}
 	if v.IsSetElevatedPrivileges || v.ElevatedPrivileges != nil {
 		if v.ElevatedPrivileges == nil {
@@ -1464,6 +1509,7 @@ func (s *ConfigAuth) Update(v *ConfigAuthUpdateInput) {
 type ConfigAuthInsertInput struct {
 	Version            *string                                  `json:"version,omitempty" toml:"version,omitempty"`
 	Resources          *ConfigResourcesInsertInput              `json:"resources,omitempty" toml:"resources,omitempty"`
+	Audience           *string                                  `json:"audience,omitempty" toml:"audience,omitempty"`
 	ElevatedPrivileges *ConfigAuthElevatedPrivilegesInsertInput `json:"elevatedPrivileges,omitempty" toml:"elevatedPrivileges,omitempty"`
 	Redirections       *ConfigAuthRedirectionsInsertInput       `json:"redirections,omitempty" toml:"redirections,omitempty"`
 	SignUp             *ConfigAuthSignUpInsertInput             `json:"signUp,omitempty" toml:"signUp,omitempty"`
@@ -1488,6 +1534,13 @@ func (o *ConfigAuthInsertInput) GetResources() *ConfigResourcesInsertInput {
 		return nil
 	}
 	return o.Resources
+}
+
+func (o *ConfigAuthInsertInput) GetAudience() *string {
+	if o == nil {
+		o = &ConfigAuthInsertInput{}
+	}
+	return o.Audience
 }
 
 func (o *ConfigAuthInsertInput) GetElevatedPrivileges() *ConfigAuthElevatedPrivilegesInsertInput {
@@ -1568,6 +1621,7 @@ func (s *ConfigAuth) Insert(v *ConfigAuthInsertInput) {
 		}
 		s.Resources.Insert(v.Resources)
 	}
+	s.Audience = v.Audience
 	if v.ElevatedPrivileges != nil {
 		if s.ElevatedPrivileges == nil {
 			s.ElevatedPrivileges = &ConfigAuthElevatedPrivileges{}
@@ -1638,6 +1692,7 @@ func (s *ConfigAuth) Clone() *ConfigAuth {
 	v := &ConfigAuth{}
 	v.Version = s.Version
 	v.Resources = s.Resources.Clone()
+	v.Audience = s.Audience
 	v.ElevatedPrivileges = s.ElevatedPrivileges.Clone()
 	v.Redirections = s.Redirections.Clone()
 	v.SignUp = s.SignUp.Clone()
@@ -1657,6 +1712,7 @@ type ConfigAuthComparisonExp struct {
 	Or                 []*ConfigAuthComparisonExp                 `json:"_or,omitempty"`
 	Version            *ConfigStringComparisonExp                 `json:"version,omitempty"`
 	Resources          *ConfigResourcesComparisonExp              `json:"resources,omitempty"`
+	Audience           *ConfigStringComparisonExp                 `json:"audience,omitempty"`
 	ElevatedPrivileges *ConfigAuthElevatedPrivilegesComparisonExp `json:"elevatedPrivileges,omitempty"`
 	Redirections       *ConfigAuthRedirectionsComparisonExp       `json:"redirections,omitempty"`
 	SignUp             *ConfigAuthSignUpComparisonExp             `json:"signUp,omitempty"`
@@ -1693,6 +1749,9 @@ func (exp *ConfigAuthComparisonExp) Matches(o *ConfigAuth) bool {
 		return false
 	}
 	if !exp.Resources.Matches(o.Resources) {
+		return false
+	}
+	if o.Audience != nil && !exp.Audience.Matches(*o.Audience) {
 		return false
 	}
 	if !exp.ElevatedPrivileges.Matches(o.ElevatedPrivileges) {
@@ -11651,6 +11710,199 @@ func (exp *ConfigAutoscalerComparisonExp) Matches(o *ConfigAutoscaler) bool {
 	return true
 }
 
+type ConfigBranching struct {
+	// Enable creating ephemeral branch projects for pull requests opened against
+	// the connected repository. Disabling stops new branch creation but does not
+	// affect existing branch projects.
+	Enabled *bool `json:"enabled" toml:"enabled"`
+	// How a newly created branch project's database is initialized. Changing
+	// this only affects branch projects created afterwards; it does not
+	// reinitialize existing ones. "parentBackup" initializes the branch from
+	// the parent project's latest eligible backup.
+	InitialData *string `json:"initialData" toml:"initialData"`
+}
+
+func (o *ConfigBranching) MarshalJSON() ([]byte, error) {
+	m := make(map[string]any)
+	if o.Enabled != nil {
+		m["enabled"] = o.Enabled
+	}
+	if o.InitialData != nil {
+		m["initialData"] = o.InitialData
+	}
+	return json.Marshal(m)
+}
+
+func (o *ConfigBranching) GetEnabled() *bool {
+	if o == nil {
+		o = &ConfigBranching{}
+	}
+	return o.Enabled
+}
+
+func (o *ConfigBranching) GetInitialData() *string {
+	if o == nil {
+		o = &ConfigBranching{}
+	}
+	return o.InitialData
+}
+
+type ConfigBranchingUpdateInput struct {
+	Enabled          *bool   `json:"enabled,omitempty" toml:"enabled,omitempty"`
+	IsSetEnabled     bool    `json:"-"`
+	InitialData      *string `json:"initialData,omitempty" toml:"initialData,omitempty"`
+	IsSetInitialData bool    `json:"-"`
+}
+
+func (o *ConfigBranchingUpdateInput) UnmarshalGQL(v interface{}) error {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return fmt.Errorf("must be map[string]interface{}, got %T", v)
+	}
+	if v, ok := m["enabled"]; ok {
+		if v == nil {
+			o.Enabled = nil
+		} else {
+			// clearly a not very efficient shortcut
+			b, err := json.Marshal(v)
+			if err != nil {
+				return err
+			}
+			var x bool
+			if err := json.Unmarshal(b, &x); err != nil {
+				return err
+			}
+			o.Enabled = &x
+		}
+		o.IsSetEnabled = true
+	}
+	if v, ok := m["initialData"]; ok {
+		if v == nil {
+			o.InitialData = nil
+		} else {
+			// clearly a not very efficient shortcut
+			b, err := json.Marshal(v)
+			if err != nil {
+				return err
+			}
+			var x string
+			if err := json.Unmarshal(b, &x); err != nil {
+				return err
+			}
+			o.InitialData = &x
+		}
+		o.IsSetInitialData = true
+	}
+
+	return nil
+}
+
+func (o *ConfigBranchingUpdateInput) MarshalGQL(w io.Writer) {
+	enc := json.NewEncoder(w)
+	if err := enc.Encode(o); err != nil {
+		panic(err)
+	}
+}
+
+func (o *ConfigBranchingUpdateInput) GetEnabled() *bool {
+	if o == nil {
+		o = &ConfigBranchingUpdateInput{}
+	}
+	return o.Enabled
+}
+
+func (o *ConfigBranchingUpdateInput) GetInitialData() *string {
+	if o == nil {
+		o = &ConfigBranchingUpdateInput{}
+	}
+	return o.InitialData
+}
+
+func (s *ConfigBranching) Update(v *ConfigBranchingUpdateInput) {
+	if v == nil {
+		return
+	}
+	if v.IsSetEnabled || v.Enabled != nil {
+		s.Enabled = v.Enabled
+	}
+	if v.IsSetInitialData || v.InitialData != nil {
+		s.InitialData = v.InitialData
+	}
+}
+
+type ConfigBranchingInsertInput struct {
+	Enabled     *bool   `json:"enabled,omitempty" toml:"enabled,omitempty"`
+	InitialData *string `json:"initialData,omitempty" toml:"initialData,omitempty"`
+}
+
+func (o *ConfigBranchingInsertInput) GetEnabled() *bool {
+	if o == nil {
+		o = &ConfigBranchingInsertInput{}
+	}
+	return o.Enabled
+}
+
+func (o *ConfigBranchingInsertInput) GetInitialData() *string {
+	if o == nil {
+		o = &ConfigBranchingInsertInput{}
+	}
+	return o.InitialData
+}
+
+func (s *ConfigBranching) Insert(v *ConfigBranchingInsertInput) {
+	s.Enabled = v.Enabled
+	s.InitialData = v.InitialData
+}
+
+func (s *ConfigBranching) Clone() *ConfigBranching {
+	if s == nil {
+		return nil
+	}
+
+	v := &ConfigBranching{}
+	v.Enabled = s.Enabled
+	v.InitialData = s.InitialData
+	return v
+}
+
+type ConfigBranchingComparisonExp struct {
+	And         []*ConfigBranchingComparisonExp `json:"_and,omitempty"`
+	Not         *ConfigBranchingComparisonExp   `json:"_not,omitempty"`
+	Or          []*ConfigBranchingComparisonExp `json:"_or,omitempty"`
+	Enabled     *ConfigBooleanComparisonExp     `json:"enabled,omitempty"`
+	InitialData *ConfigStringComparisonExp      `json:"initialData,omitempty"`
+}
+
+func (exp *ConfigBranchingComparisonExp) Matches(o *ConfigBranching) bool {
+	if exp == nil {
+		return true
+	}
+
+	if o == nil {
+		o = &ConfigBranching{}
+	}
+	if o.Enabled != nil && !exp.Enabled.Matches(*o.Enabled) {
+		return false
+	}
+	if o.InitialData != nil && !exp.InitialData.Matches(*o.InitialData) {
+		return false
+	}
+
+	if exp.And != nil && !all(exp.And, o) {
+		return false
+	}
+
+	if exp.Or != nil && !or(exp.Or, o) {
+		return false
+	}
+
+	if exp.Not != nil && exp.Not.Matches(o) {
+		return false
+	}
+
+	return true
+}
+
 type ConfigClaimMap struct {
 	Claim string `json:"claim" toml:"claim"`
 
@@ -12161,6 +12413,8 @@ type ConfigConfig struct {
 	Observability *ConfigObservability `json:"observability,omitempty" toml:"observability,omitempty"`
 	// Experimental configuration for unreleased services. Subject to breaking changes.
 	Experimental *ConfigExperimental `json:"experimental,omitempty" toml:"experimental,omitempty"`
+	// Configuration for ephemeral branch projects created for pull requests.
+	Branching *ConfigBranching `json:"branching,omitempty" toml:"branching,omitempty"`
 }
 
 func (o *ConfigConfig) MarshalJSON() ([]byte, error) {
@@ -12197,6 +12451,9 @@ func (o *ConfigConfig) MarshalJSON() ([]byte, error) {
 	}
 	if o.Experimental != nil {
 		m["experimental"] = o.Experimental
+	}
+	if o.Branching != nil {
+		m["branching"] = o.Branching
 	}
 	return json.Marshal(m)
 }
@@ -12278,6 +12535,13 @@ func (o *ConfigConfig) GetExperimental() *ConfigExperimental {
 	return o.Experimental
 }
 
+func (o *ConfigConfig) GetBranching() *ConfigBranching {
+	if o == nil {
+		return nil
+	}
+	return o.Branching
+}
+
 type ConfigConfigUpdateInput struct {
 	Global             *ConfigGlobalUpdateInput        `json:"global,omitempty" toml:"global,omitempty"`
 	IsSetGlobal        bool                            `json:"-"`
@@ -12301,6 +12565,8 @@ type ConfigConfigUpdateInput struct {
 	IsSetObservability bool                            `json:"-"`
 	Experimental       *ConfigExperimentalUpdateInput  `json:"experimental,omitempty" toml:"experimental,omitempty"`
 	IsSetExperimental  bool                            `json:"-"`
+	Branching          *ConfigBranchingUpdateInput     `json:"branching,omitempty" toml:"branching,omitempty"`
+	IsSetBranching     bool                            `json:"-"`
 }
 
 func (o *ConfigConfigUpdateInput) UnmarshalGQL(v interface{}) error {
@@ -12418,6 +12684,16 @@ func (o *ConfigConfigUpdateInput) UnmarshalGQL(v interface{}) error {
 		}
 		o.IsSetExperimental = true
 	}
+	if x, ok := m["branching"]; ok {
+		if x != nil {
+			t := &ConfigBranchingUpdateInput{}
+			if err := t.UnmarshalGQL(x); err != nil {
+				return err
+			}
+			o.Branching = t
+		}
+		o.IsSetBranching = true
+	}
 
 	return nil
 }
@@ -12504,6 +12780,13 @@ func (o *ConfigConfigUpdateInput) GetExperimental() *ConfigExperimentalUpdateInp
 		return nil
 	}
 	return o.Experimental
+}
+
+func (o *ConfigConfigUpdateInput) GetBranching() *ConfigBranchingUpdateInput {
+	if o == nil {
+		return nil
+	}
+	return o.Branching
 }
 
 func (s *ConfigConfig) Update(v *ConfigConfigUpdateInput) {
@@ -12620,6 +12903,16 @@ func (s *ConfigConfig) Update(v *ConfigConfigUpdateInput) {
 			s.Experimental.Update(v.Experimental)
 		}
 	}
+	if v.IsSetBranching || v.Branching != nil {
+		if v.Branching == nil {
+			s.Branching = nil
+		} else {
+			if s.Branching == nil {
+				s.Branching = &ConfigBranching{}
+			}
+			s.Branching.Update(v.Branching)
+		}
+	}
 }
 
 type ConfigConfigInsertInput struct {
@@ -12634,6 +12927,7 @@ type ConfigConfigInsertInput struct {
 	Ai            *ConfigAIInsertInput            `json:"ai,omitempty" toml:"ai,omitempty"`
 	Observability *ConfigObservabilityInsertInput `json:"observability,omitempty" toml:"observability,omitempty"`
 	Experimental  *ConfigExperimentalInsertInput  `json:"experimental,omitempty" toml:"experimental,omitempty"`
+	Branching     *ConfigBranchingInsertInput     `json:"branching,omitempty" toml:"branching,omitempty"`
 }
 
 func (o *ConfigConfigInsertInput) GetGlobal() *ConfigGlobalInsertInput {
@@ -12713,6 +13007,13 @@ func (o *ConfigConfigInsertInput) GetExperimental() *ConfigExperimentalInsertInp
 	return o.Experimental
 }
 
+func (o *ConfigConfigInsertInput) GetBranching() *ConfigBranchingInsertInput {
+	if o == nil {
+		return nil
+	}
+	return o.Branching
+}
+
 func (s *ConfigConfig) Insert(v *ConfigConfigInsertInput) {
 	if v.Global != nil {
 		if s.Global == nil {
@@ -12780,6 +13081,12 @@ func (s *ConfigConfig) Insert(v *ConfigConfigInsertInput) {
 		}
 		s.Experimental.Insert(v.Experimental)
 	}
+	if v.Branching != nil {
+		if s.Branching == nil {
+			s.Branching = &ConfigBranching{}
+		}
+		s.Branching.Insert(v.Branching)
+	}
 }
 
 func (s *ConfigConfig) Clone() *ConfigConfig {
@@ -12799,6 +13106,7 @@ func (s *ConfigConfig) Clone() *ConfigConfig {
 	v.Ai = s.Ai.Clone()
 	v.Observability = s.Observability.Clone()
 	v.Experimental = s.Experimental.Clone()
+	v.Branching = s.Branching.Clone()
 	return v
 }
 
@@ -12817,6 +13125,7 @@ type ConfigConfigComparisonExp struct {
 	Ai            *ConfigAIComparisonExp            `json:"ai,omitempty"`
 	Observability *ConfigObservabilityComparisonExp `json:"observability,omitempty"`
 	Experimental  *ConfigExperimentalComparisonExp  `json:"experimental,omitempty"`
+	Branching     *ConfigBranchingComparisonExp     `json:"branching,omitempty"`
 }
 
 func (exp *ConfigConfigComparisonExp) Matches(o *ConfigConfig) bool {
@@ -12837,6 +13146,7 @@ func (exp *ConfigConfigComparisonExp) Matches(o *ConfigConfig) bool {
 			Ai:            &ConfigAI{},
 			Observability: &ConfigObservability{},
 			Experimental:  &ConfigExperimental{},
+			Branching:     &ConfigBranching{},
 		}
 	}
 	if !exp.Global.Matches(o.Global) {
@@ -12870,6 +13180,9 @@ func (exp *ConfigConfigComparisonExp) Matches(o *ConfigConfig) bool {
 		return false
 	}
 	if !exp.Experimental.Matches(o.Experimental) {
+		return false
+	}
+	if !exp.Branching.Matches(o.Branching) {
 		return false
 	}
 

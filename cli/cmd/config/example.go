@@ -26,6 +26,7 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 
 	//nolint:mnd
 	cfg := model.ConfigConfig{
+		Branching: nil,
 		Global: &model.ConfigGlobal{
 			Environment: []*model.ConfigGlobalEnvironmentVariable{
 				{
@@ -140,7 +141,8 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 			},
 		},
 		Auth: &model.ConfigAuth{
-			Version: new("0.25.0"),
+			Version:  new("0.25.0"),
+			Audience: nil,
 			Misc: &model.ConfigAuthMisc{
 				ConcealErrors: new(false),
 			},
