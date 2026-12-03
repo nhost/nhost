@@ -77,8 +77,11 @@ rec {
     '';
 
     extraCheck = ''
-      echo "➜ Running shared runner tests (go test -race ./internal/lib/serve)"
-      go test -race -v ./internal/lib/serve
+      echo "➜ Linting the shared runner and OpenAPI libraries"
+      golines -l --base-formatter=gofumpt internal/lib/serve internal/lib/oapi | diff - /dev/null
+      golangci-lint run ./internal/lib/serve/... ./internal/lib/oapi/...
+      echo "➜ Running shared runner and OpenAPI tests"
+      go test -race -v ./internal/lib/serve ./internal/lib/oapi ./internal/lib/oapi/middleware
     '';
   };
 

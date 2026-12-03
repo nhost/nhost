@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/nhost/nhost/internal/lib/serve"
@@ -169,6 +170,164 @@ func TestRun_Rollback(t *testing.T) {
 			testRollback(t, tc.name, tc.want, tc.handlerCount, tc.wantClosed)
 		})
 	}
+}
+
+func TestRun_BuildPanicRollsBackWithinShutdownBudget(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		var logs syncBuffer
+
+		opts := options()
+		opts.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+		opts.ShutdownTimeout = 30 * time.Second
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		type closeCall struct {
+			name     string
+			deadline time.Time
+			err      error
+		}
+
+		closed := make(chan closeCall, 4)
+
+		release := make(chan struct{})
+		defer close(release)
+
+		sentinel := new(int)
+		wantDeadline := time.Now().Add(opts.ShutdownTimeout)
+		closeHook := func(name string) func(context.Context) error {
+			return func(ctx context.Context) error {
+				if name == "B" {
+					want := fmt.Sprintf(
+						`level=ERROR msg="build panicked; rolling back earlier services" service=C panic=%v`,
+						sentinel,
+					)
+					if got := logs.String(); !strings.Contains(got, want) {
+						t.Errorf(
+							"log at entry to first Close = %q; want record containing %q",
+							got,
+							want,
+						)
+					}
+				}
+
+				deadline, _ := ctx.Deadline()
+				closed <- closeCall{name: name, deadline: deadline, err: ctx.Err()}
+
+				if name == "A" {
+					// Run must stop waiting at the deadline even if Close is still blocked.
+					<-release
+				}
+
+				return nil
+			}
+		}
+
+		defer func() {
+			if got := recover(); got != sentinel {
+				t.Errorf("recovered panic = %v; want original sentinel %p", got, sentinel)
+			}
+
+			order := make([]string, 0, len(closed))
+			for range len(closed) {
+				call := <-closed
+				order = append(order, call.name)
+
+				if call.deadline != wantDeadline || call.err != nil {
+					t.Errorf(
+						"Close(%s) context: deadline %v, error %v; want live deadline %v",
+						call.name,
+						call.deadline,
+						call.err,
+						wantDeadline,
+					)
+				}
+			}
+
+			if want := []string{"B", "A"}; !slices.Equal(order, want) {
+				t.Errorf("close order = %v; want exactly %v", order, want)
+			} else if now := time.Now(); now != wantDeadline {
+				t.Errorf("panic propagated at %v; want shutdown deadline %v", now, wantDeadline)
+			}
+		}()
+
+		err := serve.Run(ctx, opts,
+			definition("A", &serve.Service{Handler: http.NewServeMux(), Close: closeHook("A")}),
+			definition("B", &serve.Service{Close: closeHook("B")}),
+			serve.Definition{
+				Name: "C",
+				Build: func(context.Context, *slog.Logger) (*serve.Service, error) {
+					cancel()
+
+					panic(sentinel)
+				},
+			},
+		)
+		t.Errorf("Run returned %v instead of panicking", err)
+	})
+}
+
+func TestRun_BuildPanicSurvivesClosePanic(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		var logs syncBuffer
+
+		opts := options()
+		opts.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+
+		sentinel := new(int)
+
+		const closePanic = "secondary close panic"
+
+		closed := make(chan string, 4)
+
+		defer func() {
+			if got := recover(); got != sentinel {
+				t.Errorf("recovered panic = %v; want original sentinel %p", got, sentinel)
+			}
+
+			synctest.Wait()
+
+			order := make([]string, 0, len(closed))
+			for range len(closed) {
+				order = append(order, <-closed)
+			}
+
+			if want := []string{"B", "A"}; !slices.Equal(order, want) {
+				t.Errorf("close order = %v; want exactly %v", order, want)
+			}
+
+			want := `level=ERROR msg="close panicked during build rollback" service=B panic="` +
+				closePanic + `"`
+			if got := logs.String(); !strings.Contains(got, want) {
+				t.Errorf("log = %q; want record containing %q", got, want)
+			}
+		}()
+
+		err := serve.Run(t.Context(), opts,
+			definition("A", &serve.Service{Close: func(context.Context) error {
+				closed <- "A"
+
+				return nil
+			}}),
+			definition("B", &serve.Service{Close: func(context.Context) error {
+				closed <- "B"
+
+				panic(closePanic)
+			}}),
+			serve.Definition{
+				Name: "C",
+				Build: func(context.Context, *slog.Logger) (*serve.Service, error) {
+					panic(sentinel)
+				},
+			},
+		)
+		t.Errorf("Run returned %v instead of panicking", err)
+	})
 }
 
 func testRollback(t *testing.T, mode string, want error, handlerCount int, wantClosed []string) {

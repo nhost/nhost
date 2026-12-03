@@ -45,10 +45,11 @@ type Service struct {
 // ReadTimeout as net/http defines.
 //
 // With mounted handlers the server runs with an internal native read and
-// write fallback. Its read clock also starts when the server begins reading
-// the request, so time spent reading headers counts against it. It bounds
-// requests net/http answers before routing, such as OPTIONS *, and the mux's
-// own 404s and redirects. A matched service replaces that fallback at
+// write fallback. It bounds requests net/http answers before routing, such as
+// OPTIONS *, and the mux's own 404s and redirects. Reading the headers is
+// bounded only by Options.ReadHeaderTimeout: net/http enforces the read
+// fallback once the headers have arrived, so a caller that mounts services
+// should set a header timeout. A matched service replaces that fallback at
 // dispatch with its own limits, measured from dispatch: Write always, Read
 // only for requests with a body; a zero limit clears the deadline, so the
 // service can take as long as it needs. Options.ReadHeaderTimeout and
@@ -60,8 +61,12 @@ type RequestTimeouts struct {
 	Write time.Duration
 }
 
-// Definition names a service and provides its startup function. A failing Build
-// releases its own partial resources; a successful Build returns a non-nil Service.
+// Definition names a service and provides its startup function. Build must
+// return or panic; runtime.Goexit (for example, through t.FailNow) is not
+// supported and skips the runner's rollback. Build releases its own partial
+// resources if it returns an error or panics. Run rolls back earlier successful
+// builds before propagating a Build panic. A successful Build returns a non-nil
+// Service.
 type Definition struct {
 	Name      string // used in logs and errors, independent of routing
 	MountPath string // a clean absolute path, or empty for a lone handler at the root

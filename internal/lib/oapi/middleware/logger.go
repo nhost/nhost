@@ -3,6 +3,9 @@ package middleware
 import (
 	"context"
 	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -45,6 +48,29 @@ func AddLoggerAttrs(ctx context.Context, attrs ...slog.Attr) context.Context {
 	return LoggerToContext(ctx, LoggerFromContext(ctx).With(args...))
 }
 
+// requestPath returns the path the client sent, still escaped and including any
+// mount prefix a router stripped from URL.Path, without the query. Queries can
+// carry credentials, such as presigned URL signatures, so they are never logged.
+// An absolute-form target (a proxy request) is reduced to its path, dropping
+// the scheme, host and any userinfo.
+func requestPath(r *http.Request) string {
+	target := r.RequestURI
+	switch {
+	case target == "":
+		return r.URL.EscapedPath()
+	case strings.HasPrefix(target, "/"):
+		path, _, _ := strings.Cut(target, "?")
+
+		return path
+	}
+
+	if parsed, err := url.ParseRequestURI(target); err == nil && parsed.Opaque == "" {
+		return parsed.EscapedPath()
+	}
+
+	return r.URL.EscapedPath()
+}
+
 // Logger is a Gin middleware that logs HTTP requests and responses using slog.
 //
 // It enriches logger with request and trace attributes, stores the enriched
@@ -65,7 +91,7 @@ func Logger(logger *slog.Logger) gin.HandlerFunc {
 
 		clientIP := ctx.ClientIP()
 		reqMethod := ctx.Request.Method
-		reqURL := ctx.Request.RequestURI
+		reqURL := requestPath(ctx.Request)
 		logger := logger.With(
 			slog.Group(
 				"trace",

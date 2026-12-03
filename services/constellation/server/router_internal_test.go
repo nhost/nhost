@@ -16,6 +16,39 @@ import (
 	"github.com/nhost/nhost/services/constellation/graph"
 )
 
+func TestPlaygroundRequestTarget(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, target, requestURI, endpoint string
+	}{
+		{"origin form", "/", "/prefix%25/?ignored=1", "/prefix%25/v1/graphql"},
+		{"absolute form", "/", "http://example.com/prefix%25?ignored=1", "/prefix%25/v1/graphql"},
+		{"no request URI", "/prefix%25/", "", "/prefix%25/v1/graphql"},
+		{"script delimiters", "/", `/quotes"'</script>/`, "/quotes%22%27%3C/script%3E/v1/graphql"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(rec)
+			c.Request = httptest.NewRequest(http.MethodGet, tt.target, nil)
+			c.Request.RequestURI = tt.requestURI
+			playgroundHandler(c)
+
+			page := rec.Body.String()
+			if want := `location.host + "` + tt.endpoint + `";`; !strings.Contains(page, want) {
+				t.Errorf("playground page did not contain JavaScript ending in %q", want)
+			}
+
+			if strings.Contains(page, `/quotes"'</script>`) {
+				t.Error("playground embedded unescaped request path in the script")
+			}
+		})
+	}
+}
+
 const routerTestAdminSecret = "router-test-admin-secret"
 
 // newRouterTestController builds a real *controller.Controller backed by an

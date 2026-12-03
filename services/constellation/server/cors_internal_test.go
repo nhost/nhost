@@ -11,15 +11,15 @@ import (
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 )
 
-func runGetCorsOptions(t *testing.T, origins []string) (oapimw.CORSOptions, *bytes.Buffer, error) {
+func runGetCorsOptions(t *testing.T, origins []string) (oapimw.CORSOptions, *bytes.Buffer) {
 	t.Helper()
 
 	var buf bytes.Buffer
 
 	logger := slog.New(slog.NewJSONHandler(&buf, nil))
-	opts, err := getCorsOptions(t.Context(), origins, logger)
+	opts := getCorsOptions(t.Context(), origins, logger)
 
-	return opts, &buf, err
+	return opts, &buf
 }
 
 func TestGetCorsOptions(t *testing.T) {
@@ -28,10 +28,7 @@ func TestGetCorsOptions(t *testing.T) {
 	tests := []struct {
 		name string
 		args []string
-		// wantErr, when non-nil, is the sentinel the returned error must wrap.
-		wantErr error
-		// wantOrigins is the expected AllowedOrigins; checked only when wantErr
-		// is nil.
+		// wantOrigins is the expected AllowedOrigins.
 		wantOrigins []string
 		// wantWarn asserts whether the deny-all startup warning fired.
 		wantWarn bool
@@ -39,18 +36,8 @@ func TestGetCorsOptions(t *testing.T) {
 		{
 			name:        "empty origins deny all cross-origin requests and warn",
 			args:        nil,
-			wantErr:     nil,
 			wantOrigins: []string{},
 			wantWarn:    true,
-		},
-		{
-			name: "wildcard with credentials is rejected",
-			args: []string{
-				"*",
-			},
-			wantErr:     oapimw.ErrWildcardWithCredentials,
-			wantOrigins: nil,
-			wantWarn:    false,
 		},
 		{
 			name: "explicit origins are accepted without warning",
@@ -58,7 +45,6 @@ func TestGetCorsOptions(t *testing.T) {
 				"https://app.example.com",
 				"https://admin.example.com",
 			},
-			wantErr:     nil,
 			wantOrigins: []string{"https://app.example.com", "https://admin.example.com"},
 			wantWarn:    false,
 		},
@@ -68,17 +54,7 @@ func TestGetCorsOptions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			opts, buf, err := runGetCorsOptions(t, tt.args)
-
-			if tt.wantErr != nil {
-				assertWildcardError(t, err, tt.wantErr)
-
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("getCorsOptions unexpected error: %v", err)
-			}
+			opts, buf := runGetCorsOptions(t, tt.args)
 
 			assertSafeDefaultOpts(t, opts, tt.wantOrigins)
 			assertDenyAllWarning(t, buf.String(), tt.wantWarn)
@@ -86,16 +62,22 @@ func TestGetCorsOptions(t *testing.T) {
 	}
 }
 
+// TestValidateConfigRejectsWildcardCORS pins the fail-closed path: an
+// allow-all origin with credentials is refused before any startup work, and
+// the error names the flag so operators know what to fix.
+func TestValidateConfigRejectsWildcardCORS(t *testing.T) {
+	t.Parallel()
+
+	cfg := testConfig(t)
+	cfg.CORSAllowedOrigins = []string{"*"}
+
+	assertWildcardError(t, validateConfig(cfg), oapimw.ErrWildcardWithCredentials)
+}
+
 func TestGetCorsOptionsAllowHeadersFunc(t *testing.T) {
 	t.Parallel()
 
-	opts, _, err := runGetCorsOptions(
-		t,
-		[]string{"https://app.example.com"},
-	)
-	if err != nil {
-		t.Fatalf("getCorsOptions unexpected error: %v", err)
-	}
+	opts, _ := runGetCorsOptions(t, []string{"https://app.example.com"})
 
 	if opts.AllowHeadersFunc == nil {
 		t.Fatal("AllowHeadersFunc is nil; want non-nil so X-Hasura-*/X-Nhost-* pass CORS")
@@ -132,7 +114,7 @@ func assertWildcardError(t *testing.T, err, want error) {
 	t.Helper()
 
 	if !errors.Is(err, want) {
-		t.Fatalf("getCorsOptions error = %v; want wrapping %v", err, want)
+		t.Fatalf("validateConfig error = %v; want wrapping %v", err, want)
 	}
 
 	if !strings.Contains(err.Error(), flagCORSAllowedOrigins) {
@@ -181,13 +163,7 @@ func assertDenyAllWarning(t *testing.T, logOutput string, wantWarn bool) {
 func TestGetCorsOptionsAllowsProxiedMethods(t *testing.T) {
 	t.Parallel()
 
-	opts, _, err := runGetCorsOptions(
-		t,
-		[]string{"https://app.example.com"},
-	)
-	if err != nil {
-		t.Fatalf("getCorsOptions unexpected error: %v", err)
-	}
+	opts, _ := runGetCorsOptions(t, []string{"https://app.example.com"})
 
 	for _, method := range []string{
 		"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",

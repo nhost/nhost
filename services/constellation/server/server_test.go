@@ -20,28 +20,10 @@ import (
 func TestDefinitionFileSQLiteGraphQLAndStop(t *testing.T) {
 	t.Parallel()
 
-	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "test.db")
-	seedSQLite(t, dbPath)
-
-	metadataPath := filepath.Join(dir, "metadata.toml")
-	if err := os.WriteFile(metadataPath, fmt.Appendf(nil, `
-[[databases]]
-name = "default"
-kind = "sqlite"
-[databases.configuration.connection_info]
-database_url = %q
-[[databases.tables]]
-[databases.tables.table]
-name = "items"
-`, dbPath), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
 	const adminSecret = "test-admin-secret"
 
 	definition := server.Definition(server.Config{
-		MetadataPath: metadataPath, AdminSecret: adminSecret,
+		MetadataPath: sqliteMetadata(t), AdminSecret: adminSecret,
 		JWTSecret:                    `{"type":"HS256","key":"test-jwt-secret-32-bytes-long-1234"}`,
 		GraphQLRequestBodyLimitBytes: 1024,
 		SubscriptionPollInterval:     time.Second,
@@ -89,6 +71,30 @@ name = "items"
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
 		t.Fatalf("GraphQL response = %d %s; want 200 %s", rec.Code, rec.Body.String(), want)
 	}
+}
+
+func sqliteMetadata(t *testing.T) string {
+	t.Helper()
+
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")
+	seedSQLite(t, dbPath)
+
+	metadataPath := filepath.Join(dir, "metadata.toml")
+	if err := os.WriteFile(metadataPath, fmt.Appendf(nil, `
+[[databases]]
+name = "default"
+kind = "sqlite"
+[databases.configuration.connection_info]
+database_url = %q
+[[databases.tables]]
+[databases.tables.table]
+name = "items"
+`, dbPath), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return metadataPath
 }
 
 func seedSQLite(t *testing.T, path string) {

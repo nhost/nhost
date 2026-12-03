@@ -237,40 +237,61 @@ func TestDefinition_ProxyAndRequestLimits(t *testing.T) {
 	t.Parallel()
 
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, err := io.Copy(io.Discard, r.Body); err == nil {
-			w.WriteHeader(http.StatusAccepted)
+		// Only echo complete bodies. The capped fallback may abort the upstream read.
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			return
+		}
+
+		w.WriteHeader(http.StatusAccepted)
+
+		if _, err := w.Write(body); err != nil {
+			t.Errorf("echoing upstream request body: %v", err)
 		}
 	}))
 	t.Cleanup(upstream.Close)
 	cfg := testConfig(t)
 	cfg.AdminSecret = routerTestAdminSecret
 	cfg.HasuraUpstreamURL = upstream.URL
-	cfg.HasuraProxyRequestBodyLimitBytes = 64
 	cfg.GraphQLRequestBodyLimitBytes = 64
 	logger := slog.New(slog.DiscardHandler)
 
-	service, err := Definition(cfg).Build(t.Context(), logger)
-	if err != nil {
-		t.Fatal(err)
+	const capBytes = 64
+
+	handlers := make(map[int64]http.Handler)
+	for _, limit := range []int64{capBytes, 0} {
+		cfg.HasuraProxyRequestBodyLimitBytes = limit
+
+		service, err := Definition(cfg).Build(t.Context(), logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		t.Cleanup(func() {
+			if err := service.Close(t.Context()); err != nil {
+				t.Error(err)
+			}
+		})
+
+		handlers[limit] = service.Handler
 	}
 
-	t.Cleanup(func() {
-		if err := service.Close(t.Context()); err != nil {
-			t.Error(err)
-		}
-	})
+	const metadata = `{"type":"run_sql","args":{}}`
 
-	large := strings.Repeat(" ", 65)
+	large := metadata + strings.Repeat(" ", capBytes)
 	for _, tc := range []struct {
 		name, path, body, secret string
+		proxyCap                 int64
 		status                   int
 	}{
-		{"native metadata fallback", "/v1/metadata", `{"type":"run_sql","args":{}}`, cfg.AdminSecret, http.StatusAccepted},
-		{"NoRoute fallback", "/v2/query", `{}`, "", http.StatusAccepted},
-		{"metadata gates before cap", "/v1/metadata", large, "", http.StatusUnauthorized},
-		{"metadata cap", "/v1/metadata", large, cfg.AdminSecret, http.StatusRequestEntityTooLarge},
-		{"NoRoute cap", "/v2/query", large, "", http.StatusRequestEntityTooLarge},
-		{"GraphQL cap", "/v1/graphql", large, cfg.AdminSecret, http.StatusRequestEntityTooLarge},
+		{"native metadata fallback", "/v1/metadata", metadata, cfg.AdminSecret, capBytes, http.StatusAccepted},
+		{"NoRoute fallback", "/v2/query", `{}`, "", capBytes, http.StatusAccepted},
+		{"metadata gates before cap", "/v1/metadata", large, "", capBytes, http.StatusUnauthorized},
+		{"metadata cap", "/v1/metadata", large, cfg.AdminSecret, capBytes, http.StatusRequestEntityTooLarge},
+		{"NoRoute cap", "/v2/query", large, "", capBytes, http.StatusRequestEntityTooLarge},
+		{"GraphQL cap", "/v1/graphql", large, cfg.AdminSecret, capBytes, http.StatusRequestEntityTooLarge},
+		{"metadata without proxy cap", "/v1/metadata", large, cfg.AdminSecret, 0, http.StatusAccepted},
+		{"NoRoute without proxy cap", "/v2/query", large, "", 0, http.StatusAccepted},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -285,10 +306,18 @@ func TestDefinition_ProxyAndRequestLimits(t *testing.T) {
 			req.Header.Set("X-Hasura-Admin-Secret", tc.secret)
 
 			rec := httptest.NewRecorder()
-			service.Handler.ServeHTTP(rec, req)
+			handlers[tc.proxyCap].ServeHTTP(rec, req)
 
 			if rec.Code != tc.status {
-				t.Errorf("status = %d %s; want %d", rec.Code, rec.Body.String(), tc.status)
+				t.Fatalf("status = %d %s; want %d", rec.Code, rec.Body.String(), tc.status)
+			}
+
+			if tc.status == http.StatusAccepted && rec.Body.String() != tc.body {
+				t.Errorf(
+					"upstream echoed %q; want the full request body %q",
+					rec.Body.String(),
+					tc.body,
+				)
 			}
 		})
 	}

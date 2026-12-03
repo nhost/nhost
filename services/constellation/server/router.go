@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/99designs/gqlgen/graphql/playground"
@@ -21,6 +22,7 @@ const (
 	flagCORSAllowedOrigins               = "cors-allowed-origins"
 	flagGraphQLRequestBodyLimitBytes     = "graphql-request-body-limit-bytes"
 	flagHasuraProxyRequestBodyLimitBytes = "hasura-proxy-request-body-limit-bytes"
+	graphQLEndpoint                      = "/v1/graphql"
 )
 
 var (
@@ -43,16 +45,13 @@ func allowRequestHeader(name string) bool {
 	}
 }
 
-// getCorsOptions builds the CORS configuration from the configured
+// corsOptions builds the CORS configuration from the configured
 // allowed-origins flag. An empty allow-list is the safe default: no origin
 // matches, so no Access-Control-Allow-Origin is emitted and credentialed
-// cross-origin reads are denied. A configured allow-all origin combined with
-// credentials is rejected rather than silently reflecting arbitrary origins.
-func getCorsOptions(
-	ctx context.Context,
-	allowedOrigins []string,
-	logger *slog.Logger,
-) (oapimw.CORSOptions, error) {
+// cross-origin reads are denied. validateConfig rejects a configured allow-all
+// origin, which the middleware would otherwise refuse to build, before any
+// startup work; the middleware itself still fails closed.
+func corsOptions(allowedOrigins []string) oapimw.CORSOptions {
 	if allowedOrigins == nil {
 		// A non-nil, empty slice denies all cross-origin requests; a nil slice
 		// would instead reflect every origin, which is not the safe default.
@@ -73,13 +72,17 @@ func getCorsOptions(
 		UnsafeAllowAllOriginsWithCredentials: false,
 	}
 
-	if err := opts.Validate(); err != nil {
-		return oapimw.CORSOptions{}, fmt.Errorf(
-			"invalid CORS configuration (set %s to explicit origins): %w",
-			flagCORSAllowedOrigins,
-			err,
-		)
-	}
+	return opts
+}
+
+// getCorsOptions returns the CORS configuration and warns once when it denies
+// every cross-origin request.
+func getCorsOptions(
+	ctx context.Context,
+	allowedOrigins []string,
+	logger *slog.Logger,
+) oapimw.CORSOptions {
+	opts := corsOptions(allowedOrigins)
 
 	// Warn once at startup when the resolved allow-list is empty: this is the
 	// fail-safe deny-all default, but it silently breaks deployments that
@@ -96,18 +99,24 @@ func getCorsOptions(
 		)
 	}
 
-	return opts, nil
+	return opts
 }
 
-func playgroundHandler(path string) gin.HandlerFunc {
-	h := playground.Handler("GraphQL", path)
-
-	return func(c *gin.Context) {
-		h.ServeHTTP(c.Writer, c.Request)
+func playgroundHandler(c *gin.Context) {
+	// serve.Mount strips URL.Path for routing but leaves the original request
+	// target intact. Since this route is the service root, its external path
+	// is the mount, optionally followed by a slash.
+	path := c.Request.URL.EscapedPath()
+	if original, err := url.ParseRequestURI(c.Request.RequestURI); err == nil {
+		path = original.EscapedPath()
 	}
+
+	endpoint := strings.TrimSuffix(path, "/") + graphQLEndpoint
+	playground.Handler("GraphQL", endpoint).ServeHTTP(c.Writer, c.Request)
 }
 
-//nolint:funlen // assembles the full HTTP wiring; splitting fragments the topology
+// getRouter assembles the HTTP wiring for a configuration validateConfig has
+// accepted.
 func getRouter(
 	ctx context.Context,
 	cfg Config,
@@ -116,10 +125,7 @@ func getRouter(
 	hasuraProxy http.Handler,
 	logger *slog.Logger,
 ) (*gin.Engine, error) {
-	corsOpts, err := getCorsOptions(ctx, cfg.CORSAllowedOrigins, logger)
-	if err != nil {
-		return nil, err
-	}
+	corsOpts := getCorsOptions(ctx, cfg.CORSAllowedOrigins, logger)
 
 	spec, err := api.GetSpec()
 	if err != nil {
@@ -144,10 +150,6 @@ func getRouter(
 	router.Use(middleware.Session(cfg.AdminSecret, jwtAuth)) //nolint:contextcheck
 
 	proxyBodyLimit := cfg.HasuraProxyRequestBodyLimitBytes
-	if proxyBodyLimit < 0 {
-		return nil, fmt.Errorf("%s: %w, got %d", flagHasuraProxyRequestBodyLimitBytes,
-			errProxyBodyLimit, proxyBodyLimit)
-	}
 
 	handler := api.NewStrictHandler(ctrl, nil)
 	api.RegisterHandlersWithOptions(router, handler, api.GinServerOptions{
@@ -169,18 +171,13 @@ func getRouter(
 	})
 
 	if cfg.EnablePlayground {
-		router.GET("/", playgroundHandler("/v1/graphql"))
-	}
-
-	maxBodyBytes, err := getMaxGraphQLRequestBodyBytes(cfg.GraphQLRequestBodyLimitBytes)
-	if err != nil {
-		return nil, err
+		router.GET("/", playgroundHandler)
 	}
 
 	//nolint:contextcheck // handler uses per-request contexts; startup ctx must not be captured.
-	postHandler := ctrl.HandlerPostWithMaxBodyBytes(maxBodyBytes)
-	router.POST("/v1/graphql", postHandler)
-	router.GET("/v1/graphql", ctrl.HandlerGet)
+	postHandler := ctrl.HandlerPostWithMaxBodyBytes(cfg.GraphQLRequestBodyLimitBytes)
+	router.POST(graphQLEndpoint, postHandler)
+	router.GET(graphQLEndpoint, ctrl.HandlerGet)
 
 	// legacy endpoints for backward compatibility with hasura deployment
 	// to be removed when we do the one binary thing
@@ -209,14 +206,4 @@ func getRouter(
 	}
 
 	return router, nil
-}
-
-func getMaxGraphQLRequestBodyBytes(maxBodyBytes int64) (int64, error) {
-	if maxBodyBytes <= 0 {
-		return 0, fmt.Errorf(
-			"%s: %w", flagGraphQLRequestBodyLimitBytes, errFlagMustBeGreaterThanZero,
-		)
-	}
-
-	return maxBodyBytes, nil
 }

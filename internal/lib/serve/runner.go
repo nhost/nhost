@@ -59,6 +59,8 @@ type builtService struct {
 // services. Caller cancellation or an HTTP or worker exit starts shutdown. Run
 // drains HTTP before cancelling workers and closes eligible services in reverse
 // build order, using one deadline. Startup failures roll back successful builds.
+// If Build panics, Run rolls back earlier successful builds within the shutdown
+// budget, then propagates the original panic.
 func Run(ctx context.Context, opts Options, definitions ...Definition) error {
 	if err := validate(opts, definitions); err != nil {
 		return err
@@ -147,7 +149,7 @@ func buildAll(ctx context.Context, opts Options, definitions []Definition) ([]bu
 			return services, fmt.Errorf("before building %s: %w", definition.Name, err)
 		}
 
-		service, err := definition.Build(ctx, opts.Logger)
+		service, err := buildWithRollback(ctx, opts, definition, services)
 		if err == nil && service == nil {
 			err = errNilService
 		}
@@ -169,6 +171,70 @@ func buildAll(ctx context.Context, opts Options, definitions []Definition) ([]bu
 	}
 
 	return services, nil
+}
+
+// buildWithRollback catches panics only from Build, before the new service
+// belongs to the runner.
+func buildWithRollback(
+	ctx context.Context, opts Options, definition Definition, earlier []builtService,
+) (*Service, error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			opts.Logger.ErrorContext(
+				ctx,
+				"build panicked; rolling back earlier services",
+				"service",
+				definition.Name,
+				"panic",
+				fmt.Sprint(recovered),
+			)
+
+			if err := rollback(
+				ctx,
+				opts,
+				withClosePanicRecovery(earlier, opts.Logger),
+				nil,
+			); err != nil {
+				opts.Logger.ErrorContext(
+					ctx,
+					"rolling back after build panic",
+					"service",
+					definition.Name,
+					"error",
+					err,
+				)
+			}
+
+			panic(recovered)
+		}
+	}()
+
+	return definition.Build(ctx, opts.Logger)
+}
+
+// withClosePanicRecovery wraps hooks only for Build-panic rollback without
+// changing the Service values returned by their builders.
+func withClosePanicRecovery(services []builtService, logger *slog.Logger) []builtService {
+	wrapped := slices.Clone(services)
+	for i, built := range services {
+		service := *built.service
+		if hook := service.Close; hook != nil {
+			service.Close = func(ctx context.Context) error {
+				defer func() {
+					if recovered := recover(); recovered != nil {
+						// Log here even if the shared deadline has stopped the runner waiting.
+						logger.ErrorContext(ctx, "close panicked during build rollback",
+							"service", built.name, "panic", fmt.Sprint(recovered))
+					}
+				}()
+
+				return hook(ctx)
+			}
+			wrapped[i].service = &service
+		}
+	}
+
+	return wrapped
 }
 
 func assembleHandler(
@@ -398,16 +464,18 @@ func runHTTP(
 			unexpected = fmt.Errorf("serving HTTP: %w", err)
 		}
 
-		serveResult <- unexpected
-
-		notifyStop(stopped)
-
+		// Log before publishing the result: Run can return as soon as it
+		// receives it, and the process may exit before a later log line.
 		switch {
 		case errors.Is(err, http.ErrServerClosed):
 			opts.Logger.InfoContext(ctx, "server stopped")
 		case err != nil:
 			opts.Logger.WarnContext(ctx, err.Error())
 		}
+
+		serveResult <- unexpected
+
+		notifyStop(stopped)
 	}()
 
 	for i := range services {

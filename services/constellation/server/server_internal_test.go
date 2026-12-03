@@ -174,33 +174,45 @@ func waitForEvent[T any](t *testing.T, ch <-chan T) T {
 	}
 }
 
-func TestBuild_RouterFailureReleasesResources(t *testing.T) {
+// TestBuild_LateFailureReleasesResources fails Build after the metadata
+// source, JWT setup and the controller exist: the JWT stub cancels the build
+// context, which Build checks last. Every owned resource must be released.
+func TestBuild_LateFailureReleasesResources(t *testing.T) {
 	t.Parallel()
 
-	cfg := testConfig(t)
-	cfg.CORSAllowedOrigins = []string{"*"}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
 
 	started := make(chan context.Context, 1)
 
 	var logs bytes.Buffer
 
 	service, err := build(
-		t.Context(),
-		cfg,
+		ctx,
+		testConfig(t),
 		slog.New(slog.NewTextHandler(&logs, nil)),
-		captureJWTContext(started),
+		func(jwtCtx context.Context, secret string, logger *slog.Logger) (*jwt.Authenticator, error) {
+			started <- jwtCtx
+
+			auth, err := initJWTAuth(jwtCtx, secret, logger)
+
+			cancel()
+
+			return auth, err
+		},
 	)
-	if service != nil || !errors.Is(err, middleware.ErrWildcardWithCredentials) {
-		t.Fatalf("Build = (%v, %v); want router CORS failure", service, err)
+	if service != nil || !errors.Is(err, context.Canceled) ||
+		!strings.Contains(err.Error(), "finishing Constellation build") {
+		t.Fatalf("Build = (%v, %v); want cancellation after the router was built", service, err)
 	}
 
 	if !strings.Contains(logs.String(), "shutting down controller") {
-		t.Error("controller was not closed after router failure")
+		t.Error("controller was not closed after the late failure")
 	}
 
 	jwtCtx := <-started
 	if !errors.Is(jwtCtx.Err(), context.Canceled) {
-		t.Fatalf("JWT context after router failure: %v", jwtCtx.Err())
+		t.Fatalf("JWT context after late failure: %v", jwtCtx.Err())
 	}
 }
 
@@ -233,6 +245,41 @@ func TestBuild_StartupCancellationCancelsJWT(t *testing.T) {
 	}
 }
 
+func TestBuild_RejectsMissingJWTSecret(t *testing.T) {
+	t.Parallel()
+
+	cfg := testConfig(t)
+	cfg.JWTSecret = ""
+
+	started := make(chan context.Context, 1)
+
+	service, err := build(
+		t.Context(),
+		cfg,
+		slog.New(slog.DiscardHandler),
+		captureJWTContext(started),
+	)
+	if service != nil || !errors.Is(err, jwt.ErrNoSecrets) ||
+		!strings.Contains(err.Error(), flagJWTSecret) {
+		t.Fatalf(
+			"Build = (%v, %v); want %v naming %s",
+			service,
+			err,
+			jwt.ErrNoSecrets,
+			flagJWTSecret,
+		)
+	}
+
+	jwtCtx := <-started
+	if !errors.Is(jwtCtx.Err(), context.Canceled) {
+		t.Fatalf("JWT context after startup failure: %v", jwtCtx.Err())
+	}
+}
+
+// TestBuild_RejectsInvalidConfiguration runs the real Definition. Each setting
+// fails at the start of Build: the metadata database URL here can't even be
+// parsed, so reaching the metadata source (or JWT setup, which comes after it)
+// would have returned a different error.
 func TestBuild_RejectsInvalidConfiguration(t *testing.T) {
 	t.Parallel()
 
@@ -243,10 +290,10 @@ func TestBuild_RejectsInvalidConfiguration(t *testing.T) {
 		hint string
 	}{
 		{
-			"JWT secret required",
-			func(cfg *Config) { cfg.JWTSecret = "" },
-			jwt.ErrNoSecrets,
-			flagJWTSecret,
+			"negative poll interval",
+			func(cfg *Config) { cfg.SubscriptionPollInterval = -time.Second },
+			errPollInterval,
+			"-1s",
 		},
 		{
 			"negative proxy cap",
@@ -266,31 +313,46 @@ func TestBuild_RejectsInvalidConfiguration(t *testing.T) {
 			errFlagMustBeGreaterThanZero,
 			flagGraphQLRequestBodyLimitBytes,
 		},
+		{
+			"wildcard CORS with credentials",
+			func(cfg *Config) { cfg.CORSAllowedOrigins = []string{"*"} },
+			middleware.ErrWildcardWithCredentials,
+			flagCORSAllowedOrigins,
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			cfg := testConfig(t)
+			cfg.MetadataDatabaseURL = "postgres://%"
 			tc.set(&cfg)
 
-			started := make(chan context.Context, 1)
-
-			service, err := build(
-				t.Context(),
-				cfg,
-				slog.New(slog.DiscardHandler),
-				captureJWTContext(started),
-			)
+			service, err := Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
 			if service != nil || !errors.Is(err, tc.want) ||
 				!strings.Contains(err.Error(), tc.hint) {
 				t.Fatalf("Build = (%v, %v); want %v and hint %q", service, err, tc.want, tc.hint)
 			}
-
-			jwtCtx := <-started
-			if !errors.Is(jwtCtx.Err(), context.Canceled) {
-				t.Fatalf("JWT context after startup failure: %v", jwtCtx.Err())
-			}
 		})
+	}
+}
+
+// TestBuild_SubscriptionPollInterval builds the real Definition with the zero
+// (default) and a positive interval.
+func TestBuild_SubscriptionPollInterval(t *testing.T) {
+	t.Parallel()
+
+	for _, interval := range []time.Duration{0, 250 * time.Millisecond} {
+		cfg := testConfig(t)
+		cfg.SubscriptionPollInterval = interval
+
+		service, err := Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatalf("Build with interval %s: %v", interval, err)
+		}
+
+		if err := service.Close(t.Context()); err != nil {
+			t.Errorf("Close with interval %s: %v", interval, err)
+		}
 	}
 }

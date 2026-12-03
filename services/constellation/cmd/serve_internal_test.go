@@ -430,61 +430,6 @@ func TestHasuraUpstreamURLEmptyEnvDisablesProxy(t *testing.T) {
 	}
 }
 
-// a negative --hasura-proxy-request-body-limit-bytes used to silently disable
-// the cap (same observable behaviour as `0`) because the runtime guard only
-// checked `> 0`. The flag now has a Validator that surfaces the
-// misconfiguration at startup rather than letting a typo accidentally disable
-// a security cap.
-func TestHasuraProxyBodyLimitRejectsNegative(t *testing.T) {
-	t.Parallel()
-
-	cmd := &cli.Command{
-		Name: "serve",
-		Flags: serverFlagsWithoutEnvVarsForTest(
-			t, flagHasuraProxyRequestBodyLimitBytes,
-		),
-		Action: func(context.Context, *cli.Command) error { return nil },
-	}
-
-	err := cmd.Run(context.Background(), []string{
-		"serve",
-		"--" + flagHasuraProxyRequestBodyLimitBytes, "-1",
-	})
-	if err == nil {
-		t.Fatal("expected error for negative limit; got nil")
-	}
-
-	if !strings.Contains(err.Error(), flagHasuraProxyRequestBodyLimitBytes) {
-		t.Errorf("error %q does not name the flag", err)
-	}
-
-	if !strings.Contains(err.Error(), ">= 0") {
-		t.Errorf("error %q does not document the constraint", err)
-	}
-}
-
-// And the zero case still passes — it's the documented way to disable the
-// cap and must remain accepted.
-func TestHasuraProxyBodyLimitAcceptsZero(t *testing.T) {
-	t.Parallel()
-
-	cmd := &cli.Command{
-		Name: "serve",
-		Flags: serverFlagsWithoutEnvVarsForTest(
-			t, flagHasuraProxyRequestBodyLimitBytes,
-		),
-		Action: func(context.Context, *cli.Command) error { return nil },
-	}
-
-	err := cmd.Run(context.Background(), []string{
-		"serve",
-		"--" + flagHasuraProxyRequestBodyLimitBytes, "0",
-	})
-	if err != nil {
-		t.Fatalf("zero must be accepted (disables the cap), got %v", err)
-	}
-}
-
 func TestServeOccupiedPublicPort(t *testing.T) {
 	t.Parallel()
 

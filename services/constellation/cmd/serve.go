@@ -173,20 +173,6 @@ func serverFlags() []cli.Flag { //nolint:funlen // long flag list; splitting har
 			Sources: cli.EnvVars(
 				"CONSTELLATION_HASURA_PROXY_REQUEST_BODY_LIMIT_BYTES",
 			),
-			// Reject negative values explicitly. The runtime guard only checks
-			// `> 0`, so a negative value would silently disable the cap (same
-			// behaviour as 0) but with no operator-visible signal. Surfacing it
-			// at startup turns a silent misconfiguration into a loud error.
-			Validator: func(v int64) error {
-				if v < 0 {
-					return fmt.Errorf( //nolint:err113
-						"%s must be >= 0 (0 disables the limit), got %d",
-						flagHasuraProxyRequestBodyLimitBytes, v,
-					)
-				}
-
-				return nil
-			},
 		},
 	}
 }

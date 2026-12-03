@@ -19,9 +19,12 @@ import (
 )
 
 const (
-	flagJWTSecret         = "jwt-secret"
-	flagHasuraUpstreamURL = "hasura-upstream-url"
+	flagJWTSecret                = "jwt-secret"
+	flagHasuraUpstreamURL        = "hasura-upstream-url"
+	flagSubscriptionPollInterval = "subscription-poll-interval"
 )
+
+var errPollInterval = errors.New("must be >= 0 (0 uses the default)")
 
 // Config contains the resolved service settings. An empty MetadataDatabaseURL
 // selects file metadata. An empty HasuraUpstreamURL disables the proxy.
@@ -47,6 +50,10 @@ func Definition(cfg Config) serve.Definition {
 		MountPath: "",
 		Timeouts:  serve.RequestTimeouts{Read: 0, Write: 0},
 		Build: func(ctx context.Context, logger *slog.Logger) (*serve.Service, error) {
+			if err := validateConfig(cfg); err != nil {
+				return nil, err
+			}
+
 			return build(ctx, cfg, logger, initJWTAuth)
 		},
 	}
@@ -167,6 +174,41 @@ func newController(
 	}
 
 	return ctrl, hasuraProxy, nil
+}
+
+// validateConfig rejects settings Build can check without side effects. It runs
+// first in Definition's Build, before the metadata source opens or JWT setup
+// starts, so the standalone CLI and an embedding engine share it.
+func validateConfig(cfg Config) error {
+	// Zero keeps the subscription default; a negative interval would make the
+	// subscription ticker panic once a client subscribes.
+	if cfg.SubscriptionPollInterval < 0 {
+		return fmt.Errorf("%s: %w, got %s",
+			flagSubscriptionPollInterval, errPollInterval, cfg.SubscriptionPollInterval)
+	}
+
+	if cfg.GraphQLRequestBodyLimitBytes <= 0 {
+		return fmt.Errorf(
+			"%s: %w", flagGraphQLRequestBodyLimitBytes, errFlagMustBeGreaterThanZero,
+		)
+	}
+
+	// The runtime guard only applies a positive cap, so a negative value
+	// would silently disable it like zero does, with no operator-visible signal.
+	if cfg.HasuraProxyRequestBodyLimitBytes < 0 {
+		return fmt.Errorf("%s: %w, got %d", flagHasuraProxyRequestBodyLimitBytes,
+			errProxyBodyLimit, cfg.HasuraProxyRequestBodyLimitBytes)
+	}
+
+	if err := corsOptions(cfg.CORSAllowedOrigins).Validate(); err != nil {
+		return fmt.Errorf(
+			"invalid CORS configuration (set %s to explicit origins): %w",
+			flagCORSAllowedOrigins,
+			err,
+		)
+	}
+
+	return nil
 }
 
 //nolint:ireturn // Selects the file or database implementation of metadata.Source.
