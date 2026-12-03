@@ -40,6 +40,8 @@ ai knowledge --dir ./documents --query 'How do I restrict file downloads?' --lim
 
 The JSON response contains `keyword`, `semantic`, and `hybrid` rankings. Each passage includes its path relative to the source directory, its Markdown heading when available, and one-based source line numbers. Use `--embedding-model` to select the model for both the documents and the query. The default is `text-embedding-3-small`.
 
+Keyword and hybrid rankings prioritize passages with more exact identifier matches, such as `X-Hasura-Role`, `INV-2048`, `oauth2`, or `1.2`. Bare numbers such as `2` and `2024` do not count as identifiers. Within each exact-match tier, the hybrid ranking uses reciprocal rank fusion of the keyword and semantic rankings.
+
 ## Agent provider configuration
 
 `AGENT_PROVIDERS` is a JSON array. Unset, empty, or whitespace-only values mean `[]`. Every declaration has a runtime instance `name`, an adapter `type`, and endpoint `configuration`:

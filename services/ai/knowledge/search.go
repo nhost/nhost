@@ -33,6 +33,9 @@ type ranking struct {
 }
 
 // Search ranks matching chunks by keyword, vector similarity, and their combined ranks.
+// Keyword and hybrid rankings prioritize the number of exact identifier matches;
+// bare numbers are not identifiers. Within each exact-match tier, hybrid results
+// use reciprocal rank fusion of the keyword and semantic rankings.
 func (index *Index) Search(ctx context.Context, text string, limit int) (Results, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
@@ -132,7 +135,7 @@ func identifiers(text string) []string {
 
 	for _, token := range tokens {
 		term := strings.Trim(token, separators)
-		if strings.ContainsAny(term, "-_/.0123456789") {
+		if strings.ContainsAny(term, "-_/.0123456789") && strings.Trim(term, "0123456789") != "" {
 			terms = append(terms, term)
 		}
 	}

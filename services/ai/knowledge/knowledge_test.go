@@ -28,6 +28,8 @@ func TestHybridRetrieval(t *testing.T) {
 		public     = "The public bucket holds distributable images."
 		oldInvoice = "Invoice INV-2047 describes coffee for the annual picnic."
 		newInvoice = "Invoice INV-2048 covers espresso beans for the office pantry."
+		oauth      = "Configure OAuth providers by setting the client ID and secret in the dashboard."
+		billing    = "Section 2 covers billing invoices."
 	)
 
 	files := fstest.MapFS{
@@ -35,6 +37,7 @@ func TestHybridRetrieval(t *testing.T) {
 		"files.txt":       {Data: []byte(private + "\n\n" + public + "\n")},
 		"invoices.txt":    {Data: []byte(oldInvoice + "\n\n" + newInvoice + "\n")},
 		"ignored.pdf":     {Data: []byte("Unsupported fixture.")},
+		"oauth.txt":       {Data: []byte(oauth + "\n\n" + billing + "\n")},
 	}
 	embeddings := mock.NewMockEmbeddingsGenerator(gomock.NewController(t))
 	embeddings.EXPECT().
@@ -55,6 +58,13 @@ func TestHybridRetrieval(t *testing.T) {
 	embeddings.EXPECT().
 		EmbeddingsGenerate(gomock.Any(), newInvoice, testModel).
 		Return([]float64{1, 0, 2}, nil)
+
+	embeddings.EXPECT().
+		EmbeddingsGenerate(gomock.Any(), oauth, testModel).
+		Return([]float64{0, -1, 0}, nil)
+	embeddings.EXPECT().
+		EmbeddingsGenerate(gomock.Any(), billing, testModel).
+		Return([]float64{0, 0, -1}, nil)
 
 	index := newTestIndex(t, files, embeddings)
 
@@ -83,6 +93,14 @@ func TestHybridRetrieval(t *testing.T) {
 				Path: "files.txt", Text: private, StartLine: 1, EndLine: 1,
 			},
 			expectedRank: [3]int{0, 1, 1},
+		},
+		{
+			query:       "How do I configure OAuth 2 providers?",
+			queryVector: []float64{0, -1, 0},
+			expected: knowledge.Chunk{
+				Path: "oauth.txt", Text: oauth, StartLine: 1, EndLine: 1,
+			},
+			expectedRank: [3]int{1, 1, 1},
 		},
 		{
 			query:       "INV-2048 coffee spend",
