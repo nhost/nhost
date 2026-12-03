@@ -78,14 +78,17 @@ The `storage.virus` table can be used as a source for [Event Triggers](/products
 4. Make sure you are running **at least** storage version 0.4.0 and enable the antivirus:
 ![update settings](/images/storage/av_03.png)
 
-5. Wait for the service to update and try to upload a sample virus file like [eicar](https://www.eicar.org/download-anti-malware-testfile/):
-![upload virus](/images/storage/av_04.png)
+5. After Storage restarts, select a bucket and click **Upload**. Use the [EICAR test file](https://www.eicar.org/download-anti-malware-testfile/) to test detection without real malware.
 
-6. If the setup is working the upload should fail:
-![upload fails](/images/storage/av_05.png)
+   ![Storage bucket with the Upload button](/images/storage/av_04.png)
 
-7. You can verify entries were added to the `virus` table via GraphQL:
-![virus table entry](/images/storage/av_06.png)
+6. Storage rejects the upload with a **403 Forbidden** response. The dashboard shows the detected signature.
+
+   ![Storage dashboard showing the rejected EICAR upload](/images/storage/av_05.png)
+
+7. In **GraphQL > Playground**, query `viruses` to verify that Storage recorded the detection.
+
+   ![GraphQL Playground showing the EICAR detection record](/images/storage/av_06.png)
 
 ## Update an Existing Service
 

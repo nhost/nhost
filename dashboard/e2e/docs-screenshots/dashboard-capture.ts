@@ -15,6 +15,10 @@ export function graphqlUrl() {
   return `https://local.graphql.local.nhost.run:${capturePort()}/v1`;
 }
 
+export function storageUrl() {
+  return `https://local.storage.local.nhost.run:${capturePort()}/v1`;
+}
+
 export async function runPlaygroundQuery(
   page: Page,
   query: string,
@@ -50,7 +54,11 @@ export async function openDashboard(page: Page) {
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);
 }
 
-export async function captureScreen(page: Page, file: string) {
+export async function captureScreen(
+  page: Page,
+  file: string,
+  { showToasts = false }: { showToasts?: boolean } = {},
+) {
   const directory = process.env.DOCS_SCREENSHOT_DIR;
   if (!directory) {
     throw new Error('The capture runner did not set a screenshot directory.');
@@ -59,7 +67,9 @@ export async function captureScreen(page: Page, file: string) {
   await page.screenshot({
     path: path.join(directory, file),
     animations: 'disabled',
-    style: '[data-rht-toaster] { visibility: hidden; }',
+    style: showToasts
+      ? undefined
+      : '[data-rht-toaster] { visibility: hidden; }',
   });
 }
 
