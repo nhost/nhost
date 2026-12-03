@@ -94,6 +94,17 @@ the user back to the app. Linking one from the account screen closes the
 Linked accounts sheet before the browser opens, and the result shows on the
 account screen.
 
+On iOS, each trip to the provider starts with the system asking whether the
+app may use the auth domain to sign in. The in-app browser shares Safari's
+cookies, so a provider you're already signed in to doesn't ask for your
+password again.
+
+Auth allows one minute from leaving for the provider to coming back. A first
+sign-in that takes longer, such as typing a password and a two-factor code,
+returns with `invalid-state`, which the app shows as the sign-in taking too
+long. Start again: the provider remembers you, and the second trip takes
+seconds.
+
 ### Turning on passkeys
 
 A passkey belongs to a domain, and the OS only offers it to an app that domain
