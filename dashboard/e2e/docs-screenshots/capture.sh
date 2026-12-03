@@ -1,6 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+usage() {
+    echo "Usage: $0 {quickstarts|tutorials|guides|antivirus|all} [--check]" >&2
+    exit 2
+}
+
+[[ $# -ge 1 && $# -le 2 ]] || usage
+mode="${2:-}"
+[[ -z "$mode" || "$mode" == --check ]] || usage
+
+capture_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+dashboard_dir="$(cd "$capture_dir/../.." && pwd)"
+
+if [[ "$mode" == --check && -z "${DOCS_SCREENSHOT_REPORT_DIR:-}" ]]; then
+    mkdir -p "$dashboard_dir/test-results"
+    DOCS_SCREENSHOT_REPORT_DIR="$(mktemp -d "$dashboard_dir/test-results/docs-screenshot-check.XXXXXXXX")"
+fi
+
+if [[ "$1" == all ]]; then
+    args=()
+    if [[ "$mode" == --check ]]; then
+        args+=(--check)
+    fi
+    status=0
+    for section in quickstarts tutorials guides; do
+        if ! DOCS_SCREENSHOT_REPORT_DIR="${DOCS_SCREENSHOT_REPORT_DIR:-}" \
+            bash "$capture_dir/capture.sh" "$section" "${args[@]}"; then
+            status=1
+        fi
+    done
+    exit "$status"
+fi
+
 antivirus_images=(storage/av_{03,04,05,06}.png)
 with_clamav=false
 case "${1:-}" in
@@ -55,14 +87,9 @@ case "${1:-}" in
             "${antivirus_images[@]}"
         )
         ;;
-    *)
-        echo "Usage: $0 {quickstarts|tutorials|guides|antivirus}" >&2
-        exit 2
-        ;;
+    *) usage ;;
 esac
 
-dashboard_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-capture_dir="$dashboard_dir/e2e/docs-screenshots"
 image="${NHOST_DASHBOARD_VERSION:-dashboard:0.0.0-dev}"
 http_port="${DOCS_SCREENSHOT_HTTP_PORT:-${QUICKSTART_HTTP_PORT:-8443}}"
 postgres_port="${DOCS_SCREENSHOT_POSTGRES_PORT:-${QUICKSTART_POSTGRES_PORT:-55432}}"
@@ -137,7 +164,19 @@ export DOCS_SCREENSHOT_HTTP_PORT="$http_port"
 export DOCS_SCREENSHOT_DIR="$work_dir/screenshots"
 export DOCS_SCREENSHOT_PROJECT_DIR="$project_dir"
 cd "$dashboard_dir"
-pnpm exec playwright test --config=e2e/docs-screenshots/playwright.config.ts "${filters[@]/#//docs-screenshots/}"
+playwright_args=()
+if [[ "$mode" == --check ]]; then
+    report_dir="$DOCS_SCREENSHOT_REPORT_DIR/$1"
+    playwright_args+=(--output "$report_dir/traces")
+fi
+pnpm exec playwright test --config=e2e/docs-screenshots/playwright.config.ts \
+    "${playwright_args[@]}" "${filters[@]/#//docs-screenshots/}"
+
+baseline_dir="$dashboard_dir/../docs/public/images"
+if [[ "$mode" == --check ]]; then
+    bash "$capture_dir/verify-screenshots.sh" "$baseline_dir" "$DOCS_SCREENSHOT_DIR" "$report_dir" "${files[@]}"
+    exit 0
+fi
 
 for file in "${files[@]}"; do
     if [[ ! -s "$DOCS_SCREENSHOT_DIR/$file" ]]; then
@@ -146,6 +185,6 @@ for file in "${files[@]}"; do
     fi
 done
 for file in "${files[@]}"; do
-    cp "$DOCS_SCREENSHOT_DIR/$file" "../docs/public/images/$file"
+    cp "$DOCS_SCREENSHOT_DIR/$file" "$baseline_dir/$file"
 done
 echo "Updated ${#files[@]} images in docs/public/images/"

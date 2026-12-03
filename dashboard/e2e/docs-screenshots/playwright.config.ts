@@ -16,7 +16,7 @@ export default defineConfig({
     actionTimeout: 10_000,
     browserName: 'chromium',
     channel: 'chromium',
-    launchOptions: { executablePath },
+    launchOptions: { executablePath, args: ['--disable-gpu'] },
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
     colorScheme: 'dark',

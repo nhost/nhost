@@ -54,7 +54,10 @@ test('capture OAuth2 client creation and owner-scoped permissions', async ({
   await client
     .getByLabel('Redirect URIs (one per line)', { exact: true })
     .fill('https://calendar.example.com/oauth2/callback');
-  await captureScreen(page, `${IMAGES}/dashboard-create-oauth2-client.png`);
+  await captureScreen(page, `${IMAGES}/dashboard-create-oauth2-client.png`, {
+    style:
+      'input[placeholder="<no secret configured>"] { -webkit-text-security: disc; }',
+  });
   await client
     .getByRole('button', { name: 'Create Client', exact: true })
     .click();

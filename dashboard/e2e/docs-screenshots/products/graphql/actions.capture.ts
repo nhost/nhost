@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   captureScreen,
+  centerForCapture,
   createTrackedTable,
   graphqlUrl,
   openDashboard,
@@ -61,8 +62,7 @@ test('capture creating an Action and allowing a role to call it', async ({
   const forwarding = form.getByRole('switch', {
     name: /Forward client headers/,
   });
-  await expect(forwarding).toBeVisible();
-  await forwarding.scrollIntoViewIfNeeded();
+  await centerForCapture(forwarding);
   await captureScreen(page, `${IMAGES}/header-settings.png`);
   await form
     .getByRole('button', { name: 'Headers Settings', exact: true })
@@ -113,6 +113,9 @@ test('capture creating an Action and allowing a role to call it', async ({
   await form.getByRole('button', { name: 'Create', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: ACTION })).toBeVisible();
+  await expect(
+    page.getByText('Request Transform Configuration', { exact: true }),
+  ).toBeVisible();
   await captureScreen(page, `${IMAGES}/viewing-an-action.png`);
   await captureScreen(page, `${PERMISSIONS_IMAGES}/actions-section.png`);
   await page.getByTestId(`action-menu-${ACTION}`).click();

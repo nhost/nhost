@@ -441,6 +441,7 @@
           ghactivity = ghactivityf.devShell;
           govulncheck-wrapper = govulncheck-wrapperf.devShell;
           dashboard = dashboardf.devShell;
+          dashboard-docs-screenshots = dashboardf.docsScreenshotsShell;
           demos = demosf.devShell;
           guides = guidesf.devShell;
           docs = docsf.devShell;

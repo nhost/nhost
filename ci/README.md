@@ -18,6 +18,8 @@ capacity; the fleet can allocate larger instances.
   Browser suites select full labels from their matrix's `runner` field:
   `nhost-x86_64-2c4g` for main/onboarding and `nhost-x86_64-4c8g` for the local
   container stack. Runner labels are used verbatim, not built from size suffixes.
+- The documentation screenshot check uses `nhost-x86_64-4c8g` as its reference
+  environment. The capture runner starts and removes its own Docker stacks.
 - CLI new-project tests stay on x86_64 to consume their x86_64 artifacts.
   CLI `build-multiplatform` also stays on x86_64 to share its cached
   `cli-multiplatform` derivation with `publish-npm` on `ubuntu-latest`.
