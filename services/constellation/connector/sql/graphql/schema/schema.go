@@ -233,6 +233,7 @@ func GenerateForRole(
 		queryFields                 []*graph.Field
 		mutationFields              []*graph.Field
 		subscriptionFields          []*graph.Field
+		functionArguments           []functionArgumentInput
 		usedScalars                 = make(map[string]struct{})
 		selectUsedScalars           = make(map[string]struct{})
 		selectUsedArrayElementTypes = make(map[string]struct{})
@@ -267,18 +268,21 @@ func GenerateForRole(
 
 	generateFunctions(
 		schema, objects, role, md, caps,
-		&queryFields, &mutationFields, &subscriptionFields, usedScalars,
+		&queryFields, &mutationFields, &subscriptionFields, &functionArguments,
 	)
 
 	addOperationTypes(schema, queryFields, mutationFields, subscriptionFields)
 
-	generateScalars(
+	generateScalarInputs(
 		schema, usedScalars, selectUsedScalars, selectUsedArrayElementTypes, caps,
 	)
 
 	if err := generateEnumTypes(schema, md, objects.EnumValues, neededEnums); err != nil {
 		return nil, fmt.Errorf("failed to generate enum types: %w", err)
 	}
+
+	resolveFunctionArgumentTypes(schema, functionArguments, usedScalars)
+	generateScalarDeclarations(schema, usedScalars)
 
 	return schema, nil
 }
@@ -290,7 +294,7 @@ func generateFunctions(
 	md *metadata.DatabaseMetadata,
 	caps Capabilities,
 	queryFields, mutationFields, subscriptionFields *[]*graph.Field,
-	usedScalars map[string]struct{},
+	functionArguments *[]functionArgumentInput,
 ) {
 	if !caps.SupportsFunctions {
 		return
@@ -306,7 +310,7 @@ func generateFunctions(
 
 		generateForFunction(
 			schema, fnMeta, fnInfo, role, md,
-			queryFields, mutationFields, subscriptionFields, usedScalars, caps,
+			queryFields, mutationFields, subscriptionFields, functionArguments, caps,
 		)
 	}
 }
