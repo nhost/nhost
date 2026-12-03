@@ -8,7 +8,7 @@ sidebar:
 
 Use a custom OpenID Connect (OIDC) provider to let users sign in to your app with an existing identity provider (IdP) account. Nhost Auth verifies the identity and issues a Nhost session.
 
-Use an Auth build with generic OIDC support. To configure providers in `nhost.toml`, your CLI or hosted project must support `auth.method.oidc`. The JavaScript examples require an SDK build with the custom OIDC methods.
+Use an Auth build with generic OIDC support. For local CLI development, set `auth.version` to the tag of a compatible Auth image if your default image predates this feature. To configure providers in `nhost.toml`, your CLI or hosted project must support `auth.method.oidc`. The JavaScript examples require an SDK build with the custom OIDC methods.
 
 ## Register a client with your IdP
 
@@ -52,6 +52,8 @@ OIDC_CLIENT_SECRET = 'replace-with-your-client-secret'
 For local development, run `nhost config validate --subdomain local` and restart the local stack to load the provider.
 
 For a hosted project, add `OIDC_CLIENT_SECRET` to the project's secrets before deploying `nhost.toml`. See [Project secrets](/platform/cloud/secrets) and [Deployments](/platform/cloud/deployments).
+
+Project configuration decodes JSON escape sequences in stored secrets. To include a literal backslash in the resolved client secret, store `\\`.
 
 ### Configuration options
 
@@ -175,6 +177,8 @@ Call `linkOidc()` to start the flow at `POST /link/oidc/<slug>` and open the ret
 
 Start and complete the flow while signed in as the same Nhost user. A browser client created with `createClient()` sends the user's access token with both calls. If your project requires an elevated session, check that the session is elevated before each call. See [Elevated permissions](/products/auth/elevated-permissions).
 
+Complete the link within five minutes and before the access token used to start it expires. If the flow expires, start again with a fresh session.
+
 Allow `/settings/connections` on your app's origin in your project's redirect settings. Call `startOidcLink()` from your link button and `finishOidcLink()` when the settings page loads. Keep the flow in the same tab so the original verifier and state are available when the user returns.
 
 ```js title="link-oidc.js"
@@ -254,4 +258,4 @@ Keep the slug, issuer, and IdP subject identifiers stable for linked users. To m
 | The email is already in use | Sign in with the user's existing method and link the OIDC identity from that session. |
 | Auth reports that the slug is registered to a different issuer | Restore the original issuer for that slug or use a new slug for the new issuer. |
 | The app cannot exchange the Auth code | Check that the original verifier is available on the callback page's origin. Start a new sign-in if the code has expired or was already used. |
-| The app cannot complete account linking | Check that the app sends `linkCode` with the original verifier and that the same Nhost user is still signed in. If the access token was refreshed and your project requires elevation, elevate the session again before completing the link. |
+| The app cannot complete account linking | Check that the app sends `linkCode` with the original verifier and that the same Nhost user is still signed in. If the flow expired, start again. If your project requires elevation, use an elevated session. |
