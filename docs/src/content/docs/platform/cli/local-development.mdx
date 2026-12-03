@@ -45,22 +45,24 @@ All changes to your project should be tested locally first before deploying to y
 
 ### Migration
 
-Let's create a new table called `messages`, with the following columns:
+Open **Database** in the [local dashboard](https://local.dashboard.local.nhost.run). Click **New Table**, name the table `messages`, and configure these columns:
 
-- `id` (UUID)
-- `text` (Text)
-- `author_id` (UUID)
-- `created_at` (Timestamp)
+- `id`: keep the default UUID primary key with `gen_random_uuid()`.
+- `text`: use the `text` type.
+- `author_id`: use the `uuid` type.
+- `created_at`: use the `timestamp without time zone` type with `now()` as the default.
 
-There are other ways to generate a migration, here we will use the local Nhost Dashboard running on `https://local.dashboard.local.nhost.run/local/local`. Please head to the `database` tab and add the columns as follows:
+Leave **Nullable** unchecked for every column and click **Create**.
 
-![Nhost Local Dashboard](/images/cli/create-table-messages.png)
+![Create a New Table form for messages](/images/cli/create-table-messages.png)
 
-To confirm that the migration was correctly generated with the correct SQL:
+Check the SQL in the generated migration:
 
 ```bash
-cat nhost/migrations/default/1685452095884_create_table_public_messages/up.sql
+cat nhost/migrations/default/*_create_table_public_messages/up.sql
+```
 
+```sql
 CREATE TABLE public.messages (id uuid DEFAULT gen_random_uuid() NOT NULL, text text NOT NULL, author_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL, PRIMARY KEY (id));
 ```
 
@@ -75,24 +77,26 @@ git commit -m 'add database migration to create the table `messages`'
 
 Metadata is used to track the state of the API, permissions, event triggers, remote schemas, etc. In this guide, we will use permissions to show how metadata is tracked.
 
-Again on the `database` tab of the Nhost Dashboard, click on the 3 dots right next to the table name and choose "Edit Permissions" to open the permissions editor.
+In **Database** > **Table editor & Browser**, open the menu next to `messages` and choose **Edit Permissions**.
 
-![Permissions Editor](/images/cli/matrix-permissions.png)
+![Roles and actions in the messages permissions grid](/images/cli/matrix-permissions.png)
 
-Here we have access to a matrix of permissions for all available roles and actions. We want to set a permission to the `user` role and `insert` action as follows:
+Click **Insert** for the `user` role. Select **With custom check** and set `author_id` to equal `X-Hasura-User-Id`. Allow inserts on the `text` column only. Under **Column presets**, set `author_id` to `X-Hasura-User-Id`, then click **Save**.
 
-![Permissions Editor](/images/cli/insert-permissions.png)
+![User insert permission with an author_id check and preset](/images/cli/insert-permissions.png)
 
-We defined a simple permission to allow a `user` to insert or create messages. We can look at the underlying metadata that tracks it.
+Check the metadata that records the insert permission:
 
 ```bash
 cat nhost/metadata/databases/default/tables/public_messages.yaml
+```
 
+```yaml
 table:
   name: messages
   schema: public
 insert_permissions:
-  - role: public
+  - role: user
     permission:
       check:
         author_id:
