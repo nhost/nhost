@@ -1,4 +1,4 @@
-import { Link, usePathname } from 'expo-router';
+import { Link } from 'expo-router';
 import type {
   NativeStackHeaderItem,
   NativeStackNavigationOptions,
@@ -45,14 +45,14 @@ export function NavHome({ isHome = false }: { isHome?: boolean }) {
   );
 }
 
-/** The header's right end: the account, while there is a session. */
+/**
+ * The header's right end: the account, while there is a session. Which screens
+ * leave it out is `navOptions`'s call, made per screen: a header stays mounted
+ * under the screens opened over it, and one reading the current path would
+ * hide its avatar until the way back had finished.
+ */
 export function NavUser() {
   const user = useSession()?.user;
-  const pathname = usePathname();
-
-  if (pathname === '/account') {
-    return null;
-  }
 
   return (
     <NavAccount
