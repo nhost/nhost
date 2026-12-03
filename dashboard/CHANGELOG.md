@@ -1,3 +1,25 @@
+## [@nhost/dashboard@3.14.0] - 2026-12-03
+
+### 🚀 Features
+
+- *(dashboard)* Add GraphQL schema viewer (#5367)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Show logical restore and import as scheduled (#5448)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(dashboard)* Use the shared schema browser in the remote schema preview (#5405)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5410)
+- *(deps)* Update vulnerable dependencies (#5495)
+
 ## [@nhost/dashboard@3.13.1] - 2026-11-30
 
 ### 🐛 Bug Fixes
