@@ -139,7 +139,17 @@ describe('NavUser', () => {
     await fireEvent.press(account);
 
     expect(screen).toHavePathname('/account');
-    expect(screen.queryByRole('link', { name: 'Your account' })).toBeNull();
+  });
+
+  // A header stays mounted under the screens opened over it; hiding the
+  // avatar there would leave it to reappear only once the way back finished.
+  it('keeps the avatar while another screen is open over it', async () => {
+    signedIn('ada');
+    await renderRouter(routes, { initialUrl: '/account' });
+
+    expect(
+      screen.getByRole('link', { name: 'Your account' }),
+    ).toBeOnTheScreen();
   });
 
   // A reset link signs the visitor in only so the new password can be saved;
