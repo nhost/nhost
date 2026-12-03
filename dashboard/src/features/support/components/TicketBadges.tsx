@@ -91,7 +91,7 @@ const severityBars = [
 ];
 
 export function TicketSeverity({ severity }: { severity: string }) {
-  const filledBars = SEVERITIES.findIndex((level) => level === severity) + 1;
+  const filledBars = (SEVERITIES as readonly string[]).indexOf(severity) + 1;
   return (
     <span
       className={cn(

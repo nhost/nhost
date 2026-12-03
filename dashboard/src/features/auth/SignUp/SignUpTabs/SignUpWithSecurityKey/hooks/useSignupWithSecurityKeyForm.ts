@@ -29,8 +29,10 @@ export type SignUpWithSecurityKeyFormValues = z.infer<typeof validationSchema>;
 
 function useSignUpWithSecurityKey() {
   const form = useForm<SignUpWithSecurityKeyFormValues>({
-    mode: 'onTouched',
-    reValidateMode: 'onBlur',
+    // Errors show only after submit, so clicking in and out of an empty field
+    // doesn't flag it. After that they update live as you fix them.
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
     defaultValues: {
       email: '',
       displayName: '',
