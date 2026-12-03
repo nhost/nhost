@@ -93,6 +93,7 @@ once all steps pass. The three Cloud onboarding screenshots are unchanged.
 ### Refreshing other guide screenshots
 
 ```sh
+make -C services/storage build-docker-image-clamav-dev
 pnpm --dir dashboard capture:guides
 ```
 
@@ -104,11 +105,17 @@ captures use fixture functions in the temporary project, not external
 services. The permissions pages also reuse form screenshots from
 `capture:tutorials`.
 
-The local capture does not cover Cloud screens such as deployments, backups,
-and Grafana. It also leaves external provider portals, generated AI results,
-and the Cloud antivirus deployment and scan workflow unchanged.
+The antivirus capture starts ClamAV as a private Run service. It uses only
+the EICAR test signature, so ClamAV does not need to download a signature
+database. Playwright checks that a clean upload succeeds, the EICAR upload
+is rejected, and GraphQL returns the detection record. To refresh only the
+four antivirus screenshots, run `pnpm --dir dashboard capture:antivirus`.
 
-All three commands capture the full local dashboard in dark mode. They use ports
+The local capture does not cover Cloud screens such as deployments, backups,
+Grafana, or the one-click antivirus install. It also leaves external provider
+portals and generated AI results unchanged.
+
+The capture commands use the full local dashboard in dark mode. They use ports
 8443 (HTTPS) and 55432 (PostgreSQL). Set `DOCS_SCREENSHOT_HTTP_PORT` or
 `DOCS_SCREENSHOT_POSTGRES_PORT` if those ports are in use. If the dev shell's
 bundled browser cannot run on your machine, set

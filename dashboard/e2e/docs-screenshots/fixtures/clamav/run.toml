@@ -1,0 +1,17 @@
+name = "clamav"
+command = ["clamd", "--config-file=/clamav-fixture/clamd.conf"]
+
+[image]
+image = "clamav:0.0.0-dev"
+
+[[ports]]
+port = 3310
+type = "tcp"
+publish = false
+
+[resources]
+replicas = 1
+
+[resources.compute]
+cpu = 125
+memory = 256

@@ -27,7 +27,8 @@
     "e2e:onboarding": "pnpm e2e:tests --project=onboarding",
     "capture:quickstarts": "bash e2e/docs-screenshots/capture.sh quickstarts",
     "capture:tutorials": "bash e2e/docs-screenshots/capture.sh tutorials",
-    "capture:guides": "bash e2e/docs-screenshots/capture.sh guides"
+    "capture:guides": "bash e2e/docs-screenshots/capture.sh guides",
+    "capture:antivirus": "bash e2e/docs-screenshots/capture.sh antivirus"
   },
   "dependencies": {
     "@apollo/client": "^3.14.1",

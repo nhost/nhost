@@ -1,17 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+antivirus_images=(storage/av_{03,04,05,06}.png)
+with_clamav=false
 case "${1:-}" in
     quickstarts)
-        sections=(getting-started/quickstart)
+        filters=(getting-started/quickstart/)
         files=(quickstarts/react/{sql-editor,permissions}.png)
         ;;
     tutorials)
-        sections=(getting-started/tutorials)
+        filters=(getting-started/tutorials/)
         files=(tutorials/todos/{1,2,3,4,5}.png tutorials/uploads/{1,2,3,4}.png)
         ;;
+    antivirus)
+        with_clamav=true
+        filters=('products/storage/antivirus\.capture\.ts$')
+        files=("${antivirus_images[@]}")
+        ;;
     guides)
-        sections=(getting-started/local-development platform/cli products)
+        with_clamav=true
+        filters=(getting-started/local-development/ platform/cli/ products/)
         files=(
             cli/{local-dashboard,create-table-messages,matrix-permissions,insert-permissions}.png
             products/database/dashboard-database.png
@@ -44,22 +52,27 @@ case "${1:-}" in
             auth/provider-connect-permissions.png
             ai/enabling/{database,settings}.png
             ai/auto-embeddings/{table,column,outdated}.png
-            storage/av_03.png
+            "${antivirus_images[@]}"
         )
         ;;
     *)
-        echo "Usage: $0 {quickstarts|tutorials|guides}" >&2
+        echo "Usage: $0 {quickstarts|tutorials|guides|antivirus}" >&2
         exit 2
         ;;
 esac
 
 dashboard_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+capture_dir="$dashboard_dir/e2e/docs-screenshots"
 image="${NHOST_DASHBOARD_VERSION:-dashboard:0.0.0-dev}"
 http_port="${DOCS_SCREENSHOT_HTTP_PORT:-${QUICKSTART_HTTP_PORT:-8443}}"
 postgres_port="${DOCS_SCREENSHOT_POSTGRES_PORT:-${QUICKSTART_POSTGRES_PORT:-55432}}"
 
 if ! docker image inspect "$image" >/dev/null; then
     echo "Build and load the dashboard image first: make -C dashboard dev-env-cli-build" >&2
+    exit 1
+fi
+if [[ "$with_clamav" == true ]] && ! docker image inspect clamav:0.0.0-dev >/dev/null; then
+    echo "Build and load the ClamAV image first: make -C services/storage build-docker-image-clamav-dev" >&2
     exit 1
 fi
 
@@ -95,25 +108,36 @@ trap 'exit 143' TERM
 loginURL = "http://localhost:3000/oauth2/login"|' \
             nhost/nhost.toml > "$work_dir/guide-config.toml"
         mv "$work_dir/guide-config.toml" nhost/nhost.toml
-        cp -R "$dashboard_dir/e2e/docs-screenshots/fixtures/functions/." functions/
+        cp -R "$capture_dir/fixtures/functions/." functions/
         graphql_package="$(cd "$dashboard_dir" && node -p 'require("node:path").dirname(require.resolve("graphql/package.json"))')"
         mkdir -p functions/_utils
         cp -RL "$graphql_package" functions/_utils/graphql
         chmod -R u+w functions/_utils/graphql
     fi
+    run_args=()
+    if [[ "$with_clamav" == true ]]; then
+        cp -R "$capture_dir/fixtures/clamav" "$work_dir/clamav"
+        printf '\n[storage.antivirus]\nserver = "tcp://run-clamav:3310"\n' >> nhost/nhost.toml
+        run_args+=(--run-service "$work_dir/clamav/run.toml"
+            --run-service-volume "clamav=$work_dir/clamav:/clamav-fixture")
+    fi
     nhost "${project_args[@]}" up --down-on-error --disable-tls=false \
-        --dashboard-version "$image" --http-port "$http_port" --postgres-port "$postgres_port"
+        --dashboard-version "$image" --http-port "$http_port" --postgres-port "$postgres_port" \
+        "${run_args[@]}"
+    if [[ "$with_clamav" == true ]]; then
+        if ! nhost "${project_args[@]}" dev compose exec -T run-clamav \
+            clamdscan --config-file=/clamav-fixture/clamd.conf --ping=30:1; then
+            nhost "${project_args[@]}" dev compose logs run-clamav
+            exit 1
+        fi
+    fi
 )
 
 export DOCS_SCREENSHOT_HTTP_PORT="$http_port"
 export DOCS_SCREENSHOT_DIR="$work_dir/screenshots"
 export DOCS_SCREENSHOT_PROJECT_DIR="$project_dir"
-filters=()
-for section in "${sections[@]}"; do
-    filters+=("/docs-screenshots/$section/")
-done
 cd "$dashboard_dir"
-pnpm exec playwright test --config=e2e/docs-screenshots/playwright.config.ts "${filters[@]}"
+pnpm exec playwright test --config=e2e/docs-screenshots/playwright.config.ts "${filters[@]/#//docs-screenshots/}"
 
 for file in "${files[@]}"; do
     if [[ ! -s "$DOCS_SCREENSHOT_DIR/$file" ]]; then
