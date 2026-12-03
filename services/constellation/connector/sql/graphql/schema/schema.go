@@ -233,7 +233,6 @@ func GenerateForRole(
 		queryFields                 []*graph.Field
 		mutationFields              []*graph.Field
 		subscriptionFields          []*graph.Field
-		functionArguments           []functionArgumentInput
 		usedScalars                 = make(map[string]struct{})
 		selectUsedScalars           = make(map[string]struct{})
 		selectUsedArrayElementTypes = make(map[string]struct{})
@@ -266,9 +265,9 @@ func GenerateForRole(
 		)
 	}
 
-	generateFunctions(
+	functionArguments := generateFunctions(
 		schema, objects, role, md, caps,
-		&queryFields, &mutationFields, &subscriptionFields, &functionArguments,
+		&queryFields, &mutationFields, &subscriptionFields,
 	)
 
 	addOperationTypes(schema, queryFields, mutationFields, subscriptionFields)
@@ -281,8 +280,7 @@ func GenerateForRole(
 		return nil, fmt.Errorf("failed to generate enum types: %w", err)
 	}
 
-	resolveFunctionArgumentTypes(schema, functionArguments, usedScalars)
-	generateScalarDeclarations(schema, usedScalars)
+	generateScalarDeclarations(schema, usedScalars, functionArguments)
 
 	return schema, nil
 }
@@ -294,11 +292,12 @@ func generateFunctions(
 	md *metadata.DatabaseMetadata,
 	caps Capabilities,
 	queryFields, mutationFields, subscriptionFields *[]*graph.Field,
-	functionArguments *[]functionArgumentInput,
-) {
+) []functionArgumentInput {
 	if !caps.SupportsFunctions {
-		return
+		return nil
 	}
+
+	var functionArguments []functionArgumentInput
 
 	for i := range md.Functions {
 		fnMeta := &md.Functions[i]
@@ -310,9 +309,11 @@ func generateFunctions(
 
 		generateForFunction(
 			schema, fnMeta, fnInfo, role, md,
-			queryFields, mutationFields, subscriptionFields, functionArguments, caps,
+			queryFields, mutationFields, subscriptionFields, &functionArguments, caps,
 		)
 	}
+
+	return functionArguments
 }
 
 // findInsertableTables retains permitted inserts even when every column is

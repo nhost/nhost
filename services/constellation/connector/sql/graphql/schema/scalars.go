@@ -63,7 +63,13 @@ func generateScalarInputs(
 }
 
 // generateScalarDeclarations includes custom scalars used by any operation.
-func generateScalarDeclarations(schema *graph.Schema, usedScalars map[string]struct{}) {
+func generateScalarDeclarations(
+	schema *graph.Schema,
+	usedScalars map[string]struct{},
+	functionArguments []functionArgumentInput,
+) {
+	resolveFunctionArgumentTypes(schema, functionArguments, usedScalars)
+
 	for _, scalarType := range sortedKeys(usedScalars) {
 		if isCustomScalar(scalarType) {
 			schema.Scalars = append(schema.Scalars, &graph.ScalarType{ //nolint:exhaustruct
