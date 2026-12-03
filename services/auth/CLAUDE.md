@@ -397,7 +397,7 @@ sql.Text(hashedToken)
 // Single token
 wf.db.DeleteRefreshToken(ctx, pgtype.Text{String: hashedToken, Valid: true})
 
-// All user tokens
+// All regular (session) tokens; PATs and OAuth2 provider refresh tokens are kept
 wf.db.DeleteRefreshTokens(ctx, userID)
 ```
 
