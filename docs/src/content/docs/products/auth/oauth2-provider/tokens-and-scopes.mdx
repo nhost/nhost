@@ -266,6 +266,10 @@ await nhost.auth.oauth2Revoke({
 });
 ```
 
+Auth also revokes every OAuth2 refresh token a user holds when the user changes their password. Each client must then send the user through the [authorization flow](/products/auth/oauth2-provider/authorization-flow) again.
+
+Signing out from all sessions (`POST /signout` with `all: true`) doesn't revoke OAuth2 refresh tokens, so connected clients keep their access. To disconnect a client, revoke its refresh token.
+
 :::note
 Only **refresh tokens** can be revoked. Access tokens are stateless JWTs and cannot be invalidated server-side — they remain valid until they expire.
 :::
