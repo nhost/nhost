@@ -394,6 +394,7 @@ func TestClassifyPR_ProjectReadiness(t *testing.T) {
 	p := windowParams()
 	p.ReadyStatus = "Review queue"
 	p.MergeStatus = "Ship it"
+	p.WaitingStatus = "On hold"
 
 	queues := []struct {
 		name   string
@@ -401,6 +402,7 @@ func TestClassifyPR_ProjectReadiness(t *testing.T) {
 	}{
 		{name: "ReadyForReview", status: "REVIEW QUEUE"},
 		{name: "ReadyToMerge", status: "SHIP IT"},
+		{name: "Blocked", status: "ON HOLD"},
 	}
 	for _, queue := range queues {
 		t.Run(queue.name, func(t *testing.T) {

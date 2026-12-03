@@ -298,8 +298,8 @@ func classifyPR(n searchNode, p Params, r *Report) {
 		return
 	}
 
-	// 2. Project status set to "Waiting" in window.
-	if isAuthor && hasStatusInWindow(n.ProjectItems.Nodes, p.WaitingStatus, p) {
+	// 2. Project status is "Waiting".
+	if isAuthor && isWaiting(n, p) {
 		r.Blocked = append(r.Blocked, item)
 		return
 	}
@@ -347,6 +347,17 @@ func classifyIssue(n searchNode, p Params, r *Report) {
 		hasUserTimelineActivity(n.TimelineItems.Nodes, p) {
 		r.Uncategorized = append(r.Uncategorized, item)
 	}
+}
+
+// isWaiting reports whether the PR's project status matches WaitingStatus.
+// Open PRs qualify regardless of when the status was set; closed or merged
+// PRs only when the status was set inside the window.
+func isWaiting(n searchNode, p Params) bool {
+	if n.State == "OPEN" {
+		return hasStatus(n.ProjectItems.Nodes, p.WaitingStatus)
+	}
+
+	return hasStatusInWindow(n.ProjectItems.Nodes, p.WaitingStatus, p)
 }
 
 func hasUserCommitInWindow(n searchNode, p Params) bool {
