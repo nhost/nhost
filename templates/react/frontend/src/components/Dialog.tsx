@@ -47,7 +47,7 @@ export default function Dialog({
   const close = (): void => onOpenChange(false);
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard's way out is Escape, which the element handles itself
+    // The keyboard's way out is Escape, which the element handles itself.
     <dialog
       ref={ref}
       aria-labelledby={titleId}
