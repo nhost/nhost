@@ -1,5 +1,9 @@
 import { Link, usePathname } from 'expo-router';
-import type { NativeStackNavigationOptions } from 'expo-router/native-stack';
+import type {
+  NativeStackHeaderItem,
+  NativeStackNavigationOptions,
+} from 'expo-router/native-stack';
+import type { ReactElement } from 'react';
 import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import NavAccount from '@/components/NavAccount';
 import NhostLogo from '@/components/NhostLogo';
@@ -60,16 +64,27 @@ export function NavUser() {
 // the sign-in screens, which a signed-in visitor only sees mid-reset.
 const withoutAccount = new Set(['account', 'auth', 'signin/index']);
 
+// iOS 26 puts a glass pill behind every header button; the mark and the
+// avatar are not buttons of that kind, so they go without one.
+const withoutPill = (element: ReactElement): NativeStackHeaderItem => ({
+  type: 'custom',
+  element,
+  hidesSharedBackground: true,
+});
+
 /**
  * Every screen's native header: the platform's way back, or home where there
- * is nothing to go back to, and the account. Titles are in the screens. Each
- * end is left out rather than left empty, since iOS draws a button's
- * background for it either way.
+ * is nothing to go back to, and the account. Titles are in the screens. Home
+ * itself leaves the mark out: it shows it larger, and the link would lead
+ * nowhere.
  */
 export function navOptions(
   { route }: { route: { name: string } },
   signedIn: boolean,
 ): NativeStackNavigationOptions {
+  const showHome = route.name !== 'index';
+  const showAccount = signedIn && !withoutAccount.has(route.name);
+
   return {
     title: '',
     headerBackButtonDisplayMode: 'minimal',
@@ -79,11 +94,21 @@ export function navOptions(
     // The stack says whether there is a way back; the back button stays
     // beside a left end that is empty.
     headerBackVisible: true,
-    headerLeft: ({ canGoBack }) => (canGoBack ? null : <NavHome />),
-    headerRight:
-      signedIn && !withoutAccount.has(route.name)
-        ? () => <NavUser />
-        : undefined,
+    ...(Platform.OS === 'ios'
+      ? {
+          // Header items, the only way to leave out iOS's pill; they take the
+          // place of `headerLeft` and `headerRight` there.
+          unstable_headerLeftItems: ({ canGoBack }) =>
+            showHome && !canGoBack ? [withoutPill(<NavHome />)] : [],
+          unstable_headerRightItems: () =>
+            showAccount ? [withoutPill(<NavUser />)] : [],
+        }
+      : {
+          headerLeft: showHome
+            ? ({ canGoBack }) => (canGoBack ? null : <NavHome />)
+            : undefined,
+          headerRight: showAccount ? () => <NavUser /> : undefined,
+        }),
     contentStyle: { backgroundColor: colors.background },
   };
 }
@@ -93,9 +118,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    // iOS 26 draws a glass pill around a header item, as tight as its
-    // content; Android draws none.
-    ...Platform.select({ ios: { paddingHorizontal: 12 } }),
   },
   brand: {
     color: colors.foreground,
