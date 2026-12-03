@@ -58,7 +58,7 @@ export default function SignInSettings({ user }: { user: User }) {
         )),
       )}
       {buttonSettings.map((Setting, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed at startup
+        // The list is fixed at startup, so the index is a stable key.
         <Setting key={`buttons#${index}`} user={user} />
       ))}
     </SettingsSection>

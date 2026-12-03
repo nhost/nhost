@@ -8,8 +8,6 @@
     "android": "expo run:android",
     "android:reverse": "adb=$(command -v adb || echo \"$ANDROID_HOME/platform-tools/adb\"); \"$adb\" root && \"$adb\" wait-for-device && \"$adb\" reverse tcp:443 tcp:443",
     "build": "expo export --platform ios --platform android --no-bytecode --output-dir dist",
-    "lint": "biome check .",
-    "format": "biome check --write .",
     "test": "jest --ci --maxWorkers=2"
   },
   "dependencies": {
@@ -38,7 +36,6 @@
     "react-native-svg": "15.16.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.5",

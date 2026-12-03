@@ -19,7 +19,10 @@
       "!**/.next",
       "!**/next-env.d.ts",
       "!**/dist",
-      "!**/.vercel"
+      "!**/.vercel",
+      "!**/.expo",
+      "!**/ios",
+      "!**/android"
     ]
   },
   "formatter": {
@@ -58,10 +61,14 @@
         "react/frontend/src/app/account/useAvatarSrc.ts",
         "react/frontend/src/components/SessionGuard.tsx",
         "react/frontend/src/lib/useLoad.ts",
+        "react-native/frontend/src/components/SessionGuard.tsx",
+        "react-native/frontend/src/lib/useLoad.ts",
+        "react-native/frontend/src/screens/account/useAvatarSrc.ts",
         "src/app/account/useAvatarSrc.ts",
         "src/components/RefreshOnSessionChange.tsx",
         "src/components/SessionGuard.tsx",
-        "src/lib/useLoad.ts"
+        "src/lib/useLoad.ts",
+        "src/screens/account/useAvatarSrc.ts"
       ],
       "linter": {
         "rules": { "correctness": { "useExhaustiveDependencies": "off" } }
@@ -72,8 +79,10 @@
         "nextjs/frontend/src/app/account/SignInSettings.tsx",
         "react/frontend/src/app/account/SignInSettings.tsx",
         "react/frontend/src/app/account/useAvatarSrc.test.tsx",
+        "react-native/frontend/src/screens/account/SignInSettings.tsx",
         "src/app/account/SignInSettings.tsx",
-        "src/app/account/useAvatarSrc.test.tsx"
+        "src/app/account/useAvatarSrc.test.tsx",
+        "src/screens/account/SignInSettings.tsx"
       ],
       "linter": {
         "rules": { "suspicious": { "noArrayIndexKey": "off" } }
