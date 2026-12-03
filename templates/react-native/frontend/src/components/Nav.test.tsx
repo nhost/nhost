@@ -1,6 +1,7 @@
 import type { StoredSession } from '@nhost/nhost-js/session';
 import { router } from 'expo-router';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { Platform } from 'react-native';
 import { NavHome, NavUser, navOptions } from '@/components/Nav';
 
 const mockSession = { current: null as Pick<StoredSession, 'user'> | null };
@@ -40,12 +41,16 @@ beforeEach(() => {
   mockSession.current = null;
 });
 
-describe('navOptions', () => {
+describe('navOptions on Android', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+  });
+
   const options = (name: string, signedIn: boolean) =>
     navOptions({ route: { name } }, signedIn);
 
   it('keeps the way back, or puts home where there is nothing to go back to', () => {
-    const { headerLeft, headerBackVisible } = options('index', false);
+    const { headerLeft, headerBackVisible } = options('account', false);
     const left = (canGoBack: boolean) =>
       headerLeft?.({ canGoBack, tintColor: undefined, label: undefined });
 
@@ -54,12 +59,54 @@ describe('navOptions', () => {
     expect(left(false)).not.toBeNull();
   });
 
-  // iOS draws a button's background around an empty end too.
+  it('leaves the mark off home itself', () => {
+    expect(options('index', false).headerLeft).toBeUndefined();
+  });
+
   it('shows the account only when there is one, and not on its own screen', () => {
     expect(options('index', true).headerRight).toEqual(expect.any(Function));
     expect(options('index', false).headerRight).toBeUndefined();
     expect(options('account', true).headerRight).toBeUndefined();
     expect(options('auth', true).headerRight).toBeUndefined();
+  });
+});
+
+// iOS 26 puts a glass pill behind a plain `headerLeft` or `headerRight`.
+describe('navOptions on iOS', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+  });
+
+  const options = (name: string, signedIn: boolean) =>
+    navOptions({ route: { name } }, signedIn);
+
+  it('shows the mark and the account as header items without a pill', () => {
+    const {
+      headerLeft,
+      headerRight,
+      unstable_headerLeftItems,
+      unstable_headerRightItems,
+    } = options('signin/index', true);
+
+    expect(headerLeft).toBeUndefined();
+    expect(headerRight).toBeUndefined();
+    expect(unstable_headerLeftItems?.({ canGoBack: false })).toEqual([
+      expect.objectContaining({ type: 'custom', hidesSharedBackground: true }),
+    ]);
+    expect(unstable_headerLeftItems?.({ canGoBack: true })).toEqual([]);
+    expect(options('index', true).unstable_headerRightItems?.({})).toEqual([
+      expect.objectContaining({ type: 'custom', hidesSharedBackground: true }),
+    ]);
+    expect(unstable_headerRightItems?.({})).toEqual([]);
+  });
+
+  it('leaves the mark off home itself, and the account off its own screen', () => {
+    expect(
+      options('index', false).unstable_headerLeftItems?.({ canGoBack: false }),
+    ).toEqual([]);
+    expect(options('account', true).unstable_headerRightItems?.({})).toEqual(
+      [],
+    );
   });
 });
 
