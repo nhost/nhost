@@ -61,11 +61,11 @@ The sidebar is configured in `astro.config.mjs` using `starlightSidebarTopics`. 
 ### Refreshing quickstart screenshots
 
 The framework quickstarts share two screenshots of the movies database setup.
-The dashboard dev shell provides the capture dependencies. With Docker
+The screenshot dev shell provides the pinned browser and fonts. With Docker
 running, run these commands from the repository root:
 
 ```sh
-nix develop .#dashboard
+nix develop .#dashboard-docs-screenshots
 make -C dashboard dev-env-cli-build
 pnpm --dir dashboard capture:quickstarts
 ```
@@ -93,7 +93,7 @@ once all steps pass. The three Cloud onboarding screenshots are unchanged.
 ### Refreshing other guide screenshots
 
 ```sh
-make -C services/storage build-docker-image-clamav-dev
+make -C dashboard dev-env-docs-screenshots-build
 pnpm --dir dashboard capture:guides
 ```
 
@@ -123,6 +123,21 @@ bundled browser cannot run on your machine, set
 executable. Failed Playwright runs save a trace in
 `dashboard/test-results/docs-screenshots/`.
 
+### Checking the screenshot baselines
+
+CI runs `pnpm --dir dashboard capture:check` on an x86_64 Linux runner. The
+command regenerates all three suites and checks each PNG's dimensions and
+pixels. PNG metadata and compression differences do not count as changes.
+A changed pixel, a missing image, or an unexpected capture fails the check
+without updating the docs. CI uploads the differing PNGs and any Playwright
+failure traces as `dashboard-doc-screenshot-differences`.
+
+To reproduce the check, use the screenshot dev shell on x86_64 Linux and
+build the images with `make -C dashboard dev-env-docs-screenshots-build`.
+Use `pnpm --dir dashboard capture:all` to refresh all baselines intentionally.
+On another platform, review the generated files from the CI artifact rather
+than using a different browser or font set to replace the baselines.
+
 ### Adding screenshot captures
 
 Under `dashboard/e2e/docs-screenshots/`, mirror the source page's path relative
@@ -141,7 +156,9 @@ the steps, rather than duplicating it for each page. The React pages above
 supply the steps for the shared quickstart and tutorial images. Keep each
 capture independent of the other specs. Playwright discovers nested specs
 automatically. Register each section in `capture.sh` along with its expected
-output files. The runner verifies all images before copying them into the docs.
+output files. Keep live timestamps, generated IDs, and secrets out of the
+capture where possible. If a guide needs to show them, use example values
+for the screenshot without changing the live assertions.
 
 ## Generated Documentation
 

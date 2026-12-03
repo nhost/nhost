@@ -31,7 +31,9 @@
     "capture:quickstarts": "bash e2e/docs-screenshots/capture.sh quickstarts",
     "capture:tutorials": "bash e2e/docs-screenshots/capture.sh tutorials",
     "capture:guides": "bash e2e/docs-screenshots/capture.sh guides",
-    "capture:antivirus": "bash e2e/docs-screenshots/capture.sh antivirus"
+    "capture:antivirus": "bash e2e/docs-screenshots/capture.sh antivirus",
+    "capture:all": "bash e2e/docs-screenshots/capture.sh all",
+    "capture:check": "bash e2e/docs-screenshots/capture.sh all --check"
   },
   "dependencies": {
     "@apollo/client": "^3.14.1",

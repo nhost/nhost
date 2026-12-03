@@ -29,8 +29,9 @@ test('capture the local database setup for auto-embeddings', async ({
       genre text NOT NULL,
       overview text NOT NULL
     );
-    INSERT INTO public.movies (name, genre, overview)
-    VALUES ('The Quiet Coast', 'Drama', 'A family returns to its hometown.');
+    INSERT INTO public.movies (id, name, genre, overview)
+    VALUES ('00000000-0000-4000-8000-000000000001', 'The Quiet Coast', 'Drama',
+      'A family returns to its hometown.');
   `,
   );
   await page

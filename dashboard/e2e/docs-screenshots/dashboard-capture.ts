@@ -50,14 +50,29 @@ export async function selectOption(
 }
 
 export async function openDashboard(page: Page) {
-  await page.goto(`https://local.dashboard.local.nhost.run:${capturePort()}/`);
+  const url = `https://local.dashboard.local.nhost.run:${capturePort()}/`;
+  try {
+    await page.goto(url);
+  } catch (error) {
+    // Docker can change host interfaces while Chromium opens its first connection.
+    if (
+      !(error instanceof Error) ||
+      !error.message.includes('net::ERR_NETWORK_CHANGED')
+    ) {
+      throw error;
+    }
+    await page.goto(url);
+  }
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);
 }
 
 export async function captureScreen(
   page: Page,
   file: string,
-  { showToasts = false }: { showToasts?: boolean } = {},
+  {
+    showToasts = false,
+    style = '',
+  }: { showToasts?: boolean; style?: string } = {},
 ) {
   const directory = process.env.DOCS_SCREENSHOT_DIR;
   if (!directory) {
@@ -68,9 +83,22 @@ export async function captureScreen(
     path: path.join(directory, file),
     animations: 'disabled',
     style: showToasts
-      ? undefined
-      : '[data-rht-toaster] { visibility: hidden; }',
+      ? style
+      : `[data-rht-toaster] { visibility: hidden; } ${style}`,
   });
+}
+
+export async function centerForCapture(target: Locator) {
+  await target.evaluate(async (element) => {
+    const animations = document
+      .getAnimations()
+      .filter((animation) =>
+        Number.isFinite(animation.effect?.getComputedTiming().endTime),
+      );
+    await Promise.allSettled(animations.map((animation) => animation.finished));
+    element.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
+  await expect(target).toBeInViewport();
 }
 
 export async function withCaptureHeight(

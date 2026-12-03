@@ -192,6 +192,16 @@ rec {
 
   };
 
+  docsScreenshotsShell = devShell.overrideAttrs (old: {
+    nativeBuildInputs = old.nativeBuildInputs ++ [ (pkgs.python3.withPackages (p: [ p.pillow ])) ];
+    DOCS_SCREENSHOT_CHROMIUM_EXECUTABLE = pkgs.lib.getExe pkgs.chromium;
+    FONTCONFIG_FILE = pkgs.makeFontsConf {
+      fontDirectories = [ pkgs.dejavu_fonts.minimal ];
+    };
+    # Use the Configserver image that matches the pinned Nhost CLI.
+    NHOST_CONFIGSERVER_IMAGE = "";
+  });
+
   entrypoint = pkgs.writeScriptBin "docker-entrypoint.sh" (builtins.readFile ./docker-entrypoint.sh);
 
   check = nixops-lib.js.check {
