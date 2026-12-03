@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/nhost/nhost/services/storage/cmd"
 	docs "github.com/urfave/cli-docs/v3"
@@ -69,7 +71,16 @@ func main() {
 		Commands: []*cli.Command{
 			markdownDocs(),
 		},
-		Action: serveCmd.Action,
+		Action: func(ctx context.Context, command *cli.Command) error {
+			ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+			defer stop()
+
+			// Let a second signal terminate the process while the runner drains.
+			stopOnSignal := context.AfterFunc(ctx, stop)
+			defer stopOnSignal()
+
+			return serveCmd.Action(ctx, command)
+		},
 	}
 
 	if err := app.Run(context.Background(), os.Args); err != nil {

@@ -1,0 +1,642 @@
+package server_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/nhost/nhost/internal/lib/serve"
+	"github.com/nhost/nhost/services/storage/api"
+	"github.com/nhost/nhost/services/storage/controller"
+	"github.com/nhost/nhost/services/storage/server"
+)
+
+const waitLimit = 5 * time.Second
+
+func testConfig(hasuraURL, prefix string) server.Config {
+	return server.Config{
+		PublicURL:               "http://storage.example.test",
+		APIRootPrefix:           prefix,
+		HasuraEndpoint:          hasuraURL,
+		S3Endpoint:              "http://s3.example.test",
+		S3Region:                "test-region",
+		S3AccessKey:             "test-key",
+		S3SecretKey:             "test-secret",
+		S3Bucket:                "test-bucket",
+		CORSAllowOrigins:        []string{"http://client.example.test"},
+		CORSAllowCredentials:    true,
+		ImageTransformerWorkers: 1,
+	}
+}
+
+// cleanupStub is a Hasura stub that holds the cleanup worker's first sweep
+// until the request is cancelled.
+type cleanupStub struct {
+	url       string
+	sweep     chan struct{}
+	cancelled chan struct{}
+}
+
+func newCleanupStub(ctx context.Context, t *testing.T) *cleanupStub {
+	t.Helper()
+
+	stub := &cleanupStub{sweep: make(chan struct{}, 1), cancelled: make(chan struct{}, 1)}
+	hasura := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assertCleanupRequest(t, r)
+
+		stub.sweep <- struct{}{}
+
+		select {
+		case <-r.Context().Done():
+			stub.cancelled <- struct{}{}
+		case <-ctx.Done():
+			// The test timeout must not leave the stub blocked in Close.
+			w.WriteHeader(http.StatusGatewayTimeout)
+		}
+	}))
+	t.Cleanup(hasura.Close)
+	stub.url = hasura.URL
+
+	return stub
+}
+
+func buildService(t *testing.T, cfg server.Config) *serve.Service {
+	t.Helper()
+
+	def := server.Definition(cfg)
+	if def.Name != "storage" || def.MountPath != "" || def.Timeouts != (serve.RequestTimeouts{}) {
+		t.Fatalf("unexpected definition defaults: %+v", def)
+	}
+
+	service, err := def.Build(t.Context(), slog.New(slog.DiscardHandler))
+	checkError(t, err)
+
+	// Callers that serve register the HTTP server's cleanup after this one,
+	// so it stops first. The test context is already cancelled when cleanup runs.
+	if service.Close != nil {
+		t.Cleanup(func() {
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), waitLimit)
+			defer cancel()
+
+			checkError(t, service.Close(ctx))
+		})
+	}
+
+	return service
+}
+
+// TestDefinitionRoutes checks the paths served over plain HTTP, as in
+// deployments behind ingress.
+func TestDefinitionRoutes(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		prefix string
+		served string
+	}{
+		{"/v1", "/v1"},
+		{"", ""},
+		{"/", ""},
+		// A Gin path parameter; the base serves it, so it must keep working.
+		{"/v1:beta", "/v1:beta"},
+		// /v1/version already returned 200 on main with the trailing slash.
+		{"/v1/", "/v1"},
+		// Gin cleaned these prefixes on main, but the OpenAPI matcher still
+		// used the raw prefixes and returned 400 for their API requests.
+		{"/old:/../v1", "/v1"},
+		{"/a:/..", ""},
+	} {
+		t.Run("prefix "+tc.prefix, func(t *testing.T) {
+			t.Parallel()
+
+			service := buildService(t, testConfig("http://hasura.example.test", tc.prefix))
+
+			srv := httptest.NewServer(service.Handler)
+			t.Cleanup(srv.Close)
+
+			checkRoutes(t.Context(), t, srv.Client(), srv.URL, tc.served)
+		})
+	}
+}
+
+// TestDefinitionCanonicalTLSHost protects the production request shape, not
+// which OpenAPI server entry matched. The shared oapi matcher test checks that
+// the schema's own server still matches under a different local prefix.
+func TestDefinitionCanonicalTLSHost(t *testing.T) {
+	t.Parallel()
+
+	for _, prefix := range []string{"/v1", "/old:/../v1"} {
+		t.Run(prefix, func(t *testing.T) {
+			t.Parallel()
+
+			service := buildService(t, testConfig("http://hasura.example.test", prefix))
+			srv := httptest.NewTLSServer(service.Handler)
+			t.Cleanup(srv.Close)
+
+			for _, path := range []string{"/v1/version", "/healthz"} {
+				req, err := http.NewRequestWithContext(
+					t.Context(),
+					http.MethodGet,
+					srv.URL+path,
+					nil,
+				)
+				checkError(t, err)
+
+				req.Host = "subdomain.storage.eu-central-1.nhost.run"
+				doRoute(t, srv.Client(), req)
+			}
+		})
+	}
+}
+
+// TestDefinitionPresignedURL checks that the URL embeds the same canonical
+// prefix as the route that issued it.
+func TestDefinitionPresignedURL(t *testing.T) {
+	t.Parallel()
+
+	const fileID = "55af1e60-0f28-454e-885e-ea6aab2bb288"
+
+	for _, tc := range []struct {
+		prefix string
+		served string
+	}{
+		{"/", ""},
+		{"/v1/", "/v1"},
+		{"/v1", "/v1"},
+	} {
+		t.Run("prefix "+tc.prefix, func(t *testing.T) {
+			t.Parallel()
+
+			hasura := newPresignedURLHasura(t, fileID)
+			cfg := testConfig(hasura.URL, tc.prefix)
+			service := buildService(t, cfg)
+			srv := httptest.NewServer(service.Handler)
+			t.Cleanup(srv.Close)
+
+			path := tc.served + "/files/" + fileID + "/presignedurl"
+			body, _ := requestRoute(t.Context(), t, srv.Client(), srv.URL+path)
+
+			var payload api.PresignedURLResponse
+			checkError(t, json.Unmarshal(body, &payload))
+
+			base, query, _ := strings.Cut(payload.Url, "?")
+
+			want := cfg.PublicURL + path + "/contents"
+			if base != want || strings.Contains(strings.TrimPrefix(base, "http://"), "//") {
+				t.Errorf("presigned URL base = %q; want %q without double slashes", base, want)
+			}
+
+			params, err := url.ParseQuery(query)
+			checkError(t, err)
+
+			if params.Get("X-Amz-Signature") == "" {
+				t.Error("presigned URL is missing its S3 signature")
+			}
+		})
+	}
+}
+
+func newPresignedURLHasura(t *testing.T, fileID string) *httptest.Server {
+	t.Helper()
+
+	hasura := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			OperationName string            `json:"operationName"`
+			Variables     map[string]string `json:"variables"`
+		}
+
+		if r.Method != http.MethodPost || r.URL.Path != "/graphql" {
+			http.Error(w, "expected POST /graphql", http.StatusBadRequest)
+
+			return
+		}
+
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+
+			return
+		}
+
+		const bucketID = "test-bucket"
+
+		var data string
+
+		switch {
+		case request.OperationName == "GetFile" && request.Variables["id"] == fileID:
+			data = fmt.Sprintf(`{"file":{"id":%q,"bucketId":%q,"isUploaded":true,
+				"createdAt":"2025-01-01T00:00:00Z","updatedAt":"2025-01-01T00:00:00Z"}}`, fileID, bucketID)
+		case request.OperationName == "GetBucket" && request.Variables["id"] == bucketID:
+			data = fmt.Sprintf(`{"bucket":{"id":%q,"presignedUrlsEnabled":true,
+				"downloadExpiration":30,"cacheControl":"max-age=0"}}`, bucketID)
+		default:
+			http.Error(w, "unexpected Hasura operation or ID", http.StatusBadRequest)
+
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		if _, err := fmt.Fprintf(w, `{"data":%s}`, data); err != nil {
+			t.Errorf("writing Hasura response: %v", err)
+		}
+	}))
+	t.Cleanup(hasura.Close)
+
+	return hasura
+}
+
+// TestDefinitionCleanupWorker runs the real cleanup worker against a Hasura
+// stub and checks that cancelling its context stops it.
+func TestDefinitionCleanupWorker(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(t.Context(), waitLimit)
+	defer cancel()
+
+	stub := newCleanupStub(ctx, t)
+	service := buildService(t, testConfig(stub.url, "/v1"))
+
+	workerCtx, stop := context.WithCancel(ctx)
+
+	done := make(chan error, 1)
+	go func() { done <- service.Background(workerCtx) }()
+
+	waitFor(t, stub.sweep, "initial cleanup sweep")
+	stop()
+	waitFor(t, stub.cancelled, "cleanup request cancellation")
+
+	select {
+	case err := <-done:
+		checkError(t, err)
+	case <-time.After(waitLimit):
+		t.Fatal("cleanup worker did not return after cancellation")
+	}
+}
+
+// TestDefinitionMounted runs the real Storage definition under a sample mount
+// through the shared runner.
+func TestDefinitionMounted(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(t.Context(), waitLimit)
+	defer cancel()
+
+	stub := newCleanupStub(ctx, t)
+	def := serve.Mount("/storage", server.Definition(testConfig(stub.url, "/api")))
+
+	base, stop := runService(ctx, t, def)
+	waitFor(t, stub.sweep, "initial cleanup sweep")
+
+	// A dedicated transport, closed before stopping, so no idle or never-used
+	// client connection holds the runner's drain open.
+	client := &http.Client{
+		Transport:     &http.Transport{},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+
+	checkRoutes(ctx, t, client, base+"/storage", "/api")
+	checkMountedRedirect(ctx, t, client, base)
+	client.CloseIdleConnections()
+	stop()
+	waitFor(t, stub.cancelled, "cleanup request cancellation")
+}
+
+// checkMountedRedirect follows Gin's trailing-slash redirect under the mount:
+// it must keep the /storage mount and reach the version handler.
+func checkMountedRedirect(ctx context.Context, t *testing.T, client *http.Client, base string) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		base+"/storage/api/version/?q=1",
+		nil,
+	)
+	checkError(t, err)
+
+	resp, err := client.Do(req)
+	checkError(t, err)
+	checkError(t, resp.Body.Close())
+
+	if got := resp.Header.Get("Location"); resp.StatusCode != http.StatusMovedPermanently ||
+		got != "/storage/api/version?q=1" {
+		t.Fatalf(
+			"mounted redirect = %d %q; want 301 /storage/api/version?q=1",
+			resp.StatusCode,
+			got,
+		)
+	}
+
+	version, _ := requestRoute(ctx, t, client, base+resp.Header.Get("Location"))
+	if !strings.Contains(string(version), "buildVersion") {
+		t.Errorf("following the mounted redirect returned %s; want the version handler", version)
+	}
+}
+
+func assertCleanupRequest(t *testing.T, r *http.Request) {
+	t.Helper()
+
+	if r.Method != http.MethodPost || r.URL.Path != "/graphql" {
+		t.Errorf("cleanup request = %s %s; want POST /graphql", r.Method, r.URL.Path)
+	}
+
+	var request struct {
+		OperationName string `json:"operationName"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		t.Errorf("decoding cleanup request: %v", err)
+	}
+
+	if request.OperationName != "ListFilesToDelete" {
+		t.Errorf("cleanup operation = %q; want ListFilesToDelete", request.OperationName)
+	}
+}
+
+// boundAddress records the address from the runner's "starting server" log,
+// which the runner writes after binding its listener.
+type boundAddress struct {
+	slog.Handler
+
+	addr chan string
+}
+
+// Enabled is always true: the wrapped discard handler would otherwise stop
+// records before Handle sees the address.
+func (boundAddress) Enabled(context.Context, slog.Level) bool { return true }
+
+func (h boundAddress) Handle(ctx context.Context, record slog.Record) error {
+	if record.Message == "starting server" {
+		record.Attrs(func(attr slog.Attr) bool {
+			if attr.Key == "address" {
+				h.addr <- attr.Value.String()
+
+				return false
+			}
+
+			return true
+		})
+	}
+
+	return h.Handler.Handle(ctx, record) //nolint:wrapcheck // Delegates to the discard handler.
+}
+
+// runService runs def through serve.Run on an ephemeral port and returns its
+// base URL and a function that stops it and checks the result.
+func runService(ctx context.Context, t *testing.T, def serve.Definition) (string, func()) {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(ctx)
+	logs := boundAddress{Handler: slog.DiscardHandler, addr: make(chan string, 1)}
+
+	// done closes once Run returns; runErr is read only after that.
+	var runErr error
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		runErr = serve.Run(ctx, serve.Options{
+			Addr: "127.0.0.1:0", Logger: slog.New(logs), ShutdownTimeout: time.Second,
+		}, def)
+	}()
+
+	stop := sync.OnceFunc(func() {
+		cancel()
+
+		select {
+		case <-done:
+			checkError(t, runErr)
+		case <-time.After(waitLimit):
+			t.Error("runner did not return after cancellation")
+		}
+	})
+
+	select {
+	case addr := <-logs.addr:
+		t.Cleanup(stop)
+
+		return "http://" + addr, stop
+	case <-done:
+		cancel()
+		t.Fatalf("runner returned before serving: %v", runErr)
+	case <-time.After(waitLimit):
+		t.Cleanup(stop)
+		t.Fatal("runner did not start")
+	}
+
+	return "", stop
+}
+
+func waitFor(t *testing.T, signal <-chan struct{}, event string) {
+	t.Helper()
+
+	select {
+	case <-signal:
+	case <-time.After(waitLimit):
+		t.Fatalf("timed out waiting for %s", event)
+	}
+}
+
+func checkRoutes(ctx context.Context, t *testing.T, client *http.Client, baseURL, prefix string) {
+	t.Helper()
+
+	health, headers := requestRoute(ctx, t, client, baseURL+"/healthz")
+	if got := headers.Get("X-Content-Type-Options"); string(health) != "ok" || got != "" {
+		t.Errorf(
+			"healthz body = %q, X-Content-Type-Options = %q; want ok and no header",
+			health,
+			got,
+		)
+	}
+
+	version, headers := requestRoute(ctx, t, client, baseURL+prefix+"/version")
+
+	var payload map[string]string
+	checkError(t, json.Unmarshal(version, &payload))
+
+	if got, ok := payload["buildVersion"]; !ok || got != controller.Version() {
+		t.Errorf("version body = %s; want buildVersion %q", version, controller.Version())
+	}
+
+	if got := headers.Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("version X-Content-Type-Options = %q; want nosniff", got)
+	}
+}
+
+func requestRoute(
+	ctx context.Context, t *testing.T, client *http.Client, url string,
+) ([]byte, http.Header) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	checkError(t, err)
+
+	return doRoute(t, client, req)
+}
+
+func doRoute(t *testing.T, client *http.Client, req *http.Request) ([]byte, http.Header) {
+	t.Helper()
+
+	resp, err := client.Do(req)
+
+	checkError(t, err)
+	defer func() { checkError(t, resp.Body.Close()) }()
+
+	body, err := io.ReadAll(resp.Body)
+	checkError(t, err)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf(
+			"%s (Host %s): got status %d, body %s; want 200",
+			req.URL,
+			req.Host,
+			resp.StatusCode,
+			body,
+		)
+	}
+
+	return body, resp.Header
+}
+
+func TestDefinitionBuildRejectsMalformedAWSConfig(t *testing.T) {
+	// AWS config discovery reads process-wide environment variables.
+	path := filepath.Join(t.TempDir(), "config")
+	checkError(
+		t,
+		os.WriteFile(path, []byte("[default]\nmax_attempts = not-an-integer\n"), 0o600),
+	)
+	t.Setenv("AWS_CONFIG_FILE", path)
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", filepath.Join(filepath.Dir(path), "credentials"))
+	t.Setenv("AWS_PROFILE", "default")
+
+	cfg := testConfig("", "/v1")
+	// The invalid migration source must not be tried before loading AWS config.
+	cfg.PostgresMigrations = true
+	cfg.PostgresMigrationsSource = "postgres://%"
+
+	built, err := server.Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
+	// A valid prefix is not blamed for an unrelated configuration failure.
+	if err == nil || !strings.Contains(err.Error(), "loading AWS configuration") ||
+		!strings.Contains(err.Error(), "max_attempts") ||
+		strings.Contains(err.Error(), "api-root-prefix") || built != nil {
+		t.Fatalf("Build() = %v, %v; want no service and an AWS configuration error", built, err)
+	}
+}
+
+// TestDefinitionBuildRejectsInvalidAPIRootPrefix checks that an invalid
+// prefix fails Build before migrations, Hasura metadata or AWS configuration.
+func TestDefinitionBuildRejectsInvalidAPIRootPrefix(t *testing.T) {
+	t.Parallel()
+
+	for _, prefix := range []string{
+		"/*prefix", `/bad\prefix`, "/bad%", "/a:", "/a:b:c", "v1",
+		// The pinned OpenAPI router panics on these as undefined server variables.
+		"/v1:{p}", "/v1:{p", "{p}",
+		// The pinned gorilla/mux router panics on a capture group in a route variable.
+		"/v1{x:(y)}",
+	} {
+		t.Run(prefix, func(t *testing.T) {
+			t.Parallel()
+
+			var hasuraCalls atomic.Int32
+
+			hasura := httptest.NewServer(
+				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					hasuraCalls.Add(1)
+					w.WriteHeader(http.StatusInternalServerError)
+				}),
+			)
+			t.Cleanup(hasura.Close)
+
+			cfg := testConfig(hasura.URL, prefix)
+			// Either of these would fail or call Hasura if it ran first.
+			cfg.PostgresMigrations = true
+			cfg.PostgresMigrationsSource = "postgres://%"
+			cfg.HasuraMetadata = true
+
+			built, err := server.Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
+
+			want := fmt.Sprintf("invalid APIRootPrefix (--api-root-prefix) %q", prefix)
+			if built != nil || err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("Build() = %v, %v; want an error containing %q", built, err, want)
+			}
+
+			if n := hasuraCalls.Load(); n != 0 {
+				t.Errorf("Hasura was called %d times before the prefix was rejected", n)
+			}
+		})
+	}
+}
+
+// TestDefinitionBuildChecksAntivirusBeforeMigrations enables both migrations
+// with an invalid ClamAV address: the antivirus error must come first, with
+// no Postgres migration attempt and no Hasura call.
+func TestDefinitionBuildChecksAntivirusBeforeMigrations(t *testing.T) {
+	t.Parallel()
+
+	var hasuraCalls atomic.Int32
+
+	hasura := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hasuraCalls.Add(1)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	t.Cleanup(hasura.Close)
+
+	cfg := testConfig(hasura.URL, "/v1")
+	cfg.ClamavServer = "http://127.0.0.1:3310"
+	// An unparseable source: a Postgres migration attempt would fail here.
+	cfg.PostgresMigrations = true
+	cfg.PostgresMigrationsSource = "postgres://%"
+	cfg.HasuraMetadata = true
+
+	built, err := server.Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
+	if built != nil || err == nil || !strings.Contains(err.Error(), "configuring antivirus") ||
+		!strings.Contains(err.Error(), "invalid scheme: http") ||
+		strings.Contains(err.Error(), "migrations") {
+		t.Fatalf("Build() = %v, %v; want only the antivirus configuration error", built, err)
+	}
+
+	if n := hasuraCalls.Load(); n != 0 {
+		t.Errorf("Hasura was called %d times before the antivirus error", n)
+	}
+}
+
+// TestDefinitionBuildChecksPrefixBeforeAWS uses a malformed AWS config: if AWS
+// configuration were loaded first, Build would report that error instead.
+func TestDefinitionBuildChecksPrefixBeforeAWS(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	checkError(
+		t,
+		os.WriteFile(path, []byte("[default]\nmax_attempts = not-an-integer\n"), 0o600),
+	)
+	t.Setenv("AWS_CONFIG_FILE", path)
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", filepath.Join(filepath.Dir(path), "credentials"))
+	t.Setenv("AWS_PROFILE", "default")
+
+	_, err := server.Definition(testConfig("", "/bad%")).
+		Build(t.Context(), slog.New(slog.DiscardHandler))
+	if err == nil ||
+		!strings.Contains(err.Error(), `invalid APIRootPrefix (--api-root-prefix) "/bad%"`) {
+		t.Fatalf("Build() error = %v; want the prefix error before AWS configuration", err)
+	}
+}
+
+func checkError(t *testing.T, err error) {
+	t.Helper()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+}
