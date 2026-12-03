@@ -3998,7 +3998,7 @@ Format - email
 all?: boolean;
 ```
 
-Sign out from all connected devices
+Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.
 
 #### refreshToken?
 
