@@ -61,8 +61,16 @@ describe('sendMagicLink', () => {
 
     expect(sent().email).toBe('user@example.com');
     expect(await sendMagicLink('  ', '/')).toEqual({
-      error: 'Email is required.',
+      error: 'Enter your email address.',
     });
+  });
+
+  // Auth would refuse it with a message the app cannot read.
+  it('sends nothing for an address that is not one', async () => {
+    expect(await sendMagicLink('a', '/')).toEqual({
+      error: 'Enter a valid email address.',
+    });
+    expect(mockSignIn).not.toHaveBeenCalled();
   });
 
   it('names the email limit when auth refuses for the rate', async () => {

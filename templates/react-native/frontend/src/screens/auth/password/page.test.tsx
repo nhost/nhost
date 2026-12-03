@@ -10,6 +10,7 @@ const mockAuth = {
   signInEmailPassword: jest.fn(),
   verifySignInMfaTotp: jest.fn(),
   signUpEmailPassword: jest.fn(),
+  sendPasswordResetEmail: jest.fn(),
 };
 
 jest.mock('@/lib/nhost/client', () => {
@@ -18,6 +19,7 @@ jest.mock('@/lib/nhost/client', () => {
     'signInEmailPassword',
     'verifySignInMfaTotp',
     'signUpEmailPassword',
+    'sendPasswordResetEmail',
   ] as const) {
     actual.nhost.auth[name] = (...args: unknown[]) => mockAuth[name](...args);
   }
@@ -210,6 +212,40 @@ describe('password screen', () => {
       otp: '123456',
     });
     expect(screen).toHavePathname('/account');
+  });
+
+  // The link stays pressable with the field empty, so it can say what it
+  // needs; an address auth would refuse never leaves the app.
+  it('asks for a usable address before sending a reset link', async () => {
+    await open('/auth/password?intent=sign-in');
+    const forgot = () =>
+      fireEvent.press(
+        screen.getByRole('button', { name: 'Forgot your password?' }),
+      );
+
+    expect(
+      screen.getByRole('button', { name: 'Forgot your password?' }),
+    ).toBeEnabled();
+    await forgot();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter your email address above, then tap Forgot your password.',
+    );
+
+    await type('Email', 'a');
+    await forgot();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a valid email address.',
+    );
+    expect(mockAuth.sendPasswordResetEmail).not.toHaveBeenCalled();
+
+    mockAuth.sendPasswordResetEmail.mockResolvedValueOnce({ body: 'OK' });
+    await type('Email', 'ada@example.com');
+    await forgot();
+
+    expect(mockAuth.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/a reset link is on its way/)).toBeOnTheScreen();
   });
 
   it('sends a signed-in visitor on to next', async () => {

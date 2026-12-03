@@ -172,6 +172,14 @@ export default function PasswordForm({
   };
 
   const handleForgotPassword = async (): Promise<void> => {
+    // The link stays enabled with the field empty, so it can say what it
+    // needs rather than doing nothing.
+    if (!email.trim()) {
+      setError(
+        'Enter your email address above, then tap Forgot your password.',
+      );
+      return;
+    }
     setError(undefined);
     setIsPending(true);
     try {
@@ -342,7 +350,7 @@ export default function PasswordForm({
             title="Forgot your password?"
             variant="link"
             size="sm"
-            disabled={isPending || !email}
+            disabled={isPending}
             onPress={() => void handleForgotPassword()}
           />
         ) : null}

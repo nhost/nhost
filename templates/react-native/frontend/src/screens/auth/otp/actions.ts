@@ -1,5 +1,6 @@
 import type { ErrorResponse } from '@nhost/nhost-js/auth';
 import type { FetchError } from '@nhost/nhost-js/fetch';
+import { emailProblem } from '@/lib/email';
 import { nhost } from '@/lib/nhost/client';
 import { type ActionResult, errorMessage, RETRY_IN } from '@/lib/nhost/errors';
 
@@ -7,10 +8,11 @@ import { type ActionResult, errorMessage, RETRY_IN } from '@/lib/nhost/errors';
 // session comes from `verifyCode`, not from a redirect, so there is nothing
 // for PKCE to protect. Auth falls back to `clientUrl`.
 export async function sendCode(email: string): Promise<ActionResult> {
-  const address = email.trim();
-  if (!address) {
-    return { error: 'Enter your email address.' };
+  const problem = emailProblem(email);
+  if (problem) {
+    return { error: problem };
   }
+  const address = email.trim();
 
   try {
     await nhost.auth.signInOTPEmail({ email: address });

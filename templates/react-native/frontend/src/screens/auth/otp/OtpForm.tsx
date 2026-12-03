@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { INVALID_EMAIL, looksLikeEmail } from '@/lib/email';
 import { goTo } from '@/lib/goTo';
 import { NETWORK_ERROR } from '@/lib/nhost/errors';
 import { colors, fontSize, monospace } from '@/theme';
@@ -13,10 +14,6 @@ type Step = 'email' | 'code';
 // Where the code the code step waits for came from. Only the most recent one
 // sent works, which matters once there has been more than one.
 type Sent = 'now' | 'again' | 'earlier';
-
-// The shape a browser's email field asks for; auth checks the rest.
-const looksLikeEmail = (value: string): boolean =>
-  /^[^\s@]+@[^\s@]+$/.test(value);
 
 export default function OtpForm({ next }: { next: string }) {
   const emailId = useId();
@@ -79,7 +76,7 @@ export default function OtpForm({ next }: { next: string }) {
   // would replace the code their email holds.
   const haveCode = (): void => {
     if (!looksLikeEmail(email.trim())) {
-      setError('Enter a valid email address.');
+      setError(INVALID_EMAIL);
       return;
     }
 
