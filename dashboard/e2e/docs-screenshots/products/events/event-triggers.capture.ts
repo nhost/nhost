@@ -5,6 +5,7 @@ import {
   openDashboard,
   runDashboardSQL,
 } from '@/e2e/docs-screenshots/dashboard-capture';
+import { captureEventScreen } from '@/e2e/docs-screenshots/event-capture';
 
 const TRIGGER = 'community_description_updated';
 
@@ -65,12 +66,12 @@ test('capture manual event delivery and its invocation log', async ({
   await expect(log.getByText('200', { exact: true }).first()).toBeVisible({
     timeout: 30_000,
   });
-  await captureScreen(page, 'events/event-trigger-invocation-details.png');
+  await captureEventScreen(page, 'events/event-trigger-invocation-details.png');
   await page.keyboard.press('Escape');
 
   await page.getByRole('link', { name: 'Events', exact: true }).click();
   await page.getByRole('link', { name: TRIGGER, exact: true }).click();
   await page.getByRole('tab', { name: 'Events', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Expand row' })).toBeVisible();
-  await captureScreen(page, 'events/event-trigger-events.png');
+  await captureEventScreen(page, 'events/event-trigger-events.png');
 });

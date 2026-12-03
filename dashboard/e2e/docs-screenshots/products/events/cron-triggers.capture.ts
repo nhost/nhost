@@ -3,6 +3,7 @@ import {
   captureScreen,
   openDashboard,
 } from '@/e2e/docs-screenshots/dashboard-capture';
+import { captureEventScreen } from '@/e2e/docs-screenshots/event-capture';
 
 const TRIGGER = 'stale_todos_check';
 
@@ -47,5 +48,7 @@ test('capture creating and viewing a cron trigger', async ({ page }) => {
   await expect(
     events.getByRole('row').nth(1).getByLabel('Scheduled', { exact: true }),
   ).toBeVisible();
-  await captureScreen(page, 'events/cron-trigger-events.png');
+  await captureEventScreen(page, 'events/cron-trigger-events.png', {
+    annualSchedule: true,
+  });
 });

@@ -69,26 +69,26 @@ test('capture a rejected Storage upload and its antivirus record', async ({
   await expect(page.getByText('clean.txt', { exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'GraphQL', exact: true }).click();
-  const query = `query {
+  const detection = { filename: EICAR_FILE, virus: EICAR_SIGNATURE };
+  const query = (fields: string) => `query {
   viruses(where: { filename: { _eq: "${EICAR_FILE}" } }) {
-    filename
-    virus
-    createdAt
+    ${fields}
   }
 }`;
-  expect(await runPlaygroundQuery(page, query, 'viruses')).toEqual({
-    data: {
-      viruses: [
-        {
-          filename: EICAR_FILE,
-          virus: EICAR_SIGNATURE,
-          createdAt: expect.any(String),
-        },
-      ],
-    },
-  });
+  expect(
+    await runPlaygroundQuery(page, query('filename\n    virus'), 'viruses'),
+  ).toEqual({ data: { viruses: [detection] } });
   await expect(page.locator('.graphiql-response')).toContainText(
     EICAR_SIGNATURE,
   );
   await captureScreen(page, 'storage/av_06.png');
+  expect(
+    await runPlaygroundQuery(
+      page,
+      query('filename virus createdAt'),
+      'viruses',
+    ),
+  ).toEqual({
+    data: { viruses: [{ ...detection, createdAt: expect.any(String) }] },
+  });
 });

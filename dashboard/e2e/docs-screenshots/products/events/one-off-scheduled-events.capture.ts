@@ -1,9 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import {
-  captureScreen,
-  openDashboard,
-} from '@/e2e/docs-screenshots/dashboard-capture';
+import { openDashboard } from '@/e2e/docs-screenshots/dashboard-capture';
+import { captureEventScreen } from '@/e2e/docs-screenshots/event-capture';
 
 const COMMENT = 'Broadcast maintenance notification';
 
@@ -31,11 +29,11 @@ test('capture a scheduled event and its real webhook response', async ({
   await form.getByPlaceholder(/John Doe/i).fill('{}');
   const create = form.getByRole('button', { name: 'Create', exact: true });
   await expect(create).toBeEnabled();
-  await captureScreen(page, 'events/scheduled-event-create.png');
+  await captureEventScreen(page, 'events/scheduled-event-create.png');
   await create.click();
   const row = page.getByRole('row', { name: new RegExp(COMMENT) });
-  await expect(row).toBeVisible();
-  await captureScreen(page, 'events/scheduled-event-list.png');
+  await expect(row.getByLabel('Scheduled', { exact: true })).toBeVisible();
+  await captureEventScreen(page, 'events/scheduled-event-list.png');
 
   await expect(async () => {
     await page.reload();
@@ -50,5 +48,8 @@ test('capture a scheduled event and its real webhook response', async ({
   await invocation.locator('button[aria-haspopup="dialog"]').click();
   const log = page.getByRole('dialog', { name: 'Invocation Log Details' });
   await expect(log.getByText('200', { exact: true }).first()).toBeVisible();
-  await captureScreen(page, 'events/scheduled-event-invocation-details.png');
+  await captureEventScreen(
+    page,
+    'events/scheduled-event-invocation-details.png',
+  );
 });

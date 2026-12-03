@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   captureScreen,
+  centerForCapture,
   createTrackedTable,
   openDashboard,
   readGuideSnippet,
@@ -84,9 +85,7 @@ test('capture event retry, webhook headers, and request transformations', async 
   await params.locator('..').getByRole('button').click();
   await form.getByPlaceholder('Key', { exact: true }).fill('source');
   await form.getByPlaceholder('Value', { exact: true }).fill('articles');
-  await params.evaluate((heading) =>
-    heading.scrollIntoView({ block: 'center' }),
-  );
+  await centerForCapture(params);
   await captureScreen(page, 'events/transformations-request-options.png');
 
   await form.getByRole('button', { name: 'Add Payload Transform' }).click();
