@@ -18,40 +18,41 @@ If you haven't, please create a project through the [Nhost Dashboard](https://ap
 
 
 
-  ### Setup Database
+### Setup Database
 
-Navigate to **Database → SQL Console** and run the following SQL to create a new table `movies` with some great movies.
+In **Database → SQL Console**, paste the SQL below to create and populate the `movies` table.
 
-    ```sql SQL Editor
-    CREATE TABLE movies (
-      id SERIAL PRIMARY KEY,
-      title VARCHAR(255) NOT NULL,
-      director VARCHAR(255),
-      release_year INTEGER,
-      genre VARCHAR(100),
-      rating FLOAT
-    );
+```sql SQL Editor
+CREATE TABLE movies (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  director VARCHAR(255),
+  release_year INTEGER,
+  genre VARCHAR(100),
+  rating FLOAT
+);
 
-    INSERT INTO movies (title, director, release_year, genre, rating) VALUES
-      ('Inception', 'Christopher Nolan', 2010, 'Sci-Fi', 8.8),
-      ('The Godfather', 'Francis Ford Coppola', 1972, 'Crime', 9.2),
-      ('Forrest Gump', 'Robert Zemeckis', 1994, 'Drama', 8.8),
-      ('The Matrix', 'Lana Wachowski, Lilly Wachowski', 1999, 'Action', 8.7);
-    ```
+INSERT INTO movies (title, director, release_year, genre, rating) VALUES
+  ('Inception', 'Christopher Nolan', 2010, 'Sci-Fi', 8.8),
+  ('The Godfather', 'Francis Ford Coppola', 1972, 'Crime', 9.2),
+  ('Forrest Gump', 'Robert Zemeckis', 1994, 'Drama', 8.8),
+  ('The Matrix', 'Lana Wachowski, Lilly Wachowski', 1999, 'Action', 8.7);
+```
 
-    :::caution
-Make sure the option `Track this` is enabled
-:::
+Turn on **Track this**, then click **Run**. Tracking makes the table available to the GraphQL API once you grant access.
 
-    ![SQL Editor](/images/quickstarts/react/sql-editor.png)
+![SQL Console with the movies SQL and Track this enabled](/images/quickstarts/react/sql-editor.png)
 
+### Permissions
 
+1. In **Database → Table editor & Browser**, select the `movies` table. Open the **⋯** menu next to it and choose **Edit Permissions**.
+2. In the permissions grid, choose **Select** for the `public` role.
+3. Under **Row select permissions**, choose **Without any checks**. Under **Column select permissions**, click **Select All**.
+4. Click **Save**.
 
-  ### Permissions
+![Select permissions for the public role with all movie columns selected](/images/quickstarts/react/permissions.png)
 
-Select the new table `movies` just created, and click in **Edit Permissions** to set the following permissions for the `public` role and `select` action.
-
-    ![Permission Rules](/images/quickstarts/react/permissions.png)
+Anyone can now read the sample movies without signing in.
 
 
 

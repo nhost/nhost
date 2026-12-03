@@ -111,9 +111,11 @@ query GetCommunities {
 }
 ```
 
-## Using the values in the UI
+Run the query in the GraphQL Playground as a project user to see their membership and join time.
 
-![Communities list showing membership and join time](/images/graphql/computed-fields-communities.png)
+![GraphQL Playground showing the current user's membership and join time](/images/graphql/computed-fields-communities.png)
+
+## Using the values in the UI
 
 `is_member` drives Join/Leave; `my_joined_at` renders as a small muted line under Leave for member rows:
 

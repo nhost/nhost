@@ -1,0 +1,199 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Locator, Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+
+function capturePort() {
+  const port = process.env.DOCS_SCREENSHOT_HTTP_PORT;
+  if (!port) {
+    throw new Error('Use a capture command listed in docs/README.md.');
+  }
+  return port;
+}
+
+export function graphqlUrl() {
+  return `https://local.graphql.local.nhost.run:${capturePort()}/v1`;
+}
+
+export async function runPlaygroundQuery(
+  page: Page,
+  query: string,
+  field: string,
+) {
+  const editor = page.locator('.graphiql-query-editor .CodeMirror textarea');
+  await editor.press('Control+a');
+  await page.keyboard.insertText(query);
+  const responsePromise = page.waitForResponse((result) => {
+    const request = result.request();
+    if (result.url() !== graphqlUrl() || request.method() !== 'POST') {
+      return false;
+    }
+    return Boolean(request.postData()?.includes(field));
+  });
+  await page.getByRole('button', { name: 'Execute GraphQL query' }).click();
+  const response = await responsePromise;
+  expect(response.ok()).toBe(true);
+  return response.json();
+}
+
+export async function selectOption(
+  form: Locator,
+  label: string,
+  value: string,
+) {
+  await form.getByRole('combobox', { name: label, exact: true }).click();
+  await form.page().getByRole('option', { name: value, exact: true }).click();
+}
+
+export async function openDashboard(page: Page) {
+  await page.goto(`https://local.dashboard.local.nhost.run:${capturePort()}/`);
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+}
+
+export async function captureScreen(page: Page, file: string) {
+  const directory = process.env.DOCS_SCREENSHOT_DIR;
+  if (!directory) {
+    throw new Error('The capture runner did not set a screenshot directory.');
+  }
+  await page.mouse.move(0, 0);
+  await page.screenshot({
+    path: path.join(directory, file),
+    animations: 'disabled',
+    style: '[data-rht-toaster] { visibility: hidden; }',
+  });
+}
+
+export async function withCaptureHeight(
+  page: Page,
+  height: number,
+  capture: () => Promise<void>,
+) {
+  const viewport = page.viewportSize();
+  if (!viewport) {
+    throw new Error('The capture runner did not set a viewport.');
+  }
+  await page.setViewportSize({ width: viewport.width, height });
+  try {
+    await capture();
+  } finally {
+    await page.setViewportSize(viewport);
+  }
+}
+
+export async function readGuideSnippet(file: string, fence: RegExp) {
+  const guide = await readFile(
+    path.resolve(__dirname, '../../../docs/src/content/docs', file),
+    'utf8',
+  );
+  const match = guide.match(fence);
+  if (!match) {
+    throw new Error(`Could not find the code snippet in ${file}.`);
+  }
+  const [, indent, sql] = match;
+  return sql
+    .split('\n')
+    .map((line) => (line.startsWith(indent) ? line.slice(indent.length) : line))
+    .join('\n')
+    .trimEnd();
+}
+
+export async function runDashboardSQL(
+  page: Page,
+  sql: string,
+  {
+    track = false,
+    cascade = false,
+    screenshot,
+  }: {
+    track?: boolean;
+    cascade?: boolean;
+    screenshot?: string;
+  } = {},
+) {
+  await page.getByRole('link', { name: 'Database', exact: true }).click();
+  await page.getByRole('link', { name: 'SQL Console' }).click();
+  await page.locator('.cm-content[contenteditable]').fill(sql);
+  await page.getByRole('switch', { name: 'Track this' }).setChecked(track);
+  await page
+    .getByRole('switch', { name: 'Cascade metadata' })
+    .setChecked(cascade);
+  const run = page.getByRole('button', { name: 'Run', exact: true });
+  await expect(run).toBeEnabled();
+  if (screenshot) {
+    await captureScreen(page, screenshot);
+  }
+  await run.click();
+  await expect(page.getByText('Success, no rows returned')).toBeVisible();
+}
+
+export function createTrackedTable(
+  page: Page,
+  sql: string,
+  screenshot?: string,
+) {
+  return runDashboardSQL(page, sql, { track: true, screenshot });
+}
+
+export async function openTablePermissions(
+  page: Page,
+  table: string,
+  schema = 'public',
+) {
+  await page.getByRole('link', { name: 'Table editor & Browser' }).click();
+  if (schema !== 'public') {
+    const selector = page
+      .getByRole('combobox')
+      .filter({ hasText: /^schema\./ });
+    if ((await selector.textContent())?.trim() !== `schema.${schema}`) {
+      await selector.click();
+      await page
+        .getByRole('option', { name: `schema.${schema}`, exact: true })
+        .click();
+    }
+  }
+  await page.getByRole('link', { name: table, exact: true }).click();
+  await page.getByTestId(`table-management-menu-${table}`).click();
+  await page.getByRole('menuitem', { name: 'Edit Permissions' }).click();
+
+  const dialog = page.getByRole('dialog', {
+    name: `Permissions for ${table} Table`,
+  });
+  await expect(dialog.getByRole('table')).toBeVisible();
+  return dialog;
+}
+
+export async function choosePermission(
+  dialog: Locator,
+  role: string,
+  action: string,
+) {
+  const table = dialog.getByRole('table');
+  await expect(
+    table.getByRole('columnheader', { name: action, exact: true }),
+  ).toBeVisible();
+  const headers = await table.getByRole('columnheader').allTextContents();
+  const index = headers.findIndex((header) => header.trim() === action);
+  expect(index).toBeGreaterThanOrEqual(0);
+  const row = table.getByRole('row').filter({
+    has: dialog.page().getByRole('cell', { name: role, exact: true }),
+  });
+  await row.getByRole('cell').nth(index).getByRole('button').click();
+}
+
+export async function setCustomCheck(
+  dialog: Locator,
+  filter: Record<string, unknown>,
+) {
+  await dialog.getByLabel('With custom check').check();
+  await dialog.getByRole('button', { name: 'JSON', exact: true }).click();
+  await dialog.locator('textarea').fill(JSON.stringify(filter));
+  await dialog.getByRole('button', { name: 'Visual', exact: true }).click();
+}
+
+export async function captureAndSavePermission(dialog: Locator, file: string) {
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeEnabled();
+  await captureScreen(dialog.page(), file);
+  await save.click();
+  await expect(dialog.getByRole('table')).toBeVisible();
+}

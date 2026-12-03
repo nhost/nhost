@@ -58,6 +58,84 @@ keywords: [keyword1, keyword2]
 
 The sidebar is configured in `astro.config.mjs` using `starlightSidebarTopics`. Add new pages to the appropriate section.
 
+### Refreshing quickstart screenshots
+
+The framework quickstarts share two screenshots of the movies database setup.
+The dashboard dev shell provides the capture dependencies. With Docker
+running, run these commands from the repository root:
+
+```sh
+nix develop .#dashboard
+make -C dashboard dev-env-cli-build
+pnpm --dir dashboard capture:quickstarts
+```
+
+The capture starts a temporary local project with the dashboard image from the
+checkout. Playwright runs the SQL from the React quickstart, sets the
+permissions, and verifies that the GraphQL API returns the movies without a
+session or admin secret. Once the check passes, the command replaces both
+images in `docs/public/images/quickstarts/react/`. Review the images before
+committing them.
+
+### Refreshing tutorial screenshots
+
+With the same dev shell and dashboard image, run:
+
+```sh
+pnpm --dir dashboard capture:tutorials
+```
+
+Playwright runs the tutorial's SQL, configures the `todos` permissions, and
+creates the `personal` bucket and its file permissions. The command replaces
+the nine database and storage screenshots in `docs/public/images/tutorials/`
+once all steps pass. The three Cloud onboarding screenshots are unchanged.
+
+### Refreshing other guide screenshots
+
+```sh
+pnpm --dir dashboard capture:guides
+```
+
+This command covers the CLI and database guides, GraphQL Actions, remote
+schemas, native queries, computed fields, and event triggers. It also covers
+Auth settings and permissions, Storage settings and permissions, and the
+local database setup for auto-embeddings. The event, Action, and remote schema
+captures use fixture functions in the temporary project, not external
+services. The permissions pages also reuse form screenshots from
+`capture:tutorials`.
+
+The local capture does not cover Cloud screens such as deployments, backups,
+and Grafana. It also leaves external provider portals, generated AI results,
+and the Cloud antivirus deployment and scan workflow unchanged.
+
+All three commands capture the full local dashboard in dark mode. They use ports
+8443 (HTTPS) and 55432 (PostgreSQL). Set `DOCS_SCREENSHOT_HTTP_PORT` or
+`DOCS_SCREENSHOT_POSTGRES_PORT` if those ports are in use. If the dev shell's
+bundled browser cannot run on your machine, set
+`DOCS_SCREENSHOT_CHROMIUM_EXECUTABLE` to the absolute path of a native Chromium
+executable. Failed Playwright runs save a trace in
+`dashboard/test-results/docs-screenshots/`.
+
+### Adding screenshot captures
+
+Under `dashboard/e2e/docs-screenshots/`, mirror the source page's path relative
+to `docs/src/content/docs/`, replacing `.mdx` with `.capture.ts`:
+
+```text
+getting-started/
+  quickstart/react.capture.ts
+  tutorials/react/
+    4-graphql-operations.capture.ts
+    5-file-uploads.capture.ts
+```
+
+When pages share screenshots, write one capture under the page that supplies
+the steps, rather than duplicating it for each page. The React pages above
+supply the steps for the shared quickstart and tutorial images. Keep each
+capture independent of the other specs. Playwright discovers nested specs
+automatically. Register each section in `capture.sh` along with its expected
+output files. The runner verifies all images before copying them into the docs.
+
 ## Generated Documentation
 
 Some documentation pages under `src/content/docs/`, along with the spec and schema copies under

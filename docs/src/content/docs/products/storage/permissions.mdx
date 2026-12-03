@@ -36,7 +36,7 @@ Each action form has the following options:
 - **With custom check** -- use the [rule editor](/products/graphql/permissions/rule-editor) to restrict which files the role can access (e.g. only files in a specific bucket, or only files the user uploaded).
 - **Permission presets** -- pre-built rules for common patterns.
 
-![Download permission form](/images/storage/permissions_download_form.png)
+![Download permission with bucket and uploader checks](/images/tutorials/uploads/3.png)
 
 ### Upload and Replace options
 
@@ -44,7 +44,7 @@ The **Upload** and **Replace** forms have an additional toggle:
 
 - **Uploader identity** -- automatically sets `uploaded_by_user_id` to `X-Hasura-User-Id` when files are created or replaced. This ensures every file is tagged with the uploader's identity without relying on the client to send it.
 
-![Upload permission form](/images/storage/permissions_upload_form.png)
+![Upload permission with the uploader identity toggle enabled](/images/tutorials/uploads/2.png)
 
 ## Examples
 
