@@ -270,4 +270,49 @@ describe('token-lifecycle', () => {
       expect((err as FetchError).status).toBeGreaterThanOrEqual(400);
     }
   });
+
+  it('should keep refresh tokens when the user signs out from all sessions', async () => {
+    const { tokenResp, clientId, clientSecret } = await getTokens(jwt);
+    const refreshToken = tokenResp.refresh_token!;
+
+    await nhost.auth.signOut(
+      { all: true },
+      { headers: { Authorization: `Bearer ${jwt}` } },
+    );
+
+    const { body: introspection } = await nhost.auth.oauth2Introspect({
+      token: refreshToken,
+      token_type_hint: 'refresh_token',
+      client_id: clientId,
+      client_secret: clientSecret,
+    });
+
+    expect(introspection).toEqual({
+      active: true,
+      sub: userId,
+      client_id: clientId,
+      scope: 'openid profile email',
+      token_type: 'refresh_token',
+      sid: jose.decodeJwt(tokenResp.access_token).sid,
+      exp: expect.any(Number),
+      iat: expect.any(Number),
+      iss: issuer,
+    });
+
+    const { body: refreshResp } = await nhost.auth.oauth2Token({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: clientId,
+      client_secret: clientSecret,
+    });
+
+    expect(refreshResp).toEqual({
+      access_token: expect.any(String),
+      token_type: 'Bearer',
+      expires_in: 900,
+      id_token: expect.any(String),
+      refresh_token: expect.any(String),
+      scope: 'openid profile email',
+    });
+  });
 });
