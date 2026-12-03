@@ -205,7 +205,10 @@ func resolveFunctionArgumentTypes(
 		return
 	}
 
-	nonScalarNames := make(map[string]struct{}, len(schema.Types)+len(schema.Inputs)+len(schema.Enums))
+	nonScalarNames := make(
+		map[string]struct{},
+		len(schema.Types)+len(schema.Inputs)+len(schema.Enums),
+	)
 	for _, object := range schema.Types {
 		nonScalarNames[object.Name] = struct{}{}
 	}
@@ -231,7 +234,10 @@ func resolveFunctionArgumentTypes(
 	}
 }
 
-func functionArgumentScalarType(arg introspection.FunctionArgument, nonScalarNames map[string]struct{}) string {
+func functionArgumentScalarType(
+	arg introspection.FunctionArgument,
+	nonScalarNames map[string]struct{},
+) string {
 	// Prefer the existing display name, then try the short catalog name.
 	for _, postgresType := range []string{arg.Type, arg.CatalogType} {
 		scalarType := getGraphQLScalarType(postgresType)
