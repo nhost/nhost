@@ -5,12 +5,16 @@
 allowBuilds:
   "@parcel/watcher": false
 
-# Patched releases of glob and minimatch for jest and Expo's tooling. Only
-# callers that use the named exports both majors keep are overridden;
-# test-exclude@6 calls minimatch as a function and keeps 3.x.
+# Patched releases of glob, minimatch, cross-spawn and terser for jest and
+# Expo's tooling. Only callers that use the named exports both majors keep are
+# overridden; test-exclude@6 calls minimatch as a function and keeps 3.x.
 overrides:
   # GHSA-3g3m-2fjr-6pw4
   "glob@>=9.0.0 <14.0.2": ^14.0.2
   # GHSA-g3hv-75wg-m249
   "@expo/fingerprint>minimatch": ^11.0.4
   "test-exclude@7>minimatch": ^11.0.4
+  # GHSA-6jpm-p5cq-9q44
+  "cross-spawn@<7.1.0": ^7.1.0
+  # GHSA-ghv9-86vm-4v8m
+  "terser@<5.51.3": ^5.51.3
