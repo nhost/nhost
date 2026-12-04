@@ -1,0 +1,7 @@
+mutation DeleteOtherUserSessions($currentSessionId: uuid!) {
+  deleteAuthRefreshTokens(
+    where: { type: { _eq: regular }, id: { _neq: $currentSessionId } }
+  ) {
+    affected_rows
+  }
+}
