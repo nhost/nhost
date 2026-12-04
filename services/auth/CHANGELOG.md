@@ -1,3 +1,9 @@
+## [auth@0.54.1] - 2026-12-04
+
+### 🐛 Bug Fixes
+
+- *(auth)* Keep PATs and OAuth2 grants on sign-out-all (#5442)
+
 ## [auth@0.53.0] - 2026-11-16
 
 ### 🚀 Features
