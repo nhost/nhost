@@ -4,9 +4,10 @@ import sys
 
 from PIL import Image, ImageChops
 
-# Two x86_64 runs of the same commit differed by up to 56 low-contrast pixels.
-MAX_CHANGED_PIXELS = 64
-MAX_CHANNEL_DELTA = 8
+# Allow some margin around the observed x86_64 rendering noise: up to 66
+# differing pixels per image, and a peak channel delta of 10.
+MAX_CHANGED_PIXELS = 128
+MAX_CHANNEL_DELTA = 12
 
 
 def pixels_match(expected, actual):

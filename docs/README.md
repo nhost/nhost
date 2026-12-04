@@ -128,8 +128,8 @@ executable. Failed Playwright runs save a trace in
 CI runs `pnpm --dir dashboard capture:check` on an x86_64 Linux runner. The
 command regenerates all three suites and checks each PNG's dimensions and
 pixels. PNG metadata and compression differences do not count as changes.
-To allow for minor rendering noise, each image may differ by up to 64 pixels,
-with at most 8 levels of difference per color or alpha channel. A difference
+To allow for minor rendering noise, each image may differ by up to 128 pixels,
+with at most 12 levels of difference per color or alpha channel. A difference
 beyond either limit, a missing image, or an unexpected capture fails the
 check without updating the docs. CI uploads the differing PNGs and any
 Playwright failure traces as `dashboard-doc-screenshot-differences`.

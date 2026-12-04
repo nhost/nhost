@@ -73,22 +73,22 @@ class DocsScreenshotTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.report.exists())
 
-    def test_accepts_up_to_64_pixels_with_a_channel_delta_of_8(self):
-        image = Image.new("RGBA", (10, 10), (100, 100, 100, 255))
+    def test_accepts_up_to_128_pixels_with_a_channel_delta_of_12(self):
+        image = Image.new("RGBA", (16, 16), (100, 100, 100, 255))
         image.save(self.baseline / "noise.png")
-        for index in range(64):
-            image.putpixel(divmod(index, 10), (108, 92, 100, 255))
+        for index in range(128):
+            image.putpixel(divmod(index, 16), (112, 88, 100, 255))
         image.save(self.generated / "noise.png")
 
         result = self.compare("noise.png")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.report.exists())
 
-    def test_rejects_65_pixels_even_if_the_channel_delta_is_only_1(self):
-        image = Image.new("RGB", (10, 10), (100, 100, 100))
+    def test_rejects_129_pixels_even_if_the_channel_delta_is_only_1(self):
+        image = Image.new("RGB", (16, 16), (100, 100, 100))
         image.save(self.baseline / "noise.png")
-        for index in range(65):
-            image.putpixel(divmod(index, 10), (101, 100, 100))
+        for index in range(129):
+            image.putpixel(divmod(index, 16), (101, 100, 100))
         image.save(self.generated / "noise.png")
 
         result = self.compare("noise.png")
@@ -108,7 +108,7 @@ class DocsScreenshotTests(unittest.TestCase):
         generated = self.generated / "changed.png"
         image = Image.new("RGB", (2, 2), "red")
         image.save(baseline)
-        image.putpixel((0, 0), (246, 0, 0))
+        image.putpixel((0, 0), (242, 0, 0))
         image.save(generated)
         image.save(self.baseline / "not captured.png")
         image.save(self.generated / "not checked in.png")
