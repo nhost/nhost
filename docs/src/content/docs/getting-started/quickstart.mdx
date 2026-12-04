@@ -69,11 +69,11 @@ Anonymous users get the `anonymous` role, and the agent will act as them. Select
 | Table | Action | Rule |
 | --- | --- | --- |
 | `notes` | select | With custom check: `private` `_eq` `false`. Columns `id` and `text` |
-| `ai.agents` | select | Without any checks. Columns `id` and `name` |
-| `ai.agent_sessions` | insert | Without any checks. Column `agent_id`, with a column preset `user_id` from `X-Hasura-User-Id` |
+| `ai.agents` | select | With custom check: `name` `_eq` `notes-assistant`. Columns `id` and `name` |
+| `ai.agent_sessions` | insert | With custom check: `agent` → `name` `_eq` `notes-assistant`. Column `agent_id`, with a column preset `user_id` from `X-Hasura-User-Id` |
 | `ai.agent_sessions` | select | With custom check: `user_id` `_eq` `X-Hasura-User-Id`. All columns |
 
-The first rule hides the private note. The other three let a user find the agent and start a conversation with it.
+The first rule hides the private note. The other three let a user find this one agent and start a conversation with it, and no other agent in the project.
 
 ## 2. Create the agent
 
