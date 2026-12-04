@@ -26,7 +26,10 @@ function Step({
   return (
     <View style={styles.step}>
       <View style={styles.number}>
-        <Text style={styles.numberText}>{n}</Text>
+        {/* As large as the disc holds. */}
+        <Text maxFontSizeMultiplier={1.5} style={styles.numberText}>
+          {n}
+        </Text>
       </View>
       <View style={styles.stepBody}>
         <Text role="heading" style={styles.stepTitle}>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize } from '@/theme';
+import { colors, fontSize, maxFontScale } from '@/theme';
 
 /**
  * A screen's title, large at the top of its content rather than in the
@@ -15,7 +15,11 @@ export default function ScreenTitle({
 }) {
   return (
     <View style={styles.header}>
-      <Text role="heading" style={styles.title}>
+      <Text
+        role="heading"
+        maxFontSizeMultiplier={maxFontScale.title}
+        style={styles.title}
+      >
         {title}
       </Text>
       {description ? (

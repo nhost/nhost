@@ -35,7 +35,11 @@ export default function UserAvatar({
         { width: size, height: size, borderRadius: size / 2 },
       ]}
     >
-      <Text style={[styles.initial, { fontSize: Math.round(size * 0.4) }]}>
+      {/* Sized to the disc, as the picture it stands in for is. */}
+      <Text
+        allowFontScaling={false}
+        style={[styles.initial, { fontSize: Math.round(size * 0.4) }]}
+      >
         {initialOf(displayName)}
       </Text>
       {source ? (

@@ -8,6 +8,7 @@ import { useRefresh } from '@/components/useRefresh';
 import { useRemoved } from '@/components/useRemoved';
 import { useSignOut } from '@/components/useSignOut';
 import { NETWORK_ERROR } from '@/lib/nhost/errors';
+import { useLargeText } from '@/lib/useLargeText';
 import { type AccountSession, signOutSession } from '@/screens/account/actions';
 import ConfirmAction from '@/screens/account/ConfirmAction';
 import { formatSessionTime } from '@/screens/account/sessions';
@@ -24,6 +25,8 @@ export default function SessionList({
   const [error, setError] = useState<string | undefined>();
   const [confirming, setConfirming] = useState<AccountSession | undefined>();
   const here = useSignOut();
+  // Too little room beside the button: it goes under the details.
+  const largeText = useLargeText();
 
   // Another session leaves the list as soon as it is signed out, rather than
   // once the list loads again (see `useRemoved`), and comes back only if the
@@ -66,10 +69,13 @@ export default function SessionList({
   return (
     <>
       {sessions.map((session) => (
-        <SettingsItem key={session.id} style={styles.row}>
+        <SettingsItem
+          key={session.id}
+          style={[styles.row, largeText && styles.rowStacked]}
+        >
           {/* The time on a line of its own: a phone is too narrow for the
               whole line on one. */}
-          <View style={styles.details}>
+          <View style={[styles.details, largeText && styles.detailsStacked]}>
             <View style={styles.tags}>
               {/* Enough of the id to tell two sessions apart. */}
               <Text style={styles.id}>{session.id.slice(0, 5)}</Text>
@@ -77,7 +83,7 @@ export default function SessionList({
                 <Text style={styles.current}>This session</Text>
               ) : null}
             </View>
-            <Text style={styles.time} numberOfLines={1}>
+            <Text style={styles.time} numberOfLines={largeText ? undefined : 1}>
               Signed in {formatSessionTime(session.createdAt)}
             </Text>
           </View>
@@ -139,15 +145,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: inset.card,
     paddingVertical: 12,
   },
+  rowStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
   details: {
     flex: 1,
     minWidth: 0,
     gap: 4,
   },
+  detailsStacked: {
+    flex: 0,
+    alignSelf: 'stretch',
+  },
   tags: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
+    rowGap: 4,
   },
   id: {
     overflow: 'hidden',

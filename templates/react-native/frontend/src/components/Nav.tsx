@@ -18,7 +18,11 @@ function Mark() {
   return (
     <>
       <NhostLogo size={22} />
-      <Text style={styles.brand}>Nhost</Text>
+      {/* The header keeps its height, and iOS's own titles there don't grow
+          with the text size at all. */}
+      <Text maxFontSizeMultiplier={1.5} style={styles.brand}>
+        Nhost
+      </Text>
     </>
   );
 }
