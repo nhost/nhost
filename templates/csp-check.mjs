@@ -3,7 +3,7 @@
 // or an on* event handler attribute. Run it from the template's frontend,
 // whose node_modules provides happy-dom.
 //
-//   node templates/csp-check.mjs dist/index.html
+//   node ../../csp-check.mjs dist/index.html
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
