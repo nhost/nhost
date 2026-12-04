@@ -407,6 +407,35 @@ This method may return different T based on the response code:
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
 
+#### completeLinkOidc()
+
+```ts
+completeLinkOidc(
+   provider: string,
+   body: CompleteLinkOidcRequest,
+   options?: RequestInit
+): Promise<FetchResponse<"OK">>;
+```
+
+Summary: Complete linking a custom OIDC identity
+Attach the verified identity using the link code and the original PKCE verifier. Authenticate as the same user who started the flow, with elevated permissions when required. When the application supplies state, verify the returned state before completing the link.
+
+This method may return different T based on the response code:
+
+- 200: OKResponse
+
+##### Parameters
+
+| Parameter  | Type                                                  |
+| ---------- | ----------------------------------------------------- |
+| `provider` | `string`                                              |
+| `body`     | [`CompleteLinkOidcRequest`](#completelinkoidcrequest) |
+| `options?` | `RequestInit`                                         |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
+
 #### createPAT()
 
 ```ts
@@ -805,6 +834,35 @@ This method may return different T based on the response code:
 ##### Returns
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
+
+#### linkOidc()
+
+```ts
+linkOidc(
+   provider: string,
+   body: LinkOidcRequest,
+   options?: RequestInit
+): Promise<FetchResponse<LinkOidcResponse>>;
+```
+
+Summary: Start linking a custom OIDC identity
+Start linking an identity from the configured OIDC provider to the authenticated account. Use the Auth session access token, with elevated permissions when required. Generate an S256 PKCE challenge and keep its verifier in the application. Navigate to the returned redirect URL, then send the `linkCode` from the application redirect and the verifier to `POST /link/oidc/{provider}/complete`.
+
+This method may return different T based on the response code:
+
+- 200: LinkOidcResponse
+
+##### Parameters
+
+| Parameter  | Type                                  |
+| ---------- | ------------------------------------- |
+| `provider` | `string`                              |
+| `body`     | [`LinkOidcRequest`](#linkoidcrequest) |
+| `options?` | `RequestInit`                         |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;[`LinkOidcResponse`](#linkoidcresponse)&gt;&gt;
 
 #### oauth2AuthorizePostURL()
 
@@ -1233,6 +1291,62 @@ This method may return different T based on the response code:
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;[`SessionPayload`](#sessionpayload)&gt;&gt;
 
+#### signInOidcIdToken()
+
+```ts
+signInOidcIdToken(
+   provider: string,
+   body: SignInOidcIdTokenRequest,
+   options?: RequestInit
+): Promise<FetchResponse<SessionPayload>>;
+```
+
+Summary: Sign In with a custom OIDC ID token
+Authenticate a native application using an ID token issued to an allowed audience of the configured provider. A new custom-OIDC identity (one not already bound to a user by issuer and subject) requires an email claim to sign in or sign up; otherwise authentication fails with oidc-email-required. Request the email scope and ensure the provider returns email in the ID token or UserInfo. Existing issuer-bound identities can sign in without an email claim. Email alone never links a custom-OIDC identity to an existing account.
+
+This method may return different T based on the response code:
+
+- 200: SessionPayload
+
+##### Parameters
+
+| Parameter  | Type                                                    |
+| ---------- | ------------------------------------------------------- |
+| `provider` | `string`                                                |
+| `body`     | [`SignInOidcIdTokenRequest`](#signinoidcidtokenrequest) |
+| `options?` | `RequestInit`                                           |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;[`SessionPayload`](#sessionpayload)&gt;&gt;
+
+#### signInOidcURL()
+
+```ts
+signInOidcURL(
+   provider: string,
+   params: SignInOidcParams,
+   options?: RequestInit
+): string;
+```
+
+Summary: Sign In with a custom OIDC provider
+Start browser authentication with a named OIDC provider and a PKCE challenge for the Auth code exchange. A new custom-OIDC identity (one not already bound to a user by issuer and subject) requires an email claim to sign in or sign up; otherwise authentication fails with oidc-email-required. Request the email scope and ensure the provider returns email in the ID token or UserInfo. Existing issuer-bound identities can sign in without an email claim. Email alone never links a custom-OIDC identity to an existing account.
+
+As this method is a redirect, it returns a URL string instead of a Promise
+
+##### Parameters
+
+| Parameter  | Type                                    |
+| ---------- | --------------------------------------- |
+| `provider` | `string`                                |
+| `params`   | [`SignInOidcParams`](#signinoidcparams) |
+| `options?` | `RequestInit`                           |
+
+##### Returns
+
+`string`
+
 #### signInOTPEmail()
 
 ```ts
@@ -1461,6 +1575,62 @@ This method may return different T based on the response code:
 ##### Returns
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;[`SessionPayload`](#sessionpayload)&gt;&gt;
+
+#### signUpOidcIdToken()
+
+```ts
+signUpOidcIdToken(
+   provider: string,
+   body: SignUpOidcIdTokenRequest,
+   options?: RequestInit
+): Promise<FetchResponse<SessionPayload>>;
+```
+
+Summary: Sign Up with a custom OIDC ID token
+Authenticate a native application using an ID token issued to an allowed audience of the configured provider. A new custom-OIDC identity (one not already bound to a user by issuer and subject) requires an email claim to sign in or sign up; otherwise authentication fails with oidc-email-required. Request the email scope and ensure the provider returns email in the ID token or UserInfo. Existing issuer-bound identities can sign in without an email claim. Email alone never links a custom-OIDC identity to an existing account.
+
+This method may return different T based on the response code:
+
+- 200: SessionPayload
+
+##### Parameters
+
+| Parameter  | Type                                                    |
+| ---------- | ------------------------------------------------------- |
+| `provider` | `string`                                                |
+| `body`     | [`SignUpOidcIdTokenRequest`](#signupoidcidtokenrequest) |
+| `options?` | `RequestInit`                                           |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;[`SessionPayload`](#sessionpayload)&gt;&gt;
+
+#### signUpOidcURL()
+
+```ts
+signUpOidcURL(
+   provider: string,
+   params: SignUpOidcParams,
+   options?: RequestInit
+): string;
+```
+
+Summary: Sign Up with a custom OIDC provider
+Start browser authentication with a named OIDC provider and a PKCE challenge for the Auth code exchange. A new custom-OIDC identity (one not already bound to a user by issuer and subject) requires an email claim to sign in or sign up; otherwise authentication fails with oidc-email-required. Request the email scope and ensure the provider returns email in the ID token or UserInfo. Existing issuer-bound identities can sign in without an email claim. Email alone never links a custom-OIDC identity to an existing account.
+
+As this method is a redirect, it returns a URL string instead of a Promise
+
+##### Parameters
+
+| Parameter  | Type                                    |
+| ---------- | --------------------------------------- |
+| `provider` | `string`                                |
+| `params`   | [`SignUpOidcParams`](#signupoidcparams) |
+| `options?` | `RequestInit`                           |
+
+##### Returns
+
+`string`
 
 #### signUpOTPEmail()
 
@@ -1928,6 +2098,35 @@ This method may return different T based on the response code:
 
 ---
 
+## CompleteLinkOidcRequest
+
+Proof for linking a verified custom OIDC identity
+
+### Properties
+
+#### code
+
+```ts
+code: string;
+```
+
+(`string`) - The one-time link code from the application's callback URL
+
+- MinLength - 1
+- MaxLength - 8192
+
+#### codeVerifier
+
+```ts
+codeVerifier: string;
+```
+
+(`string`) - The original PKCE verifier kept by the application
+
+- Pattern - ^[A-Za-z0-9._~-]{43,128}$
+
+---
+
 ## CreatePATRequest
 
 ### Properties
@@ -2373,6 +2572,61 @@ provider: IdTokenProvider;
 ```
 
 (`IdTokenProvider`) -
+
+---
+
+## LinkOidcRequest
+
+PKCE challenge and application redirect options for linking
+
+### Properties
+
+#### codeChallenge
+
+```ts
+codeChallenge: string;
+```
+
+(`string`) - Base64url-encoded S256 challenge derived from the application's PKCE verifier
+
+- Example - `"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"`
+- Pattern - ^[A-Za-z0-9_-]{43}$
+
+#### redirectTo?
+
+```ts
+redirectTo?: string;
+```
+
+Allowed application URL to return to after linking
+MaxLength - 512
+
+#### state?
+
+```ts
+state?: string;
+```
+
+Application state to include in the callback redirect
+MaxLength - 256
+
+---
+
+## LinkOidcResponse
+
+Authorization URL for linking a custom OIDC identity
+
+### Properties
+
+#### redirectUrl
+
+```ts
+redirectUrl: string;
+```
+
+(`string`) - The identity provider's authorization URL
+
+- Format - uri
 
 ---
 
@@ -3669,6 +3923,113 @@ ticket: string;
 
 ---
 
+## SignInOidcIdTokenRequest
+
+### Properties
+
+#### idToken
+
+```ts
+idToken: string;
+```
+
+(`string`) - Signed ID token issued by the configured OIDC provider
+
+- MinLength - 1
+- MaxLength - 16384
+
+#### nonce?
+
+```ts
+nonce?: string;
+```
+
+Original random nonce whose SHA-256 hex digest was sent to the identity provider. Required unless the provider disables nonce checks.
+MinLength - 1
+MaxLength - 256
+
+#### options?
+
+```ts
+options?: SignUpOptions;
+```
+
+---
+
+## SignInOidcParams
+
+Parameters for the signInOidc method.
+
+### Properties
+
+#### allowedRoles?
+
+```ts
+allowedRoles?: string[];
+```
+
+Allowed roles for a new user
+
+#### codeChallenge
+
+```ts
+codeChallenge: string;
+```
+
+(OIDCBrowserCodeChallenge) - Base64url-encoded S256 challenge for the Auth authorization code.
+
+- Base64url-encoded S256 challenge derived from the application's PKCE verifier
+
+#### defaultRole?
+
+```ts
+defaultRole?: string;
+```
+
+Default role for a new user
+
+#### displayName?
+
+```ts
+displayName?: string;
+```
+
+Display name for a new user
+
+#### locale?
+
+```ts
+locale?: string;
+```
+
+Locale for a new user
+
+#### metadata?
+
+```ts
+metadata?: Record<string, unknown>;
+```
+
+JSON-encoded metadata for a new user
+
+#### redirectTo?
+
+```ts
+redirectTo?: string;
+```
+
+Allowed application URL to return to after the OIDC flow
+
+#### state?
+
+```ts
+state?: string;
+```
+
+Application state to include in the callback redirect
+
+---
+
 ## SignInOTPEmailRequest
 
 ### Properties
@@ -4091,6 +4452,113 @@ provider: IdTokenProvider;
 ```
 
 (`IdTokenProvider`) -
+
+---
+
+## SignUpOidcIdTokenRequest
+
+### Properties
+
+#### idToken
+
+```ts
+idToken: string;
+```
+
+(`string`) - Signed ID token issued by the configured OIDC provider
+
+- MinLength - 1
+- MaxLength - 16384
+
+#### nonce?
+
+```ts
+nonce?: string;
+```
+
+Original random nonce whose SHA-256 hex digest was sent to the identity provider. Required unless the provider disables nonce checks.
+MinLength - 1
+MaxLength - 256
+
+#### options?
+
+```ts
+options?: SignUpOptions;
+```
+
+---
+
+## SignUpOidcParams
+
+Parameters for the signUpOidc method.
+
+### Properties
+
+#### allowedRoles?
+
+```ts
+allowedRoles?: string[];
+```
+
+Allowed roles for a new user
+
+#### codeChallenge
+
+```ts
+codeChallenge: string;
+```
+
+(OIDCBrowserCodeChallenge) - Base64url-encoded S256 challenge for the Auth authorization code.
+
+- Base64url-encoded S256 challenge derived from the application's PKCE verifier
+
+#### defaultRole?
+
+```ts
+defaultRole?: string;
+```
+
+Default role for a new user
+
+#### displayName?
+
+```ts
+displayName?: string;
+```
+
+Display name for a new user
+
+#### locale?
+
+```ts
+locale?: string;
+```
+
+Locale for a new user
+
+#### metadata?
+
+```ts
+metadata?: Record<string, unknown>;
+```
+
+JSON-encoded metadata for a new user
+
+#### redirectTo?
+
+```ts
+redirectTo?: string;
+```
+
+Allowed application URL to return to after the OIDC flow
+
+#### state?
+
+```ts
+state?: string;
+```
+
+Application state to include in the callback redirect
 
 ---
 
@@ -5086,6 +5554,7 @@ type ErrorResponseError =
   | "forbidden-anonymous"
   | "internal-server-error"
   | "invalid-email-password"
+  | "oidc-email-required"
   | "invalid-request"
   | "locale-not-allowed"
   | "password-too-short"
@@ -5153,6 +5622,74 @@ type OAuth2RevokeRequestToken_type_hint = "access_token" | "refresh_token";
 
 ```ts
 type OAuth2TokenRequestGrant_type = "authorization_code" | "refresh_token";
+```
+
+---
+
+## OIDCBrowserCodeChallenge
+
+```ts
+type OIDCBrowserCodeChallenge = string;
+```
+
+Base64url-encoded S256 challenge derived from the application's PKCE verifier
+
+---
+
+## OIDCCodeChallenge
+
+```ts
+type OIDCCodeChallenge = string;
+```
+
+Base64url-encoded S256 challenge derived from the application's PKCE verifier
+
+---
+
+## OIDCDefaultRole
+
+```ts
+type OIDCDefaultRole = string;
+```
+
+---
+
+## OIDCDisplayName
+
+```ts
+type OIDCDisplayName = string;
+```
+
+---
+
+## OIDCLocale
+
+```ts
+type OIDCLocale = string;
+```
+
+---
+
+## OidcProvider
+
+```ts
+type OidcProvider = string;
+```
+
+---
+
+## OIDCRedirectTo
+
+```ts
+type OIDCRedirectTo = string;
+```
+
+---
+
+## OIDCState
+
+```ts
+type OIDCState = string;
 ```
 
 ---

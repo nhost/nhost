@@ -626,6 +626,21 @@ func (mr *MockDBClientUserProviderMockRecorder) FindUserProviderByProviderId(ctx
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindUserProviderByProviderId", reflect.TypeOf((*MockDBClientUserProvider)(nil).FindUserProviderByProviderId), ctx, arg)
 }
 
+// GetUserByOIDCIdentity mocks base method.
+func (m *MockDBClientUserProvider) GetUserByOIDCIdentity(ctx context.Context, arg sql.GetUserByOIDCIdentityParams) (sql.AuthUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserByOIDCIdentity", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserByOIDCIdentity indicates an expected call of GetUserByOIDCIdentity.
+func (mr *MockDBClientUserProviderMockRecorder) GetUserByOIDCIdentity(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByOIDCIdentity", reflect.TypeOf((*MockDBClientUserProvider)(nil).GetUserByOIDCIdentity), ctx, arg)
+}
+
 // GetUserByProviderID mocks base method.
 func (m *MockDBClientUserProvider) GetUserByProviderID(ctx context.Context, arg sql.GetUserByProviderIDParams) (sql.AuthUser, error) {
 	m.ctrl.T.Helper()
@@ -656,6 +671,21 @@ func (mr *MockDBClientUserProviderMockRecorder) InsertUserProvider(ctx, arg any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserProvider", reflect.TypeOf((*MockDBClientUserProvider)(nil).InsertUserProvider), ctx, arg)
 }
 
+// InsertUserProviderByEmail mocks base method.
+func (m *MockDBClientUserProvider) InsertUserProviderByEmail(ctx context.Context, arg sql.InsertUserProviderByEmailParams) (uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InsertUserProviderByEmail", ctx, arg)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InsertUserProviderByEmail indicates an expected call of InsertUserProviderByEmail.
+func (mr *MockDBClientUserProviderMockRecorder) InsertUserProviderByEmail(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserProviderByEmail", reflect.TypeOf((*MockDBClientUserProvider)(nil).InsertUserProviderByEmail), ctx, arg)
+}
+
 // InsertUserWithUserProvider mocks base method.
 func (m *MockDBClientUserProvider) InsertUserWithUserProvider(ctx context.Context, arg sql.InsertUserWithUserProviderParams) (uuid.UUID, error) {
 	m.ctrl.T.Helper()
@@ -684,6 +714,21 @@ func (m *MockDBClientUserProvider) InsertUserWithUserProviderAndRefreshToken(ctx
 func (mr *MockDBClientUserProviderMockRecorder) InsertUserWithUserProviderAndRefreshToken(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserWithUserProviderAndRefreshToken", reflect.TypeOf((*MockDBClientUserProvider)(nil).InsertUserWithUserProviderAndRefreshToken), ctx, arg)
+}
+
+// LinkUserProviderWithPKCECode mocks base method.
+func (m *MockDBClientUserProvider) LinkUserProviderWithPKCECode(ctx context.Context, arg sql.LinkUserProviderWithPKCECodeParams) (sql.AuthUserProvider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LinkUserProviderWithPKCECode", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUserProvider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LinkUserProviderWithPKCECode indicates an expected call of LinkUserProviderWithPKCECode.
+func (mr *MockDBClientUserProviderMockRecorder) LinkUserProviderWithPKCECode(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LinkUserProviderWithPKCECode", reflect.TypeOf((*MockDBClientUserProvider)(nil).LinkUserProviderWithPKCECode), ctx, arg)
 }
 
 // MockDBClient is a mock of DBClient interface.
@@ -1074,6 +1119,21 @@ func (mr *MockDBClientMockRecorder) GetUserByEmail(ctx, email any) *gomock.Call 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByEmail", reflect.TypeOf((*MockDBClient)(nil).GetUserByEmail), ctx, email)
 }
 
+// GetUserByOIDCIdentity mocks base method.
+func (m *MockDBClient) GetUserByOIDCIdentity(ctx context.Context, arg sql.GetUserByOIDCIdentityParams) (sql.AuthUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserByOIDCIdentity", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserByOIDCIdentity indicates an expected call of GetUserByOIDCIdentity.
+func (mr *MockDBClientMockRecorder) GetUserByOIDCIdentity(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByOIDCIdentity", reflect.TypeOf((*MockDBClient)(nil).GetUserByOIDCIdentity), ctx, arg)
+}
+
 // GetUserByPhoneNumber mocks base method.
 func (m *MockDBClient) GetUserByPhoneNumber(ctx context.Context, phoneNumber pgtype.Text) (sql.AuthUser, error) {
 	m.ctrl.T.Helper()
@@ -1254,6 +1314,21 @@ func (mr *MockDBClientMockRecorder) InsertUserProvider(ctx, arg any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserProvider", reflect.TypeOf((*MockDBClient)(nil).InsertUserProvider), ctx, arg)
 }
 
+// InsertUserProviderByEmail mocks base method.
+func (m *MockDBClient) InsertUserProviderByEmail(ctx context.Context, arg sql.InsertUserProviderByEmailParams) (uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InsertUserProviderByEmail", ctx, arg)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InsertUserProviderByEmail indicates an expected call of InsertUserProviderByEmail.
+func (mr *MockDBClientMockRecorder) InsertUserProviderByEmail(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserProviderByEmail", reflect.TypeOf((*MockDBClient)(nil).InsertUserProviderByEmail), ctx, arg)
+}
+
 // InsertUserWithRefreshToken mocks base method.
 func (m *MockDBClient) InsertUserWithRefreshToken(ctx context.Context, arg sql.InsertUserWithRefreshTokenParams) (sql.InsertUserWithRefreshTokenRow, error) {
 	m.ctrl.T.Helper()
@@ -1327,6 +1402,21 @@ func (m *MockDBClient) InsertUserWithUserProviderAndRefreshToken(ctx context.Con
 func (mr *MockDBClientMockRecorder) InsertUserWithUserProviderAndRefreshToken(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserWithUserProviderAndRefreshToken", reflect.TypeOf((*MockDBClient)(nil).InsertUserWithUserProviderAndRefreshToken), ctx, arg)
+}
+
+// LinkUserProviderWithPKCECode mocks base method.
+func (m *MockDBClient) LinkUserProviderWithPKCECode(ctx context.Context, arg sql.LinkUserProviderWithPKCECodeParams) (sql.AuthUserProvider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LinkUserProviderWithPKCECode", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUserProvider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LinkUserProviderWithPKCECode indicates an expected call of LinkUserProviderWithPKCECode.
+func (mr *MockDBClientMockRecorder) LinkUserProviderWithPKCECode(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LinkUserProviderWithPKCECode", reflect.TypeOf((*MockDBClient)(nil).LinkUserProviderWithPKCECode), ctx, arg)
 }
 
 // RefreshTokenAndGetUserRoles mocks base method.

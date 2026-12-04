@@ -1,0 +1,20 @@
+http:
+  routers:
+    auth-oidc:
+      entryPoints: [websecure]
+      rule: PathPrefix(`/`)
+      service: auth-oidc
+      tls: {}
+  services:
+    auth-oidc:
+      loadBalancer:
+        servers:
+          - url: http://auth-oidc:4000
+
+tls:
+  stores:
+    default:
+      # The test clients use an IP address, so their TLS connections omit SNI.
+      defaultCertificate:
+        certFile: /certs/auth.crt
+        keyFile: /certs/auth.key
