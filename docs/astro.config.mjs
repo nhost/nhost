@@ -200,6 +200,7 @@ export default defineConfig({
                   label: 'Tutorials',
                   collapsed: false,
                   items: [
+                    { slug: 'getting-started/tutorials/ai-agents' },
                     {
                       label: 'React',
                       collapsed: true,

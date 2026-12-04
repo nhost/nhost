@@ -1,0 +1,119 @@
+---
+interface Props {
+  /** Height of the collapsed view, in rem. */
+  height?: number;
+}
+
+const { height = 20 } = Astro.props;
+---
+
+<div class="code-collapse" data-code-collapse style={`--code-collapse-height: ${height}rem`}>
+  <div class="code-collapse-body"><slot /></div>
+  <button
+    class="code-collapse-toggle not-content"
+    type="button"
+    aria-expanded="false"
+    aria-label="Show all code"
+    title="Show all code"
+    hidden
+  >
+    <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path
+        d="M3 4.5L6 7.5L9 4.5"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"></path>
+    </svg>
+  </button>
+</div>
+
+<style>
+  /* Long code starts collapsed. The class is added by the script only when the
+     content overflows, so without JavaScript all of it shows. */
+  .code-collapse.is-collapsible:not(.is-expanded) .code-collapse-body {
+    max-height: var(--code-collapse-height);
+    overflow: hidden;
+    /* Fade the code into the page instead of painting over it, so this works
+       with any code block theme. */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), transparent);
+  }
+
+  .code-collapse-toggle {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    /* Override Starlight's gap between content siblings. */
+    margin-top: 0 !important;
+    padding: 0.25rem;
+    border: none;
+    background: none;
+    color: var(--sl-color-gray-3);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .code-collapse-toggle[hidden] {
+    display: none;
+  }
+
+  .code-collapse-toggle:hover {
+    color: var(--sl-color-white);
+  }
+
+  .code-collapse-toggle:focus-visible {
+    outline: 2px solid var(--sl-color-gray-3);
+    outline-offset: 1px;
+  }
+
+  .code-collapse-toggle svg {
+    width: 1rem;
+    height: 1rem;
+    transition: transform 0.2s;
+  }
+
+  .code-collapse.is-expanded .code-collapse-toggle svg {
+    transform: rotate(180deg);
+  }
+</style>
+
+<script>
+  function initCodeCollapse() {
+    document.querySelectorAll<HTMLElement>('[data-code-collapse]').forEach((wrapper) => {
+      const body = wrapper.querySelector<HTMLElement>('.code-collapse-body');
+      const toggle = wrapper.querySelector<HTMLButtonElement>('.code-collapse-toggle');
+      if (!body || !toggle || wrapper.dataset.collapseReady) return;
+      wrapper.dataset.collapseReady = 'true';
+
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const limit =
+        Number.parseFloat(getComputedStyle(wrapper).getPropertyValue('--code-collapse-height')) *
+        rem;
+
+      // Tabs hide all but one panel, so measure again when the panel changes.
+      const update = () => {
+        if (wrapper.classList.contains('is-expanded')) return;
+        const overflows = body.scrollHeight > limit * 1.25;
+        wrapper.classList.toggle('is-collapsible', overflows);
+        toggle.hidden = !overflows;
+      };
+      update();
+      new ResizeObserver(update).observe(body.firstElementChild ?? body);
+
+      toggle.addEventListener('click', () => {
+        const expanded = wrapper.classList.toggle('is-expanded');
+        toggle.setAttribute('aria-expanded', String(expanded));
+        const label = expanded ? 'Collapse code' : 'Show all code';
+        toggle.setAttribute('aria-label', label);
+        toggle.title = label;
+        if (!expanded) {
+          update();
+          wrapper.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    });
+  }
+
+  initCodeCollapse();
+  document.addEventListener('astro:after-swap', initCodeCollapse);
+</script>

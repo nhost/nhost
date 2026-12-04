@@ -1,0 +1,30 @@
+---
+import { frameworkLogos } from './frameworkLogos';
+
+// Starlight's tab icons only accept its built-in icon names, which have no
+// Next.js mark. This renders the Tabs passed in its slot and puts a brand logo
+// in front of each tab label found in `frameworkLogos`.
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+let html = await Astro.slots.render('default');
+for (const [label, { path }] of Object.entries(frameworkLogos)) {
+  const svg = `<svg class="framework-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
+  html = html.replace(
+    new RegExp(
+      `(<a role="tab"[^>]*>)\\s*(${escapeRegExp(label)})\\s*</a>`,
+      'g',
+    ),
+    `$1${svg}$2</a>`,
+  );
+}
+---
+
+<Fragment set:html={html} />
+
+<style is:global>
+  .framework-logo {
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+  }
+</style>
