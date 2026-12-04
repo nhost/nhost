@@ -73,6 +73,28 @@ class DocsScreenshotTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.report.exists())
 
+    def test_accepts_up_to_64_pixels_with_a_channel_delta_of_8(self):
+        image = Image.new("RGBA", (10, 10), (100, 100, 100, 255))
+        image.save(self.baseline / "noise.png")
+        for index in range(64):
+            image.putpixel(divmod(index, 10), (108, 92, 100, 255))
+        image.save(self.generated / "noise.png")
+
+        result = self.compare("noise.png")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.report.exists())
+
+    def test_rejects_65_pixels_even_if_the_channel_delta_is_only_1(self):
+        image = Image.new("RGB", (10, 10), (100, 100, 100))
+        image.save(self.baseline / "noise.png")
+        for index in range(65):
+            image.putpixel(divmod(index, 10), (101, 100, 100))
+        image.save(self.generated / "noise.png")
+
+        result = self.compare("noise.png")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Changed screenshot: noise.png", result.stderr)
+
     def test_different_dimensions_fail_even_with_the_same_number_of_pixels(self):
         Image.new("RGB", (2, 2), "red").save(self.baseline / "resized.png")
         Image.new("RGB", (4, 1), "red").save(self.generated / "resized.png")
@@ -86,7 +108,7 @@ class DocsScreenshotTests(unittest.TestCase):
         generated = self.generated / "changed.png"
         image = Image.new("RGB", (2, 2), "red")
         image.save(baseline)
-        image.putpixel((0, 0), (254, 0, 0))
+        image.putpixel((0, 0), (246, 0, 0))
         image.save(generated)
         image.save(self.baseline / "not captured.png")
         image.save(self.generated / "not checked in.png")
