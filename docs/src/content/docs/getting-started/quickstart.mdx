@@ -15,7 +15,7 @@ import { CardGroup, Card, CodeCollapse, FrameworkTabs, Prompt } from '@component
   Internal note: the AI parts of this page need a release of the Nhost AI
   service with agents (ai.agents, agent sessions,
   /v1/agents/sessions/:id/messages): the AI → Settings provider, the ai.*
-  permission rows, step 3, and the Ask button. Notes, sign-in, and the list
+  permission rows, step 2, and the Ask button. Notes, sign-in, and the list
   work today. The CLI still defaults to nhost/graphite 0.9.0, nhost.toml and
   Cloud can't configure agent providers (AGENT_PROVIDERS), and the AI
   service's public URL is not settled (<ai-service-url> is a placeholder).
@@ -37,17 +37,17 @@ Set up Nhost with Graphite in my current project by following https://docs.nhost
 5. Run the app and confirm it lists the two shared notes and that the agent's answer never mentions the private one.
 6. Report what you changed and how to run the app.
 
-If my Nhost project doesn't support Graphite agents yet, skip the ai.* permissions and step 3, build the app anyway, and tell me that Ask will fail until Graphite is available. For anything else about Nhost, start at https://docs.nhost.io/llms.txt
+If my Nhost project doesn't support Graphite agents yet, skip the ai.* permissions and the agent, build the app anyway, and tell me that Ask will fail until Graphite is available. For anything else about Nhost, start at https://docs.nhost.io/llms.txt
 </Prompt>
 
-## 1. Create a project
+## 1. Set up your project
 
-In the [Nhost Dashboard](https://app.nhost.io), create a project in a Pro or Team organization. Graphite isn't available on the [Starter plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 4. Then:
+In the [Nhost Dashboard](https://app.nhost.io), create a project in a Pro or Team organization. Graphite isn't available on the [Starter plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 3. Then:
 
 - Go to **Auth → Settings → Sign-In Methods** and enable **Anonymous Users**, so the app can sign people in without a form.
 - Go to **AI → Settings**, turn on **Enable AI service**, and add an Anthropic model provider named `anthropic` with its API key.
 
-## 2. Add notes and permissions
+### Add notes and permissions
 
 Go to **Database → SQL Console**, make sure **Track this** is enabled, and run:
 
@@ -75,7 +75,7 @@ Anonymous users get the `anonymous` role, and the agent will act as them. Select
 
 The first rule hides the private note. The other three let a user find the agent and start a conversation with it.
 
-## 3. Create the agent
+## 2. Create the agent
 
 Back in the SQL Console, run:
 
@@ -92,7 +92,7 @@ VALUES (
 
 The `graphql` tool lets the agent query your API with the same access token as the user who asked.
 
-## 4. Build the app
+## 3. Build the app
 
 Create the app with your framework's standard tooling, and install the Nhost SDK:
 
