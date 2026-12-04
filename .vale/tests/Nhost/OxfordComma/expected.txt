@@ -1,0 +1,2 @@
+.vale/tests/Nhost/OxfordComma/fail.mdx:5:13:Nhost.OxfordComma:Use the Oxford comma in ', pears or bananas.'.
+.vale/tests/Nhost/OxfordComma/fail.mdx:7:16:Nhost.OxfordComma:Use the Oxford comma in ', notes and metrics.'.

@@ -781,6 +781,104 @@ pre {
   font-weight: 500;
 }
 
+/* Client details and scope list (OAuth consent) */
+.client-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.client-details dt {
+  color: var(--text-muted);
+}
+
+.client-details dd {
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+.scope-section-label {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.scope-list {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  background: rgba(31, 41, 55, 0.5);
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+}
+
+.scope-list > li + li {
+  border-top: 1px solid var(--card-border);
+}
+
+.scope-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--text-primary);
+}
+
+label.scope-row {
+  cursor: pointer;
+}
+
+.scope-row input {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+}
+
+.scope-row-text {
+  flex: 1;
+}
+
+.scope-row-name {
+  font-family: var(--font-geist-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.scope-list-blocked {
+  background: transparent;
+}
+
+.scope-list-blocked .scope-row {
+  color: var(--text-muted);
+}
+
+.scope-row-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  text-align: center;
+  color: var(--error);
+}
+
+.btn-outline {
+  background-color: transparent;
+  border: 1px solid #374151;
+  color: var(--text-secondary);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background-color: rgba(55, 65, 81, 0.4);
+  color: var(--text-primary);
+}
+
 /* Client info block (OAuth consent) */
 .client-info {
   background: rgba(31, 41, 55, 0.5);
