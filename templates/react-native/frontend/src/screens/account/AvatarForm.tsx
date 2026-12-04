@@ -21,17 +21,19 @@ import {
 } from '@/screens/account/avatar';
 import { colors, fontSize } from '@/theme';
 
-// The picker leaves out the type when the platform does not report it, so it
-// comes from the name instead. The size is read from the file the picker wrote:
-// Android reports the original's size, not the re-encoded copy's.
+// The type and size are the file the picker wrote: Android reports the
+// original's, so a HEIC photo it re-encoded to a `.jpeg` file still says
+// `image/heic`. The reported type, then the name, stand in when the file's
+// extension says nothing.
 function avatarFileFrom(asset: ImagePickerAsset): AvatarFile {
-  const name =
-    asset.fileName || asset.uri.split('/').pop()?.split('?')[0] || 'avatar';
+  const written = asset.uri.split('/').pop()?.split('?')[0] ?? '';
+  const name = asset.fileName || written || 'avatar';
 
   return {
     uri: asset.uri,
     name,
-    type: asset.mimeType || avatarTypeFromName(name),
+    type:
+      avatarTypeFromName(written) || asset.mimeType || avatarTypeFromName(name),
     size: new File(asset.uri).size,
   };
 }
