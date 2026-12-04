@@ -11,10 +11,9 @@ import { Label } from '@/components/ui/v3/label';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { OrganizationScope } from '@/features/orgs/guards/OrganizationScope';
 import {
-  getRegionLocation,
-  getUtcOffset,
+  RegionCardGroups,
+  RegionGlobe,
   type RegionOption,
-  RegionPicker,
 } from '@/features/orgs/projects/common/components/RegionPicker';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
@@ -27,9 +26,7 @@ import {
 } from '@/generated/graphql';
 import { useSubmitState } from '@/hooks/useSubmitState';
 import { analytics } from '@/lib/segment';
-import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/getErrorMessage';
-import { getFlagEmoji } from '@/utils/getFlagEmoji';
 
 interface NewAppPageProps {
   regions: PrefetchNewAppRegionsFragment[];
@@ -45,6 +42,7 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
   const [name, setName] = useState('');
   // Nothing picked up front: the user chooses where their project runs.
   const [selectedRegionId, setSelectedRegionId] = useState('');
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const { submitState, setSubmitState } = useSubmitState();
   const [insertApp] = useInsertOrgApplicationMutation();
 
@@ -58,12 +56,19 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
   const selectedRegion = regionOptions.find(
     (option) => option.id === selectedRegionId,
   );
-  const selectedTimeZone =
-    selectedRegion && getRegionLocation(selectedRegion.city)?.timeZone;
   // Projects can share a name, but they'd look identical in every list.
   const nameTaken = org.apps.some(
     (app) => app.name.trim().toLowerCase() === name.trim().toLowerCase(),
   );
+
+  const pickerProps = {
+    regions: regionOptions,
+    selectedId: selectedRegionId,
+    hoveredId,
+    onSelect: setSelectedRegionId,
+    onHover: setHoveredId,
+    disabled: submitState.loading,
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -133,88 +138,56 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
           onSubmit={handleSubmit}
           className="flex flex-col gap-6 rounded-lg border p-6"
         >
-          {/* Full width name until a region is picked, then name and region
-              share the row. Touch screens keep the region in the dropdown. */}
-          <div
-            className={cn(
-              'grid gap-6',
-              selectedRegion &&
-                'lg:grid-cols-2 [@media(pointer:coarse)]:grid-cols-1',
-            )}
-          >
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="name">Project name</Label>
-              <Input
-                id="name"
-                // No typing suggestions: in Safari, macOS keeps an
-                // autocorrect or predictive text suggestion open after typing,
-                // and the next click (on the map, say) only dismisses it.
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                value={name}
-                aria-invalid={nameTaken}
-                aria-describedby={nameTaken ? 'name-taken' : undefined}
-                autoFocus
-                onChange={(event) => {
-                  setSubmitState({ error: null, loading: false });
-                  setName(event.target.value);
-                }}
-              />
-              {nameTaken && (
-                <Alert id="name-taken" variant="destructive" className="mt-1">
-                  <AlertDescription>
-                    There&apos;s already a project called &quot;{name.trim()}
-                    &quot; in this organization. Pick a different name.
-                  </AlertDescription>
-                </Alert>
-              )}
-            </div>
-
-            {/* Appears once a pin is picked. Touch screens show it in the dropdown. */}
-            {selectedRegion && (
-              <div className="hidden gap-4 lg:grid lg:grid-cols-[2fr_1fr] [@media(pointer:coarse)]:hidden">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="selected-region">Selected region</Label>
-                  <Input
-                    id="selected-region"
-                    value={`${getFlagEmoji(selectedRegion.code)} ${selectedRegion.city}, ${selectedRegion.country}`}
-                    disabled
-                    readOnly
-                  />
-                </div>
-                {selectedTimeZone && (
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="selected-time-zone">Time zone</Label>
-                    <Input
-                      id="selected-time-zone"
-                      value={getUtcOffset(selectedTimeZone)}
-                      disabled
-                      readOnly
-                    />
-                  </div>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] [@media(pointer:coarse)]:grid-cols-1">
+            {/* Left: name and region cards */}
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="name">Project name</Label>
+                <Input
+                  id="name"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  autoFocus
+                  value={name}
+                  disabled={submitState.loading}
+                  aria-invalid={nameTaken}
+                  aria-describedby={nameTaken ? 'name-taken' : undefined}
+                  onChange={(event) => {
+                    setSubmitState({ error: null, loading: false });
+                    setName(event.target.value);
+                  }}
+                />
+                {nameTaken && (
+                  <Alert id="name-taken" variant="destructive" className="mt-1">
+                    <AlertDescription>
+                      There&apos;s already a project called &quot;
+                      {name.trim()}&quot; in this organization. Pick a different
+                      name.
+                    </AlertDescription>
+                  </Alert>
                 )}
               </div>
-            )}
-          </div>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-col gap-0.5">
-              <span id="region-label" className="font-medium text-sm">
-                Region
-              </span>
-              <span className="text-muted-foreground text-sm">
-                Where your project&apos;s servers run. Pick the one closest to
-                most of your users.
-              </span>
+              {/* Centered in the height left under the name, so the list
+                  lines up with the globe when the globe is taller. */}
+              <div className="flex flex-1 flex-col justify-center gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <span id="region-label" className="font-medium text-sm">
+                    Region
+                  </span>
+                  <span className="text-muted-foreground text-sm">
+                    Where your project&apos;s servers run. Pick the one closest
+                    to most of your users.
+                  </span>
+                </div>
+                <RegionCardGroups {...pickerProps} />
+              </div>
             </div>
-            <RegionPicker
-              regions={regionOptions}
-              selectedId={selectedRegionId}
-              onSelect={setSelectedRegionId}
-              labelledBy="region-label"
-            />
+            <div className="hidden items-center lg:flex [@media(pointer:coarse)]:hidden">
+              <RegionGlobe {...pickerProps} />
+            </div>
           </div>
 
           {submitState.error && (

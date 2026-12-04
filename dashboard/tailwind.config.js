@@ -249,11 +249,6 @@ module.exports = {
           '50%': { opacity: 1 },
           '100%': { opacity: 0 },
         },
-        // A small hop, like a map pin dropping in, to draw the eye to a hint.
-        'pin-bob': {
-          '0%, 100%': { transform: 'translateY(0)' },
-          '50%': { transform: 'translateY(-3px)' },
-        },
         // On or off, no fade, like a real terminal cursor.
         'cursor-blink': {
           '0%, 49%': { opacity: 1 },
@@ -284,7 +279,6 @@ module.exports = {
       animation: {
         blinking: 'blinking 1s infinite',
         'cursor-blink': 'cursor-blink 1s step-end infinite',
-        'pin-bob': 'pin-bob 1.4s ease-in-out infinite',
         toastenter: 'enter 200ms ease-out',
         toastleave: 'leave 150ms ease-in forwards',
         progress: 'progress 1s infinite linear',
