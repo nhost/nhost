@@ -51,18 +51,34 @@ export async function selectOption(
 
 export async function openDashboard(page: Page) {
   const url = `https://local.dashboard.local.nhost.run:${capturePort()}/`;
-  try {
-    await page.goto(url);
-  } catch (error) {
-    // Docker can change host interfaces while Chromium opens its first connection.
-    if (
-      !(error instanceof Error) ||
-      !error.message.includes('net::ERR_NETWORK_CHANGED')
-    ) {
-      throw error;
-    }
-    await page.goto(url);
-  }
+  await expect
+    .poll(
+      async () => {
+        let response: Awaited<ReturnType<Page['goto']>>;
+        try {
+          response = await page.goto(url, { timeout: 10_000 });
+        } catch (error) {
+          if (
+            error instanceof Error &&
+            error.message.includes('net::ERR_NETWORK_CHANGED')
+          ) {
+            return 'network changed';
+          }
+          throw error;
+        }
+        if (response?.status() === 502) {
+          return 'HTTP 502 Bad Gateway';
+        }
+        if (!response?.ok()) {
+          throw new Error(
+            `Could not open the local dashboard: ${response?.status() ?? 'no HTTP response'}`,
+          );
+        }
+        return 'ready';
+      },
+      { message: 'Wait for the local dashboard to respond', timeout: 20_000 },
+    )
+    .toBe('ready');
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);
 }
 
