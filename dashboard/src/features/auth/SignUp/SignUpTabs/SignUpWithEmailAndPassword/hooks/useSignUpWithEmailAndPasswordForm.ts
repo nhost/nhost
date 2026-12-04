@@ -29,8 +29,10 @@ export type SignUpWithEmailAndPasswordFormValues = z.infer<
 
 function useSignUpWithEmailAndPasswordForm() {
   const form = useForm<SignUpWithEmailAndPasswordFormValues>({
-    mode: 'onTouched',
-    reValidateMode: 'onBlur',
+    // Errors show only after submit, so clicking in and out of an empty field
+    // doesn't flag it. After that they update live as you fix them.
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
     defaultValues: {
       email: '',
       password: '',
