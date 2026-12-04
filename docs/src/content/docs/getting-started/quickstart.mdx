@@ -23,7 +23,7 @@ import { CardGroup, Card, CodeCollapse, FrameworkTabs, Prompt } from '@component
   the Dashboard ships the agents screen.
 */}
 
-Every Nhost project comes with a Postgres database, a GraphQL API generated from it, and sign-in. Projects in a Pro or Team organization can also turn on Graphite, Nhost's AI service. Build the app with Next.js, React, Vue, Svelte, or React Native.
+Every Nhost project comes with a Postgres database, a GraphQL API generated from it, and sign-in. Projects in a Pro or Team organization can also turn on Graphite, Nhost's AI service. Here you build a small notes app with Next.js, React, Vue, Svelte, or React Native, where an agent answers questions as the signed-in user.
 
 Prefer to have your coding agent do it? Connect the [Nhost CLI MCP server](/platform/cli/mcp) with [metadata management](/platform/cli/mcp/configuration) turned on, so the agent can create tables and permissions. It needs your project's admin secret. Then give this prompt to Claude Code, Codex, or Cursor:
 
@@ -42,7 +42,7 @@ If my Nhost project doesn't support Graphite agents yet, skip the ai.* permissio
 
 ## 1. Create a project
 
-Create a project in the [Nhost Dashboard](https://app.nhost.io), in a Pro or Team organization: Graphite isn't available on the [free plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 4. Then:
+In the [Nhost Dashboard](https://app.nhost.io), create a project in a Pro or Team organization. Graphite isn't available on the [Starter plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 4. Then:
 
 - Go to **Auth → Settings → Sign-In Methods** and enable **Anonymous Users**, so the app can sign people in without a form.
 - Go to **AI → Settings**, turn on **Enable AI service**, and add an Anthropic model provider named `anthropic` with its API key.
@@ -136,7 +136,7 @@ npm install @nhost/nhost-js
 
 ### Connect to Nhost
 
-Add two files next to your app code: the Nhost client, and the functions that sign in, read the notes, and ask the agent.
+Add two files, in the folder each file's title shows: the Nhost client, and the functions that sign in, read the notes, and ask the agent.
 
 <FrameworkTabs syncKey="framework">
 <TabItem label="Next.js">
@@ -211,7 +211,10 @@ let signingIn
 
 export function signIn() {
   if (nhost.getUserSession()) return Promise.resolve()
-  signingIn ??= nhost.auth.signInAnonymous()
+  signingIn ??= nhost.auth.signInAnonymous().catch((err) => {
+    signingIn = undefined
+    throw err
+  })
   return signingIn
 }
 
