@@ -14,11 +14,11 @@ import { Card, CardGroup } from '@components';
 
 Permissions follow a **Zero Trust** model, meaning that by default, no role, with the exception of **admin**, has any access. Access has to be explicitly granted.
 
-![Permission Variables](/images/graphql/dashboard-permissions.png)
+![Permissions grid for the todos table](/images/graphql/dashboard-permissions.png)
 
-Imagine a table `todos` with `id`, `created_at`, `completed_at`, `title`, `completed`, `user_id`, and `file_id` columns. We want users to only have access to their own todos. This is how we would do it:
+To let users read only their own rows in the `todos` table, configure the `user` role's **Select** permission:
 
-![Permission Variables](/images/graphql/dashboard-permissions-select.png)
+![User select permission with a user_id check](/images/tutorials/todos/3.png)
 
 The permission above makes sure users can only select their own todos, because the value of `user_id` must be equal (`_eq`) to the authenticated user's ID (`x-hasura-user-id`).
 

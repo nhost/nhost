@@ -18,6 +18,14 @@ dev-env-cli-down: ## Stops the CLI using the dev dashboard
 dev-env-cli-build: build-docker-image  ## Build the docker image with the dev dashboard
 
 
+.PHONY: dev-env-docs-screenshots-build
+dev-env-docs-screenshots-build: dev-env-cli-build  ## Load local images for documentation screenshots
+	@if [ -n "$${NIX_CACHE_ROOTS:-}" ]; then \
+		nix path-info --derivation .\#packages.$(ARCH)-linux.clamav-docker-image >> "$$NIX_CACHE_ROOTS"; \
+	fi
+	$(MAKE) -C "$(ROOT_DIR)/services/storage" build-docker-image-clamav-dev
+
+
 .PHONY: _dev-env-up
 _dev-env-up:
 	@echo "Nothing to do"
