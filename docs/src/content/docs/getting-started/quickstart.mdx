@@ -11,9 +11,9 @@ sidebar:
 import { Steps, TabItem } from '@astrojs/starlight/components';
 import { CardGroup, Card, CodeCollapse, FrameworkTabs, Prompt } from '@components';
 
-Steps 1 and 2 get you a working app in about 5 minutes, with Next.js, React, Vue, Svelte, or React Native. Step 3 adds Graphite.
+Steps 1 and 2 get you a working app in a few minutes, with Next.js, React, Vue, Svelte, or React Native. Step 3 adds Graphite.
 
-Prefer to have your coding agent do it? Connect the [Nhost MCP server](/products/ai/mcp), then give this prompt to Claude Code, Codex, or Cursor. The agent shares its plan and waits for your go-ahead before it changes anything.
+Prefer to have your coding agent do it? Connect the [Nhost CLI MCP server](/platform/cli/mcp) with metadata management turned on, so the agent can create tables and permissions. Then give this prompt to Claude Code, Codex, or Cursor. The agent shares its plan and waits for your go-ahead before it changes anything.
 
 <Prompt label="Prompt for your coding agent" copy agents>
 Set up the Nhost quickstart at https://docs.nhost.io/getting-started/quickstart in my current project. Before you create anything or change my files, tell me your plan and wait for my go-ahead. If my project uses git, work on a new branch. If it doesn't, ask whether to run git init first.
@@ -39,9 +39,9 @@ Prefer to work locally? Run `nhost init` and `nhost up` with the [Nhost CLI](/ge
 
 ### Add sample data
 
-Go to **Database → SQL Editor**, make sure **Track this** is enabled, and run the following SQL. It creates a `food_preferences` table with what three friends feel like eating, and a `dietary_restrictions` table with one private note.
+Go to **Database → SQL Console**, make sure **Track this** is enabled, and run the following SQL. It creates a `food_preferences` table with what three friends feel like eating, and a `dietary_restrictions` table with one private note.
 
-```sql title="SQL Editor"
+```sql title="SQL Console"
 CREATE TABLE food_preferences (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
@@ -73,7 +73,7 @@ Then go to **Database**, select the `food_preferences` table, and click **Edit P
 
 | Table | Action | Rule |
 | --- | --- | --- |
-| `food_preferences` | select | Without any checks. Columns `id`, `name`, `text`, `created_at` |
+| `food_preferences` | select | Without any checks. Columns `id`, `name`, `text`, and `created_at`, which the app sorts by |
 | `food_preferences` | insert | Columns `name`, `text`. Column preset `user_id` from `X-Hasura-User-Id` |
 
 `dietary_restrictions` gets no rules, so nobody using the app can read it.
@@ -136,6 +136,8 @@ export const nhost = createClient({
 })
 ```
 
+On React Native, also pass `storage: new MemoryStorage()`, imported from `@nhost/nhost-js/session`. The default storage uses the browser's `localStorage`, which React Native doesn't have.
+
 <CodeCollapse>
 ```js title="src/lib/food.js"
 import { nhost } from './nhost'
@@ -162,8 +164,9 @@ export async function addPreference(name, text) {
   reload()
 }
 
-// Sends the preferences, and the latest meal suggestion once you add Graphite
-// in step 3, to onChange every few seconds. Returns a function that stops it.
+// Calls onChange every few seconds with the preferences and the latest meal
+// suggestion, which stays empty until you add Graphite in step 3. Returns a
+// function that stops it.
 export function watchFood(onChange) {
   reload = async () => {
     const resp = await nhost.graphql.request({
@@ -334,33 +337,36 @@ onUnmounted(() => stop())
   import { onDestroy } from 'svelte'
   import { currentName, join, addPreference, watchFood } from './lib/food'
 
-  let name = currentName()
-  let joined = name !== ''
-  let food = { preferences: [], suggestion: null }
-  let text = ''
+  const savedName = currentName()
+  let name = $state(savedName)
+  let joined = $state(savedName !== '')
+  let food = $state({ preferences: [], suggestion: null })
+  let text = $state('')
   let stop = () => {}
 
   function start() {
     stop = watchFood((data) => (food = data))
   }
 
-  async function onJoin() {
+  async function onJoin(e) {
+    e.preventDefault()
     await join(name)
     joined = true
     start()
   }
 
-  async function onAdd() {
+  async function onAdd(e) {
+    e.preventDefault()
     await addPreference(name, text)
     text = ''
   }
 
-  if (joined) start()
+  if (savedName) start()
   onDestroy(() => stop())
 </script>
 
 {#if !joined}
-  <form on:submit|preventDefault={onJoin}>
+  <form onsubmit={onJoin}>
     <input bind:value={name} placeholder="Your name" required />
     <button>Join</button>
   </form>
@@ -374,7 +380,7 @@ onUnmounted(() => stop())
         <li>{p.name}: {p.text}</li>
       {/each}
     </ul>
-    <form on:submit|preventDefault={onAdd}>
+    <form onsubmit={onAdd}>
       <input bind:value={text} placeholder="What do you feel like eating?" required />
       <button>Add</button>
     </form>
@@ -441,7 +447,7 @@ Run `npx expo start` and open the app on your device or simulator.
 
 Enter your name and join. You should see everyone's food preferences right away. Add your own, then open a private window and join as someone else: your preference shows up there within a few seconds.
 
-If the list stays empty, check that **Anonymous Users** is enabled and that the `anonymous` role has the select rule on `food_preferences`.
+If **Join** does nothing or the list stays empty, check the browser console, then check that **Anonymous Users** is enabled and that the `anonymous` role has the select rule on `food_preferences`.
 
 Your app now signs users in, reads data, and writes data under the permissions you set. Next, Graphite puts an AI agent to work on the same data.
 
@@ -455,15 +461,15 @@ Your app now signs users in, reads data, and writes data under the permissions y
   has no agents screen yet. Steps 1 and 2 work today.
 */}
 
-Graphite runs AI agents inside your Nhost project. Here you add an agent that reads the sample data under its own role and writes a meal suggestion. Its permissions decide what it can see and change, just like a user's.
+Graphite runs AI agents inside your Nhost project. Here you add an agent that reads the sample data under its own role and writes a meal suggestion.
 
 <Steps>
 
-1. Go to **AI → Settings**, enable Graphite, and add a model provider with its API key, such as Anthropic.
+1. Go to **AI → Settings**, enable Graphite, and add an Anthropic model provider named `anthropic` with its API key. The name has to match the agent's `provider` in the next step.
 
-2. In the SQL Editor, make sure **Track this** is enabled, and run:
+2. In the SQL Console, make sure **Track this** is enabled, and run:
 
-    ```sql title="SQL Editor"
+    ```sql title="SQL Console"
     CREATE TABLE meal_suggestions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       dish text NOT NULL,
@@ -482,7 +488,7 @@ Graphite runs AI agents inside your Nhost project. Here you add an agent that re
     );
     ```
 
-3. Add these permission rules, each set to **Without any checks**:
+3. Add these permission rules, each set to **Without any checks** with all columns:
 
     | Table | Role | Action |
     | --- | --- | --- |
@@ -537,7 +543,7 @@ Graphite runs AI agents inside your Nhost project. Here you add an agent that re
     ```
     </CodeCollapse>
 
-    Save it in the `functions` folder that `nhost init` creates at the root of your Nhost project. Functions deploy from your project's connected [GitHub repository](/products/functions), and locally `nhost up` picks the file up automatically.
+    Save it in the `functions` folder that `nhost init` creates at the root of your Nhost project. Functions deploy from your project's connected [GitHub repository](/products/functions), and locally `nhost up` picks the file up automatically. On the Starter plan, Functions stop after [10 seconds](/products/functions/limits), which can end the agent's run before it writes a suggestion.
 
 5. Go to **Events → Event Triggers** and create a trigger named `suggest` on the `food_preferences` table, for **insert**. Set the webhook to `{{NHOST_FUNCTIONS_URL}}/suggest`, and add a header `nhost-webhook-secret` from the environment variable `NHOST_WEBHOOK_SECRET`.
 
@@ -568,7 +574,6 @@ sequenceDiagram
 - **The agent's role** decides what Graphite can see and add. It reads and writes through the same GraphQL API as your app.
 - **The event trigger** runs the agent when data changes, so nobody has to ask it.
 
-
 :::note[Before production]
 This quickstart keeps things open so you can see results fast. Before real users join, swap anonymous sign-in for a [sign-in method](/products/auth) that identifies people, review the [permissions](/products/graphql/permissions) so nobody can post under someone else's name, and keep `NHOST_ADMIN_SECRET` and `NHOST_WEBHOOK_SECRET` out of app code.
 :::
@@ -580,7 +585,7 @@ This quickstart keeps things open so you can see results fast. Before real users
     Learn how roles, rules, and column presets work.
   </Card>
   <Card title="Graphite" icon="sparkles" href="/products/ai">
-    See what else agents can do, such as tools and approvals.
+    See what else Nhost's AI service can do.
   </Card>
   <Card title="Tutorial" icon="book" href="/getting-started/tutorials/nextjs/1-introduction">
     Build a fuller app with auth, GraphQL, and file uploads.
