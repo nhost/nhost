@@ -141,20 +141,43 @@ describe('avatar control', () => {
     expect(mockUploadAvatar).not.toHaveBeenCalled();
   });
 
+  // Android re-encodes a HEIC photo to a JPEG file and still reports the
+  // original's name and type.
+  it('uploads a re-encoded HEIC photo as the JPEG it now is', async () => {
+    mockLaunch.mockResolvedValueOnce(
+      picked({
+        uri: 'file:///cache/ImagePicker/x.jpeg',
+        fileName: 'IMG_1.heic',
+        mimeType: 'image/heic',
+      }),
+    );
+    mockUploadAvatar.mockResolvedValueOnce({ success: true });
+    await renderForm();
+
+    await upload();
+
+    expect(mockUploadAvatar).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'image/jpeg' }),
+    );
+  });
+
   // Storage cannot resize a GIF or a HEIC, so either would upload and never
   // display.
-  it.each(['image/gif', 'image/heic', 'video/mp4'])(
-    'refuses %s without calling the action',
-    async (mimeType) => {
-      mockLaunch.mockResolvedValueOnce(picked({ mimeType }));
-      await renderForm();
+  it.each([
+    ['image/gif', 'x.gif'],
+    ['image/heic', 'x.heic'],
+    ['video/mp4', 'x.mp4'],
+  ])('refuses %s without calling the action', async (mimeType, file) => {
+    mockLaunch.mockResolvedValueOnce(
+      picked({ mimeType, uri: `file:///cache/ImagePicker/${file}` }),
+    );
+    await renderForm();
 
-      await upload();
+    await upload();
 
-      expect(screen.getByRole('alert')).toHaveTextContent(AVATAR_NOT_AN_IMAGE);
-      expect(mockUploadAvatar).not.toHaveBeenCalled();
-    },
-  );
+    expect(screen.getByRole('alert')).toHaveTextContent(AVATAR_NOT_AN_IMAGE);
+    expect(mockUploadAvatar).not.toHaveBeenCalled();
+  });
 
   it('says why the upload failed', async () => {
     mockLaunch.mockResolvedValueOnce(picked({ mimeType: 'image/jpeg' }));
