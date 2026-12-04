@@ -1,6 +1,6 @@
 import type { Client as AuthClient, ErrorResponse } from '../auth';
 import type { FetchResponse } from '../fetch';
-import type { StoredSession } from './session';
+import { type StoredSession, toStoredSession } from './session';
 import type { SessionStorage } from './storage';
 
 class DummyLock implements Lock {
@@ -116,7 +116,7 @@ const _refreshSession = async (
         });
         storage.set(response.body);
 
-        return storage.get();
+        return toStoredSession(response.body);
       } catch (error) {
         if (!sessionExpired) {
           return session;
