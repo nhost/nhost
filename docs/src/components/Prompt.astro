@@ -89,7 +89,7 @@ const agentLinks = [
 ];
 ---
 
-<figure class="prompt">
+<figure class:list={['prompt', { 'prompt--agent': copy || agents }]}>
   <figcaption class="prompt-header not-content">
     <span class="prompt-label">
       <svg
@@ -195,6 +195,13 @@ const agentLinks = [
         padding-box,
       linear-gradient(135deg, #8cc1f2 0%, #0066ff 55%, #00398e 100%) border-box;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+    --prompt-body-bg: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  }
+
+  /* Prompts meant for a coding agent read as a terminal. Plain prompts, such
+     as an end user's question, keep regular text. */
+  .prompt--agent {
+    --prompt-body-bg: var(--sl-color-black);
   }
 
   .prompt-header {
@@ -229,7 +236,13 @@ const agentLinks = [
        top margin; the padding sets the spacing instead. */
     margin-top: 0 !important;
     padding: 0.875rem 1rem 1rem;
-    background-color: var(--sl-color-black);
+    background-color: var(--prompt-body-bg);
+    color: var(--sl-color-gray-1);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+
+  .prompt--agent .prompt-body {
     color: var(--sl-color-gray-2);
     font-family: var(--__sl-font-mono, var(--sl-font-mono));
     font-size: 0.8125rem;
@@ -237,7 +250,7 @@ const agentLinks = [
   }
 
   /* A terminal-style marker in front of the first line. */
-  .prompt-body > :global(:first-child)::before {
+  .prompt--agent .prompt-body > :global(:first-child)::before {
     content: '>';
     margin-inline-end: 0.625rem;
     color: var(--sl-color-text-accent);
@@ -355,7 +368,7 @@ const agentLinks = [
     position: absolute;
     inset: auto 0 0;
     height: 4rem;
-    background: linear-gradient(transparent, var(--sl-color-black));
+    background: linear-gradient(transparent, var(--prompt-body-bg));
     pointer-events: none;
   }
 
@@ -369,7 +382,7 @@ const agentLinks = [
     margin-top: 0 !important;
     padding: 0.25rem 0.5rem 0.5rem;
     border: none;
-    background: var(--sl-color-black);
+    background: var(--prompt-body-bg);
     color: var(--sl-color-gray-3);
     font-family: inherit;
     font-size: 0.75rem;
