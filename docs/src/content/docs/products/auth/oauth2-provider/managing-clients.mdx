@@ -13,6 +13,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Each OAuth2 client represents a third-party application that can authenticate users through your Nhost project. How you manage clients depends on your use case.
 
+To accept only clients you register in advance, see [Restricting Clients](/products/auth/oauth2-provider/restricting-clients). That procedure also covers removing stored CIMD clients and choosing role-specific MCP scopes.
+
 ## Client Types
 
 | Type | Has Secret | PKCE Required | Description |
@@ -233,7 +235,7 @@ mutation DeleteClient($clientId: String!) {
 }
 ```
 
-Deleting a client also cascades to all associated authorization requests, codes, and refresh tokens.
+Deleting a client also cascades to all associated authorization requests, codes, and refresh tokens. Existing access tokens remain valid until they expire.
 
 ### Permissions
 

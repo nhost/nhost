@@ -18,8 +18,9 @@ Claude connects to Backend MCP as a custom connector — add it once from settin
 1. Open **Settings** and go to **Connectors** (in some versions, **Customize → Connectors**).
 2. Click **+ Add custom connector**.
 3. Give it a name (for example "My App") and enter your service URL, `https://mcp.acme.com`.
-4. Click **Add**. You are redirected to your OAuth2 [consent page](/products/auth/oauth2-provider/authorization-flow) to authorize the client.
-5. Approve the request. Once connected, the assistant can call the MCP tools.
+4. If you use a pre-registered client instead of CIMD, under **OAuth client** choose **Use your own OAuth client** and enter its client ID. If the dialog shows every setting on one screen, **OAuth client** is under **Advanced**. For the public client setup, leave the secret blank. Register both Claude callback URLs as shown in [Restricting Clients](/products/auth/oauth2-provider/restricting-clients#claude).
+5. Click **Add**. You are redirected to your OAuth2 [consent page](/products/auth/oauth2-provider/authorization-flow) to authorize the client.
+6. Approve the request. Once connected, the assistant can call the MCP tools.
 
 </Steps>
 

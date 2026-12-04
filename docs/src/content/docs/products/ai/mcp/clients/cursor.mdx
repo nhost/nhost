@@ -22,7 +22,7 @@ Cursor reads remote MCP servers from your MCP configuration. Add the server (Cur
 }
 ```
 
-Cursor discovers the OAuth2 requirements from Backend MCP and walks you through authorization.
+Cursor discovers the OAuth2 requirements from Backend MCP and walks you through authorization. Connecting with only the server URL requires CIMD. If you [restrict clients](/products/auth/oauth2-provider/restricting-clients) by disabling CIMD, Cursor also needs the client ID of a client you created; see Cursor's documentation for whether and where it accepts one.
 
 ## Verify the connection
 

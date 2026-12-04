@@ -512,6 +512,9 @@ export default defineConfig({
                       slug: 'products/auth/oauth2-provider/tokens-and-scopes',
                     },
                     { slug: 'products/auth/oauth2-provider/managing-clients' },
+                    {
+                      slug: 'products/auth/oauth2-provider/restricting-clients',
+                    },
                   ],
                 },
               ],
