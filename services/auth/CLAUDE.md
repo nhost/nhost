@@ -373,6 +373,16 @@ pgtype.Text{String: hashedToken, Valid: true}
 sql.Text(hashedToken)
 ```
 
+### Session Metadata
+
+New regular sessions record the creating request's IP and user agent in `auth.refresh_tokens.metadata` as `{"session":{"ip":"…","userAgent":"…"}}`.
+`NewSession`, `SignupAnonymousUser` and `SignupUserWithSession` already collect it.
+Any new flow that creates a regular session must store it too, using `sessionMetadataJSON`.
+
+- Missing or unusable values are left out, so the column can be `NULL`.
+- Use it for display only: the IP can be spoofed, and sign-ins made from a server record that server instead of the user's browser.
+- Personal access tokens store their own metadata, so filter sessions by `type = 'regular'`.
+
 ## Security Best Practices
 
 1. **Input Validation**: Always validate inputs at the workflow level

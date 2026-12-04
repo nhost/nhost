@@ -1225,14 +1225,14 @@ WITH inserted_user AS (
     )
     RETURNING id
 ), inserted_refresh_token AS (
-    INSERT INTO auth.refresh_tokens (user_id, refresh_token_hash, expires_at)
-        SELECT inserted_user.id, $13, $14
+    INSERT INTO auth.refresh_tokens (user_id, refresh_token_hash, expires_at, metadata)
+        SELECT inserted_user.id, $13, $14, $15::jsonb
         FROM inserted_user
     RETURNING id, user_id
 ), inserted_user_role AS (
     INSERT INTO auth.user_roles (user_id, role)
     SELECT inserted_user.id, roles.role
-    FROM inserted_user, unnest($15::TEXT[]) AS roles(role)
+    FROM inserted_user, unnest($16::TEXT[]) AS roles(role)
 )
 SELECT
     (SELECT id FROM inserted_user),
@@ -1254,6 +1254,7 @@ type InsertUserWithRefreshTokenParams struct {
 	Metadata              []byte
 	RefreshTokenHash      pgtype.Text
 	RefreshTokenExpiresAt pgtype.Timestamptz
+	RefreshTokenMetadata  []byte
 	Roles                 []string
 }
 
@@ -1278,6 +1279,7 @@ func (q *Queries) InsertUserWithRefreshToken(ctx context.Context, arg InsertUser
 		arg.Metadata,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
+		arg.RefreshTokenMetadata,
 		arg.Roles,
 	)
 	var i InsertUserWithRefreshTokenRow
@@ -1378,19 +1380,19 @@ WITH inserted_user AS (
     RETURNING id
 ), inserted_refresh_token AS (
     INSERT INTO auth.refresh_tokens
-        (user_id, refresh_token_hash, expires_at)
+        (user_id, refresh_token_hash, expires_at, metadata)
     VALUES
-        ($1, $12, $13)
+        ($1, $12, $13, $14::jsonb)
     RETURNING id, user_id
 ), inserted_security_key AS (
     INSERT INTO auth.user_security_keys
         (user_id, credential_id, credential_public_key, nickname)
     VALUES
-        ($1, $14, $15, $16)
+        ($1, $15, $16, $17)
 ), inserted_user_role AS (
     INSERT INTO auth.user_roles (user_id, role)
     SELECT inserted_user.id, roles.role
-    FROM inserted_user, unnest($17::TEXT[]) AS roles(role)
+    FROM inserted_user, unnest($18::TEXT[]) AS roles(role)
 )
 SELECT
     (SELECT id FROM inserted_user),
@@ -1411,6 +1413,7 @@ type InsertUserWithSecurityKeyAndRefreshTokenParams struct {
 	Metadata              []byte
 	RefreshTokenHash      pgtype.Text
 	RefreshTokenExpiresAt pgtype.Timestamptz
+	RefreshTokenMetadata  []byte
 	CredentialID          string
 	CredentialPublicKey   []byte
 	Nickname              pgtype.Text
@@ -1437,6 +1440,7 @@ func (q *Queries) InsertUserWithSecurityKeyAndRefreshToken(ctx context.Context, 
 		arg.Metadata,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
+		arg.RefreshTokenMetadata,
 		arg.CredentialID,
 		arg.CredentialPublicKey,
 		arg.Nickname,
@@ -1538,19 +1542,19 @@ WITH inserted_user AS (
     RETURNING id
 ), inserted_refresh_token AS (
     INSERT INTO auth.refresh_tokens
-        (user_id, refresh_token_hash, expires_at)
+        (user_id, refresh_token_hash, expires_at, metadata)
     VALUES
-        ($1, $12, $13)
+        ($1, $12, $13, $14::jsonb)
     RETURNING id , user_id
 ), inserted_user_provider AS (
     INSERT INTO auth.user_providers
         (user_id, access_token, provider_id, provider_user_id)
     VALUES
-        ($1, 'unset', $14, $15)
+        ($1, 'unset', $15, $16)
 ), inserted_user_role AS (
     INSERT INTO auth.user_roles (user_id, role)
     SELECT inserted_user.id, roles.role
-    FROM inserted_user, unnest($16::TEXT[]) AS roles(role)
+    FROM inserted_user, unnest($17::TEXT[]) AS roles(role)
 )
 SELECT
     (SELECT id FROM inserted_user),
@@ -1571,6 +1575,7 @@ type InsertUserWithUserProviderAndRefreshTokenParams struct {
 	Metadata              []byte
 	RefreshTokenHash      pgtype.Text
 	RefreshTokenExpiresAt pgtype.Timestamptz
+	RefreshTokenMetadata  []byte
 	ProviderID            string
 	ProviderUserID        string
 	Roles                 []string
@@ -1596,6 +1601,7 @@ func (q *Queries) InsertUserWithUserProviderAndRefreshToken(ctx context.Context,
 		arg.Metadata,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
+		arg.RefreshTokenMetadata,
 		arg.ProviderID,
 		arg.ProviderUserID,
 		arg.Roles,

@@ -168,6 +168,7 @@ func (ctrl *Controller) providerFlowSignupWithSession(
 	return func(
 		refreshTokenHash pgtype.Text,
 		refreshTokenExpiresAt pgtype.Timestamptz,
+		refreshTokenMetadata []byte,
 		metadata []byte,
 		gravatarURL string,
 	) (uuid.UUID, uuid.UUID, error) {
@@ -197,6 +198,7 @@ func (ctrl *Controller) providerFlowSignupWithSession(
 				Roles:                 deptr(options.AllowedRoles),
 				RefreshTokenHash:      refreshTokenHash,
 				RefreshTokenExpiresAt: refreshTokenExpiresAt,
+				RefreshTokenMetadata:  refreshTokenMetadata,
 				ProviderID:            providerID,
 				ProviderUserID:        profile.ProviderUserID,
 			},
