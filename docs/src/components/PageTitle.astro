@@ -11,7 +11,16 @@ const entry = Astro.locals.starlightRoute?.entry;
 const keywords = entry?.data?.keywords as string[] | undefined;
 const description = entry?.data?.description as string | undefined;
 const title = (entry?.data?.title as string) || '';
-const body = entry?.body || '';
+// MDX comments are notes for maintainers, so keep them out of the copied
+// Markdown. Fenced code is left alone: JSX samples can contain `{/* */}`.
+const body = (entry?.body || '')
+  .split(/(^[ \t]*(?:```|~~~)[^\n]*\n[\s\S]*?^[ \t]*(?:```|~~~)[ \t]*$)/m)
+  .map((part, i) =>
+    i % 2 === 1
+      ? part
+      : part.replace(/[ \t]*\{\/\*[\s\S]*?\*\/\}[ \t]*\n?/g, ''),
+  )
+  .join('');
 ---
 
 <div class="page-title-row">

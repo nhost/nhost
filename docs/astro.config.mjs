@@ -38,6 +38,13 @@ export default defineConfig({
     // Renamed during the GraphQL docs neutralization, so existing links and
     // indexed URLs keep working.
     '/products/graphql/configuring-hasura': '/products/graphql/configuration',
+    // The per-framework quickstarts were merged into one quickstart with a tab
+    // for each framework.
+    '/getting-started/quickstart/nextjs': '/getting-started/quickstart',
+    '/getting-started/quickstart/react': '/getting-started/quickstart',
+    '/getting-started/quickstart/reactnative': '/getting-started/quickstart',
+    '/getting-started/quickstart/sveltekit': '/getting-started/quickstart',
+    '/getting-started/quickstart/vue': '/getting-started/quickstart',
   },
   // Astro 6.4 moved the GFM default onto the new `markdown.processor` (unified())
   // and left the legacy `markdown.gfm` flag undefined-by-default. But
@@ -180,17 +187,7 @@ export default defineConfig({
               link: '/getting-started',
               items: [
                 { label: 'Getting Started', slug: 'getting-started' },
-                {
-                  label: 'Quickstart',
-                  collapsed: false,
-                  items: [
-                    { slug: 'getting-started/quickstart/react' },
-                    { slug: 'getting-started/quickstart/nextjs' },
-                    { slug: 'getting-started/quickstart/vue' },
-                    { slug: 'getting-started/quickstart/sveltekit' },
-                    { slug: 'getting-started/quickstart/reactnative' },
-                  ],
-                },
+                { slug: 'getting-started/quickstart' },
                 {
                   label: 'Local Development',
                   collapsed: false,

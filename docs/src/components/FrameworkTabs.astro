@@ -1,0 +1,36 @@
+---
+import { Tabs } from '@astrojs/starlight/components';
+import TabLogos from './TabLogos.astro';
+
+interface Props {
+  syncKey?: string;
+}
+
+const { syncKey } = Astro.props;
+---
+
+<div class="framework-tabs">
+  <TabLogos>
+    <Tabs syncKey={syncKey}><slot /></Tabs>
+  </TabLogos>
+</div>
+
+<style is:global>
+  /* Compact labels, matching the Prompt component's buttons. Starlight's tab
+     styles sit in a cascade layer, so these unlayered rules take precedence. */
+  .framework-tabs [role='tablist'] [role='tab'] {
+    gap: 0.375rem;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .framework-tabs [role='tablist'] [role='tab'][aria-selected='true'] {
+    font-weight: 500;
+  }
+
+  .framework-tabs .framework-logo {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+</style>
