@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -148,6 +149,8 @@ func (s *controllerState) closeConnectors() {
 // is behind an atomic pointer.
 type Controller struct {
 	state           atomic.Pointer[controllerState]
+	retired         sync.WaitGroup
+	closeOnce       sync.Once
 	adminSecret     string
 	jwtAuth         middleware.JWTAuthenticator
 	pollingInterval time.Duration
@@ -197,6 +200,8 @@ func New(
 
 	ctrl := &Controller{
 		state:           atomic.Pointer[controllerState]{},
+		retired:         sync.WaitGroup{},
+		closeOnce:       sync.Once{},
 		adminSecret:     adminSecret,
 		jwtAuth:         jwtAuth,
 		pollingInterval: subscriptionPollInterval,
@@ -295,18 +300,14 @@ func buildState(
 	), nil
 }
 
-// Run consumes metadata updates and reloads state until the source's watch
-// channel closes. Before returning, it shuts down the current state's
-// subscriptions with ctx, drains HTTP calls registered through acquireState,
-// then closes the current connectors. The drain is bounded by shutdownTimeout
-// (30 seconds) independently of ctx cancellation; this bounds only the HTTP
-// wait, not the entire teardown. Run does not join background cleanup of states
-// replaced by reloads, stop HTTP admission, or wait for every HTTP-server handler.
-func (c *Controller) Run(
-	ctx context.Context,
-	logger *slog.Logger,
-) {
-	defer c.shutdownState(ctx, logger)
+// Run consumes metadata updates until the watch channel closes, then closes
+// the current state and waits for retired states. Cancel ctx to stop the watch.
+func (c *Controller) Run(ctx context.Context, logger *slog.Logger) {
+	if c.source == nil {
+		return
+	}
+
+	defer c.Close(ctx)
 
 	for update := range c.source.Watch(ctx) {
 		if update.Err != nil {
@@ -338,7 +339,7 @@ func (c *Controller) swapState(
 
 	logger.Info("metadata reloaded successfully")
 
-	go func() {
+	c.retired.Go(func() {
 		shutdownCtx, cancel := context.WithTimeout(ctx, shutdownTimeout)
 		defer cancel()
 
@@ -349,7 +350,7 @@ func (c *Controller) swapState(
 		oldState.shutdown(shutdownCtx)
 		oldState.waitIdle(drainCtx)
 		oldState.closeConnectors()
-	}()
+	})
 }
 
 // acquireState returns the current state registered as in use until release
@@ -369,9 +370,20 @@ func (c *Controller) acquireState() (*controllerState, func()) {
 	}
 }
 
+// Close releases the current state and waits for retired states. It is terminal
+// and idempotent. Call it before Run starts or after Run returns; to stop an
+// active Run, cancel its context instead.
+func (c *Controller) Close(ctx context.Context) {
+	c.closeOnce.Do(func() {
+		c.shutdownState(ctx)
+		// Only the watch loop registers retirements, and it has stopped.
+		c.retired.Wait()
+	})
+}
+
 // shutdownState tears down the current state on controller exit.
-func (c *Controller) shutdownState(ctx context.Context, logger *slog.Logger) {
-	logger.InfoContext(ctx, "shutting down controller")
+func (c *Controller) shutdownState(ctx context.Context) {
+	c.logger.InfoContext(ctx, "shutting down controller")
 
 	drainCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
@@ -431,6 +443,8 @@ func NewFromConnectors(
 		hasuraProxy:     nil,
 		version:         "",
 		state:           atomic.Pointer[controllerState]{},
+		retired:         sync.WaitGroup{},
+		closeOnce:       sync.Once{},
 	}
 	ctrl.state.Store(state)
 

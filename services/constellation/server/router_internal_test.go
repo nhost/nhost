@@ -1,7 +1,6 @@
-package cmd
+package server
 
 import (
-	"context"
 	"encoding/json/jsontext"
 	"log/slog"
 	"net/http"
@@ -15,8 +14,40 @@ import (
 	"github.com/nhost/nhost/services/constellation/controller"
 	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/graph"
-	"github.com/urfave/cli/v3"
 )
+
+func TestPlaygroundRequestTarget(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, target, requestURI, endpoint string
+	}{
+		{"origin form", "/", "/prefix%25/?ignored=1", "/prefix%25/v1/graphql"},
+		{"absolute form", "/", "http://example.com/prefix%25?ignored=1", "/prefix%25/v1/graphql"},
+		{"no request URI", "/prefix%25/", "", "/prefix%25/v1/graphql"},
+		{"script delimiters", "/", `/quotes"'</script>/`, "/quotes%22%27%3C/script%3E/v1/graphql"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(rec)
+			c.Request = httptest.NewRequest(http.MethodGet, tt.target, nil)
+			c.Request.RequestURI = tt.requestURI
+			playgroundHandler(c)
+
+			page := rec.Body.String()
+			if want := `location.host + "` + tt.endpoint + `";`; !strings.Contains(page, want) {
+				t.Errorf("playground page did not contain JavaScript ending in %q", want)
+			}
+
+			if strings.Contains(page, `/quotes"'</script>`) {
+				t.Error("playground embedded unescaped request path in the script")
+			}
+		})
+	}
+}
 
 const routerTestAdminSecret = "router-test-admin-secret"
 
@@ -64,62 +95,26 @@ func newRouterTestController(t *testing.T) *controller.Controller {
 	return ctrl
 }
 
-// buildRealServeRouter drives the production getRouter through a real
-// cli.Command so the test exercises the exact middleware wiring serve() uses:
-// the per-route validatorMW + CaptureRawBody installed via
-// RegisterHandlersWithOptions over the full embedded spec, plus the
-// engine-mounted /v1/graphql routes that bypass that validator. Unlike the
-// hand-maintained buildServeRouter mirror, this catches drift between the
-// mirror and getRouter because it calls getRouter itself.
-func buildRealServeRouter(t *testing.T, ctrl *controller.Controller) *gin.Engine {
+func buildRealServeRouter(t *testing.T, proxy http.Handler) *gin.Engine {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
+	ctrl := newRouterTestController(t)
+	t.Cleanup(func() { ctrl.Close(t.Context()) })
 
-	var router *gin.Engine
-
-	cmd := &cli.Command{
-		Name:  "serve",
-		Flags: serveFlags(),
-		Action: func(ctx context.Context, cmd *cli.Command) error {
-			built, err := getRouter(
-				ctx,
-				cmd,
-				ctrl,
-				middleware.NewNoOpJWTAuthenticator(),
-				nil, // no hasura proxy: unhandled routes 404, validator-gated routes 401
-				slog.New(slog.DiscardHandler),
-			)
-			if err != nil {
-				return err
-			}
-
-			router = built
-
-			return nil
-		},
-	}
-
-	err := cmd.Run(context.Background(), []string{
-		"serve",
-		"--" + flagAdminSecret, routerTestAdminSecret,
-		// jwt-secret is required by serveFlags; getRouter does not read it (the
-		// authenticator is injected) but the command will not run without it.
-		"--" + flagJWTSecret, `{"type":"HS256","key":"router-test-jwt-secret-32-bytes-long!"}`,
-		"--" + flagCORSAllowedOrigins, "https://app.example.com",
-	})
+	router, err := getRouter(t.Context(), Config{
+		AdminSecret:                      routerTestAdminSecret,
+		CORSAllowedOrigins:               []string{"https://app.example.com"},
+		GraphQLRequestBodyLimitBytes:     controller.DefaultMaxGraphQLRequestBodyBytes,
+		HasuraProxyRequestBodyLimitBytes: 1024,
+	}, ctrl, middleware.NewNoOpJWTAuthenticator(), proxy, slog.New(slog.DiscardHandler))
 	if err != nil {
-		t.Fatalf("running serve command to build router: %v", err)
-	}
-
-	if router == nil {
-		t.Fatal("getRouter returned a nil router")
+		t.Fatalf("getRouter: %v", err)
 	}
 
 	return router
 }
 
 // TestGetRouter_GraphQLNotBlockedByValidator is the regression guarding the
-// load-bearing invariant the buildServeRouter mirror cannot cover: the
+// invariant that the
 // embedded OpenAPI spec INCLUDES POST/GET /v1/graphql (with a required
 // GraphQLRequest body), yet because getRouter mounts /v1/graphql directly on
 // the gin engine — outside the RegisterHandlersWithOptions validator wrapper —
@@ -131,7 +126,7 @@ func buildRealServeRouter(t *testing.T, ctrl *controller.Controller) *gin.Engine
 func TestGetRouter_GraphQLNotBlockedByValidator(t *testing.T) {
 	t.Parallel()
 
-	router := buildRealServeRouter(t, newRouterTestController(t))
+	router := buildRealServeRouter(t, nil)
 
 	for _, path := range []string{"/v1/graphql", "/v1"} {
 		t.Run(path, func(t *testing.T) {
@@ -169,12 +164,11 @@ func TestGetRouter_GraphQLNotBlockedByValidator(t *testing.T) {
 // runs through CaptureRawBody + validatorMW + NewAuthFunc. An unauthenticated
 // request must be rejected by the auth function (401) rather than reaching the
 // metadata handler. This proves the validator/auth wiring is actually
-// installed by getRouter on the generated routes — the property buildServeRouter
-// (Middlewares: nil) silently disables.
+// installed by getRouter on the generated routes.
 func TestGetRouter_MetadataGatedByValidator(t *testing.T) {
 	t.Parallel()
 
-	router := buildRealServeRouter(t, newRouterTestController(t))
+	router := buildRealServeRouter(t, nil)
 
 	req := httptest.NewRequest(
 		http.MethodPost, "/v1/metadata",

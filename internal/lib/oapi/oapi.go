@@ -57,7 +57,8 @@ func RecordError(c *gin.Context, err error, statusCode int) {
 
 // NewRouter creates a Gin router with shared OpenAPI middleware and returns the
 // per-route request validator middleware to mount with generated handlers. It
-// leaves the supplied OpenAPI document unchanged.
+// leaves the supplied OpenAPI document unchanged. A failure caused by apiPrefix
+// is an *APIPrefixError.
 func NewRouter(
 	swagger *openapi3.T,
 	apiPrefix string,
@@ -69,16 +70,40 @@ func NewRouter(
 		return nil, nil, errNilOpenAPISchema
 	}
 
-	corsHandler, err := middleware.CORS(corsOptions)
+	router, err := newEngine(corsOptions, logger)
 	if err != nil {
-		return nil, nil, fmt.Errorf("building CORS middleware: %w", err)
+		return nil, nil, err
 	}
 
-	routerSwagger := *swagger
-	routerSwagger.Servers = append(openapi3.Servers(nil), swagger.Servers...)
-	routerSwagger.AddServer(&openapi3.Server{ //nolint:exhaustruct
-		URL: apiPrefix,
-	})
+	requestRouter, err := NewRequestRouter(swagger, apiPrefix)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return router, requestValidator(requestRouter.router, authenticationFunc), nil
+}
+
+// NewRouter creates a Gin router with shared OpenAPI middleware and returns the
+// per-route request validator middleware, which uses the compiled matcher and
+// authenticationFunc. It is NewRouter for a matcher compiled earlier.
+func (r *RequestRouter) NewRouter(
+	authenticationFunc openapi3filter.AuthenticationFunc,
+	corsOptions middleware.CORSOptions,
+	logger *slog.Logger,
+) (*gin.Engine, func(c *gin.Context), error) {
+	router, err := newEngine(corsOptions, logger)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return router, requestValidator(r.router, authenticationFunc), nil
+}
+
+func newEngine(corsOptions middleware.CORSOptions, logger *slog.Logger) (*gin.Engine, error) {
+	corsHandler, err := middleware.CORS(corsOptions)
+	if err != nil {
+		return nil, fmt.Errorf("building CORS middleware: %w", err)
+	}
 
 	router := gin.New()
 	// ContextWithFallback lets the *gin.Context that strict handlers receive as
@@ -94,10 +119,5 @@ func NewRouter(
 		corsHandler,
 	)
 
-	validator, err := newRequestValidator(&routerSwagger, authenticationFunc)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return router, func(c *gin.Context) { validator(c) }, nil
+	return router, nil
 }
