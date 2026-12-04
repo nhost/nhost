@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useId, useRef, useState } from 'react';
+import { StyleSheet, Text, type TextInputInstance, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useToast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ export default function DisplayNameField({
   const refresh = useRefresh();
   const toast = useToast();
   const nameId = useId();
+  const input = useRef<TextInputInstance>(null);
 
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(displayName);
@@ -100,12 +101,16 @@ export default function DisplayNameField({
         Display name
       </Label>
       <Input
+        ref={input}
         aria-labelledby={nameId}
         label="Display name"
         autoComplete="name"
         textContentType="name"
         autoFocus
         selectTextOnFocus
+        // iOS skips `selectTextOnFocus` for a field `autoFocus` focuses, and
+        // typing would then add to the name rather than replace it.
+        onFocus={() => input.current?.setSelection(0, name.length)}
         returnKeyType="done"
         value={name}
         onChangeText={setName}
