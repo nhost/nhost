@@ -18,6 +18,7 @@ import {
 import {
   captureAndSavePermission,
   captureScreen,
+  centerForCapture,
   choosePermission,
   openDashboard,
   openTablePermissions,
@@ -245,9 +246,17 @@ test('capture community file relationships and permissions', async ({
     await setCustomCheck(storage, {
       bucket_id: { _in: ['default', 'personal', 'communities'] },
     });
-    await storage
-      .getByRole('switch', { name: /prefill uploaded_by_user_id/i })
-      .check();
+    const uploaderPreset = storage.getByRole('switch', {
+      name: /prefill uploaded_by_user_id/i,
+    });
+    await uploaderPreset.check();
+    await expect(
+      storage.getByRole('button', { name: 'Remove communities' }),
+    ).toBeVisible();
+    await expect(
+      storage.getByPlaceholder('Select options...'),
+    ).not.toBeFocused();
+    await centerForCapture(uploaderPreset);
     await captureAndSavePermission(
       storage,
       'storage/permissions-storage_files-upload.png',
