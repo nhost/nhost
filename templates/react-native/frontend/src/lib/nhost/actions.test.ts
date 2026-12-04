@@ -90,4 +90,23 @@ describe('signOut', () => {
     });
     expect(nhost.getUserSession()).toBeNull();
   });
+
+  // A proxy's error page: the SDK has cleared the session by the time it fails
+  // to read the body, and throws without a status.
+  it('is signed out here when the error answer is not JSON', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    nhost.sessionStorage.set(liveSession());
+    mockFetch.mockResolvedValue(
+      new Response('502 Bad Gateway', {
+        status: 502,
+        headers: { 'content-type': 'text/plain' },
+      }),
+    );
+
+    expect(await signOut()).toEqual({
+      error:
+        'You are signed out on this device, but the sign-out request failed.',
+    });
+    expect(nhost.getUserSession()).toBeNull();
+  });
 });
