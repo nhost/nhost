@@ -18,7 +18,8 @@ swap:
   authN: authentication
   authZ: authorization
   CLI: command-line tool
-  Cloud: Google Cloud Platform|GCP
+  # Nhost change: Nhost Cloud and Google Cloud are product names.
+  '(?<!(?:Nhost|Google)\s)Cloud': Google Cloud Platform|GCP
   Container Engine: Kubernetes Engine
   Developers Console: Google API Console|API Console
   Google account: Google Account

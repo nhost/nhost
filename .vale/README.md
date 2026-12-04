@@ -119,7 +119,7 @@ and exclude generated pages.
 | `Nhost.Colons` | suggestion | 177 in 54 pages | The docs capitalise after a colon, so this asserts a house style the corpus does not follow |
 | `Nhost.Latin` | suggestion | 57 in 41 pages | Mostly `e.g.`; the corpus uses them freely |
 | `Nhost.Quotes` | suggestion | 21 in 7 pages | Mostly quoted third-party UI labels in setup steps (`select "App Registrations".`), where the period belongs outside |
-| `Nhost.WordList` | suggestion | 42 in 17 pages | Mostly `Cloud` in Nhost Cloud, which Google's list maps to Google Cloud Platform; the rest `url` |
+| `Nhost.WordList` | suggestion | 15 in 10 pages | 12 bare `Cloud`, 3 `url`; counted at `911705b902`. `Cloud` after `Nhost` or `Google` is exempted by a lookbehind added to the vendored rule, which took it from 43 in 18 pages |
 | `Nhost.Aside` | error | 0 | Callouts are `:::note`, `:::tip` or `:::caution`, never `<Aside>`; raw scope, so it sees the JSX the ignores drop |
 | `Nhost.RawDashboardURL` | error | 0 | A URL template (`/orgs/{org}/projects/`) or an `app.nhost.io/orgs/` link that names an organisation instead of `_`; raw scope, code fences included |
 | `Nhost.DeepLinkRel` | error | 0 | An `app.nhost.io` anchor with `target="_blank"` whose `rel` lacks `noopener` or `noreferrer`, by lookahead; the tokens may come in any order, with extras such as `nofollow`, in either quote style; raw scope |
@@ -329,8 +329,10 @@ vendored from the errata-ai Google package
 under the MIT licence in `Nhost/LICENSE.errata-ai-Google`. No `NhostBlog` rule
 is vendored. Each file keeps its upstream name, message and body; the changes
 are a header naming the source, the `level:` set to the tier above where it
-differs from upstream, the lookahead in `Ordinal.yml`, commented in place, and
-a one-line comment in `WordList.yml` pointing back here for `WordListCase`.
+differs from upstream, the lookahead in `Ordinal.yml` and the lookbehind on
+`Cloud` in `WordList.yml`, each commented in place, and a one-line comment in
+`WordList.yml` pointing back here for `WordListCase`. The `Cloud` exemption
+has fixtures in `.vale/tests/Nhost/WordList/`.
 The false-positive guards in `OxfordComma.yml` are upstream text, not a local
 change. Vendored: `Exclamation`, `Ellipses`, `Spacing`, `Units`, `Ordinal`,
 `LyHyphens`, `OptionalPlurals`, `OxfordComma`, `Colons`, `Latin`, `Quotes`,

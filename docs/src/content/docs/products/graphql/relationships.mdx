@@ -1,0 +1,303 @@
+---
+title: Table Relationships
+description: "Add object and array relationships to query across tables in your GraphQL API, including relationships to remote schemas and other databases."
+keywords: ["relationships", "GraphQL", "foreign keys", "object relationship", "array relationship", "remote relationships", "metadata"]
+head:
+  - tag: title
+    content: "Table Relationships in Your GraphQL API | Nhost Docs"
+sidebar:
+  label: Relationships
+---
+import { Icon, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
+import { Pencil, Trash2 } from '@lucide/astro';
+
+A relationship is a field on a table's GraphQL type that returns related data, so a single query can read across tables. Relationships are stored in your project's metadata, so adding or removing a relationship doesn't change your tables.
+
+There are two types:
+
+- An **object relationship** returns a single row and usually follows a foreign key on the source table. For example, a member's `community` is an object relationship.
+- An **array relationship** returns a list of rows and usually follows a foreign key on the target table that points back at the source. For example, a community's `community_members` is an array relationship.
+
+A relationship to a [remote schema](/products/graphql/remote-schemas) or another database is a remote relationship. The metadata stores it under `remote_relationships`.
+
+:::caution[Requirements]
+- A project on Nhost Cloud or a local project run with `nhost up`.
+- Source and target tables or views tracked in your GraphQL API.
+- A connected remote schema or second database, for remote relationships only.
+:::
+
+The examples on this page use the `communities` and `community_members` tables from the <a href="https://github.com/nhost/nhost/tree/main/examples/demos/backend" target="_blank" rel="noopener noreferrer">backend demo</a>, where `community_members.community_id` references `communities.id`.
+
+## Ways to create a relationship
+
+- [Add a foreign key](#create-relationships-with-a-foreign-key) in the table form. The dashboard creates the relationship in both directions.
+- [Add a suggested relationship](#add-a-suggested-relationship) for a foreign key that already exists, for example a foreign key created in SQL.
+- [Map columns](#create-a-relationship-by-column-mapping) by hand when there's no foreign key, such as for a view.
+- [Relate to a remote schema](#relate-a-table-to-a-remote-schema) to pull in data from another GraphQL API.
+- [Relate to another database](#relate-a-table-to-another-database) connected to the same project.
+
+## Edit Relationships panel
+
+All relationship changes in the dashboard start from a table's **Edit Relationships** panel. Open <a href="https://app.nhost.io/orgs/_/projects/_/database/browser/default" target="_blank" rel="noopener noreferrer"><strong>Database → Table editor & Browser</strong><span class="not-content" style="display:inline-block;vertical-align:-0.2em;margin-left:.1em"><Icon name="external" /></span></a>, open the **⋯** menu next to a table, and select **Edit Relationships**.
+
+![The communities table menu in the Table editor with Edit Relationships highlighted](/images/products/graphql/relationships/table-edit-relationships-nav.png)
+
+The panel has two lists. **Relationships** shows the table's existing relationships with their name, source, type, and joined columns. **Suggested Relationships** shows relationships that the table's foreign keys imply but that don't exist yet.
+
+![The Edit Relationships panel for public.communities with both lists empty](/images/products/graphql/relationships/table-edit-relationships.png)
+
+A relationship name becomes a GraphQL field name, so it must start with a letter or underscore and contain only letters, numbers, and underscores.
+
+## Create relationships with a foreign key
+
+When you add a foreign key in the table form, the dashboard saves the foreign key and creates a relationship on each of the two tables.
+
+<Steps>
+
+1. Open the **⋯** menu next to the table that holds the reference and select **Edit Table**. ![The community_members table menu with Edit Table highlighted](/images/products/graphql/relationships/table-edit-table.png)
+
+2. Under **Foreign Keys**, click **Add Foreign Key**. ![The Foreign Keys section of the Edit Table form with the Add Foreign Key button](/images/products/graphql/relationships/table-foreign-keys.png)
+
+3. In the **Add a Foreign Key Relation** dialog, choose the referenced **Schema** and **Table**, the **Referenced key** on the referenced table, and the **Column** on the table you're editing that holds the reference. Then click **Add**. ![The Add a Foreign Key Relation dialog with community_id referencing communities.id](/images/products/graphql/relationships/table-add-foreign-key.png)
+
+4. Click **Save**.
+
+</Steps>
+
+### Relationship names
+
+The object relationship is named after the referenced table in the singular, and the array relationship after the referencing table in the plural. For a foreign key from `community_members.community_id` to `communities.id`, the dashboard creates `community_members.community` and `communities.community_members`.
+
+The dashboard names relationships differently in these cases:
+
+| When | The dashboard |
+| --- | --- |
+| The foreign key columns are unique | Creates the reverse relationship as an object relationship, in the singular: `communities.community_member` |
+| Another foreign key's relationship has the name | Appends the column names: `community_community_id` |
+| Two foreign keys saved together get the same name | Appends the column names to both |
+| A column or other relationship has the name | Saves the foreign key, shows an error, and creates neither relationship. Add both relationships from [Suggested Relationships](#add-a-suggested-relationship) with a free name. |
+
+## Add a suggested relationship
+
+A foreign key created in SQL, through the **SQL Console** or a migration, doesn't create relationships. **Suggested Relationships** lists the missing relationships in both directions: from foreign keys on the table itself, and from foreign keys on other tables that reference it.
+
+<Steps>
+
+1. In the table's **Edit Relationships** panel, click **Add** on a row under **Suggested Relationships**. ![Suggested Relationships for community_members with the user row and its Add button](/images/products/graphql/relationships/table-add-suggested-relationship.png)
+
+2. The **Add Suggested Relationship** dialog shows the type and the join, for example **Object Relationship** and `public.community_members / user_id → auth.users / id`. Keep the proposed **Relationship Name** or change it. ![The Add Suggested Relationship dialog with the name user](/images/products/graphql/relationships/table-create-relationship.png)
+
+3. Click **Create Relationship**.
+
+</Steps>
+
+The relationship moves from **Suggested Relationships** to **Relationships**.
+
+## Create a relationship without a foreign key
+
+Column mappings, remote schemas, and other databases all use the **Create Relationship** dialog, which you open with the **Relationship +** button in the **Edit Relationships** panel. The dialog's **Relationship Details** section changes with the target you pick under **To Reference**.
+
+![The Edit Relationships panel for communities with the Relationship + button highlighted](/images/products/graphql/relationships/table-add-relationship.png)
+
+### Create a relationship by column mapping
+
+A column mapping joins two tables on columns you choose instead of a foreign key. Use a column mapping for views, which have no foreign keys, or for tables whose relationship isn't enforced in the database. Only tracked tables and views appear as targets.
+
+<Steps>
+
+1. In the **Edit Relationships** panel, click the **Relationship +** button.
+
+2. Enter a **Relationship Name**, and under **To Reference** choose the **Source**, **Schema**, and **Table**. For a table in the same database, the source is `default`.
+
+3. Under **Relationship Details**, choose **Object Relationship** or **Array Relationship**, then click **Add New Mapping** and pair a **Source Column** with a **Reference Column**. Add one mapping per column pair for a multi-column join. ![The Create Relationship dialog mapping communities.id to community_member_counts.community_id](/images/products/graphql/relationships/table-create-relationship-column-mapping.png)
+
+4. Click **Create Relationship**.
+
+</Steps>
+
+In the screenshot, `communities` gets an object relationship `member_count` to this view, mapping `id` to `community_id`:
+
+```sql
+CREATE VIEW public.community_member_counts AS
+SELECT community_id, count(*) AS member_count
+FROM public.community_members
+GROUP BY community_id;
+```
+
+### Relate a table to a remote schema
+
+A remote schema relationship calls a field of a [remote schema](/products/graphql/remote-schemas)'s `Query` type and passes values from the row as arguments.
+
+<Steps>
+
+1. In the **Edit Relationships** panel, click the **Relationship +** button.
+
+2. Enter a **Relationship Name**, and set **Source** to the remote schema, listed under **Remote schemas**. **Schema** and **Table** change to `N/A`.
+
+3. Under **Relationship Details**, check the field to call under **Root operation fields** → **Query**. Then, under **Selected field tree** → **Arguments**, check each argument to pass and set **Fill from** to **Source Field** with a column, or to **Static Value** with a fixed value. ![The Create Relationship dialog for the rs remote schema with communityId filled from id](/images/products/graphql/relationships/table-create-relationship-remote-schema.png)
+
+4. Check the call in **Remote field preview**, at the top of **Relationship Details**, then click **Create Relationship**.
+
+</Steps>
+
+In the screenshot, `communities` gets a relationship `activity` that calls `communityActivity` on a remote schema named `rs`, filling `communityId` from the `id` column:
+
+```graphql
+type Query {
+  communityActivity(communityId: String!): CommunityActivity
+}
+
+type CommunityActivity {
+  uploadsThisWeek: Int!
+}
+```
+
+### Relate a table to another database
+
+A cross-database relationship joins a table to a table in another database of the same project. Create it with the [column mapping](#create-a-relationship-by-column-mapping) steps, setting **Source** to the other database under **Databases**.
+
+For example, the array relationship `communities.page_views` maps `id` to `community_id` in the `page_views` table of an `analytics` database.
+
+## Rename, edit, or delete a relationship
+
+Find the relationship's row under **Relationships** in the table's **Edit Relationships** panel.
+
+- **Renaming**: Click the pencil icon <Pencil size={16} style="display: inline; vertical-align: middle; margin: 0;" /> to change the relationship's name. This also changes the GraphQL field name, so update any queries that use the old name. Renaming a remote relationship means deleting it and creating it again.
+- **Editing**: In **Edit Relationships**, click the pencil icon <Pencil size={16} style="display: inline; vertical-align: middle; margin: 0;" /> on a remote relationship to edit the relationship. A relationship in the same database has to be deleted and created again.
+- **Deleting**: Click the trash icon <Trash2 size={16} style="display: inline; vertical-align: middle; margin: 0;" /> to remove the relationship from the metadata. The tables and their foreign keys stay.
+
+## Query across a relationship
+
+A relationship appears in the GraphQL schema as a field on its table. Select the relationship like a column, with the fields you want from the related rows nested inside the relationship field. This query returns each community with its member count and members:
+
+```graphql
+query CommunitiesWithMembers {
+  communities {
+    name
+    member_count {
+      member_count
+    }
+    community_members {
+      user_id
+      joined_at
+    }
+  }
+}
+```
+
+Remote relationships are selected the same way, for example `activity { uploadsThisWeek }`.
+
+Relationships in the same database can also be used in `where` filters. This query returns the members of the community named `Engineering`:
+
+```graphql
+query EngineeringMembers {
+  community_members(where: { community: { name: { _eq: "Engineering" } } }) {
+    user_id
+    joined_at
+  }
+}
+```
+
+[Permission rules](/products/graphql/permissions/rule-editor) can traverse relationships too, for example to allow updates on `communities` only when `community_members` has a row with the user's `user_id`.
+
+## Define relationships in metadata
+
+In a local project, relationships live in the metadata files under `nhost/metadata/databases/default/tables/`, one YAML file per table. You can edit these files directly instead of using the dashboard. Each kind of relationship goes under its own key:
+
+| Relationship | Key | Definition |
+| --- | --- | --- |
+| Object, foreign key on this table | `object_relationships` | `using.foreign_key_constraint_on: <column>` |
+| Array, foreign key on the other table | `array_relationships` | `using.foreign_key_constraint_on: { column, table }` |
+| Column mapping | `object_relationships` or `array_relationships` | `using.manual_configuration: { remote_table, column_mapping }` |
+| Remote schema | `remote_relationships` | `definition.to_remote_schema` |
+| Another database | `remote_relationships` | `definition.to_source` |
+
+<Tabs>
+  <TabItem label="public_community_members.yaml">
+
+```yaml
+table:
+  name: community_members
+  schema: public
+object_relationships:
+  - name: community
+    using:
+      foreign_key_constraint_on: community_id
+```
+
+  </TabItem>
+  <TabItem label="public_communities.yaml">
+
+```yaml
+table:
+  name: communities
+  schema: public
+object_relationships:
+  - name: member_count
+    using:
+      manual_configuration:
+        remote_table:
+          name: community_member_counts
+          schema: public
+        column_mapping:
+          id: community_id
+array_relationships:
+  - name: community_members
+    using:
+      foreign_key_constraint_on:
+        column: community_id
+        table:
+          name: community_members
+          schema: public
+remote_relationships:
+  - name: activity
+    definition:
+      to_remote_schema:
+        remote_schema: rs
+        lhs_fields:
+          - id
+        remote_field:
+          communityActivity:
+            arguments:
+              communityId: $id
+  - name: page_views
+    definition:
+      to_source:
+        source: analytics
+        table:
+          name: page_views
+          schema: public
+        relationship_type: array
+        field_mapping:
+          id: community_id
+```
+
+  </TabItem>
+</Tabs>
+
+Add the keys to the table's existing file rather than replacing the file, then run `nhost up` to apply the metadata. Remote relationships require their remote schema or database to exist.
+
+### Keep dashboard changes in a local project
+
+In a local project, only foreign keys added in the table form are saved to the `nhost/` files, as a migration. Every other relationship change in the dashboard applies only to the running project. To save those changes to the `nhost/` files, export the metadata before you commit:
+
+```bash
+nhost dev hasura metadata export \
+    --endpoint https://local.hasura.local.nhost.run \
+    --admin-secret nhost-admin-secret
+```
+
+If you changed the admin secret in your project's configuration, use yours instead.
+
+## Limitations
+
+- **Edit Relationships** is unavailable for untracked tables and views, and isn't shown for functions.
+- Suggestions come only from foreign keys between tables in the same database.
+- Remote schema relationships can target only fields of the remote schema's `Query` type.
+
+## Related resources
+
+- [Permissions rule editor](/products/graphql/permissions/rule-editor): rules that traverse relationships
+- [Remote schemas](/products/graphql/remote-schemas): add the remote schema a relationship points at
+- [Actions](/products/graphql/actions#relationships): relate an Action's output type to your tables
+- [Local development](/platform/cli/local-development): work with `nhost/metadata` and migrations
