@@ -4,12 +4,14 @@ import { captureScreen } from '@/e2e/docs-screenshots/dashboard-capture';
 export async function captureEventScreen(
   page: Page,
   file: string,
-  { annualSchedule = false }: { annualSchedule?: boolean } = {},
+  {
+    annualSchedule = false,
+    scheduledInvocation = false,
+  }: { annualSchedule?: boolean; scheduledInvocation?: boolean } = {},
 ) {
   // Capture example values without changing what the live workflow sends or receives.
-  const originals = await page
-    .locator('body')
-    .evaluateHandle((body, annual) => {
+  const originals = await page.locator('body').evaluateHandle(
+    (body, options) => {
       const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
       const changes: { node: Node; text: string }[] = [];
       const ids = new Map<string, string>();
@@ -28,7 +30,7 @@ export async function captureEventScreen(
       }
       const baseTime = Date.UTC(2026, 0, 1, 12);
       for (const [index, time] of [...sampleTimes].sort().entries()) {
-        const sample = annual
+        const sample = options.annualSchedule
           ? new Date(Date.UTC(2027 + index, 0, 1))
           : new Date(baseTime + index * 1000);
         times.set(time, sample.toISOString());
@@ -38,7 +40,10 @@ export async function captureEventScreen(
       node = walker.nextNode();
       while (node) {
         const text = node.nodeValue;
-        if (text && !node.parentElement?.closest('script, style')) {
+        const parent = node.parentElement;
+        if (text && !parent?.closest('script, style')) {
+          const inScheduledLog =
+            options.scheduledInvocation && parent?.closest('[role="dialog"]');
           const normalized = text
             .replace(/\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi, (id) => {
               if (!ids.has(id)) {
@@ -47,7 +52,28 @@ export async function captureEventScreen(
               }
               return ids.get(id) ?? id;
             })
-            .replace(isoTime, (time) => times.get(time) ?? time)
+            .replace(isoTime, (time, offset: number, content: string) => {
+              if (inScheduledLog) {
+                // Display precision and delivery timing can change the order
+                // of the live timestamp strings, even for the same event.
+                if (
+                  parent?.previousElementSibling?.textContent?.trim() ===
+                  'Created:'
+                ) {
+                  return '2026-01-01T12:00:02.000Z';
+                }
+                if (parent?.matches('pre > code')) {
+                  const before = content.slice(0, offset);
+                  if (before.endsWith('"created_at": "')) {
+                    return '2026-01-01T12:00:00.000Z';
+                  }
+                  if (before.endsWith('"scheduled_time": "')) {
+                    return '2026-01-01T12:00:01.000Z';
+                  }
+                }
+              }
+              return times.get(time) ?? time;
+            })
             .replace(
               /\b\d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}:\d{2} \(UTC\+00:00\)/g,
               '01 Jan 2026, 12:00:00 (UTC+00:00)',
@@ -60,7 +86,9 @@ export async function captureEventScreen(
         node = walker.nextNode();
       }
       return changes;
-    }, annualSchedule);
+    },
+    { annualSchedule, scheduledInvocation },
+  );
 
   try {
     await captureScreen(page, file);

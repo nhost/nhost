@@ -15,10 +15,10 @@ async function openOneOffs(page: Page) {
 test('capture a scheduled event and its real webhook response', async ({
   page,
 }) => {
-  // The form defaults to one hour from page load. Offset the browser clock
-  // so the server receives an event due shortly without changing server time.
-  await page.clock.setFixedTime(new Date(Date.now() - 3_600_000 + 25_000));
   await openDashboard(page);
+  // The form defaults to one hour from page load. Offset the browser clock
+  // after startup so the server receives an event due shortly.
+  await page.clock.setFixedTime(new Date(Date.now() - 3_600_000 + 25_000));
   await openOneOffs(page);
   await page.getByRole('button', { name: /new one-off/i }).click();
   const form = page.getByRole('dialog', { name: /create a new one-off/i });
@@ -48,8 +48,12 @@ test('capture a scheduled event and its real webhook response', async ({
   await invocation.locator('button[aria-haspopup="dialog"]').click();
   const log = page.getByRole('dialog', { name: 'Invocation Log Details' });
   await expect(log.getByText('200', { exact: true }).first()).toBeVisible();
+  await expect(log.locator('pre > code')).toContainText(COMMENT);
   await captureEventScreen(
     page,
     'events/scheduled-event-invocation-details.png',
+    {
+      scheduledInvocation: true,
+    },
   );
 });
