@@ -33,6 +33,15 @@ export function errorMessage(
     return UNREADABLE_ANSWER;
   }
   const { status, message, body } = err as FetchError<ErrorResponse>;
+  // React Native's fetch throws when no answer came at all, offline or with
+  // no DNS: Expo's with the platform's own error (on Android a Java
+  // exception), the built-in one as "Network request failed".
+  if (
+    typeof status !== 'number' &&
+    /^(fetch failed|Network request failed)/.test(message ?? '')
+  ) {
+    return NETWORK_ERROR;
+  }
   // Auth's request validation answers `{ msg }`, which the SDK reads no
   // message from; of what it validates, a person only ever types the address.
   const msg = (body as { msg?: unknown } | undefined)?.msg;
