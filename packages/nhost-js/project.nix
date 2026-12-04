@@ -22,7 +22,6 @@ let
         ../../package.json
         ../../pnpm-workspace.yaml
         ../../pnpm-lock.yaml
-        ../../docs/patches
         ./package.json
         ./pnpm-lock.yaml
       ];
@@ -39,7 +38,6 @@ let
       ../../package.json
       ../../pnpm-workspace.yaml
       ../../pnpm-lock.yaml
-      ../../docs/patches
       ../../turbo.json
       ../../build
       ./gen.sh

@@ -56,7 +56,6 @@ let
         ../package.json
         ../pnpm-workspace.yaml
         ../pnpm-lock.yaml
-        ../docs/patches
       ];
     };
 
@@ -71,7 +70,6 @@ let
       ../package.json
       ../pnpm-workspace.yaml
       ../pnpm-lock.yaml
-      ../docs/patches
     ];
   };
 
