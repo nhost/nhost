@@ -1,3 +1,14 @@
+## [@nhost/dashboard@3.14.1] - 2026-12-04
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Auth form errors on submit (#5510)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(dashboard)* Enforce Vitest globals and it over test (#5451)
+
 ## [@nhost/dashboard@3.14.0] - 2026-12-03
 
 ### 🚀 Features
