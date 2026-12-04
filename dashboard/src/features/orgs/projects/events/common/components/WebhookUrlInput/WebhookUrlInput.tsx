@@ -30,16 +30,63 @@ export default function WebhookUrlInput<TFieldValues extends FieldValues>({
   label,
   placeholder,
 }: WebhookUrlInputProps<TFieldValues>) {
-  const { data: functions } = useGetNhostFunctions();
+  // TEMP FAKE FUNCTIONS: preview only, remove before committing.
+  const { data: realFunctions } = useGetNhostFunctions();
+  const functions = realFunctions.length
+    ? realFunctions
+    : [
+        'send-report',
+        'cleanup-sessions',
+        'notify-slack',
+        'resize-image',
+        'stripe-webhook',
+        'sync-users',
+        'daily-digest',
+        'export-csv',
+        'generate-invoice',
+        'welcome-email',
+        'password-reset',
+        'audit-log',
+        'refresh-cache',
+        'billing/charge',
+        'billing/refund',
+        'billing/usage',
+        'auth/verify',
+        'auth/sso-callback',
+        'ai/summarize',
+        'ai/embed',
+        'reports/weekly',
+        'reports/monthly',
+        'backup-db',
+        'purge-files',
+        'notify-discord',
+        'notify-email',
+        'notify-sms',
+        'geo-lookup',
+        'pdf-render',
+        'thumbnail',
+        'search-index',
+        'translate',
+        'webhook-relay',
+        'health-check',
+        'metrics-push',
+        'archive-orders',
+        'import-products',
+        'calc-shipping',
+        'tax-rates',
+        'zapier-hook',
+      ].map((fake) => ({ route: `/${fake}` }));
   const { query } = useRouter();
   const functionsHref = `/orgs/${query.orgSlug}/projects/${query.appSubdomain}/functions/browser`;
 
   // Note: functions are filled in as a template, not their full address, so
   // the job keeps working on every environment.
-  const suggestions: InputSuggestion[] = functions.map(({ route }) => ({
-    label: route,
-    value: `${FUNCTIONS_URL_TEMPLATE}${route.startsWith('/') ? '' : '/'}${route}`,
-  }));
+  const suggestions: InputSuggestion[] = [...functions]
+    .sort((a, b) => a.route.localeCompare(b.route))
+    .map(({ route }) => ({
+      label: route,
+      value: `${FUNCTIONS_URL_TEMPLATE}${route.startsWith('/') ? '' : '/'}${route}`,
+    }));
 
   return (
     <FormField
@@ -64,6 +111,14 @@ export default function WebhookUrlInput<TFieldValues extends FieldValues>({
                   aria-hidden
                   className="size-4 text-muted-foreground"
                 />
+              }
+              header={
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">
+                    Your functions
+                  </span>
+                  <span className="text-muted-foreground">Type to filter</span>
+                </div>
               }
               emptyContent={
                 field.value ? undefined : (

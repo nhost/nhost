@@ -258,7 +258,7 @@ export default function BaseCronTriggerForm({
                     <WebhookUrlInput
                       control={form.control}
                       name="webhook"
-                      placeholder="{{NHOST_FUNCTIONS_URL}}/handler or https://httpbin.org/post"
+                      placeholder="Paste a URL or search your functions"
                       label={
                         <div className="flex flex-row items-center gap-2">
                           Webhook URL or template{' '}

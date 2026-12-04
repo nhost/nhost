@@ -53,6 +53,10 @@ export interface InputWithSuggestionsProps
    * to keep the dropdown closed instead.
    */
   emptyContent?: ReactNode;
+  /**
+   * Shown at the top of the dropdown, above the suggestions.
+   */
+  header?: ReactNode;
   containerClassName?: string;
   ref?: Ref<HTMLInputElement>;
 }
@@ -73,6 +77,7 @@ function InputWithSuggestions({
   onSuggestionSelect,
   endAdornment,
   emptyContent,
+  header,
   disabled,
   onFocus,
   onBlur,
@@ -227,6 +232,14 @@ function InputWithSuggestions({
           id={listboxId}
           className="absolute top-full right-0 left-0 z-20 mt-1 max-h-60 divide-y divide-border overflow-auto rounded-md border bg-popover text-popover-foreground text-sm shadow-md"
         >
+          {header && (
+            <li
+              role="presentation"
+              className="sticky top-0 z-10 bg-popover px-3 py-2"
+            >
+              {header}
+            </li>
+          )}
           {filteredSuggestions.map((suggestion, index) => (
             <li key={suggestion.value}>
               <button
