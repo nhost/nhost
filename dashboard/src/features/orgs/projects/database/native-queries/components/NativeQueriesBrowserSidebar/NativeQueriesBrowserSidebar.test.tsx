@@ -573,8 +573,10 @@ describe('NativeQueriesBrowserSidebar', () => {
       screen.getByRole('menuitem', { name: 'Edit permissions' }),
     );
 
+    await act(() => vi.dynamicImportSettled());
+
     expect(
-      await screen.findByText('Roles & Actions overview'),
+      await screen.findByRole('heading', { name: 'Roles & Actions overview' }),
     ).toBeInTheDocument();
     expect(
       within(
