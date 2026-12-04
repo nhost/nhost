@@ -201,10 +201,19 @@ test('capture creating an Action and allowing a role to call it', async ({
   await page
     .getByRole('option', { name: 'transactionId', exact: true })
     .click();
-  await relationship.getByTestId('fieldMapping.0.referenceColumn').click();
+  const referenceColumn = relationship.getByTestId(
+    'fieldMapping.0.referenceColumn',
+  );
+  await referenceColumn.click();
   await page
     .getByRole('option', { name: 'transaction_id', exact: true })
     .click();
+  await expect(referenceColumn).toHaveAttribute('aria-expanded', 'false');
+  await expect(referenceColumn).toHaveText('transaction_id');
+  // Wait for the select to restore focus before removing its focus ring.
+  await expect(referenceColumn).toBeFocused();
+  await referenceColumn.blur();
+  await expect(referenceColumn).not.toBeFocused();
   await captureScreen(page, `${IMAGES}/create-relationship.png`);
   await relationship
     .getByRole('button', { name: 'Create Relationship', exact: true })
