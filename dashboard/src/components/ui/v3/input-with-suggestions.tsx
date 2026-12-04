@@ -48,6 +48,11 @@ export interface InputWithSuggestionsProps
    * Node rendered at the right end of the input (e.g. an info tooltip).
    */
   endAdornment?: ReactNode;
+  /**
+   * Shown in the dropdown when there are no suggestions at all. Leave it out
+   * to keep the dropdown closed instead.
+   */
+  emptyContent?: ReactNode;
   containerClassName?: string;
   ref?: Ref<HTMLInputElement>;
 }
@@ -67,6 +72,7 @@ function InputWithSuggestions({
   filterSuggestions = true,
   onSuggestionSelect,
   endAdornment,
+  emptyContent,
   disabled,
   onFocus,
   onBlur,
@@ -93,6 +99,8 @@ function InputWithSuggestions({
 
   const shouldShowSuggestions =
     isOpen && !disabled && filteredSuggestions.length > 0;
+  const shouldShowEmptyContent =
+    isOpen && !disabled && suggestions.length === 0 && !!emptyContent;
   const activeOptionId =
     shouldShowSuggestions && activeIndex >= 0
       ? `${listboxId}-option-${activeIndex}`
@@ -200,6 +208,18 @@ function InputWithSuggestions({
         </InputGroup>
       ) : (
         <Input {...sharedInputProps} wrapperClassName="w-full" />
+      )}
+
+      {shouldShowEmptyContent && (
+        // Note: keep focus on the input so the box doesn't close before a
+        // link inside it receives the click (Safari doesn't focus links).
+        // biome-ignore lint/a11y/noStaticElementInteractions: only prevents focus loss
+        <div
+          onMouseDown={(event) => event.preventDefault()}
+          className="absolute top-full right-0 left-0 z-20 mt-1 rounded-md border bg-popover px-3 py-2 text-popover-foreground text-sm shadow-md"
+        >
+          {emptyContent}
+        </div>
       )}
 
       {shouldShowSuggestions && (

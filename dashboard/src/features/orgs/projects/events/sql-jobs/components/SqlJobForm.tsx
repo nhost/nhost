@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
@@ -124,7 +125,7 @@ export default function SqlJobForm({
       <Dialog open onOpenChange={(open) => !open && close()}>
         <DialogContent
           disableOutsideClick
-          className="flex h-[85vh] max-h-[56rem] max-w-3xl flex-col gap-0 overflow-hidden p-0 text-foreground"
+          className="flex h-[85vh] max-h-[56rem] max-w-3xl flex-col gap-6 overflow-hidden p-6 text-left text-foreground sm:p-12"
         >
           <Form {...form}>
             <form
@@ -132,7 +133,7 @@ export default function SqlJobForm({
               onSubmit={form.handleSubmit(submit)}
               className="flex min-h-0 flex-1 flex-col"
             >
-              <DialogHeader className="px-8 pt-8 pb-4">
+              <DialogHeader className="pb-6">
                 <DialogTitle className="text-xl">
                   {job ? 'Edit SQL job' : 'Create SQL job'}
                 </DialogTitle>
@@ -141,7 +142,7 @@ export default function SqlJobForm({
                   permissions of the database role.
                 </DialogDescription>
               </DialogHeader>
-              <div className="min-h-0 flex-1 overflow-y-auto px-8 py-4">
+              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
                 <fieldset disabled={mutation.isPending} className="space-y-6">
                   <div className="grid gap-6 sm:grid-cols-2">
                     <FormInput
@@ -221,7 +222,7 @@ export default function SqlJobForm({
                   </Alert>
                 )}
               </div>
-              <div className="flex justify-end gap-2 border-t px-8 py-4">
+              <DialogFooter className="mt-6 shrink-0 gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -233,7 +234,7 @@ export default function SqlJobForm({
                 <ButtonWithLoading type="submit" loading={mutation.isPending}>
                   {job ? 'Save changes' : 'Create job'}
                 </ButtonWithLoading>
-              </div>
+              </DialogFooter>
             </form>
           </Form>
         </DialogContent>

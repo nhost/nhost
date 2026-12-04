@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
@@ -25,6 +26,7 @@ import { HeadersFormSection } from '@/features/orgs/projects/events/common/compo
 import { PayloadTransformFormSection } from '@/features/orgs/projects/events/common/components/PayloadTransformFormSection';
 import { RequestOptionsFormSection } from '@/features/orgs/projects/events/common/components/RequestOptionsFormSection';
 import { RetryConfigurationFormSection } from '@/features/orgs/projects/events/common/components/RetryConfigurationFormSection';
+import { WebhookUrlInput } from '@/features/orgs/projects/events/common/components/WebhookUrlInput';
 import { CronScheduleInput } from '@/features/orgs/projects/events/cron-triggers/components/CronScheduleInput';
 import { getCronTriggerSampleInputPayload } from '@/features/orgs/projects/events/cron-triggers/utils/getCronTriggerSampleInputPayload';
 import {
@@ -208,7 +210,7 @@ export default function BaseCronTriggerForm({
       <Dialog open={isSheetOpen} onOpenChange={handleSheetOpenChange}>
         <DialogContent
           disableOutsideClick
-          className="flex h-[85vh] max-h-[56rem] max-w-3xl flex-col gap-0 overflow-hidden p-0 text-foreground"
+          className="flex h-[85vh] max-h-[56rem] max-w-3xl flex-col gap-6 overflow-hidden p-6 text-left text-foreground sm:p-12"
         >
           <Form {...form}>
             <form
@@ -221,7 +223,7 @@ export default function BaseCronTriggerForm({
                 onValueChange={(value) => setTab(value as FormTab)}
                 className="flex min-h-0 flex-1 flex-col"
               >
-                <div className="flex flex-col gap-6 px-8 pt-8 pb-4">
+                <div className="flex flex-col gap-6 pb-6">
                   <DialogHeader>
                     <DialogTitle className="text-xl">{titleText}</DialogTitle>
                     <DialogDescription>{descriptionText}</DialogDescription>
@@ -233,7 +235,7 @@ export default function BaseCronTriggerForm({
                     <TabsTrigger value="payload">Payload</TabsTrigger>
                   </TabsList>
                 </div>
-                <div className="min-h-0 flex-1 overflow-y-auto px-8 py-4">
+                <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
                   <TabsContent value="general" className="mt-0 space-y-6">
                     <div className="grid gap-6 sm:grid-cols-2">
                       <FormInput
@@ -253,7 +255,7 @@ export default function BaseCronTriggerForm({
                         autoComplete="off"
                       />
                     </div>
-                    <FormInput
+                    <WebhookUrlInput
                       control={form.control}
                       name="webhook"
                       placeholder="{{NHOST_FUNCTIONS_URL}}/handler or https://httpbin.org/post"
@@ -333,7 +335,7 @@ export default function BaseCronTriggerForm({
                   </TabsContent>
                 </div>
               </Tabs>
-              <div className="flex justify-end gap-2 border-t px-8 py-4">
+              <DialogFooter className="mt-6 shrink-0 gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -351,7 +353,7 @@ export default function BaseCronTriggerForm({
                 >
                   {submitButtonText}
                 </ButtonWithLoading>
-              </div>
+              </DialogFooter>
             </form>
           </Form>
         </DialogContent>

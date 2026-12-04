@@ -19,6 +19,23 @@ Object.defineProperty(window, 'matchMedia', {
 
 beforeAll(() => mockScrollIntoViewAndPointerCapture());
 
+const mocks = vi.hoisted(() => ({
+  useGetNhostFunctions: vi.fn(() => ({
+    data: [] as { route: string }[],
+    loading: false,
+    error: null,
+  })),
+}));
+
+vi.mock(
+  '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions',
+  () => ({
+    __esModule: true,
+    default: mocks.useGetNhostFunctions,
+    useGetNhostFunctions: mocks.useGetNhostFunctions,
+  }),
+);
+
 async function openForm(isEditing = false) {
   const user = new TestUserEvent();
   const onSubmit = vi.fn();
@@ -130,5 +147,47 @@ describe('Cron Trigger schedule input', () => {
     );
     await waitFor(() => expect(schedule).toHaveFocus());
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('Cron Trigger webhook URL', () => {
+  it('fills in a function as a functions URL template', async () => {
+    mocks.useGetNhostFunctions.mockReturnValue({
+      data: [{ route: '/send-report' }],
+      loading: false,
+      error: null,
+    });
+    const { user, dialog, onSubmit } = await openForm();
+    const webhook = dialog.getByRole('combobox', {
+      name: /Webhook URL or template/,
+    });
+    await user.clear(webhook);
+    await user.click(
+      await dialog.findByRole('option', { name: /\/send-report/ }),
+    );
+    expect(webhook).toHaveValue('{{NHOST_FUNCTIONS_URL}}/send-report');
+    await user.click(dialog.getByRole('button', { name: 'Save trigger' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          webhook: '{{NHOST_FUNCTIONS_URL}}/send-report',
+        }),
+      ),
+    );
+  });
+
+  it('says there are no functions yet when the project has none', async () => {
+    mocks.useGetNhostFunctions.mockReturnValue({
+      data: [],
+      loading: false,
+      error: null,
+    });
+    const { user, dialog } = await openForm();
+    const webhook = dialog.getByRole('combobox', {
+      name: /Webhook URL or template/,
+    });
+    await user.clear(webhook);
+    expect(await dialog.findByText(/No functions yet/)).toBeInTheDocument();
+    expect(dialog.getByRole('link', { name: 'Go to Functions' })).toBeVisible();
   });
 });
