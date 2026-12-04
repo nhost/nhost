@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { Progress } from '@/components/ui/v3/progress';
+import { ApplicationInfo } from '@/features/orgs/projects/common/components/ApplicationInfo';
 import { InfoCard } from '@/features/orgs/projects/common/components/InfoCard';
+import { StagingMetadata } from '@/features/orgs/projects/common/components/StagingMetadata';
 import { useCheckProvisioning } from '@/features/orgs/projects/common/hooks/useCheckProvisioning';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { useInterval } from '@/hooks/useInterval';
@@ -346,6 +348,10 @@ export default function ApplicationProvisioning({
             </Link>
           </p>
         )}
+
+        <StagingMetadata>
+          <ApplicationInfo />
+        </StagingMetadata>
       </div>
     </div>
   );

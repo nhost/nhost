@@ -1,3 +1,5 @@
+import { LayoutGrid } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import type { FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
@@ -26,11 +28,54 @@ import {
 } from '@/generated/graphql';
 import { useSubmitState } from '@/hooks/useSubmitState';
 import { analytics } from '@/lib/segment';
+import { ApplicationStatus } from '@/types/application';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 
 interface NewAppPageProps {
   regions: PrefetchNewAppRegionsFragment[];
   org: GetOrganizationsQuery['organizations'][0];
+}
+
+/**
+ * Free organizations can run one project at a time (the backend refuses a
+ * second live one). Shown instead of the form, so nobody fills it in only to
+ * be stopped at the end.
+ */
+function FreeProjectLimit({
+  org,
+  liveProject,
+}: {
+  org: GetOrganizationsQuery['organizations'][0];
+  liveProject: GetOrganizationsQuery['organizations'][0]['apps'][0];
+}) {
+  return (
+    <div className="flex h-full items-center justify-center overflow-auto px-5 py-8">
+      <div className="flex max-w-lg flex-col items-center gap-6 text-center">
+        <LayoutGrid className="size-12 text-primary" strokeWidth={1.75} />
+        <div className="flex flex-col gap-2">
+          <h1 className="font-medium text-2xl">
+            Your {org.plan.name} project limit is reached
+          </h1>
+          <p className="text-muted-foreground">
+            {org.plan.name} includes one project, and{' '}
+            <Link
+              href={`/orgs/${org.slug}/projects/${liveProject.subdomain}`}
+              className="font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              {liveProject.name}
+            </Link>{' '}
+            already uses that spot. Upgrade this organization to create another
+            project.
+          </p>
+        </div>
+        <Button asChild>
+          <Link href={`/orgs/${org.slug}/billing?openUpgradeModal=true`}>
+            Upgrade organization
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -127,6 +172,14 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
         },
       },
     );
+  }
+
+  // Same check as the backend: a free plan with a project already live.
+  const liveProject = org.plan.isFree
+    ? org.apps.find((app) => app.desiredState === ApplicationStatus.Live)
+    : undefined;
+  if (liveProject) {
+    return <FreeProjectLimit org={org} liveProject={liveProject} />;
   }
 
   return (
@@ -234,7 +287,8 @@ export default function NewProjectPage() {
 
   if (loadingOrgs || loadingPlans || !data) {
     return (
-      <Spinner size="medium" wrapperClassName="gap-2">
+      // Centered in the page, not stuck at the top under the header.
+      <Spinner size="medium" wrapperClassName="h-full gap-2">
         Loading regions...
       </Spinner>
     );
