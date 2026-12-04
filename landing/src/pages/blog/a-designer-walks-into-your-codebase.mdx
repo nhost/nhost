@@ -91,13 +91,9 @@ And AI is surprisingly good at edge cases. Take a simple sign-in. If you have ex
 
 A bit of context. I've been doing this for almost 25 years. I watched Netscape die. I designed for Internet Explorer only, with tables. I saw CSS and divs arrive and save us all. Then everything was Photoshop, then Flash (rest in peace), then vector tools like Adobe XD and Figma, and then tokens.
 
-Every one of those steps was good. Every one of them was a slow transition, and I adapted. That's the job. So AI doesn't scare me as an idea. It's just one more Photoshop.
+Those transitions took years. I adapted. AI doesn't scare me as an idea. It's just one more Photoshop. What makes me uncomfortable is that this one changes every couple of weeks.
 
-The only thing that makes me uncomfortable is the speed. The other transitions took years. This one feels like it changes every couple of weeks. Way, way too fast.
-
-And there's a second kind of speed, my own. Moving from Photoshop to Figma made me a lot faster, and at the time it felt like a huge jump. With AI, some days it feels like fifty times faster, maybe more.
-
-Seeing an idea live in minutes is addictive, and that's exactly the problem. When things move this fast, it's easy to skip a step. _Did I check the edge cases? Did I ask why we need this at all? Did I look at it twice?_
+Moving from Photoshop to Figma made me faster. With AI I can see an idea live in minutes. That's addictive, and it's easy to skip a step. _Did I check the edge cases? Did I ask why we need this at all? Did I look at it twice?_
 
 So sometimes I force myself to stop, step back, and slow down. Not because the tool needs it. Because the design does.
 
@@ -119,22 +115,20 @@ So I did what I do now with every problem. I asked Claude to build me something.
 
 For the developers reading this, here's what it does under the hood.
 
-- Every branch gets its own folder (a git worktree) and a one-click dev server, so I can work on several features at once.
-- Run checks runs the full test suite (types, Biome, Vitest) and then a code review by Claude. Push is only enabled when both pass. Small follow-up fixes skip the Claude review, but every PR still gets reviewed by a developer.
-- Our end-to-end tests on staging run one PR at a time, so the widget queues my pushes until it's my turn.
-- Each PR card shows its checks, its preview link, and unread review comments. Issues, mentions, and review requests sit in one tab, so I stopped reading GitHub emails.
-- It talks to GitHub with conditional requests (ETags), so checking every minute costs almost nothing against the rate limit. Yes, I now know what an ETag is.
+- Every branch gets its own working directory (a Git worktree) and a one-click dev server, so I can work on several features at once.
+- With one click, I can run the type checks, Biome, and Vitest, followed by a code review by Claude. Once both steps pass, I can push with a click. Small follow-up fixes skip the Claude review, but every PR still gets reviewed by a developer.
+- The whole team shares staging for end-to-end tests. Only one PR can run there at a time, so my pushes wait in a queue until it's my turn.
+- It pulls CI status, preview links, and unread review comments for each PR into one place, along with issues, mentions, and review requests, which replaces GitHub notification emails.
+- It polls GitHub every minute using ETags. If nothing has changed, GitHub returns `304 Not Modified`, and that authenticated request doesn't count against the primary rate limit. Yes, I now know what an ETag is.
 - And a small to-do list, where any idea becomes a branch with one click.
 
-![My Git widget. My branches, what's assigned to me, and my to-do list.](/images/blog/a-designer-walks-into-your-codebase/widget.webp)
+![Nhost Workspace showing my branches, what's assigned to me, and my to-do list.](/images/blog/a-designer-walks-into-your-codebase/widget.webp)
 
-One thing I'm sure about. The developers shouldn't make a special case for me. If I'm shipping code, even if it's "just" a new button (is a new button a feature? I still don't know), it goes through the same pipeline as everyone else's. Same branches, same reviews, same rules.
+My code shouldn't get special treatment because a designer wrote it. Even a new button goes through the same pipeline as everyone else's, with a PR, tests, and a developer's review. (Can you even consider a new button a feature these days?)
 
 ## Where is the line?
 
-I know my title. I'm a senior product designer. But more and more I find myself with Claude, actually shipping things. Which makes me wonder if I'm slowly becoming something else.
-
-There's already a name for it, design engineer. Someone who lives between design and frontend, and ships real UI instead of handing over pictures of it. Some companies already hire for it. _Am I one? Not yet, I think. Is that where my role is going? Maybe._ Ask me again in six months. At this speed, anything is possible.
+I'm a senior product designer, but more and more I find myself shipping things with Claude, and I wonder if I'm slowly becoming something else. There's already a name for it: design engineer, someone who works between design and frontend and ships real UI instead of handing over pictures of it. _Am I one? Not yet, I think. Is that where my role is going? Maybe._ Ask me again in six months.
 
 Design system work is easy to justify. Make the buttons consistent, fix the colors, align the spacing. But where's the line?
 
@@ -146,19 +140,11 @@ You could say it's a tiny example and any LLM will do it perfectly. True. But th
 
 ## Is it still mine?
 
-The other uncomfortable part is about ownership. For most of my career I did everything by hand. Every line of CSS. Every Photoshop layer. Every single Figma component.
+For most of my career I did everything by hand. Every line of CSS. Every Photoshop layer. Every single Figma component. Now Claude can build a screen for me. _So can I still say the design is mine?_
 
-Now I don't, and I feel like I lost some control. _So can I still say that design is mine?_
+Take that popup. Claude can build the warning, but someone has to notice there's work worth saving. When I try the form, type a few words, and lose them with one careless click, I know what to ask for. That's the design part.
 
-This blog post is a good example. I wrote the first draft myself, with my Portuguese expressions and my creative English, and then I asked Claude to help clean it up and give it some structure. _Was this written by a human? I think so._ The ideas, the opinions, and the jokes that didn't land are all mine. But I'd be lying if I said I don't think about it.
-
-## Can anyone implement a design now?
-
-Short answer, no. At least in my opinion.
-
-The tool is different, and so is the way you produce the output, but the job is still the same. You still need to know why a feature exists, whether it makes sense on that screen, what users are actually telling you, and which design guidelines you're following. Claude will happily build whatever you ask. Knowing what to ask, and when to say "no, that's wrong", is still the design part.
-
-So no, I'm not being replaced. I'm just designing in a new way. Again. Like I've done every few years since Netscape. I would just appreciate it if the next step waited a little before showing up.
+This post feels much the same. I wrote the first draft with my Portuguese expressions and my creative English, then asked Claude to help with the structure. The ideas, the opinions, and the jokes that didn't land are mine. But I'd be lying if I said I don't think about it.
 
 ## The punchline
 
