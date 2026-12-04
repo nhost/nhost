@@ -23,8 +23,10 @@ const (
 type FunctionArgument struct {
 	// Name is the argument name; empty for positional-only arguments.
 	Name string
-	// Type is the PostgreSQL type name of the argument.
+	// Type is the PostgreSQL type spelling used by SQL execution.
 	Type string
+	// CatalogType is the unqualified pg_type.typname for the argument.
+	CatalogType string
 	// HasDefault is true when the argument has a default value and may be
 	// omitted by callers.
 	HasDefault bool
