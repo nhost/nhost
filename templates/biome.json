@@ -11,6 +11,9 @@
       "tailwindDirectives": true
     }
   },
+  "html": {
+    "experimentalFullSupportEnabled": true
+  },
   "files": {
     "ignoreUnknown": false,
     "includes": [
@@ -18,11 +21,14 @@
       "!**/node_modules",
       "!**/.next",
       "!**/next-env.d.ts",
+      "!**/typed-router.d.ts",
       "!**/dist",
       "!**/.vercel",
       "!**/.expo",
       "!**/ios",
-      "!**/android"
+      "!**/android",
+      "!**/.svelte-kit",
+      "!**/build"
     ]
   },
   "formatter": {
@@ -35,6 +41,9 @@
       "preset": "recommended",
       "complexity": {
         "useLiteralKeys": "off"
+      },
+      "style": {
+        "useVueMultiWordComponentNames": "off"
       },
       "suspicious": {
         "noConsole": {
@@ -55,6 +64,14 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/**/*.vue", "vue/frontend/src/**/*.vue"],
+      "html": {
+        "formatter": {
+          "enabled": true
+        }
+      }
+    },
     {
       "includes": [
         "nextjs/frontend/src/components/RefreshOnSessionChange.tsx",
@@ -92,7 +109,9 @@
       "includes": [
         "nextjs/frontend/src/components/ui/label.tsx",
         "react/frontend/src/components/ui/label.tsx",
-        "src/components/ui/label.tsx"
+        "svelte/frontend/src/lib/components/ui/label/label.svelte",
+        "src/components/ui/label.tsx",
+        "src/lib/components/ui/label/label.svelte"
       ],
       "linter": {
         "rules": { "a11y": { "noLabelWithoutControl": "off" } }
@@ -102,7 +121,11 @@
       "includes": [
         "nextjs/frontend/src/components/Dialog.tsx",
         "react/frontend/src/components/Dialog.tsx",
-        "src/components/Dialog.tsx"
+        "svelte/frontend/src/lib/components/Dialog.svelte",
+        "vue/frontend/src/components/Dialog.vue",
+        "src/components/Dialog.tsx",
+        "src/components/Dialog.vue",
+        "src/lib/components/Dialog.svelte"
       ],
       "linter": {
         "rules": { "a11y": { "useKeyWithClickEvents": "off" } }
@@ -117,6 +140,32 @@
       ],
       "linter": {
         "rules": { "performance": { "noImgElement": "off" } }
+      }
+    },
+    {
+      "includes": [
+        "svelte/frontend/src/lib/components/replacePage.ts",
+        "svelte/frontend/src/lib/testing/InLayout.svelte",
+        "src/lib/components/replacePage.ts",
+        "src/lib/testing/InLayout.svelte"
+      ],
+      "linter": {
+        "rules": { "suspicious": { "noExplicitAny": "off" } }
+      }
+    },
+    {
+      "includes": [
+        "src/app/account/SessionList.vue",
+        "src/app/auth/oauth/linked/ManageLinkedAccounts.vue",
+        "src/app/auth/passkey/manage/ManagePasskeys.vue",
+        "src/components/ui/input/Input.vue",
+        "vue/frontend/src/app/account/SessionList.vue",
+        "vue/frontend/src/app/auth/oauth/linked/ManageLinkedAccounts.vue",
+        "vue/frontend/src/app/auth/passkey/manage/ManagePasskeys.vue",
+        "vue/frontend/src/components/ui/input/Input.vue"
+      ],
+      "linter": {
+        "rules": { "correctness": { "noVueDuplicateKeys": "off" } }
       }
     }
   ]
