@@ -13,7 +13,7 @@ import { CardGroup, Card, CodeCollapse, FrameworkTabs, Prompt } from '@component
 
 Steps 1 and 2 get you a working app in a few minutes, with Next.js, React, Vue, Svelte, or React Native. Step 3 adds Graphite.
 
-Prefer to have your coding agent do it? Connect the [Nhost CLI MCP server](/platform/cli/mcp) with [metadata management](/platform/cli/mcp/configuration) turned on, which needs your project's admin secret, so the agent can create tables and permissions. Then give this prompt to Claude Code, Codex, or Cursor. The agent shares its plan and waits for your go-ahead before it changes anything.
+Prefer to have your coding agent do it? Connect the [Nhost CLI MCP server](/platform/cli/mcp) with [metadata management](/platform/cli/mcp/configuration) turned on, so the agent can create tables and permissions. It needs your project's admin secret. Then give this prompt to Claude Code, Codex, or Cursor. The agent shares its plan and waits for your go-ahead before it changes anything.
 
 <Prompt label="Prompt for your coding agent" copy agents>
 Set up the Nhost quickstart at https://docs.nhost.io/getting-started/quickstart in my current project. Before you create anything or change my files, tell me your plan and wait for my go-ahead. If my project uses git, work on a new branch. If it doesn't, ask whether to run git init first.
@@ -142,6 +142,7 @@ On React Native, use this version instead. The default storage uses the browser'
 import { createClient } from '@nhost/nhost-js'
 import { MemoryStorage } from '@nhost/nhost-js/session'
 
+// Replace <subdomain> and <region> with your project's values, or use 'local' for both
 export const nhost = createClient({
   subdomain: '<subdomain>',
   region: '<region>',
@@ -554,7 +555,7 @@ Graphite runs AI agents inside your Nhost project. Here you add an agent that re
     ```
     </CodeCollapse>
 
-    Save it in the `functions` folder that `nhost init` creates at the root of your Nhost project. Functions deploy from your project's connected [GitHub repository](/products/functions), and locally `nhost up` picks the file up automatically. On the Starter plan, Functions stop after [10 seconds](/products/functions/limits), which can end the agent's run before it writes a suggestion. Use a Pro project, where Functions get 3 minutes, or run this step locally with `nhost up`.
+    Save it in the `functions` folder that `nhost init` creates at the root of your Nhost project. Functions deploy from your project's connected [GitHub repository](/products/functions), and locally `nhost up` picks the file up automatically. On the Starter plan, Functions stop after [10 seconds](/products/functions/limits), which can end the agent's run before it writes a suggestion. Run this step locally instead, where Functions have no time limit, or use a Pro project, where they get 3 minutes.
 
 5. Go to **Events → Event Triggers** and create a trigger named `suggest` on the `food_preferences` table, for **insert**. Set the webhook to `{{NHOST_FUNCTIONS_URL}}/suggest`, and add a header `nhost-webhook-secret` from the environment variable `NHOST_WEBHOOK_SECRET`.
 
