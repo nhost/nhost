@@ -85,7 +85,8 @@ jobs:
         # surface on the normal audit-ci-recursive CI check. Templates sit
         # outside the workspace; each frontend/pnpm-workspace.yaml makes it
         # its own pnpm root, and the node_modules pnpm dedupe installs is
-        # gitignored.
+        # gitignored. A template is only fixed and deduped when pnpm audit
+        # reports an advisory, so a clean one gets no lockfile churn.
         run: |
           system=$(nix eval --impure --raw --expr builtins.currentSystem)
           nix path-info --derivation ".#devShells.$system.security-updates" \
@@ -97,10 +98,13 @@ jobs:
             pnpm -r --include-workspace-root \
               exec pnpm dedupe || true
             for dir in templates/*/frontend; do
-              (cd "$dir" && {
-                pnpm audit --fix=update || true
-                pnpm dedupe || true
-              })
+              (
+                cd "$dir" || exit
+                if ! pnpm audit --ignore-registry-errors >/dev/null; then
+                  pnpm audit --fix=update || true
+                  pnpm dedupe || true
+                fi
+              )
             done
           '
 
@@ -119,8 +123,8 @@ jobs:
             Daily security updates.
 
             * **pnpm**: `pnpm audit --fix=update` and `pnpm dedupe` per
-              workspace lockfile and per `templates/*/frontend` lockfile
-              (no overrides added).
+              workspace lockfile, and per `templates/*/frontend` lockfile
+              that `pnpm audit` flags (no overrides added).
             * **Go**: `go mod edit -require` for non-allowlisted modules with
               imported vulnerable packages, then `go mod tidy && go mod vendor`.
 
