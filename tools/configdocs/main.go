@@ -392,9 +392,13 @@ func (g *generator) typeAtom(expr ast.Expr) string {
 
 		return "`" + formatExpr(e) + "`"
 	case *ast.BinaryExpr:
-		// Constraints such as `uint32 & >=1 & <=100`: link the leading type if it
-		// is a definition, otherwise fall back to the formatted expression.
 		if e.Op == token.AND {
+			// Field comments describe local constraints. Render the declared
+			// type even when a let binding is part of a longer conjunction.
+			if hasLetConjunct(e) {
+				return g.typeAtom(e.X)
+			}
+
 			if id, ok := e.X.(*ast.Ident); ok && strings.HasPrefix(id.Name, "#") {
 				return g.linkToDef(id.Name) + " `" + formatExpr(e.Y) + "`"
 			}
@@ -403,6 +407,18 @@ func (g *generator) typeAtom(expr ast.Expr) string {
 		return "`" + formatExpr(e) + "`"
 	default:
 		return "`" + formatExpr(expr) + "`"
+	}
+}
+
+func hasLetConjunct(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.Ident:
+		_, ok := e.Node.(*ast.LetClause)
+		return ok
+	case *ast.BinaryExpr:
+		return e.Op == token.AND && (hasLetConjunct(e.X) || hasLetConjunct(e.Y))
+	default:
+		return false
 	}
 }
 
@@ -678,7 +694,7 @@ func humanizeEnvVar(s string) string {
 // vendored module is bumped here, these maps can be deleted.
 
 // defOverrides replaces a definition's section intro. Used where the schema
-// comment links to Hasura docs we no longer want to reference.
+// comment links to Hasura docs or omits validation requirements.
 //
 //nolint:gochecknoglobals // Curated descriptions are immutable reference data until the upstream schema includes them.
 var defOverrides = map[string]string{

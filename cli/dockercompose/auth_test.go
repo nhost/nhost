@@ -1,6 +1,7 @@
 package dockercompose //nolint:testpackage
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -38,6 +39,7 @@ func expectedAuth() *Service {
 			"AUTH_GRAVATAR_ENABLED":                     "true",
 			"AUTH_GRAVATAR_RATING":                      "gravatarRating",
 			"AUTH_HOST":                                 "0.0.0.0",
+			"AUTH_JWT_AUDIENCE":                         "https://local.nhost.run",
 			"AUTH_JWT_CUSTOM_CLAIMS":                    `{"customClaimKey":"customClaimValue"}`,
 			"AUTH_JWT_CUSTOM_CLAIMS_DEFAULTS":           `{}`,
 			"AUTH_LOCALE_ALLOWED_LOCALES":               "en,se,ca,es",
@@ -206,22 +208,102 @@ func expectedAuth() *Service {
 	}
 }
 
+func configWithOIDC() *model.ConfigConfig {
+	cfg := getConfig()
+	cfg.Auth.Version = new("0.0.0-dev")
+	cfg.Auth.Method.Oidc = []*model.ConfigOIDCProvider{
+		{
+			Slug:         "example-idp",
+			Issuer:       "https://id.example.com/tenant",
+			DiscoveryUrl: nil,
+			ClientId:     "local-app",
+			ClientSecret: "example-value",
+			Scopes:       nil,
+			Audiences:    nil,
+			DisableNonce: nil,
+		},
+	}
+
+	return cfg
+}
+
+func expectedAuthWithOIDC() *Service {
+	svc := expectedAuth()
+	svc.Image = "nhost/auth:0.0.0-dev"
+	svc.Environment["AUTH_PROVIDER_OIDC"] = `{"example-idp":{"issuer":"https://id.example.com/tenant","clientId":"local-app","clientSecret":"example-value"}}`
+
+	return svc
+}
+
 func TestAuth(t *testing.T) {
 	t.Parallel()
 
+	const (
+		proxyURL      = "https://dev.example.com/v1"
+		httpsGuidance = ". Keep TLS enabled and omit --auth-port, or set AUTH_SERVER_URL in global.environment " +
+			"to the HTTPS URL of a TLS-terminating proxy. The URL must omit user info, query strings, and fragments"
+	)
+
 	cases := []struct {
-		name       string
-		cfg        func() *model.ConfigConfig
-		useTlS     bool
-		exposePort uint
-		expected   func() *Service
+		name          string
+		cfg           func() *model.ConfigConfig
+		useTLS        bool
+		exposePort    uint
+		serverURL     string
+		expected      func() *Service
+		errorLocation string
 	}{
 		{
-			name:       "default",
-			cfg:        getConfig,
-			useTlS:     true,
+			name:          "default",
+			cfg:           getConfig,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "",
+			expected:      expectedAuth,
+			errorLocation: "",
+		},
+		{
+			name: "Hasura audience suppresses the Auth default",
+			cfg: func() *model.ConfigConfig {
+				cfg := getConfig()
+				cfg.Hasura.JwtSecrets[0].Audience = new("hasura-api")
+
+				return cfg
+			},
+			useTLS:     true,
 			exposePort: 0,
-			expected:   expectedAuth,
+			serverURL:  "",
+			expected: func() *Service {
+				svc := expectedAuth()
+				delete(svc.Environment, "AUTH_JWT_AUDIENCE")
+				svc.Environment["HASURA_GRAPHQL_JWT_SECRET"] =
+					`{"audience":"hasura-api",` + svc.Environment["HASURA_GRAPHQL_JWT_SECRET"][1:]
+
+				return svc
+			},
+			errorLocation: "",
+		},
+		{
+			name: "explicit Auth audience",
+			cfg: func() *model.ConfigConfig {
+				cfg := getConfig()
+				cfg.Hasura.JwtSecrets[0].Audience = new("auth-api")
+				cfg.Auth.Audience = new("auth-api")
+
+				return cfg
+			},
+			useTLS:     true,
+			exposePort: 0,
+			serverURL:  "",
+			expected: func() *Service {
+				svc := expectedAuth()
+				svc.Environment["AUTH_JWT_AUDIENCE"] = "auth-api"
+				svc.Environment["HASURA_GRAPHQL_JWT_SECRET"] =
+					`{"audience":"auth-api",` + svc.Environment["HASURA_GRAPHQL_JWT_SECRET"][1:]
+
+				return svc
+			},
+			errorLocation: "",
 		},
 		{
 			name: "pre-0.22.0",
@@ -231,8 +313,9 @@ func TestAuth(t *testing.T) {
 
 				return cfg
 			},
-			useTlS:     true,
+			useTLS:     true,
 			exposePort: 0,
+			serverURL:  "",
 			expected: func() *Service {
 				svc := expectedAuth()
 				svc.Image = "nhost/auth:0.21.3"
@@ -244,12 +327,14 @@ func TestAuth(t *testing.T) {
 
 				return svc
 			},
+			errorLocation: "",
 		},
 		{
 			name:       "custom port",
 			cfg:        getConfig,
-			useTlS:     true,
+			useTLS:     true,
 			exposePort: 8080,
+			serverURL:  "",
 			expected: func() *Service {
 				svc := expectedAuth()
 
@@ -265,6 +350,76 @@ func TestAuth(t *testing.T) {
 
 				return svc
 			},
+			errorLocation: "",
+		},
+		{
+			name:          "OIDC with TLS",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "",
+			expected:      expectedAuthWithOIDC,
+			errorLocation: "",
+		},
+		{
+			name:          "OIDC with TLS disabled",
+			cfg:           configWithOIDC,
+			useTLS:        false,
+			exposePort:    0,
+			serverURL:     "",
+			expected:      nil,
+			errorLocation: ` (got "http://dev.auth.local.nhost.run:1336")`,
+		},
+		{
+			name:          "OIDC with a direct Auth port",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    8080,
+			serverURL:     "",
+			expected:      nil,
+			errorLocation: ` (got "http://dev.auth.local.nhost.run:8080")`,
+		},
+		{
+			name:       "OIDC with an HTTPS proxy",
+			cfg:        configWithOIDC,
+			useTLS:     false,
+			exposePort: 0,
+			serverURL:  proxyURL,
+			expected: func() *Service {
+				svc := expectedAuthWithOIDC()
+				svc.Environment["AUTH_SERVER_URL"] = proxyURL
+				svc.Labels["traefik.http.routers.auth.tls"] = "false"
+
+				return svc
+			},
+			errorLocation: "",
+		},
+		{
+			name:          "OIDC with an HTTP URL override",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "http://dev.example.com/v1",
+			expected:      nil,
+			errorLocation: ` (got "http://dev.example.com")`,
+		},
+		{
+			name:          "OIDC with credentials in the Auth URL",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "https://example-user:example-password@dev.example.com:8443/private-path?token=example-token#private-fragment",
+			expected:      nil,
+			errorLocation: ` (got "https://dev.example.com:8443")`,
+		},
+		{
+			name:          "OIDC with a malformed Auth URL",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			exposePort:    0,
+			serverURL:     "https://dev.example.com/%zz/private-path?token=example-token",
+			expected:      nil,
+			errorLocation: "",
 		},
 	}
 
@@ -272,9 +427,32 @@ func TestAuth(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := auth(tc.cfg(), "dev", 1336, tc.useTlS, "/tmp/nhost", tc.exposePort)
+			cfg := tc.cfg()
+			if tc.serverURL != "" {
+				cfg.Global.Environment = append(
+					cfg.Global.Environment,
+					&model.ConfigGlobalEnvironmentVariable{
+						Name: "AUTH_SERVER_URL", Value: tc.serverURL,
+					},
+				)
+			}
+
+			got, err := auth(cfg, "dev", 1336, tc.useTLS, "/tmp/nhost", tc.exposePort)
+			if tc.expected == nil {
+				if !errors.Is(err, errOIDCRequiresHTTPS) {
+					t.Fatalf("auth() error = %v, want %v", err, errOIDCRequiresHTTPS)
+				}
+
+				want := errOIDCRequiresHTTPS.Error() + tc.errorLocation + httpsGuidance
+				if err.Error() != want {
+					t.Errorf("auth() error = %q, want %q", err, want)
+				}
+
+				return
+			}
+
 			if err != nil {
-				t.Errorf("got error: %v", err)
+				t.Fatalf("auth() error = %v", err)
 			}
 
 			if diff := cmp.Diff(tc.expected(), got); diff != "" {
