@@ -1,0 +1,608 @@
+---
+title: Build an app with Graphite
+description: Build a small app where friends share what they feel like eating, with Nhost handling the database, sign-in, and permissions. Then add Graphite, Nhost's AI service, to suggest a meal they can all enjoy.
+keywords: ["tutorial", "Graphite", "AI", "agents", "permissions", "Next.js", "React", "Vue", "Svelte", "React Native"]
+head:
+  - tag: title
+    content: "Build an App with Graphite | Nhost Docs"
+sidebar:
+  label: Graphite
+---
+import { Steps, TabItem } from '@astrojs/starlight/components';
+import { CardGroup, Card, CodeCollapse, FrameworkTabs, Prompt } from '@components';
+
+Steps 1 and 2 get you a working app in a few minutes, with Next.js, React, Vue, Svelte, or React Native. Step 3 adds Graphite.
+
+Prefer to have your coding agent do it? Connect the [Nhost CLI MCP server](/platform/cli/mcp) with [metadata management](/platform/cli/mcp/configuration) turned on, so the agent can create tables and permissions. It needs your project's admin secret. Then give this prompt to Claude Code, Codex, or Cursor. The agent shares its plan and waits for your go-ahead before it changes anything.
+
+<Prompt label="Prompt for your coding agent" copy agents>
+Build the Nhost Graphite tutorial at https://docs.nhost.io/getting-started/tutorials/graphite in my current project. Before you create anything or change my files, tell me your plan and wait for my go-ahead. If my project uses git, work on a new branch. If it doesn't, ask whether to run git init first.
+
+1. Detect my framework from the project files, such as `package.json`. If there's no app yet, ask which one I want: Next.js, React, Vue, Svelte, or React Native.
+2. Ask whether I want an Nhost Cloud project or a local one with the Nhost CLI.
+3. Use the Nhost MCP server to create the food_preferences and dietary_restrictions tables with the sample data, enable anonymous sign-in, and add the anonymous role's permissions from the tutorial. If a step needs the Dashboard, tell me exactly what to click.
+4. Install @nhost/nhost-js and add the client, the data functions, and the main page for my framework from the tutorial.
+5. Run the app, join with a name, and confirm that everyone's preferences appear.
+6. Add Graphite by following step 3 of the tutorial. If my Nhost project doesn't support Graphite agents yet, stop and tell me instead of working around it. When it needs a model provider API key, tell me where to add it instead of asking me to paste it.
+7. Report what you changed and how to run the app.
+
+For anything else about Nhost, start at https://docs.nhost.io/llms.txt
+</Prompt>
+
+## 1. Set up your backend
+
+### Create a project
+
+Create a project in the [Nhost Dashboard](https://app.nhost.io). You need its [subdomain and region](/platform/cloud/subdomain) in step 2.
+
+Prefer to work locally? Run `nhost init` and `nhost up` with the [Nhost CLI](/getting-started/local-development/cli), then use the local Dashboard at `https://local.dashboard.local.nhost.run`. A local project uses `local` as both its subdomain and region.
+
+### Add sample data
+
+Go to **Database → SQL Console**, make sure **Track this** is enabled, and run the following SQL. It creates a `food_preferences` table with what three friends feel like eating, and a `dietary_restrictions` table with one private note.
+
+```sql title="SQL Console"
+CREATE TABLE food_preferences (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  name text NOT NULL,
+  text text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE dietary_restrictions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  note text NOT NULL
+);
+
+INSERT INTO food_preferences (user_id, name, text) VALUES
+  ('00000000-0000-0000-0000-00000000000a', 'Alice', 'Something spicy'),
+  ('00000000-0000-0000-0000-00000000000b', 'Bob', 'Noodles?'),
+  ('00000000-0000-0000-0000-00000000000c', 'Charlie', 'Not pizza again');
+
+INSERT INTO dietary_restrictions (user_id, note) VALUES
+  ('00000000-0000-0000-0000-00000000000c', 'I''m vegetarian');
+```
+
+### Set permissions
+
+The app signs people in anonymously with just a name, so there's no sign-up form. Go to **Auth → Settings → Sign-In Methods** and enable **Anonymous Users**. Anonymous users get the `anonymous` role.
+
+Then go to **Database**, select the `food_preferences` table, and click **Edit Permissions**. Add these rules for the `anonymous` role:
+
+| Table | Action | Rule |
+| --- | --- | --- |
+| `food_preferences` | select | Without any checks. Columns `id`, `name`, `text`, and `created_at`, which the app sorts by |
+| `food_preferences` | insert | Columns `name`, `text`. Column preset `user_id` from `X-Hasura-User-Id` |
+
+`dietary_restrictions` gets no rules, so nobody using the app can read it.
+
+## 2. Build your app
+
+### Create the app
+
+Create the app with your framework's standard tooling, and install the Nhost SDK:
+
+<FrameworkTabs syncKey="framework">
+<TabItem label="Next.js">
+```bash title="Terminal"
+npx create-next-app@latest my-app --yes --js --src-dir
+cd my-app
+npm install @nhost/nhost-js
+```
+</TabItem>
+<TabItem label="React">
+```bash title="Terminal"
+npm create vite@latest my-app -- --template react
+cd my-app
+npm install @nhost/nhost-js
+```
+</TabItem>
+<TabItem label="Vue">
+```bash title="Terminal"
+npm create vite@latest my-app -- --template vue
+cd my-app
+npm install @nhost/nhost-js
+```
+</TabItem>
+<TabItem label="Svelte">
+```bash title="Terminal"
+npm create vite@latest my-app -- --template svelte
+cd my-app
+npm install @nhost/nhost-js
+```
+</TabItem>
+<TabItem label="React Native">
+```bash title="Terminal"
+npx create-expo-app@latest --template default -y my-app
+cd my-app
+npm install @nhost/nhost-js
+```
+</TabItem>
+</FrameworkTabs>
+
+### Connect to Nhost
+
+Add two files that every framework shares: the Nhost client, and the functions that sign people in, add preferences, and keep the list up to date. Put them in `src/lib/`, or in `lib/` for React Native.
+
+```js title="src/lib/nhost.js"
+import { createClient } from '@nhost/nhost-js'
+
+// Replace <subdomain> and <region> with your project's values, or use 'local' for both
+export const nhost = createClient({
+  subdomain: '<subdomain>',
+  region: '<region>',
+})
+```
+
+On React Native, use this version instead. The default storage uses the browser's `localStorage`, which React Native doesn't have, so the session is kept in memory until the app restarts.
+
+```js title="lib/nhost.js"
+import { createClient } from '@nhost/nhost-js'
+import { MemoryStorage } from '@nhost/nhost-js/session'
+
+// Replace <subdomain> and <region> with your project's values, or use 'local' for both
+export const nhost = createClient({
+  subdomain: '<subdomain>',
+  region: '<region>',
+  storage: new MemoryStorage(),
+})
+```
+
+<CodeCollapse>
+```js title="src/lib/food.js"
+import { nhost } from './nhost'
+
+let reload = () => {}
+
+export function currentName() {
+  return nhost.getUserSession()?.user?.displayName ?? ''
+}
+
+export async function join(name) {
+  if (!nhost.getUserSession()) {
+    await nhost.auth.signInAnonymous({ displayName: name })
+  }
+}
+
+export async function addPreference(name, text) {
+  await nhost.graphql.request({
+    query: `mutation ($name: String!, $text: String!) {
+      insert_food_preferences_one(object: { name: $name, text: $text }) { id }
+    }`,
+    variables: { name, text },
+  })
+  reload()
+}
+
+// Calls onChange every few seconds with the preferences and the latest meal
+// suggestion, which stays empty until you add Graphite in step 3. Returns a
+// function that stops it.
+export function watchFood(onChange) {
+  reload = async () => {
+    const resp = await nhost.graphql.request({
+      query: `query { food_preferences(order_by: { created_at: asc }) { id name text } }`,
+    })
+    onChange({ preferences: resp.body.data.food_preferences, suggestion: await getSuggestion() })
+  }
+  reload()
+  const timer = setInterval(reload, 3000)
+  return () => clearInterval(timer)
+}
+
+async function getSuggestion() {
+  try {
+    const resp = await nhost.graphql.request({
+      query: `query { meal_suggestions(order_by: { created_at: desc }, limit: 1) { dish reason } }`,
+    })
+    return resp.body.data.meal_suggestions[0] ?? null
+  } catch {
+    return null
+  }
+}
+```
+</CodeCollapse>
+
+### Read and write data
+
+Replace the main page. It asks for a name, lists everyone's food preferences, and lets you add your own.
+
+<CodeCollapse>
+<FrameworkTabs syncKey="framework">
+<TabItem label="Next.js">
+```jsx title="src/app/page.js"
+'use client'
+
+import { useEffect, useState } from 'react'
+import { currentName, join, addPreference, watchFood } from '../lib/food'
+
+export default function Home() {
+  const [name, setName] = useState('')
+  const [joined, setJoined] = useState(false)
+  const [food, setFood] = useState({ preferences: [], suggestion: null })
+  const [text, setText] = useState('')
+
+  // Restore a previous session once the page is running in the browser
+  useEffect(() => {
+    if (currentName()) {
+      setName(currentName())
+      setJoined(true)
+    }
+  }, [])
+
+  useEffect(() => (joined ? watchFood(setFood) : undefined), [joined])
+
+  if (!joined) {
+    return (
+      <form onSubmit={async (e) => { e.preventDefault(); await join(name); setJoined(true) }}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" required />
+        <button>Join</button>
+      </form>
+    )
+  }
+
+  return (
+    <main>
+      {food.suggestion && <p><strong>{food.suggestion.dish}.</strong> {food.suggestion.reason}</p>}
+      <ul>
+        {food.preferences.map((p) => <li key={p.id}>{p.name}: {p.text}</li>)}
+      </ul>
+      <form onSubmit={async (e) => { e.preventDefault(); await addPreference(name, text); setText('') }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="What do you feel like eating?" required />
+        <button>Add</button>
+      </form>
+    </main>
+  )
+}
+```
+</TabItem>
+<TabItem label="React">
+```jsx title="src/App.jsx"
+import { useEffect, useState } from 'react'
+import { currentName, join, addPreference, watchFood } from './lib/food'
+
+export default function App() {
+  const [name, setName] = useState(currentName)
+  const [joined, setJoined] = useState(() => currentName() !== '')
+  const [food, setFood] = useState({ preferences: [], suggestion: null })
+  const [text, setText] = useState('')
+
+  useEffect(() => (joined ? watchFood(setFood) : undefined), [joined])
+
+  if (!joined) {
+    return (
+      <form onSubmit={async (e) => { e.preventDefault(); await join(name); setJoined(true) }}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" required />
+        <button>Join</button>
+      </form>
+    )
+  }
+
+  return (
+    <main>
+      {food.suggestion && <p><strong>{food.suggestion.dish}.</strong> {food.suggestion.reason}</p>}
+      <ul>
+        {food.preferences.map((p) => <li key={p.id}>{p.name}: {p.text}</li>)}
+      </ul>
+      <form onSubmit={async (e) => { e.preventDefault(); await addPreference(name, text); setText('') }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="What do you feel like eating?" required />
+        <button>Add</button>
+      </form>
+    </main>
+  )
+}
+```
+</TabItem>
+<TabItem label="Vue">
+```vue title="src/App.vue"
+<script setup>
+import { onUnmounted, ref } from 'vue'
+import { currentName, join, addPreference, watchFood } from './lib/food'
+
+const name = ref(currentName())
+const joined = ref(name.value !== '')
+const food = ref({ preferences: [], suggestion: null })
+const text = ref('')
+let stop = () => {}
+
+function start() {
+  stop = watchFood((data) => { food.value = data })
+}
+
+async function onJoin() {
+  await join(name.value)
+  joined.value = true
+  start()
+}
+
+async function onAdd() {
+  await addPreference(name.value, text.value)
+  text.value = ''
+}
+
+if (joined.value) start()
+onUnmounted(() => stop())
+</script>
+
+<template>
+  <form v-if="!joined" @submit.prevent="onJoin">
+    <input v-model="name" placeholder="Your name" required />
+    <button>Join</button>
+  </form>
+  <main v-else>
+    <p v-if="food.suggestion"><strong>{{ food.suggestion.dish }}.</strong> {{ food.suggestion.reason }}</p>
+    <ul>
+      <li v-for="p in food.preferences" :key="p.id">{{ p.name }}: {{ p.text }}</li>
+    </ul>
+    <form @submit.prevent="onAdd">
+      <input v-model="text" placeholder="What do you feel like eating?" required />
+      <button>Add</button>
+    </form>
+  </main>
+</template>
+```
+</TabItem>
+<TabItem label="Svelte">
+```svelte title="src/App.svelte"
+<script>
+  import { onDestroy } from 'svelte'
+  import { currentName, join, addPreference, watchFood } from './lib/food'
+
+  const savedName = currentName()
+  let name = $state(savedName)
+  let joined = $state(savedName !== '')
+  let food = $state({ preferences: [], suggestion: null })
+  let text = $state('')
+  let stop = () => {}
+
+  function start() {
+    stop = watchFood((data) => (food = data))
+  }
+
+  async function onJoin(e) {
+    e.preventDefault()
+    await join(name)
+    joined = true
+    start()
+  }
+
+  async function onAdd(e) {
+    e.preventDefault()
+    await addPreference(name, text)
+    text = ''
+  }
+
+  if (savedName) start()
+  onDestroy(() => stop())
+</script>
+
+{#if !joined}
+  <form onsubmit={onJoin}>
+    <input bind:value={name} placeholder="Your name" required />
+    <button>Join</button>
+  </form>
+{:else}
+  <main>
+    {#if food.suggestion}
+      <p><strong>{food.suggestion.dish}.</strong> {food.suggestion.reason}</p>
+    {/if}
+    <ul>
+      {#each food.preferences as p (p.id)}
+        <li>{p.name}: {p.text}</li>
+      {/each}
+    </ul>
+    <form onsubmit={onAdd}>
+      <input bind:value={text} placeholder="What do you feel like eating?" required />
+      <button>Add</button>
+    </form>
+  </main>
+{/if}
+```
+</TabItem>
+<TabItem label="React Native">
+```tsx title="app/(tabs)/index.tsx"
+import { useEffect, useState } from 'react'
+import { Button, Text, TextInput, View } from 'react-native'
+import { join, addPreference, watchFood } from '../../lib/food'
+
+export default function HomeScreen() {
+  const [name, setName] = useState('')
+  const [joined, setJoined] = useState(false)
+  const [food, setFood] = useState<any>({ preferences: [], suggestion: null })
+  const [text, setText] = useState('')
+
+  useEffect(() => (joined ? watchFood(setFood) : undefined), [joined])
+
+  return (
+    <View style={{ padding: 24, marginTop: 48, gap: 12 }}>
+      {!joined ? (
+        <>
+          <TextInput value={name} onChangeText={setName} placeholder="Your name" />
+          <Button title="Join" onPress={async () => { await join(name); setJoined(true) }} />
+        </>
+      ) : (
+        <>
+          {food.suggestion && <Text>{food.suggestion.dish}. {food.suggestion.reason}</Text>}
+          {food.preferences.map((p: any) => <Text key={p.id}>{p.name}: {p.text}</Text>)}
+          <TextInput value={text} onChangeText={setText} placeholder="What do you feel like eating?" />
+          <Button title="Add" onPress={async () => { await addPreference(name, text); setText('') }} />
+        </>
+      )}
+    </View>
+  )
+}
+```
+</TabItem>
+</FrameworkTabs>
+</CodeCollapse>
+
+### Run and check the app
+
+<FrameworkTabs syncKey="framework">
+<TabItem label="Next.js">
+Run `npm run dev` and open `http://localhost:3000`.
+</TabItem>
+<TabItem label="React">
+Run `npm run dev` and open `http://localhost:5173`.
+</TabItem>
+<TabItem label="Vue">
+Run `npm run dev` and open `http://localhost:5173`.
+</TabItem>
+<TabItem label="Svelte">
+Run `npm run dev` and open `http://localhost:5173`.
+</TabItem>
+<TabItem label="React Native">
+Run `npx expo start` and open the app on your device or simulator.
+</TabItem>
+</FrameworkTabs>
+
+Enter your name and join. You should see everyone's food preferences right away. Add your own, then open a private window and join as someone else: your preference shows up there within a few seconds.
+
+If **Join** does nothing or the list stays empty, check the console (the browser's, or the Expo terminal for React Native), then check that **Anonymous Users** is enabled and that the `anonymous` role has the select rule on `food_preferences`.
+
+Your app now signs users in, reads data, and writes data under the permissions you set. Next, Graphite puts an AI agent to work on the same data.
+
+## 3. Add Graphite
+
+{/*
+  Internal note: this step needs a release of the Nhost AI service with agents
+  (ai.agents, agent sessions, /v1/agents/sessions/:id/messages). The CLI still
+  defaults to nhost/graphite 0.9.0, nhost.toml and Cloud can't configure agent
+  providers (AGENT_PROVIDERS), Functions get no NHOST_AI_URL, and the Dashboard
+  has no agents screen yet. Steps 1 and 2 work today.
+*/}
+
+Graphite runs AI agents inside your Nhost project. Here you add an agent that reads the sample data under its own role and writes a meal suggestion.
+
+<Steps>
+
+1. Go to **AI → Settings**, enable Graphite, and add an Anthropic model provider named `anthropic` with its API key. The name has to match the agent's `provider` in the next step.
+
+2. In the SQL Console, make sure **Track this** is enabled, and run:
+
+    ```sql title="SQL Console"
+    CREATE TABLE meal_suggestions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      dish text NOT NULL,
+      reason text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+
+    INSERT INTO auth.roles (role) VALUES ('food_agent');
+
+    INSERT INTO ai.agents (name, instructions, provider, model, tools_config) VALUES (
+      'meal-suggester',
+      'Read every food preference and every dietary restriction. Suggest one cuisine or dish the whole group would enjoy and can eat. Insert one row into meal_suggestions with the dish and a reason of at most two short sentences. Mention people''s preferences by name, but never reveal or hint at anyone''s restriction.',
+      'anthropic',
+      'claude-haiku-5-5',
+      '{"graphql": {}}'
+    );
+    ```
+
+3. Add these permission rules, each set to **Without any checks** with all columns:
+
+    | Table | Role | Action |
+    | --- | --- | --- |
+    | `food_preferences` | `food_agent` | select |
+    | `dietary_restrictions` | `food_agent` | select |
+    | `meal_suggestions` | `food_agent` | insert |
+    | `meal_suggestions` | `anonymous` | select |
+    | `ai.agent_sessions` | `food_agent` | select |
+
+4. Add a Function that runs the agent. It starts a session and sends the agent a message, acting as the `food_agent` role.
+
+    <CodeCollapse height={16}>
+    ```js title="functions/suggest.js"
+    const admin = {
+      'content-type': 'application/json',
+      'x-hasura-admin-secret': process.env.NHOST_ADMIN_SECRET,
+    }
+
+    async function graphql(query, variables) {
+      const resp = await fetch(process.env.NHOST_GRAPHQL_URL, {
+        method: 'POST',
+        headers: admin,
+        body: JSON.stringify({ query, variables }),
+      })
+      const { data, errors } = await resp.json()
+      if (errors) throw new Error(errors[0].message)
+      return data
+    }
+
+    export default async (req, res) => {
+      if (req.headers['nhost-webhook-secret'] !== process.env.NHOST_WEBHOOK_SECRET) {
+        return res.status(401).send('Unauthorized')
+      }
+
+      const { aiAgents } = await graphql(
+        `query { aiAgents(where: { name: { _eq: "meal-suggester" } }) { id } }`,
+      )
+      const { insertAiAgentSession: session } = await graphql(
+        `mutation ($agentId: uuid!) { insertAiAgentSession(object: { agentID: $agentId }) { id } }`,
+        { agentId: aiAgents[0].id },
+      )
+
+      const run = await fetch(`${process.env.NHOST_AI_URL}/agents/sessions/${session.id}/messages`, {
+        method: 'POST',
+        headers: { ...admin, 'x-hasura-role': 'food_agent', accept: 'text/event-stream' },
+        body: JSON.stringify({ message: 'Someone added a food preference. Write a new meal suggestion.' }),
+      })
+      await run.text()
+
+      res.status(200).send('OK')
+    }
+    ```
+    </CodeCollapse>
+
+    Save it in the `functions` folder that `nhost init` creates at the root of your Nhost project. Functions deploy from your project's connected [GitHub repository](/products/functions), and locally `nhost up` picks the file up automatically. On the Starter plan, Functions stop after [10 seconds](/products/functions/limits), which can end the agent's run before it writes a suggestion. Run this step locally instead, where Functions have no time limit, or use a Pro project, where they get 3 minutes.
+
+5. Go to **Events → Event Triggers** and create a trigger named `suggest` on the `food_preferences` table, for **insert**. Set the webhook to `{{NHOST_FUNCTIONS_URL}}/suggest`, and add a header `nhost-webhook-secret` from the environment variable `NHOST_WEBHOOK_SECRET`.
+
+6. Add a food preference in the app. A few seconds later a suggestion appears at the top:
+
+    > **Korean.** Spicy for Alice, noodles for Bob, and something everyone at the table can eat.
+
+</Steps>
+
+Notice what the agent knew. It picked a dish Charlie can eat, even though your role can't read `dietary_restrictions`. The agent's role can, so the same database gives each of you exactly what your permissions allow.
+
+### How it works
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant GraphQL
+  participant Function as Function (suggest)
+  participant Graphite
+  App->>GraphQL: insert food preference (as anonymous)
+  GraphQL->>Function: event trigger
+  Function->>Graphite: run meal-suggester as food_agent
+  Graphite->>GraphQL: read preferences and restrictions, insert suggestion (as food_agent)
+  App->>GraphQL: fetch the latest suggestion
+```
+
+- **Your role** decides what you can see and add.
+- **The agent's role** decides what Graphite can see and add. It reads and writes through the same GraphQL API as your app.
+- **The event trigger** runs the agent when data changes, so nobody has to ask it.
+
+:::note[Before production]
+This tutorial keeps things open so you can see results fast. Before real users join, swap anonymous sign-in for a [sign-in method](/products/auth) that identifies people, review the [permissions](/products/graphql/permissions) so nobody can post under someone else's name, and keep `NHOST_ADMIN_SECRET` and `NHOST_WEBHOOK_SECRET` out of app code.
+:::
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Permissions" icon="lock" href="/products/graphql/permissions">
+    Learn how roles, rules, and column presets work.
+  </Card>
+  <Card title="Graphite" icon="sparkles" href="/products/ai">
+    See what else Nhost's AI service can do.
+  </Card>
+  <Card title="Tutorial" icon="book" href="/getting-started/tutorials/nextjs/1-introduction">
+    Build a fuller app with auth, GraphQL, and file uploads.
+  </Card>
+  <Card title="Functions" icon="lambda" href="/products/functions">
+    Write and deploy your own serverless functions.
+  </Card>
+</CardGroup>

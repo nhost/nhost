@@ -197,6 +197,7 @@ export default defineConfig({
                   label: 'Tutorials',
                   collapsed: false,
                   items: [
+                    { slug: 'getting-started/tutorials/graphite' },
                     {
                       label: 'React',
                       collapsed: true,
