@@ -25,10 +25,11 @@ func (cl *Client) EmbeddingsGenerate(
 		Model: embeddingsModel,
 	}
 
-	// nil dimensions means the model's default size. Only text-embedding-3
-	// models accept a custom size; older models such as text-embedding-ada-002
-	// reject the parameter.
-	if dimensions != nil && strings.HasPrefix(embeddingsModel, "text-embedding-3-") {
+	// nil dimensions means the model's default size. On OpenAI only
+	// text-embedding-3 models accept a custom size; older models such as
+	// text-embedding-ada-002 reject the parameter.
+	if dimensions != nil &&
+		(cl.compatible || strings.HasPrefix(embeddingsModel, "text-embedding-3-")) {
 		params.Dimensions = param.NewOpt(*dimensions)
 	}
 

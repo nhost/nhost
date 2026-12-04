@@ -6,7 +6,7 @@ This file provides project-specific guidance for the Nhost AI service.
 
 The service is written in Go and provides two features:
 
-- **Auto-embeddings** — generates embeddings for database rows with each configuration's `provider` (`openai` by default, `gemini`, or `voyage`; providers are declared in `EMBEDDING_PROVIDERS`), keeps vector columns synchronized, and deploys permission-aware search functions.
+- **Auto-embeddings** — generates embeddings for database rows with each configuration's `provider` (`openai` by default, `gemini`, `voyage`, or any other name for an OpenAI-compatible server; providers are declared in `EMBEDDING_PROVIDERS`), keeps vector columns synchronized, and deploys permission-aware search functions.
 - **Multi-provider agents** — streams agent responses through explicitly configured OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapter instances and supports GraphQL, MCP, web search, and web fetch tools.
 
 ## Build and development commands
@@ -50,7 +50,7 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 - `agents/tool/` — GraphQL, MCP, web search, and web fetch tools.
 - `autoai/` — auto-embeddings configuration and database functionality.
 - `autoai/embeddings/` — background embedding synchronization.
-- `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`.
+- `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`. `NewCompatible` points the same client at an OpenAI-compatible server and sends `dimensions` for any model.
 - `gemini/` — narrow Gemini embedding client built on `google.golang.org/genai`, pinned to the production Gemini API endpoint and backend regardless of SDK environment variables.
 - `voyage/` — narrow Voyage AI embedding client that reuses `github.com/openai/openai-go` against Voyage's OpenAI-shaped endpoint, pinned to `https://api.voyageai.com/v1/`. Dimensions are sent as `output_dimension`, and Voyage's `detail` error message is appended to SDK errors.
 - `hasura/` — generated GraphQL client plus metadata helpers.
