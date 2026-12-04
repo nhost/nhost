@@ -33,7 +33,7 @@ For anything else about Nhost, start at https://docs.nhost.io/llms.txt
 
 ### Create a project
 
-Create a project in the [Nhost Dashboard](https://app.nhost.io). You need its [subdomain and region](/platform/cloud/subdomain) in step 2.
+Create a project in the [Nhost Dashboard](https://app.nhost.io). Step 3 needs Graphite, which is available to projects in a Pro or Team organization, not on the [Starter plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 2.
 
 Prefer to work locally? Run `nhost init` and `nhost up` with the [Nhost CLI](/getting-started/local-development/cli), then use the local Dashboard at `https://local.dashboard.local.nhost.run`. A local project uses `local` as both its subdomain and region.
 
@@ -477,7 +477,7 @@ Graphite runs AI agents inside your Nhost project. Here you add an agent that re
 
 <Steps>
 
-1. Go to **AI → Settings**, enable Graphite, and add an Anthropic model provider named `anthropic` with its API key. The name has to match the agent's `provider` in the next step.
+1. Go to **AI → Settings**, turn on **Enable AI service**, and add an Anthropic model provider named `anthropic` with its API key. The name has to match the agent's `provider` in the next step.
 
 2. In the SQL Console, make sure **Track this** is enabled, and run:
 
@@ -555,7 +555,7 @@ Graphite runs AI agents inside your Nhost project. Here you add an agent that re
     ```
     </CodeCollapse>
 
-    Save it in the `functions` folder that `nhost init` creates at the root of your Nhost project. Functions deploy from your project's connected [GitHub repository](/products/functions), and locally `nhost up` picks the file up automatically. On the Starter plan, Functions stop after [10 seconds](/products/functions/limits), which can end the agent's run before it writes a suggestion. Run this step locally instead, where Functions have no time limit, or use a Pro project, where they get 3 minutes.
+    Save it in the `functions` folder that `nhost init` creates at the root of your Nhost project. Functions deploy from your project's connected [GitHub repository](/products/functions), and locally `nhost up` picks the file up automatically. Functions on a Pro project get [3 minutes](/products/functions/limits), enough for the agent's run, and local Functions have no time limit.
 
 5. Go to **Events → Event Triggers** and create a trigger named `suggest` on the `food_preferences` table, for **insert**. Set the webhook to `{{NHOST_FUNCTIONS_URL}}/suggest`, and add a header `nhost-webhook-secret` from the environment variable `NHOST_WEBHOOK_SECRET`.
 
