@@ -1,4 +1,4 @@
-import { Clock, Pause } from 'lucide-react';
+import { CirclePause, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
@@ -44,7 +44,7 @@ export default function CronJobListItem({
           </span>
         </span>
         {paused && (
-          <Pause
+          <CirclePause
             role="img"
             aria-label="Paused"
             className="size-4 shrink-0 text-muted-foreground"

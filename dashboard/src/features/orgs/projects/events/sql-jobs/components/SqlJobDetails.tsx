@@ -4,11 +4,11 @@ import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
   ChevronRight,
   CircleCheck,
+  CirclePause,
+  CirclePlay,
   CircleX,
   Clock,
-  Pause,
   Pencil,
-  Play,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/common/Pagination';
@@ -126,7 +126,7 @@ export default function SqlJobDetails({
               disabled={disabled}
               onClick={onToggle}
             >
-              {job.active ? <Pause /> : <Play />}
+              {job.active ? <CirclePause /> : <CirclePlay />}
             </JobIconButton>
             <JobIconButton
               label="Edit job"
