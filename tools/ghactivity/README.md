@@ -76,7 +76,7 @@ Archived Projects v2 items are ignored when determining `Blocked`, `ReadyToMerge
 For each PR, in this order:
 
 1. **`ClosedOrMerged`** — the user authored the PR **and** it was merged or closed inside the window (`mergedAt` or `closedAt` falls between `--since` and `--until`).
-2. **`Blocked`** — the user authored the PR **and** its Projects v2 status column was set to the `--waiting-status` value inside the window.
+2. **`Blocked`** — the user authored the PR **and** its current Projects v2 status matches `--waiting-status`. Open PRs are included regardless of when the status was set; closed or merged PRs only if the status was set inside the window.
 3. **`ReadyToMerge`** — the user authored the PR, it is open, and its current Projects v2 status matches `--merge-status`, regardless of when the status or PR was last updated.
 4. **`ReadyForReview`** — the user authored the PR, it is open, and its current Projects v2 status matches `--ready-status`, regardless of when the status or PR was last updated. A draft → ready transition alone does not qualify.
 5. **`InProgress`** — the user authored the PR **and** either:
