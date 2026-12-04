@@ -7,6 +7,7 @@ const PORTS = {
   npm: 3003,
   yarn: 3004,
   pnpmStrict: 3006,
+  bun: 3007,
 };
 
 const EXPECTED_METADATA = [
@@ -38,6 +39,7 @@ describe.each([
   ['node26 (pnpm)', PORTS.node26, 'nodejs26.x'],
   ['node24 (npm)', PORTS.npm, 'nodejs24.x'],
   ['node24 (yarn)', PORTS.yarn, 'nodejs24.x'],
+  ['node24 (bun)', PORTS.bun, 'nodejs24.x'],
 ])('functions runtime (%s)', (label, port, expectedRuntime) => {
   const base = `http://127.0.0.1:${port}`;
 

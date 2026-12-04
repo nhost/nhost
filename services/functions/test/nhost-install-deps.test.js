@@ -17,7 +17,7 @@ const SCRIPT = join(__dirname, '..', 'nhost-install-deps.sh');
 // pinned. On an intentional edit: update this hash AND copy the file to the
 // other repo so the two stay in sync.
 const WANT_CHECKSUM =
-  'fc3fe6f2e1362b73af293ed2eb8e0d2b945d5fd68137f38bc7e373b7676a78c0';
+  '948f7a8d7b832745cdcbdad85426bda78f293d9bd28c11d944d2c3785356d78d';
 
 describe('shared install library (parity with nhost/be services/cd)', () => {
   test('checksum is in sync with nhost/be', () => {
@@ -36,6 +36,10 @@ describe('shared install library (parity with nhost/be services/cd)', () => {
     expect(script).toMatch(/pnpm install .*--ignore-scripts/);
     expect(script).toMatch(
       /corepack "yarn@\$NHOST_YARN_CLASSIC_SPEC" install .*--frozen-lockfile.*--ignore-scripts/,
+    );
+    // --config=/dev/null keeps a bunfig.toml security scanner from running.
+    expect(script).toMatch(
+      /bun install .*--frozen-lockfile.*--ignore-scripts.*--config=\/dev\/null/,
     );
   });
 
@@ -60,8 +64,8 @@ describe('shared install library (parity with nhost/be services/cd)', () => {
   // package managers so nothing is fetched. Returns the corepack argv the npm
   // or yarn branch would have executed (one line per arg, followed by
   // YARN_IGNORE_PATH and COREPACK_ENABLE_STRICT), plus stderr and the exit
-  // status.
-  function runInstaller(files) {
+  // status. The bun and pnpm stubs print their name, then their argv.
+  function runInstaller(files, { bunMissing = false } = {}) {
     const root = mkdtempSync(join(tmpdir(), 'nhost-yarn-'));
     try {
       const workDir = join(root, 'functions');
@@ -84,6 +88,13 @@ describe('shared install library (parity with nhost/be services/cd)', () => {
         corepack() {
           [ "$1" = enable ] && return 0
           printf '%s\\n' "$@" "$YARN_IGNORE_PATH" "$COREPACK_ENABLE_STRICT"
+        }
+        bun() { printf 'bun\\n'; printf '%s\\n' "$@"; }
+        pnpm() { printf 'pnpm\\n'; printf '%s\\n' "$@"; }
+        ${
+          bunMissing
+            ? 'command() { [ "$2" = bun ] && return 1; type "$2" >/dev/null 2>&1; }'
+            : ''
         }
         nhost_install_deps
       `,
@@ -122,6 +133,14 @@ describe('shared install library (parity with nhost/be services/cd)', () => {
     '0',
   ];
 
+  const PINNED_BUN_ARGV = [
+    'bun',
+    'install',
+    '--frozen-lockfile',
+    '--ignore-scripts',
+    '--config=/dev/null',
+  ];
+
   test('a package-lock.json project installs through the pinned npm spec', () => {
     // The npm 10 bundled with Node 22 runs a file:/git dependency's prepare
     // script despite --ignore-scripts; the pin makes corepack run npm 11.
@@ -156,6 +175,64 @@ describe('shared install library (parity with nhost/be services/cd)', () => {
 
     expect(status).toBe(0);
     expect(stdout.trim().split('\n')).toEqual(PINNED_CLASSIC_ARGV);
+  });
+
+  test('a bun.lock project installs frozen, with scripts off and no project bunfig', () => {
+    const { status, stdout } = runInstaller({
+      'package.json': '{"name":"fn"}',
+      'bun.lock': '{}',
+    });
+
+    expect(status).toBe(0);
+    expect(stdout.trim().split('\n')).toEqual(PINNED_BUN_ARGV);
+  });
+
+  test('a leftover bun.lock never overrides another manager', () => {
+    const npm = runInstaller({
+      'package.json': '{"name":"fn"}',
+      'package-lock.json': '{}',
+      'bun.lock': '{}',
+    });
+    expect(npm.status).toBe(0);
+    expect(npm.stdout.trim().split('\n')).toEqual(PINNED_NPM_ARGV);
+
+    const pnpm = runInstaller({
+      'package.json': '{"name":"fn"}',
+      'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+      'bun.lock': '{}',
+    });
+    expect(pnpm.status).toBe(0);
+    expect(pnpm.stdout.trim().split('\n')[0]).toBe('pnpm');
+
+    const yarn = runInstaller({
+      'package.json': '{"name":"fn"}',
+      'yarn.lock': '# yarn lockfile v1\n',
+      'bun.lock': '{}',
+    });
+    expect(yarn.status).toBe(0);
+    expect(yarn.stdout.trim().split('\n')).toEqual(PINNED_CLASSIC_ARGV);
+  });
+
+  test('a bun.lock project says so when the runtime has no bun', () => {
+    const { status, stdout, stderr } = runInstaller(
+      { 'package.json': '{"name":"fn"}', 'bun.lock': '{}' },
+      { bunMissing: true },
+    );
+
+    expect(status).not.toBe(0);
+    expect(stdout).toBe('');
+    expect(stderr).toMatch(/bun is not available in this runtime/);
+  });
+
+  test('a project with no lockfile is told which lockfiles it can commit', () => {
+    const { status, stderr } = runInstaller({
+      'package.json': '{"name":"fn"}',
+    });
+
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(
+      /package-lock\.json, pnpm-lock\.yaml, yarn\.lock, or bun\.lock/,
+    );
   });
 
   test.each([
