@@ -124,7 +124,7 @@ npm install @nhost/nhost-js
 
 ### Connect to Nhost
 
-Add two files that every framework shares: the Nhost client, and the functions that sign people in, add preferences, and keep the list up to date. Put them in `src/lib/`, or in `lib/` for React Native.
+Add two files that every framework shares: the Nhost client, and the functions that sign people in, add preferences, and keep the list up to date. Put them in `src/lib/`.
 
 ```js title="src/lib/nhost.js"
 import { createClient } from '@nhost/nhost-js'
@@ -138,7 +138,7 @@ export const nhost = createClient({
 
 On React Native, use this version instead. The default storage uses the browser's `localStorage`, which React Native doesn't have, so the session is kept in memory until the app restarts.
 
-```js title="lib/nhost.js"
+```js title="src/lib/nhost.js"
 import { createClient } from '@nhost/nhost-js'
 import { MemoryStorage } from '@nhost/nhost-js/session'
 
@@ -401,10 +401,10 @@ onUnmounted(() => stop())
 ```
 </TabItem>
 <TabItem label="React Native">
-```tsx title="app/(tabs)/index.tsx"
+```tsx title="src/app/index.tsx"
 import { useEffect, useState } from 'react'
 import { Button, Text, TextInput, View } from 'react-native'
-import { join, addPreference, watchFood } from '../../lib/food'
+import { join, addPreference, watchFood } from '../lib/food'
 
 export default function HomeScreen() {
   const [name, setName] = useState('')

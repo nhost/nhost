@@ -184,9 +184,9 @@ export const nhost = createClient({
 ```
 </TabItem>
 <TabItem label="React Native">
-Put both files in `lib/` and keep the session in memory. The default storage uses the browser's `localStorage`, which React Native doesn't have.
+Keep the session in memory. The default storage uses the browser's `localStorage`, which React Native doesn't have.
 
-```js title="lib/nhost.js"
+```js title="src/lib/nhost.js"
 import { createClient } from '@nhost/nhost-js'
 import { MemoryStorage } from '@nhost/nhost-js/session'
 
@@ -435,10 +435,10 @@ async function ask() {
 ```
 </TabItem>
 <TabItem label="React Native">
-```tsx title="app/(tabs)/index.tsx"
+```tsx title="src/app/index.tsx"
 import { useEffect, useState } from 'react'
 import { Button, Text, TextInput, View } from 'react-native'
-import { signIn, getNotes, askAgent } from '../../lib/notes'
+import { signIn, getNotes, askAgent } from '../lib/notes'
 
 const firstQuestion = 'What do I have going on this week?'
 
