@@ -49,7 +49,7 @@ export default async function execPromiseWithErrorToast(
     onError,
   }: {
     loadingMessage: string;
-    successMessage: string;
+    successMessage?: string;
     errorMessage: string | ((error: Error) => string);
     onError?: (error: Error) => void;
   },
@@ -68,10 +68,12 @@ export default async function execPromiseWithErrorToast(
 
     toast.dismiss(loadingToastId);
 
-    toast.success(successMessage, {
-      style: toastStyle.style,
-      ...toastStyle.success,
-    });
+    if (successMessage) {
+      toast.success(successMessage, {
+        style: toastStyle.style,
+        ...toastStyle.success,
+      });
+    }
 
     return result;
   } catch (error) {
