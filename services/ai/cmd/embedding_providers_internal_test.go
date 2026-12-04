@@ -59,6 +59,23 @@ func TestBuildEmbeddingProviders(t *testing.T) {
 			wantLog:   "",
 		},
 		{
+			name: "declared gemini and voyage",
+			raw: `[{"name":"gemini","api_key":"` + secret + `"},` +
+				`{"name":"voyage","api_key":"` + secret + `"}]`,
+			legacyKey: "",
+			wantNames: []string{"gemini", "voyage"},
+			wantErr:   nil,
+			wantLog:   "",
+		},
+		{
+			name:      "voyage missing api_key",
+			raw:       `[{"name":"voyage"}]`,
+			legacyKey: "",
+			wantNames: nil,
+			wantErr:   errInvalidEmbeddingProviders,
+			wantLog:   "",
+		},
+		{
 			name:      "gemini missing api_key",
 			raw:       `[{"name":"gemini"}]`,
 			legacyKey: "",
