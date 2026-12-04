@@ -1,10 +1,10 @@
-import type { FetchError } from '@nhost/nhost-js/fetch';
 import type { ActionResult } from '@/lib/nhost/errors';
 import { nhost } from './client';
 
 // The SDK clears the stored session on any answer from `/signout`, error
-// statuses included, and only then throws a `FetchError` for a status of 300 or
-// more.
+// statuses included, and only then reads the body, so it can throw for an
+// answer it already acted on: a `FetchError` for a JSON error, a parse error
+// for a proxy's page. Whether a session is left says which case this was.
 export async function signOut(): Promise<
   ActionResult & { stillSignedIn?: boolean }
 > {
@@ -23,7 +23,7 @@ export async function signOut(): Promise<
   } catch (err) {
     console.error('Error signing out:', err);
 
-    if ((err as FetchError).status === undefined) {
+    if (nhost.getUserSession()) {
       return {
         error: 'Could not reach the server. You are still signed in.',
         stillSignedIn: true,
