@@ -1,3 +1,9 @@
+## [constellation@0.8.3] - 2026-12-04
+
+### ⚙️ Miscellaneous Tasks
+
+- *(ci)* Remove forked/pinned go libraries that are no longer needed (#5514)
+
 ## [constellation@0.8.2] - 2026-11-26
 
 ### 🐛 Bug Fixes
