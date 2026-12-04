@@ -4,8 +4,8 @@ import {
   signInHref,
 } from '@/screens/signin/destination';
 
-// The URL standard's resolution, from Node. React Native's global `URL` does
-// not implement it, which is why `signInDestination` never resolves.
+// The URL standard's resolution, from Node: what `signInDestination` refuses
+// would land on another host, and what it keeps stays in this app.
 const resolve = (path: string) => new URL(path, 'https://app.example');
 
 describe('signInDestination', () => {

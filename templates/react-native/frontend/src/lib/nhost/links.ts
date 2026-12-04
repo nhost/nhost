@@ -47,9 +47,9 @@ const decode = (value: string): string =>
 const SCHEME = /^([A-Za-z][A-Za-z0-9+.-]*):/;
 
 /**
- * `input` as a route in this app, or null when it is not one. React Native's
- * global `URL` cannot parse a custom scheme, so the string is read by hand.
- * The host of `nhost-starter://account/?…` is the route's first segment, as in
+ * `input` as a route in this app, or null when it is not one. Read as a
+ * string: a URL parser takes `account` in `nhost-starter://account` for a
+ * host, but here the host is the route's first segment, as in
  * `nhost-starter:///account?…`; `nhost-starter:?…` is the root, and a bare
  * `/account?…` is taken as it is.
  */

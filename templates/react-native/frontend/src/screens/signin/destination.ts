@@ -19,10 +19,10 @@ const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
 
 /**
  * Where to go after signing in, from an untrusted `?next=`: a path in this app
- * in canonical form, or the default. React Native's global `URL` does not
- * resolve paths the way the URL standard does, so the forms that a resolver
- * would turn into another host (`//host`, `/\host`, `/..//host`) are refused by
- * their spelling instead.
+ * in canonical form, or the default. It is checked by its spelling rather than
+ * resolved, so the check holds whichever `URL` the runtime installs, and the
+ * forms a resolver would turn into another host (`//host`, `/\host`,
+ * `/..//host`) are refused outright.
  */
 export function signInDestination(value: SearchParam): string {
   const next = first(value);
