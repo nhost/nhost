@@ -1,3 +1,79 @@
+## [@nhost/dashboard@3.14.0] - 2026-12-03
+
+### 🚀 Features
+
+- *(dashboard)* Add GraphQL schema viewer (#5367)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Show logical restore and import as scheduled (#5448)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(dashboard)* Use the shared schema browser in the remote schema preview (#5405)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5410)
+- *(deps)* Update vulnerable dependencies (#5495)
+
+## [@nhost/dashboard@3.13.1] - 2026-11-30
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Include in-progress tickets in Needs attention (#5482)
+
+## [@nhost/dashboard@3.13.0] - 2026-11-30
+
+### 🚀 Features
+
+- *(dashboard)* Add support ticket context and avatar colors (#5471)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Softer red on organization status strip (#5459)
+
+## [@nhost/dashboard@3.12.0] - 2026-11-27
+
+### 🚀 Features
+
+- *(dashboard)* Add native support tickets and support homepage (#5427)
+
+## [@nhost/dashboard@3.11.1] - 2026-11-26
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Move cookie settings to account settings (#5458)
+
+## [@nhost/dashboard@3.11.0] - 2026-11-26
+
+### 🚀 Features
+
+- *(dashboard)* Add database extensions page (#5116)
+- *(dashboard)* Add billing usage metrics (#4888)
+- *(dashboard)* Support PostGIS geometry/geography in the database data grid (#5190)
+- *(dashboard)* Share cookie choice across nhost.io and dashboard (#5352)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Substitute NEXT_PUBLIC_NHOST_LOGS_* URLs at container start (#5134)
+- *(dashboard)* Load all Run services in custom domain settings (#5418)
+- *(dashboard)* Show organization status strip and billing state (#5370)
+- *(dashboard)* Match native controls to the theme in Safari (#5432)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(dashboard)* Redesign project cards with menu and compact status (#5388)
+- *(dashboard)* Enable noNestedComponentDefinitions and noReactPropAssignments (#5445)
+- *(dashboard)* Replace forwardRef with ref as a prop (#5443)
+- *(dashboard)* Enable useConsistentTypeDefinitions (#5447)
+
 ## [@nhost/dashboard@3.10.1] - 2026-11-17
 
 ### 🐛 Bug Fixes

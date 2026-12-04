@@ -125,6 +125,11 @@ export const projectGraphQLPages = definePages([
     route: 'graphql',
   },
   {
+    name: 'Schema',
+    slug: 'schema',
+    route: 'graphql/schema',
+  },
+  {
     name: 'Remote Schemas',
     slug: 'remote-schemas',
     route: 'graphql/remote-schemas',
@@ -330,10 +335,10 @@ export const orgPages = definePages([
   },
 ]);
 
-export type PaletteGating = {
+export interface PaletteGating {
   isNotPlatform: boolean;
   shouldDisableSettings: boolean;
-};
+}
 
 export const isHiddenFromPalette = (
   gate: PaletteGate | undefined,
