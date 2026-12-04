@@ -59,10 +59,15 @@ test('capture event retry, webhook headers, and request transformations', async 
   await retry.click();
   const retries = form.getByRole('spinbutton', { name: 'Number of Retries' });
   await retries.fill('3');
-  await retry.evaluate((section) =>
-    section.scrollIntoView({ block: 'center' }),
-  );
-  await expect(retries).toBeInViewport();
+  await centerForCapture(retry);
+  // Leave room above the retry settings for the source, schema, and table.
+  await form.locator('form').evaluate((element) => {
+    element.scrollBy({ top: -80, behavior: 'instant' });
+  });
+  await expect(form.getByRole('combobox', { name: 'Table' })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(retries).toBeInViewport({ ratio: 1 });
   await captureScreen(page, 'events/retry-configuration.png');
 
   await form.getByTestId('add-header-button').click();
@@ -74,7 +79,7 @@ test('capture event retry, webhook headers, and request transformations', async 
   await page.getByRole('option', { name: 'Env Var', exact: true }).click();
   const header = form.getByPlaceholder('Env variable');
   await header.fill('NHOST_WEBHOOK_SECRET');
-  await header.evaluate((field) => field.scrollIntoView({ block: 'center' }));
+  await centerForCapture(header);
   await captureScreen(page, 'events/additional-headers.png');
   await retry.click();
 

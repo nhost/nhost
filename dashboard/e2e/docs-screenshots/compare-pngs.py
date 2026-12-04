@@ -1,8 +1,28 @@
-"""Compare screenshot dimensions and RGBA pixels, not PNG encoding."""
+"""Compare screenshot pixels while allowing small rendering differences."""
 
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops
+
+# Two x86_64 runs of the same commit differed by up to 56 low-contrast pixels.
+MAX_CHANGED_PIXELS = 64
+MAX_CHANNEL_DELTA = 8
+
+
+def pixels_match(expected, actual):
+    if expected.size != actual.size:
+        return False
+
+    diff = ImageChops.difference(expected.convert("RGBA"), actual.convert("RGBA"))
+    red, green, blue, alpha = diff.split()
+    largest_delta = ImageChops.lighter(
+        ImageChops.lighter(red, green), ImageChops.lighter(blue, alpha)
+    )
+    histogram = largest_delta.histogram()
+    return (
+        sum(histogram[1:]) <= MAX_CHANGED_PIXELS
+        and not any(histogram[MAX_CHANNEL_DELTA + 1 :])
+    )
 
 
 def main(expected_path, actual_path):
@@ -11,11 +31,7 @@ def main(expected_path, actual_path):
             Image.open(expected_path, formats=["PNG"]) as expected,
             Image.open(actual_path, formats=["PNG"]) as actual,
         ):
-            same = (
-                expected.size == actual.size
-                and expected.convert("RGBA").tobytes() == actual.convert("RGBA").tobytes()
-            )
-            return 0 if same else 1
+            return 0 if pixels_match(expected, actual) else 1
     except (OSError, Image.DecompressionBombError) as error:
         print(f"Cannot compare screenshot PNGs: {error}", file=sys.stderr)
         return 2
