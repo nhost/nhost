@@ -18,3 +18,4 @@ examples/tutorials/backend-notes/.secrets.example:private-key:10
 templates/nextjs/.secrets.example:private-key:4
 templates/react/.secrets.example:private-key:4
 templates/svelte/.secrets.example:private-key:4
+templates/vue/.secrets.example:private-key:4

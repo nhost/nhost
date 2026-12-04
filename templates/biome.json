@@ -21,6 +21,7 @@
       "!**/node_modules",
       "!**/.next",
       "!**/next-env.d.ts",
+      "!**/typed-router.d.ts",
       "!**/dist",
       "!**/.vercel",
       "!**/.svelte-kit",
@@ -37,6 +38,9 @@
       "preset": "recommended",
       "complexity": {
         "useLiteralKeys": "off"
+      },
+      "style": {
+        "useVueMultiWordComponentNames": "off"
       },
       "suspicious": {
         "noConsole": {
@@ -57,6 +61,14 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/**/*.vue", "vue/frontend/src/**/*.vue"],
+      "html": {
+        "formatter": {
+          "enabled": true
+        }
+      }
+    },
     {
       "includes": [
         "nextjs/frontend/src/components/RefreshOnSessionChange.tsx",
@@ -101,7 +113,9 @@
         "nextjs/frontend/src/components/Dialog.tsx",
         "react/frontend/src/components/Dialog.tsx",
         "svelte/frontend/src/lib/components/Dialog.svelte",
+        "vue/frontend/src/components/Dialog.vue",
         "src/components/Dialog.tsx",
+        "src/components/Dialog.vue",
         "src/lib/components/Dialog.svelte"
       ],
       "linter": {
@@ -128,6 +142,21 @@
       ],
       "linter": {
         "rules": { "suspicious": { "noExplicitAny": "off" } }
+      }
+    },
+    {
+      "includes": [
+        "src/app/account/SessionList.vue",
+        "src/app/auth/oauth/linked/ManageLinkedAccounts.vue",
+        "src/app/auth/passkey/manage/ManagePasskeys.vue",
+        "src/components/ui/input/Input.vue",
+        "vue/frontend/src/app/account/SessionList.vue",
+        "vue/frontend/src/app/auth/oauth/linked/ManageLinkedAccounts.vue",
+        "vue/frontend/src/app/auth/passkey/manage/ManagePasskeys.vue",
+        "vue/frontend/src/components/ui/input/Input.vue"
+      ],
+      "linter": {
+        "rules": { "correctness": { "noVueDuplicateKeys": "off" } }
       }
     }
   ]
