@@ -28,7 +28,8 @@ function splitAt(value: string, separator: string): [string, string] {
 /**
  * A link back into the app at `path`, for auth to redirect to:
  * `appUrl('/account', { flow })` is `nhost-starter://account?flow=…`. Built as
- * a string because React Native's global `URL` cannot parse a custom scheme.
+ * a string, as `parseLink` reads one: the route's first segment sits where a
+ * URL has its host.
  */
 export function appUrl(path = '/', query: Record<string, string> = {}): string {
   const [rest, hash] = splitAt(path, '#');

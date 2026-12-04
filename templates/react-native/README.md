@@ -390,9 +390,9 @@ sits in the password folder so it goes when the method does.
 
 A few things that differ from writing for the web:
 
-- React Native's global `URL` and `URLSearchParams` are simplified polyfills.
-  Don't parse links with them; `links.ts` and `env.ts` read and build them by
-  hand.
+- A link into the app, such as `nhost-starter://account`, puts the route's
+  first segment where a URL has its host, so `links.ts` and `env.ts` read and
+  build links as strings rather than with `URL`.
 - Expo inlines each `process.env.EXPO_PUBLIC_*` where it's written out in full.
   Read them only in `frontend/src/lib/nhost/env.ts`, and in tests change the
   keys of `process.env` in place rather than replacing the object.
