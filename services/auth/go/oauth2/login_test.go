@@ -35,10 +35,6 @@ func TestGetLoginRequest(t *testing.T) {
 		ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
 	}
 
-	client := sql.AuthOauth2Client{
-		ClientID: clientID,
-	}
-
 	cases := []struct {
 		name             string
 		db               func(ctrl *gomock.Controller) *mock.MockDBClient
@@ -46,29 +42,6 @@ func TestGetLoginRequest(t *testing.T) {
 		expectedResponse *api.OAuth2LoginResponse
 		expectedErr      *oauth2.Error
 	}{
-		{
-			name: "success",
-			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
-				m := mock.NewMockDBClient(ctrl)
-				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
-					Return(validAuthReq, nil)
-				m.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), clientID).
-					Return(client, nil)
-
-				return m
-			},
-			signer: func(ctrl *gomock.Controller) *mock.MockSigner {
-				m := mock.NewMockSigner(ctrl)
-				return m
-			},
-			expectedResponse: &api.OAuth2LoginResponse{
-				RequestId:   requestID,
-				ClientId:    clientID,
-				Scopes:      []string{"openid", "profile"},
-				RedirectUri: redirectURI,
-			},
-			expectedErr: nil,
-		},
 		{
 			name: "error - auth request not found",
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
@@ -611,6 +584,67 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 			}
 
 			tc.verifyResp(t, gotResp)
+		})
+	}
+}
+
+func TestGetLoginRequestConsentDetails(t *testing.T) {
+	t.Parallel()
+
+	requestID := uuid.MustParse("db477732-48fa-4289-b694-2886a646b6eb")
+	issuer := "https://auth.example.com"
+
+	cases := []struct {
+		name          string
+		state         pgtype.Text
+		expectedState *string
+	}{
+		{name: "without state", state: pgtype.Text{}, expectedState: nil},
+		{
+			name:          "with state",
+			state:         sql.Text("opaque-state &?=value"),
+			expectedState: new("opaque-state &?=value"),
+		},
+		{name: "with empty state", state: pgtype.Text{String: "", Valid: true}, expectedState: nil},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			db := mock.NewMockDBClient(ctrl)
+			signer := mock.NewMockSigner(ctrl)
+			authReq := sql.AuthOauth2AuthRequest{
+				ID:          requestID,
+				ClientID:    "test-client",
+				Scopes:      []string{"openid", "profile"},
+				RedirectUri: "https://example.com/callback",
+				ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
+				State:       tc.state,
+			}
+			db.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).Return(authReq, nil)
+			db.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), authReq.ClientID).
+				Return(sql.AuthOauth2Client{ClientID: authReq.ClientID}, nil)
+			signer.EXPECT().Issuer().Return(issuer)
+			provider := oauth2.NewProvider(db, signer, nil, nil, oauth2.Config{}, nil)
+
+			response, oauthErr := provider.GetLoginRequest(t.Context(), requestID, slog.Default())
+			if oauthErr != nil {
+				t.Fatalf("unexpected error: %v", oauthErr)
+			}
+
+			expected := &api.OAuth2LoginResponse{
+				RequestId:   requestID,
+				ClientId:    authReq.ClientID,
+				Scopes:      authReq.Scopes,
+				RedirectUri: authReq.RedirectUri,
+				State:       tc.expectedState,
+				Issuer:      issuer,
+			}
+			if diff := cmp.Diff(expected, response); diff != "" {
+				t.Errorf("response mismatch (-want +got):\n%s", diff)
+			}
 		})
 	}
 }
