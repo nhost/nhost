@@ -1,3 +1,15 @@
+## [@nhost/nhost-js@4.10.1] - 2026-12-04
+
+### 🐛 Bug Fixes
+
+- *(auth)* Keep PATs and OAuth2 grants on sign-out-all (#5442)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5410)
+- *(deps)* Update vulnerable dependencies (#5495)
+
 ## [@nhost/nhost-js@4.10.0] - 2026-11-27
 
 ### 🚀 Features
