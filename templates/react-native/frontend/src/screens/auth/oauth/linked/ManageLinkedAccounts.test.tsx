@@ -64,7 +64,8 @@ const open = ({ email = 'user@example.com', list = providers } = {}) =>
 
 const dialogShown = () => screen.queryByText('Linked accounts') !== null;
 
-const unlinkButtons = () => screen.queryAllByRole('button', { name: 'Unlink' });
+const unlinkButtons = () =>
+  screen.queryAllByRole('button', { name: /^Unlink / });
 
 const press = (name: string) =>
   fireEvent.press(screen.getByRole('button', { name }));
@@ -95,12 +96,10 @@ describe('manage linked accounts', () => {
     mockActions.unlinkProvider.mockReturnValueOnce(pendingUntilReleased());
     await open();
 
-    await press('Unlink');
+    await press('Unlink GitHub');
 
     expect(unlinkButtons()).toHaveLength(0);
-    expect(
-      screen.getAllByRole('button', { name: 'Link account' }),
-    ).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^Link / })).toHaveLength(2);
   });
 
   // Auth links a provider again by verified email, so Unlink alone doesn't
@@ -139,7 +138,7 @@ describe('manage linked accounts', () => {
     mockActions.linkProvider.mockResolvedValueOnce({ success: true });
     await open();
 
-    await press('Link account');
+    await press('Link Google');
 
     expect(mockActions.linkProvider).toHaveBeenCalledWith('google');
     expect(mockRefresh).toHaveBeenCalledTimes(1);
@@ -155,7 +154,7 @@ describe('manage linked accounts', () => {
       return {};
     });
     await open();
-    const link = screen.getByRole('button', { name: 'Link account' });
+    const link = screen.getByRole('button', { name: 'Link Google' });
 
     await act(async () => {
       fireEvent.press(link);
@@ -169,7 +168,7 @@ describe('manage linked accounts', () => {
     mockActions.linkProvider.mockResolvedValueOnce({});
     await open();
 
-    await press('Link account');
+    await press('Link Google');
 
     expect(mockActions.linkProvider).toHaveBeenCalledTimes(1);
     expect(mockRefresh).not.toHaveBeenCalled();
@@ -180,7 +179,7 @@ describe('manage linked accounts', () => {
     mockActions.linkProvider.mockResolvedValueOnce({ error: 'No browser.' });
     await open();
 
-    await press('Link account');
+    await press('Link Google');
 
     expect(screen.getByText('No browser.')).toBeOnTheScreen();
     expect(mockRefresh).not.toHaveBeenCalled();

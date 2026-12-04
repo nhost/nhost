@@ -116,9 +116,12 @@ export default function ManageLinkedAccounts({
                 {provider.link ? `Linked ${provider.link.since}` : 'Not linked'}
               </Text>
             </View>
+            {/* Named for the provider: VoiceOver's list of buttons shows
+                each one's label on its own. */}
             {provider.link ? (
               <Button
                 title="Unlink"
+                aria-label={`Unlink ${provider.name}`}
                 variant="ghost"
                 size="sm"
                 labelStyle={styles.destructive}
@@ -128,6 +131,7 @@ export default function ManageLinkedAccounts({
             ) : (
               <Button
                 title="Link account"
+                aria-label={`Link ${provider.name}`}
                 variant="outline"
                 size="sm"
                 onPress={() => handleLink(provider)}
