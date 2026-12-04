@@ -489,7 +489,12 @@ paths:
   /signin/mfa/totp:
     post:
       summary: Verify TOTP for MFA
-      description: Complete the multi-factor authentication by verifying a Time-based One-Time Password (TOTP). Returns a session if validation is successful.
+      description: |
+        Complete the multi-factor authentication by verifying a Time-based One-Time Password (TOTP). Returns a session if validation is successful.
+
+        Each user gets at most five TOTP checks in any rolling five-minute window, whatever IP address or ticket the requests use. Successful and failed checks both count, and neither a successful sign-in nor a new ticket resets the limit. Each check stops counting five minutes after it was made, and rejected requests aren't counted. A mistyped code doesn't consume the ticket, so the user can retry with the same ticket while checks remain.
+
+        When the limit is reached, the endpoint returns HTTP 429 with the `otp-too-many-attempts` error, or the generic HTTP 400 error when `AUTH_CONCEAL_ERRORS` is enabled.
       operationId: verifySignInMfaTotp
       tags:
         - authentication

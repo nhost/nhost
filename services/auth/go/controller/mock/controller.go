@@ -1358,6 +1358,21 @@ func (mr *MockDBClientMockRecorder) ReleaseExpiredStagedSMSDeanonymizations(ctx 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReleaseExpiredStagedSMSDeanonymizations", reflect.TypeOf((*MockDBClient)(nil).ReleaseExpiredStagedSMSDeanonymizations), ctx)
 }
 
+// ReserveTOTPSignInAttempt mocks base method.
+func (m *MockDBClient) ReserveTOTPSignInAttempt(ctx context.Context, userID uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReserveTOTPSignInAttempt", ctx, userID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReserveTOTPSignInAttempt indicates an expected call of ReserveTOTPSignInAttempt.
+func (mr *MockDBClientMockRecorder) ReserveTOTPSignInAttempt(ctx, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReserveTOTPSignInAttempt", reflect.TypeOf((*MockDBClient)(nil).ReserveTOTPSignInAttempt), ctx, userID)
+}
+
 // UpdateOAuth2RefreshToken mocks base method.
 func (m *MockDBClient) UpdateOAuth2RefreshToken(ctx context.Context, arg sql.UpdateOAuth2RefreshTokenParams) (sql.AuthOauth2RefreshToken, error) {
 	m.ctrl.T.Helper()

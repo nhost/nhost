@@ -353,6 +353,20 @@ Session tokens, OAuth2 access tokens, OIDC ID tokens and provider state tokens a
 - `Validate` accepts absent `aud` on the checked purposes during transition, but rejects malformed or mismatched present `aud`. OAuth2 access tokens additionally accept pre-change tokens without `client_id`, or tokens whose sole `aud` is their own string `client_id`; non-string `client_id` is rejected when audience checking is enabled. These audience exceptions and legacy `typ: JWT` support are temporary (remove in auth@0.54.0).
 - Session access `sid` is `auth.refresh_tokens.id`; OAuth2 access `sid` is `auth.oauth2_refresh_tokens.id`. Both stay stable on refresh, while each issued access token has a fresh random UUID `jti`. ID and provider-state tokens do not gain these claims.
 
+### TOTP Sign-In Attempt Cap
+
+`POST /signin/mfa/totp` admits at most five TOTP checks per user in a rolling five-minute window, across IP addresses, tickets, and Auth replicas. The cap is a security guarantee, so keep these invariants:
+
+- PostgreSQL owns the policy. `auth.reserve_totp_sign_in_attempt(uuid)` (migration 28, sqlc `ReserveTOTPSignInAttempt`) locks the user's row in the untracked `auth.totp_sign_in_attempts` table, prunes expired timestamps with `auth.prune_totp_sign_in_attempts`, and records the new attempt. Don't duplicate the limit or window in Go, and don't move the cap to the cache-backed IP limiter: cache stores are approximate, per replica, or fail open.
+- `VerifySignInMfaTotp` reserves after the ticket lookup, `ValidateUser`, the MFA type and secret checks, and secret decryption, and immediately before `ctrl.totp.Validate`. Failed prerequisites never spend a slot. Every admitted check counts, including successful ones, and nothing resets or refunds a slot. A ticket invalidated while the check runs costs its slot.
+- The reservation commits as its own statement before validation. Don't wrap it in a transaction that also covers validation or session creation, which would hold the row lock.
+- Fail closed: a reservation error returns `internal-server-error`. Exhaustion returns HTTP 429 `otp-too-many-attempts` from `totpSignInAttemptsExhausted`, or the generic HTTP 400 when `AUTH_CONCEAL_ERRORS` is enabled. The shared `ErrTooManyOTPAttempts` mapping keeps its HTTP 400 "request a new OTP" message for email and SMS flows.
+- Never log tickets, codes, or secrets on this path.
+
+Runtime grants: the functions are `SECURITY INVOKER`, so they run with the caller's privileges. When the runtime connection uses a different role than `POSTGRES_MIGRATIONS_CONNECTION`, and default privileges don't already cover it, grant that role `USAGE` on schema `auth` and `SELECT, INSERT, UPDATE` on `auth.totp_sign_in_attempts`. Never grant table access to `PUBLIC`. Migration 28 keeps PostgreSQL's default `EXECUTE` for `PUBLIC` on both functions, which is safe because they still need the caller's table access. Grant `EXECUTE` explicitly only where a deployment revoked that default.
+
+Rollout and rollback: Auth migrates the schema to its own target at every startup, so an older build downgrades migration 28 and drops the table and functions. Drain and stop every older Auth binary, including development ones, before starting a build with migration 28, let it finish migrating, then send traffic only to enforcing replicas. A mixed-version rolling deployment isn't safe. Rolling back is a coordinated stop and downgrade that discards the stored budgets and turns enforcement off.
+
 ### Optional Authentication
 
 ```go

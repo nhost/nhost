@@ -134,6 +134,7 @@ type DBClient interface { //nolint:interfacebloat
 
 	GetElevationMethods(ctx context.Context, id uuid.UUID) (sql.GetElevationMethodsRow, error)
 	GetSecurityKeys(ctx context.Context, userID uuid.UUID) ([]sql.AuthUserSecurityKey, error)
+	ReserveTOTPSignInAttempt(ctx context.Context, userID uuid.UUID) (bool, error)
 	DeleteRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	DeleteExpiredRefreshTokens(ctx context.Context) error
 	ReleaseExpiredStagedSMSDeanonymizations(ctx context.Context) error
