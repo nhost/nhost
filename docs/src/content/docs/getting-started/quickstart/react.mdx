@@ -1,0 +1,278 @@
+---
+title: Get up and running with Nhost and React
+description: "Build a React app with Nhost in minutes: install the SDK with Vite, query a movies table with GraphQL, and add an AI agent that answers questions about your data."
+keywords: ["React", "quickstart", "Nhost SDK", "GraphQL", "Vite", "AI agents", "frontend integration"]
+head:
+  - tag: title
+    content: "React Backend Quickstart Guide | Nhost Docs"
+sidebar:
+  label: React
+---
+import { CardGroup, Card, CodeCollapse, Prompt } from '@components';
+
+{/*
+  Internal note: the AI parts of this page need a release of the Nhost AI
+  service with agents (ai.agents, agent sessions,
+  /v1/agents/sessions/:id/messages): the AI → Settings provider, the ai.*
+  permission rows, step 2, and the Ask button. Movies, sign-in, and the list
+  work today. The CLI still defaults to the nhost/graphite 0.9.0 image,
+  nhost.toml and Cloud can't configure agent providers (AGENT_PROVIDERS), and
+  the AI service's public URL is not settled (<ai-service-url> is a
+  placeholder). The provider field and the "Enable AI service" label need
+  re-checking when the Dashboard ships the agents screen. The quickstart pages
+  for each framework share every section except the app code: keep them in
+  sync.
+*/}
+
+Every Nhost project comes with a Postgres database, a GraphQL API generated from it, sign-in, and AI agents. Here you build a small React app that lists movies from your database, with an agent that answers questions about them as the signed-in user.
+
+Prefer to have your coding agent do it? Connect the [Nhost CLI MCP server](/platform/cli/mcp) with [metadata management](/platform/cli/mcp/configuration) turned on, so the agent can create tables and permissions. It needs your project's admin secret. Then give this prompt to Claude Code, Codex, or Cursor:
+
+<Prompt label="Prompt for your coding agent" copy agents>
+Set up Nhost in my React project by following https://docs.nhost.io/getting-started/quickstart/react. Before you create anything or change my files, tell me your plan and wait for my go-ahead. If my project uses git, work on a new branch. If it doesn't, ask whether to run git init first.
+
+1. If there is no React app in my current folder yet, create one with Vite as the quickstart shows.
+2. Use the Nhost MCP server to create the movies table, the sample rows, and the anonymous role's permissions from the quickstart, and to enable anonymous sign-in. If a step needs the Dashboard, tell me exactly what to click.
+3. Create the movies-assistant agent. When it needs a model provider API key, tell me where to add it instead of asking me to paste it.
+4. Install @nhost/nhost-js and add the client, the movies functions, and the page from the quickstart.
+5. Run the app and confirm it lists the four movies and that the agent names The Godfather as the highest rated.
+6. Report what you changed and how to run the app.
+
+If my Nhost project doesn't support AI agents yet, skip the ai.* permissions and the agent, build the app anyway, and tell me that Ask will fail until agents are available. For anything else about Nhost, start at https://docs.nhost.io/llms.txt
+</Prompt>
+
+## 1. Set up your project
+
+In the [Nhost Dashboard](https://app.nhost.io), create a project in a Pro or Team organization. AI agents aren't available on the [Starter plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 3. Then:
+
+- Go to **Auth → Settings → Sign-In Methods** and enable **Anonymous Users**, so the app can sign people in without a form.
+- Go to **AI → Settings**, turn on **Enable AI service**, and add an Anthropic model provider named `anthropic` with its API key.
+
+### Add movies and permissions
+
+Go to **Database → SQL Console**, make sure **Track this** is enabled, and run:
+
+```sql title="SQL Console"
+CREATE TABLE movies (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  director VARCHAR(255),
+  release_year INTEGER,
+  genre VARCHAR(100),
+  rating FLOAT
+);
+
+INSERT INTO movies (title, director, release_year, genre, rating) VALUES
+  ('Inception', 'Christopher Nolan', 2010, 'Sci-Fi', 8.8),
+  ('The Godfather', 'Francis Ford Coppola', 1972, 'Crime', 9.2),
+  ('Forrest Gump', 'Robert Zemeckis', 1994, 'Drama', 8.8),
+  ('The Matrix', 'Lana Wachowski, Lilly Wachowski', 1999, 'Action', 8.7);
+```
+
+Anonymous users get the `anonymous` role, and the agent will act as them. Select each table, click **Edit Permissions**, and add these rules for `anonymous`:
+
+| Table | Action | Rule |
+| --- | --- | --- |
+| `movies` | select | Without any checks. All columns |
+| `ai.agents` | select | With custom check: `name` `_eq` `movies-assistant`. Columns `id` and `name` |
+| `ai.agent_sessions` | insert | With custom check: `agent` → `name` `_eq` `movies-assistant`. Column `agent_id`, with a column preset `user_id` from `X-Hasura-User-Id` |
+| `ai.agent_sessions` | select | With custom check: `user_id` `_eq` `X-Hasura-User-Id`. All columns |
+
+The first rule lets signed-in users read the movies. The other three let a user find this one agent and start a conversation with it, and no other agent in the project.
+
+## 2. Create the agent
+
+Back in the SQL Console, run:
+
+```sql title="SQL Console"
+INSERT INTO ai.agents (name, instructions, provider, model, tools_config)
+VALUES (
+  'movies-assistant',
+  'Answer questions about the movies. Read them through GraphQL first.',
+  'anthropic',
+  'claude-haiku-5-5',
+  '{"graphql": {}}'
+);
+```
+
+The `graphql` tool lets the agent query your API with the same access token as the user who asked, so it sees exactly the movies that user can see.
+
+## 3. Build the app
+
+Create the app and install the Nhost SDK:
+
+```bash title="Terminal"
+npm create vite@latest my-react-app -- --template react
+cd my-react-app
+npm install @nhost/nhost-js
+```
+
+### Connect to Nhost
+
+Add two files: the Nhost client, and the functions that sign in, read the movies, and ask the agent.
+
+```js title="src/lib/nhost.js"
+import { createClient } from '@nhost/nhost-js'
+
+// Your project's subdomain and region
+export const nhost = createClient({
+  subdomain: '<subdomain>',
+  region: '<region>',
+})
+```
+
+<CodeCollapse>
+```js title="src/lib/movies.js"
+import { nhost } from './nhost'
+
+const aiUrl = '<ai-service-url>'
+
+// Shared, so a page that mounts twice in development signs in only once
+let signingIn
+
+export function signIn() {
+  if (nhost.getUserSession()) return Promise.resolve()
+  signingIn ??= nhost.auth.signInAnonymous().catch((err) => {
+    signingIn = undefined
+    throw err
+  })
+  return signingIn
+}
+
+export async function getMovies() {
+  const resp = await nhost.graphql.request({
+    query: `query {
+      movies { id title director release_year genre rating }
+    }`,
+  })
+  return resp.body.data.movies
+}
+
+// Starts a conversation with the agent and returns its answer. The request
+// carries the user's access token, so the agent acts as that user.
+export async function askAgent(question) {
+  const agents = await nhost.graphql.request({
+    query: `query {
+      aiAgents(where: { name: { _eq: "movies-assistant" } }) { id }
+    }`,
+  })
+  const agent = agents.body.data.aiAgents[0]
+  if (!agent) throw new Error('The movies-assistant agent was not found')
+
+  const session = await nhost.graphql.request({
+    query: `mutation ($id: uuid!) {
+      insertAiAgentSession(object: { agentID: $id }) { id }
+    }`,
+    variables: { id: agent.id },
+  })
+  const sessionId = session.body.data.insertAiAgentSession.id
+
+  const { accessToken } = await nhost.refreshSession()
+  const url = `${aiUrl}/agents/sessions/${sessionId}/messages`
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ message: question }),
+  })
+  if (!resp.ok) throw new Error(await resp.text())
+
+  // The answer arrives as server-sent events. Text before a tool call is
+  // the agent thinking aloud, so keep only the text after the last one.
+  let answer = ''
+  for (const event of (await resp.text()).split('\n\n')) {
+    const [name, ...lines] = event.split('\n')
+    const data = lines.map((line) => line.slice(6)).join('\n')
+    if (name === 'event: tool_call') answer = ''
+    if (name === 'event: content_delta') answer += data
+    if (name === 'event: error') throw new Error(data)
+  }
+  return answer
+}
+```
+</CodeCollapse>
+
+### Add the page
+
+Replace the main page. It signs in, lists the movies, and asks the agent a question.
+
+<CodeCollapse>
+```jsx title="src/App.jsx"
+import { useEffect, useState } from 'react'
+import { signIn, getMovies, askAgent } from './lib/movies'
+
+const firstQuestion = 'Which of these movies has the highest rating?'
+
+export default function App() {
+  const [movies, setMovies] = useState([])
+  const [question, setQuestion] = useState(firstQuestion)
+  const [answer, setAnswer] = useState('')
+
+  useEffect(() => {
+    signIn().then(getMovies).then(setMovies)
+  }, [])
+
+  async function ask(e) {
+    e.preventDefault()
+    setAnswer('Thinking…')
+    setAnswer(await askAgent(question).catch((err) => err.message))
+  }
+
+  return (
+    <main>
+      <h1>Movies</h1>
+      <table>
+        <tbody>
+          {movies.map((m) => (
+            <tr key={m.id}>
+              <td>{m.title}</td>
+              <td>{m.director}</td>
+              <td>{m.release_year}</td>
+              <td>{m.genre}</td>
+              <td>{m.rating}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <form onSubmit={ask}>
+        <input
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+        <button>Ask</button>
+      </form>
+      <p>{answer}</p>
+    </main>
+  )
+}
+```
+</CodeCollapse>
+
+### Run it
+
+Run `npm run dev` and open `http://localhost:5173`.
+
+The page lists the four movies. Ask the agent which one has the highest rating, and it answers The Godfather, rated 9.2, after reading the movies table through GraphQL as you.
+
+If the list stays empty, check that **Anonymous Users** is enabled and that `anonymous` has the select rule on `movies`.
+
+If the answer is an error, check the AI service URL in `movies.js`, that the provider is named `anthropic`, and that `anonymous` has the rules on `ai.agents` and `ai.agent_sessions`.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Build an app with AI agents" icon="sparkles" href="/getting-started/tutorials/ai-agents">
+    Give an agent its own role and have it react to new data.
+  </Card>
+  <Card title="Permissions" icon="lock" href="/products/graphql/permissions">
+    Control which roles can read and change each table.
+  </Card>
+  <Card title="Sign users in" icon="user-check" href="/products/auth">
+    Replace anonymous sign-in before you launch, so only real users can run the agent.
+  </Card>
+  <Card title="JavaScript SDK" icon="js" href="/reference/javascript/nhost-js/main">
+    Everything else the SDK can do: auth, storage, Functions, and GraphQL.
+  </Card>
+</CardGroup>

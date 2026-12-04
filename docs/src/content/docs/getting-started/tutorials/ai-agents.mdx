@@ -1,29 +1,29 @@
 ---
-title: Build an app with Graphite
-description: Build a small app where friends share what they feel like eating, with Nhost handling the database, sign-in, and permissions. Then add Graphite, Nhost's AI service, to suggest a meal they can all enjoy.
-keywords: ["tutorial", "Graphite", "AI", "agents", "permissions", "Next.js", "React", "Vue", "Svelte", "React Native"]
+title: Build an app with AI agents
+description: Build a small app where friends share what they feel like eating, with Nhost handling the database, sign-in, and permissions. Then add an AI agent to suggest a meal they can all enjoy.
+keywords: ["tutorial", "AI", "agents", "permissions", "Next.js", "React", "Vue", "Svelte", "React Native"]
 head:
   - tag: title
-    content: "Build an App with Graphite | Nhost Docs"
+    content: "Build an App with AI Agents | Nhost Docs"
 sidebar:
-  label: Graphite
+  label: AI agents
 ---
 import { Steps, TabItem } from '@astrojs/starlight/components';
 import { CardGroup, Card, CodeCollapse, FrameworkTabs, Prompt } from '@components';
 
-Steps 1 and 2 get you a working app in a few minutes, with Next.js, React, Vue, Svelte, or React Native. Step 3 adds Graphite.
+Steps 1 and 2 get you a working app in a few minutes, with Next.js, React, Vue, Svelte, or React Native. Step 3 adds an AI agent.
 
 Prefer to have your coding agent do it? Connect the [Nhost CLI MCP server](/platform/cli/mcp) with [metadata management](/platform/cli/mcp/configuration) turned on, so the agent can create tables and permissions. It needs your project's admin secret. Then give this prompt to Claude Code, Codex, or Cursor. The agent shares its plan and waits for your go-ahead before it changes anything.
 
 <Prompt label="Prompt for your coding agent" copy agents>
-Build the Nhost Graphite tutorial at https://docs.nhost.io/getting-started/tutorials/graphite in my current project. Before you create anything or change my files, tell me your plan and wait for my go-ahead. If my project uses git, work on a new branch. If it doesn't, ask whether to run git init first.
+Build the Nhost AI agents tutorial at https://docs.nhost.io/getting-started/tutorials/ai-agents in my current project. Before you create anything or change my files, tell me your plan and wait for my go-ahead. If my project uses git, work on a new branch. If it doesn't, ask whether to run git init first.
 
 1. Detect my framework from the project files, such as `package.json`. If there's no app yet, ask which one I want: Next.js, React, Vue, Svelte, or React Native.
 2. Ask whether I want an Nhost Cloud project or a local one with the Nhost CLI.
 3. Use the Nhost MCP server to create the food_preferences and dietary_restrictions tables with the sample data, enable anonymous sign-in, and add the anonymous role's permissions from the tutorial. If a step needs the Dashboard, tell me exactly what to click.
 4. Install @nhost/nhost-js and add the client, the data functions, and the main page for my framework from the tutorial.
 5. Run the app, join with a name, and confirm that everyone's preferences appear.
-6. Add Graphite by following step 3 of the tutorial. If my Nhost project doesn't support Graphite agents yet, stop and tell me instead of working around it. When it needs a model provider API key, tell me where to add it instead of asking me to paste it.
+6. Add the AI agent by following step 3 of the tutorial. If my Nhost project doesn't support AI agents yet, stop and tell me instead of working around it. When it needs a model provider API key, tell me where to add it instead of asking me to paste it.
 7. Report what you changed and how to run the app.
 
 For anything else about Nhost, start at https://docs.nhost.io/llms.txt
@@ -33,7 +33,7 @@ For anything else about Nhost, start at https://docs.nhost.io/llms.txt
 
 ### Create a project
 
-Create a project in the [Nhost Dashboard](https://app.nhost.io). Step 3 needs Graphite, which is available to projects in a Pro or Team organization, not on the [Starter plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 2.
+Create a project in the [Nhost Dashboard](https://app.nhost.io). Step 3 needs AI agents, which are available to projects in a Pro or Team organization, not on the [Starter plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 2.
 
 Prefer to work locally? Run `nhost init` and `nhost up` with the [Nhost CLI](/getting-started/local-development/cli), then use the local Dashboard at `https://local.dashboard.local.nhost.run`. A local project uses `local` as both its subdomain and region.
 
@@ -177,7 +177,7 @@ export async function addPreference(name, text) {
 }
 
 // Calls onChange every few seconds with the preferences and the latest meal
-// suggestion, which stays empty until you add Graphite in step 3. Returns a
+// suggestion, which stays empty until you add the agent in step 3. Returns a
 // function that stops it.
 export function watchFood(onChange) {
   reload = async () => {
@@ -461,19 +461,19 @@ Enter your name and join. You should see everyone's food preferences right away.
 
 If **Join** does nothing or the list stays empty, check the console (the browser's, or the Expo terminal for React Native), then check that **Anonymous Users** is enabled and that the `anonymous` role has the select rule on `food_preferences`.
 
-Your app now signs users in, reads data, and writes data under the permissions you set. Next, Graphite puts an AI agent to work on the same data.
+Your app now signs users in, reads data, and writes data under the permissions you set. Next, an AI agent goes to work on the same data.
 
-## 3. Add Graphite
+## 3. Add an AI agent
 
 {/*
   Internal note: this step needs a release of the Nhost AI service with agents
   (ai.agents, agent sessions, /v1/agents/sessions/:id/messages). The CLI still
-  defaults to nhost/graphite 0.9.0, nhost.toml and Cloud can't configure agent
+  defaults to the nhost/graphite 0.9.0 image, nhost.toml and Cloud can't configure agent
   providers (AGENT_PROVIDERS), Functions get no NHOST_AI_URL, and the Dashboard
   has no agents screen yet. Steps 1 and 2 work today.
 */}
 
-Graphite runs AI agents inside your Nhost project. Here you add an agent that reads the sample data under its own role and writes a meal suggestion.
+Nhost runs AI agents inside your project. Here you add an agent that reads the sample data under its own role and writes a meal suggestion.
 
 <Steps>
 
@@ -574,16 +574,16 @@ sequenceDiagram
   participant App
   participant GraphQL
   participant Function as Function (suggest)
-  participant Graphite
+  participant Agent as AI service
   App->>GraphQL: insert food preference (as anonymous)
   GraphQL->>Function: event trigger
-  Function->>Graphite: run meal-suggester as food_agent
-  Graphite->>GraphQL: read preferences and restrictions, insert suggestion (as food_agent)
+  Function->>Agent: run meal-suggester as food_agent
+  Agent->>GraphQL: read preferences and restrictions, insert suggestion (as food_agent)
   App->>GraphQL: fetch the latest suggestion
 ```
 
 - **Your role** decides what you can see and add.
-- **The agent's role** decides what Graphite can see and add. It reads and writes through the same GraphQL API as your app.
+- **The agent's role** decides what the agent can see and add. It reads and writes through the same GraphQL API as your app.
 - **The event trigger** runs the agent when data changes, so nobody has to ask it.
 
 :::note[Before production]
@@ -596,7 +596,7 @@ This tutorial keeps things open so you can see results fast. Before real users j
   <Card title="Permissions" icon="lock" href="/products/graphql/permissions">
     Learn how roles, rules, and column presets work.
   </Card>
-  <Card title="Graphite" icon="sparkles" href="/products/ai">
+  <Card title="AI" icon="sparkles" href="/products/ai">
     See what else Nhost's AI service can do.
   </Card>
   <Card title="Tutorial" icon="book" href="/getting-started/tutorials/nextjs/1-introduction">
