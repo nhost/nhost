@@ -126,6 +126,11 @@ type AuthSchemaMigrationCatalog struct {
 	ArchiveBatchID pgtype.UUID
 }
 
+type AuthTotpSignInAttempt struct {
+	UserID      uuid.UUID
+	AttemptedAt []pgtype.Timestamptz
+}
+
 // User account information. Don't modify its structure as Hasura Auth relies on it to function properly.
 type AuthUser struct {
 	ID                           uuid.UUID

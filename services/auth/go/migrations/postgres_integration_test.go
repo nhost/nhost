@@ -266,3 +266,91 @@ func assertAuthSchemaMigrationsComment(t *testing.T, database *sql.DB, wantComme
 		t.Fatalf("auth.schema_migrations comment present = %t, want %t", comment.Valid, wantComment)
 	}
 }
+
+func TestPostgresMigrationTOTPSignInAttemptsRollsBack(t *testing.T) {
+	t.Parallel()
+	database := openAuthMigrationTestDatabase(t)
+	logger := slog.New(slog.DiscardHandler)
+
+	executeAuthMigrationSQL(t, database, "CREATE SCHEMA auth")
+
+	oldBundle := authMigrationBundleThrough(t, 27)
+	for step, version := range []uint{27, 28, 27, 28} {
+		bundle := fs.FS(oldBundle)
+		if version == 28 {
+			bundle = postgresMigrations
+		}
+
+		if err := pgmigrate.Migrate(
+			t.Context(),
+			logger,
+			database,
+			bundle,
+			postgresMigrationPath,
+			schemaName,
+		); err != nil {
+			t.Fatalf("migrating to %d: %v", version, err)
+		}
+
+		assertAuthMigrationState(t, database, int(version))
+		assertTOTPAttemptObjects(t, database, version == 28)
+
+		if step == 0 {
+			executeAuthMigrationSQL(
+				t,
+				database,
+				`INSERT INTO auth.users (id, locale, password_hash, totp_secret, active_mfa_type)
+			VALUES ('00000000-0000-0000-0000-000000000001', 'en', 'fixture-hash', 'fixture-secret', 'totp')`,
+			)
+		} else if version == 28 {
+			assertAuthMigrationBool(
+				t,
+				database,
+				`SELECT NOT EXISTS (SELECT 1 FROM auth.totp_sign_in_attempts)`,
+			)
+			assertAuthMigrationBool(
+				t,
+				database,
+				`SELECT auth.reserve_totp_sign_in_attempt('00000000-0000-0000-0000-000000000001')`,
+			)
+		}
+
+		assertAuthMigrationBool(
+			t,
+			database,
+			`SELECT EXISTS (SELECT 1 FROM auth.users WHERE id = '00000000-0000-0000-0000-000000000001' AND password_hash = 'fixture-hash' AND totp_secret = 'fixture-secret' AND active_mfa_type = 'totp')`,
+		)
+	}
+}
+
+func assertTOTPAttemptObjects(t *testing.T, database *sql.DB, want bool) {
+	t.Helper()
+
+	for _, statement := range []string{
+		"SELECT to_regclass('auth.totp_sign_in_attempts') IS NOT NULL",
+		"SELECT to_regprocedure('auth.reserve_totp_sign_in_attempt(uuid)') IS NOT NULL",
+		"SELECT to_regprocedure('auth.prune_totp_sign_in_attempts(timestamptz[],timestamptz)') IS NOT NULL",
+	} {
+		var exists bool
+		if err := database.QueryRowContext(t.Context(), statement).Scan(&exists); err != nil {
+			t.Fatal(err)
+		}
+
+		if exists != want {
+			t.Fatalf("%s = %t, want %t", statement, exists, want)
+		}
+	}
+}
+
+func assertAuthMigrationBool(t *testing.T, database *sql.DB, statement string) {
+	t.Helper()
+
+	var ok bool
+	if err := database.QueryRowContext(t.Context(), statement).Scan(&ok); err != nil {
+		t.Fatal(err)
+	}
+
+	if !ok {
+		t.Fatal("migration fixture assertion failed")
+	}
+}

@@ -1677,6 +1677,17 @@ func (q *Queries) ReleaseExpiredStagedSMSDeanonymizations(ctx context.Context) e
 	return err
 }
 
+const reserveTOTPSignInAttempt = `-- name: ReserveTOTPSignInAttempt :one
+SELECT auth.reserve_totp_sign_in_attempt($1::uuid)::boolean
+`
+
+func (q *Queries) ReserveTOTPSignInAttempt(ctx context.Context, userID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, reserveTOTPSignInAttempt, userID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const updateOAuth2RefreshToken = `-- name: UpdateOAuth2RefreshToken :one
 UPDATE auth.oauth2_refresh_tokens
 SET token_hash = $2, expires_at = $3

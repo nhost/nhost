@@ -796,6 +796,9 @@ UPDATE auth.users
 SET totp_secret = $2
 WHERE id = $1;
 
+-- name: ReserveTOTPSignInAttempt :one
+SELECT auth.reserve_totp_sign_in_attempt(sqlc.arg(user_id)::uuid)::boolean;
+
 -- name: UpdateUserActiveMFAType :exec
 UPDATE auth.users
 SET active_mfa_type = $2
