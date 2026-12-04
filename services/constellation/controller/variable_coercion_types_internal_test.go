@@ -2,6 +2,7 @@ package controller
 
 import (
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -56,6 +57,16 @@ type Query { echo(input: Filter): Int }
 			`{"input":{"xs":[["a"]],"children":null}}`,
 		},
 		{
+			"empty slice stays empty",
+			map[string]any{"xs": matrix, "children": []map[string]any{}},
+			`{"input":{"xs":[["a"]],"children":[]}}`,
+		},
+		{
+			"nil input object stays null",
+			map[string]any(nil),
+			`{"input":null}`,
+		},
+		{
 			"opaque scalar in a typed input",
 			map[string]any{"xs": matrix, "payload": map[string]any{"xs": "opaque"}},
 			`{"input":{"xs":[["a"]],"payload":{"xs":"opaque"}}}`,
@@ -93,7 +104,22 @@ type Query { echo(input: Filter): Int }
 	}
 }
 
-func TestCopyVariableInputOpaqueScalars(t *testing.T) {
+func TestCoerceVariablesTypedNilRequired(t *testing.T) {
+	t.Parallel()
+
+	schema := gqlparser.MustLoadSchema(&ast.Source{Input: `
+type Query { echo(xs: [[String!]!]!): Int }
+`})
+	document := gqlparser.MustLoadQueryWithRules(schema,
+		`query($xs:[[String!]!]!){echo(xs:$xs)}`, rules.NewDefaultRules())
+
+	_, err := coerceVariables(schema, document.Operations[0], map[string]any{"xs": [][]string{nil}})
+	if err == nil || !strings.Contains(err.Error(), "variable.xs[0] cannot be null") {
+		t.Fatalf("expected a null element error, got %v", err)
+	}
+}
+
+func TestNormalizeVariableInputOpaqueScalars(t *testing.T) {
 	t.Parallel()
 
 	schema := gqlparser.MustLoadSchema(&ast.Source{Input: `
@@ -117,8 +143,8 @@ type Query { echo(input: JSON): Int }
 
 			original := reflect.ValueOf(tt.value)
 
-			copied := copyVariableInput(schema, ast.NamedType("JSON", nil), original)
-			if copied != original {
+			normalized := normalizeVariableInput(schema, ast.NamedType("JSON", nil), original)
+			if reflect.ValueOf(normalized) != original {
 				t.Fatal("custom scalar payload was traversed or copied")
 			}
 		})
