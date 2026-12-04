@@ -6,6 +6,9 @@ import { colors, fontSize } from '@/theme';
 
 const LOGO_SIZE = 64;
 const WORD_LINE = 36;
+// The words grow with the text size only as far as the line still fits a
+// phone 360 points wide.
+const MAX_WORD_SCALE = 1.2;
 
 const logos = [
   {
@@ -32,7 +35,11 @@ function LogoColumn({
           <Logo size={LOGO_SIZE} />
         </Pressable>
       </Link>
-      <Text aria-hidden style={styles.word}>
+      <Text
+        aria-hidden
+        maxFontSizeMultiplier={MAX_WORD_SCALE}
+        style={styles.word}
+      >
         {name}
       </Text>
     </View>
@@ -50,7 +57,11 @@ export default function StackTitle() {
     <View style={styles.title}>
       <LogoColumn logo={backend} />
       <View style={styles.column}>
-        <Text aria-hidden style={styles.word}>
+        <Text
+          aria-hidden
+          maxFontSizeMultiplier={MAX_WORD_SCALE}
+          style={styles.word}
+        >
           +
         </Text>
       </View>

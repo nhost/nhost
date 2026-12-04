@@ -45,6 +45,14 @@ export const fontSize = {
   title: 28,
 } as const;
 
+// React Native grows every size by one factor, up to 3.6 times at iOS's
+// largest text size, while Apple's styles grow less the larger they start.
+// Titles stop near Apple's largest: 58 points for Title 1, 55 for Title 3.
+export const maxFontScale = {
+  title: 2,
+  title3: 2.75,
+} as const;
+
 // The least a control is tall: Apple asks for 44 points, Android for 48.
 export const minTouch = Platform.select({ ios: 44, default: 48 });
 

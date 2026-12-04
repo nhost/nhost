@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useRefresh } from '@/components/useRefresh';
 import { NETWORK_ERROR } from '@/lib/nhost/errors';
 import { updateDisplayName } from '@/screens/account/actions';
-import { colors, fontSize } from '@/theme';
+import { colors, fontSize, maxFontScale } from '@/theme';
 
 /** The display name as the profile shows it, editable in place. */
 export default function DisplayNameField({
@@ -63,7 +63,9 @@ export default function DisplayNameField({
     return (
       <View style={styles.shown}>
         {/* Wraps rather than truncates: the name is what the card is for. */}
-        <Text style={styles.name}>{displayName}</Text>
+        <Text maxFontSizeMultiplier={maxFontScale.title3} style={styles.name}>
+          {displayName}
+        </Text>
         <Button
           variant="ghost"
           size="icon"

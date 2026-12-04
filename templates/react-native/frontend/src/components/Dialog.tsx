@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ToastStatus } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
-import { colors, fontSize, inset, radius } from '@/theme';
+import { colors, fontSize, inset, maxFontScale, radius } from '@/theme';
 
 type Close = (then?: VoidFunction) => void;
 
@@ -98,7 +98,11 @@ function Sheet({
             bounces={false}
           >
             <View style={styles.header}>
-              <Text role="heading" style={styles.title}>
+              <Text
+                role="heading"
+                maxFontSizeMultiplier={maxFontScale.title3}
+                style={styles.title}
+              >
                 {title}
               </Text>
               {description ? (

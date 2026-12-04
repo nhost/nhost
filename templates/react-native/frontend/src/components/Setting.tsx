@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, type ViewProps } from 'react-native';
 import Chevron from '@/components/Chevron';
 import Dialog from '@/components/Dialog';
 import ListRow from '@/components/ListRow';
+import { useLargeText } from '@/lib/useLargeText';
 import { colors, fontSize, inset, radius } from '@/theme';
 
 /**
@@ -75,6 +76,7 @@ export function DialogSetting({
   const open = givenOpen ?? ownOpen;
   const setOpen = onOpenChange ?? setOwnOpen;
   const spoken = valueLabel ?? (typeof value === 'string' ? value : '');
+  const largeText = useLargeText();
 
   return (
     <SettingsItem>
@@ -87,17 +89,20 @@ export function DialogSetting({
           setOpen(true);
         }}
       >
-        <Text style={[styles.label, destructive && styles.destructive]}>
-          {label}
-        </Text>
-        {destructive ? null : (
-          <>
-            <Text style={styles.value} numberOfLines={1}>
+        <View style={[styles.text, largeText && styles.stacked]}>
+          <Text style={[styles.label, destructive && styles.destructive]}>
+            {label}
+          </Text>
+          {destructive ? null : (
+            <Text
+              style={[styles.value, largeText && styles.valueStacked]}
+              numberOfLines={largeText ? undefined : 1}
+            >
               {value}
             </Text>
-            <Chevron />
-          </>
-        )}
+          )}
+        </View>
+        {destructive ? null : <Chevron />}
       </ListRow>
       <Dialog
         open={open}
@@ -142,6 +147,18 @@ const styles = StyleSheet.create({
     fontSize: fontSize.footnote,
     lineHeight: 18,
   },
+  text: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  stacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 2,
+  },
   label: {
     color: colors.foreground,
     fontSize: fontSize.body,
@@ -152,6 +169,10 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     fontSize: fontSize.body,
     textAlign: 'right',
+  },
+  valueStacked: {
+    flex: 0,
+    textAlign: 'left',
   },
   destructive: {
     color: colors.destructive,

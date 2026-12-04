@@ -37,7 +37,7 @@ export default function ProfileSummary({ user }: { user: User }) {
         </Text>
         {/* The default role on its own: `user.roles` always carries `me` as
             well, which says nothing here. */}
-        <Text style={styles.meta} numberOfLines={1}>
+        <Text style={styles.meta}>
           Role <Text style={styles.value}>{user.defaultRole}</Text> · Locale{' '}
           <Text style={styles.value}>{user.locale}</Text>
         </Text>
@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
   meta: {
     color: colors.mutedForeground,
     fontSize: fontSize.footnote,
+    textAlign: 'center',
   },
   value: {
     fontWeight: '600',
