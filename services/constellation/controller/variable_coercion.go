@@ -2,7 +2,6 @@ package controller
 
 import (
 	"fmt"
-	"maps"
 	"reflect"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -18,14 +17,12 @@ func coerceVariables(
 		return variables, nil
 	}
 
-	// gqlparser writes coercions into input containers. Keep reusable requests
-	// isolated, including typed Go containers supplied directly to Resolve.
-	local := maps.Clone(variables)
+	local := make(map[string]any, len(variables))
 	for _, definition := range operation.VariableDefinitions {
-		if value, present := variables[definition.Variable]; present && value != nil {
-			local[definition.Variable] = copyVariableInput(
+		if value, present := variables[definition.Variable]; present {
+			local[definition.Variable] = normalizeVariableInput(
 				schema, definition.Type, reflect.ValueOf(value),
-			).Interface()
+			)
 		}
 	}
 
@@ -37,79 +34,69 @@ func coerceVariables(
 	return validated, nil
 }
 
-// copyVariableInput copies only the containers gqlparser traverses. Custom
-// scalar payloads stay opaque, and the library owns coercion and validation.
-func copyVariableInput(schema *ast.Schema, typ *ast.Type, value reflect.Value) reflect.Value {
-	if typ.Elem == nil {
-		definition := schema.Types[typ.NamedType]
-		if definition == nil || definition.Kind != ast.InputObject {
-			return value
-		}
+// normalizeVariableInput preserves typed nil containers as GraphQL null before
+// gqlparser can turn them into empty lists or objects. It leaves opaque scalar
+// payloads untouched and delegates coercion and validation to gqlparser.
+//
+
+func normalizeVariableInput(schema *ast.Schema, typ *ast.Type, value reflect.Value) any {
+	if !value.IsValid() {
+		return nil
+	}
+
+	definition := schema.Types[typ.NamedType]
+	if typ.Elem == nil && (definition == nil || definition.Kind != ast.InputObject) {
+		return value.Interface()
 	}
 
 	kind := value.Kind()
 	switch {
-	case kind == reflect.Interface:
-		if value.IsNil() {
-			return value
-		}
-
-		return copyVariableInput(schema, typ, value.Elem())
-	case kind == reflect.Pointer:
-		if value.IsNil() {
-			return value
-		}
-
-		local := reflect.New(value.Type().Elem())
-		local.Elem().Set(copyVariableInput(schema, typ, value.Elem()))
-
-		return local
+	case kind == reflect.Interface || kind == reflect.Pointer:
+		return normalizeVariableInput(schema, typ, value.Elem())
 	case kind == reflect.Slice && typ.Elem != nil:
-		return copyVariableList(schema, typ.Elem, value)
-	case kind == reflect.Map && typ.Elem == nil:
-		return copyVariableObject(schema, schema.Types[typ.NamedType], value)
-	}
+		if value.IsNil() {
+			return nil
+		}
 
-	// Non-list inputs may be singleton-coerced through multiple list levels.
-	if typ.Elem != nil {
-		return copyVariableInput(schema, typ.Elem, value)
-	}
+		return normalizeVariableList(schema, typ.Elem, value)
+	case typ.Elem != nil:
+		// Follow singleton list types to find any nested input object.
+		return normalizeVariableInput(schema, typ.Elem, value)
+	case kind == reflect.Map && value.Type().Key().Kind() == reflect.String:
+		if value.IsNil() {
+			return nil
+		}
 
-	return value
+		return normalizeVariableObject(schema, definition, value)
+	default:
+		return value.Interface()
+	}
 }
 
-func copyVariableList(schema *ast.Schema, elem *ast.Type, value reflect.Value) reflect.Value {
-	if value.IsNil() {
-		return value
-	}
-
-	local := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-	for i := range value.Len() {
-		local.Index(i).Set(copyVariableInput(schema, elem, value.Index(i)))
+func normalizeVariableList(schema *ast.Schema, elem *ast.Type, value reflect.Value) []any {
+	local := make([]any, value.Len())
+	for i := range local {
+		local[i] = normalizeVariableInput(schema, elem, value.Index(i))
 	}
 
 	return local
 }
 
-func copyVariableObject(
+func normalizeVariableObject(
 	schema *ast.Schema, definition *ast.Definition, value reflect.Value,
-) reflect.Value {
-	if value.IsNil() {
-		return value
-	}
-
-	local := reflect.MakeMapWithSize(value.Type(), value.Len())
-
+) map[string]any {
+	local := make(map[string]any, value.Len())
 	fields := value.MapRange()
-	for fields.Next() {
-		field := fields.Value()
-		if fieldDefinition := definition.Fields.ForName(
-			fields.Key().String(),
-		); fieldDefinition != nil {
-			field = copyVariableInput(schema, fieldDefinition.Type, field)
-		}
 
-		local.SetMapIndex(fields.Key(), field)
+	for fields.Next() {
+		name := fields.Key().String()
+		field := fields.Value()
+
+		if fieldDefinition := definition.Fields.ForName(name); fieldDefinition != nil {
+			local[name] = normalizeVariableInput(schema, fieldDefinition.Type, field)
+		} else {
+			local[name] = field.Interface()
+		}
 	}
 
 	return local
