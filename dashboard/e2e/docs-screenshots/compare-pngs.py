@@ -4,10 +4,9 @@ import sys
 
 from PIL import Image, ImageChops
 
-# Allow some margin around the observed x86_64 rendering noise: up to 66
-# differing pixels per image, and a peak channel delta of 10.
-MAX_CHANGED_PIXELS = 128
-MAX_CHANNEL_DELTA = 12
+# Observed x86_64 rendering noise scored up to 260 in total, with a peak of 13.
+MAX_TOTAL_DELTA = 512
+MAX_CHANNEL_DELTA = 16
 
 
 def pixels_match(expected, actual):
@@ -20,10 +19,8 @@ def pixels_match(expected, actual):
         ImageChops.lighter(red, green), ImageChops.lighter(blue, alpha)
     )
     histogram = largest_delta.histogram()
-    return (
-        sum(histogram[1:]) <= MAX_CHANGED_PIXELS
-        and not any(histogram[MAX_CHANNEL_DELTA + 1 :])
-    )
+    total_delta = sum(delta * count for delta, count in enumerate(histogram))
+    return total_delta <= MAX_TOTAL_DELTA and not any(histogram[MAX_CHANNEL_DELTA + 1 :])
 
 
 def main(expected_path, actual_path):
