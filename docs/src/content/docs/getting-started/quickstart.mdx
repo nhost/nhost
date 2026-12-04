@@ -12,16 +12,18 @@ import { TabItem } from '@astrojs/starlight/components';
 import { CardGroup, Card, CodeCollapse, FrameworkTabs, Prompt } from '@components';
 
 {/*
-  Internal note: this page needs a release of the Nhost AI service with agents
-  (ai.agents, agent sessions, /v1/agents/sessions/:id/messages). The CLI still
-  defaults to nhost/graphite 0.9.0, nhost.toml and Cloud can't configure agent
-  providers (AGENT_PROVIDERS), the Dashboard has no agents screen, and the AI
-  service's public URL is not settled (<ai-service-url> below is a
-  placeholder; the local CLI doesn't route the AI service at all). Steps 1 to
-  4 except "Ask the agent" work today.
+  Internal note: the AI parts of this page need a release of the Nhost AI
+  service with agents (ai.agents, agent sessions,
+  /v1/agents/sessions/:id/messages): the AI → Settings provider, the ai.*
+  permission rows, step 3, and the Ask button. Notes, sign-in, and the list
+  work today. The CLI still defaults to nhost/graphite 0.9.0, nhost.toml and
+  Cloud can't configure agent providers (AGENT_PROVIDERS), and the AI
+  service's public URL is not settled (<ai-service-url> is a placeholder).
+  The provider field and the "Enable AI service" label need re-checking when
+  the Dashboard ships the agents screen.
 */}
 
-Every Nhost project comes with a Postgres database, a GraphQL API generated from it, sign-in, and Graphite, Nhost's AI service. Here you build a small app with Next.js, React, Vue, Svelte, or React Native where an agent answers questions about your notes. The agent acts as the signed-in user, so it sees only what their permissions allow.
+Every Nhost project comes with a Postgres database, a GraphQL API generated from it, and sign-in. Projects in a Pro or Team organization can also turn on Graphite, Nhost's AI service. Build the app with Next.js, React, Vue, Svelte, or React Native.
 
 Prefer to have your coding agent do it? Connect the [Nhost CLI MCP server](/platform/cli/mcp) with [metadata management](/platform/cli/mcp/configuration) turned on, so the agent can create tables and permissions. It needs your project's admin secret. Then give this prompt to Claude Code, Codex, or Cursor:
 
@@ -35,15 +37,15 @@ Set up Nhost with Graphite in my current project by following https://docs.nhost
 5. Run the app and confirm it lists the two shared notes and that the agent's answer never mentions the private one.
 6. Report what you changed and how to run the app.
 
-If my Nhost project doesn't support Graphite agents yet, stop after step 4 and tell me. For anything else about Nhost, start at https://docs.nhost.io/llms.txt
+If my Nhost project doesn't support Graphite agents yet, skip the ai.* permissions and step 3, build the app anyway, and tell me that Ask will fail until Graphite is available. For anything else about Nhost, start at https://docs.nhost.io/llms.txt
 </Prompt>
 
 ## 1. Create a project
 
-Create a project in the [Nhost Dashboard](https://app.nhost.io). You need its [subdomain and region](/platform/cloud/subdomain) in step 4. Then:
+Create a project in the [Nhost Dashboard](https://app.nhost.io), in a Pro or Team organization: Graphite isn't available on the [free plan](/platform/cloud/billing). You need the project's [subdomain and region](/platform/cloud/subdomain) in step 4. Then:
 
 - Go to **Auth → Settings → Sign-In Methods** and enable **Anonymous Users**, so the app can sign people in without a form.
-- Go to **AI → Settings**, enable Graphite, and add an Anthropic model provider named `anthropic` with its API key.
+- Go to **AI → Settings**, turn on **Enable AI service**, and add an Anthropic model provider named `anthropic` with its API key.
 
 ## 2. Add notes and permissions
 
@@ -66,10 +68,10 @@ Anonymous users get the `anonymous` role, and the agent will act as them. Select
 
 | Table | Action | Rule |
 | --- | --- | --- |
-| `notes` | select | With custom check: `private` equals `false`. Columns `id` and `text` |
+| `notes` | select | With custom check: `private` `_eq` `false`. Columns `id` and `text` |
 | `ai.agents` | select | Without any checks. Columns `id` and `name` |
 | `ai.agent_sessions` | insert | Without any checks. Column `agent_id`, with a column preset `user_id` from `X-Hasura-User-Id` |
-| `ai.agent_sessions` | select | With custom check: `user_id` equals `X-Hasura-User-Id`. All columns |
+| `ai.agent_sessions` | select | With custom check: `user_id` `_eq` `X-Hasura-User-Id`. All columns |
 
 The first rule hides the private note. The other three let a user find the agent and start a conversation with it.
 
@@ -134,7 +136,7 @@ npm install @nhost/nhost-js
 
 ### Connect to Nhost
 
-Add two files in `src/lib/`: the Nhost client, and the functions that sign in, read the notes, and ask the agent.
+Add two files next to your app code: the Nhost client, and the functions that sign in, read the notes, and ask the agent.
 
 <FrameworkTabs syncKey="framework">
 <TabItem label="Next.js">
@@ -204,10 +206,13 @@ import { nhost } from './nhost'
 
 const aiUrl = '<ai-service-url>'
 
-export async function signIn() {
-  if (!nhost.getUserSession()) {
-    await nhost.auth.signInAnonymous()
-  }
+// Shared, so a page that mounts twice in development signs in only once
+let signingIn
+
+export function signIn() {
+  if (nhost.getUserSession()) return Promise.resolve()
+  signingIn ??= nhost.auth.signInAnonymous()
+  return signingIn
 }
 
 export async function getNotes() {
@@ -225,11 +230,14 @@ export async function askAgent(question) {
       aiAgents(where: { name: { _eq: "notes-assistant" } }) { id }
     }`,
   })
+  const agent = agents.body.data.aiAgents[0]
+  if (!agent) throw new Error('The notes-assistant agent was not found')
+
   const session = await nhost.graphql.request({
     query: `mutation ($id: uuid!) {
       insertAiAgentSession(object: { agentID: $id }) { id }
     }`,
-    variables: { id: agents.body.data.aiAgents[0].id },
+    variables: { id: agent.id },
   })
   const sessionId = session.body.data.insertAiAgentSession.id
 
@@ -243,14 +251,17 @@ export async function askAgent(question) {
     },
     body: JSON.stringify({ message: question }),
   })
+  if (!resp.ok) throw new Error(await resp.text())
 
-  // The answer arrives as server-sent events; keep the text parts
+  // The answer arrives as server-sent events. Text before a tool call is
+  // the agent thinking aloud, so keep only the text after the last one.
   let answer = ''
   for (const event of (await resp.text()).split('\n\n')) {
-    const [name, ...data] = event.split('\n')
-    if (name === 'event: content_delta') {
-      answer += data.map((line) => line.slice(6)).join('\n')
-    }
+    const [name, ...lines] = event.split('\n')
+    const data = lines.map((line) => line.slice(6)).join('\n')
+    if (name === 'event: tool_call') answer = ''
+    if (name === 'event: content_delta') answer += data
+    if (name === 'event: error') throw new Error(data)
   }
   return answer
 }
@@ -284,7 +295,7 @@ export default function Home() {
   async function ask(e) {
     e.preventDefault()
     setAnswer('Thinking…')
-    setAnswer(await askAgent(question))
+    setAnswer(await askAgent(question).catch((err) => err.message))
   }
 
   return (
@@ -324,7 +335,7 @@ export default function App() {
   async function ask(e) {
     e.preventDefault()
     setAnswer('Thinking…')
-    setAnswer(await askAgent(question))
+    setAnswer(await askAgent(question).catch((err) => err.message))
   }
 
   return (
@@ -351,8 +362,10 @@ export default function App() {
 import { onMounted, ref } from 'vue'
 import { signIn, getNotes, askAgent } from './lib/notes'
 
+const firstQuestion = 'What do I have going on this week?'
+
 const notes = ref([])
-const question = ref('What do I have going on this week?')
+const question = ref(firstQuestion)
 const answer = ref('')
 
 onMounted(async () => {
@@ -362,7 +375,7 @@ onMounted(async () => {
 
 async function ask() {
   answer.value = 'Thinking…'
-  answer.value = await askAgent(question.value)
+  answer.value = await askAgent(question.value).catch((err) => err.message)
 }
 </script>
 
@@ -386,8 +399,10 @@ async function ask() {
   import { onMount } from 'svelte'
   import { signIn, getNotes, askAgent } from './lib/notes'
 
+  const firstQuestion = 'What do I have going on this week?'
+
   let notes = $state([])
-  let question = $state('What do I have going on this week?')
+  let question = $state(firstQuestion)
   let answer = $state('')
 
   onMount(async () => {
@@ -398,7 +413,7 @@ async function ask() {
   async function ask(e) {
     e.preventDefault()
     answer = 'Thinking…'
-    answer = await askAgent(question)
+    answer = await askAgent(question).catch((err) => err.message)
   }
 </script>
 
@@ -435,7 +450,7 @@ export default function HomeScreen() {
 
   async function ask() {
     setAnswer('Thinking…')
-    setAnswer(await askAgent(question))
+    setAnswer(await askAgent(question).catch((err) => err.message))
   }
 
   return (
@@ -472,9 +487,11 @@ Run `npx expo start` and open the app on your device or simulator.
 </TabItem>
 </FrameworkTabs>
 
-The page lists two notes: the oat milk and the dentist appointment. Click **Ask**, and the agent answers with the same two. The surprise party never comes up, in the list or in the answer, because the agent reads your notes with your permissions.
+The page lists two notes: the oat milk and the dentist appointment. Ask the agent, and it answers with the same two. The surprise party never comes up, in the list or in the answer, because the agent reads your notes with your permissions.
 
 If the list stays empty, check that **Anonymous Users** is enabled and that `anonymous` has the select rule on `notes`.
+
+If the answer is an error, check the AI service URL in `notes.js`, that the provider is named `anthropic`, and that `anonymous` has the rules on `ai.agents` and `ai.agent_sessions`.
 
 ## Next steps
 
@@ -486,7 +503,7 @@ If the list stays empty, check that **Anonymous Users** is enabled and that `ano
     Control which roles can read and change each table.
   </Card>
   <Card title="Sign users in" icon="user-check" href="/products/auth">
-    Replace anonymous sign-in with email, social, or passwordless sign-in.
+    Replace anonymous sign-in before you launch, so only real users can run the agent.
   </Card>
   <Card title="JavaScript SDK" icon="js" href="/reference/javascript/nhost-js/main">
     Everything else the SDK can do: auth, storage, Functions, and GraphQL.
