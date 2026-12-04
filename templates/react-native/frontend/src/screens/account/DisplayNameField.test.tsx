@@ -1,4 +1,5 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { TextInput } from 'react-native';
 import ToastProvider from '@/components/Toast';
 import DisplayNameField from '@/screens/account/DisplayNameField';
 
@@ -68,5 +69,25 @@ describe('display name field', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Edit name' }));
     expect(screen.getByLabelText('Display name')).toHaveDisplayValue('Ada');
     expect(mockUpdateDisplayName).not.toHaveBeenCalled();
+  });
+
+  // iOS skips `selectTextOnFocus` for a field `autoFocus` focuses.
+  it('selects the name as the field opens, so typing replaces it', async () => {
+    // React Native's test double for a text field has no `setSelection`.
+    const field = (TextInput as unknown as { prototype: object }).prototype;
+    const setSelection = jest.fn();
+    Object.defineProperty(field, 'setSelection', {
+      value: setSelection,
+      configurable: true,
+    });
+
+    try {
+      await fireEvent.press(screen.getByRole('button', { name: 'Edit name' }));
+      await fireEvent(screen.getByLabelText('Display name'), 'focus');
+
+      expect(setSelection).toHaveBeenCalledWith(0, 'Ada'.length);
+    } finally {
+      Reflect.deleteProperty(field, 'setSelection');
+    }
   });
 });
