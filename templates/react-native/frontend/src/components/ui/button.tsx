@@ -22,9 +22,11 @@ type Variant =
 // one, still tall enough to hit with a thumb.
 type Size = 'default' | 'sm' | 'icon';
 
+// Destructive is dark on red, unlike the React starter's white, which reads at
+// 2.9:1 against `colors.destructive`; dark reads at 5.8:1.
 const labelColor: Record<Variant, string> = {
   default: colors.primaryForeground,
-  destructive: '#ffffff',
+  destructive: colors.primaryForeground,
   outline: colors.foreground,
   secondary: colors.foreground,
   ghost: colors.foreground,
