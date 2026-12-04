@@ -1,5 +1,10 @@
 import { FetchError } from '@nhost/nhost-js/fetch';
-import { errorMessage, RETRY_IN, UNREADABLE_ANSWER } from '@/lib/nhost/errors';
+import {
+  errorMessage,
+  NETWORK_ERROR,
+  RETRY_IN,
+  UNREADABLE_ANSWER,
+} from '@/lib/nhost/errors';
 
 const failed = (status: number, body: unknown = '') =>
   new FetchError(body, status, new Headers());
@@ -27,6 +32,25 @@ describe('errorMessage', () => {
     }
 
     expect(errorMessage(parseError)).toBe(UNREADABLE_ANSWER);
+  });
+
+  // React Native's fetch throws when there is no answer at all: Expo's with
+  // the platform's own error, which on Android names a Java exception.
+  it('says the request did not reach the server when there is no answer', () => {
+    expect(
+      errorMessage(
+        new Error(
+          'fetch failed: java.net.UnknownHostException: Unable to resolve host "local.auth.local.nhost.run"',
+        ),
+      ),
+    ).toBe(NETWORK_ERROR);
+    expect(errorMessage(new TypeError('Network request failed'))).toBe(
+      NETWORK_ERROR,
+    );
+    // Anything else keeps its own words.
+    expect(errorMessage(new Error('Could not read the file'))).toBe(
+      'Could not read the file',
+    );
   });
 
   // Auth's request validation answers `{ msg }`, which the SDK reads as "An
