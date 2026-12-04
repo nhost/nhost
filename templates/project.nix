@@ -29,6 +29,11 @@ let
       '';
     }
     {
+      name = "svelte";
+      # svelte-check covers .svelte files, which tsc cannot read.
+      typecheck = "pnpm check";
+    }
+    {
       name = "vue";
       typecheck = "pnpm exec vue-tsc --noEmit";
       postCheck = ''
@@ -114,6 +119,8 @@ let
     chmod +w -R src
     ${forEachTemplate (template: ''
       cp -r ${nodeModulesOf template}/node_modules src/templates/${template.name}/frontend/node_modules
+      # svelte-kit sync and Vite write their own files at the top of node_modules.
+      chmod u+w src/templates/${template.name}/frontend/node_modules
     '')}
   '';
 in

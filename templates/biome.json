@@ -23,7 +23,9 @@
       "!**/next-env.d.ts",
       "!**/typed-router.d.ts",
       "!**/dist",
-      "!**/.vercel"
+      "!**/.vercel",
+      "!**/.svelte-kit",
+      "!**/build"
     ]
   },
   "formatter": {
@@ -98,7 +100,9 @@
       "includes": [
         "nextjs/frontend/src/components/ui/label.tsx",
         "react/frontend/src/components/ui/label.tsx",
-        "src/components/ui/label.tsx"
+        "svelte/frontend/src/lib/components/ui/label/label.svelte",
+        "src/components/ui/label.tsx",
+        "src/lib/components/ui/label/label.svelte"
       ],
       "linter": {
         "rules": { "a11y": { "noLabelWithoutControl": "off" } }
@@ -108,9 +112,11 @@
       "includes": [
         "nextjs/frontend/src/components/Dialog.tsx",
         "react/frontend/src/components/Dialog.tsx",
+        "svelte/frontend/src/lib/components/Dialog.svelte",
+        "vue/frontend/src/components/Dialog.vue",
         "src/components/Dialog.tsx",
         "src/components/Dialog.vue",
-        "vue/frontend/src/components/Dialog.vue"
+        "src/lib/components/Dialog.svelte"
       ],
       "linter": {
         "rules": { "a11y": { "useKeyWithClickEvents": "off" } }
@@ -125,6 +131,17 @@
       ],
       "linter": {
         "rules": { "performance": { "noImgElement": "off" } }
+      }
+    },
+    {
+      "includes": [
+        "svelte/frontend/src/lib/components/replacePage.ts",
+        "svelte/frontend/src/lib/testing/InLayout.svelte",
+        "src/lib/components/replacePage.ts",
+        "src/lib/testing/InLayout.svelte"
+      ],
+      "linter": {
+        "rules": { "suspicious": { "noExplicitAny": "off" } }
       }
     },
     {
