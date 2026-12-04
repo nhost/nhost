@@ -26,6 +26,7 @@ func TestVerifyToken(t *testing.T) {
 		),
 		time.Hour,
 		nil,
+		nil,
 		controller.ElevationConfig{},
 		nil,
 		config.ServerURL.String(),

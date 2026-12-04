@@ -198,6 +198,7 @@ func TestGetJWTFunc(t *testing.T) {
 						"x-hasura-null":              "null",
 						"x-hasura-slice":             `{"a","b","c"}`,
 						"x-hasura-sliceempty":        "{}",
+						"x-hasura-slicenil":          "{}",
 						"x-hasura-sliceofone":        `{"a"}`,
 					},
 					"iat": 1.708100135e+09,
@@ -227,6 +228,7 @@ func TestGetJWTFunc(t *testing.T) {
 						"null":       nil,
 						"slice":      []any{"a", "b", "c"},
 						"sliceEmpty": []any{},
+						"sliceNil":   []any(nil),
 						"sliceOfOne": []any{"a"},
 					}, nil,
 				)
@@ -251,6 +253,7 @@ func TestGetJWTFunc(t *testing.T) {
 				tc.key,
 				tc.expiresIn,
 				customClaimer,
+				nil,
 				controller.ElevationConfig{},
 				nil,
 				"hasura-auth",
@@ -538,7 +541,7 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 	userID := uuid.MustParse("f90782de-f0a3-41fe-b778-01e4f80c2413")
 
 	signingGetter, err := controller.NewJWTGetter(
-		jwtSecret, time.Hour, nil, controller.ElevationConfig{}, nil, "hasura-auth", "",
+		jwtSecret, time.Hour, nil, nil, controller.ElevationConfig{}, nil, "hasura-auth", "",
 	)
 	if err != nil {
 		t.Fatalf("failed to create signing jwt getter: %v", err)
@@ -1328,6 +1331,7 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 				jwtSecret,
 				time.Hour,
 				nil,
+				nil,
 				tc.elevation,
 				tc.db(ctrl),
 				"hasura-auth",
@@ -1388,5 +1392,132 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 				t.Errorf("unexpected user ID: got %s, want %s", gotUserID, userID)
 			}
 		})
+	}
+}
+
+func TestJWTGetterOAuth2ClaimsConfiguration(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, raw          string
+		configured, scoped bool
+	}{
+		{name: "unset"},
+		{name: "empty", raw: "[]"},
+		{name: "null", raw: "null"},
+		{name: "user only", raw: `[{"key":"oauth2-name","value":"displayName"}]`, configured: true},
+		{
+			name:       "grant only",
+			raw:        `[{"key":"grant-id","grantValue":"id"}]`,
+			configured: true,
+			scoped:     true,
+		},
+		{
+			name:       "intersection",
+			raw:        `[{"key":"items","value":"items[*].id","grantValue":"items[*].id"}]`,
+			configured: true,
+			scoped:     true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			claimer, err := controller.NewOAuth2CustomClaims(tt.raw, nil, "http://unused")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if (claimer != nil) != tt.configured {
+				t.Fatalf("concrete claimer present = %v; want %v", claimer != nil, tt.configured)
+			}
+
+			// Pass the pointer directly, including a typed nil in the disabled cases.
+			getter, err := controller.NewJWTGetter(
+				jwtSecret,
+				time.Hour,
+				nil,
+				claimer,
+				controller.ElevationConfig{},
+				nil,
+				"hasura-auth",
+				"",
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got := getter.OAuth2ClaimsConfigured(); got != tt.configured {
+				t.Errorf("configured = %v; want %v", got, tt.configured)
+			}
+
+			if got := getter.OAuth2GrantScopedClaims(); got != tt.scoped {
+				t.Errorf("grant scoped = %v; want %v", got, tt.scoped)
+			}
+
+			userID := uuid.MustParse("585e21fc-3664-4d03-8539-69945342a4f4")
+			sessionID := uuid.MustParse("ced6ca27-20ba-4149-af39-44a2c242e009")
+
+			token, _, err := getter.GetToken(
+				t.Context(),
+				userID,
+				sessionID,
+				false,
+				[]string{"user"},
+				"user",
+				nil,
+				slog.Default(),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			decoded, err := getter.Validate(token, tokenpurpose.Session)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := jwt.MapClaims{
+				"sub": userID.String(), "iss": "hasura-auth", "sid": sessionID.String(),
+				"https://hasura.io/jwt/claims": map[string]any{
+					"x-hasura-allowed-roles": []any{"user"}, "x-hasura-default-role": "user",
+					"x-hasura-user-id": userID.String(), "x-hasura-user-is-anonymous": "false",
+				},
+			}
+			if diff := cmp.Diff(
+				want,
+				decoded.Claims,
+				cmpopts.IgnoreMapEntries(
+					func(key string, _ any) bool { return key == "iat" || key == "exp" || key == "jti" },
+				),
+			); diff != "" {
+				t.Fatalf("token claims (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestJWTGetterOAuth2ClaimerInterface(t *testing.T) {
+	t.Parallel()
+
+	claimer := mock.NewMockOAuth2CustomClaimer(gomock.NewController(t))
+	claimer.EXPECT().GrantScoped().Return(true)
+
+	getter, err := controller.NewJWTGetter(
+		jwtSecret,
+		time.Hour,
+		nil,
+		claimer,
+		controller.ElevationConfig{},
+		nil,
+		"hasura-auth",
+		"",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !getter.OAuth2ClaimsConfigured() || !getter.OAuth2GrantScopedClaims() {
+		t.Fatal("expected a configured grant-scoped claimer")
 	}
 }

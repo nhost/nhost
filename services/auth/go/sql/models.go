@@ -26,6 +26,7 @@ type AuthOauth2AuthRequest struct {
 	AuthTime            pgtype.Timestamptz
 	CreatedAt           pgtype.Timestamptz
 	ExpiresAt           pgtype.Timestamptz
+	GrantID             pgtype.UUID
 }
 
 // OAuth2 authorization codes pending exchange for tokens.
@@ -51,6 +52,14 @@ type AuthOauth2Client struct {
 	UpdatedAt                 pgtype.Timestamptz
 }
 
+// OAuth2 grants linking user consent to a client application.
+type AuthOauth2Grant struct {
+	ID        uuid.UUID
+	ClientID  string
+	UserID    uuid.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
 // OAuth2 refresh tokens with client and scope binding.
 type AuthOauth2RefreshToken struct {
 	ID            uuid.UUID
@@ -61,6 +70,7 @@ type AuthOauth2RefreshToken struct {
 	Scopes        []string
 	CreatedAt     pgtype.Timestamptz
 	ExpiresAt     pgtype.Timestamptz
+	GrantID       pgtype.UUID
 }
 
 type AuthPkceAuthorizationCode struct {

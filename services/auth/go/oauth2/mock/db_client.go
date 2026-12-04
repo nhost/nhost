@@ -43,10 +43,10 @@ func (m *MockDBClient) EXPECT() *MockDBClientMockRecorder {
 }
 
 // CompleteOAuth2LoginAndInsertCode mocks base method.
-func (m *MockDBClient) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg sql.CompleteOAuth2LoginAndInsertCodeParams) (sql.AuthOauth2AuthorizationCode, error) {
+func (m *MockDBClient) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg sql.CompleteOAuth2LoginAndInsertCodeParams) (sql.CompleteOAuth2LoginAndInsertCodeRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CompleteOAuth2LoginAndInsertCode", ctx, arg)
-	ret0, _ := ret[0].(sql.AuthOauth2AuthorizationCode)
+	ret0, _ := ret[0].(sql.CompleteOAuth2LoginAndInsertCodeRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -156,6 +156,20 @@ func (mr *MockDBClientMockRecorder) DeleteOAuth2RefreshTokensByUserID(ctx, userI
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOAuth2RefreshTokensByUserID", reflect.TypeOf((*MockDBClient)(nil).DeleteOAuth2RefreshTokensByUserID), ctx, userID)
 }
 
+// DeleteOrphanedOAuth2Grants mocks base method.
+func (m *MockDBClient) DeleteOrphanedOAuth2Grants(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteOrphanedOAuth2Grants", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteOrphanedOAuth2Grants indicates an expected call of DeleteOrphanedOAuth2Grants.
+func (mr *MockDBClientMockRecorder) DeleteOrphanedOAuth2Grants(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrphanedOAuth2Grants", reflect.TypeOf((*MockDBClient)(nil).DeleteOrphanedOAuth2Grants), ctx)
+}
+
 // GetOAuth2AuthRequest mocks base method.
 func (m *MockDBClient) GetOAuth2AuthRequest(ctx context.Context, id uuid.UUID) (sql.AuthOauth2AuthRequest, error) {
 	m.ctrl.T.Helper()
@@ -199,6 +213,21 @@ func (m *MockDBClient) GetOAuth2ClientByClientID(ctx context.Context, clientID s
 func (mr *MockDBClientMockRecorder) GetOAuth2ClientByClientID(ctx, clientID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOAuth2ClientByClientID", reflect.TypeOf((*MockDBClient)(nil).GetOAuth2ClientByClientID), ctx, clientID)
+}
+
+// GetOAuth2GrantByID mocks base method.
+func (m *MockDBClient) GetOAuth2GrantByID(ctx context.Context, id uuid.UUID) (sql.AuthOauth2Grant, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOAuth2GrantByID", ctx, id)
+	ret0, _ := ret[0].(sql.AuthOauth2Grant)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOAuth2GrantByID indicates an expected call of GetOAuth2GrantByID.
+func (mr *MockDBClientMockRecorder) GetOAuth2GrantByID(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOAuth2GrantByID", reflect.TypeOf((*MockDBClient)(nil).GetOAuth2GrantByID), ctx, id)
 }
 
 // GetOAuth2RefreshTokenByHash mocks base method.
