@@ -52,6 +52,17 @@ describe('passkeys setting', () => {
     expect(screen.getByHintText('Manage')).toBeOnTheScreen();
   });
 
+  // A list that failed to load is no more known than one still loading.
+  it('does not offer to add one when the list failed to load', async () => {
+    mockListPasskeys.mockResolvedValueOnce({ error: 'Could not reach auth.' });
+
+    await open();
+
+    expect(screen.getByText('Could not load')).toBeOnTheScreen();
+    expect(screen.queryByHintText('Add')).toBeNull();
+    expect(screen.getByHintText('Manage')).toBeOnTheScreen();
+  });
+
   it('offers to add one when there are none', async () => {
     mockListPasskeys.mockResolvedValueOnce({ keys: [] });
 

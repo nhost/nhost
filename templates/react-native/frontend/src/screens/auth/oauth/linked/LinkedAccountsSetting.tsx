@@ -52,7 +52,7 @@ export default function LinkedAccountsSetting({ user }: { user: User }) {
     <DialogSetting
       label="Linked accounts"
       value={value}
-      action={loaded && linked.length === 0 ? 'Add' : 'Manage'}
+      action={loaded && !loaded.error && linked.length === 0 ? 'Add' : 'Manage'}
       title="Linked accounts"
       description="Sign in to this account with any of these as well."
     >

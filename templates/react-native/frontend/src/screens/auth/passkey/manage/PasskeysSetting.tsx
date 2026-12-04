@@ -12,7 +12,9 @@ import { colors, fontSize } from '@/theme';
 export default function PasskeysSetting() {
   const loaded = useLoad(listPasskeys);
   const keys = loaded?.keys ?? [];
-  const empty = loaded !== undefined && keys.length === 0;
+  // Known to be empty only once the list has loaded: a failed load is as
+  // unknown as a pending one.
+  const empty = loaded !== undefined && !loaded.error && keys.length === 0;
 
   let value: string;
   if (!loaded) {
