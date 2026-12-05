@@ -29,6 +29,8 @@ export interface BillingUsageChartProps {
   timeAxis?: BillingUsageTimeAxis;
   nextInvoiceMarkers?: StackedBarReferenceLine[];
   showIncludedUsage: boolean;
+  hiddenKeys: string[];
+  onHiddenKeysChange: (next: string[]) => void;
   onZoomRange: (first: number, last: number) => void;
   onZoomOut: VoidFunction;
 }
@@ -42,6 +44,8 @@ export default function BillingUsageChart({
   timeAxis,
   nextInvoiceMarkers,
   showIncludedUsage,
+  hiddenKeys,
+  onHiddenKeysChange,
   onZoomRange,
   onZoomOut,
 }: BillingUsageChartProps) {
@@ -114,6 +118,8 @@ export default function BillingUsageChart({
       minWidth={840}
       maxBarSize={64}
       legendItemAddon={renderDeletedProjectInfo}
+      hiddenKeys={hiddenKeys}
+      onHiddenKeysChange={onHiddenKeysChange}
       onZoomRange={onZoomRange}
       onZoomOut={onZoomOut}
       emptyLabel={`No ${label.toLowerCase()} reports are available.`}
