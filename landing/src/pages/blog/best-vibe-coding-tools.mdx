@@ -24,11 +24,7 @@ export default (props) => <BlogPostLayout article={article} {...props} />
 
 Up front: I had never used a vibe coding tool before. To me, they always felt like toys, a way to throw together a frontend-heavy app or a simple prototype with no real logic behind it.
 
-But vibe coding tools have grown a lot in the last couple of years, and so have coding agents.
-
-If I wanted to build a real app today, the fastest and most reliable way I know is a coding agent like Claude Code on top of a managed backend like [Nhost](https://app.nhost.io/signup).
-
-Still, I wanted to give vibe coding tools a fair shot.
+Vibe coding tools have grown a lot in the last couple of years, though, so I wanted to give them a fair shot. For context, if I were building a real app today, I'd use a coding agent like Claude Code on top of a managed backend like [Nhost](https://app.nhost.io/signup). This was my chance to see how close the vibe coding tools get.
 
 Rather than write another overview of features and pricing, I built the same small polling app on five popular vibe coding platforms: Lovable, Bolt, Base44, Replit and v0. By "polling app" I mean an app for creating polls and voting in them, not a client checking a server for updates every few seconds. Here's what I was trying to find out:
 
@@ -38,11 +34,11 @@ Rather than write another overview of features and pricing, I built the same sma
 - whether it notices its own mistakes
 - how far the free plan gets you
 
-**Spoiler alert.** Four of the five gave me a working app, and three of those put the vote-privacy rule on the data itself instead of in app code. One shipped the app to a public URL without asking me. Another left an endpoint open even though its own Security Audit had flagged it.
+**Spoiler alert.** Four of the five gave me a working app, and three of those enforced vote privacy in the database itself, not just in the app. One shipped the app to a public URL without asking me. Another left an endpoint open even though its own Security Audit had flagged it.
 
 ## The prompt
 
-Every tool in the table ran on a free plan, with no chat history. This was my first prompt in each one:
+All five tools ran on a free plan, with no chat history. This was my first prompt in each one:
 
 > Build a polling app.
 >
@@ -89,7 +85,7 @@ UNIQUE (poll_id, user_id)
 
 Lovable computed the totals with a view that counts votes without showing who cast them. The view is marked `security_invoker = false`, so it runs with its owner's rights instead of yours, and those rights bypass row-level security. That's what lets it count everyone's votes.
 
-Then it changed its mind. The second migration replaced the view with a function that, like the view, runs with its owner's rights, and limited who can call it:
+Then it changed its mind. The second migration swapped the view for a function, which also runs with its owner's rights, and restricted who can call it:
 
 ```sql
 REVOKE ALL ON FUNCTION public.poll_option_counts() FROM PUBLIC, anon;
@@ -116,7 +112,7 @@ Its built-in security scanner found nothing when I opened it afterwards.
 
 What it built is close to Lovable's. Every table has row-level security, votes are readable only by the person who cast them, and a unique constraint stops anyone voting twice in a poll. Bolt also blocked updates and deletes on votes, so a vote can't be changed once it's in.
 
-It skipped one line. `get_poll_results`, the function that returns vote counts, runs as `SECURITY DEFINER`, the same owner's-rights setup Lovable used, so row-level security doesn't apply to it. Postgres lets anyone call a new function unless you take that away, and Bolt never did. Bolt's own Security Audit flags it:
+It skipped the one line Lovable added. `get_poll_results`, the function that returns vote counts, runs as `SECURITY DEFINER`, the same owner's-rights setup Lovable used, so row-level security doesn't apply to it. Postgres lets anyone call a new function unless you take that away, and Bolt never did. Bolt's own Security Audit flags it:
 
 > `public.get_poll_results(p_poll_id uuid)` can be executed by the `anon` role via `/rest/v1/rpc/get_poll_results`
 
@@ -183,23 +179,23 @@ Each of the five tools in the table counts usage differently, so it's not apples
 
 It built the polling app for both iOS and Android from one codebase and ran it in a simulator.
 
-The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. That's longer than any web tool here, but it compiled two mobile apps. Underneath is Newly's own backend, with the access rules in its API rather than the database, the same place Replit put them. There's no permissions screen to screenshot. You can download everything, app and backend, as a ZIP, or point it at a GitHub repository.
+The whole run took 14 minutes 50 seconds, with no questions and nothing to fix. That's longer than any web tool here, but it compiled two mobile apps. Underneath is Newly's own backend, with the access rules in its API rather than the database, the same place Replit put them. There's no permissions screen to screenshot, but you can download everything, app and backend, as a ZIP or push it to a GitHub repository.
 
 ![Newly: the polling app running in the iOS simulator](/images/blog/best-vibe-coding-tools/newly.png)
 
-After finishing the build, Newly tested its own work and gave me a list of what passed. It ran these against its backend directly, since the screen can't show them: one vote per person, only the creator can delete a poll, a second account sees the totals but not how the first account voted, and signed-out requests are refused.
+After finishing the build, Newly tested its own work and gave me a list of what passed. It checked these directly against its backend, since they aren't visible on screen: one vote per person, only the creator can delete a poll, a second account sees the totals but not how the first account voted, and signed-out requests are refused.
 
-Then Newly told me what it hadn't tested in the app itself. It hit its automation limit for that turn before it could walk through the second-user login and the delete confirmation on screen. With the other tools, I had to find the gaps myself, or ask, like I did with v0.
+Then Newly told me what it hadn't tested in the app itself. It ran out of its automation budget before it could walk through the second-user login and the delete confirmation on screen. With the other tools, I had to find the gaps myself, or ask, like I did with v0.
 
 ## Where the rules ended up
 
-I expected database security to be the weak spot, and it held up best. Three of the four tools that finished attached the privacy rule to the data itself without my asking.
+I expected database security to be the weak spot, and it turned out to be the strongest part. Three of the four tools that finished attached the privacy rule to the data itself without my asking.
 
 Row-level security has a blind spot, though. A view or function that runs with its owner's rights skips it, and that's also an obvious way to show vote totals without showing who voted. Lovable locked its function down so only logged-in users could call it, before replacing it with a counter column. Bolt wrote a similar function and never revoked public access, so anyone could call it, logged in or not.
 
 Replit took a different route and put the rules in its API code. The database has no per-user rules of its own, so if one endpoint forgets to check who's asking, the data is exposed. A database policy is a few lines I can read in one place. To be sure about Replit's rules, I'd have to go through every endpoint and make sure none of them skips the check.
 
-Bolt's Security Audit flagged a problem the agent itself never mentioned, and v0 called the preview verified before anyone had even signed up. Only Newly told me, without my asking, what it hadn't tested.
+Honesty about their own work varied too. Bolt's Security Audit flagged a problem the agent itself never mentioned, and v0 called the preview verified before anyone had even signed up. Only Newly told me, without my asking, what it hadn't tested.
 
 On this test alone, Lovable came out ahead. It was the fastest of the five and left no access rule open. Bolt and Base44 were close behind, though Bolt's totals endpoint was open and Base44 published to a public URL nobody asked for. Replit worked too, but its rules are harder to check.
 
@@ -217,4 +213,4 @@ These rules are enforced by Hasura, the GraphQL engine in front of Postgres, not
 
 The totals come from a separate view, `poll_option_totals`, that counts votes without showing who cast them. That's the job Lovable's first view and the Bolt and Base44 functions did. In Hasura the view gets its own permission rule, separate from the votes table, so showing totals doesn't loosen the rule on votes. Claude Code came up with the view by itself.
 
-It handed back a local page and didn't publish anything. You do need to be comfortable in a terminal for this. What I liked is that nothing was hidden. Every rule Claude Code wrote ended up in the Nhost dashboard. I could open the votes table and read exactly who can see what.
+It left the app running locally and didn't publish anything. What I liked is that nothing was hidden: every rule Claude Code wrote showed up in the Nhost dashboard, where I could open the votes table and read exactly who can see what. The trade-off is that you need to be comfortable in a terminal.
