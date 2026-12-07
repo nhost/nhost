@@ -29,6 +29,10 @@
     // exceptions above.
     "GHSA-c859-jr93-m5j4|typedoc>minimatch",
     "GHSA-c859-jr93-m5j4|*>typedoc>minimatch",
+    // test-exclude 7 (jest 30) also never calls minimatch.escape(); every
+    // release, including 8.x, requires minimatch 10, which has no fix. Remove
+    // when test-exclude supports minimatch 11.
+    "GHSA-c859-jr93-m5j4|*>test-exclude>minimatch",
     // Expo CLI still requires Zod 3, which has no patched release for this
     // collection-validation DoS. Scope the exception to Expo's local dev CLI;
     // other Zod consumers must use patched v4. Remove when Expo migrates to v4
@@ -54,6 +58,17 @@
     "GHSA-qxr8-q827-836c|*>@expo/metro-config>glob",
     "GHSA-qxr8-q827-836c|*>@expo/config>sucrase>glob",
     "GHSA-qxr8-q827-836c|*>expo-modules-autolinking>glob",
+    // React Native below 0.86 (Expo SDK 53 and 55 in the examples) depends on
+    // glob 7 directly, through its codegen, through babel-jest 29's
+    // test-exclude 6, and through chromium-edge-launcher's rimraf 3. glob 7
+    // has no fix and these callers predate the v9+ API. The advisory needs an
+    // absolute `ignore` pattern under a root path containing braces; this
+    // tooling only globs project and temp directories. Remove when the
+    // examples upgrade to Expo SDK 57 (React Native 0.86) or later.
+    "GHSA-c6wh-w8c3-cv3g|*>react-native>glob",
+    "GHSA-c6wh-w8c3-cv3g|*>@react-native/codegen>glob",
+    "GHSA-c6wh-w8c3-cv3g|*>babel-plugin-istanbul>test-exclude>glob",
+    "GHSA-c6wh-w8c3-cv3g|*>chromium-edge-launcher>rimraf>glob",
     // SvelteKit fixes these remote functions bugs only in 3.x. The Svelte
     // tutorial, the only consumer, uses no remote functions (`form`,
     // `query.batch`), so the major upgrade is deferred. Remove when the
