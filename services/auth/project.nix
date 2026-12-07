@@ -29,6 +29,7 @@ let
 
       ../../internal/lib/oapi
       ../../internal/lib/serve
+      ../../internal/lib/clidocs
       ../../internal/lib/hasura/metadata
       ../../internal/lib/syncmap
       (fs.fileFilter (f: f.hasExt "go") ../../internal/lib/pgmigrate)

@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -236,30 +237,28 @@ func TestRunRollbackClosesPool(t *testing.T) {
 			def := observedDefinition(&cfg, deps)
 			opts := runnerOptions(slog.New(slog.DiscardHandler), time.Second)
 
-			var extra []serve.Definition
+			httpServer := &http.Server{Addr: "127.0.0.1:0"}
+
+			definitions := []serve.Definition{def}
 			if tt.occupied {
 				var lc net.ListenConfig
 
-				listener, err := lc.Listen(t.Context(), "tcp", opts.Addr)
+				listener, err := lc.Listen(t.Context(), "tcp", httpServer.Addr)
 				checkError(t, err)
 				t.Cleanup(func() { checkError(t, listener.Close()) })
 
-				opts.Addr = listener.Addr().String()
+				httpServer.Addr = listener.Addr().String()
 			} else {
-				extra = append(extra, serve.Definition{
-					Name:      "later",
-					MountPath: "/later",
-					Timeouts:  serve.RequestTimeouts{},
-					Build:     func(context.Context, *slog.Logger) (*serve.Service, error) { return nil, errLaterBuild },
+				definitions = append(definitions, serve.Definition{
+					Name:     "later",
+					Patterns: []string{"/later"},
+					Build:    func(context.Context, *slog.Logger) (*serve.Service, error) { return nil, errLaterBuild },
 				})
 			}
 
-			err := serve.Run(
-				t.Context(),
-				opts,
-				append([]serve.Definition{serve.Mount("/auth", def)}, extra...)...)
+			err := serve.Run(t.Context(), httpServer, opts, definitions...)
 			if tt.occupied {
-				if err == nil || !strings.Contains(err.Error(), "binding HTTP listener") {
+				if !errors.Is(err, syscall.EADDRINUSE) {
 					t.Fatalf("Run() error = %v; want bind failure", err)
 				}
 			} else if !errors.Is(err, errLaterBuild) {
@@ -274,9 +273,8 @@ func TestRunRollbackClosesPool(t *testing.T) {
 func TestRunCleanShutdown(t *testing.T) {
 	t.Parallel()
 
-	held := startHeldRequest(t, waitLimit/2, false)
+	held := startHeldRequest(t, waitLimit/2)
 	held.run.cancel()
-	waitFor(t, held.run.draining, "HTTP drain to start")
 
 	select {
 	case <-held.closed:
@@ -294,7 +292,7 @@ func TestRunCleanShutdown(t *testing.T) {
 func TestRunShutdownDeadlineWithHeldConnection(t *testing.T) {
 	t.Parallel()
 
-	held := startHeldRequest(t, 100*time.Millisecond, true)
+	held := startHeldRequest(t, 100*time.Millisecond)
 	held.run.cancel()
 
 	err := held.run.result(t)
@@ -302,15 +300,14 @@ func TestRunShutdownDeadlineWithHeldConnection(t *testing.T) {
 		t.Fatalf("Run() error = %v; want a deadline error naming auth", err)
 	}
 
-	select {
-	case <-held.closed:
-		t.Fatal("Auth closed before its checked-out connection was returned")
-	default:
+	// The HTTP connection was interrupted, but the handler can still use Auth's pool.
+	if err := waitFor(t, held.request, "client disconnect"); err == nil {
+		t.Fatal("HTTP request completed while its handler was held")
 	}
 
+	checkError(t, held.pool.Ping(t.Context()))
 	held.release()
-	checkError(t, waitFor(t, held.request, "held request to complete"))
-	waitFor(t, held.closed, "Auth Close to finish after connection release")
+	waitFor(t, held.closed, "Auth Close after the handler released its connection")
 	assertPoolClosed(t, held.pool)
 }
 
@@ -464,6 +461,7 @@ func assertPoolClosed(t *testing.T, pool *pgxpool.Pool) {
 
 func observedDefinition(cfg *Config, deps buildDependencies) serve.Definition {
 	def := Definition(*cfg)
+	def.Patterns = []string{"/"}
 	def.Build = func(ctx context.Context, logger *slog.Logger) (*serve.Service, error) {
 		return build(ctx, cfg, logger, deps)
 	}
@@ -472,21 +470,14 @@ func observedDefinition(cfg *Config, deps buildDependencies) serve.Definition {
 }
 
 func runnerOptions(logger *slog.Logger, budget time.Duration) serve.Options {
-	return serve.Options{
-		Logger:            logger,
-		Addr:              "127.0.0.1:0",
-		IdleTimeout:       0,
-		ReadHeaderTimeout: 0,
-		ShutdownTimeout:   budget,
-	}
+	return serve.Options{Logger: logger, ShutdownTimeout: budget}
 }
 
 type runningService struct {
-	base     string
-	cancel   func()
-	draining <-chan struct{}
-	done     <-chan struct{}
-	err      *error
+	base   string
+	cancel func()
+	done   <-chan struct{}
+	err    *error
 }
 
 func (r runningService) result(t *testing.T) error {
@@ -501,9 +492,8 @@ func runService(t *testing.T, def serve.Definition, budget time.Duration) runnin
 
 	ctx, cancel := context.WithCancel(t.Context())
 	logs := boundAddress{
-		Handler:  slog.DiscardHandler,
-		addr:     make(chan string, 1),
-		draining: make(chan struct{}),
+		Handler: slog.DiscardHandler,
+		addr:    make(chan string, 1),
 	}
 	done := make(chan struct{})
 
@@ -511,7 +501,8 @@ func runService(t *testing.T, def serve.Definition, budget time.Duration) runnin
 	go func() {
 		defer close(done)
 
-		runErr = serve.Run(ctx, runnerOptions(slog.New(logs), budget), def)
+		runErr = serve.Run(ctx, &http.Server{Addr: "127.0.0.1:0"},
+			runnerOptions(slog.New(logs), budget), def)
 	}()
 
 	t.Cleanup(func() {
@@ -522,11 +513,10 @@ func runService(t *testing.T, def serve.Definition, budget time.Duration) runnin
 	select {
 	case addr := <-logs.addr:
 		return runningService{
-			base:     "http://" + addr,
-			cancel:   cancel,
-			draining: logs.draining,
-			done:     done,
-			err:      &runErr,
+			base:   "http://" + addr,
+			cancel: cancel,
+			done:   done,
+			err:    &runErr,
 		}
 	case <-done:
 		t.Fatalf("Auth exited before listening: %v", runErr)
@@ -545,7 +535,7 @@ type heldRequest struct {
 	request <-chan error
 }
 
-func startHeldRequest(t *testing.T, budget time.Duration, acquire bool) heldRequest {
+func startHeldRequest(t *testing.T, budget time.Duration) heldRequest {
 	t.Helper()
 
 	cfg := testConfig(t, "/v1", http.StatusOK)
@@ -571,12 +561,10 @@ func startHeldRequest(t *testing.T, budget time.Duration, acquire bool) heldRequ
 		service.Close = func(ctx context.Context) error {
 			defer close(closed)
 
-			if !acquire {
-				select {
-				case <-handlerDone:
-				default:
-					t.Error("Auth started closing before the held handler completed")
-				}
+			select {
+			case <-handlerDone:
+			default:
+				t.Error("Auth started closing before the held handler completed")
 			}
 
 			return closeAuth(ctx)
@@ -584,17 +572,15 @@ func startHeldRequest(t *testing.T, budget time.Duration, acquire bool) heldRequ
 		service.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer close(handlerDone)
 
-			if acquire {
-				conn, err := pool.Acquire(r.Context())
-				if err != nil {
-					entered <- fmt.Errorf("acquiring held connection: %w", err)
+			conn, err := pool.Acquire(r.Context())
+			if err != nil {
+				entered <- fmt.Errorf("acquiring held connection: %w", err)
 
-					http.Error(w, "acquire failed", http.StatusInternalServerError)
+				http.Error(w, "acquire failed", http.StatusInternalServerError)
 
-					return
-				}
-				defer conn.Release()
+				return
 			}
+			defer conn.Release()
 
 			entered <- nil
 
@@ -605,7 +591,11 @@ func startHeldRequest(t *testing.T, budget time.Duration, acquire bool) heldRequ
 		return service, nil
 	}
 	run := runService(t, def, budget)
-	t.Cleanup(release)
+	t.Cleanup(func() {
+		release()
+		run.cancel()
+		waitFor(t, closed, "Auth Close during cleanup")
+	})
 
 	result := make(chan error, 1)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, run.base+"/v1/healthz", nil)
@@ -615,7 +605,13 @@ func startHeldRequest(t *testing.T, budget time.Duration, acquire bool) heldRequ
 
 	checkError(t, waitFor(t, entered, "held request to enter handler"))
 
-	return heldRequest{run: run, pool: pool, release: release, closed: closed, request: result}
+	return heldRequest{
+		run:     run,
+		pool:    pool,
+		release: release,
+		closed:  closed,
+		request: result,
+	}
 }
 
 func sendHeldRequest(req *http.Request) error {
@@ -732,19 +728,17 @@ func checkError(t *testing.T, err error) {
 	}
 }
 
-// boundAddress observes the listener and drain milestones without probing a known port.
+// boundAddress observes the listener address without probing a known port.
 type boundAddress struct {
 	slog.Handler
 
-	addr     chan string
-	draining chan struct{}
+	addr chan string
 }
 
 func (boundAddress) Enabled(context.Context, slog.Level) bool { return true }
 
 func (h boundAddress) Handle(ctx context.Context, record slog.Record) error {
-	switch record.Message {
-	case "starting server":
+	if record.Message == "starting server" {
 		record.Attrs(func(attr slog.Attr) bool {
 			if attr.Key == "address" {
 				h.addr <- attr.Value.String()
@@ -754,8 +748,6 @@ func (h boundAddress) Handle(ctx context.Context, record slog.Record) error {
 
 			return true
 		})
-	case "shutting down server":
-		close(h.draining)
 	}
 
 	return h.Handler.Handle(ctx, record) //nolint:wrapcheck // Delegates to the discard handler.

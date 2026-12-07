@@ -36,13 +36,12 @@ func defaultBuildDependencies() buildDependencies {
 	}
 }
 
-// Definition assembles Auth at the service root with unlimited request read and
-// write timeouts. Its service owns the database pool and key refresh lifecycle.
+// Definition builds Auth and owns the database pool and key refresh lifecycle.
 func Definition(cfg Config) serve.Definition {
 	return serve.Definition{
-		Name:      "auth",
-		MountPath: "",
-		Timeouts:  serve.RequestTimeouts{Read: 0, Write: 0},
+		Name:     "auth",
+		Patterns: nil,
+		Timeouts: nil,
 		Build: func(ctx context.Context, logger *slog.Logger) (*serve.Service, error) {
 			cfg := cfg // Build normalises its own copy.
 
@@ -144,12 +143,11 @@ func build(
 	}
 
 	refreshCtx, closer := newResources(ctx, pool)
-	built := false
 
 	// On panic, this releases Auth's resources before the runner logs the
 	// panic, rolls back earlier services and re-panics.
 	defer func() {
-		if !built {
+		if service == nil {
 			buildErr = closer.abort(ctx, logger, buildErr)
 		}
 	}()
@@ -190,8 +188,6 @@ func build(
 		// Cancellation won the race with handoff; the bridge has started.
 		return nil, fmt.Errorf("before serving Auth: %w", ctx.Err())
 	}
-
-	built = true
 
 	return &serve.Service{Handler: router, Background: nil, Close: closer.close}, nil
 }

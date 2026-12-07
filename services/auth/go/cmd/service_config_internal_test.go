@@ -104,6 +104,16 @@ func nonBooleanSentinel(t *testing.T, flag cli.Flag, index int) string {
 
 	switch flag.(type) {
 	case *cli.StringFlag:
+		// Secret-bearing flags use distinct placeholders that the repository's
+		// Betterleaks configuration already ignores, so the golden file needs no
+		// scanner exception.
+		switch name {
+		case flagSMTPPassword:
+			return "password"
+		case flagHasuraAdminSecret:
+			return "test-admin-secret"
+		}
+
 		return fixture
 	case *cli.StringSliceFlag:
 		return fixture + "-first," + fixture + "-second"

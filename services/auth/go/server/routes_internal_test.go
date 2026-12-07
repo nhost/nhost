@@ -15,15 +15,12 @@ func TestDefinitionRoutes(t *testing.T) {
 	t.Parallel()
 
 	// served is the path prefix used by the health and version requests below.
-	for _, tt := range []struct{ name, prefix, served, mount string }{
-		{"standalone empty", "", "", ""},
-		{"standalone prefixed", "/v1", "/v1", ""},
-		{"mounted empty", "", "", "/auth"},
-		{"mounted prefixed", "/v1", "/v1", "/auth"},
-		{"standalone colon prefix", "/v1:beta", "/v1:beta", ""},
-		{"mounted colon prefix", "/v1:beta", "/v1:beta", "/auth"},
-		{"standalone trailing slash", "/v1/", "/v1", ""},
-		{"mounted dot segments", "/x/../v1", "/v1", "/auth"},
+	for _, tt := range []struct{ name, prefix, served string }{
+		{"empty", "", ""},
+		{"prefixed", "/v1", "/v1"},
+		{"colon prefix", "/v1:beta", "/v1:beta"},
+		{"trailing slash", "/v1/", "/v1"},
+		{"dot segments", "/x/../v1", "/v1"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -31,13 +28,8 @@ func TestDefinitionRoutes(t *testing.T) {
 			cfg := testConfig(t, tt.prefix, http.StatusOK)
 
 			def := Definition(cfg)
-			if def.Name != "auth" || def.MountPath != "" ||
-				def.Timeouts != (serve.RequestTimeouts{}) {
-				t.Fatalf("unexpected Auth definition defaults: %+v", def)
-			}
-
-			if tt.mount != "" {
-				def = serve.Mount(tt.mount, def)
+			if def.Name != "auth" {
+				t.Fatalf("unexpected Auth definition name: %q", def.Name)
 			}
 
 			base := serveRoutes(t, def)
@@ -47,15 +39,14 @@ func TestDefinitionRoutes(t *testing.T) {
 			}
 			t.Cleanup(client.CloseIdleConnections)
 
-			serviceRoot := base + tt.mount
-			apiRoot := serviceRoot + tt.served
+			apiRoot := base + tt.served
 
 			rootHealth := `"OK"`
 			if tt.prefix != "" {
 				rootHealth = `{"status":"ok"}`
 			}
 
-			checkHealth(t, client, serviceRoot, rootHealth)
+			checkHealth(t, client, base, rootHealth)
 
 			if tt.prefix != "" {
 				checkHealth(t, client, apiRoot, `"OK"`)
@@ -70,19 +61,11 @@ func TestDefinitionRoutes(t *testing.T) {
 				t.Errorf("version = %q; want %q", version.Version, cfg.Version)
 			}
 
-			if tt.mount != "" {
-				request(t, client, http.MethodGet, base+"/healthz", http.StatusNotFound)
-
-				redirect := request(
-					t,
-					client,
-					http.MethodGet,
-					apiRoot+"/version/?q=1",
-					http.StatusMovedPermanently,
-				)
-				if want := tt.mount + tt.served + "/version?q=1"; redirect.location != want {
-					t.Errorf("redirect location = %q; want %q", redirect.location, want)
-				}
+			redirect := request(
+				t, client, http.MethodGet, apiRoot+"/version/?q=1", http.StatusMovedPermanently,
+			)
+			if want := tt.served + "/version?q=1"; redirect.location != want {
+				t.Errorf("redirect location = %q; want %q", redirect.location, want)
 			}
 		})
 	}
@@ -94,11 +77,14 @@ func TestDefinitionRoutes(t *testing.T) {
 func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 	t.Parallel()
 
-	for _, prefix := range []string{"/v1", "/v1/"} {
-		t.Run("prefix "+prefix, func(t *testing.T) {
+	for _, tt := range []struct{ name, apiPrefix string }{
+		{"canonical", "/v1"},
+		{"trailing slash", "/v1/"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := testConfig(t, prefix, http.StatusOK)
+			cfg := testConfig(t, tt.apiPrefix, http.StatusOK)
 			cfg.TurnstileSecret = "fixture-turnstile"
 			cfg.RateLimit.Enabled = true
 			// Every enabled bucket needs an interval; only the global one is exercised.
@@ -134,11 +120,14 @@ func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 func TestDefinitionEndpointRateLimiting(t *testing.T) {
 	t.Parallel()
 
-	for _, prefix := range []string{"/v1", "/v1/"} {
-		t.Run("prefix "+prefix, func(t *testing.T) {
+	for _, tt := range []struct{ name, apiPrefix string }{
+		{"canonical", "/v1"},
+		{"trailing slash", "/v1/"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := testConfig(t, prefix, http.StatusOK)
+			cfg := testConfig(t, tt.apiPrefix, http.StatusOK)
 			cfg.Users.DefaultAllowedRoles = []string{cfg.Users.DefaultRole}
 			cfg.RateLimit.Enabled = true // No Memcached server or Turnstile secret.
 			roomy := RateLimitBucket{Burst: 100, Interval: time.Minute}
@@ -153,7 +142,8 @@ func TestDefinitionEndpointRateLimiting(t *testing.T) {
 			}
 			t.Cleanup(client.CloseIdleConnections)
 
-			const credentials = `{"email":"unregistered@example.test","password":"fixture-password"}`
+			// The Betterleaks configuration ignores this placeholder password.
+			const credentials = `{"email":"unregistered@example.test","password":"Admin1234!"}`
 
 			signin := base + "/signin/email-password"
 			first := sendRequest(t, client, http.MethodPost, signin, credentials)
@@ -243,6 +233,7 @@ func assertStatus(t *testing.T, method, target string, got response, want int) {
 func serveRoutes(t *testing.T, def serve.Definition) string {
 	t.Helper()
 
+	def.Patterns = []string{"/"}
 	running := runService(t, def, time.Second)
 	t.Cleanup(func() {
 		running.cancel()

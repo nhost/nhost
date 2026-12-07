@@ -3,6 +3,8 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"os"
 	"time"
 
 	serveutil "github.com/nhost/nhost/internal/lib/serve"
@@ -12,8 +14,8 @@ import (
 )
 
 const (
-	readHeaderTimeout = 5 * time.Second
 	shutdownTimeout   = 30 * time.Second
+	readHeaderTimeout = 5 * time.Second
 )
 
 const (
@@ -1373,13 +1375,17 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	logger.InfoContext(ctx, cmd.Root().Name+" v"+cmd.Root().Version)
 	logFlags(ctx, logger, cmd)
 
-	if err := serveutil.Run(ctx, serveutil.Options{
-		Logger:            logger,
+	httpServer := &http.Server{ //nolint:exhaustruct // Other settings use net/http defaults.
 		Addr:              ":" + cmd.String(flagPort),
-		IdleTimeout:       0,
 		ReadHeaderTimeout: readHeaderTimeout,
-		ShutdownTimeout:   shutdownTimeout,
-	}, server.Definition(configFromCommand(cmd))); err != nil {
+	}
+	definition := server.Definition(configFromCommand(cmd))
+	definition.Patterns = []string{"/"}
+
+	if err := serveutil.Run(ctx, httpServer, serveutil.Options{
+		Logger: logger, ShutdownTimeout: shutdownTimeout, CleanupReserve: 0,
+		Expire: func() { os.Exit(1) },
+	}, definition); err != nil {
 		return fmt.Errorf("serving Auth: %w", err)
 	}
 

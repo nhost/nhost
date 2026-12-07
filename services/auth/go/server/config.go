@@ -14,8 +14,7 @@ type Config struct {
 	Postgres      PostgresConfig
 	Hasura        HasuraConfig
 	// ServerURL is the public Auth base URL, used as provided for OAuth
-	// callbacks, email links and the JWT issuer. A caller that mounts the
-	// service under an additional path must include that path in it.
+	// callbacks, email links and the JWT issuer.
 	ServerURL         string
 	ClientURL         string
 	AllowRedirectURLs []string

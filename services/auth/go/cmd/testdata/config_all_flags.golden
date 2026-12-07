@@ -8,7 +8,7 @@
   },
   "Hasura": {
     "GraphQLURL": "fixture-graphql-url",
-    "AdminSecret": "fixture-hasura-admin-secret",
+    "AdminSecret": "test-admin-secret",
     "JWTSecret": "fixture-hasura-graphql-jwt-secret"
   },
   "ServerURL": "fixture-server-url",
@@ -69,7 +69,7 @@
     "Port": 10023,
     "Secure": false,
     "User": "fixture-smtp-user",
-    "Password": "fixture-smtp-password",
+    "Password": "password",
     "Sender": "fixture-smtp-sender",
     "APIHeader": "fixture-smtp-api-header",
     "AuthMethod": "LOGIN",
