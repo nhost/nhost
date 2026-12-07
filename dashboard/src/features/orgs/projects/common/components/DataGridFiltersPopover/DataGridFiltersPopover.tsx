@@ -13,9 +13,9 @@ import DataGridFiltersProvider, {
 } from './DataGridFiltersProvider';
 import DataGridFiltersTrigger from './DataGridFiltersTrigger';
 
-type DataGridFiltersPopoverImplProps = {
+interface DataGridFiltersPopoverImplProps {
   isFetching: boolean;
-};
+}
 
 function DataGridFiltersPopoverImpl({
   isFetching,
@@ -42,7 +42,7 @@ function DataGridFiltersPopoverImpl({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="flex flex-col gap-6 md:w-[34rem] md:max-w-[33rem]"
+        className="flex flex-col gap-6 md:w-screen md:max-w-lg"
         onAnimationEnd={restoreFiltersOnAnimationEndIfNeeded}
       >
         <DataGridFilters />
@@ -52,10 +52,10 @@ function DataGridFiltersPopoverImpl({
   );
 }
 
-type DataGridFiltersPopoverProps = {
+interface DataGridFiltersPopoverProps {
   storageKey: string;
   isFetching: boolean;
-};
+}
 
 function DataGridFiltersPopover({
   storageKey,

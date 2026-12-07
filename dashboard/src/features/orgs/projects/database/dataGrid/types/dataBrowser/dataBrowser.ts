@@ -9,6 +9,7 @@ import type { UnknownDataGridRow } from '@/features/orgs/projects/storage/dataGr
 import type {
   ComputedFieldItem,
   ExportMetadataResponseMetadataSourcesItemFunctionsItem,
+  ForeignKeyConstraintOn,
 } from '@/utils/hasura-api/generated/schemas';
 
 /**
@@ -50,15 +51,7 @@ export interface HasuraMetadataRelationship {
         schema: string;
       };
     };
-    foreign_key_constraint_on?:
-      | string
-      | {
-          column: string;
-          table: {
-            name: string;
-            schema: string;
-          };
-        };
+    foreign_key_constraint_on?: ForeignKeyConstraintOn;
   };
 }
 
@@ -201,11 +194,11 @@ export type RawQueryDataRow = string[];
 // biome-ignore lint/suspicious/noExplicitAny: TODO
 export type NormalizedQueryDataRow = Record<string, any>;
 
-export type FunctionObject = {
+export interface FunctionObject {
   function_schema: string;
   function_name: string;
   function_oid: string;
-};
+}
 
 /**
  * Represents an object that can be a table, view or materialized view in the database.
@@ -273,6 +266,12 @@ export interface ColumnUpdateOptions {
 }
 
 /**
+ * PostGIS column types. The data grid reads both as GeoJSON and writes GeoJSON
+ * back through `ST_GeomFromGeoJSON`, casting the result for geography.
+ */
+export type SpatialType = 'geometry' | 'geography';
+
+/**
  * Represents an object that can be used to insert a column in an SQL query.
  */
 export interface ColumnInsertOptions {
@@ -290,6 +289,12 @@ export interface ColumnInsertOptions {
    * column metadata (`isArray`); the mutation never re-parses a type string.
    */
   isArray?: boolean;
+  /**
+   * PostGIS type of the column when it is spatial. GeoJSON values are then
+   * written through `ST_GeomFromGeoJSON` (cast for geography) instead of as a
+   * plain literal. Derived once on the column metadata like `isArray`.
+   */
+  spatialType?: SpatialType;
 }
 
 /**
@@ -418,18 +423,38 @@ export type PostgresReferentialAction =
   | 'SET DEFAULT';
 
 /**
- * Represents a foreign key in a table.
+ * Represents a foreign key in a table. `columns` and `referencedColumns` are
+ * positionally paired: `columns[i]` references `referencedColumns[i]`.
  */
 export interface ForeignKeyRelation {
   id?: string;
   name?: string;
-  columnName: string;
+  columns: string[];
   referencedSchema?: string | null;
   referencedTable: string;
-  referencedColumn: string;
+  referencedColumns: string[];
+  /**
+   * Name of the referenced table's primary key, unique constraint or unique
+   * index that the foreign key depends on.
+   */
+  referencedKeyName?: string;
   updateAction: PostgresReferentialAction;
   deleteAction: PostgresReferentialAction;
   oneToOne?: boolean;
+}
+
+/**
+ * A primary key, unique constraint or standalone unique index a foreign key
+ * can reference.
+ */
+export interface CandidateKey {
+  name: string;
+  isPrimary: boolean;
+  columns: string[];
+  /**
+   * Definition from Postgres, e.g. `UNIQUE NULLS NOT DISTINCT (a, b)`.
+   */
+  definition: string;
 }
 
 /**
@@ -529,6 +554,11 @@ export interface DatabaseTable {
    * Foreign key relations of the table.
    */
   foreignKeyRelations?: ForeignKeyRelation[];
+  /**
+   * UNIQUE constraints. `name` is set for an existing constraint and absent
+   * for one that still has to be created, optionally as `newName`.
+   */
+  uniqueKeys?: { name?: string; newName?: string; columns: string[] }[];
 }
 
 /**

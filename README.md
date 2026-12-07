@@ -37,6 +37,7 @@ Nhost consists of open source software:
 - Storage: [Storage](https://github.com/nhost/nhost/tree/main/services/storage)
 - Serverless Functions: Node.js (JavaScript and TypeScript)
 - [Nhost CLI](https://github.com/nhost/nhost/tree/main/cli) for local development
+- [MCP server](https://github.com/nhost/nhost/tree/main/cli/mcp) built into the CLI, for AI coding assistants
 
 ## Architecture of Nhost
 
@@ -78,6 +79,16 @@ nhost up
 ```
 
 Read the full [CLI Quickstart guide](https://docs.nhost.io/getting-started/local-development/cli).
+
+**Connect your AI assistant (MCP):**
+
+The CLI ships with a Model Context Protocol (MCP) server. Your assistant can read the GraphQL schema, run the queries and mutations you allow, update Nhost Cloud project configuration, search the Nhost docs, and in local development manage metadata, permissions, and migrations. Works with Claude Code, Codex, Gemini CLI, Cursor, and other MCP clients.
+
+```bash
+claude mcp add nhost nhost mcp start
+```
+
+See the [MCP Server docs](https://docs.nhost.io/platform/cli/mcp) for other clients and access settings.
 
 ## Option 3: Self-hosting
 
@@ -129,6 +140,7 @@ Nhost is frontend agnostic, which means Nhost works with all frontend frameworks
 # Resources
 
 - Start developing locally with the [Nhost CLI](https://docs.nhost.io/platform/cli/local-development)
+- Connect AI assistants to your projects with the [Nhost MCP server](https://docs.nhost.io/platform/cli/mcp)
 
 ## Nhost Clients
 
@@ -142,7 +154,7 @@ Nhost is frontend agnostic, which means Nhost works with all frontend frameworks
 
 ## Community ❤️
 
-First and foremost: **Star and watch this repository** to stay up-to-date.
+**Star and watch this repository** to stay up-to-date.
 
 Also, follow Nhost on [GitHub Discussions](https://github.com/nhost/nhost/discussions), our [Blog](https://nhost.io/blog), and on [X](https://x.com/nhost). You can chat with the team and other members on [Discord](https://nhost.io/discord) and follow our tutorials and other video material at [YouTube](https://www.youtube.com/channel/UCJ7irtvV9Y0EQMxpabb6ntg?view_as=subscriber).
 

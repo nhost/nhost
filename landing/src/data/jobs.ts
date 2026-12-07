@@ -25,6 +25,7 @@ export interface Job {
 export const jobs: Job[] = [
   {
     slug: 'senior-software-engineer-backend-operations',
+    hidden: true,
     title: 'Senior Software Engineer, Backend & Operations',
     shortTitle: 'Backend & Operations',
     department: 'Engineering',
@@ -120,6 +121,7 @@ export const jobs: Job[] = [
     slug: 'infrastructure-engineer',
     title: 'Infrastructure Engineer',
     shortTitle: 'Infrastructure',
+    hidden: true,
     department: 'Engineering',
     location: 'Remote',
     type: 'Full-time',

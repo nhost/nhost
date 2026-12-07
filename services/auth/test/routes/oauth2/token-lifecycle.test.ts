@@ -126,6 +126,12 @@ describe('token-lifecycle', () => {
 
   it('should introspect an active access token', async () => {
     const { tokenResp, clientId, clientSecret } = await getTokens(jwt);
+    const payload = jose.decodeJwt(tokenResp.access_token);
+    expect(payload.aud).toBe('https://local.nhost.run');
+    expect(payload.client_id).toBe(clientId);
+    expect(payload.sid).toEqual(expect.any(String));
+    expect(payload.jti).toEqual(expect.any(String));
+    expect(jose.decodeProtectedHeader(tokenResp.access_token).typ).toBe('at+jwt');
 
     const { body: introspection } = await nhost.auth.oauth2Introspect({
       token: tokenResp.access_token,
@@ -143,6 +149,9 @@ describe('token-lifecycle', () => {
       iat: expect.any(Number),
       iss: issuer,
       token_type: 'access_token',
+      aud: ['https://local.nhost.run'],
+      sid: payload.sid,
+      jti: payload.jti,
     });
   });
 
@@ -162,6 +171,7 @@ describe('token-lifecycle', () => {
       client_id: clientId,
       scope: 'openid profile email',
       token_type: 'refresh_token',
+      sid: jose.decodeJwt(tokenResp.access_token).sid,
       exp: expect.any(Number),
       iat: expect.any(Number),
       iss: issuer,
@@ -188,6 +198,13 @@ describe('token-lifecycle', () => {
       refresh_token: expect.any(String),
       scope: 'openid profile email',
     });
+
+    const initialClaims = jose.decodeJwt(tokenResp.access_token);
+    const rotatedClaims = jose.decodeJwt(refreshResp.access_token);
+    expect(rotatedClaims.sid).toBe(initialClaims.sid);
+    expect(rotatedClaims.jti).not.toBe(initialClaims.jti);
+    expect(rotatedClaims.aud).toBe('https://local.nhost.run');
+    expect(rotatedClaims.client_id).toBe(clientId);
 
     // Old refresh token should now be inactive
     const { body: oldIntrospection } = await nhost.auth.oauth2Introspect({
@@ -252,5 +269,50 @@ describe('token-lifecycle', () => {
       expect(err).toBeInstanceOf(FetchError);
       expect((err as FetchError).status).toBeGreaterThanOrEqual(400);
     }
+  });
+
+  it('should keep refresh tokens when the user signs out from all sessions', async () => {
+    const { tokenResp, clientId, clientSecret } = await getTokens(jwt);
+    const refreshToken = tokenResp.refresh_token!;
+
+    await nhost.auth.signOut(
+      { all: true },
+      { headers: { Authorization: `Bearer ${jwt}` } },
+    );
+
+    const { body: introspection } = await nhost.auth.oauth2Introspect({
+      token: refreshToken,
+      token_type_hint: 'refresh_token',
+      client_id: clientId,
+      client_secret: clientSecret,
+    });
+
+    expect(introspection).toEqual({
+      active: true,
+      sub: userId,
+      client_id: clientId,
+      scope: 'openid profile email',
+      token_type: 'refresh_token',
+      sid: jose.decodeJwt(tokenResp.access_token).sid,
+      exp: expect.any(Number),
+      iat: expect.any(Number),
+      iss: issuer,
+    });
+
+    const { body: refreshResp } = await nhost.auth.oauth2Token({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: clientId,
+      client_secret: clientSecret,
+    });
+
+    expect(refreshResp).toEqual({
+      access_token: expect.any(String),
+      token_type: 'Bearer',
+      expires_in: 900,
+      id_token: expect.any(String),
+      refresh_token: expect.any(String),
+      scope: 'openid profile email',
+    });
   });
 });

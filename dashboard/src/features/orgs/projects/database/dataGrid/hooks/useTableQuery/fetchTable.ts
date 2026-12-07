@@ -9,6 +9,7 @@ import {
 import type { DataGridFilter } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider';
 import { DEFAULT_ROWS_LIMIT } from '@/features/orgs/projects/database/dataGrid/constants';
 import type {
+  CandidateKey,
   ForeignKeyRelation,
   MutationOrQueryBaseOptions,
   NormalizedQueryDataRow,
@@ -17,7 +18,9 @@ import type {
   QueryResult,
   TableLikeObjectType,
 } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
+import { formatSelectList } from '@/features/orgs/projects/database/dataGrid/utils/formatSelectList';
 import { POSTGRESQL_ERROR_CODES } from '@/features/orgs/projects/database/dataGrid/utils/postgresqlConstants';
+import { isSpatialType } from '@/features/orgs/projects/database/dataGrid/utils/spatialTypeHelpers';
 import { buildDefaultOrderByClause } from './buildDefaultOrderByClause';
 import { filtersToWhere } from './filtersToWhere';
 
@@ -72,6 +75,10 @@ export interface FetchTableReturnType {
    * Foreign key relations in the table.
    */
   foreignKeyRelations: ForeignKeyRelation[];
+  /**
+   * Primary key and unique constraints in the table.
+   */
+  candidateKeys: CandidateKey[];
   /**
    * Total number of rows in the table.
    */
@@ -186,6 +193,7 @@ export default async function fetchTable({
           error: null,
           numberOfRows: 0,
           foreignKeyRelations: [],
+          candidateKeys: [],
           metadata: { schema, table, schemaNotFound, tableNotFound },
         };
       }
@@ -200,6 +208,7 @@ export default async function fetchTable({
           error: null,
           numberOfRows: 0,
           foreignKeyRelations: [],
+          candidateKeys: [],
           metadata: { schema, table, columnsNotFound: true },
         };
       }
@@ -216,15 +225,19 @@ export default async function fetchTable({
   const [, ...rawColumns] = responseData[0].result;
   const [, ...rawConstraints] = responseData[1].result;
 
-  const { columns, foreignKeyRelations } = normalizeTableConstraints(
-    rawColumns,
-    rawConstraints,
-    schema,
-  );
+  const { columns, foreignKeyRelations, candidateKeys } =
+    normalizeTableConstraints(rawColumns, rawConstraints, schema);
 
   if (!orderByClause) {
     orderByClause = buildDefaultOrderByClause(columns, tableType);
   }
+
+  const selectList = formatSelectList(
+    columns.map((column) => ({
+      name: column.column_name,
+      isSpatial: isSpatialType(column.udt_name),
+    })),
+  );
 
   const rowDataResponse = await fetch(`${appUrl}/v2/query`, {
     method: 'POST',
@@ -233,9 +246,13 @@ export default async function fetchTable({
     },
     body: JSON.stringify({
       args: [
+        // Filtering and ordering run on the table's own columns in the inner
+        // query; the outer query only converts PostGIS values to GeoJSON, so
+        // sorting by a spatial column keeps using the geometry itself.
         getPreparedReadOnlyHasuraQuery(
           dataSource,
-          `SELECT ROW_TO_JSON(TABLE_DATA) FROM (SELECT * FROM %I.%I %s %s %s) TABLE_DATA`,
+          `SELECT ROW_TO_JSON(TABLE_DATA) FROM (SELECT %s FROM (SELECT * FROM %I.%I %s %s %s) SOURCE_ROWS) TABLE_DATA`,
+          selectList,
           schema,
           table,
           whereClause,
@@ -266,6 +283,7 @@ export default async function fetchTable({
         rawData.internal?.error.message ||
         'Something went wrong while fetching the table rows.',
       foreignKeyRelations,
+      candidateKeys,
       numberOfRows: 0,
     };
   }
@@ -278,6 +296,7 @@ export default async function fetchTable({
     rows: rowData.map((row) => JSON.parse(row)) as NormalizedQueryDataRow[],
     error: null,
     foreignKeyRelations,
+    candidateKeys,
     numberOfRows: parseInt(rowAggregate, 10) || 0,
   };
 }

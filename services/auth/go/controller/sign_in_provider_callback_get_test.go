@@ -2,6 +2,7 @@ package controller_test
 
 import (
 	"errors"
+	"net/url"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/controller/mock"
 	"github.com/nhost/nhost/services/auth/go/providers"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 	"go.uber.org/mock/gomock"
 )
 
@@ -86,12 +88,75 @@ func getStateWithFlowAndPKCE(
 			"codeChallenge": codeChallenge,
 		},
 		time.Now().Add(time.Minute),
+		tokenpurpose.ProviderState,
 	)
 	if err != nil {
 		t.Fatalf("failed to sign state: %v", err)
 	}
 
 	return state
+}
+
+func TestProviderCallbackStateAudience(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, stateAudience, wantError string
+	}{
+		{"correct", "https://local.nhost.run", "oauth-provider-error"},
+		{"missing legacy audience", "", "oauth-provider-error"},
+		{"wrong audience", "https://other.example", "invalid-state"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			newDB := func(ctrl *gomock.Controller) controller.DBClient {
+				return mock.NewMockDBClient(ctrl)
+			}
+			_, signer := getController(
+				t, gomock.NewController(t), getConfig, newDB, withAudience(tc.stateAudience),
+			)
+			callback, _ := getController(
+				t, gomock.NewController(t), getConfig, newDB,
+				withAudience("https://local.nhost.run"),
+			)
+
+			resp, err := callback.SignInProviderCallbackGet(
+				t.Context(), api.SignInProviderCallbackGetRequestObject{
+					Provider: "fake",
+					Params: api.SignInProviderCallbackGetParams{
+						State: getState(t, signer, nil, api.SignUpOptions{}),
+						Error: new("upstream-denied"),
+					},
+				},
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			redirect, ok := resp.(controller.ErrorRedirectResponse)
+			if !ok {
+				t.Fatalf("expected callback error redirect, got %T", resp)
+			}
+
+			location, err := url.Parse(redirect.Headers.Location)
+			if err != nil {
+				t.Fatalf("parsing callback redirect: %v", err)
+			}
+
+			if got := location.Query().Get("error"); got != tc.wantError {
+				t.Errorf("callback error = %q, want %q", got, tc.wantError)
+			}
+
+			if tc.wantError == "oauth-provider-error" {
+				if got := location.Query().Get("state"); got != "some-random-state" {
+					t.Errorf("decoded callback state = %q", got)
+				}
+			}
+		})
+	}
 }
 
 func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
@@ -101,9 +166,10 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 		jwtSecret,
 		time.Minute,
 		nil,
-		"",
+		controller.ElevationConfig{},
 		nil,
 		"hasura-auth",
+		"",
 	)
 	if err != nil {
 		t.Fatalf("failed to create jwt getter: %v", err)
@@ -645,7 +711,7 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 			getControllerOpts: nil,
 		},
 
-		{
+		{ //nolint:dupl // Table-driven OAuth error cases share the same mock setup.
 			name:   "signin - simple - email found - email not verified - refuses to link",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
@@ -689,6 +755,113 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 			expectedResponse: controller.ErrorRedirectResponse{
 				Headers: struct{ Location string }{
 					Location: `^http://localhost:3000\?error=unverified-user&errorDescription=User\+is\+not\+verified.&state=some-random-state$`,
+				},
+			},
+			expectedJWT:       nil,
+			jwtTokenFn:        nil,
+			getControllerOpts: nil,
+		},
+
+		{
+			name: "signin - email found - email not allowed",
+			config: func() *controller.Config {
+				c := getConfig()
+				c.AllowedEmails = []string{"not@anemail.blah"}
+
+				return c
+			},
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUserByProviderID(
+					gomock.Any(),
+					sql.GetUserByProviderIDParams{
+						ProviderID:     "fake",
+						ProviderUserID: "1234567890",
+					},
+				).Return(sql.AuthUser{}, pgx.ErrNoRows)
+
+				mock.EXPECT().GetUserByEmail(
+					gomock.Any(),
+					sql.Text("user1@fake.com"),
+				).Return(
+
+					sql.AuthUser{
+						ID: userID,
+						CreatedAt: pgtype.Timestamptz{
+							Time: time.Now(),
+						},
+						Disabled:      false,
+						DisplayName:   "Jane",
+						Email:         sql.Text("user1@fake.com"),
+						EmailVerified: true,
+						DefaultRole:   "user",
+					}, nil,
+				)
+
+				return mock
+			},
+			request: api.SignInProviderCallbackGetRequestObject{
+				Params: api.SignInProviderCallbackGetParams{
+					Code:  new("valid-code-1"),
+					State: getState(t, jwtGetter, nil, api.SignUpOptions{}),
+				},
+				Provider: "fake",
+			},
+			expectedResponse: controller.ErrorRedirectResponse{
+				Headers: struct{ Location string }{
+					Location: `^http://localhost:3000\?error=invalid-email-password&errorDescription=Incorrect\+email\+or\+password&state=some-random-state$`,
+				},
+			},
+			expectedJWT:       nil,
+			jwtTokenFn:        nil,
+			getControllerOpts: nil,
+		},
+
+		{ //nolint:dupl // Table-driven OAuth error cases share the same mock setup.
+			name:   "signin - email found - user disabled",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUserByProviderID(
+					gomock.Any(),
+					sql.GetUserByProviderIDParams{
+						ProviderID:     "fake",
+						ProviderUserID: "1234567890",
+					},
+				).Return(sql.AuthUser{}, pgx.ErrNoRows)
+
+				mock.EXPECT().GetUserByEmail(
+					gomock.Any(),
+					sql.Text("user1@fake.com"),
+				).Return(
+
+					sql.AuthUser{
+						ID: userID,
+						CreatedAt: pgtype.Timestamptz{
+							Time: time.Now(),
+						},
+						Disabled:      true,
+						DisplayName:   "Jane",
+						Email:         sql.Text("user1@fake.com"),
+						EmailVerified: true,
+						DefaultRole:   "user",
+					}, nil,
+				)
+
+				return mock
+			},
+			request: api.SignInProviderCallbackGetRequestObject{
+				Params: api.SignInProviderCallbackGetParams{
+					Code:  new("valid-code-1"),
+					State: getState(t, jwtGetter, nil, api.SignUpOptions{}),
+				},
+				Provider: "fake",
+			},
+			expectedResponse: controller.ErrorRedirectResponse{
+				Headers: struct{ Location string }{
+					Location: `^http://localhost:3000\?error=disabled-user&errorDescription=User\+is\+disabled&state=some-random-state$`,
 				},
 			},
 			expectedJWT:       nil,
@@ -1147,6 +1320,65 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 			getControllerOpts: nil,
 		},
 
+		{
+			// Linking a provider identity to the user named by the connect
+			// token takes over the account, so the connect token must be the
+			// user's own session, never a token issued to an OAuth2 client.
+			name:   "connect - rejects an OAuth2 access token",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				return mock.NewMockDBClient(ctrl)
+			},
+			request: api.SignInProviderCallbackGetRequestObject{
+				Params: api.SignInProviderCallbackGetParams{
+					Code: new("valid-code-1"),
+					State: getState(
+						t,
+						jwtGetter,
+						new(signTestToken(
+							t, jwtGetter, userIDConnect, tokenpurpose.OAuth2AccessToken,
+							map[string]any{"aud": "some-client", "scope": "openid"},
+						)),
+						api.SignUpOptions{
+							RedirectTo: new("http://localhost:3000/connect-success"),
+						},
+					),
+				},
+				Provider: "fake",
+			},
+			expectedResponse: controller.ErrorRedirectResponse{
+				Headers: struct{ Location string }{
+					Location: `^http://localhost:3000/connect-success\?error=invalid-request&errorDescription=The\+request\+payload\+is\+incorrect&state=some-random-state$`,
+				},
+			},
+			expectedJWT:       nil,
+			jwtTokenFn:        nil,
+			getControllerOpts: nil,
+		},
+
+		{
+			name:   "connect - rejects session with wrong audience",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				return mock.NewMockDBClient(ctrl)
+			},
+			request: api.SignInProviderCallbackGetRequestObject{
+				Params: api.SignInProviderCallbackGetParams{
+					Code: new("valid-code-1"),
+					State: getState(t, jwtGetter, new(signTestToken(
+						t, jwtGetter, userIDConnect, tokenpurpose.Session,
+						map[string]any{"aud": "another-project"},
+					)), api.SignUpOptions{RedirectTo: new("http://localhost:3000/connect-success")}),
+				},
+				Provider: "fake",
+			},
+			expectedResponse: controller.ErrorRedirectResponse{
+				Headers: struct{ Location string }{
+					Location: `^http://localhost:3000/connect-success\?error=invalid-request&errorDescription=The\+request\+payload\+is\+incorrect&state=some-random-state$`,
+				},
+			},
+			getControllerOpts: []getControllerOptsFunc{withAudience("project")},
+		},
 		{
 			name:   "connect - user not found",
 			config: getConfig,

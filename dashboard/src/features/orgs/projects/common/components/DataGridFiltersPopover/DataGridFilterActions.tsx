@@ -6,9 +6,9 @@ import { useRemoveQueryParamsFromUrl } from '@/hooks/useRemoveQueryParamsFromUrl
 import { useDataGridFilters } from './DataGridFiltersProvider';
 import { useGetDataColumns } from './useGetDataColumns';
 
-type DataGridFilterActionsProps = {
+interface DataGridFilterActionsProps {
   isFetching: boolean;
-};
+}
 
 function DataGridFilterActions({ isFetching }: DataGridFilterActionsProps) {
   const { setAppliedFilters } = useDataGridQueryParams();
@@ -39,7 +39,7 @@ function DataGridFilterActions({ isFetching }: DataGridFilterActionsProps) {
         <Button variant="outline" size="sm" onClick={handleAddFilter}>
           Add filter
         </Button>
-        <Button variant="secondary" size="sm" onClick={handleClearAllFilters}>
+        <Button variant="outline" size="sm" onClick={handleClearAllFilters}>
           Clear filters
         </Button>
       </ButtonGroup>

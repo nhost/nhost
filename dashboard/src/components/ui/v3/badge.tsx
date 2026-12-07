@@ -1,5 +1,4 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import { type ForwardedRef, forwardRef } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -9,7 +8,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          'border-transparent bg-primary text-primary-foreground hover:bg-primary/80 dark:text-white',
+          'border-transparent bg-primary text-on-solid hover:bg-primary/80',
         secondary:
           'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
         destructive:
@@ -25,21 +24,18 @@ const badgeVariants = cva(
 
 export interface BadgeProps
   extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {}
+    VariantProps<typeof badgeVariants> {
+  ref?: React.Ref<HTMLDivElement>;
+}
 
-const Badge = forwardRef(
-  (
-    { className, variant, ...props }: BadgeProps,
-    ref: ForwardedRef<HTMLDivElement>,
-  ) => {
-    return (
-      <div
-        ref={ref}
-        className={cn(badgeVariants({ variant }), className)}
-        {...props}
-      />
-    );
-  },
-);
+const Badge = ({ className, variant, ref, ...props }: BadgeProps) => {
+  return (
+    <div
+      ref={ref}
+      className={cn(badgeVariants({ variant }), className)}
+      {...props}
+    />
+  );
+};
 
 export { Badge, badgeVariants };

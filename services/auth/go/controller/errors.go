@@ -27,6 +27,11 @@ var errDuplicateClientCredentials = errors.New(
 )
 
 var (
+	errTokenPurposeMismatch  = errors.New("token purpose mismatch")
+	errTokenAudienceMismatch = errors.New("token audience mismatch")
+)
+
+var (
 	ErrJWTConfiguration = errors.New("jwt-configuration")
 
 	ErrAnonymousUsersDisabled          = &APIError{api.DisabledEndpoint}
@@ -219,6 +224,30 @@ func (response ErrorResponse) VisitElevateWebauthnResponse(w http.ResponseWriter
 }
 
 func (response ErrorResponse) VisitVerifyElevateWebauthnResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response ErrorResponse) VisitElevateTotpResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response ErrorResponse) VisitGetElevationMethodsResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response ErrorResponse) VisitElevateOTPEmailResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response ErrorResponse) VisitVerifyElevateOTPEmailResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response ErrorResponse) VisitElevateOTPSmsResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response ErrorResponse) VisitVerifyElevateOTPSmsResponse(w http.ResponseWriter) error {
 	return response.visit(w)
 }
 

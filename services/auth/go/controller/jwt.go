@@ -14,10 +14,13 @@ import (
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3filter"
+	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/nhost/nhost/internal/lib/oapi"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/auth/go/api"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 )
 
 const JWTContextKey = "nhost/auth/jwt"
@@ -129,26 +132,48 @@ type CustomClaimer interface {
 }
 
 type JWTGetter struct {
-	claimsNamespace      string
-	issuer               string
-	kid                  string
-	signingKey           any
-	validatingKey        any
-	method               jwt.SigningMethod
-	customClaimer        CustomClaimer
-	accessTokenExpiresIn time.Duration
-	elevatedClaimMode    string
-	db                   DBClient
-	jwks                 []api.JWK
+	claimsNamespace       string
+	issuer                string
+	audience              string
+	providerStateAudience string
+	kid                   string
+	signingKey            any
+	validatingKey         any
+	method                jwt.SigningMethod
+	customClaimer         CustomClaimer
+	accessTokenExpiresIn  time.Duration
+	elevatedClaimMode     string
+	totpEnabled           bool
+	webauthnEnabled       bool
+	otpEmailEnabled       bool
+	otpSmsEnabled         bool
+	db                    DBClient
+	jwks                  []api.JWK
+}
+
+// Values of AUTH_REQUIRE_ELEVATED_CLAIM.
+const (
+	elevatedClaimDisabled    = "disabled"
+	elevatedClaimRecommended = "recommended"
+	elevatedClaimRequired    = "required"
+)
+
+type ElevationConfig struct {
+	Mode            string
+	TOTPEnabled     bool
+	WebauthnEnabled bool
+	OTPEmailEnabled bool
+	OTPSmsEnabled   bool
 }
 
 func NewJWTGetter(
 	jwtSecretb []byte,
 	accessTokenExpiresIn time.Duration,
 	customClaimer CustomClaimer,
-	elevatedClaimMode string,
+	elevation ElevationConfig,
 	db DBClient,
 	defaultIssuer string,
+	audience string,
 ) (*JWTGetter, error) {
 	jwtSecret, jwks, err := decodeJWTSecret(jwtSecretb, defaultIssuer)
 	if err != nil {
@@ -157,19 +182,35 @@ func NewJWTGetter(
 
 	method := jwt.GetSigningMethod(jwtSecret.Type)
 
+	providerStateAudience := ""
+	if audience != "" {
+		providerStateAudience = strings.TrimSuffix(audience, "/") + "/auth/provider-callback"
+	}
+
 	return &JWTGetter{
-		claimsNamespace:      jwtSecret.ClaimsNamespace,
-		issuer:               jwtSecret.Issuer,
-		signingKey:           jwtSecret.SigningKey,
-		kid:                  jwtSecret.KeyID,
-		validatingKey:        jwtSecret.Key,
-		method:               method,
-		customClaimer:        customClaimer,
-		accessTokenExpiresIn: accessTokenExpiresIn,
-		elevatedClaimMode:    elevatedClaimMode,
-		db:                   db,
-		jwks:                 jwks,
+		claimsNamespace:       jwtSecret.ClaimsNamespace,
+		issuer:                jwtSecret.Issuer,
+		audience:              audience,
+		providerStateAudience: providerStateAudience,
+		signingKey:            jwtSecret.SigningKey,
+		kid:                   jwtSecret.KeyID,
+		validatingKey:         jwtSecret.Key,
+		method:                method,
+		customClaimer:         customClaimer,
+		accessTokenExpiresIn:  accessTokenExpiresIn,
+		elevatedClaimMode:     elevation.Mode,
+		totpEnabled:           elevation.TOTPEnabled,
+		webauthnEnabled:       elevation.WebauthnEnabled,
+		otpEmailEnabled:       elevation.OTPEmailEnabled,
+		otpSmsEnabled:         elevation.OTPSmsEnabled,
+		db:                    db,
+		jwks:                  jwks,
 	}, nil
+}
+
+// Audience returns the configured project audience, or an empty string when unset.
+func (j *JWTGetter) Audience() string {
+	return j.audience
 }
 
 func (j *JWTGetter) JWKS() []api.JWK {
@@ -349,6 +390,7 @@ func addRawClaimsToMap(
 func (j *JWTGetter) GetToken(
 	ctx context.Context,
 	userID uuid.UUID,
+	sessionID uuid.UUID,
 	isAnonymous bool,
 	allowedRoles []string,
 	defaultRole string,
@@ -369,16 +411,18 @@ func (j *JWTGetter) GetToken(
 	// Create the Claims
 	claims := &jwt.MapClaims{
 		"sub": userID.String(),
+		"sid": sessionID.String(),
+		"jti": uuid.NewString(),
 		"iss": j.issuer,
 		"iat": iat,
 		"exp": exp,
 		ns:    c,
 	}
-
-	token := jwt.NewWithClaims(j.method, claims)
-	if j.kid != "" {
-		token.Header["kid"] = j.kid
+	if j.audience != "" {
+		(*claims)["aud"] = j.audience
 	}
+
+	token := j.newToken(claims, tokenpurpose.Session)
 
 	ss, err := token.SignedString(j.signingKey)
 	if err != nil {
@@ -391,18 +435,20 @@ func (j *JWTGetter) GetToken(
 func (j *JWTGetter) SignTokenWithClaims(
 	claims jwt.MapClaims,
 	exp time.Time,
+	purpose tokenpurpose.Purpose,
 ) (string, error) {
 	now := time.Now()
 	iat := now.Unix()
 
 	claims["iss"] = j.issuer
 	claims["iat"] = iat
-	claims["exp"] = exp.Unix()
 
-	token := jwt.NewWithClaims(j.method, &claims)
-	if j.kid != "" {
-		token.Header["kid"] = j.kid
+	claims["exp"] = exp.Unix()
+	if purpose == tokenpurpose.ProviderState && j.providerStateAudience != "" {
+		claims["aud"] = j.providerStateAudience
 	}
+
+	token := j.newToken(&claims, purpose)
 
 	ss, err := token.SignedString(j.signingKey)
 	if err != nil {
@@ -412,7 +458,21 @@ func (j *JWTGetter) SignTokenWithClaims(
 	return ss, nil
 }
 
-func (j *JWTGetter) Validate(accessToken string) (*jwt.Token, error) {
+func (j *JWTGetter) newToken(claims jwt.Claims, purpose tokenpurpose.Purpose) *jwt.Token {
+	token := jwt.NewWithClaims(j.method, claims)
+	token.Header["typ"] = string(purpose)
+
+	if j.kid != "" {
+		token.Header["kid"] = j.kid
+	}
+
+	return token
+}
+
+func (j *JWTGetter) Validate(
+	accessToken string,
+	purpose tokenpurpose.Purpose,
+) (*jwt.Token, error) {
 	jwtToken, err := jwt.Parse(
 		accessToken,
 		func(_ *jwt.Token) (any, error) {
@@ -427,7 +487,177 @@ func (j *JWTGetter) Validate(accessToken string) (*jwt.Token, error) {
 		return nil, fmt.Errorf("error parsing token: %w", err)
 	}
 
+	if !j.hasPurpose(jwtToken, purpose) {
+		return nil, fmt.Errorf(
+			"%w: got %q, want %q", errTokenPurposeMismatch, jwtToken.Header["typ"], purpose,
+		)
+	}
+
+	if err := j.verifyAudience(jwtToken, purpose); err != nil {
+		return nil, fmt.Errorf("verifying token audience: %w", err)
+	}
+
 	return jwtToken, nil
+}
+
+func (j *JWTGetter) expectedAudience(purpose tokenpurpose.Purpose) string {
+	switch purpose {
+	case tokenpurpose.Session, tokenpurpose.OAuth2AccessToken:
+		return j.audience
+	case tokenpurpose.ProviderState:
+		return j.providerStateAudience
+	case tokenpurpose.OIDCIDToken:
+		return ""
+	default:
+		return ""
+	}
+}
+
+func (j *JWTGetter) verifyAudience(token *jwt.Token, purpose tokenpurpose.Purpose) error {
+	expected := j.expectedAudience(purpose)
+	if expected == "" {
+		return nil
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return fmt.Errorf("%w: invalid claims", errTokenAudienceMismatch)
+	}
+
+	clientID, hasClientID := "", false
+	if purpose == tokenpurpose.OAuth2AccessToken {
+		if rawClientID, present := claims["client_id"]; present {
+			var valid bool
+
+			clientID, valid = rawClientID.(string)
+			if !valid {
+				return fmt.Errorf("%w: malformed client_id", errTokenAudienceMismatch)
+			}
+
+			hasClientID = true
+		}
+	}
+
+	// Remove me in auth@0.54.0: accept tokens issued before an audience was configured.
+	raw, present := claims["aud"]
+	if !present {
+		return nil // Tokens issued before audience configuration remain valid until expiry.
+	}
+
+	// MapClaims.GetAudience treats null and other unexpected types as absent.
+	switch raw.(type) {
+	case string, []string, []any:
+	default:
+		return fmt.Errorf("%w: malformed aud", errTokenAudienceMismatch)
+	}
+
+	audiences, err := claims.GetAudience()
+	if err != nil {
+		return fmt.Errorf("%w: %w", errTokenAudienceMismatch, err)
+	}
+
+	if !slices.Contains(audiences, expected) {
+		if purpose == tokenpurpose.OAuth2AccessToken &&
+			(!hasClientID || len(audiences) == 1 && audiences[0] == clientID) {
+			return nil
+		}
+
+		return fmt.Errorf("%w: expected %q", errTokenAudienceMismatch, expected)
+	}
+
+	return nil
+}
+
+func (j *JWTGetter) hasPurpose(token *jwt.Token, purpose tokenpurpose.Purpose) bool {
+	typ, _ := token.Header["typ"].(string)
+	if purpose.Matches(typ) {
+		return true
+	}
+
+	if purpose == tokenpurpose.Session {
+		return j.isLegacySessionToken(token)
+	}
+
+	if purpose == tokenpurpose.OAuth2AccessToken {
+		return isLegacyOAuth2AccessToken(token)
+	}
+
+	if purpose == tokenpurpose.ProviderState {
+		return isLegacyProviderStateToken(token)
+	}
+
+	return false
+}
+
+// Remove me in auth@0.54.0.
+func hasLegacyType(token *jwt.Token) bool {
+	typ, _ := token.Header["typ"].(string)
+
+	return strings.EqualFold(typ, "JWT")
+}
+
+// Remove me in auth@0.54.0.
+func (j *JWTGetter) isLegacySessionToken(token *jwt.Token) bool {
+	if !hasLegacyType(token) {
+		return false
+	}
+
+	aud, err := token.Claims.GetAudience()
+	if err != nil || len(aud) > 0 {
+		return false
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return false
+	}
+
+	_, ok = claims[j.claimsNamespace].(map[string]any)
+
+	return ok
+}
+
+// Remove me in auth@0.54.0.
+func isLegacyOAuth2AccessToken(token *jwt.Token) bool {
+	if !hasLegacyType(token) {
+		return false
+	}
+
+	aud, err := token.Claims.GetAudience()
+	if err != nil || len(aud) == 0 {
+		return false
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return false
+	}
+
+	_, ok = claims["scope"].(string)
+
+	return ok
+}
+
+// Remove me in auth@0.54.0.
+func isLegacyProviderStateToken(token *jwt.Token) bool {
+	if !hasLegacyType(token) {
+		return false
+	}
+
+	aud, err := token.Claims.GetAudience()
+	if err != nil || len(aud) > 0 {
+		return false
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return false
+	}
+
+	_, hasFlow := claims["flow"].(string)
+	_, hasOptions := claims["options"].(map[string]any)
+
+	return hasFlow && hasOptions
 }
 
 func (j *JWTGetter) FromContext(ctx context.Context) (*jwt.Token, bool) {
@@ -459,9 +689,9 @@ func (j *JWTGetter) ToContext(ctx context.Context, jwtToken *jwt.Token) context.
 func (j *JWTGetter) verifyElevatedClaim(
 	ctx context.Context,
 	token *jwt.Token,
-	requestPath string,
+	routePath string,
 ) (bool, error) {
-	if j.elevatedClaimMode == "disabled" {
+	if j.elevatedClaimMode == elevatedClaimDisabled {
 		return true, nil
 	}
 
@@ -470,57 +700,139 @@ func (j *JWTGetter) verifyElevatedClaim(
 		return false, fmt.Errorf("error getting user id from subject: %w", err)
 	}
 
-	if j.isElevatedClaimOptional(requestPath) {
-		userID, err := uuid.Parse(u)
-		if err != nil {
-			return false, fmt.Errorf("error parsing user id: %w", err)
-		}
-
-		n, err := j.db.CountSecurityKeysUser(ctx, userID)
-		if err != nil {
-			return false, fmt.Errorf("error checking if user has security keys: %w", err)
-		}
-
-		if n == 0 {
-			return true, nil
-		}
+	userID, err := uuid.Parse(u)
+	if err != nil {
+		return false, fmt.Errorf("error parsing user id: %w", err)
 	}
 
-	elevatedClaim := j.GetCustomClaim(token, "x-hasura-auth-elevated")
+	if j.hasElevatedClaim(token) {
+		return true, nil
+	}
 
-	return elevatedClaim == u, nil
+	if !j.isElevatedClaimOptional(routePath) {
+		return false, nil
+	}
+
+	methods, err := j.availableElevationMethods(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+
+	return len(methods) == 0, nil
 }
 
-func (j *JWTGetter) isElevatedClaimOptional(requestPath string) bool {
-	return j.elevatedClaimMode == "recommended" ||
+func (j *JWTGetter) hasElevatedClaim(token *jwt.Token) bool {
+	subject, err := token.Claims.GetSubject()
+
+	return err == nil && subject != "" &&
+		j.GetCustomClaim(token, "x-hasura-auth-elevated") == subject
+}
+
+func (j *JWTGetter) availableElevationMethods(
+	ctx context.Context,
+	userID uuid.UUID,
+) ([]api.ElevationMethod, error) {
+	if !j.webauthnEnabled && !j.totpEnabled && !j.otpEmailEnabled && !j.otpSmsEnabled {
+		return nil, nil
+	}
+
+	row, err := j.db.GetElevationMethods(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("error getting elevation methods: %w", err)
+	}
+
+	var methods []api.ElevationMethod
+
+	if j.webauthnEnabled && row.HasSecurityKey {
+		methods = append(methods, api.ElevationMethodWebauthn)
+	}
+
+	if j.totpEnabled && row.HasTotp.Bool {
+		methods = append(methods, api.ElevationMethodTotp)
+	}
+
+	if j.otpEmailEnabled && row.HasVerifiedEmail.Bool {
+		methods = append(methods, api.ElevationMethodOtpEmail)
+	}
+
+	if j.otpSmsEnabled && row.HasVerifiedPhoneNumber.Bool {
+		methods = append(methods, api.ElevationMethodOtpSms)
+	}
+
+	return methods, nil
+}
+
+func (j *JWTGetter) isElevatedClaimOptional(routePath string) bool {
+	return j.elevatedClaimMode == elevatedClaimRecommended ||
 		slices.Contains(
 			[]string{
 				"/user/webauthn/add",
 				"/user/webauthn/verify",
+				"/mfa/totp/generate",
 			},
-			requestPath,
+			routePath,
 		)
 }
 
-func (j *JWTGetter) MiddlewareFunc(
+func (j *JWTGetter) elevationRequired(methods []api.ElevationMethod) bool {
+	switch j.elevatedClaimMode {
+	case elevatedClaimDisabled:
+		return false
+	case elevatedClaimRecommended:
+		return len(methods) > 0
+	case elevatedClaimRequired:
+		return true
+	default:
+		// verifyElevatedClaim denies on any mode it does not recognise, so an
+		// unset or unknown one fails closed too.
+		return true
+	}
+}
+
+func schemePurpose(scheme string) (tokenpurpose.Purpose, bool) {
+	switch scheme {
+	case "BearerAuth", "BearerAuthElevated":
+		return tokenpurpose.Session, true
+	case "BearerAuthOAuth2":
+		return tokenpurpose.OAuth2AccessToken, true
+	default:
+		return "", false
+	}
+}
+
+func (j *JWTGetter) bearerToken(
 	ctx context.Context, input *openapi3filter.AuthenticationInput,
-) error {
+) (*jwt.Token, error) {
 	authHeader := input.RequestValidationInput.Request.Header.Get("Authorization")
 
 	parts := strings.Split(authHeader, " ")
 	if len(parts) != 2 || parts[0] != "Bearer" {
-		return &oapi.AuthenticatorError{
+		return nil, &oapi.AuthenticatorError{
 			Scheme:  input.SecuritySchemeName,
 			Code:    "unauthorized",
 			Message: "missing or malformed authorization header",
 		}
 	}
 
-	jwtToken, err := j.Validate(parts[1])
+	purpose, ok := schemePurpose(input.SecuritySchemeName)
+	if !ok {
+		slog.ErrorContext(
+			ctx, "security scheme accepts no token purpose",
+			slog.String("scheme", input.SecuritySchemeName),
+		)
+
+		return nil, &oapi.AuthenticatorError{
+			Scheme:  input.SecuritySchemeName,
+			Code:    "unauthorized",
+			Message: "unsupported security scheme",
+		}
+	}
+
+	jwtToken, err := j.Validate(parts[1], purpose)
 	if err != nil {
 		slog.WarnContext(ctx, "error validating JWT", slog.String("error", err.Error()))
 
-		return &oapi.AuthenticatorError{
+		return nil, &oapi.AuthenticatorError{
 			Scheme:  input.SecuritySchemeName,
 			Code:    "unauthorized",
 			Message: "invalid or expired token",
@@ -528,20 +840,31 @@ func (j *JWTGetter) MiddlewareFunc(
 	}
 
 	if !jwtToken.Valid {
-		return &oapi.AuthenticatorError{
+		return nil, &oapi.AuthenticatorError{
 			Scheme:  input.SecuritySchemeName,
 			Code:    "unauthorized",
 			Message: "invalid token",
 		}
 	}
 
+	return jwtToken, nil
+}
+
+func (j *JWTGetter) MiddlewareFunc(
+	ctx context.Context, input *openapi3filter.AuthenticationInput,
+) error {
+	jwtToken, err := j.bearerToken(ctx, input)
+	if err != nil {
+		return err
+	}
+
 	if input.SecuritySchemeName == "BearerAuthElevated" {
-		var requestPath string
-		if input.RequestValidationInput.Request.URL != nil {
-			requestPath = input.RequestValidationInput.Request.URL.Path
+		var routePath string
+		if input.RequestValidationInput.Route != nil {
+			routePath = input.RequestValidationInput.Route.Path
 		}
 
-		found, err := j.verifyElevatedClaim(ctx, jwtToken, requestPath)
+		found, err := j.verifyElevatedClaim(ctx, jwtToken, routePath)
 		if err != nil {
 			slog.WarnContext(
 				ctx, "error verifying elevated claim", slog.String("error", err.Error()),
@@ -567,6 +890,57 @@ func (j *JWTGetter) MiddlewareFunc(
 	c.Set(JWTContextKey, jwtToken)
 
 	return nil
+}
+
+// NewStrictHandler wraps ssi with the strict middleware every auth router registers.
+func NewStrictHandler(ssi api.StrictServerInterface) api.ServerInterface { //nolint:ireturn
+	return api.NewStrictHandler(ssi, []api.StrictMiddlewareFunc{verifiedTokenMiddleware()})
+}
+
+// verifiedTokenMiddleware enriches completion logs after OpenAPI has bound the request body.
+func verifiedTokenMiddleware() api.StrictMiddlewareFunc {
+	return func(f api.StrictHandlerFunc, _ string) api.StrictHandlerFunc {
+		return func(ctx *gin.Context, args any) (any, error) {
+			if raw, ok := ctx.Get(JWTContextKey); ok {
+				if token, ok := raw.(*jwt.Token); ok {
+					if attrs := verifiedTokenLogAttrs(token); len(attrs) > 0 {
+						ctx.Request = ctx.Request.WithContext(oapimw.AddLoggerAttrs(
+							ctx.Request.Context(), slog.Group("jwt", attrsToAny(attrs)...),
+						))
+					}
+				}
+			}
+
+			return f(ctx, args)
+		}
+	}
+}
+
+func attrsToAny(attrs []slog.Attr) []any {
+	values := make([]any, len(attrs))
+	for i, attr := range attrs {
+		values[i] = attr
+	}
+
+	return values
+}
+
+func verifiedTokenLogAttrs(token *jwt.Token) []slog.Attr {
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return nil
+	}
+
+	keys := []string{"sid", "jti", "client_id"}
+
+	attrs := make([]slog.Attr, 0, len(keys))
+	for _, key := range keys {
+		if value, ok := claims[key].(string); ok {
+			attrs = append(attrs, slog.String(key, value))
+		}
+	}
+
+	return attrs
 }
 
 func (j *JWTGetter) GetCustomClaim(token *jwt.Token, customClaim string) string {

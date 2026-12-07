@@ -12,18 +12,19 @@ func (ctrl *Controller) VerifySignInMfaTotp( //nolint:ireturn
 ) (api.VerifySignInMfaTotpResponseObject, error) {
 	logger := oapimw.LoggerFromContext(ctx)
 
-	if !ctrl.config.MfaEnabled {
-		logger.WarnContext(ctx, "mfa disabled")
+	if !ctrl.config.TOTPEnabled {
+		logger.WarnContext(ctx, "totp disabled")
 		return ctrl.sendError(ErrDisabledEndpoint), nil
 	}
 
-	user, apiErr := ctrl.wf.GetUserByTicket(ctx, req.Body.Ticket, logger)
+	// Don't consume the ticket yet so a mistyped code can be retried.
+	user, apiErr := ctrl.wf.GetUserByActiveTicket(ctx, req.Body.Ticket, logger)
 	if apiErr != nil {
 		return ctrl.sendError(apiErr), nil
 	}
 
-	if user.ActiveMfaType.String != string(api.Totp) {
-		logger.WarnContext(ctx, "user does not have totp mfa enabled")
+	if user.ActiveMfaType.String != string(api.UserMfaRequestActiveMfaTypeTotp) {
+		logger.WarnContext(ctx, "user does not have totp enabled")
 		return ctrl.sendError(ErrDisabledMfaTotp), nil
 	}
 
@@ -42,6 +43,11 @@ func (ctrl *Controller) VerifySignInMfaTotp( //nolint:ireturn
 	if !valid {
 		logger.WarnContext(ctx, "invalid totp")
 		return ctrl.sendError(ErrInvalidTotp), nil
+	}
+
+	user, apiErr = ctrl.wf.GetUserByTicket(ctx, req.Body.Ticket, logger)
+	if apiErr != nil {
+		return ctrl.sendError(apiErr), nil
 	}
 
 	session, err := ctrl.wf.NewSession(ctx, user, nil, logger)

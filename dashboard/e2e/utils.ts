@@ -1,7 +1,9 @@
 import { faker } from '@faker-js/faker';
-import type { FrameLocator, Page } from '@playwright/test';
+import type { BrowserContext, FrameLocator, Page } from '@playwright/test';
 import { add, format } from 'date-fns';
+import { CONSENT_COOKIE } from '@/components/common/CookieConsent/consentCookie';
 import {
+  TEST_DASHBOARD_URL,
   TEST_ONBOARDING_USER,
   TEST_ORGANIZATION_SLUG,
   TEST_PROJECT_ADMIN_SECRET,
@@ -16,7 +18,7 @@ import type { Apps } from '@/generated/graphql';
 import { isEmptyValue } from '@/lib/utils';
 import type { ExportMetadataResponse } from '@/utils/hasura-api/generated/schemas';
 
-const editorRoute = `/orgs/${TEST_ORGANIZATION_SLUG}/projects/${TEST_PROJECT_SUBDOMAIN}/database/browser/default/editor`;
+const editorRoute = `/orgs/${TEST_ORGANIZATION_SLUG}/projects/${TEST_PROJECT_SUBDOMAIN}/database/console/default`;
 const projectMetadataUrl = `https://${TEST_PROJECT_SUBDOMAIN}.hasura.eu-central-1.staging.nhost.run/v1/metadata`;
 const e2eTriggerNamePattern = /^e2e_/;
 
@@ -367,19 +369,19 @@ export async function selectOrgByName(
 }
 
 /**
- * Navigates to a page within the currently selected organization via the header
- * page switcher. Assumes the page is already on a route within the org.
+ * Navigates directly to a page within the given organization.
  *
  * @param page - The Playwright page object.
- * @param label - The visible label of the org page to navigate to.
- * @returns A promise that resolves once the option has been selected.
+ * @param orgSlug - The slug of the organization.
+ * @param pageSlug - The org page to navigate to.
+ * @returns A promise that resolves once the page has loaded.
  */
-export async function gotoOrgPageViaSwitcher(
+export async function gotoOrgPage(
   page: Page,
-  label: 'Billing' | 'Settings' | 'Members' | 'Projects',
+  orgSlug: string,
+  pageSlug: 'billing' | 'settings' | 'members' | 'projects',
 ) {
-  await page.getByTestId('org-pages-switcher').click();
-  await page.getByRole('option', { name: label, exact: true }).click();
+  await gotoUrl(page, `/orgs/${orgSlug}/${pageSlug}`);
 }
 
 export function getCardExpiration() {
@@ -387,7 +389,22 @@ export function getCardExpiration() {
   return format(now, 'MMyy');
 }
 
+/**
+ * Records "Essential only" as the cookie choice before the dashboard loads.
+ * Otherwise the consent banner, fixed over the bottom-right corner of every
+ * page, covers controls the tests click.
+ *
+ * @param context - The browser context the tests run in.
+ * @returns A promise that resolves once the consent cookie is set.
+ */
+export async function rejectCookieConsent(context: BrowserContext) {
+  await context.addCookies([
+    { name: CONSENT_COOKIE, value: 'rejected', url: TEST_DASHBOARD_URL },
+  ]);
+}
+
 export async function loginWithFreeUser(page: Page) {
+  await rejectCookieConsent(page.context());
   await page.goto('/');
   await page.waitForURL('/signin');
   await page.getByRole('link', { name: /continue with email/i }).click();
@@ -468,24 +485,21 @@ export async function fillStripeCheckout(page: Page) {
  * @returns A promise that resolves once the organization has been deleted.
  */
 export async function deleteOrganization(page: Page, orgSlug: string) {
-  await gotoOrgPageViaSwitcher(page, 'Settings');
-  await page.waitForURL(`**/orgs/${orgSlug}/settings`);
+  await gotoOrgPage(page, orgSlug, 'settings');
 
   await expect(
-    page.getByRole('heading', { name: 'Delete Organization' }),
+    page.getByRole('heading', { name: 'Delete organization' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
 
-  const dialog = page.getByRole('alertdialog', {
-    name: 'Delete Organization',
-  });
+  const dialog = page.getByRole('alertdialog');
   await expect(dialog).toBeVisible();
 
   const confirmButton = dialog.getByTestId('deleteOrgButton');
   await expect(confirmButton).toBeDisabled();
 
   await dialog
-    .getByLabel("I'm sure I want to delete this Organization")
+    .getByLabel("I'm sure I want to delete this organization")
     .check();
   await expect(confirmButton).toBeDisabled();
 
@@ -828,8 +842,14 @@ export async function openRelationshipDialog({
   page: Page;
   tableName: string;
 }) {
+  // A drawer that is still animating out restores focus when it unmounts,
+  // which can dismiss the sidebar menu we are about to open.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
   await page
-    .locator(`li:has-text("${tableName}") #table-management-menu-${tableName}`)
+    .locator(
+      `li:has-text("${tableName}") [data-testid="table-management-menu-${tableName}"]`,
+    )
     .click();
 
   await page.getByRole('menuitem', { name: /edit relationships/i }).click();

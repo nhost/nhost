@@ -1,9 +1,4 @@
-import {
-  type ForwardedRef,
-  forwardRef,
-  type PropsWithChildren,
-  type ReactNode,
-} from 'react';
+import type { PropsWithChildren, ReactNode, Ref } from 'react';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 import { mergeRefs } from 'react-merge-refs';
 import getTransformedFieldProps, {
@@ -38,8 +33,8 @@ interface FormSelectProps<
   placeholder?: string;
   className?: string;
   containerClassName?: string;
-  // Forwarded to the dropdown content. Needed to raise the z-index when the
-  // select lives inside a higher-stacked container such as a MUI dialog.
+  // Forwarded to the dropdown content, e.g. to raise its z-index when the
+  // select lives inside a higher-stacked container.
   contentClassName?: string;
   inline?: boolean;
   helperText?: ReactNode;
@@ -47,32 +42,37 @@ interface FormSelectProps<
   disabled?: boolean;
   autoFocus?: boolean;
   transform?: Transformer;
+  /**
+   * Fired after the field is updated with the newly selected value.
+   */
+  onChange?: (value: string) => void;
   'data-testid'?: string;
 }
 
-function FormSelectImpl<
+function FormSelect<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
->(
-  {
-    control,
-    name,
-    label,
-    placeholder,
-    className,
-    containerClassName,
-    contentClassName,
-    inline,
-    helperText,
-    helperTextClassName,
-    disabled,
-    autoFocus,
-    children,
-    transform,
-    'data-testid': dataTestId,
-  }: PropsWithChildren<FormSelectProps<TFieldValues, TName>>,
-  ref?: ForwardedRef<HTMLButtonElement>,
-) {
+>({
+  control,
+  name,
+  label,
+  placeholder,
+  className,
+  containerClassName,
+  contentClassName,
+  inline,
+  helperText,
+  helperTextClassName,
+  disabled,
+  autoFocus,
+  children,
+  transform,
+  onChange: onChangeProp,
+  'data-testid': dataTestId,
+  ref,
+}: PropsWithChildren<FormSelectProps<TFieldValues, TName>> & {
+  ref?: Ref<HTMLButtonElement>;
+}) {
   return (
     <FormField
       control={control}
@@ -112,7 +112,10 @@ function FormSelectImpl<
             >
               <Select
                 disabled={disabled}
-                onValueChange={onChange}
+                onValueChange={(next) => {
+                  onChange(next);
+                  onChangeProp?.(next);
+                }}
                 {...fieldProps}
               >
                 <FormControl>
@@ -144,12 +147,4 @@ function FormSelectImpl<
     />
   );
 }
-const FormSelect = forwardRef(FormSelectImpl) as <
-  TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
->(
-  props: PropsWithChildren<FormSelectProps<TFieldValues, TName>> & {
-    ref?: ForwardedRef<HTMLButtonElement>;
-  },
-) => ReturnType<typeof FormSelectImpl>;
 export default FormSelect;

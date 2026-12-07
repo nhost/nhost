@@ -35,8 +35,23 @@ let
   # Full node_modules including root deps (audit-ci, etc.) for check and devShell
   node_modules = mkNodeModules "--filter . --filter './${submodule}/**'";
 
-  # Slim node_modules with only runtime deps for the Docker image
-  node_modules_runtime = mkNodeModules "--filter './${submodule}/**'";
+  # Slim node_modules with only runtime deps for the Docker image. Its layer
+  # digests must match whichever build lands in the cache, so the output must
+  # not depend on the build: pnpm's state files embed install timestamps and
+  # the temporary store path, so drop them, and the .bin shims embed the build
+  # directory, whose suffix varies with concurrent builds, so point them at $out.
+  node_modules_runtime = (mkNodeModules "--filter './${submodule}/**'").overrideAttrs (old: {
+    installPhase = old.installPhase + ''
+      rm -f $out/${submodule}/node_modules/.modules.yaml \
+        $out/${submodule}/node_modules/.pnpm-workspace-state-v1.json
+
+      grep -rlZF -- "$PWD" $out | xargs -0 -r sed -i "s|''${PWD//./\\.}|$out|g"
+      if grep -rqF -- "$NIX_BUILD_TOP" $out; then
+        echo "build directory still referenced in $out" >&2
+        exit 1
+      fi
+    '';
+  });
 
   src = fs.toSource {
     root = ../..;
@@ -185,14 +200,14 @@ in
 
   package = serverFiles;
 
-  node22DockerImage = mkDockerImage { nodeRuntime = pkgs.nodejs_22; };
-  node24DockerImage = mkDockerImage { nodeRuntime = pkgs.nodejs_24; };
+  node22DockerImage = mkDockerImage { nodeRuntime = pkgs.nhost.nodejs_22; };
+  node24DockerImage = mkDockerImage { nodeRuntime = pkgs.nhost.nodejs_24; };
   # Node >= 25 no longer bundles corepack, so add the standalone package (its
   # bins are corepack/pnpm/pnpx/yarn — no overlap with nodejs' node/npm/npx).
   # Without it, the shared install lib falls back to `npm install corepack`,
   # whose `#!/usr/bin/env node` shim fails in this minimal image (no /usr/bin/env).
   node26DockerImage = mkDockerImage {
-    nodeRuntime = pkgs.nodejs_26;
+    nodeRuntime = pkgs.nhost.nodejs_26;
     extraPaths = [ pkgs.corepack ];
   };
 

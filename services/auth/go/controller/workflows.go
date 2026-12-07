@@ -18,6 +18,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/notifications"
 	"github.com/nhost/nhost/services/auth/go/oidc"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 	"github.com/oapi-codegen/runtime/types"
 )
 
@@ -455,6 +456,30 @@ func (wf *Workflows) GetUserByTicket(
 	return user, nil
 }
 
+// GetUserByActiveTicket is like GetUserByTicket but does not consume the ticket.
+func (wf *Workflows) GetUserByActiveTicket(
+	ctx context.Context,
+	ticket string,
+	logger *slog.Logger,
+) (sql.AuthUser, *APIError) {
+	user, err := wf.db.GetUserByActiveTicket(ctx, sql.Text(ticket))
+	if errors.Is(err, pgx.ErrNoRows) {
+		logger.WarnContext(ctx, "user not found")
+		return sql.AuthUser{}, ErrInvalidTicket
+	}
+
+	if err != nil {
+		logger.ErrorContext(ctx, "could not get user by ticket", logError(err))
+		return sql.AuthUser{}, ErrInternalServerError
+	}
+
+	if apiErr := wf.ValidateUser(ctx, user, logger); apiErr != nil {
+		return user, apiErr
+	}
+
+	return user, nil
+}
+
 func (wf *Workflows) VerifyEmailOTP(
 	ctx context.Context,
 	email string,
@@ -510,6 +535,65 @@ func (wf *Workflows) VerifyEmailOTP(
 	return user, nil
 }
 
+func smsVerificationError(ctx context.Context, err error, logger *slog.Logger) *APIError {
+	switch {
+	case sqlIsDuplcateError(err, "users_phone_number_key"):
+		logger.ErrorContext(
+			ctx,
+			"phone number promotion conflict during SMS passwordless verification",
+			slog.String("constraint", "users_phone_number_key"),
+			logError(err),
+		)
+
+		return ErrInvalidOTP
+	case sqlIsForeignKeyError(err, "fk_role"),
+		sqlIsForeignKeyError(err, "fk_default_role"):
+		logger.ErrorContext(
+			ctx,
+			"staged deanonymization carries a role that no longer exists",
+			logError(err),
+		)
+
+		return ErrRoleNotAllowed
+	default:
+		logger.ErrorContext(ctx, "error verifying SMS OTP", logError(err))
+
+		return ErrInternalServerError
+	}
+}
+
+func (wf *Workflows) VerifySMSOTP(
+	ctx context.Context,
+	phoneNumber string,
+	otp string,
+	logger *slog.Logger,
+) (sql.AuthUser, *APIError) {
+	user, status, err := wf.sms.CheckVerificationCode(ctx, phoneNumber, otp)
+	if err != nil {
+		return sql.AuthUser{}, smsVerificationError(ctx, err, logger)
+	}
+
+	switch status {
+	case sql.OTPStatusOK:
+	case sql.OTPStatusBurned:
+		logger.WarnContext(ctx, "sms otp burned after too many attempts")
+		return sql.AuthUser{}, ErrTooManyOTPAttempts
+	case sql.OTPStatusInvalid:
+		logger.WarnContext(ctx, "invalid OTP")
+		return sql.AuthUser{}, ErrInvalidOTP
+	default:
+		logger.ErrorContext(
+			ctx,
+			"unexpected SMS OTP verification status",
+			slog.String("status", status),
+		)
+
+		return sql.AuthUser{}, ErrInternalServerError
+	}
+
+	return user, nil
+}
+
 func pgtypeTextToOAPIEmail(pgemail pgtype.Text) *types.Email {
 	var email *types.Email
 	if pgemail.Valid {
@@ -556,7 +640,14 @@ func (wf *Workflows) UpdateSession( //nolint:funlen
 	}
 
 	accessToken, expiresIn, err := wf.jwtGetter.GetToken(
-		ctx, user.ID, user.IsAnonymous, allowedRoles, user.DefaultRole, nil, logger,
+		ctx,
+		user.ID,
+		userRoles[0].RefreshTokenID,
+		user.IsAnonymous,
+		allowedRoles,
+		user.DefaultRole,
+		nil,
+		logger,
 	)
 	if err != nil {
 		logger.ErrorContext(ctx, "error getting jwt", logError(err))
@@ -630,7 +721,14 @@ func (wf *Workflows) NewSession( //nolint:funlen
 	}
 
 	accessToken, expiresIn, err := wf.jwtGetter.GetToken(
-		ctx, user.ID, user.IsAnonymous, allowedRoles, user.DefaultRole, customClaims, logger,
+		ctx,
+		user.ID,
+		refreshTokenID,
+		user.IsAnonymous,
+		allowedRoles,
+		user.DefaultRole,
+		customClaims,
+		logger,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("error getting jwt: %w", err)
@@ -753,7 +851,7 @@ func (wf *Workflows) VerifyJWTToken(
 ) *APIError {
 	token = strings.TrimPrefix(token, "Bearer ")
 
-	jwtToken, err := wf.jwtGetter.Validate(token)
+	jwtToken, err := wf.jwtGetter.Validate(token, tokenpurpose.Session)
 	if err != nil {
 		logger.WarnContext(ctx, "invalid JWT token", logError(err))
 		return ErrUnauthenticatedUser
@@ -1086,7 +1184,14 @@ func (wf *Workflows) SignupUserWithSession( //nolint:funlen
 	}
 
 	accessToken, expiresIn, err := wf.jwtGetter.GetToken(
-		ctx, userID, false, deptr(options.AllowedRoles), *options.DefaultRole, nil, logger,
+		ctx,
+		userID,
+		refreshTokenID,
+		false,
+		deptr(options.AllowedRoles),
+		*options.DefaultRole,
+		nil,
+		logger,
 	)
 	if err != nil {
 		logger.ErrorContext(ctx, "error getting jwt", logError(err))
@@ -1226,7 +1331,14 @@ func (wf *Workflows) SignupAnonymousUser( //nolint:funlen
 	}
 
 	accessToken, expiresIn, err := wf.jwtGetter.GetToken(
-		ctx, resp.ID, true, []string{anonymousRole}, anonymousRole, nil, logger,
+		ctx,
+		resp.ID,
+		resp.RefreshTokenID,
+		true,
+		[]string{anonymousRole},
+		anonymousRole,
+		nil,
+		logger,
 	)
 	if err != nil {
 		logger.ErrorContext(ctx, "error getting jwt", logError(err))

@@ -26,12 +26,12 @@
     "dev:dashboard": "turbo run dev --filter=@nhost/dashboard"
   },
   "devDependencies": {
-    "audit-ci": "^6.6.1",
+    "audit-ci": "^6.6.2",
     "turbo": "2.9.14",
     "typescript": "catalog:",
-    "vite": "^8.0.16",
+    "vite": "^8.4.1",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=22"

@@ -37,6 +37,8 @@ NEW_SETTINGS = {
     "pg_durable.max_user_connections": ("PG_DURABLE_MAX_USER_CONNECTIONS", "10", False),
     "pg_durable.retention_days": ("PG_DURABLE_RETENTION_DAYS", "30", False),
     "pg_durable.log_workflow_sql": ("PG_DURABLE_LOG_WORKFLOW_SQL", "off", False),
+    "pg_durable.http_security": ("PG_DURABLE_HTTP_SECURITY", "unrestricted", True),
+    "pg_durable.http_allowed_domains": ("PG_DURABLE_HTTP_ALLOWED_DOMAINS", "", True),
     "timescaledb.max_background_workers": (
         "TIMESCALEDB_MAX_BACKGROUND_WORKERS", "16", False
     ),
@@ -66,6 +68,18 @@ class ImageSettingsTests(unittest.TestCase):
                     f"'{override}'" if quoted else override,
                 )
 
+    def test_pg_durable_http_allowlist(self):
+        self.assertEqual(DEFAULTS["PG_DURABLE_HTTP_SECURITY"], "unrestricted")
+        template = ASSIGNMENTS["pg_durable.http_allowed_domains"]
+        for domains in ("", "api.example.com", "api.example.com,*.example.org"):
+            with self.subTest(domains=domains):
+                self.assertEqual(
+                    Template(template).substitute(
+                        DEFAULTS | {"PG_DURABLE_HTTP_ALLOWED_DOMAINS": domains}
+                    ),
+                    f"'{domains}'",
+                )
+
     def test_preload_libraries_opt_in(self):
         default = NEW_SETTINGS["shared_preload_libraries"][1]
         opt_in = f"{default},pg_durable,pg_ivm"
@@ -75,6 +89,14 @@ class ImageSettingsTests(unittest.TestCase):
                 DEFAULTS | {"SHARED_PRELOAD_LIBRARIES": opt_in}
             ),
             f"'{opt_in}'",
+        )
+
+    def test_output_plugin_libraries_are_fixed(self):
+        # Keep PostgreSQL's built-in output plugins and the bundled pg_squeeze plugin.
+        # Unlike shared_preload_libraries, this is not an environment override.
+        self.assertEqual(
+            ASSIGNMENTS["output_plugin_libraries"],
+            "'pgoutput,test_decoding,pg_squeeze'",
         )
 
     def test_checkpoint_timeout_has_default(self):

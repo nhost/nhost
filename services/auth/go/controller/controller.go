@@ -55,6 +55,7 @@ type DBClientGetUser interface {
 		ctx context.Context, arg sql.GetUserByRefreshTokenHashParams,
 	) (sql.AuthUser, error)
 	GetUserByTicket(ctx context.Context, ticket pgtype.Text) (sql.AuthUser, error)
+	GetUserByActiveTicket(ctx context.Context, ticket pgtype.Text) (sql.AuthUser, error)
 	GetUserByPhoneNumberOtherThanSelf(
 		ctx context.Context, arg sql.GetUserByPhoneNumberOtherThanSelfParams,
 	) (sql.AuthUser, error)
@@ -131,7 +132,7 @@ type DBClient interface { //nolint:interfacebloat
 	DBClientUserProvider
 	oauth2provider.DBClient
 
-	CountSecurityKeysUser(ctx context.Context, userID uuid.UUID) (int64, error)
+	GetElevationMethods(ctx context.Context, id uuid.UUID) (sql.GetElevationMethodsRow, error)
 	GetSecurityKeys(ctx context.Context, userID uuid.UUID) ([]sql.AuthUserSecurityKey, error)
 	DeleteRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	DeleteExpiredRefreshTokens(ctx context.Context) error
@@ -242,6 +243,7 @@ func (ctrl *Controller) newOAuth2Provider() *oauth2provider.Provider {
 			LoginURL:                   ctrl.config.OAuth2ProviderLoginURL,
 			ClientURL:                  ctrl.config.ClientURL.String(),
 			ServerURL:                  ctrl.config.ServerURL.String(),
+			Audience:                   ctrl.jwtGetter.Audience(),
 			AccessTokenTTL:             ctrl.config.OAuth2ProviderAccessTokenTTL,
 			RefreshTokenTTL:            ctrl.config.OAuth2ProviderRefreshTokenTTL,
 			CIMDEnabled:                ctrl.config.OAuth2ProviderCIMDEnabled,

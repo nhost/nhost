@@ -1,0 +1,213 @@
+// Import rules for dashboard/src. The layers and their meaning are defined in
+// the "Folder structure" section of .claude/docs/javascript-design-rules.md.
+//
+// Some code still lives where it was before the folder structure was defined.
+// The TRANSITIONAL entries below give that code its target role, so the rules
+// already apply as if it had moved. Each move PR deletes its entry here, its
+// row from the doc's migration table, and regenerates the baseline.
+
+const TEST = '(^src/tests/|\\.(test|spec)\\.tsx?$)';
+
+const PROJECT = 'src/features/orgs/projects';
+const ORG = 'src/features/orgs';
+
+// Target role of code that has not moved yet.
+const TRANSITIONAL = {
+  pageLayout: [
+    'src/components/layout/(AppLayout|StandaloneLayout|AuthFlowLayout|BaseLayout|DashboardNavigation)/',
+    // UserAvatar and its constant move to components/common.
+    'src/components/layout/AccountMenu/(?!(?:UserAvatar|constants)\\.)',
+    // OrganizationPlanBadge moves to features/orgs/components.
+    'src/components/layout/Header/(?!OrganizationPlanBadge)',
+  ],
+  ui: ['src/components/layout/SettingsCard/'],
+  hooks: ['src/components/common/useMediaQuery/'],
+  // Shared code in src/ that still lives in features/ or a page layout.
+  shared: [
+    'src/components/layout/AccountMenu/(UserAvatar|constants)\\.',
+    `${PROJECT}/common/hooks/useIsPlatform/`,
+  ],
+  orgShared: [
+    'src/components/common/(SelectOrg|SelectOrgAndProject|OpenTransferDialogButton|UpgradeToProBanner)/',
+    'src/components/analytics/',
+    'src/components/layout/Header/OrganizationPlanBadge',
+  ],
+  projectShared: [
+    'src/components/common/(PermissionsGrid|PermissionsGridLayout|PermissionSettingsSection|RoleActionSwitcher|ApplyLocalSettingsDialog)/',
+  ],
+  // Feature name: current folders that become that feature.
+  features: {
+    account: [
+      'src/features/account/',
+      'src/features/auth/',
+      'src/components/auth/',
+    ],
+    billing: [`${ORG}/components/billing/`],
+    members: [`${ORG}/components/members/`],
+    'org-settings': [`${ORG}/components/general/`],
+    'project-list': [`${ORG}/components/projects/`],
+    auth: [`${PROJECT}/(authentication|jwt|roles|permissions)/`],
+    functions: [
+      `${PROJECT}/serverless-functions/`,
+      'src/features/serverless-functions/',
+    ],
+    run: [`${PROJECT}/(run|services)/`],
+    graphql: [`${PROJECT}/(graphql|hasura|remote-schemas)/`],
+    deployments: [`${PROJECT}/(deployments|git)/`],
+    general: [`${PROJECT}/general/`, `${ORG}/components/TransferProject/`],
+  },
+};
+
+const TRANSITIONAL_FEATURE_PATHS = Object.values(TRANSITIONAL.features).flat();
+const TRANSITIONAL_PATHS = [
+  ...TRANSITIONAL.pageLayout,
+  ...TRANSITIONAL.ui,
+  ...TRANSITIONAL.orgShared,
+  ...TRANSITIONAL.projectShared,
+  ...TRANSITIONAL_FEATURE_PATHS,
+];
+
+const anchored = (paths) => paths.map((path) => `^${path}`);
+
+const PAGE_LAYOUT = anchored(['src/page-layout/', ...TRANSITIONAL.pageLayout]);
+const UI = anchored(['src/components/ui/', ...TRANSITIONAL.ui]);
+const SHARED_FEATURE_CODE = anchored([
+  `${ORG}/(components|guards|hooks|utils)/`,
+  `${PROJECT}/(common|hooks)/`,
+  ...TRANSITIONAL.orgShared,
+  ...TRANSITIONAL.projectShared,
+]);
+
+// Every folder of a scope that is not that scope's shared code is a feature.
+const SCOPES = [
+  { base: 'src/features/', notFeature: '(?!orgs/)' },
+  {
+    base: `${ORG}/`,
+    notFeature: '(?!(?:components|guards|hooks|utils|projects)/)',
+  },
+  { base: `${PROJECT}/`, notFeature: '(?!(?:common|hooks)/)' },
+];
+const FEATURE_FOLDERS = SCOPES.map(
+  ({ base, notFeature }) => `^${base}${notFeature}[^/]+/`,
+);
+const FEATURES = [...FEATURE_FOLDERS, ...anchored(TRANSITIONAL_FEATURE_PATHS)];
+
+const SHARED_SRC =
+  '^src/(lib|utils|hooks|components|providers|types|constants|data|gql)/';
+
+module.exports = {
+  forbidden: [
+    {
+      name: 'shared-not-to-higher-layers',
+      comment:
+        'Shared code in src/ knows nothing about the product: it must not import features, page layouts or pages.',
+      severity: 'error',
+      from: {
+        path: [SHARED_SRC, ...anchored(TRANSITIONAL.shared)],
+        pathNot: [TEST, ...anchored(TRANSITIONAL_PATHS)],
+      },
+      to: {
+        path: [
+          '^src/(features|page-layout|pages)/',
+          ...anchored(
+            TRANSITIONAL_PATHS.filter(
+              (path) => !TRANSITIONAL.ui.includes(path),
+            ),
+          ),
+        ],
+        pathNot: anchored(TRANSITIONAL.shared),
+      },
+    },
+    {
+      name: 'ui-lowest-layer',
+      comment:
+        'components/ui is the lowest UI layer: from src/ it imports only lib/, hooks/, utils/ and constants/, which know nothing about the product and never import components.',
+      severity: 'error',
+      from: { path: UI, pathNot: TEST },
+      to: {
+        path: '^src/',
+        pathNot: [
+          ...UI,
+          '^src/(lib|hooks|utils|constants)/',
+          ...anchored(TRANSITIONAL.hooks),
+        ],
+      },
+    },
+    {
+      name: 'shared-feature-code-not-to-features',
+      comment:
+        'Shared organization and project code must not import a feature, a page layout or a page.',
+      severity: 'error',
+      from: {
+        path: SHARED_FEATURE_CODE,
+        pathNot: [
+          TEST,
+          ...anchored(TRANSITIONAL_FEATURE_PATHS),
+          ...anchored(TRANSITIONAL.shared),
+        ],
+      },
+      to: { path: [...FEATURES, ...PAGE_LAYOUT] },
+    },
+    ...featureRules(),
+    {
+      name: 'page-layout-only-from-pages',
+      comment: 'Only pages use page layouts.',
+      severity: 'error',
+      from: { pathNot: ['^src/pages/', ...PAGE_LAYOUT, TEST] },
+      to: { path: PAGE_LAYOUT },
+    },
+    {
+      name: 'not-to-pages',
+      comment: 'Pages are routes; only tests import them.',
+      severity: 'error',
+      from: { pathNot: ['^src/pages/', TEST] },
+      to: { path: '^src/pages/' },
+    },
+    {
+      name: 'not-to-test',
+      comment: 'Production code must not import test code.',
+      severity: 'error',
+      from: { pathNot: TEST },
+      to: { path: TEST },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '(__generated__|hasura-api/generated)/' },
+    includeOnly: '^src/',
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.json' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+      extensions: ['.ts', '.tsx', '.js', '.jsx', '.d.ts'],
+      mainFields: ['module', 'main', 'types', 'typings'],
+    },
+  },
+};
+
+// A feature imports only itself and shared code. Features in their own folder
+// get one rule per scope; each transitional feature gets its own rule, because
+// it spans several folders that count as one feature.
+function featureRules() {
+  const comment =
+    'A feature imports only itself and shared code. Move code two features need to the shared code of the lowest scope that contains both.';
+  const generic = SCOPES.map(({ base, notFeature }) => ({
+    name: 'no-cross-feature',
+    comment,
+    severity: 'error',
+    from: {
+      path: `^${base}${notFeature}([^/]+)/`,
+      pathNot: [TEST, ...anchored(TRANSITIONAL_FEATURE_PATHS)],
+    },
+    to: { path: FEATURES, pathNot: `^${base}$1/` },
+  }));
+  const transitional = Object.values(TRANSITIONAL.features).map((paths) => ({
+    name: 'no-cross-feature',
+    comment,
+    severity: 'error',
+    from: { path: anchored(paths), pathNot: TEST },
+    to: { path: FEATURES, pathNot: anchored(paths) },
+  }));
+  return [...generic, ...transitional];
+}

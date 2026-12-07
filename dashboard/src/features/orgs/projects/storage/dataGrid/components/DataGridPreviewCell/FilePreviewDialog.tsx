@@ -13,7 +13,7 @@ import { previewableImages } from '@/features/orgs/projects/storage/dataGrid/com
 import { cn } from '@/lib/utils';
 import { getFileUrlOrFallback } from './utils';
 
-export type FilePreviewDialogProps = {
+export interface FilePreviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   id: string;
@@ -21,7 +21,7 @@ export type FilePreviewDialogProps = {
   alt?: string;
   downloadExpiration: number;
   presignedUrlsEnabled?: boolean;
-};
+}
 
 const PRESIGNED_URL_SAFETY_MARGIN_SECONDS = 10;
 
@@ -92,7 +92,7 @@ export default function FilePreviewDialog({
         <DialogDescription className="hidden">{alt}</DialogDescription>
         {loading && (
           <Spinner
-            className={cn('h-5 w-5', { '!stroke-[#1e324b]': !isJson })}
+            className={cn('h-5 w-5', { 'text-neutral-800': !isJson })}
             wrapperClassName={cn('flex-row gap-1 text-xs', {
               'text-disabled': isJson,
               'text-gray-600': !isJson,

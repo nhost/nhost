@@ -49,6 +49,8 @@ let
       ../.gitignore
       ../build/configs
       ./.env.example
+      ./.dependency-cruiser.cjs
+      ./.dependency-cruiser-known-violations.json
       ./biome.json
       ./.lychee.toml
       ./components.json
@@ -275,6 +277,8 @@ rec {
       export NEXT_PUBLIC_NHOST_HASURA_API_URL=__NEXT_PUBLIC_NHOST_HASURA_API_URL__
       export NEXT_PUBLIC_NHOST_CONFIGSERVER_URL=__NEXT_PUBLIC_NHOST_CONFIGSERVER_URL__
       export NEXT_PUBLIC_NHOST_APP_ID=__NEXT_PUBLIC_NHOST_APP_ID__
+      export NEXT_PUBLIC_NHOST_LOGS_GRAPHQL_URL=__NEXT_PUBLIC_NHOST_LOGS_GRAPHQL_URL__
+      export NEXT_PUBLIC_NHOST_LOGS_WEBSOCKET=__NEXT_PUBLIC_NHOST_LOGS_WEBSOCKET__
     '';
 
     buildPhase = ''
@@ -351,6 +355,8 @@ rec {
             "NEXT_PUBLIC_NHOST_HASURA_API_URL=__NEXT_PUBLIC_NHOST_HASURA_API_URL__"
             "NEXT_PUBLIC_NHOST_CONFIGSERVER_URL=__NEXT_PUBLIC_NHOST_CONFIGSERVER_URL__"
             "NEXT_PUBLIC_NHOST_APP_ID=__NEXT_PUBLIC_NHOST_APP_ID__"
+            "NEXT_PUBLIC_NHOST_LOGS_GRAPHQL_URL=__NEXT_PUBLIC_NHOST_LOGS_GRAPHQL_URL__"
+            "NEXT_PUBLIC_NHOST_LOGS_WEBSOCKET=__NEXT_PUBLIC_NHOST_LOGS_WEBSOCKET__"
           ];
           Entrypoint = [
             "${entrypoint}/bin/docker-entrypoint.sh"
