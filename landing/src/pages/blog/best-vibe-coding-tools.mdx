@@ -163,7 +163,7 @@ The fifth dialog created the accounts table, where password hashes and tokens ar
 
 The run then broke on `BetterAuthError: Database schema mismatch`. The auth library hadn't found the tables it expected, even after all those approvals. A "fix with v0" button created the four tables it wanted in 2 minutes. That was the only fix in the run.
 
-The progress tracker was still at "Task 0 of 5 complete", even though the fix message said it had verified the preview loads. I asked v0 if it was finished. It said no: the code existed and the sign-in page loaded, but signing up, creating a poll and voting had never been tried.
+The progress tracker was still at "Task 0 of 5 complete", even though the fix message said it had verified the preview loads. I asked v0 if it was finished. It said no: the code existed and the sign-in page loaded, but signing up, creating a poll and voting hadn't been verified yet.
 
 At 14 minutes I gave up. There was a login page and a database full of tables, but no working app, and it didn't look like v0 was going to finish it.
 
@@ -171,7 +171,7 @@ At 14 minutes I gave up. There was a login page and a database full of tables, b
 
 ## Free plan limits
 
-Each of the five tools in the table counts usage differently, so it's not apples to apples. Lovable spent 1.9 of the 5 build credits it gives per day, enough for about two apps like this a day. Bolt used about 100,000 tokens against a 300,000 daily ceiling and a million a month, so about three apps a day but only around ten a month. Base44 and Replit don't expose a simple per-run figure, and v0's free tier now restricts you to its smallest model.
+Each of the five tools in the table counts usage differently, so it's not apples to apples. Plan limits are as of December 2026. Lovable spent 1.9 of the 5 build credits its free plan gives per day, capped at 30 a month, so about two apps like this a day but only around 15 a month. Bolt used about 100,000 tokens against a 300,000 daily ceiling and a million a month, so about three apps a day but only around ten a month. Base44 and Replit don't expose a simple per-run figure, and v0's free plan caps you at 7 messages a day.
 
 ## Newly: bonus run
 
