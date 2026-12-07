@@ -20,9 +20,8 @@ import (
 
 // Config contains the resolved Storage settings, independent of its listener.
 // APIRootPrefix is registered in its canonical form, cleaned and without a
-// trailing slash, which is also the form presigned URLs use. PublicURL is used
-// as provided, so a caller that mounts the service under an additional path
-// must include that path in it.
+// trailing slash, which is also the form presigned URLs use. PublicURL is the
+// public base URL for those links and is used as provided.
 type Config struct {
 	PublicURL                string
 	APIRootPrefix            string
@@ -50,13 +49,12 @@ type Config struct {
 	ImageTransformerMaxBlur  float64
 }
 
-// Definition returns a standalone Storage service definition. The caller can
-// mount it under a path with serve.Mount.
+// Definition builds Storage's router and cleanup worker.
 func Definition(cfg Config) serve.Definition {
 	return serve.Definition{
-		Name:      "storage",
-		MountPath: "",
-		Timeouts:  serve.RequestTimeouts{Read: 0, Write: 0},
+		Name:     "storage",
+		Patterns: nil,
+		Timeouts: nil,
 		Build: func(ctx context.Context, logger *slog.Logger) (*serve.Service, error) {
 			return build(ctx, cfg, logger)
 		},

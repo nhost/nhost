@@ -1,16 +1,11 @@
 package image
 
-import (
-	"runtime"
-	"testing"
-)
+import "testing"
 
-func TestDefaultWorkers(t *testing.T) {
+// NewTransformer's worker slots are private, so this stays white-box; the
+// exported DefaultWorkers is tested in image_test.
+func TestNewTransformerWorkers(t *testing.T) {
 	t.Parallel()
-
-	if got, want := DefaultWorkers(), 2*runtime.GOMAXPROCS(0); got != want {
-		t.Errorf("DefaultWorkers() = %d; want %d", got, want)
-	}
 
 	for _, tc := range []struct {
 		name          string

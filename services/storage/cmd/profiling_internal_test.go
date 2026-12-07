@@ -115,8 +115,8 @@ func runProfilingCase(t *testing.T, tc profilingCase) {
 
 	done := make(chan error, 1)
 	go func() {
-		done <- serveutil.Run(ctx, serveutil.Options{
-			Logger: slog.New(slog.DiscardHandler), Addr: publicAddr, ShutdownTimeout: time.Second,
+		done <- serveutil.Run(ctx, &http.Server{Addr: publicAddr}, serveutil.Options{
+			Logger: slog.New(slog.DiscardHandler), ShutdownTimeout: time.Second,
 		}, def)
 	}()
 
@@ -170,9 +170,13 @@ func checkProfilingOutcome(t *testing.T, tc profilingCase, err error, started <-
 	}
 }
 
-func profilingTestDefinition(started chan<- struct{}, closed *atomic.Bool) serveutil.Definition {
+func profilingTestDefinition(
+	started chan<- struct{},
+	closed *atomic.Bool,
+) serveutil.Definition {
 	return serveutil.Definition{
-		Name: "test-service",
+		Name:     "test-service",
+		Patterns: []string{"/"},
 		Build: func(_ context.Context, _ *slog.Logger) (*serveutil.Service, error) {
 			return &serveutil.Service{
 				Handler: http.NewServeMux(),

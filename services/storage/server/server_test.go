@@ -76,8 +76,8 @@ func buildService(t *testing.T, cfg server.Config) *serve.Service {
 	t.Helper()
 
 	def := server.Definition(cfg)
-	if def.Name != "storage" || def.MountPath != "" || def.Timeouts != (serve.RequestTimeouts{}) {
-		t.Fatalf("unexpected definition defaults: %+v", def)
+	if def.Name != "storage" {
+		t.Fatalf("unexpected Storage definition name: %q", def.Name)
 	}
 
 	service, err := def.Build(t.Context(), slog.New(slog.DiscardHandler))
@@ -285,16 +285,16 @@ func TestDefinitionCleanupWorker(t *testing.T) {
 	}
 }
 
-// TestDefinitionMounted runs the real Storage definition under a sample mount
-// through the shared runner.
-func TestDefinitionMounted(t *testing.T) {
+// TestDefinitionNative runs the real Storage definition through the native runner.
+func TestDefinitionNative(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := context.WithTimeout(t.Context(), waitLimit)
 	defer cancel()
 
 	stub := newCleanupStub(ctx, t)
-	def := serve.Mount("/storage", server.Definition(testConfig(stub.url, "/api")))
+	def := server.Definition(testConfig(stub.url, "/api"))
+	def.Patterns = []string{"/"}
 
 	base, stop := runService(ctx, t, def)
 	waitFor(t, stub.sweep, "initial cleanup sweep")
@@ -306,22 +306,21 @@ func TestDefinitionMounted(t *testing.T) {
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 
-	checkRoutes(ctx, t, client, base+"/storage", "/api")
-	checkMountedRedirect(ctx, t, client, base)
+	checkRoutes(ctx, t, client, base, "/api")
+	checkNativeRedirect(ctx, t, client, base)
 	client.CloseIdleConnections()
 	stop()
 	waitFor(t, stub.cancelled, "cleanup request cancellation")
 }
 
-// checkMountedRedirect follows Gin's trailing-slash redirect under the mount:
-// it must keep the /storage mount and reach the version handler.
-func checkMountedRedirect(ctx context.Context, t *testing.T, client *http.Client, base string) {
+// checkNativeRedirect follows Gin's trailing-slash redirect to the native version route.
+func checkNativeRedirect(ctx context.Context, t *testing.T, client *http.Client, base string) {
 	t.Helper()
 
 	req, err := http.NewRequestWithContext(
 		ctx,
 		http.MethodGet,
-		base+"/storage/api/version/?q=1",
+		base+"/api/version/?q=1",
 		nil,
 	)
 	checkError(t, err)
@@ -331,9 +330,9 @@ func checkMountedRedirect(ctx context.Context, t *testing.T, client *http.Client
 	checkError(t, resp.Body.Close())
 
 	if got := resp.Header.Get("Location"); resp.StatusCode != http.StatusMovedPermanently ||
-		got != "/storage/api/version?q=1" {
+		got != "/api/version?q=1" {
 		t.Fatalf(
-			"mounted redirect = %d %q; want 301 /storage/api/version?q=1",
+			"native redirect = %d %q; want 301 /api/version?q=1",
 			resp.StatusCode,
 			got,
 		)
@@ -341,7 +340,7 @@ func checkMountedRedirect(ctx context.Context, t *testing.T, client *http.Client
 
 	version, _ := requestRoute(ctx, t, client, base+resp.Header.Get("Location"))
 	if !strings.Contains(string(version), "buildVersion") {
-		t.Errorf("following the mounted redirect returned %s; want the version handler", version)
+		t.Errorf("following the native redirect returned %s; want the version handler", version)
 	}
 }
 
@@ -392,7 +391,7 @@ func (h boundAddress) Handle(ctx context.Context, record slog.Record) error {
 	return h.Handler.Handle(ctx, record) //nolint:wrapcheck // Delegates to the discard handler.
 }
 
-// runService runs def through serve.Run on an ephemeral port and returns its
+// runService runs def on an ephemeral port and returns its
 // base URL and a function that stops it and checks the result.
 func runService(ctx context.Context, t *testing.T, def serve.Definition) (string, func()) {
 	t.Helper()
@@ -407,8 +406,8 @@ func runService(ctx context.Context, t *testing.T, def serve.Definition) (string
 	go func() {
 		defer close(done)
 
-		runErr = serve.Run(ctx, serve.Options{
-			Addr: "127.0.0.1:0", Logger: slog.New(logs), ShutdownTimeout: time.Second,
+		runErr = serve.Run(ctx, &http.Server{Addr: "127.0.0.1:0"}, serve.Options{
+			Logger: slog.New(logs), ShutdownTimeout: time.Second,
 		}, def)
 	}()
 
@@ -526,7 +525,8 @@ func TestDefinitionBuildRejectsMalformedAWSConfig(t *testing.T) {
 	cfg.PostgresMigrations = true
 	cfg.PostgresMigrationsSource = "postgres://%"
 
-	built, err := server.Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
+	built, err := server.Definition(cfg).
+		Build(t.Context(), slog.New(slog.DiscardHandler))
 	// A valid prefix is not blamed for an unrelated configuration failure.
 	if err == nil || !strings.Contains(err.Error(), "loading AWS configuration") ||
 		!strings.Contains(err.Error(), "max_attempts") ||
@@ -566,7 +566,8 @@ func TestDefinitionBuildRejectsInvalidAPIRootPrefix(t *testing.T) {
 			cfg.PostgresMigrationsSource = "postgres://%"
 			cfg.HasuraMetadata = true
 
-			built, err := server.Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
+			built, err := server.Definition(cfg).
+				Build(t.Context(), slog.New(slog.DiscardHandler))
 
 			want := fmt.Sprintf("invalid APIRootPrefix (--api-root-prefix) %q", prefix)
 			if built != nil || err == nil || !strings.Contains(err.Error(), want) {
@@ -601,7 +602,8 @@ func TestDefinitionBuildChecksAntivirusBeforeMigrations(t *testing.T) {
 	cfg.PostgresMigrationsSource = "postgres://%"
 	cfg.HasuraMetadata = true
 
-	built, err := server.Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
+	built, err := server.Definition(cfg).
+		Build(t.Context(), slog.New(slog.DiscardHandler))
 	if built != nil || err == nil || !strings.Contains(err.Error(), "configuring antivirus") ||
 		!strings.Contains(err.Error(), "invalid scheme: http") ||
 		strings.Contains(err.Error(), "migrations") {

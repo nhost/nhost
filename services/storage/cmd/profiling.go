@@ -9,10 +9,13 @@ import (
 	"net"
 	"net/http"
 	_ "net/http/pprof" //nolint:gosec // Served only on the optional --pprof-bind listener.
+	"time"
 
 	"github.com/cshum/vipsgen/vips"
 	serveutil "github.com/nhost/nhost/internal/lib/serve"
 )
+
+const readHeaderTimeout = 5 * time.Second
 
 // withProfiling adds the optional diagnostics listener at addr to definition.
 func withProfiling(definition serveutil.Definition, addr string) serveutil.Definition {
