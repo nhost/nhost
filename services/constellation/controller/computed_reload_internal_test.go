@@ -52,7 +52,7 @@ func TestBuildStateComputedReload(
 	if err != nil {
 		t.Fatalf("initial build: %v", err)
 	}
-	defer state.closeConnectors()
+	defer state.shutdown(t.Context())
 
 	if state.connectors[initial.Databases[0].Name] == nil ||
 		!computedStateHasQueryField(state, "cf_select_items") {
@@ -74,7 +74,7 @@ func TestBuildStateComputedReload(
 	if err != nil {
 		t.Fatalf("reload build: %v", err)
 	}
-	defer next.closeConnectors()
+	defer next.shutdown(t.Context())
 
 	if next.connectors[reloaded.Databases[0].Name] == nil ||
 		!computedStateHasQueryField(next, "cf_select_tags") {
@@ -111,7 +111,7 @@ func TestBuildStateComputedReload(
 	if err != nil {
 		t.Fatalf("grant-only reload build: %v", err)
 	}
-	defer grantState.closeConnectors()
+	defer grantState.shutdown(t.Context())
 
 	if !computedStateHasKind(grantState, metadata.InconsistencyKindSelectPermission) ||
 		computedStateHasKind(grantState, metadata.InconsistencyKindComputedField) ||
@@ -126,7 +126,7 @@ func TestBuildStateComputedReload(
 	if err != nil {
 		t.Fatalf("restored build: %v", err)
 	}
-	defer final.closeConnectors()
+	defer final.shutdown(t.Context())
 
 	if !computedStateHasQueryField(final, "cf_select_items") {
 		t.Fatal("reader table not restored after valid signature and grant reload")
@@ -179,7 +179,7 @@ func TestBuildStateUnknownFilterKeys(t *testing.T) {
 			if err != nil {
 				t.Fatalf("build state: %v", err)
 			}
-			defer state.closeConnectors()
+			defer state.shutdown(t.Context())
 
 			if state.connectors["cf_select"] != nil ||
 				computedStateHasQueryField(state, "cf_select_items") ||

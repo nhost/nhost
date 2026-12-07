@@ -43,12 +43,12 @@ type Config struct {
 	HasuraProxyRequestBodyLimitBytes int64
 }
 
-// Definition returns the Constellation service definition for cfg.
+// Definition builds Constellation's router and metadata worker.
 func Definition(cfg Config) serve.Definition {
 	return serve.Definition{
-		Name:      "constellation",
-		MountPath: "",
-		Timeouts:  serve.RequestTimeouts{Read: 0, Write: 0},
+		Name:     "constellation",
+		Patterns: nil,
+		Timeouts: nil,
 		Build: func(ctx context.Context, logger *slog.Logger) (*serve.Service, error) {
 			if err := validateConfig(cfg); err != nil {
 				return nil, err
@@ -62,7 +62,10 @@ func Definition(cfg Config) serve.Definition {
 type jwtBuilder func(context.Context, string, *slog.Logger) (*jwt.Authenticator, error)
 
 func build(
-	ctx context.Context, cfg Config, logger *slog.Logger, newJWT jwtBuilder,
+	ctx context.Context,
+	cfg Config,
+	logger *slog.Logger,
+	newJWT jwtBuilder,
 ) (*serve.Service, error) {
 	metadataSource, err := newSource(ctx, cfg, logger)
 	if err != nil {
@@ -115,20 +118,24 @@ func build(
 
 	ready = true
 
+	return resources.service(router, logger), nil
+}
+
+func (r *ownedResources) service(router http.Handler, logger *slog.Logger) *serve.Service {
 	return &serve.Service{
 		Handler: router,
 		Background: func(ctx context.Context) error {
 			logger.InfoContext(ctx, "starting controller")
-			ctrl.Run(ctx, logger)
+			r.controller.WatchMetadata(ctx, logger)
 			logger.WarnContext(ctx, "controller has stopped")
 
 			return nil
 		},
 		Close: func(ctx context.Context) error {
-			resources.close(ctx)
+			r.close(ctx)
 			return nil
 		},
-	}, nil
+	}
 }
 
 type ownedResources struct {

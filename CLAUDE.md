@@ -23,7 +23,7 @@ Hybrid Go + TypeScript monorepo containing Nhost's open-source services, SDK, CL
 ### Shared Libraries (`internal/lib/`)
 
 - `internal/lib/oapi` - shared OpenAPI middleware and utilities
-- `internal/lib/serve` - shared runner for one HTTP listener and service-owned background work. It drains HTTP before cancelling workers and closing services. If a worker exceeds the shutdown deadline, its service stays open until the worker exits, then closes on a fresh bounded context
+- `internal/lib/serve` - runs standalone and combined services on one HTTP server. On shutdown, services drain independently under a shared budget. Each service waits for its handlers, stops its worker, and closes its resources.
 - `internal/lib/clidocs` - CLI documentation generation
 - `internal/lib/pgmigrate` - target-oriented PostgreSQL migrations with immutable database-backed SQL catalogs
 - `internal/lib/syncmap` - typed generic map safe for concurrent use
@@ -56,8 +56,10 @@ Hybrid Go + TypeScript monorepo containing Nhost's open-source services, SDK, CL
 
 - `templates/nextjs/` - Next.js starter with server-side Nhost auth. A standalone app with its own lockfile, outside the root pnpm workspace, so it builds exactly as a scaffolded copy does
 - `templates/react/` - Vite + React Router port of the Next.js starter, with the session held by the SDK browser client. Same layout, features, tests and backend; its README lists what differs from the Next.js starter. Standalone like `templates/nextjs/`
-- `templates/project.nix` and `templates/Makefile` - lint, typecheck, test and build every template in CI (`templates_checks.yaml`); they live outside each template so scaffolded copies stay clean. A new template is added to the `templates` list in `templates/project.nix`, and its `.secrets.example` needs a line in `tools/betterleaks/.betterleaksignore`
-- `templates/biome.json` - the one Biome config for every template, run with the Nix-pinned Biome by the check and by `make -C templates lint` and `make -C templates format`. Templates ship without a linter or formatter, so none adds a `biome.json`, a Biome dependency or `lint`/`format` scripts. A per-file rule override lists each file twice, by its template path (`nextjs/frontend/src/...`) and by its bare path (`src/...`), never with `**/`; the check lints each template both from `templates/` and with the config copied into its `frontend/`, so a stale path in either form fails
+- `templates/svelte/` - SvelteKit starter with server-side Nhost auth, the same app as `templates/nextjs/` on a server hook and remote functions. Standalone in the same way
+- `templates/vue/` - Vite + Vue Router port of the React starter, with the session held by the SDK browser client and routes from Vue Router's file-based routing. Same layout, features, tests and backend; its README lists what differs from the Next.js and React starters. Standalone like `templates/nextjs/`
+- `templates/project.nix` and `templates/Makefile` - lint, typecheck, test and build every template in CI (`templates_checks.yaml`); they live outside each template so scaffolded copies stay clean. A new template is added to the `templates` list in `templates/project.nix` (with its own `typecheck` command if it is not `tsc --noEmit`), and its `.secrets.example` needs a line in `tools/betterleaks/.betterleaksignore`
+- `templates/biome.json` - the one Biome config for every template, run with the Nix-pinned Biome by the check and by `make -C templates lint` and `make -C templates format`. Templates ship without a linter or formatter, so none adds a `biome.json`, a Biome dependency or `lint`/`format` scripts. A per-file rule override lists each file twice, by its template path (`nextjs/frontend/src/...`) and by its bare path (`src/...`), never with `**/`; the check lints each template both from `templates/` and with the config copied into its `frontend/`, so a stale path in either form fails. `html.experimentalFullSupportEnabled` stays top level, as Biome ignores it in an override, while the HTML formatter is on only for `.vue` files so other templates' HTML and SVG files keep their formatting
 
 ### Build System (`build/`)
 

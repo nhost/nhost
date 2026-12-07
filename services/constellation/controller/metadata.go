@@ -24,7 +24,7 @@ var (
 	errMetadataBodyTooLarge   = errors.New("metadata request body too large")
 )
 
-// NewCaptureRawBody returns gin middleware that, for POST /v1/metadata only,
+// NewCaptureRawBody returns gin middleware that, for POST to metadataPath,
 // requires a valid admin secret, reads the request body up to maxBodyBytes,
 // restores it for downstream handlers, and stashes the raw bytes plus the
 // original *http.Request in the request context. The /v1/metadata dispatcher
@@ -36,11 +36,10 @@ var (
 // middleware are proxied ops (replace_metadata, bulk, …) whose acceptable
 // size is governed by --hasura-proxy-request-body-limit-bytes.
 //
-// Only POST /v1/metadata is matched: the same merged api router also serves
-// /healthz and /v1/version, which have no body and don't need this work.
-func NewCaptureRawBody(maxBodyBytes int64) gin.HandlerFunc {
+// The other generated routes have no body and skip the capture.
+func NewCaptureRawBody(metadataPath string, maxBodyBytes int64) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Request.Method != http.MethodPost || c.Request.URL.Path != "/v1/metadata" {
+		if c.Request.Method != http.MethodPost || c.FullPath() != metadataPath {
 			return
 		}
 

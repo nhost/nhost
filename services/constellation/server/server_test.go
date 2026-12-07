@@ -17,7 +17,7 @@ import (
 	"github.com/nhost/nhost/services/constellation/server"
 )
 
-func TestDefinitionFileSQLiteGraphQLAndStop(t *testing.T) {
+func TestDefinitionFileSQLiteGraphQLAfterWorkerStops(t *testing.T) {
 	t.Parallel()
 
 	const adminSecret = "test-admin-secret"
@@ -40,22 +40,25 @@ func TestDefinitionFileSQLiteGraphQLAndStop(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- service.Background(ctx) }()
 
-	t.Cleanup(func() {
-		select {
-		case err := <-done:
-			if err != nil {
-				t.Errorf("Background: %v", err)
+	cancel()
+
+	select {
+	case err := <-done:
+		t.Cleanup(func() {
+			if err := service.Close(t.Context()); err != nil {
+				t.Errorf("Close: %v", err)
 			}
-		case <-time.After(2 * time.Second):
-			t.Error("Background did not stop after cancellation")
-			return
-		}
+		})
 
-		if err := service.Close(t.Context()); err != nil {
-			t.Errorf("Close: %v", err)
+		if err != nil {
+			t.Fatalf("Background: %v", err)
 		}
-	})
+	case <-time.After(2 * time.Second):
+		t.Fatal("Background did not stop after cancellation")
+	}
 
+	// The background worker exiting must not close resources owned by the
+	// service. The current snapshot must still serve requests until Close.
 	req := httptest.NewRequest(
 		http.MethodPost,
 		"/v1/graphql",
@@ -80,17 +83,24 @@ func sqliteMetadata(t *testing.T) string {
 	dbPath := filepath.Join(dir, "test.db")
 	seedSQLite(t, dbPath)
 
+	return fileMetadata(t, dir, "sqlite", dbPath, "")
+}
+
+func fileMetadata(t *testing.T, dir, kind, databaseURL, schema string) string {
+	t.Helper()
+
 	metadataPath := filepath.Join(dir, "metadata.toml")
 	if err := os.WriteFile(metadataPath, fmt.Appendf(nil, `
 [[databases]]
 name = "default"
-kind = "sqlite"
+kind = %q
 [databases.configuration.connection_info]
 database_url = %q
 [[databases.tables]]
 [databases.tables.table]
 name = "items"
-`, dbPath), 0o600); err != nil {
+schema = %q
+`, kind, databaseURL, schema), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

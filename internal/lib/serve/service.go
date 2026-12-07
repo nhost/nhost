@@ -1,90 +1,191 @@
-// Package serve runs HTTP handlers on a shared listener alongside services
-// that own their resources and background work. It does not manage process signals.
 package serve
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
-// Options configures the public listener and its lifecycle.
-type Options struct {
-	Logger            *slog.Logger // required; passed unchanged to Build
-	Addr              string       // empty means ":http"
-	IdleTimeout       time.Duration
-	ReadHeaderTimeout time.Duration
-	ShutdownTimeout   time.Duration // required and positive; shared across shutdown steps
+// Definition describes a service and the patterns that select its handler.
+// Run requires at least one ServeMux pattern across the definitions. A service
+// with no HTTP handler leaves Patterns empty. Request deadlines default to the
+// server's read and write timeouts.
+type Definition struct {
+	Name     string
+	Patterns []string
+	Timeouts *RequestTimeouts
+
+	// Build runs before the listener binds and owns partial cleanup on failure.
+	Build func(context.Context, *slog.Logger) (*Service, error)
 }
 
-// Service holds the resources and hooks returned by a successful Build.
+// Service holds the HTTP handler and lifecycle hooks returned by a successful Build.
 type Service struct {
-	// Handler serves HTTP requests. At least one built service must set it.
-	// With multiple handlers, each needs a distinct, non-overlapping mount path.
+	// Handler is required for a definition with patterns. Upgraded protocols use AfterShutdown to start
+	// closing their connections and own them until the handler returns.
 	Handler http.Handler
 
-	// Background is optional. Run starts it after binding and cancels it after HTTP drain.
+	// Background is optional. Run starts it after binding the listener.
+	// A worker returning initiates shutdown.
+	// It cancels it after this service's handlers return (including
+	// hijacking handlers) or at the shutdown deadline.
 	Background func(context.Context) error
 
-	// Close optionally releases resources. Run calls it once, only after Background
-	// returns or if it never started. Close must begin cleanup even with an expired
-	// context; the deadline bounds the caller's wait. If Background misses the
-	// deadline, Close runs after it returns, on a fresh bounded context.
-	// If HTTP draining uses up the deadline, an active request can still be
-	// running when service cleanup begins.
+	// Close releases resources after this service's handlers and Background return.
+	// Run waits up to its shutdown deadline. If the service becomes idle later
+	// and the process is still alive, Close runs once with a fresh timeout.
+	// Startup rollback also calls Close on services that built successfully.
 	Close func(context.Context) error
 }
 
-// RequestTimeouts limits request reads and response writes. A zero value for
-// either limit means unlimited. Negative limits are invalid.
-//
-// A lone unmounted handler uses them as the native net/http ReadTimeout and
-// WriteTimeout, so its read clock starts when the server begins reading the
-// request, headers included, and zero header and idle options inherit
-// ReadTimeout as net/http defines.
-//
-// With mounted handlers the server runs with an internal native read and
-// write fallback. It bounds requests net/http answers before routing, such as
-// OPTIONS *, and the mux's own 404s and redirects. Reading the headers is
-// bounded only by Options.ReadHeaderTimeout: net/http enforces the read
-// fallback once the headers have arrived, so a caller that mounts services
-// should set a header timeout. A matched service replaces that fallback at
-// dispatch with its own limits, measured from dispatch: Write always, Read
-// only for requests with a body; a zero limit clears the deadline, so the
-// service can take as long as it needs. Options.ReadHeaderTimeout and
-// IdleTimeout keep their own meaning in mounted mode, with zero meaning no
-// timeout rather than inheriting the fallback. If setting a mounted deadline
-// fails, the runner logs the error and returns 500 without calling the handler.
-type RequestTimeouts struct {
-	Read  time.Duration
-	Write time.Duration
+// One runtime entry owns the handler, worker, and cleanup for a service.
+type runningService struct {
+	Service
+
+	stopping     <-chan struct{}
+	logger       *slog.Logger
+	name         string
+	requests     sync.RWMutex // Requests hold a read lock. Shutdown takes the write lock.
+	cancelWorker context.CancelFunc
+	workerDone   chan struct{}
+	workerErr    error // Read after workerDone is closed.
+	closeResult  chan error
+	cleanupDone  atomic.Bool
 }
 
-// Definition names a service and provides its startup function. Build must
-// return or panic; runtime.Goexit (for example, through t.FailNow) is not
-// supported and skips the runner's rollback. Build releases its own partial
-// resources if it returns an error or panics. Run rolls back earlier successful
-// builds before propagating a Build panic. A successful Build returns a non-nil
-// Service.
-type Definition struct {
-	Name      string // used in logs and errors, independent of routing
-	MountPath string // a clean absolute path, or empty for a lone handler at the root
-	Timeouts  RequestTimeouts
-	Build     func(context.Context, *slog.Logger) (*Service, error)
+func (service *runningService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if service.requests.TryRLock() {
+		select {
+		case <-service.stopping:
+			service.requests.RUnlock()
+		default:
+			defer service.requests.RUnlock()
+
+			service.Handler.ServeHTTP(w, r)
+
+			return
+		}
+	}
+
+	rejectRequest(w, r, service.logger)
 }
 
-// Mount returns a copy of def configured to serve under path on the shared listener.
-// Run rejects an invalid, duplicate or overlapping path before building any
-// service. The handler sees requests with the path removed: from URL.Path, and
-// from URL.RawPath when that starts with the path's canonical escaped form;
-// other spellings of the path get a 404. A 301 or 307 that only adds or removes
-// one trailing slash on the handler's own request path, with the same query,
-// keeps the mount in its Location, however the router escapes the path; other
-// redirects, including case-only corrections, pass through unchanged. Trusted ingress prefixes, such as
-// X-Forwarded-Prefix, are not handled here.
-func Mount(path string, def Definition) Definition {
-	def.MountPath = path
+func (service *runningService) startBackground(ctx context.Context, stop context.CancelCauseFunc) {
+	if service.Background == nil {
+		return
+	}
 
-	return def
+	ctx, service.cancelWorker = context.WithCancel(ctx)
+	service.workerDone = make(chan struct{})
+
+	go func() {
+		err := service.Background(ctx)
+		if err != nil && !isOnlyCancellation(err, ctx.Err()) {
+			service.workerErr = fmt.Errorf("running background for %s: %w", service.name, err)
+		}
+
+		close(service.workerDone)
+		stop(service.workerErr)
+	}()
+}
+
+// Wait for users of this service before releasing it, even if Run has
+// already returned.
+func (service *runningService) finish(
+	budget context.Context,
+	lateTimeout time.Duration,
+	logger *slog.Logger,
+) error {
+	service.requests.Lock()
+	defer service.requests.Unlock()
+
+	if service.cancelWorker != nil {
+		service.cancelWorker()
+		<-service.workerDone
+	}
+
+	ctx := budget
+	if service.Close != nil && budgetExpired(budget) {
+		var cancel context.CancelFunc
+
+		ctx, cancel = context.WithTimeout(context.WithoutCancel(budget), lateTimeout)
+		defer cancel()
+	}
+
+	err := errors.Join(service.close(ctx), service.workerErr)
+	if err != nil && budgetExpired(budget) {
+		logger.Error("late service cleanup failed", "service", service.name, "error", err)
+	}
+
+	return err
+}
+
+func (service *runningService) close(ctx context.Context) error {
+	if service.Close == nil {
+		return nil
+	}
+
+	if err := service.Close(ctx); err != nil {
+		return fmt.Errorf("closing %s: %w", service.name, err)
+	}
+
+	return nil
+}
+
+func (service *runningService) completeCleanup(err error) {
+	service.cleanupDone.Store(true)
+
+	service.closeResult <- err
+}
+
+func (service *runningService) awaitClose(ctx context.Context) error {
+	select {
+	case result := <-service.closeResult:
+		return result
+	case <-ctx.Done():
+	}
+
+	select {
+	case result := <-service.closeResult:
+		return result
+	default:
+	}
+
+	err := fmt.Errorf("waiting for %s: %w", service.name, ctx.Err())
+	// A worker can finish while its handler or Close still holds the service.
+	select {
+	case <-service.workerDone:
+		return errors.Join(err, service.workerErr)
+	default:
+		return err
+	}
+}
+
+// Inspect every leaf so a joined error is not suppressed just because one
+// branch reports cancellation.
+func isOnlyCancellation(err, canceled error) bool {
+	if canceled == nil {
+		return false
+	}
+
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		for _, child := range joined.Unwrap() {
+			if !isOnlyCancellation(child, canceled) {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	if child := errors.Unwrap(err); child != nil {
+		return isOnlyCancellation(child, canceled)
+	}
+
+	return errors.Is(err, canceled)
 }
