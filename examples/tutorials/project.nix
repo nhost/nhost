@@ -22,7 +22,6 @@ let
         ../../package.json
         ../../pnpm-workspace.yaml
         ../../pnpm-lock.yaml
-        ../../docs/patches
         ./package.json
         ./pnpm-lock.yaml
         ./nhost-nextjs-tutorial/package.json
@@ -56,7 +55,6 @@ let
       ../../package.json
       ../../pnpm-workspace.yaml
       ../../pnpm-lock.yaml
-      ../../docs/patches
       ../../turbo.json
       ../../build
       ./.
