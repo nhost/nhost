@@ -21,12 +21,15 @@ let
       ../../.golangci.yaml
       ../../govulncheck.yaml
       (fs.fileFilter (f: f.hasExt "go") ./.)
+      ./go/cmd/testdata
 
       ./docs/openapi.yaml
       ./vacuum.yaml
       ./vacuum-ignore.yaml
 
       ../../internal/lib/oapi
+      ../../internal/lib/serve
+      ../../internal/lib/clidocs
       ../../internal/lib/hasura/metadata
       ../../internal/lib/syncmap
       (fs.fileFilter (f: f.hasExt "go") ../../internal/lib/pgmigrate)

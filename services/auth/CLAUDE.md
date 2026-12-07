@@ -22,6 +22,10 @@ go/
 │   ├── types.cfg.yaml     # oapi-codegen types generation config
 │   ├── server.gen.go      # Generated server code
 │   └── types.gen.go       # Generated types
+├── cmd/                   # CLI flags and standalone runner
+│   ├── serve.go           # CommandServe flags and the serve.Run call
+│   ├── service_config.go  # configFromCommand maps parsed flags to server.Config
+│   └── testdata/          # Config mapping goldens
 ├── controller/            # HTTP handlers and business logic
 │   ├── sign_in_*.go       # Endpoint handlers (following naming pattern)
 │   ├── *_test.go          # Tests
@@ -29,13 +33,41 @@ go/
 │   ├── errors.go          # Error definitions and handling
 │   ├── controller.go      # Main controller and interfaces
 │   └── mock/              # Generated mocks
-├── sql/                   # Database layer
-│   ├── query.sql          # SQL queries
-│   ├── query.sql.go       # Generated Go code
-│   ├── sqlc.yaml          # sqlc configuration
-│   └── models.go          # Database models
-└── middleware/            # HTTP middleware
+├── middleware/            # HTTP middleware
+├── server/                # Service builders and resource ownership
+│   ├── config.go          # Typed service settings (Config)
+│   ├── server.go          # Definition, build, and cleanup
+│   ├── prefix.go          # Auth's prefix policy over the shared internal/lib/oapi checks
+│   ├── ratelimit.go       # Rate-limit interval validation
+│   └── webauthn.go        # WebAuthn attestation timeout validation
+└── sql/                   # Database layer
+    ├── query.sql          # SQL queries
+    ├── query.sql.go       # Generated Go code
+    ├── sqlc.yaml          # sqlc configuration
+    └── models.go          # Database models
 ```
+
+## Adding a Service Flag
+
+1. Declare the flag in `CommandServe`, add a field to `server.Config` or its relevant group, and map the flag in `configFromCommand`. Listener and logger flags stay in `go/cmd`.
+2. Update `go/cmd/testdata/config_defaults.golden` and `go/cmd/testdata/config_all_flags.golden`. The second file uses distinct values for non-boolean flags and leaves booleans at their defaults. Apply the expected changes by hand; the test reports diffs but does not rewrite the files.
+3. For a boolean flag, add its name and config field path to the `tests` list in `TestServiceConfigBooleans` in `go/cmd/service_config_internal_test.go`. Use an empty field path for a CLI-only boolean.
+
+Run the mapping tests from the repository root:
+
+```bash
+nix develop .#auth -c go test ./services/auth/go/cmd -run '^TestServiceConfig(Goldens|Booleans)$'
+```
+
+## Service Lifecycle
+
+- Before opening the pool, `Build` validates what it can without side effects: rate-limit intervals (at least one millisecond per enabled bucket), the WebAuthn attestation timeout when WebAuthn is enabled (zero for the library default, otherwise at least one millisecond) and the API prefix. Prefix validation compiles the OpenAPI request matcher once, and `Build` attaches that same matcher with JWT authentication when the controller is ready.
+- `Build` uses deferred cleanup to release partially built resources. If `Build` panics, Auth's cleanup runs first. The runner then logs the panic, rolls back earlier services, and re-panics. After a successful build, `Service.Close` cancels the key-refresh context, closes the Memcached client if Auth created one, and closes the database pool. A Memcached error is returned, and the pool still closes.
+- The runner owns the shutdown deadline and bounds how long it waits for `Service.Close`. `pgxpool.Pool.Close` blocks until checked-out connections return, so cleanup can continue after the runner stops waiting.
+- Apple and Google ID token key refresh, including the Apple OAuth validator, uses a service-owned context. During `Build`, a cancellation bridge stops startup key fetches if the build context is canceled. A successful build disconnects the bridge so key refresh survives the first shutdown signal and continues while HTTP drains.
+- Prefix checks reject known-invalid `--api-prefix` (`AUTH_API_PREFIX`) values before opening the pool. Auth and Storage share Gin and OpenAPI checks in `internal/lib/oapi`. Auth requires a leading slash for nonempty prefixes and rejects prefixes that resolve to `/`. `TestValidatePrefix` checks canonicalisation and matcher construction only. `TestDefinitionRoutes` sends health and version requests with `""`, `/v1`, `/v1/`, `/v1:beta`, and `/x/../v1` as the configured prefix. Separate tests check Turnstile ordering and the sign-in rate limit with `/v1` and `/v1/`.
+
+For database-backed server and migration tests, set `AUTH_MIGRATION_TEST_DSN` and `AUTH_MIGRATION_TEST_DATABASE_REQUIRED=1`. Without a DSN, the tests skip unless the latter variable is `1`, in which case they fail. The Auth Nix check sets both.
 
 ## Implementing New Endpoints
 
