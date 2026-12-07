@@ -7,6 +7,8 @@ import "time"
 type Config struct {
 	// Version is reported by the /version endpoint.
 	Version string
+	// BasePath is the engine's service path, such as "/auth". The standalone command uses the root.
+	BasePath string `json:"-"`
 	// APIPrefix is the route prefix relative to the Auth service root. Build
 	// validates and canonicalises it before registering routes.
 	APIPrefix     string

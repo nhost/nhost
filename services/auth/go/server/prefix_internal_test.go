@@ -13,7 +13,15 @@ import (
 // registrationPanics registers the actual Auth routes without preflight.
 func registrationPanics(prefix string) any {
 	return recoverPanic(func() {
-		registerRoutes(gin.New(), nil, func(*gin.Context) {}, prefix, func(*gin.Context) {}, true)
+		registerRoutes(
+			gin.New(),
+			nil,
+			func(*gin.Context) {},
+			prefix,
+			"",
+			func(*gin.Context) {},
+			true,
+		)
 	})
 }
 
@@ -105,7 +113,7 @@ func TestValidatePrefix(t *testing.T) {
 			)
 
 			if recovered := recoverPanic(func() {
-				requestRouter, canonical, err = validatePrefix(tc.prefix)
+				requestRouter, canonical, err = validatePrefix(tc.prefix, "")
 			}); recovered != nil {
 				t.Fatalf("validatePrefix(%q) panicked: %v", tc.prefix, recovered)
 			}

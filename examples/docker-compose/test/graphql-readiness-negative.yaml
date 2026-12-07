@@ -1,0 +1,10 @@
+# Route only the public GraphQL probe to Hasura; Traefik must remain unhealthy.
+services:
+  graphql:
+    labels:
+      traefik.http.routers.readiness-negative.entrypoints: web
+      traefik.http.routers.readiness-negative.rule: >-
+        Host(`${GRAPHQL_URL}`) && Path(`/v1/graphql`)
+      traefik.http.routers.readiness-negative.priority: "1000"
+      traefik.http.routers.readiness-negative.service: hasura
+      traefik.http.routers.readiness-negative.tls: "false"

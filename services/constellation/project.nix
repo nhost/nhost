@@ -22,6 +22,7 @@ let
       ../../govulncheck.yaml
       ../../internal/lib/oapi
       ../../internal/lib/serve
+      ../../internal/lib/clienv
       ../../internal/lib/clidocs
       ../../internal/lib/syncmap
       (fs.fileFilter (f: f.hasExt "go") ./.)

@@ -12,7 +12,7 @@ The Go module lives at the repo root (`github.com/nhost/nhost`) with a single sh
 
 - `build/` - Docker Compose and dev environment configs
 - `cmd/` - CLI commands: `serve` (main server), `metadata` (metadata utilities). The `schema` (SDL dump/diff) subcommand lives in the Nhost CLI (`cli/cmd/schema/`)
-- `server/` - builds the metadata source, JWT authenticator, optional Hasura proxy, controller, and HTTP routes for the shared `internal/lib/serve` runner. The standalone command registers the definition under the ServeMux pattern `/`, so it serves at the root.
+- `server/` - builds the metadata source, JWT authenticator, optional Hasura proxy, controller, and HTTP routes for the shared `internal/lib/serve` runner. Standalone serves at the root. With a configured base path, the router registers its endpoints under that path.
 - `connector/` - Data source abstraction layer. `connector.Connector` interface for executing operations and exposing role-specific schemas. Subpackages:
   - `composer/` - `Composer` merges per-role schemas from multiple `SchemaProvider`s into one composed schema graph and a routing map (field/type -> owning connector)
   - `customization/` - Applies metadata customizations (root-field rename, type-name prefix/suffix) to schemas and operations

@@ -63,6 +63,59 @@ class ContractsTests(unittest.TestCase):
                     )
                     self.assertNotIn("refs/pull/", job["with"]["GIT_REF"])
 
+    def test_engine_compose_preserves_approval_cache_and_path_filters(self):
+        workflow = load(WORKFLOWS / "engine_checks.yaml")
+        jobs = workflow["jobs"]
+        compose = jobs["compose"]
+        self.assertEqual(set(compose["needs"]), {"detect-changes", "check-permissions"})
+        self.assertEqual(compose["if"], jobs["tests"]["if"])
+        steps = compose["steps"]
+        checkout_index = next(
+            i for i, step in enumerate(steps)
+            if step.get("uses", "").startswith("actions/checkout@")
+        )
+        checkout = steps[checkout_index]
+        self.assertEqual(checkout["with"]["ref"], jobs["tests"]["with"]["GIT_REF"])
+        self.assertIs(checkout["with"]["persist-credentials"], False)
+        cache_index = next(
+            i for i, step in enumerate(steps)
+            if step.get("uses") == "./.github/actions/setup-nix"
+        )
+        develop_index = next(
+            i for i, step in enumerate(steps)
+            if step.get("shell", "").startswith("nix develop ")
+        )
+        self.assertLess(checkout_index, cache_index)
+        self.assertLess(cache_index, develop_index)
+        self.assertNotIn("corepack", steps[develop_index]["run"])
+        image_step = next(
+            step for step in steps[develop_index + 1 :]
+            if step.get("name") == "Build the engine image and smoke-test codecs"
+        )
+        self.assertEqual(
+            image_step["shell"],
+            "nix develop .#engine-compose --command bash -euo pipefail {0}",
+        )
+        self.assertEqual(image_step["env"]["BUILDX_BUILDER"], "default")
+        commands = image_step["run"].replace("\\\n", "").splitlines()
+        self.assertEqual(
+            [" ".join(command.split()) for command in commands],
+            [
+                "docker buildx build --load --file services/engine/Dockerfile "
+                "--tag nhost-engine:ci .",
+                "services/engine/test/codec-smoke.sh nhost-engine:ci",
+            ],
+        )
+        pr_paths = set(triggers(workflow)["pull_request_target"]["paths"])
+        queue_paths = set(jobs["detect-changes"]["with"]["patterns"].splitlines())
+        self.assertEqual(pr_paths, queue_paths)
+        self.assertTrue({
+            "examples/docker-compose/**", "services/engine/**", "internal/lib/**",
+            "services/auth/**", "services/constellation/**", "services/storage/**",
+            "go.mod", "go.sum", "vendor/**", "flake.nix", "flake.lock", "nixops/**",
+            "pnpm-lock.yaml", "pnpm-workspace.yaml",
+        } <= pr_paths)
+
     def test_runner_and_artifact_contracts(self):
         labels = load(REPO / ".github/actionlint.yaml")["self-hosted-runner"]["labels"]
         for path in WORKFLOWS.glob("*"):

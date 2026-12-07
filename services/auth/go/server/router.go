@@ -117,7 +117,15 @@ func newHandler(
 		router.Use(limiter)
 	}
 
-	registerRoutes(router, handler, mw, cfg.APIPrefix, ctrl.PostChangeEnv, cfg.EnableChangeEnv)
+	registerRoutes(
+		router,
+		handler,
+		mw,
+		cfg.APIPrefix,
+		cfg.BasePath,
+		ctrl.PostChangeEnv,
+		cfg.EnableChangeEnv,
+	)
 
 	return router, client, nil
 }
@@ -137,7 +145,7 @@ func registerRoutes(
 	router *gin.Engine,
 	handler api.ServerInterface,
 	validator api.MiddlewareFunc,
-	prefix string,
+	prefix, basePath string,
 	changeEnv gin.HandlerFunc,
 	enableChangeEnv bool,
 ) {
@@ -155,12 +163,12 @@ func registerRoutes(
 		router.POST(prefix+"/change-env", changeEnv)
 	}
 
-	// For backwards compatibility keep these two endpoints without the prefix.
-	if prefix != "" {
-		router.GET("/healthz", func(c *gin.Context) {
+	// Also serve health at the service root when the API has its own prefix.
+	if prefix != basePath {
+		router.GET(basePath+"/healthz", func(c *gin.Context) {
 			c.JSON(http.StatusOK, gin.H{"status": "ok"})
 		})
-		router.HEAD("/healthz", func(c *gin.Context) {
+		router.HEAD(basePath+"/healthz", func(c *gin.Context) {
 			c.Status(http.StatusOK)
 		})
 	}

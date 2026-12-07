@@ -42,13 +42,13 @@ func checkGinPrefix(prefix string) error {
 // Errors keep Auth's order: server variables, a missing leading slash, Gin's
 // rules, then the request router's URL and pattern errors. A failure in the
 // embedded schema is not blamed on the prefix.
-func validatePrefix(prefix string) (*oapi.RequestRouter, string, error) {
+func validatePrefix(prefix, basePath string) (*oapi.RequestRouter, string, error) {
 	spec, err := api.GetSpec()
 	if err != nil {
 		return nil, "", fmt.Errorf("loading OpenAPI schema: %w", err)
 	}
 
-	canonical := oapi.CanonicalPrefix(prefix)
+	canonical := basePath + oapi.CanonicalPrefix(prefix)
 	requestRouter, routerErr := oapi.NewRequestRouter(spec, canonical)
 
 	var invalid *oapi.APIPrefixError

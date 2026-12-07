@@ -3,10 +3,14 @@
   "version": "0.4.1",
   "private": true,
   "scripts": {
-    "e2e": "vitest run"
+    "e2e": "vitest run",
+    "typecheck": "tsc --project test/tsconfig.json"
   },
   "devDependencies": {
-    "cross-fetch": "^3.1.8"
+    "@types/node": "22.20.7",
+    "cross-fetch": "^3.1.8",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
   },
   "dependencies": {
     "graphql": "16.8.1"

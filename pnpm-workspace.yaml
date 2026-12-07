@@ -3,6 +3,7 @@ packages:
   - docs
   - landing
   - packages/**
+  - examples/docker-compose
   - examples/demos/**
   - examples/guides/**
   - examples/quickstarts/**

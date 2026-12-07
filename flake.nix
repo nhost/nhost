@@ -89,6 +89,11 @@
             ;
         };
 
+        enginef = import ./services/engine/project.nix {
+          inherit pkgs nixops-lib;
+          inherit (storagef) vips;
+        };
+
         ghactivityf = import ./tools/ghactivity/project.nix {
           inherit
             self
@@ -279,6 +284,7 @@
           codegen = codegenf.check;
           configdocs = configdocsf.check;
           constellation = constellationf.check;
+          engine = enginef.check;
           ghactivity = ghactivityf.check;
           govulncheck-wrapper = govulncheck-wrapperf.check;
           dashboard = dashboardf.check;
@@ -438,6 +444,8 @@
           codegen = codegenf.devShell;
           configdocs = configdocsf.devShell;
           constellation = constellationf.devShell;
+          engine = enginef.devShell;
+          engine-compose = enginef.composeDevShell;
           ghactivity = ghactivityf.devShell;
           govulncheck-wrapper = govulncheck-wrapperf.devShell;
           dashboard = dashboardf.devShell;
@@ -475,6 +483,7 @@
           configdocs = configdocsf.package;
           constellation = constellationf.package;
           constellation-docker-image = constellationf.dockerImage;
+          engine = enginef.package;
           ghactivity = ghactivityf.package;
           govulncheck-wrapper = govulncheck-wrapperf.package;
           dashboard = dashboardf.package;

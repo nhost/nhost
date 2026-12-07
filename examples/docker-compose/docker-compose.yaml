@@ -1,100 +1,4 @@
 services:
-  auth:
-    image: nhost/auth:0.40.2
-    depends_on:
-      graphql:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-    environment:
-      AUTH_ACCESS_CONTROL_ALLOWED_EMAIL_DOMAINS: ""
-      AUTH_ACCESS_CONTROL_ALLOWED_EMAILS: ""
-      AUTH_ACCESS_CONTROL_ALLOWED_REDIRECT_URLS: ""
-      AUTH_ACCESS_CONTROL_BLOCKED_EMAIL_DOMAINS: ""
-      AUTH_ACCESS_CONTROL_BLOCKED_EMAILS: ""
-      AUTH_ACCESS_TOKEN_EXPIRES_IN: "900"
-      AUTH_ANONYMOUS_USERS_ENABLED: "false"
-      AUTH_API_PREFIX: /v1
-      AUTH_CLIENT_URL: http://localhost:3000
-      AUTH_CONCEAL_ERRORS: "false"
-      AUTH_DISABLE_NEW_USERS: "false"
-      AUTH_DISABLE_SIGNUP: "false"
-      AUTH_EMAIL_PASSWORDLESS_ENABLED: "false"
-      AUTH_EMAIL_SIGNIN_EMAIL_VERIFIED_REQUIRED: "${AUTH_EMAIL_SIGNIN_EMAIL_VERIFIED_REQUIRED}"
-      AUTH_GRAVATAR_DEFAULT: blank
-      AUTH_GRAVATAR_ENABLED: "true"
-      AUTH_GRAVATAR_RATING: g
-      AUTH_HOST: 0.0.0.0
-      AUTH_JWT_CUSTOM_CLAIMS: "{}"
-      AUTH_LOCALE_ALLOWED_LOCALES: en
-      AUTH_LOCALE_DEFAULT: en
-      AUTH_MFA_ENABLED: "false"
-      AUTH_MFA_TOTP_ISSUER: ""
-      AUTH_OTP_EMAIL_ENABLED: "false"
-      AUTH_PASSWORD_HIBP_ENABLED: "false"
-      AUTH_PASSWORD_MIN_LENGTH: "9"
-      AUTH_PORT: "4000"
-      AUTH_RATE_LIMIT_BRUTE_FORCE_BURST: "10"
-      AUTH_RATE_LIMIT_BRUTE_FORCE_INTERVAL: 5m
-      AUTH_RATE_LIMIT_EMAIL_BURST: "10"
-      AUTH_RATE_LIMIT_EMAIL_INTERVAL: 1h
-      AUTH_RATE_LIMIT_EMAIL_IS_GLOBAL: "true"
-      AUTH_RATE_LIMIT_ENABLE: "true"
-      AUTH_RATE_LIMIT_GLOBAL_BURST: "100"
-      AUTH_RATE_LIMIT_GLOBAL_INTERVAL: 1m
-      AUTH_RATE_LIMIT_SIGNUPS_BURST: "10"
-      AUTH_RATE_LIMIT_SIGNUPS_INTERVAL: 5m
-      AUTH_RATE_LIMIT_SMS_BURST: "10"
-      AUTH_RATE_LIMIT_SMS_INTERVAL: 1h
-      AUTH_REFRESH_TOKEN_EXPIRES_IN: "2592000"
-      AUTH_REQUIRE_ELEVATED_CLAIM: disabled
-      AUTH_SERVER_URL: http://${AUTH_URL}/v1
-      AUTH_SMTP_AUTH_METHOD: LOGIN
-      AUTH_SMTP_HOST: mailhog
-      AUTH_SMTP_PASS: password
-      AUTH_SMTP_PORT: "1025"
-      AUTH_SMTP_SECURE: "false"
-      AUTH_SMTP_SENDER: auth@example.com
-      AUTH_SMTP_USER: user
-      AUTH_TURNSTILE_SECRET: ""
-      AUTH_USER_DEFAULT_ALLOWED_ROLES: user,me
-      AUTH_USER_DEFAULT_ROLE: user
-      HASURA_GRAPHQL_ADMIN_SECRET: ${GRAPHQL_ADMIN_SECRET}
-      HASURA_GRAPHQL_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
-      HASURA_GRAPHQL_GRAPHQL_URL: http://graphql:8080/v1/graphql
-      HASURA_GRAPHQL_JWT_SECRET: ${JWT_SECRET}
-      POSTGRES_MIGRATIONS_CONNECTION: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
-    extra_hosts:
-      - host.docker.internal:host-gateway
-      - ${AUTH_URL}:host-gateway
-      - ${DB_URL}:host-gateway
-      - ${FUNCTIONS_URL}:host-gateway
-      - ${GRAPHQL_URL}:host-gateway
-      - ${STORAGE_URL}:host-gateway
-    healthcheck:
-      test:
-        - CMD
-        - wget
-        - --spider
-        - -S
-        - http://localhost:4000/healthz
-      timeout: 60s
-      interval: 5s
-      start_period: 60s
-    labels:
-      traefik.enable: "true"
-      traefik.http.routers.auth.entrypoints: web
-      traefik.http.routers.auth.rule: Host(`${AUTH_URL}`)
-      traefik.http.routers.auth.service: auth
-      traefik.http.routers.auth.tls: "false"
-      traefik.http.services.auth.loadbalancer.server.port: "4000"
-    restart: always
-    volumes:
-      - type: bind
-        source: nhost/emails
-        target: /app/email-templates
-        read_only: false
-
   console:
     image: nhost/graphql-engine:v2.46.0-ce.cli-migrations-v3
     depends_on:
@@ -156,7 +60,10 @@ services:
     labels:
       traefik.enable: "true"
       traefik.http.routers.console.entrypoints: web
-      traefik.http.routers.console.rule: Host(`${GRAPHQL_URL}`)
+      traefik.http.routers.console.rule: >-
+        Host(`${GRAPHQL_URL}`)
+        && !Path(`/v1/version`) && !Path(`/graphql/v1/version`)
+      traefik.http.routers.console.priority: "1"
       traefik.http.routers.console.service: console
       traefik.http.routers.console.tls: "false"
       traefik.http.routers.migrate.entrypoints: web
@@ -202,6 +109,143 @@ services:
       traefik.http.services.dashboard.loadbalancer.server.port: "3000"
     restart: ""
     working_dir: ""
+
+  engine:
+    build:
+      context: ../..
+      dockerfile: services/engine/Dockerfile
+    depends_on:
+      graphql:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    environment:
+      AUTH_ACCESS_CONTROL_ALLOWED_EMAIL_DOMAINS: ""
+      AUTH_ACCESS_CONTROL_ALLOWED_EMAILS: ""
+      AUTH_ACCESS_CONTROL_ALLOWED_REDIRECT_URLS: ""
+      AUTH_ACCESS_CONTROL_BLOCKED_EMAIL_DOMAINS: ""
+      AUTH_ACCESS_CONTROL_BLOCKED_EMAILS: ""
+      AUTH_ACCESS_TOKEN_EXPIRES_IN: "900"
+      AUTH_ANONYMOUS_USERS_ENABLED: "false"
+      AUTH_API_PREFIX: /v1
+      AUTH_CLIENT_URL: http://localhost:3000
+      AUTH_CONCEAL_ERRORS: "false"
+      AUTH_DISABLE_NEW_USERS: "false"
+      AUTH_DISABLE_SIGNUP: "false"
+      AUTH_EMAIL_PASSWORDLESS_ENABLED: "false"
+      AUTH_EMAIL_SIGNIN_EMAIL_VERIFIED_REQUIRED: "${AUTH_EMAIL_SIGNIN_EMAIL_VERIFIED_REQUIRED}"
+      AUTH_ENCRYPTION_KEY: >-
+        ${AUTH_ENCRYPTION_KEY:?Set AUTH_ENCRYPTION_KEY in .env (see Upgrading in README.md)}
+      AUTH_GRAVATAR_DEFAULT: blank
+      AUTH_GRAVATAR_ENABLED: "true"
+      AUTH_GRAVATAR_RATING: g
+      AUTH_JWT_CUSTOM_CLAIMS: "{}"
+      AUTH_LOCALE_ALLOWED_LOCALES: en
+      AUTH_LOCALE_DEFAULT: en
+      AUTH_MFA_ENABLED: "false"
+      AUTH_MFA_TOTP_ISSUER: ""
+      AUTH_OTP_EMAIL_ENABLED: "false"
+      AUTH_PASSWORD_HIBP_ENABLED: "false"
+      AUTH_PASSWORD_MIN_LENGTH: "9"
+      AUTH_RATE_LIMIT_BRUTE_FORCE_BURST: "10"
+      AUTH_RATE_LIMIT_BRUTE_FORCE_INTERVAL: 5m
+      AUTH_RATE_LIMIT_EMAIL_BURST: "10"
+      AUTH_RATE_LIMIT_EMAIL_INTERVAL: 1h
+      AUTH_RATE_LIMIT_EMAIL_IS_GLOBAL: "true"
+      AUTH_RATE_LIMIT_ENABLE: "true"
+      AUTH_RATE_LIMIT_GLOBAL_BURST: "100"
+      AUTH_RATE_LIMIT_GLOBAL_INTERVAL: 1m
+      AUTH_RATE_LIMIT_SIGNUPS_BURST: "10"
+      AUTH_RATE_LIMIT_SIGNUPS_INTERVAL: 5m
+      AUTH_RATE_LIMIT_SMS_BURST: "10"
+      AUTH_RATE_LIMIT_SMS_INTERVAL: 1h
+      AUTH_REFRESH_TOKEN_EXPIRES_IN: "2592000"
+      AUTH_REQUIRE_ELEVATED_CLAIM: disabled
+      AUTH_SERVER_URL: http://${AUTH_URL}/v1
+      AUTH_SMTP_AUTH_METHOD: LOGIN
+      AUTH_SMTP_HOST: mailhog
+      AUTH_SMTP_PASS: password
+      AUTH_SMTP_PORT: "1025"
+      AUTH_SMTP_SECURE: "false"
+      AUTH_SMTP_SENDER: auth@example.com
+      AUTH_SMTP_USER: user
+      AUTH_TURNSTILE_SECRET: ""
+      AUTH_USER_DEFAULT_ALLOWED_ROLES: user,me
+      AUTH_USER_DEFAULT_ROLE: user
+      CONSTELLATION_ADMIN_SECRET: ${GRAPHQL_ADMIN_SECRET}
+      CONSTELLATION_CORS_ALLOWED_ORIGINS: >-
+        ${GRAPHQL_CORS_ALLOWED_ORIGINS:-http://${DASHBOARD_URL},http://localhost:3000}
+      CONSTELLATION_HASURA_UPSTREAM_URL: http://graphql:8080/
+      CONSTELLATION_HTTP_IDLE_TIMEOUT: ${CONSTELLATION_HTTP_IDLE_TIMEOUT:-120s}
+      CONSTELLATION_HTTP_READ_TIMEOUT: ${CONSTELLATION_HTTP_READ_TIMEOUT:-30s}
+      CONSTELLATION_HTTP_WRITE_TIMEOUT: ${CONSTELLATION_HTTP_WRITE_TIMEOUT:-5m}
+      CONSTELLATION_JWT_SECRET: ${JWT_SECRET}
+      CONSTELLATION_METADATA_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      HASURA_ENDPOINT: http://graphql:8080/v1
+      HASURA_GRAPHQL_ADMIN_SECRET: ${GRAPHQL_ADMIN_SECRET}
+      HASURA_GRAPHQL_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      HASURA_GRAPHQL_GRAPHQL_URL: http://graphql:8080/v1/graphql
+      HASURA_GRAPHQL_JWT_SECRET: ${JWT_SECRET}
+      HASURA_METADATA: "1"
+      IMAGE_TRANSFORMER_WORKERS: ${IMAGE_TRANSFORMER_WORKERS:-0}
+      POSTGRES_MIGRATIONS: "1"
+      POSTGRES_MIGRATIONS_CONNECTION: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      POSTGRES_MIGRATIONS_SOURCE: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres?sslmode=disable
+      PUBLIC_URL: http://${STORAGE_URL}
+      S3_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      S3_BUCKET: nhost
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ""
+      S3_ROOT_FOLDER: ""
+      S3_SECRET_KEY: ${STORAGE_SECRET_KEY}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+      - ${AUTH_URL}:host-gateway
+      - ${DB_URL}:host-gateway
+      - ${FUNCTIONS_URL}:host-gateway
+      - ${GRAPHQL_URL}:host-gateway
+      - ${STORAGE_URL}:host-gateway
+    healthcheck:
+      test:
+        [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8000/auth/healthz"]
+      timeout: 60s
+      interval: 5s
+      start_period: 60s
+    labels:
+      traefik.enable: "true"
+      traefik.http.middlewares.engine-ingress.headers.customrequestheaders.X-Nhost-Engine-Ingress: "1"
+      traefik.http.middlewares.auth-prefix.addprefix.prefix: /auth
+      traefik.http.middlewares.storage-prefix.addprefix.prefix: /storage
+      traefik.http.middlewares.graphql-prefix.addprefix.prefix: /graphql
+      traefik.http.routers.auth.entrypoints: web
+      traefik.http.routers.auth.middlewares: auth-prefix,engine-ingress
+      traefik.http.routers.auth.rule: Host(`${AUTH_URL}`)
+      traefik.http.routers.auth.service: auth
+      traefik.http.routers.auth.tls: "false"
+      traefik.http.routers.storage.entrypoints: web
+      traefik.http.routers.storage.middlewares: storage-prefix,engine-ingress
+      traefik.http.routers.storage.rule: Host(`${STORAGE_URL}`) && PathPrefix(`/v1`)
+      traefik.http.routers.storage.service: storage
+      traefik.http.routers.storage.tls: "false"
+      traefik.http.routers.graphql.entrypoints: web
+      traefik.http.routers.graphql.middlewares: graphql-prefix,engine-ingress
+      traefik.http.routers.graphql.rule: >-
+        Host(`${GRAPHQL_URL}`) && (PathPrefix(`/v1`) || PathPrefix(`/v2`))
+        && !Path(`/v1/version`)
+      traefik.http.routers.graphql.service: constellation
+      traefik.http.routers.graphql.tls: "false"
+      traefik.http.services.auth.loadbalancer.server.port: "8000"
+      traefik.http.services.storage.loadbalancer.server.port: "8000"
+      traefik.http.services.constellation.loadbalancer.server.port: "8000"
+    restart: always
+    stop_grace_period: 40s
+    volumes:
+      - type: bind
+        source: nhost/emails
+        target: /app/email-templates
+        read_only: false
 
   functions:
     image: nhost/functions:22-1.4.0
@@ -302,13 +346,30 @@ services:
       start_period: 60s
     labels:
       traefik.enable: "true"
-      traefik.http.middlewares.replace-graphql.replacepathregex.regex: /v1(/|$$)(.*)
-      traefik.http.middlewares.replace-graphql.replacepathregex.replacement: /v1/graphql$$2
       traefik.http.routers.hasura.entrypoints: web
-      traefik.http.routers.hasura.rule: Host(`${GRAPHQL_URL}`) && ( PathPrefix(`/v1`) || PathPrefix(`/v2`) || PathPrefix(`/api/`) || PathPrefix(`/console/assets`) )
+      traefik.http.routers.hasura.rule: Host(`${GRAPHQL_URL}`) && (PathPrefix(`/api/`) || PathPrefix(`/console/assets`))
       traefik.http.routers.hasura.service: hasura
       traefik.http.routers.hasura.tls: "false"
-      traefik.http.services.graphql.loadbalancer.server.port: "8080"
+      traefik.http.routers.hasura-console-api.entrypoints: web
+      traefik.http.routers.hasura-console-api.rule: >-
+        Host(`${GRAPHQL_URL}`) && PathRegexp(`^/v1(alpha|beta)1(/|$$)`)
+      traefik.http.routers.hasura-console-api.priority: "1000"
+      traefik.http.routers.hasura-console-api.service: hasura
+      traefik.http.routers.hasura-console-api.tls: "false"
+      traefik.http.routers.hasura-version.entrypoints: web
+      traefik.http.routers.hasura-version.rule: >-
+        Host(`${GRAPHQL_URL}`) && Path(`/v1/version`)
+      traefik.http.routers.hasura-version.priority: "1000"
+      traefik.http.routers.hasura-version.service: hasura
+      traefik.http.routers.hasura-version.tls: "false"
+      traefik.http.routers.hasura-version-alias.entrypoints: web
+      traefik.http.routers.hasura-version-alias.rule: >-
+        Host(`${GRAPHQL_URL}`) && Path(`/graphql/v1/version`)
+      traefik.http.routers.hasura-version-alias.priority: "1000"
+      traefik.http.routers.hasura-version-alias.middlewares: hasura-version-alias
+      traefik.http.routers.hasura-version-alias.service: hasura
+      traefik.http.routers.hasura-version-alias.tls: "false"
+      traefik.http.middlewares.hasura-version-alias.replacepath.path: /v1/version
       traefik.http.services.hasura.loadbalancer.server.port: "8080"
     restart: always
 
@@ -404,57 +465,44 @@ services:
         target: /docker-entrypoint-initdb.d
         read_only: true
 
-  storage:
-    image: nhost/storage:0.7.2
-    depends_on:
-      graphql:
-        condition: service_healthy
-      minio:
-        condition: service_started
-      postgres:
-        condition: service_healthy
-    command:
-      - serve
-    environment:
-      BIND: :5000
-      HASURA_ENDPOINT: http://graphql:8080/v1
-      HASURA_GRAPHQL_ADMIN_SECRET: ${GRAPHQL_ADMIN_SECRET}
-      HASURA_METADATA: "1"
-      POSTGRES_MIGRATIONS: "1"
-      POSTGRES_MIGRATIONS_SOURCE: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres?sslmode=disable
-      PUBLIC_URL: http://${STORAGE_URL}
-      S3_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
-      S3_BUCKET: nhost
-      S3_ENDPOINT: http://minio:9000
-      S3_REGION: ""
-      S3_ROOT_FOLDER: ""
-      S3_SECRET_KEY: ${STORAGE_SECRET_KEY}
-    extra_hosts:
-      - host.docker.internal:host-gateway
-      - ${AUTH_URL}:host-gateway
-      - ${DB_URL}:host-gateway
-      - ${FUNCTIONS_URL}:host-gateway
-      - ${GRAPHQL_URL}:host-gateway
-      - ${STORAGE_URL}:host-gateway
-    labels:
-      traefik.enable: "true"
-      traefik.http.routers.storage.entrypoints: web
-      traefik.http.routers.storage.rule: Host(`${STORAGE_URL}`) && PathPrefix(`/v1`)
-      traefik.http.routers.storage.service: storage
-      traefik.http.routers.storage.tls: "false"
-      traefik.http.services.storage.loadbalancer.server.port: "5000"
-    restart: always
-
   traefik:
-    image: traefik:v3.1
+    image: traefik:v3.6
     command:
       - --api.insecure=true
       - --providers.docker=true
-      - --providers.file.directory=/opt/traefik
-      - --providers.file.watch=true
       - --providers.docker.exposedbydefault=false
-      - --providers.docker.constraints=Label(`com.docker.compose.project`,`docker-compose`)
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`${COMPOSE_PROJECT_NAME}`)
       - --entrypoints.web.address=:80
+      - --entrypoints.web.transport.respondingTimeouts.readTimeout=${TRAEFIK_READ_TIMEOUT:-60s}
+    healthcheck:
+      # Fresh metadata has no public schema. Accept that specific GraphQL
+      # reply or successful introspection, but require Constellation's B3 echo.
+      test:
+        - CMD-SHELL
+        - |-
+          probe() { wget -Y off -q -T 2 -O - "$$@"; }
+          trace=4e686f7374436f6d706f736550726f62
+          auth=$$(probe --header 'Host: ${AUTH_URL}' \
+            http://127.0.0.1:80/healthz) &&
+          [ "$$auth" = '{"status":"ok"}' ] &&
+          storage=$$(probe --header 'Host: ${STORAGE_URL}' \
+            http://127.0.0.1:80/v1/version) &&
+          printf '%s\n' "$$storage" | grep -Eq '^\{"buildVersion":"[^"]*"\}$$' &&
+          graphql=$$(probe -S --header 'Host: ${GRAPHQL_URL}' \
+            --header 'Content-Type: application/json' \
+            --header "X-B3-TraceId: $$trace" \
+            --post-data '{"query":"{ __typename }"}' \
+            http://127.0.0.1:80/v1/graphql 2>&1) &&
+          printf '%s\n' "$$graphql" | grep -Eiq \
+            "^[[:space:]]*X-B3-TraceId: $$trace[[:space:]]*$$" &&
+          { printf '%s\n' "$$graphql" | grep -Eq \
+              '^\{"data":\{"__typename":"[_A-Za-z][_0-9A-Za-z]*"\}\}$$' ||
+            printf '%s\n' "$$graphql" | grep -Fxq \
+              '{"errors":[{"message":"no schema available for role: public"}]}'; }
+      timeout: 10s
+      interval: 5s
+      start_period: 120s
+      retries: 12
     extra_hosts:
       - host.docker.internal:host-gateway
       - ${AUTH_URL}:host-gateway

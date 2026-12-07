@@ -1,0 +1,4 @@
+services:
+  engine:
+    ports:
+      - '127.0.0.1:${NHOST_COMPOSE_DIRECT_PORT:-18000}:8000'

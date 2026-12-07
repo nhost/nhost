@@ -3,6 +3,7 @@ package server_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -206,6 +207,245 @@ func TestDefinitionPresignedURL(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDefinitionLegacyPresignedDownload(t *testing.T) {
+	t.Parallel()
+
+	const (
+		fileID   = "55af1e60-0f28-454e-885e-ea6aab2bb288"
+		contents = "bytes from the signed object"
+	)
+
+	hasura := newPresignedURLHasura(t, fileID)
+	cfg := testConfig(hasura.URL, "/v1/")
+
+	var signedQuery atomic.Pointer[string]
+
+	cfg.S3Endpoint = newSignedObjectS3(t, "/"+cfg.S3Bucket+"/"+fileID, contents, &signedQuery)
+
+	// Each request gets its own Storage handler. Storage hands Gin's pooled
+	// context to its outbound Hasura and S3 requests, and their transport
+	// goroutines can read it after the handler returns, while Gin reuses it for
+	// the next request on the same engine. That race exists on main and needs a
+	// separate Storage fix; a fresh handler per request keeps this compatibility
+	// check deterministic under -race without relying on timing.
+	issuer := buildService(t, cfg)
+
+	const route = "/v1/files/" + fileID + "/presignedurl"
+
+	issued := httptest.NewRecorder()
+	issuer.Handler.ServeHTTP(
+		issued,
+		httptest.NewRequestWithContext(t.Context(), http.MethodGet, route, nil),
+	)
+
+	if issued.Code != http.StatusOK {
+		t.Fatalf("issuing a URL: got status %d, want 200", issued.Code)
+	}
+
+	var payload api.PresignedURLResponse
+	checkError(t, json.Unmarshal(issued.Body.Bytes(), &payload))
+	signedURL, err := url.Parse(payload.Url)
+	checkError(t, err)
+
+	if signedURL.Path != route+"/contents" {
+		t.Fatal("the service should still issue the canonical /contents path")
+	}
+
+	query := signedURL.Query()
+	signedQuery.Store(new(query.Encode()))
+	query.Set("X-Amz-Signature", strings.Repeat("0", 64))
+
+	for _, tc := range []struct {
+		name   string
+		path   string
+		query  string
+		status int
+	}{
+		{"canonical", route + "/contents", signedURL.RawQuery, http.StatusOK},
+		{"legacy", route + "/content", signedURL.RawQuery, http.StatusOK},
+		{"legacy tampered", route + "/content", query.Encode(), http.StatusForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			service := buildService(t, cfg)
+			response := httptest.NewRecorder()
+			request := httptest.NewRequestWithContext(
+				t.Context(),
+				http.MethodGet,
+				tc.path+"?"+tc.query,
+				nil,
+			)
+			service.Handler.ServeHTTP(response, request)
+
+			if response.Code != tc.status {
+				t.Fatalf("got status %d, want %d", response.Code, tc.status)
+			}
+
+			if tc.status == http.StatusOK && response.Body.String() != contents {
+				t.Fatal("response did not contain the original object bytes")
+			}
+		})
+	}
+}
+
+// newSignedObjectS3 starts an S3 stub that verifies presigned downloads: it
+// serves contents only for objectPath with the query stored in signedQuery.
+func newSignedObjectS3(
+	t *testing.T, objectPath, contents string, signedQuery *atomic.Pointer[string],
+) string {
+	t.Helper()
+
+	s3 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		want := signedQuery.Load()
+		if r.Method != http.MethodGet || r.URL.Path != objectPath ||
+			want == nil || r.URL.Query().Encode() != *want {
+			w.WriteHeader(http.StatusForbidden)
+
+			_, err := io.WriteString(w, "<Error><Code>SignatureDoesNotMatch</Code>"+
+				"<Message>Signature does not match</Message></Error>")
+			if err != nil {
+				t.Errorf("writing S3 rejection: %v", err)
+			}
+
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/octet-stream")
+
+		if _, err := io.WriteString(w, contents); err != nil {
+			t.Errorf("writing S3 object: %v", err)
+		}
+	}))
+	t.Cleanup(s3.Close)
+
+	return s3.URL
+}
+
+// TestDefinitionBasePath serves Storage under the engine's service path through
+// the shared runner, with the engine's ServeMux patterns. Routes live under the
+// base path, while issued links keep the public path that the ingress prefixes.
+func TestDefinitionBasePath(t *testing.T) {
+	t.Parallel()
+
+	const (
+		fileID   = "55af1e60-0f28-454e-885e-ea6aab2bb288"
+		contents = "bytes from the signed object"
+		basePath = "/storage"
+	)
+
+	ctx, cancel := context.WithTimeout(t.Context(), waitLimit)
+	defer cancel()
+
+	cfg := testConfig(newPresignedURLHasura(t, fileID).URL, "/v1/")
+	cfg.BasePath = basePath
+
+	var signedQuery atomic.Pointer[string]
+
+	cfg.S3Endpoint = newSignedObjectS3(t, "/"+cfg.S3Bucket+"/"+fileID, contents, &signedQuery)
+
+	def := server.Definition(cfg)
+	def.Patterns = []string{basePath, basePath + "/"}
+	base, stop := runService(ctx, t, def)
+
+	client := &http.Client{
+		Transport:     &http.Transport{},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+
+	checkRoutes(ctx, t, client, base+basePath, "/v1")
+
+	// The ServeMux routes nothing outside the service path to Storage.
+	if status := routeStatus(ctx, t, client, base+"/v1/version"); status != http.StatusNotFound {
+		t.Errorf("/v1/version outside the base path: got status %d, want 404", status)
+	}
+
+	const public = "/v1/files/" + fileID + "/presignedurl"
+
+	issued, _ := requestRoute(ctx, t, client, base+basePath+public)
+
+	var payload api.PresignedURLResponse
+	checkError(t, json.Unmarshal(issued, &payload))
+	signedURL, err := url.Parse(payload.Url)
+	checkError(t, err)
+
+	if got := signedURL.Scheme + "://" + signedURL.Host + signedURL.Path; got !=
+		cfg.PublicURL+public+"/contents" {
+		t.Fatalf("issued URL %q; want the public path %q", got, cfg.PublicURL+public+"/contents")
+	}
+
+	query := signedURL.Query()
+	signedQuery.Store(new(query.Encode()))
+	query.Set("X-Amz-Signature", strings.Repeat("0", 64))
+
+	// The ingress prepends the base path to the public link. The downloads run
+	// one at a time on purpose: they share one handler and S3 stub.
+	for _, tc := range []struct {
+		name   string
+		path   string
+		query  string
+		status int
+	}{
+		{"canonical", basePath + signedURL.Path, signedURL.RawQuery, http.StatusOK},
+		{"legacy", basePath + public + "/content", signedURL.RawQuery, http.StatusOK},
+		{"tampered", basePath + signedURL.Path, query.Encode(), http.StatusForbidden},
+	} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+tc.path+"?"+tc.query, nil)
+		checkError(t, err)
+
+		if tc.status != http.StatusOK {
+			if status := doStatus(t, client, req); status != tc.status {
+				t.Errorf("%s download: got status %d, want %d", tc.name, status, tc.status)
+			}
+
+			continue
+		}
+
+		if body, _ := doRoute(t, client, req); string(body) != contents {
+			t.Errorf("%s download did not return the original object bytes", tc.name)
+		}
+	}
+
+	client.CloseIdleConnections()
+	stop()
+}
+
+// A base path needs an absolute API prefix to join; standalone keeps its own
+// checks for the same value.
+func TestDefinitionBasePathRejectsRelativePrefix(t *testing.T) {
+	t.Parallel()
+
+	cfg := testConfig("http://hasura.example.test", "v1")
+	cfg.BasePath = "/storage"
+
+	built, err := server.Definition(cfg).Build(t.Context(), slog.New(slog.DiscardHandler))
+	if built != nil || err == nil ||
+		!strings.Contains(err.Error(), "nonempty prefix must start with a slash") {
+		t.Fatalf("Build() = %v, %v; want the relative prefix error", built, err)
+	}
+}
+
+func routeStatus(ctx context.Context, t *testing.T, client *http.Client, url string) int {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	checkError(t, err)
+
+	return doStatus(t, client, req)
+}
+
+func doStatus(t *testing.T, client *http.Client, req *http.Request) int {
+	t.Helper()
+
+	resp, err := client.Do(req)
+	checkError(t, err)
+
+	_, err = io.Copy(io.Discard, resp.Body)
+	checkError(t, errors.Join(err, resp.Body.Close()))
+
+	return resp.StatusCode
 }
 
 func newPresignedURLHasura(t *testing.T, fileID string) *httptest.Server {

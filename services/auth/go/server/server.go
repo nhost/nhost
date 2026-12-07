@@ -115,7 +115,7 @@ func validateConfig(cfg *Config) (*oapi.RequestRouter, error) {
 		return nil, err
 	}
 
-	requestRouter, prefix, err := validatePrefix(cfg.APIPrefix)
+	requestRouter, prefix, err := validatePrefix(cfg.APIPrefix, cfg.BasePath)
 	if err != nil {
 		return nil, err
 	}

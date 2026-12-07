@@ -1,0 +1,39 @@
+# This Dockerfile-specific allowlist replaces the root .dockerignore.
+**
+!go.mod
+!go.sum
+!vendor/**
+!internal/lib/**/*.go
+!services/auth/**/*.go
+!services/storage/**/*.go
+!services/constellation/**/*.go
+!services/engine/**/*.go
+
+# Non-Go inputs required by go:embed. Auth embeds its locale trees with all:,
+# so preserve ordinary hidden files there too.
+!services/auth/email-templates/**
+!services/auth/go/migrations/postgres/*.sql
+!services/storage/migrations/postgres/*.sql
+!services/storage/controller/openapi.yaml
+
+**/*_test.go
+# Recursive suffixes prevent the Go glob from retaining children of excluded directories.
+**/testdata/**
+**/.env*
+**/.env*/**
+**/.secrets*
+**/.secrets*/**
+**/result
+**/result/**
+**/.nhost/**
+**/.nhost-code/**
+**/.direnv/**
+**/node_modules/**
+**/.turbo/**
+**/.next/**
+**/coverage/**
+**/dist/**
+**/out/**
+**/tmp/**
+services/*/build/**
+services/*/integration/**

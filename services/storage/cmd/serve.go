@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/nhost/nhost/internal/lib/clienv"
 	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/storage/image"
 	"github.com/nhost/nhost/services/storage/server"
@@ -268,8 +269,21 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
+// ConfigFromEnv loads Storage's service settings without starting the standalone server.
+func ConfigFromEnv(ctx context.Context) (server.Config, error) {
+	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (server.Config, error) {
+		return serviceConfig(cmd), nil
+	}, flagBind, flagDebug, flagLogFormatTEXT, flagPprofBind)
+	if err != nil {
+		return cfg, fmt.Errorf("loading Storage config: %w", err)
+	}
+
+	return cfg, nil
+}
+
 func serviceConfig(cmd *cli.Command) server.Config {
 	return server.Config{
+		BasePath:                 "",
 		PublicURL:                cmd.String(flagPublicURL),
 		APIRootPrefix:            cmd.String(flagAPIRootPrefix),
 		HasuraEndpoint:           cmd.String(flagHasuraEndpoint),

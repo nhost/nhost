@@ -23,6 +23,8 @@ import (
 // trailing slash, which is also the form presigned URLs use. PublicURL is the
 // public base URL for those links and is used as provided.
 type Config struct {
+	// BasePath is the engine's service path, such as "/storage".
+	BasePath                 string
 	PublicURL                string
 	APIRootPrefix            string
 	HasuraEndpoint           string
@@ -99,7 +101,7 @@ func build(ctx context.Context, cfg Config, logger *slog.Logger) (*serve.Service
 		cfg.PublicURL, prefix, cfg.HasuraAdminSecret,
 		md, content, transformer, av, logger,
 	)
-	registerHandlers(router, ctrl, prefix, validator)
+	registerHandlers(router, ctrl, cfg.BasePath+prefix, validator)
 
 	return &serve.Service{
 		Handler: router,

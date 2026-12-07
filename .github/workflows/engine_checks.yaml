@@ -1,0 +1,153 @@
+---
+name: "engine: check and build"
+on:
+  pull_request_target:
+    paths:
+      - ".github/workflows/engine_checks.yaml"
+      - ".github/workflows/wf_check.yaml"
+      - ".github/workflows/wf_detect_changes.yaml"
+      - ".github/actions/cache-nix/**"
+      - ".github/actions/setup-nix/**"
+      - ".github/actions/check-permissions/**"
+
+      # common build
+      - "flake.nix"
+      - "flake.lock"
+      - "nixops/**"
+      - "build/**"
+
+      # common go
+      - ".golangci.yaml"
+      - "govulncheck.yaml"
+      - "go.mod"
+      - "go.sum"
+      - "internal/lib/**"
+      - "vendor/**"
+
+      # common pnpm
+      - ".npmrc"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+
+      # engine and Compose
+      - "services/engine/**"
+      - "services/auth/**"
+      - "services/constellation/**"
+      - "services/storage/**"
+      - "examples/docker-compose/**"
+  merge_group:
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ startsWith(github.event_name, 'pull_request') &&
+      format('pr-{0}', github.event.pull_request.number) ||
+      format('push-{0}', github.sha) }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
+jobs:
+  detect-changes:
+    uses: ./.github/workflows/wf_detect_changes.yaml
+    with:
+      patterns: |
+        .github/workflows/engine_checks.yaml
+        .github/workflows/wf_check.yaml
+        .github/workflows/wf_detect_changes.yaml
+        .github/actions/cache-nix/**
+        .github/actions/setup-nix/**
+        .github/actions/check-permissions/**
+        flake.nix
+        flake.lock
+        nixops/**
+        build/**
+        .golangci.yaml
+        govulncheck.yaml
+        go.mod
+        go.sum
+        internal/lib/**
+        vendor/**
+        .npmrc
+        package.json
+        pnpm-lock.yaml
+        pnpm-workspace.yaml
+        services/engine/**
+        services/auth/**
+        services/constellation/**
+        services/storage/**
+        examples/docker-compose/**
+
+  check-permissions:
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: nhost-aarch64-1c1g
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/check-permissions
+
+  tests:
+    uses: ./.github/workflows/wf_check.yaml
+    needs: [detect-changes, check-permissions]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    with:
+      RUNS_ON: '["nhost-aarch64-4c8g"]'
+      NAME: engine
+      PROJECT: services/engine
+      GIT_REF: >-
+        ${{ github.event_name == 'pull_request_target' &&
+            github.event.pull_request.head.sha || github.sha }}
+    secrets:
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_PRODUCTION_CORE_ACCOUNT_ID }}
+      NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
+      NIX_CACHE_PRIV_KEY: ${{ secrets.NIX_CACHE_PRIV_KEY }}
+      NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+      NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+
+  compose:
+    needs: [detect-changes, check-permissions]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: nhost-x86_64-4c8g
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: >-
+            ${{ github.event_name == 'pull_request_target' &&
+                github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+
+      - name: Setup Nix with Cache
+        uses: ./.github/actions/setup-nix
+        with:
+          NAME: engine
+          NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
+          NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the context and Compose configuration
+        shell: nix develop .#engine-compose --command bash -euo pipefail {0}
+        env:
+          BUILDX_BUILDER: default
+        run: |
+          docker info --format '{{.ServerVersion}}'
+          docker compose version
+          docker buildx version
+          docker buildx inspect --bootstrap
+          services/engine/test/check-docker-context.sh
+          pnpm --filter @nhost-examples/docker-compose \
+            install --frozen-lockfile
+          pnpm --filter @nhost-examples/docker-compose \
+            run e2e test/docker-compose.test.ts
+          pnpm --filter @nhost-examples/docker-compose run typecheck
+
+      - name: Build the engine image and smoke-test codecs
+        shell: nix develop .#engine-compose --command bash -euo pipefail {0}
+        env:
+          BUILDX_BUILDER: default
+        run: |
+          docker buildx build --load --file services/engine/Dockerfile \
+            --tag nhost-engine:ci .
+          services/engine/test/codec-smoke.sh nhost-engine:ci

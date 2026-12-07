@@ -18,6 +18,10 @@ import (
 	"github.com/nhost/nhost/services/storage/middleware/securityheaders"
 )
 
+const legacyPresignedContentPath = "/files/{id}/presignedurl/content"
+
+var errRelativePrefix = errors.New("nonempty prefix must start with a slash")
+
 func getCORSOptions(cfg Config) oapimw.CORSOptions {
 	return oapimw.CORSOptions{
 		AllowOriginFunc:  nil,
@@ -88,6 +92,10 @@ func newRouter(
 	ctx context.Context, cfg Config, logger *slog.Logger,
 ) (*gin.Engine, api.MiddlewareFunc, string, error) {
 	prefix := oapi.CanonicalPrefix(cfg.APIRootPrefix)
+	if cfg.BasePath != "" && prefix != "" && prefix[0] != '/' {
+		return nil, nil, "", prefixError(cfg.APIRootPrefix, errRelativePrefix)
+	}
+
 	if err := oapi.CheckGinPrefix(prefix); err != nil {
 		return nil, nil, "", prefixError(cfg.APIRootPrefix, err)
 	}
@@ -97,10 +105,17 @@ func newRouter(
 		return nil, nil, "", fmt.Errorf("loading OpenAPI schema: %w", err)
 	}
 
+	// Validate the retired spelling with the same operation as the issued URL.
+	// This local spec is only for matching requests; clients still see /contents.
+	swagger.Paths.Set(
+		legacyPresignedContentPath,
+		swagger.Paths.Value("/files/{id}/presignedurl/contents"),
+	)
+
 	//nolint:contextcheck // Middleware uses the request context, not the build context.
 	router, mw, err := oapi.NewRouter(
 		swagger,
-		prefix,
+		cfg.BasePath+prefix,
 		middleware.AuthenticationFunc(cfg.HasuraAdminSecret),
 		getCORSOptions(cfg),
 		logger,
@@ -117,7 +132,7 @@ func newRouter(
 		return nil, nil, "", fmt.Errorf("embedded OpenAPI schema: %w", err)
 	}
 
-	router.GET("/healthz", func(c *gin.Context) {
+	router.GET(cfg.BasePath+"/healthz", func(c *gin.Context) {
 		c.String(http.StatusOK, "ok")
 	})
 
@@ -129,13 +144,20 @@ func newRouter(
 func registerHandlers(
 	router *gin.Engine, ctrl *controller.Controller, prefix string, validator api.MiddlewareFunc,
 ) {
-	api.RegisterHandlersWithOptions(
-		router,
-		api.NewStrictHandler(ctrl, []api.StrictMiddlewareFunc{}),
-		api.GinServerOptions{
-			BaseURL:      prefix,
-			Middlewares:  []api.MiddlewareFunc{validator},
-			ErrorHandler: oapi.RecordError,
-		},
-	)
+	strict := api.NewStrictHandler(ctrl, []api.StrictMiddlewareFunc{})
+	options := api.GinServerOptions{
+		BaseURL:      prefix,
+		Middlewares:  []api.MiddlewareFunc{validator},
+		ErrorHandler: oapi.RecordError,
+	}
+	api.RegisterHandlersWithOptions(router, strict, options)
+
+	// S3 signs the object URL, not the public Storage path. Both GET routes
+	// forward the same object key and credentials through the generated handler.
+	legacy := api.ServerInterfaceWrapper{
+		Handler:            strict,
+		HandlerMiddlewares: options.Middlewares,
+		ErrorHandler:       options.ErrorHandler,
+	}
+	router.GET(prefix+"/files/:id/presignedurl/content", legacy.GetFileWithPresignedURL)
 }

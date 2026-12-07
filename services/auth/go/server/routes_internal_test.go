@@ -15,24 +15,27 @@ func TestDefinitionRoutes(t *testing.T) {
 	t.Parallel()
 
 	// served is the path prefix used by the health and version requests below.
-	for _, tt := range []struct{ name, prefix, served string }{
-		{"empty", "", ""},
-		{"prefixed", "/v1", "/v1"},
-		{"colon prefix", "/v1:beta", "/v1:beta"},
-		{"trailing slash", "/v1/", "/v1"},
-		{"dot segments", "/x/../v1", "/v1"},
+	for _, tt := range []struct{ name, prefix, base, served string }{
+		{"empty", "", "", ""},
+		{"prefixed", "/v1", "", "/v1"},
+		{"colon prefix", "/v1:beta", "", "/v1:beta"},
+		{"trailing slash", "/v1/", "", "/v1"},
+		{"dot segments", "/x/../v1", "", "/v1"},
+		{"service path", "/v1/", "/auth", "/auth/v1"},
+		{"service path without API prefix", "", "/auth", "/auth"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			cfg := testConfig(t, tt.prefix, http.StatusOK)
+			cfg.BasePath = tt.base
 
 			def := Definition(cfg)
 			if def.Name != "auth" {
 				t.Fatalf("unexpected Auth definition name: %q", def.Name)
 			}
 
-			base := serveRoutes(t, def)
+			base := serveRoutes(t, def, tt.base+"/")
 			client := &http.Client{
 				CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 				Timeout:       waitLimit,
@@ -46,7 +49,7 @@ func TestDefinitionRoutes(t *testing.T) {
 				rootHealth = `{"status":"ok"}`
 			}
 
-			checkHealth(t, client, base, rootHealth)
+			checkHealth(t, client, base+tt.base, rootHealth)
 
 			if tt.prefix != "" {
 				checkHealth(t, client, apiRoot, `"OK"`)
@@ -77,14 +80,16 @@ func TestDefinitionRoutes(t *testing.T) {
 func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 	t.Parallel()
 
-	for _, tt := range []struct{ name, apiPrefix string }{
-		{"canonical", "/v1"},
-		{"trailing slash", "/v1/"},
+	for _, tt := range []struct{ name, apiPrefix, basePath string }{
+		{"canonical", "/v1", ""},
+		{"trailing slash", "/v1/", ""},
+		{"service path", "/v1/", "/auth"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			cfg := testConfig(t, tt.apiPrefix, http.StatusOK)
+			cfg.BasePath = tt.basePath
 			cfg.TurnstileSecret = "fixture-turnstile"
 			cfg.RateLimit.Enabled = true
 			// Every enabled bucket needs an interval; only the global one is exercised.
@@ -93,7 +98,7 @@ func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 			cfg.RateLimit.Email, cfg.RateLimit.SMS, cfg.RateLimit.BruteForce = other, other, other
 			cfg.RateLimit.Signups, cfg.RateLimit.OAuth2Server = other, other
 
-			base := serveRoutes(t, Definition(cfg))
+			base := serveRoutes(t, Definition(cfg), cfg.BasePath+"/") + cfg.BasePath
 			client := &http.Client{
 				Timeout: waitLimit,
 			}
@@ -120,14 +125,16 @@ func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 func TestDefinitionEndpointRateLimiting(t *testing.T) {
 	t.Parallel()
 
-	for _, tt := range []struct{ name, apiPrefix string }{
-		{"canonical", "/v1"},
-		{"trailing slash", "/v1/"},
+	for _, tt := range []struct{ name, apiPrefix, basePath string }{
+		{"canonical", "/v1", ""},
+		{"trailing slash", "/v1/", ""},
+		{"service path", "/v1/", "/auth"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			cfg := testConfig(t, tt.apiPrefix, http.StatusOK)
+			cfg.BasePath = tt.basePath
 			cfg.Users.DefaultAllowedRoles = []string{cfg.Users.DefaultRole}
 			cfg.RateLimit.Enabled = true // No Memcached server or Turnstile secret.
 			roomy := RateLimitBucket{Burst: 100, Interval: time.Minute}
@@ -135,7 +142,7 @@ func TestDefinitionEndpointRateLimiting(t *testing.T) {
 			cfg.RateLimit.Signups, cfg.RateLimit.OAuth2Server = roomy, roomy
 			cfg.RateLimit.BruteForce = RateLimitBucket{Burst: 1, Interval: time.Minute}
 
-			base := serveRoutes(t, Definition(cfg)) + "/v1"
+			base := serveRoutes(t, Definition(cfg), cfg.BasePath+"/") + cfg.BasePath + "/v1"
 			client := &http.Client{
 				CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 				Timeout:       waitLimit,
@@ -230,10 +237,10 @@ func assertStatus(t *testing.T, method, target string, got response, want int) {
 }
 
 // serveRoutes runs def and returns its base URL. Cleanup requires a clean stop.
-func serveRoutes(t *testing.T, def serve.Definition) string {
+func serveRoutes(t *testing.T, def serve.Definition, pattern string) string {
 	t.Helper()
 
-	def.Patterns = []string{"/"}
+	def.Patterns = []string{pattern}
 	running := runService(t, def, time.Second)
 	t.Cleanup(func() {
 		running.cancel()
