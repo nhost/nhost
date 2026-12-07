@@ -1,0 +1,2375 @@
+[
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/settings/components/AISettings.tsx",
+    "to": "src/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/settings/components/AISettings.tsx",
+    "to": "src/features/orgs/projects/services/components/ServiceForm/components/ComputeFormSection/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/services/components/ServiceForm/components/ComputeFormSection",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseRelationshipDialog/RemoteSchemaFieldNode.tsx",
+    "to": "src/features/orgs/projects/remote-schemas/utils/getTypeString.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/utils/getTypeString",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseRelationshipDialog/RemoteSchemaFieldNode.tsx",
+    "to": "src/features/orgs/projects/remote-schemas/utils/unwrapNamedType.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/utils/unwrapNamedType",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseRelationshipDialog/RootOperationFields.tsx",
+    "to": "src/features/orgs/projects/remote-schemas/utils/getTypeString.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/utils/getTypeString",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseRelationshipDialog/sections/RemoteSchemaRelationshipDetails.tsx",
+    "to": "src/features/orgs/projects/remote-schemas/hooks/useIntrospectRemoteSchemaQuery/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/hooks/useIntrospectRemoteSchemaQuery",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseRelationshipDialog/sections/RemoteSchemaRelationshipDetails.tsx",
+    "to": "src/features/orgs/projects/remote-schemas/utils/convertIntrospectionToSchema.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/utils/convertIntrospectionToSchema",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseRelationshipDialog/SourceAndReferenceSelector.tsx",
+    "to": "src/features/orgs/projects/remote-schemas/hooks/useGetRemoteSchemas/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/hooks/useGetRemoteSchemas",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/ConditionValue.tsx",
+    "to": "src/features/orgs/projects/permissions/settings/utils/getAllPermissionVariables/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/permissions/settings/utils/getAllPermissionVariables",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataBrowserGrid.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataBrowserGrid.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridBooleanCell/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridBooleanCell",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataBrowserGrid.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridNumericCell/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridNumericCell",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataBrowserGrid.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridTextCell/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridTextCell",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGridControls/DataBrowserGridControls.tsx",
+    "to": "src/features/orgs/projects/events/event-triggers/hooks/useGetEventTriggersByTable/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/event-triggers/hooks/useGetEventTriggersByTable",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGridControls/DataBrowserGridControls.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGridControls/DataBrowserGridControls.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGridControls/DataBrowserGridControls.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridPagination/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridPagination",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditPermissionsForm/sections/ColumnPresetsSection.tsx",
+    "to": "src/features/orgs/projects/permissions/settings/utils/getAllPermissionVariables/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/permissions/settings/utils/getAllPermissionVariables",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditRecordForm/EditRecordForm.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/InvokeEventTriggerButton/InvokeEventTriggerButton.tsx",
+    "to": "src/features/orgs/projects/events/common/constants/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/common/constants",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/InvokeEventTriggerButton/InvokeEventTriggerButton.tsx",
+    "to": "src/features/orgs/projects/events/event-triggers/components/InvocationLogDetailsDialogContent/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/event-triggers/components/InvocationLogDetailsDialogContent",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/InvokeEventTriggerButton/InvokeEventTriggerButton.tsx",
+    "to": "src/features/orgs/projects/events/event-triggers/hooks/useGetEventAndInvocationLogsById/fetchEventAndInvocationLogsById.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/event-triggers/hooks/useGetEventAndInvocationLogsById/fetchEventAndInvocationLogsById",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/InvokeEventTriggerButton/InvokeEventTriggerButton.tsx",
+    "to": "src/features/orgs/projects/events/event-triggers/hooks/useGetEventTriggersByTable/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/event-triggers/hooks/useGetEventTriggersByTable",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/InvokeEventTriggerButton/InvokeEventTriggerButton.tsx",
+    "to": "src/features/orgs/projects/events/event-triggers/hooks/useInvokeEventTriggerMutation/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/event-triggers/hooks/useInvokeEventTriggerMutation",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/hooks/useDeleteRecordMutation/deleteRecord.ts",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/hooks/useUpdateRecordMutation/updateRecord.ts",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/hooks/useUpdateRecordMutation/useUpdateRecordMutation.ts",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/dataBrowser.ts",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/utils/buildRemoteFieldFromSelection/buildRemoteFieldFromSelection.ts",
+    "to": "src/features/orgs/projects/remote-schemas/utils/inferStaticValue.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/utils/inferStaticValue",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/utils/buildRemoteRelationshipViewModel/buildRemoteRelationshipViewModel.ts",
+    "to": "src/features/orgs/projects/remote-schemas/utils/getRemoteFieldPath.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/utils/getRemoteFieldPath",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/utils/parseRemoteFieldToSelection/parseRemoteFieldToSelection.ts",
+    "to": "src/features/orgs/projects/remote-schemas/utils/forms.ts",
+    "unresolvedTo": "@/features/orgs/projects/remote-schemas/utils/forms",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/deployments/components/DeploymentServiceLogs/DeploymentServiceLogs.tsx",
+    "to": "src/features/orgs/projects/logs/components/LogsBody/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/components/LogsBody",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/deployments/components/DeploymentServiceLogs/DeploymentServiceLogs.tsx",
+    "to": "src/features/orgs/projects/logs/utils/constants/services/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/utils/constants/services",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/deployments/components/DeploymentServiceLogs/DeploymentServiceLogsHeader.tsx",
+    "to": "src/features/orgs/projects/logs/utils/constants/services/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/utils/constants/services",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/events/event-triggers/components/BaseEventTriggerForm/BaseEventTriggerForm.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTableSchemaQuery/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTableSchemaQuery",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/events/event-triggers/components/BaseEventTriggerForm/sections/UpdateTriggerColumnsSection.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTableSchemaQuery/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTableSchemaQuery",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/events/event-triggers/utils/getSampleInputPayload/getSampleInputPayload.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/git/common/components/ConnectGitHubModal/ConnectGitHubModal.tsx",
+    "to": "src/features/auth/AuthProviders/Github/GithubAuthButton/index.ts",
+    "unresolvedTo": "@/features/auth/AuthProviders/Github/GithubAuthButton",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/graphql/actions/components/ActionDetails/sections/ActionOverview.tsx",
+    "to": "src/features/orgs/projects/events/common/components/HeadersTable/index.tsx",
+    "unresolvedTo": "@/features/orgs/projects/events/common/components/HeadersTable",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/graphql/actions/components/ActionRelationshipDialog/FieldMappingSection.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTableSchemaQuery/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTableSchemaQuery",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/graphql/actions/components/BaseActionForm/BaseActionForm.tsx",
+    "to": "src/features/orgs/projects/events/common/components/HeadersFormSection/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/common/components/HeadersFormSection",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/graphql/actions/components/BaseActionForm/BaseActionForm.tsx",
+    "to": "src/features/orgs/projects/events/common/components/PayloadTransformFormSection/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/common/components/PayloadTransformFormSection",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/graphql/actions/components/BaseActionForm/BaseActionForm.tsx",
+    "to": "src/features/orgs/projects/events/common/components/RequestOptionsFormSection/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/common/components/RequestOptionsFormSection",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/graphql/actions/components/BaseActionForm/BaseActionFormTypes.ts",
+    "to": "src/features/orgs/projects/events/common/constants/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/common/constants",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/graphql/actions/utils/buildActionDTO/buildActionDTO.ts",
+    "to": "src/features/orgs/projects/events/common/utils/buildRequestTransformDTO/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/common/utils/buildRequestTransformDTO",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/graphql/actions/utils/parseActionFormInitialData/parseActionFormInitialData.ts",
+    "to": "src/features/orgs/projects/events/common/utils/parseRequestTransform/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/events/common/utils/parseRequestTransform",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/overview/components/OverviewDeployments/OverviewDeployments.tsx",
+    "to": "src/features/orgs/projects/deployments/components/DeploymentListItem/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/deployments/components/DeploymentListItem",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/overview/components/OverviewDeployments/OverviewDeployments.tsx",
+    "to": "src/features/orgs/projects/git/common/hooks/useGitHubModal/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/git/common/hooks/useGitHubModal",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/remote-schemas/components/BaseRemoteSchemaRelationshipForm/sections/FieldToColumnMapSelector.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTableSchemaQuery/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTableSchemaQuery",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/remote-schemas/components/BaseRemoteSchemaRelationshipForm/sections/TargetTableCombobox.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/hooks/useDatabaseQuery/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/hooks/useDatabaseQuery",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/remote-schemas/components/EditRemoteSchemaPermissionsForm/RemoteSchemaRolePermissionsEditorForm.tsx",
+    "to": "src/features/orgs/projects/permissions/settings/utils/getAllPermissionVariables/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/permissions/settings/utils/getAllPermissionVariables",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/remote-schemas/components/EditRemoteSchemaRelationships/sections/RelationshipTableCell.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/types/relationships/guards.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/relationships/guards",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/remote-schemas/components/EditRemoteSchemaRelationships/sections/RemoteSchemaRelationshipsInfoTable.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/types/relationships/guards.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/relationships/guards",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/remote-schemas/utils/forms.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/types/relationships/guards.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/relationships/guards",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/secrets/settings/components/SecretsSettings/SecretsSettings.tsx",
+    "to": "src/features/orgs/projects/environmentVariables/settings/components/VariableGroup/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/environmentVariables/settings/components/VariableGroup",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/serverless-functions/components/FunctionLogsTab/FunctionLogsTab.tsx",
+    "to": "src/features/orgs/projects/logs/components/LogsBody/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/components/LogsBody",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/serverless-functions/components/FunctionLogsTab/FunctionLogsTab.tsx",
+    "to": "src/features/orgs/projects/logs/components/LogsHeader/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/components/LogsHeader",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/serverless-functions/components/FunctionLogsTab/FunctionLogsTab.tsx",
+    "to": "src/features/orgs/projects/logs/components/LogsRangeSelector/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/components/LogsRangeSelector",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/serverless-functions/components/FunctionLogsTab/FunctionLogsTab.tsx",
+    "to": "src/features/orgs/projects/logs/utils/constants/services/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/utils/constants/services",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/services/components/ServiceForm/components/ComputeFormSection/ComputeFormSection.tsx",
+    "to": "src/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/services/components/ServiceForm/components/ServiceConfirmationDialog/ServiceConfirmationDialog.tsx",
+    "to": "src/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/services/components/ServiceForm/components/StorageFormSection/StorageFormSection.tsx",
+    "to": "src/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/services/components/ServiceForm/ServiceForm.tsx",
+    "to": "src/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/services/components/ServiceForm/ServiceFormTypes.ts",
+    "to": "src/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/components/Bucket/Bucket.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/AllColumnsHiddenMessage.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTablePath/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTablePath",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/AllColumnsHiddenMessage.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/DataGrid.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/DataGrid.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/useDataGrid.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTablePath/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTablePath",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGridCell/DataGridCell.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGridTextCell/DataGridTextCell.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/spatialTypeHelpers/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/spatialTypeHelpers",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/applyPreset.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/permissionUtils/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/permissionUtils",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/StoragePermissionsForm.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/StorageRolePermissionEditorForm.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/hooks/useManagePermissionMutation/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/hooks/useManagePermissionMutation",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/StorageRolePermissionEditorForm.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/StorageRolePermissionEditorForm.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/permissionUtils/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/permissionUtils",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/StorageRowPermissionsSection.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/CustomCheckEditor",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/StorageRowPermissionsSection.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/permissionUtils/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/permissionUtils",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/types.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/types.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/permissionUtils/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/permissionUtils",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/utils.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/FilesDataGrid/FilesDataGrid.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/FilesDataGrid/FilesDataGrid.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/getBaseType/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/getBaseType",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/FilesDataGrid/FilesDataGrid.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/getDisplayType/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/getDisplayType",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/FilesDataGrid/FilesDataGrid.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/isArray/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/isArray",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/utils/filtersToFilesWhere.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/utils/filtersToFilesWhere.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/support/components/NewTicket.tsx",
+    "to": "src/features/orgs/components/billing/SubscriptionPlan/index.ts",
+    "unresolvedTo": "@/features/orgs/components/billing/SubscriptionPlan",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-feature"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/users/components/EditUserForm/EditUserForm.tsx",
+    "to": "src/pages/orgs/[orgSlug]/projects/[appSubdomain]/auth/users.tsx",
+    "unresolvedTo": "@/pages/orgs/[orgSlug]/projects/[appSubdomain]/auth/users",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "not-to-pages"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/users/components/UsersBody/UsersBody.tsx",
+    "to": "src/pages/orgs/[orgSlug]/projects/[appSubdomain]/auth/users.tsx",
+    "unresolvedTo": "@/pages/orgs/[orgSlug]/projects/[appSubdomain]/auth/users",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "not-to-pages"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/account/settings/components/AccountSettingsLayout/AccountSettingsLayout.tsx",
+    "to": "src/components/layout/StandaloneLayout/index.ts",
+    "unresolvedTo": "@/components/layout/StandaloneLayout",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "page-layout-only-from-pages"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/support/components/SupportArea.tsx",
+    "to": "src/components/layout/BaseLayout/index.ts",
+    "unresolvedTo": "@/components/layout/BaseLayout",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "page-layout-only-from-pages"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/support/components/SupportArea.tsx",
+    "to": "src/components/layout/StandaloneLayout/index.ts",
+    "unresolvedTo": "@/components/layout/StandaloneLayout",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "page-layout-only-from-pages"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/components/common/PermissionsGrid/findPermission.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/hooks/useUpdateDatabasePiTRConfig/useUpdateDatabasePiTRConfig.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/postgresqlConstants/postgresqlConstants.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/postgresqlConstants/postgresqlConstants",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/components/OverviewDeployments/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/components/OverviewDeployments",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/components/OverviewDocumentation/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/components/OverviewDocumentation",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/components/OverviewMetrics/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/components/OverviewMetrics",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/components/OverviewProjectHealth/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/components/OverviewProjectHealth",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/components/OverviewProjectInfo/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/components/OverviewProjectInfo",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/components/OverviewRepository/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/components/OverviewRepository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/components/OverviewTopBar/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/components/OverviewTopBar",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/features/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/features",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
+    "to": "src/features/orgs/projects/overview/frameworks/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/frameworks",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFilter.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFilterActions.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFilterColumn.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFilterOperators.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFiltersPopover.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFiltersProvider.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFiltersProvider.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/PersistentDataGridFilterStorage.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/PersistentDataGridFilterStorage",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFiltersTrigger.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/DataGridFilterValue/DataGridFilterValue.tsx",
+    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/useGetDataColumns.ts",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridFiltersPopover/useGetDataColumns.ts",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ColumnCustomizer.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTablePath/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTablePath",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ColumnCustomizer.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ColumnCustomizer.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ColumnCustomizer.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/utils/PersistentDataTableConfigurationStorage.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/utils/PersistentDataTableConfigurationStorage",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ColumnCustomizerRow.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTablePath/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTablePath",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ColumnCustomizerRow.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ColumnCustomizerRow.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/utils/PersistentDataTableConfigurationStorage.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/utils/PersistentDataTableConfigurationStorage",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/DataGridCustomizerTrigger.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/RowDensityCustomizer.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/providers/DataTableDesignProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/providers/DataTableDesignProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ShowHideAllColumnsButtons.tsx",
+    "to": "src/features/orgs/projects/database/common/hooks/useTablePath/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTablePath",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ShowHideAllColumnsButtons.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGrid",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ShowHideAllColumnsButtons.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/DataGridTableViewConfigurationPopover/ShowHideAllColumnsButtons.tsx",
+    "to": "src/features/orgs/projects/storage/dataGrid/utils/PersistentDataTableConfigurationStorage.ts",
+    "unresolvedTo": "@/features/orgs/projects/storage/dataGrid/utils/PersistentDataTableConfigurationStorage",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/components/LogsServiceFilter/LogsServiceFilter.tsx",
+    "to": "src/features/orgs/projects/logs/utils/constants/services/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/utils/constants/services",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/hooks/useServiceStatus/useServiceStatus.ts",
+    "to": "src/features/orgs/projects/overview/health/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/overview/health",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/utils/permissions/validationSchemas/basePermissionValidationSchema.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/utils/permissionUtils/types.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/permissionUtils/types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hooks/useProjectLogs/useProjectLogs.ts",
+    "to": "src/features/orgs/projects/logs/utils/constants/services/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/logs/utils/constants/services",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-feature-code-not-to-features"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/hooks/useTrackEvent/useTrackEvent.ts",
+    "to": "src/features/orgs/projects/hooks/useCurrentOrg/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/hooks/useCurrentOrg",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-not-to-higher-layers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/hooks/useTrackEvent/useTrackEvent.ts",
+    "to": "src/features/orgs/projects/hooks/useProject/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/hooks/useProject",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-not-to-higher-layers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/providers/Auth/AuthProvider.tsx",
+    "to": "src/features/auth/SignIn/utils/lastSignInMethod.ts",
+    "unresolvedTo": "@/features/auth/SignIn/utils/lastSignInMethod",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-not-to-higher-layers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/providers/Auth/AuthProvider.tsx",
+    "to": "src/features/orgs/projects/git/common/utils/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/git/common/utils",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-not-to-higher-layers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/types/react-table.d.ts",
+    "to": "src/features/orgs/projects/database/dataGrid/types/dataBrowser/index.ts",
+    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/types/dataBrowser",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-not-to-higher-layers"
+    }
+  }
+]
