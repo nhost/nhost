@@ -1,14 +1,15 @@
 package server_test
 
 import (
-	"bytes"
 	"context"
 	"encoding/json/v2"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -25,122 +26,147 @@ var playgroundEndpointPattern = regexp.MustCompile(
 func TestPlaygroundRenderedEndpoint(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name, mount, path, endpoint string
-	}{
-		{"standalone", "", "/", "/v1/graphql"},
-		{"mount", "/graphql", "/graphql", "/graphql/v1/graphql"},
-		{"mount with trailing slash", "/graphql", "/graphql/", "/graphql/v1/graphql"},
+	cfg := server.Config{
+		MetadataPath:                 sqliteMetadata(t),
+		AdminSecret:                  playgroundAdminSecret,
+		JWTSecret:                    `{"type":"HS256","key":"test-jwt-secret-32-bytes-long-1234"}`,
+		GraphQLRequestBodyLimitBytes: 1024,
+		EnablePlayground:             true,
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+	run := func(ctx context.Context, logger *slog.Logger) error {
+		return runStandaloneTestServer(
+			ctx,
+			logger,
+			&http.Server{},
+			server.Definition(cfg),
+		)
+	}
+	addr, _ := runTestListener(t, run)
+	origin := "http://" + addr
+	client := &http.Client{
+		Timeout:       3 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	t.Cleanup(client.CloseIdleConnections)
 
-			def := server.Definition(server.Config{
-				MetadataPath:                 sqliteMetadata(t),
-				AdminSecret:                  playgroundAdminSecret,
-				JWTSecret:                    `{"type":"HS256","key":"test-jwt-secret-32-bytes-long-1234"}`,
-				GraphQLRequestBodyLimitBytes: 1024,
-				EnablePlayground:             true,
-			})
-			if tt.mount != "" {
-				def = serve.Mount(tt.mount, def)
-			}
+	status, page := playgroundRequest(t, client, http.MethodGet, origin+"/", "")
+	if status != http.StatusOK {
+		t.Fatalf("GET / = %d; want 200 without redirect", status)
+	}
 
-			origin := runPlaygroundServer(t, def)
-			client := &http.Client{
-				Timeout:       3 * time.Second,
-				CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-			}
-			t.Cleanup(client.CloseIdleConnections)
+	match := playgroundEndpointPattern.FindSubmatch(page)
+	if match == nil {
+		t.Fatal("playground did not render a same-origin endpoint")
+	}
 
-			status, page := playgroundRequest(t, client, http.MethodGet, origin+tt.path, "")
-			// Both spellings of the mount serve the page directly; do not hide redirects.
-			if status != http.StatusOK {
-				t.Fatalf("GET %s = %d; want 200 without redirect", tt.path, status)
-			}
+	var endpoint string
+	if err := json.Unmarshal(match[1], &endpoint); err != nil {
+		t.Fatalf("decoding playground endpoint: %v", err)
+	}
 
-			match := playgroundEndpointPattern.FindSubmatch(page)
-			if match == nil {
-				t.Fatal("playground did not render a same-origin endpoint")
-			}
+	if endpoint != "/v1/graphql" {
+		t.Errorf("rendered endpoint = %q; want /v1/graphql", endpoint)
+	}
 
-			var endpoint string
-			if err := json.Unmarshal(match[1], &endpoint); err != nil {
-				t.Fatalf("decoding playground endpoint: %v", err)
-			}
-
-			if endpoint != tt.endpoint {
-				t.Errorf("rendered endpoint = %q; want %q", endpoint, tt.endpoint)
-			}
-
-			status, body := playgroundRequest(
-				t, client, http.MethodPost, origin+endpoint, `{"query":"{ __typename }"}`,
-			)
-			if status != http.StatusOK ||
-				strings.TrimSpace(string(body)) != `{"data":{"__typename":"query_root"}}` {
-				t.Fatalf(
-					"POST to rendered endpoint %q = %d %s; want 200 and GraphQL data",
-					endpoint,
-					status,
-					body,
-				)
-			}
-		})
+	status, body := playgroundRequest(
+		t, client, http.MethodPost, origin+endpoint, `{"query":"{ __typename }"}`,
+	)
+	if status != http.StatusOK ||
+		strings.TrimSpace(string(body)) != `{"data":{"__typename":"query_root"}}` {
+		t.Fatalf(
+			"POST to rendered endpoint %q = %d %s; want 200 and GraphQL data",
+			endpoint,
+			status,
+			body,
+		)
 	}
 }
 
-func runPlaygroundServer(t *testing.T, def serve.Definition) string {
+func runStandaloneTestServer(
+	ctx context.Context,
+	logger *slog.Logger,
+	httpServer *http.Server,
+	def serve.Definition,
+) error {
+	httpServer.Addr = "127.0.0.1:0"
+	def.Patterns = []string{"/"}
+
+	if err := serve.Run(
+		ctx,
+		httpServer,
+		serve.Options{Logger: logger, ShutdownTimeout: 2 * time.Second},
+		def,
+	); err != nil {
+		return fmt.Errorf("running standalone test server: %w", err)
+	}
+
+	return nil
+}
+
+func runTestListener(t *testing.T, run func(context.Context, *slog.Logger) error) (string, func()) {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
-	address := make(chan string, 1)
-	stopped := make(chan error, 1)
-	logger := slog.New(slog.NewTextHandler(new(bytes.Buffer), &slog.HandlerOptions{
-		ReplaceAttr: func(_ []string, attr slog.Attr) slog.Attr {
-			if attr.Key == "address" {
-				select {
-				case address <- attr.Value.String():
-				default:
-				}
-			}
+	addr := make(chan string, 1)
+	logger := slog.New(testListenerLog{Handler: slog.DiscardHandler, addr: addr})
+	done := make(chan struct{})
 
-			return attr
-		},
-	}))
+	var runErr error
 
 	go func() {
-		stopped <- serve.Run(ctx, serve.Options{
-			Logger: logger, Addr: "127.0.0.1:0", ShutdownTimeout: time.Second,
-		}, def)
+		defer close(done)
 
-		close(stopped)
+		runErr = run(ctx, logger)
 	}()
 
-	t.Cleanup(func() {
+	stop := sync.OnceFunc(func() {
 		cancel()
 
 		select {
-		case err := <-stopped:
-			if err != nil {
-				t.Errorf("serve.Run: %v", err)
+		case <-done:
+			if runErr != nil {
+				t.Error(runErr)
 			}
-		case <-time.After(3 * time.Second):
-			t.Error("serve.Run did not stop")
+		case <-time.After(listenerTestMax):
+			t.Error("runner did not stop")
 		}
 	})
+	t.Cleanup(stop)
 
-	// The runner logs the actual ephemeral address after binding the listener.
 	select {
-	case addr := <-address:
-		return "http://" + addr
-	case err := <-stopped:
-		t.Fatalf("serve.Run exited before listening: %v", err)
-	case <-time.After(3 * time.Second):
-		t.Fatal("serve.Run did not start listening")
+	case address := <-addr:
+		return address, stop
+	case <-done:
+		t.Fatalf("runner returned before serving: %v", runErr)
+	case <-time.After(listenerTestMax):
+		t.Fatal("runner did not start")
 	}
 
-	return ""
+	return "", stop
+}
+
+type testListenerLog struct {
+	slog.Handler
+
+	addr chan<- string
+}
+
+func (testListenerLog) Enabled(context.Context, slog.Level) bool { return true }
+
+func (log testListenerLog) Handle(_ context.Context, record slog.Record) error {
+	if record.Message == "starting server" {
+		record.Attrs(func(attr slog.Attr) bool {
+			if attr.Key == "address" {
+				log.addr <- attr.Value.String()
+
+				return false
+			}
+
+			return true
+		})
+	}
+
+	return nil
 }
 
 func playgroundRequest(

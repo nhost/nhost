@@ -99,6 +99,20 @@ func (r *RequestRouter) NewRouter(
 	return router, requestValidator(r.router, authenticationFunc), nil
 }
 
+// preserveMultipartForm hands the parsed form back to the request owned by
+// the HTTP server. Middleware can attach context values
+// by replacing the request with a shallow copy.
+func preserveMultipartForm(c *gin.Context) {
+	request := c.Request
+	defer func() {
+		if form := c.Request.MultipartForm; form != nil && request.MultipartForm == nil {
+			request.MultipartForm = form
+		}
+	}()
+
+	c.Next()
+}
+
 func newEngine(corsOptions middleware.CORSOptions, logger *slog.Logger) (*gin.Engine, error) {
 	corsHandler, err := middleware.CORS(corsOptions)
 	if err != nil {
@@ -113,6 +127,7 @@ func newEngine(corsOptions middleware.CORSOptions, logger *slog.Logger) (*gin.En
 
 	router.Use(
 		gin.Recovery(),
+		preserveMultipartForm,
 		surfaceErrorsMiddleWare,
 		middleware.Tracing(),
 		middleware.Logger(logger),

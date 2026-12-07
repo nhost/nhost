@@ -1368,7 +1368,10 @@ func TestStreamCohortManager_EmptyPollStopPendingSubscriber(t *testing.T) {
 	ctx := context.Background()
 
 	m := streamRebuildHarness()
-	defer m.shutdown(ctx)
+	defer func() {
+		m.stopPolling(ctx)
+		m.polls.active.Wait()
+	}()
 
 	key, c := newStreamCohortForTest(map[string]any{"id": 5})
 	m.cohorts[key.String()] = c

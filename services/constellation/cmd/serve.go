@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	_ "net/http/pprof" //nolint:gosec // pprof is gated behind a CLI flag
+	"os"
 	"time"
 
 	serveutil "github.com/nhost/nhost/internal/lib/serve"
@@ -34,8 +35,12 @@ const (
 	flagGraphQLRequestBodyLimitBytes = "graphql-request-body-limit-bytes"
 	flagHTTPReadTimeout              = "http-read-timeout"
 	//nolint:gosec // CLI flag name contains "write" but is not a credential.
-	flagHTTPWriteTimeout                 = "http-write-timeout"
-	flagHTTPIdleTimeout                  = "http-idle-timeout"
+	flagHTTPWriteTimeout = "http-write-timeout"
+	flagHTTPIdleTimeout  = "http-idle-timeout"
+	envHTTPReadTimeout   = "CONSTELLATION_HTTP_READ_TIMEOUT"
+	envHTTPIdleTimeout   = "CONSTELLATION_HTTP_IDLE_TIMEOUT"
+
+	envHTTPWriteTimeout                  = "CONSTELLATION_HTTP_WRITE_TIMEOUT"
 	flagHasuraUpstreamURL                = "hasura-upstream-url"
 	flagHasuraProxyRequestBodyLimitBytes = "hasura-proxy-request-body-limit-bytes"
 
@@ -135,21 +140,21 @@ func serverFlags() []cli.Flag { //nolint:funlen // long flag list; splitting har
 			Usage:    "maximum time allowed to read an HTTP request, including the body",
 			Value:    defaultHTTPReadTimeout,
 			Category: "server",
-			Sources:  cli.EnvVars("CONSTELLATION_HTTP_READ_TIMEOUT"),
+			Sources:  cli.EnvVars(envHTTPReadTimeout),
 		},
 		&cli.DurationFlag{ //nolint:exhaustruct
 			Name:     flagHTTPWriteTimeout,
 			Usage:    "maximum time allowed to write an HTTP response",
 			Value:    defaultHTTPWriteTimeout,
 			Category: "server",
-			Sources:  cli.EnvVars("CONSTELLATION_HTTP_WRITE_TIMEOUT"),
+			Sources:  cli.EnvVars(envHTTPWriteTimeout),
 		},
 		&cli.DurationFlag{ //nolint:exhaustruct
 			Name:     flagHTTPIdleTimeout,
 			Usage:    "maximum time to keep idle HTTP keep-alive connections open",
 			Value:    defaultHTTPIdleTimeout,
 			Category: "server",
-			Sources:  cli.EnvVars("CONSTELLATION_HTTP_IDLE_TIMEOUT"),
+			Sources:  cli.EnvVars(envHTTPIdleTimeout),
 		},
 		&cli.StringFlag{ //nolint:exhaustruct
 			Name: flagHasuraUpstreamURL,
@@ -239,25 +244,32 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	logger.InfoContext(ctx, cmd.Root().Name+" v"+cmd.Root().Version)
 	logFlags(ctx, logger, cmd)
 
-	opts, timeouts, err := httpOptions(cmd, logger)
+	httpServer, err := configuredHTTPServer(cmd)
 	if err != nil {
 		return fmt.Errorf("configuring HTTP server: %w", err)
 	}
 
-	definition := serviceDefinition(cmd, timeouts)
+	httpServer.Addr = cmd.String(flagBindAddress)
+
+	definition := server.Definition(serviceConfig(cmd))
+	definition.Patterns = []string{"/"}
+
 	if addr := cmd.String(flagProfileAddress); addr != "" {
 		definition = withProfiling(definition, addr)
 	}
 
-	if err := serveutil.Run(ctx, opts, definition); err != nil {
+	if err := serveutil.Run(ctx, httpServer, serveutil.Options{
+		Logger: logger, ShutdownTimeout: shutdownTimeout, CleanupReserve: 0,
+		Expire: func() { os.Exit(1) },
+	}, definition); err != nil {
 		return fmt.Errorf("serving Constellation: %w", err)
 	}
 
 	return nil
 }
 
-func serviceDefinition(cmd *cli.Command, timeouts serveutil.RequestTimeouts) serveutil.Definition {
-	definition := server.Definition(server.Config{
+func serviceConfig(cmd *cli.Command) server.Config {
+	return server.Config{
 		MetadataPath:                     cmd.String(flagMetadataPath),
 		MetadataDatabaseURL:              cmd.String(flagMetadataDatabaseURL),
 		AdminSecret:                      cmd.String(flagAdminSecret),
@@ -270,10 +282,7 @@ func serviceDefinition(cmd *cli.Command, timeouts serveutil.RequestTimeouts) ser
 		GraphQLRequestBodyLimitBytes:     cmd.Int64(flagGraphQLRequestBodyLimitBytes),
 		HasuraUpstreamURL:                cmd.String(flagHasuraUpstreamURL),
 		HasuraProxyRequestBodyLimitBytes: cmd.Int64(flagHasuraProxyRequestBodyLimitBytes),
-	})
-	definition.Timeouts = timeouts
-
-	return definition
+	}
 }
 
 func withProfiling(definition serveutil.Definition, addr string) serveutil.Definition {
@@ -301,40 +310,35 @@ func withProfiling(definition serveutil.Definition, addr string) serveutil.Defin
 	return definition
 }
 
-func httpOptions(
-	cmd *cli.Command, logger *slog.Logger,
-) (serveutil.Options, serveutil.RequestTimeouts, error) {
-	readTimeout, err := positiveDurationFlag(cmd, flagHTTPReadTimeout)
-	if err != nil {
-		return serveutil.Options{}, serveutil.RequestTimeouts{}, err
+func configuredHTTPServer(cmd *cli.Command) (*http.Server, error) {
+	read := cmd.Duration(flagHTTPReadTimeout)
+	write := cmd.Duration(flagHTTPWriteTimeout)
+	idle := cmd.Duration(flagHTTPIdleTimeout)
+
+	for _, check := range []struct {
+		value     time.Duration
+		flag, env string
+	}{
+		{read, flagHTTPReadTimeout, envHTTPReadTimeout},
+		{write, flagHTTPWriteTimeout, envHTTPWriteTimeout},
+		{idle, flagHTTPIdleTimeout, envHTTPIdleTimeout},
+	} {
+		if check.value <= 0 {
+			return nil, fmt.Errorf(
+				"%s (%s): %w",
+				check.flag,
+				check.env,
+				errFlagMustBeGreaterThanZero,
+			)
+		}
 	}
 
-	writeTimeout, err := positiveDurationFlag(cmd, flagHTTPWriteTimeout)
-	if err != nil {
-		return serveutil.Options{}, serveutil.RequestTimeouts{}, err
-	}
-
-	idleTimeout, err := positiveDurationFlag(cmd, flagHTTPIdleTimeout)
-	if err != nil {
-		return serveutil.Options{}, serveutil.RequestTimeouts{}, err
-	}
-
-	return serveutil.Options{
-		Logger:            logger,
-		Addr:              cmd.String(flagBindAddress),
-		IdleTimeout:       idleTimeout,
-		ReadHeaderTimeout: min(readTimeout, maxHTTPReadHeaderTimeout),
-		ShutdownTimeout:   shutdownTimeout,
-	}, serveutil.RequestTimeouts{Read: readTimeout, Write: writeTimeout}, nil
-}
-
-func positiveDurationFlag(cmd *cli.Command, name string) (time.Duration, error) {
-	value := cmd.Duration(name)
-	if value <= 0 {
-		return 0, fmt.Errorf("%s: %w", name, errFlagMustBeGreaterThanZero)
-	}
-
-	return value, nil
+	return &http.Server{ //nolint:exhaustruct // The command supplies the address and handler.
+		ReadTimeout:       read,
+		WriteTimeout:      write,
+		ReadHeaderTimeout: min(read, maxHTTPReadHeaderTimeout),
+		IdleTimeout:       idle,
+	}, nil
 }
 
 // startProfileServer starts a pprof profiling server if profileAddr is non-empty.

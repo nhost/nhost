@@ -152,7 +152,7 @@ Variable *values* are part of the key because `$limit: 10` and `$limit: 20` prod
 
 ### Polling loop
 
-`pollCohort` runs under `context.Background()`, decoupled from any subscriber's request context — otherwise the first subscriber's disconnect would cancel polling for everyone. Termination flows through `c.stopChannel()`, set either by `Handler.Shutdown` or by the empty-cohort cleanup path (cohort with zero subscribers detected during a tick).
+Each manager launches `pollCohort` with its own cancellable `pollGroup` context. No subscriber request owns that context, so one subscriber's disconnect cannot cancel a shared poll. The loop exits when `c.stopChannel()` closes (on empty-cohort cleanup, `Stop` for the last subscriber, or shutdown) or when the manager cancels the poll context. That cancellation also reaches in-flight queries. Neither manager sends an error update when query execution fails after poll cancellation. This avoids sending a terminal `error` frame under `graphql-transport-ws` for a poll interrupted by shutdown.
 
 Each tick:
 
@@ -195,6 +195,8 @@ After each poll, `executeAndRebuild` produces a new map of cohorts:
 
 The rebuild is what makes cohort merging emergent: as multiple cohorts' cursors advance to the same value, their subscribers end up in the same key on the next tick.
 
+Stream polls follow the same lifecycle as live-query polls. When `attachOrCreateCohortForCursor` creates a separate cohort for new subscribers, it launches the poll through the stream manager's `pollGroup`.
+
 ### Cursor extraction
 
 `pickCursorFromResults` parses each result row once and reads the cursor column to advance the cohort. The earlier code re-parsed every payload three times per poll; the current single-parse path is a deliberate optimisation.
@@ -227,8 +229,12 @@ Multiplexing currently requires `UNNEST` + LATERAL + `::type[]` — all Postgres
 |---|---|
 | Client sends `complete` | `webSocketHandler.OnComplete` → `subscriptionState.handler.Stop(ctx, id)` |
 | Client closes connection | `OnClose` → range over all subs, call `Stop` on each |
-| Metadata reload | `controllerState.shutdown` closes `state.done`, all `Shutdown(ctx)` runs on every per-state handler with a 30s budget |
-| Server shut down | Same as reload, with the process exit context |
+| Metadata reload | `Controller.swapState` publishes the new snapshot and retires the old one in the background |
+| Graceful server shutdown | Constellation has one second to send WebSocket close code `1001` and receive the peer's close reply. The runner waits for the handlers, then stops and joins `Controller.WatchMetadata` before the service close hook calls `Controller.Close`. For a controller with a metadata source, `Controller.Run` calls `Controller.Close` itself before returning. |
+
+In both paths, `controllerState.shutdown` stops admitting new holders, closes `state.done` to cancel WebSockets, and calls `Shutdown` on the snapshot's subscription handlers. The SQL `Handler.Shutdown` calls `stopPolling` on both managers before waiting on either one. Each manager stops its cohorts and cancels its poll context under its lock, so later `Start` calls cannot register subscriptions. The handler waits for every poller to exit, including pollers whose cohorts are no longer in a manager's map.
+
+The controller closes a snapshot's connectors only after the handlers and state holders finish. This wait has no deadline. If retirement is still in progress after 30 seconds, `swapState` logs a warning and keeps waiting.
 
 When a cohort's last subscriber leaves, the next poll-tick observes `c.isEmpty()` under the manager lock, deletes the cohort entry, and closes its stop channel. This TOCTOU pattern is deliberate: checking emptiness *inside* the manager lock prevents an add-then-delete race with `addSubscription`.
 

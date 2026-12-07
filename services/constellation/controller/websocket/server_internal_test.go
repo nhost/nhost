@@ -1,11 +1,13 @@
 package websocket
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
+	"io"
 	"log/slog"
 	"strings"
 	"sync"
@@ -52,6 +54,12 @@ func (f *fakeWSConn) ReadMessage() (int, []byte, error) {
 	}
 
 	return f.readFn()
+}
+
+func (f *fakeWSConn) NextReader() (int, io.Reader, error) {
+	messageType, payload, err := f.ReadMessage()
+
+	return messageType, bytes.NewReader(payload), err
 }
 
 // errFakeWSReadUnused is returned by fakeWSConn.ReadMessage when no readFn is

@@ -479,6 +479,7 @@ func TestHandlerGet_ConnectionClosesOnMetadataReload(t *testing.T) {
 
 		select {
 		case <-runDone:
+			ctrl.Close(t.Context())
 		case <-time.After(5 * time.Second):
 			t.Error("Run did not exit on cleanup")
 		}
@@ -837,6 +838,7 @@ func TestRun_ExitsOnContextCancel(t *testing.T) {
 
 	select {
 	case <-done:
+		ctrl.Close(t.Context())
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run did not exit after context cancel")
 	}
@@ -891,6 +893,7 @@ func TestRun_ReloadErrorKeepsCurrentState(t *testing.T) {
 
 	select {
 	case <-done:
+		ctrl.Close(t.Context())
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run did not exit after context cancel")
 	}
@@ -972,6 +975,7 @@ func TestRun_ReloadReplacesInconsistencies(t *testing.T) {
 
 	select {
 	case <-done:
+		ctrl.Close(t.Context())
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run did not exit after context cancel")
 	}

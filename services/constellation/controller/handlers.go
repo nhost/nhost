@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
+	"github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/constellation/controller/websocket"
 )
 
@@ -132,10 +133,12 @@ func (c *Controller) HandlerGet(g *gin.Context) {
 	if g.GetHeader("Upgrade") == "websocket" {
 		sendCh := make(chan *websocket.Message, defaultSendBufferSize)
 
-		// Snapshot the current state for this connection. The done channel is
-		// closed if the state is shut down (metadata reload), which cancels
-		// the connection context and closes the WebSocket.
-		state := c.state.Load()
+		state, release := c.acquireState()
+		if state == nil {
+			g.JSON(http.StatusServiceUnavailable, errorResponse("controller is shutting down"))
+			return
+		}
+		defer release()
 
 		wsHandler := newWebSocketHandler(
 			state,
@@ -153,6 +156,10 @@ func (c *Controller) HandlerGet(g *gin.Context) {
 		}
 
 		ctx, cancel := context.WithCancelCause(g.Request.Context())
+
+		defer cancel(nil)
+
+		defer serve.AfterShutdown(ctx, func() { cancel(websocket.ErrServerShutdown) })()
 		go func() {
 			select {
 			case <-state.done:
@@ -164,8 +171,6 @@ func (c *Controller) HandlerGet(g *gin.Context) {
 		if err := conn.Loop(ctx, logger); err != nil {
 			_ = g.Error(fmt.Errorf("websocket connection loop error: %w", err))
 		}
-
-		cancel(nil)
 
 		return
 	}

@@ -6,6 +6,7 @@ import (
 	json "encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -18,6 +19,8 @@ import (
 const (
 	defaultReadBufferSize  = 1024
 	defaultWriteBufferSize = 1024
+	handshakeTimeout       = 5 * time.Second
+	shutdownCloseTimeout   = time.Second
 )
 
 // Timing knobs. Declared as vars (not consts) so internal tests can swap them
@@ -59,6 +62,7 @@ type MessageHandler interface {
 // confining gorilla types to the upgrade site in NewConnection.
 type wsConn interface {
 	ReadMessage() (int, []byte, error)
+	NextReader() (int, io.Reader, error)
 	WriteMessage(messageType int, data []byte) error
 	SetReadDeadline(t time.Time) error
 	SetWriteDeadline(t time.Time) error
@@ -88,7 +92,7 @@ type Connection struct {
 	expiresAt   time.Time
 }
 
-// NewConnection upgrades an HTTP connection to WebSocket.
+// NewConnection upgrades an HTTP connection to WebSocket with a bounded handshake write.
 // The sendCh is used by both the protocol (for acks, pings, errors) and by the
 // handler (for subscription data). The caller should create the channel and
 // pass it to both NewConnection() and the MessageHandler.
@@ -104,7 +108,7 @@ func NewConnection(
 		WriteBufferSize:   defaultWriteBufferSize,
 		CheckOrigin:       func(_ *http.Request) bool { return true },
 		Subprotocols:      []string{"graphql-transport-ws"},
-		HandshakeTimeout:  0,
+		HandshakeTimeout:  handshakeTimeout,
 		WriteBufferPool:   nil,
 		Error:             nil,
 		EnableCompression: true,
@@ -130,26 +134,27 @@ func NewConnection(
 func (c *Connection) Loop(ctx context.Context, logger *slog.Logger) error {
 	rctx, cancel := context.WithCancel(ctx)
 
-	var closeOnce sync.Once
+	closeConn := sync.OnceFunc(func() {
+		if err := c.conn.Close(); err != nil {
+			logger.DebugContext(ctx, "closing WebSocket", "error", err)
+		}
+	})
 
-	closeConn := func(message string) {
-		closeOnce.Do(func() {
-			if err := c.conn.Close(); err != nil {
-				logger.DebugContext(ctx, message, slog.String("error", err.Error()))
-			}
-		})
-	}
+	readDone := make(chan struct{})
 
+	stopClose := context.AfterFunc(rctx, func() {
+		defer closeConn()
+
+		if errors.Is(context.Cause(rctx), ErrServerShutdown) {
+			c.waitForShutdownReply(rctx, readDone, logger)
+		}
+	})
 	defer func() {
-		c.handler.OnClose(ctx)
-		closeConn("websocket close failed")
+		stopClose()
+		closeConn()
 		cancel()
 	}()
-
-	go func() {
-		<-rctx.Done()
-		closeConn("websocket close after cancellation failed")
-	}()
+	defer c.handler.OnClose(ctx)
 
 	errWriteCh := make(chan error, 1)
 
@@ -160,17 +165,57 @@ func (c *Connection) Loop(ctx context.Context, logger *slog.Logger) error {
 	}()
 
 	errRead := c.readPump(rctx, logger)
+
+	shuttingDown := errors.Is(context.Cause(rctx), ErrServerShutdown)
+	if shuttingDown {
+		// Keep the same reader so Gorilla can handle the peer's close frame.
+		// NextReader discards data messages without handing them to GraphQL.
+		for {
+			if _, _, err := c.conn.NextReader(); err != nil {
+				break
+			}
+		}
+	}
+
+	close(readDone)
+
 	// Once the read pump has returned, signal the write pump to stop so we can
 	// observe its error without deadlocking.
 	cancel()
 
 	errWrite := <-errWriteCh
 
+	if shuttingDown {
+		return nil
+	}
+
 	if errRead != nil {
 		return errRead
 	}
 
 	return errWrite
+}
+
+func (c *Connection) waitForShutdownReply(
+	ctx context.Context, readDone <-chan struct{}, logger *slog.Logger,
+) {
+	deadline := time.Now().Add(shutdownCloseTimeout)
+	if err := c.closeWithCode(
+		websocket.CloseGoingAway,
+		ErrServerShutdown.Error(),
+		deadline,
+	); err != nil {
+		if !errors.Is(err, websocket.ErrCloseSent) {
+			logger.DebugContext(ctx, "sending WebSocket shutdown frame", "error", err)
+		}
+
+		return
+	}
+
+	select {
+	case <-readDone:
+	case <-time.After(time.Until(deadline)):
+	}
 }
 
 type readMessageStatus uint8
@@ -421,6 +466,7 @@ func (c *Connection) handleConnectionInit(
 		if err := c.closeWithCode(
 			closeCodeTooManyInitialisationRequests,
 			closeReasonTooManyInitialisationRequests,
+			time.Now().Add(writeWait),
 		); err != nil {
 			return fmt.Errorf("%w: %w", errDuplicateConnectionInit, err)
 		}
@@ -526,11 +572,11 @@ func (c *Connection) drainConnectionAckWriteNotifications() {
 	}
 }
 
-func (c *Connection) closeWithCode(code int, reason string) error {
+func (c *Connection) closeWithCode(code int, reason string, deadline time.Time) error {
 	if err := c.conn.WriteControl(
 		websocket.CloseMessage,
 		websocket.FormatCloseMessage(code, reason),
-		time.Now().Add(writeWait),
+		deadline,
 	); err != nil {
 		return fmt.Errorf("writing websocket close frame: %w", err)
 	}
@@ -541,7 +587,11 @@ func (c *Connection) closeWithCode(code int, reason string) error {
 // handleSubscribe processes subscribe messages.
 func (c *Connection) handleSubscribe(ctx context.Context, msg *Message, logger *slog.Logger) error {
 	if !c.initialized {
-		if err := c.closeWithCode(closeCodeUnauthorized, closeReasonUnauthorized); err != nil {
+		if err := c.closeWithCode(
+			closeCodeUnauthorized,
+			closeReasonUnauthorized,
+			time.Now().Add(writeWait),
+		); err != nil {
 			return fmt.Errorf("%w: %w", errSubscribeBeforeInit, err)
 		}
 
