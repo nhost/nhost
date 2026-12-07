@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const { execSync } = require('node:child_process');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const express = require('express');
-const glob = require('glob');
+const { globSync } = require('glob');
 const esbuild = require('esbuild');
 
 const util = require('node:util');
@@ -102,7 +102,7 @@ function getRuntime() {
 }
 
 function discoverFunctions(functionsPath) {
-  return glob.sync('**/*.@(js|ts)', {
+  return globSync('**/*.@(js|ts)', {
     cwd: functionsPath,
     ignore: ['**/node_modules/**', '**/_*/**', '**/_*'],
   });
