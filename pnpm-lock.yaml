@@ -202,8 +202,8 @@ importers:
   .:
     devDependencies:
       audit-ci:
-        specifier: ^6.6.1
-        version: 6.6.1
+        specifier: ^6.6.2
+        version: 6.6.2
       turbo:
         specifier: 2.9.14
         version: 2.9.14
@@ -211,14 +211,14 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
       vite:
-        specifier: ^8.4.0
-        version: 8.4.0
+        specifier: ^8.4.1
+        version: 8.4.1
       vite-tsconfig-paths:
         specifier: ^6.1.1
-        version: 6.1.1(typescript@5.9.3)(vite@8.4.0)
+        version: 6.1.1(typescript@5.9.3)(vite@8.4.1)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(vite@8.4.0)
+        version: 4.1.12(vite@8.4.1)
 
 packages:
 
@@ -419,8 +419,8 @@ packages:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
 
-  audit-ci@6.6.1:
-    resolution: {integrity: sha512-zqZEoYfEC4QwX5yBkDNa0h7YhZC63HWtKtP19BVq+RS0dxRBInfmHogxe4VUeOzoADQjuTLZUI7zp3Pjyl+a5g==}
+  audit-ci@6.6.2:
+    resolution: {integrity: sha512-lQQvC3wpoVFtleSiXN4wU2k2fyS3KwKiTEq+gLy0VIYH8gZX4aRtbqot3jMaL5kb6LM03H7P3J8XNtpYHi5D4Q==}
     engines: {node: '>=12.9.0'}
     hasBin: true
 
@@ -702,16 +702,16 @@ packages:
   tinybench@2.9.0:
     resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
 
-  tinyexec@1.4.0:
-    resolution: {integrity: sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==}
+  tinyexec@1.5.0:
+    resolution: {integrity: sha512-3ceVRkbEofk74zXCqiwhSlbxt62E8qveDnmC7Fn1d9FZ1cIgk1/fcZWzq+vBpWg+GRpQ8jbzDCFS/ZasEbkp6w==}
     engines: {node: '>=18'}
 
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
 
-  tinyrainbow@3.2.0:
-    resolution: {integrity: sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==}
+  tinyrainbow@3.2.1:
+    resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
     engines: {node: '>=14.0.0'}
 
   tsconfck@3.1.6:
@@ -739,8 +739,8 @@ packages:
     peerDependencies:
       vite: '>=8.0.6'
 
-  vite@8.4.0:
-    resolution: {integrity: sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==}
+  vite@8.4.1:
+    resolution: {integrity: sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -943,19 +943,19 @@ snapshots:
       '@vitest/spy': 4.1.12
       '@vitest/utils': 4.1.12
       chai: 6.3.0
-      tinyrainbow: 3.2.0
+      tinyrainbow: 3.2.1
 
-  '@vitest/mocker@4.1.12(vite@8.4.0)':
+  '@vitest/mocker@4.1.12(vite@8.4.1)':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.4.0
+      vite: 8.4.1
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
-      tinyrainbow: 3.2.0
+      tinyrainbow: 3.2.1
 
   '@vitest/runner@4.1.12':
     dependencies:
@@ -975,7 +975,7 @@ snapshots:
     dependencies:
       '@vitest/pretty-format': 4.1.12
       convert-source-map: 2.0.0
-      tinyrainbow: 3.2.0
+      tinyrainbow: 3.2.1
 
   JSONStream@1.3.5:
     dependencies:
@@ -990,7 +990,7 @@ snapshots:
 
   assertion-error@2.0.1: {}
 
-  audit-ci@6.6.1:
+  audit-ci@6.6.2:
     dependencies:
       JSONStream: 1.3.5
       cross-spawn: 7.1.2
@@ -1223,14 +1223,14 @@ snapshots:
 
   tinybench@2.9.0: {}
 
-  tinyexec@1.4.0: {}
+  tinyexec@1.5.0: {}
 
   tinyglobby@0.2.17:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
 
-  tinyrainbow@3.2.0: {}
+  tinyrainbow@3.2.1: {}
 
   tsconfck@3.1.6(typescript@5.9.3):
     optionalDependencies:
@@ -1247,17 +1247,17 @@ snapshots:
 
   typescript@5.9.3: {}
 
-  vite-tsconfig-paths@6.1.1(typescript@5.9.3)(vite@8.4.0):
+  vite-tsconfig-paths@6.1.1(typescript@5.9.3)(vite@8.4.1):
     dependencies:
       debug: 4.4.3
       globrex: 0.1.2
       tsconfck: 3.1.6(typescript@5.9.3)
-      vite: 8.4.0
+      vite: 8.4.1
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  vite@8.4.0:
+  vite@8.4.1:
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -1268,10 +1268,10 @@ snapshots:
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@4.1.12(vite@8.4.0):
+  vitest@4.1.12(vite@8.4.1):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.4.0)
+      '@vitest/mocker': 4.1.12(vite@8.4.1)
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -1285,10 +1285,10 @@ snapshots:
       picomatch: 4.0.7
       std-env: 4.3.0
       tinybench: 2.9.0
-      tinyexec: 1.4.0
+      tinyexec: 1.5.0
       tinyglobby: 0.2.17
-      tinyrainbow: 3.2.0
-      vite: 8.4.0
+      tinyrainbow: 3.2.1
+      vite: 8.4.1
       why-is-node-running: 2.3.0
     transitivePeerDependencies:
       - msw
