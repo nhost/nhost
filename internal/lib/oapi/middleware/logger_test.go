@@ -227,8 +227,7 @@ func TestLoggerOmitsQueryAndKeepsMountedPath(t *testing.T) {
 		c.Status(http.StatusOK)
 	})
 
-	// StripPrefix, like the runner's mount, rewrites URL.Path but keeps
-	// RequestURI as the client sent it.
+	// StripPrefix rewrites URL.Path but keeps RequestURI as the client sent it.
 	server := httptest.NewServer(http.StripPrefix("/storage", engine))
 	t.Cleanup(server.Close)
 

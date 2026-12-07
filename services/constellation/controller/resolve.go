@@ -57,6 +57,9 @@ func (c *Controller) Resolve(
 	logger := oapimw.LoggerFromContext(ctx)
 
 	state, release := c.acquireState()
+	if state == nil {
+		return errorResponse("controller is shutting down"), nil
+	}
 	defer release()
 
 	session := middleware.SessionFromContext(ctx)

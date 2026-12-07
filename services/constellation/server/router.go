@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"github.com/99designs/gqlgen/graphql/playground"
@@ -102,19 +101,6 @@ func getCorsOptions(
 	return opts
 }
 
-func playgroundHandler(c *gin.Context) {
-	// serve.Mount strips URL.Path for routing but leaves the original request
-	// target intact. Since this route is the service root, its external path
-	// is the mount, optionally followed by a slash.
-	path := c.Request.URL.EscapedPath()
-	if original, err := url.ParseRequestURI(c.Request.RequestURI); err == nil {
-		path = original.EscapedPath()
-	}
-
-	endpoint := strings.TrimSuffix(path, "/") + graphQLEndpoint
-	playground.Handler("GraphQL", endpoint).ServeHTTP(c.Writer, c.Request)
-}
-
 // getRouter assembles the HTTP wiring for a configuration validateConfig has
 // accepted.
 func getRouter(
@@ -164,46 +150,54 @@ func getRouter(
 		// when routed to /v2/query is not silently rejected when routed to
 		// /v1/metadata.
 		Middlewares: []api.MiddlewareFunc{
-			api.MiddlewareFunc(controller.NewCaptureRawBody(proxyBodyLimit)), //nolint:contextcheck
+			//nolint:contextcheck // Middleware uses the request context.
+			api.MiddlewareFunc(
+				controller.NewCaptureRawBody("/v1/metadata", proxyBodyLimit),
+			),
 			api.MiddlewareFunc(validatorMW),
 		},
 		ErrorHandler: oapi.RecordError,
 	})
 
-	if cfg.EnablePlayground {
-		router.GET("/", playgroundHandler)
-	}
-
-	//nolint:contextcheck // handler uses per-request contexts; startup ctx must not be captured.
-	postHandler := ctrl.HandlerPostWithMaxBodyBytes(cfg.GraphQLRequestBodyLimitBytes)
-	router.POST(graphQLEndpoint, postHandler)
-	router.GET(graphQLEndpoint, ctrl.HandlerGet)
-
-	// legacy endpoints for backward compatibility with hasura deployment
-	// to be removed when we do the one binary thing
-	router.POST("/v1", postHandler)
-	router.GET("/v1", ctrl.HandlerGet)
+	//nolint:contextcheck // Registers handlers that use the request context.
+	registerGraphQLRoutes(router, ctrl, cfg)
 
 	if hasuraProxy != nil {
-		router.NoRoute(func(c *gin.Context) {
-			// Unhandled paths (/v2/query, /apis/*) are streamed to the Hasura
-			// upstream and are reachable anonymously (Session does not abort
-			// the public role), so bound the body to avoid forwarding an
-			// unbounded payload. MaxBytesReader enforces the cap when the body
-			// is read (not on Content-Length up front); on overflow the proxy's
-			// read fails and the reverse proxy's own ErrorHandler
-			// (hasuraproxy.handleProxyError) maps *http.MaxBytesError to 413 —
-			// not oapi.RecordError, which only runs for the generated api routes.
-			// 0 disables the cap.
-			if proxyBodyLimit > 0 {
-				c.Request.Body = http.MaxBytesReader(
-					c.Writer, c.Request.Body, proxyBodyLimit,
-				)
-			}
+		router.NoRoute(
+			func(c *gin.Context) {
+				// Unhandled paths (/v2/query, /apis/*) are streamed to the Hasura
+				// upstream and are reachable anonymously (Session does not abort
+				// the public role), so bound the body to avoid forwarding an
+				// unbounded payload. MaxBytesReader enforces the cap when the body
+				// is read (not on Content-Length up front); on overflow the proxy's
+				// read fails and the reverse proxy's own ErrorHandler
+				// (hasuraproxy.handleProxyError) maps *http.MaxBytesError to 413 —
+				// not oapi.RecordError, which only runs for the generated api routes.
+				// 0 disables the cap.
+				if proxyBodyLimit > 0 {
+					c.Request.Body = http.MaxBytesReader(
+						c.Writer, c.Request.Body, proxyBodyLimit,
+					)
+				}
 
-			hasuraProxy.ServeHTTP(c.Writer, c.Request)
-		})
+				serveHasuraProxy(hasuraProxy, c.Writer, c.Request)
+			},
+		)
 	}
 
 	return router, nil
+}
+
+func registerGraphQLRoutes(router *gin.Engine, ctrl *controller.Controller, cfg Config) {
+	endpoint := graphQLEndpoint
+	if cfg.EnablePlayground {
+		page := gin.WrapH(playground.Handler("GraphQL", endpoint))
+		router.GET("/", page)
+	}
+
+	post := ctrl.HandlerPostWithMaxBodyBytes(cfg.GraphQLRequestBodyLimitBytes)
+	router.POST(endpoint, post)
+	router.GET(endpoint, ctrl.HandlerGet)
+	router.POST("/v1", post)
+	router.GET("/v1", ctrl.HandlerGet)
 }
