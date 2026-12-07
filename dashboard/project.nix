@@ -49,6 +49,8 @@ let
       ../.gitignore
       ../build/configs
       ./.env.example
+      ./.dependency-cruiser.cjs
+      ./.dependency-cruiser-known-violations.json
       ./biome.json
       ./.lychee.toml
       ./components.json

@@ -2,7 +2,7 @@ import debounce from 'lodash.debounce';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Combobox } from '@/components/ui/v3/combobox';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
-import { getAdminRoles } from '@/features/orgs/projects/roles/settings/utils/getAdminRoles';
+import { getAdminRoles } from '@/features/orgs/projects/graphql/common/utils/getAdminRoles';
 import {
   type RemoteAppGetUsersAndAuthRolesQuery,
   useRemoteAppGetUsersAndAuthRolesLazyQuery,

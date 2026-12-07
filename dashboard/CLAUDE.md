@@ -2,7 +2,7 @@
 
 **Important**: Always load the root `CLAUDE.md` at the repository root for general monorepo conventions before working on this project.
 
-**Design rules**: Repo-wide JS/TS rules — including the full **Dashboard (React/Next.js)** section covering TypeScript, imports, components, naming, styling, errors, testing, forms, state, and GraphQL — live in `.claude/docs/javascript-design-rules.md`. Load that first. Only dashboard workflows (commands, navigation wiring, specific helpers and references) are documented below.
+**Design rules**: Repo-wide JS/TS rules — including the full **Dashboard (React/Next.js)** section covering folder structure, TypeScript, imports, components, naming, styling, errors, testing, forms, state, and GraphQL — live in `.claude/docs/javascript-design-rules.md`. Load that first. Only dashboard workflows (commands, navigation wiring, specific helpers and references) are documented below.
 
 This document covers commands, project layout, and dashboard-specific workflows not captured in the design-rules doc.
 
@@ -67,24 +67,11 @@ pnpm format                 # Format code with Biome
 
 ## Project Structure
 
-```
-src/
-  components/       # UI components (ui/v3, presentational)
-  features/         # Feature-based modules with components/hooks/utils
-  hooks/            # Shared React hooks
-  pages/            # Next.js pages (file-system routing)
-  providers/        # Context providers (Auth, Apollo, Nhost)
-  utils/            # Utility functions
-  types/            # TypeScript type definitions
-  tests/            # Test utilities and mocks
-  lib/              # Library code (e.g., utils.ts with cn())
-  styles/           # Global styles
-  gql/              # GraphQL queries/mutations
-```
+The layers of `src/`, what each folder holds, where new code goes, and the import rules between folders are in the **Folder structure** section of `.claude/docs/javascript-design-rules.md`, including the moves still in progress. dependency-cruiser enforces the import rules in `pnpm test`.
 
 ## Dashboard-specific conventions
 
-These layer on top of the rules in `.claude/docs/javascript-design-rules.md`. Anything not listed here (TypeScript, imports, components, naming, styling, errors, testing, forms, state, GraphQL) follows that document.
+These layer on top of the rules in `.claude/docs/javascript-design-rules.md`. Anything not listed here (folder structure, TypeScript, imports, components, naming, styling, errors, testing, forms, state, GraphQL) follows that document.
 
 ### Navigation
 
