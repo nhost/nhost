@@ -194,6 +194,7 @@ overrides:
   '@vercel/cli-config>zod': ^4.6.6
   cross-spawn@>=7.0.0 <7.1.0: '>=7.1.0 <8.0.0'
   glob@>=13.0.5 <=14.0.5: '>=14.0.6 <15.0.0'
+  '@ardatan/relay-compiler@12.0.0': 12.0.3
 
 packageExtensionsChecksum: sha256-gRFeykwiwMfEE6etcYx6N48XwVeKzxbqNveL7KTQgSQ=
 
