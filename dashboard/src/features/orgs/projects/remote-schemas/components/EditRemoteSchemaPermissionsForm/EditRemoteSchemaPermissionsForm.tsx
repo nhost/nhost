@@ -144,6 +144,7 @@ export default function EditRemoteSchemaPermissionsForm({
     ? convertIntrospectionToSchema(introspectionData)
     : undefined;
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const getPermissionAccessLevel = (role: string): RemoteSchemaAccessLevel => {
     let permissionAccess: RemoteSchemaAccessLevel;
     if (role === 'admin') {

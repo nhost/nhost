@@ -73,6 +73,7 @@ function TimePickerInput({
     return !flag ? `0${key}` : calculatedValue.slice(1, 2) + key;
   };
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Tab') {
       return;

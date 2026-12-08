@@ -97,6 +97,7 @@ export function useSupportTicketAttachments(
     mutationFn: async (operation: {
       files?: File[];
       onUploaded?: SupportAttachmentUploaded;
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     }) => {
       const selected = operation.files;
       if (closed || disabled || attachments.isError || attachments.isLoading) {

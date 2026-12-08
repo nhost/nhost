@@ -54,6 +54,7 @@ function storeWidth(storageKey: string, width: number) {
   }
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FeatureSidebar({
   children,
   className,

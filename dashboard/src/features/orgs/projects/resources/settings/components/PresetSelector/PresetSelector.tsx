@@ -15,6 +15,7 @@ import {
 import type { ResourceSettingsFormValues } from '@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema';
 import { cn } from '@/lib/utils';
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function PresetSelector() {
   const applyPreset = useApplyPreset();
 

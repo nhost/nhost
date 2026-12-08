@@ -31,6 +31,7 @@ export default function normalizeTableConstraints(
   const primaryKeyConstraintMap = new Map<string, string[]>();
   const candidateKeyMap = new Map<string, CandidateKey>();
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   rawConstraints.forEach((rawConstraint) => {
     const constraint = JSON.parse(rawConstraint);
     const {

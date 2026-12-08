@@ -66,6 +66,7 @@ interface TicketConversationProps {
   disabled: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TicketConversation({
   ticketId,
   opening,
@@ -172,6 +173,7 @@ export default function TicketConversation({
               {[
                 { ...opening, id: 'opening' },
                 ...(comments.isError ? [] : conversation),
+                // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
               ].map((message, index, messages) => {
                 const teamReply = message.authorRole === 'support';
                 const next = messages[index + 1];
