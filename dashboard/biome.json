@@ -10,6 +10,7 @@
         "useOptionalChain": "error"
       },
       "style": {
+        "useReactFunctionComponents": "error",
         "noNonNullAssertion": "off",
         "useThrowOnlyError": "error",
         "noRestrictedImports": {
@@ -61,6 +62,7 @@
         "useBlockStatements": "error"
       },
       "suspicious": {
+        "noDuplicatedSpreadProps": "error",
         "noShadow": "error",
         "noExtraNonNullAssertion": "off",
         "noImportCycles": "error",
@@ -85,6 +87,10 @@
         "noUnusedFunctionParameters": "off"
       },
       "nursery": {
+        "noTanstackQueryRestDestructuring": "error",
+        "noTanstackQueryVoidQueryFn": "error",
+        "useTanstackQueryInfiniteQueryPropertyOrder": "error",
+        "useTanstackQueryStableQueryClient": "error",
         "useReactFunctionComponentDefinition": {
           "level": "error",
           "fix": "none"
