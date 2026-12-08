@@ -152,6 +152,7 @@ export default function RemoteSchemaFieldNode({
         >
           <div className="font-medium text-sm">Arguments</div>
           <div className="space-y-3">
+            {/** biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
             {field.args.map((arg) => {
               const mapping = mappingsByArgument[arg.name] ?? defaultMapping;
               const isArgEnabled = Boolean(mapping?.enabled);

@@ -163,6 +163,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
             view.dispatch({ changes, userEvent: 'support.removeAttachment' });
           }
         };
+        // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
         async function uploadDroppedFiles(
           files: File[],
           position?: number | null,

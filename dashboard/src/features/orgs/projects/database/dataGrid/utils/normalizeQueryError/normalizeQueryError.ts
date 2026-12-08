@@ -19,6 +19,7 @@ export interface NormalizeQueryErrorOptions {
  * @param options Context of the query that failed.
  * @returns The normalized error message.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function normalizeQueryError(
   responseData: unknown,
   { table }: NormalizeQueryErrorOptions = {},

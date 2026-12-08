@@ -644,6 +644,7 @@ export async function cleanupRemoteSchemaTestIfNeeded() {
   }
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export async function cleanupTriggerTestIfNeeded(kind: 'cron' | 'event') {
   try {
     const response = await fetch(projectMetadataUrl, {

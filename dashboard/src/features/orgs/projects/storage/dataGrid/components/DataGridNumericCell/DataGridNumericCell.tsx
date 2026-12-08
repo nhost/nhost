@@ -41,6 +41,7 @@ export default function DataGridNumericCell<TData extends UnknownDataGridRow>({
     return () => controller.abort();
   }, [inputRef.current]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   async function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (
       event.key === 'ArrowLeft' ||

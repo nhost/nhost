@@ -8,6 +8,7 @@ import {
   RESOURCE_VCPU_MULTIPLIER,
 } from '@/utils/constants/common';
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RatioBanner() {
   const [enabled, database, hasura, auth, storage] = useWatch<
     ResourceSettingsFormValues,
