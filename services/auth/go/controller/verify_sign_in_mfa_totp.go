@@ -39,8 +39,6 @@ func (ctrl *Controller) VerifySignInMfaTotp( //nolint:ireturn
 		return ctrl.sendError(ErrInternalServerError), nil
 	}
 
-	// Every check that reaches validation is counted per user, so the cap holds
-	// however many IP addresses or tickets an attacker uses.
 	if response := ctrl.validateTOTP(
 		ctx, user.ID, req.Body.Otp, string(totpSecret), logger,
 	); response != nil {

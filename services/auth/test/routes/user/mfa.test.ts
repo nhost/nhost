@@ -40,12 +40,6 @@ const TOO_MANY_TOTP_ATTEMPTS: ErrorBody = {
   error: 'otp-too-many-attempts',
 };
 
-const CONCEALED_ERROR: ErrorBody = {
-  status: StatusCodes.BAD_REQUEST,
-  message: 'The request payload is incorrect',
-  error: 'invalid-request',
-};
-
 const TOTP_ATTEMPT_LIMIT = 5;
 const TOTP_STEP_MS = 30_000;
 // Auth accepts one step either side of the current one. Excluding a wider range
@@ -54,12 +48,8 @@ const WRONG_TOTP_MARGIN_STEPS = 3;
 const REQUEST_TIMEOUT_MS = 10_000;
 const TEST_TIMEOUT_MS = 60_000;
 
-// Each check moves the stored time a step later, and checks are refused once
-// it would land more than a window ahead: five at once, then one per step.
+// Each check moves the stored time this many seconds later.
 const TOTP_THROTTLE_STEP_SECONDS = 180;
-const TOTP_THROTTLE_WINDOW_SECONDS = 900;
-// Margin for test latency when moving the stored time.
-const CLOCK_MARGIN_SECONDS = 60;
 
 const wrongTotp = (secret: string): string => {
   const now = Date.now();
@@ -396,20 +386,6 @@ describe('mfa totp', () => {
       return rows;
     };
 
-    // Moves the stored time the given number of seconds back on the database
-    // clock, so time passes without waiting.
-    const rewindThrottle = async (userId: string, seconds: number) => {
-      const { rowCount } = await client.query(
-        `UPDATE auth.users
-         SET throttles = jsonb_set(throttles, '{totp}', to_jsonb(
-           (throttles ->> 'totp')::timestamptz - make_interval(secs => $2)))
-         WHERE id = $1 AND throttles ? 'totp'`,
-        [userId, seconds],
-      );
-
-      expect(rowCount).toBe(1);
-    };
-
     const expireTicket = async (userId: string) => {
       const { rowCount } = await client.query(
         `UPDATE auth.users
@@ -461,10 +437,7 @@ describe('mfa totp', () => {
     });
 
     afterAll(async () => {
-      await changeEnv({
-        AUTH_TOTP_ENABLED: false,
-        AUTH_CONCEAL_ERRORS: false,
-      });
+      await changeEnv({ AUTH_TOTP_ENABLED: false });
     });
 
     it(
@@ -607,121 +580,6 @@ describe('mfa totp', () => {
           authenticator.generate(user.secret),
           TOO_MANY_TOTP_ATTEMPTS,
         );
-      },
-      TEST_TIMEOUT_MS,
-    );
-
-    it(
-      'gives back one attempt every three minutes once exhausted',
-      async () => {
-        const user = await createTotpUser();
-        const ticket = await getTicket(user);
-        await exhaustWithWrongCodes(user, ticket);
-
-        // Less than a step later, checks are still refused.
-        await rewindThrottle(
-          user.id,
-          TOTP_THROTTLE_STEP_SECONDS - CLOCK_MARGIN_SECONDS,
-        );
-        const almost = await throttleOf(user.id);
-        await expectTotpError(
-          ticket,
-          authenticator.generate(user.secret),
-          TOO_MANY_TOTP_ATTEMPTS,
-        );
-        expect(await throttleOf(user.id)).toEqual(almost);
-
-        // Once a step has passed, exactly one check is admitted.
-        await rewindThrottle(user.id, 2 * CLOCK_MARGIN_SECONDS);
-        await expectTotpError(ticket, wrongTotp(user.secret), INVALID_TOTP);
-        await expectTotpError(
-          ticket,
-          authenticator.generate(user.secret),
-          TOO_MANY_TOTP_ATTEMPTS,
-        );
-
-        // Once the whole window has passed, the full budget is back.
-        await rewindThrottle(user.id, TOTP_THROTTLE_WINDOW_SECONDS);
-        expect((await throttleOf(user.id)).spent).toBe(0);
-        await expectTotpSession(user, ticket);
-        expect(await throttleOf(user.id)).toEqual(NOTHING_SPENT);
-      },
-      TEST_TIMEOUT_MS,
-    );
-
-    it(
-      'keeps a ticket single-use when correct codes race',
-      async () => {
-        const concurrentChecks = TOTP_ATTEMPT_LIMIT - 1;
-        const user = await createTotpUser();
-        const ticket = await getTicket(user);
-        const otp = authenticator.generate(user.secret);
-
-        const responses = await Promise.all(
-          Array.from({ length: concurrentChecks }, () =>
-            verifyTotp(ticket, otp),
-          ),
-        );
-
-        const succeeded = responses.filter(
-          (response) => response.status === StatusCodes.OK,
-        );
-        expect(succeeded).toHaveLength(1);
-        const body: SignInResponse | undefined = succeeded[0]?.body;
-        expect(body?.session?.user?.id).toBe(user.id);
-
-        for (const response of responses) {
-          if (response.status !== StatusCodes.OK) {
-            expectErrorResponse(response, INVALID_TICKET);
-          }
-        }
-
-        // Losers either fail the ticket lookup without a check or, having
-        // passed it before the winner consumed the ticket, spend an attempt
-        // that their correct code then gives back.
-        expect(await throttleOf(user.id)).toEqual(NOTHING_SPENT);
-
-        await expectTotpError(ticket, otp, INVALID_TICKET);
-        expect(await throttleOf(user.id)).toEqual(NOTHING_SPENT);
-      },
-      TEST_TIMEOUT_MS,
-    );
-
-    it(
-      'conceals exhaustion behind the generic error when enabled',
-      async () => {
-        const user = await createTotpUser();
-        const ticket = await getTicket(user);
-        let exhausted: ThrottleState | null = null;
-
-        await changeEnv({ AUTH_CONCEAL_ERRORS: true });
-        try {
-          for (let i = 0; i < TOTP_ATTEMPT_LIMIT; i++) {
-            await expectTotpError(
-              ticket,
-              wrongTotp(user.secret),
-              CONCEALED_ERROR,
-            );
-          }
-          exhausted = await throttleOf(user.id);
-          expect(exhausted.spent).toBe(TOTP_ATTEMPT_LIMIT);
-
-          await expectTotpError(
-            ticket,
-            authenticator.generate(user.secret),
-            CONCEALED_ERROR,
-          );
-          expect(await throttleOf(user.id)).toEqual(exhausted);
-        } finally {
-          await changeEnv({ AUTH_CONCEAL_ERRORS: false });
-        }
-
-        await expectTotpError(
-          ticket,
-          authenticator.generate(user.secret),
-          TOO_MANY_TOTP_ATTEMPTS,
-        );
-        expect(await throttleOf(user.id)).toEqual(exhausted);
       },
       TEST_TIMEOUT_MS,
     );

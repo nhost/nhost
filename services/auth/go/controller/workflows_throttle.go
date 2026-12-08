@@ -35,8 +35,8 @@ func (wf *Workflows) consumeThrottle(
 	rows, err := wf.db.ConsumeThrottle(ctx, sql.ConsumeThrottleParams{
 		ID:            userID,
 		Key:           t.key,
-		StepSeconds:   int32(t.step.Seconds()),
-		WindowSeconds: int32(t.window.Seconds()),
+		StepSeconds:   t.step.Seconds(),
+		WindowSeconds: t.window.Seconds(),
 	})
 	if err != nil {
 		logger.ErrorContext(

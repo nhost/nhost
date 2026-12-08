@@ -140,26 +140,23 @@ func (q *Queries) ConsumePKCEAuthorizationCode(ctx context.Context, arg ConsumeP
 const consumeThrottle = `-- name: ConsumeThrottle :execrows
 UPDATE auth.users
 SET throttles = throttles || jsonb_build_object($1::text,
-      GREATEST((throttles ->> $1::text)::timestamptz, now())
-        + $2::integer * interval '1 second')
+      GREATEST((throttles ->> $1::text)::timestamptz, now()) + make_interval(secs => $2))
 WHERE id = $3
-  AND GREATEST((throttles ->> $1::text)::timestamptz, now())
-        + $2::integer * interval '1 second'
-      <= now() + $4::integer * interval '1 second'
+  AND GREATEST((throttles ->> $1::text)::timestamptz, now()) + make_interval(secs => $2)
+      <= now() + make_interval(secs => $4)
 `
 
 type ConsumeThrottleParams struct {
 	Key           string
-	StepSeconds   int32
+	StepSeconds   float64
 	ID            uuid.UUID
-	WindowSeconds int32
+	WindowSeconds float64
 }
 
 // throttles[@key] is when the full budget for @key is back. Each attempt moves it
 // @step_seconds later; 0 rows means it would land more than @window_seconds ahead,
 // and the row is left unchanged. The UPDATE locks the user row, so concurrent
-// attempts on any replica are counted one at a time. The durations use sqlc.arg
-// because PostgreSQL parses @ as a prefix operator that binds looser than * and +.
+// attempts on any replica are counted one at a time.
 func (q *Queries) ConsumeThrottle(ctx context.Context, arg ConsumeThrottleParams) (int64, error) {
 	result, err := q.db.Exec(ctx, consumeThrottle,
 		arg.Key,

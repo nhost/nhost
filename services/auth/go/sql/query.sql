@@ -800,16 +800,13 @@ WHERE id = $1;
 -- throttles[@key] is when the full budget for @key is back. Each attempt moves it
 -- @step_seconds later; 0 rows means it would land more than @window_seconds ahead,
 -- and the row is left unchanged. The UPDATE locks the user row, so concurrent
--- attempts on any replica are counted one at a time. The durations use sqlc.arg
--- because PostgreSQL parses @ as a prefix operator that binds looser than * and +.
+-- attempts on any replica are counted one at a time.
 UPDATE auth.users
 SET throttles = throttles || jsonb_build_object(@key::text,
-      GREATEST((throttles ->> @key::text)::timestamptz, now())
-        + sqlc.arg(step_seconds)::integer * interval '1 second')
+      GREATEST((throttles ->> @key::text)::timestamptz, now()) + make_interval(secs => @step_seconds))
 WHERE id = @id
-  AND GREATEST((throttles ->> @key::text)::timestamptz, now())
-        + sqlc.arg(step_seconds)::integer * interval '1 second'
-      <= now() + sqlc.arg(window_seconds)::integer * interval '1 second';
+  AND GREATEST((throttles ->> @key::text)::timestamptz, now()) + make_interval(secs => @step_seconds)
+      <= now() + make_interval(secs => @window_seconds);
 
 -- name: ClearThrottle :exec
 -- Gives back the full budget for @key.

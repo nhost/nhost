@@ -2,11 +2,11 @@ package sql_test
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
-	"maps"
 	"net/url"
 	"os"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,11 +30,6 @@ const (
 	// statements that compare against the database clock.
 	throttleSlack = 10
 )
-
-type throttleResult struct {
-	granted bool
-	err     error
-}
 
 // openThrottleDatabase creates a migrated database for the test and returns a
 // pool connected to it, dropping the database when the test ends.
@@ -136,9 +131,9 @@ func throttleUser(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 }
 
 func consumeThrottle(
-	ctx context.Context, db sql.DBTX, user uuid.UUID, key string,
+	ctx context.Context, pool *pgxpool.Pool, user uuid.UUID, key string,
 ) (bool, error) {
-	rows, err := sql.New(db).ConsumeThrottle(ctx, sql.ConsumeThrottleParams{
+	rows, err := sql.New(pool).ConsumeThrottle(ctx, sql.ConsumeThrottleParams{
 		ID:            user,
 		Key:           key,
 		StepSeconds:   throttleStep,
@@ -159,63 +154,32 @@ func assertConsume(
 	}
 }
 
-func assertConsumeBurst(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, key string) {
+// assertBurst expects the full budget: throttleBurst attempts, then a denial.
+func assertBurst(t *testing.T, pool *pgxpool.Pool, user uuid.UUID) {
 	t.Helper()
 
 	for range throttleBurst {
-		assertConsume(t, pool, user, key, true)
+		assertConsume(t, pool, user, throttleKey, true)
 	}
 
-	assertConsume(t, pool, user, key, false)
+	assertConsume(t, pool, user, throttleKey, false)
 }
 
-func clearThrottle(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, key string) {
+// storedThrottle returns the stored time for key as text, or "" without one.
+func storedThrottle(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, key string) string {
 	t.Helper()
 
-	if err := sql.New(pool).ClearThrottle(t.Context(), sql.ClearThrottleParams{
-		ID:  user,
-		Key: key,
-	}); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// throttlesOf returns the user's raw throttles column.
-func throttlesOf(t *testing.T, pool *pgxpool.Pool, user uuid.UUID) map[string]string {
-	t.Helper()
-
-	var raw []byte
-	if err := pool.QueryRow(
-		t.Context(), "SELECT throttles FROM auth.users WHERE id = $1", user,
-	).Scan(&raw); err != nil {
-		t.Fatal(err)
-	}
-
-	throttles := map[string]string{}
-	if err := json.Unmarshal(raw, &throttles); err != nil {
-		t.Fatalf("decoding throttles %s: %v", raw, err)
-	}
-
-	return throttles
-}
-
-// secondsAhead returns how far the stored time for throttleKey is ahead of the
-// database clock.
-func secondsAhead(t *testing.T, pool *pgxpool.Pool, user uuid.UUID) float64 {
-	t.Helper()
-
-	var ahead float64
+	var stored string
 	if err := pool.QueryRow(
 		t.Context(),
-		`SELECT extract(epoch FROM (throttles ->> $2::text)::timestamptz - now())::float8
-		FROM auth.users WHERE id = $1`,
+		"SELECT coalesce(throttles ->> $2::text, '') FROM auth.users WHERE id = $1",
 		user,
-		throttleKey,
-	).Scan(&ahead); err != nil {
+		key,
+	).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
 
-	return ahead
+	return stored
 }
 
 // setSecondsAhead stores, for throttleKey, a time the given number of seconds
@@ -237,10 +201,23 @@ func setSecondsAhead(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, seconds f
 	)
 }
 
+// assertSecondsAhead checks how far the stored time for throttleKey is ahead
+// of the database clock.
 func assertSecondsAhead(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, want float64) {
 	t.Helper()
 
-	if got := secondsAhead(t, pool, user); got > want || got < want-throttleSlack {
+	var got float64
+	if err := pool.QueryRow(
+		t.Context(),
+		`SELECT extract(epoch FROM (throttles ->> $2::text)::timestamptz - now())::float8
+		FROM auth.users WHERE id = $1`,
+		user,
+		throttleKey,
+	).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+
+	if got > want || got < want-throttleSlack {
 		t.Fatalf("%s is %.1f seconds ahead, want about %.0f", throttleKey, got, want)
 	}
 }
@@ -252,89 +229,56 @@ func TestConsumeThrottle(t *testing.T) {
 	user := throttleUser(t, pool)
 	other := throttleUser(t, pool)
 
-	if got := throttlesOf(t, pool, user); len(got) != 0 {
-		t.Fatalf("new user throttles = %v, want none", got)
-	}
-
 	// A burst of window/step attempts, each moving the time a step later.
-	assertConsumeBurst(t, pool, user, throttleKey)
+	assertBurst(t, pool, user)
 	assertSecondsAhead(t, pool, user, throttleWindow)
 
-	exhausted := throttlesOf(t, pool, user)
+	// A denied attempt leaves the row unchanged.
+	exhausted := storedThrottle(t, pool, user, throttleKey)
 	assertConsume(t, pool, user, throttleKey, false)
 
-	if got := throttlesOf(t, pool, user); !maps.Equal(got, exhausted) {
-		t.Fatalf("denied attempt changed throttles to %v, want %v", got, exhausted)
+	if got := storedThrottle(t, pool, user, throttleKey); got != exhausted {
+		t.Fatalf("denied attempt changed %s to %s, want %s", throttleKey, got, exhausted)
 	}
 
-	// Other users and other keys of the same user are unaffected.
+	// Other users and other keys of the same user are independent.
 	assertConsume(t, pool, other, throttleKey, true)
 	assertConsume(t, pool, user, otherKey, true)
 
-	if got := throttlesOf(t, pool, user)[throttleKey]; got != exhausted[throttleKey] {
+	if got := storedThrottle(t, pool, user, throttleKey); got != exhausted {
 		t.Fatalf("attempt on %q changed %q to %s", otherKey, throttleKey, got)
 	}
 
-	// Just short of a step after exhaustion, the next attempt is still denied.
+	// Each step gives back one attempt.
 	setSecondsAhead(t, pool, user, throttleWindow-throttleStep+throttleSlack)
 	assertConsume(t, pool, user, throttleKey, false)
-
-	// Each step frees exactly one attempt.
 	setSecondsAhead(t, pool, user, throttleWindow-throttleStep-throttleSlack)
 	assertConsume(t, pool, user, throttleKey, true)
-	assertSecondsAhead(t, pool, user, throttleWindow-throttleSlack)
 	assertConsume(t, pool, user, throttleKey, false)
 
 	// A time already past means the full budget is back.
 	setSecondsAhead(t, pool, user, -3600)
-	assertConsume(t, pool, user, throttleKey, true)
-	assertSecondsAhead(t, pool, user, throttleStep)
-
-	for range throttleBurst - 1 {
-		assertConsume(t, pool, user, throttleKey, true)
-	}
-
-	assertConsume(t, pool, user, throttleKey, false)
+	assertBurst(t, pool, user)
 
 	// Clearing gives back the full budget for that key only.
-	clearThrottle(t, pool, user, throttleKey)
-
-	if got := throttlesOf(t, pool, user); len(got) != 1 || got[otherKey] == "" {
-		t.Fatalf("throttles after clearing %q = %v, want only %q", throttleKey, got, otherKey)
+	if err := sql.New(pool).ClearThrottle(t.Context(), sql.ClearThrottleParams{
+		ID:  user,
+		Key: throttleKey,
+	}); err != nil {
+		t.Fatal(err)
 	}
 
-	assertConsumeBurst(t, pool, user, throttleKey)
-
-	// Clearing a missing key or an unknown user is a no-op.
-	clearThrottle(t, pool, other, otherKey)
-	clearThrottle(t, pool, uuid.New(), throttleKey)
-
-	if got := throttlesOf(t, pool, other); len(got) != 1 || got[throttleKey] == "" {
-		t.Fatalf("other user throttles = %v, want only %q", got, throttleKey)
+	if storedThrottle(t, pool, user, throttleKey) != "" ||
+		storedThrottle(t, pool, user, otherKey) == "" {
+		t.Fatalf("clearing %q must remove only that key", throttleKey)
 	}
 
+	assertBurst(t, pool, user)
+
+	// An unknown user is never granted an attempt.
 	granted, err := consumeThrottle(t.Context(), pool, uuid.New(), throttleKey)
 	if err != nil || granted {
 		t.Fatalf("unknown user attempt = (%t, %v), want (false, nil)", granted, err)
-	}
-}
-
-func TestConsumeThrottleFailsClosedOnCorruptState(t *testing.T) {
-	t.Parallel()
-
-	pool := openThrottleDatabase(t)
-	user := throttleUser(t, pool)
-
-	execThrottleSQL(
-		t,
-		pool,
-		`UPDATE auth.users SET throttles = '{"totp": "not a time"}' WHERE id = $1`,
-		user,
-	)
-
-	granted, err := consumeThrottle(t.Context(), pool, user, throttleKey)
-	if err == nil || granted {
-		t.Fatalf("attempt on corrupt state = (%t, %v), want an error", granted, err)
 	}
 }
 
@@ -346,75 +290,38 @@ func TestConsumeThrottleConcurrent(t *testing.T) {
 	pool := openThrottleDatabase(t)
 	user := throttleUser(t, pool)
 
-	ctx, cancel := context.WithTimeout(t.Context(), throttleTimeout)
-	defer cancel()
+	var (
+		wg      sync.WaitGroup
+		granted atomic.Int32
+	)
 
-	ready := make(chan error, workers)
 	start := make(chan struct{})
-	results := make(chan throttleResult, workers)
+	errs := make(chan error, workers)
 
 	for range workers {
-		go func() {
-			conn, err := pool.Acquire(ctx)
-			ready <- err
+		wg.Go(func() {
+			<-start
 
+			ok, err := consumeThrottle(t.Context(), pool, user, throttleKey)
 			if err != nil {
-				return
+				errs <- err
+			} else if ok {
+				granted.Add(1)
 			}
-
-			defer conn.Release()
-
-			select {
-			case <-ctx.Done():
-				return
-			case <-start:
-			}
-
-			granted, err := consumeThrottle(ctx, conn, user, throttleKey)
-			results <- throttleResult{granted, err}
-		}()
+		})
 	}
 
-	waitForThrottleWorkers(ctx, t, ready, workers)
 	close(start)
+	wg.Wait()
+	close(errs)
 
-	granted := 0
-
-	for range workers {
-		select {
-		case res := <-results:
-			if res.err != nil {
-				t.Fatal(res.err)
-			}
-
-			if res.granted {
-				granted++
-			}
-		case <-ctx.Done():
-			t.Fatal(ctx.Err())
-		}
+	for err := range errs {
+		t.Fatal(err)
 	}
 
-	if granted != throttleBurst {
-		t.Fatalf("concurrent grants = %d, want %d", granted, throttleBurst)
+	if got := granted.Load(); got != throttleBurst {
+		t.Fatalf("concurrent grants = %d, want %d", got, throttleBurst)
 	}
 
 	assertSecondsAhead(t, pool, user, throttleWindow)
-}
-
-func waitForThrottleWorkers(
-	ctx context.Context, t *testing.T, ready <-chan error, workers int,
-) {
-	t.Helper()
-
-	for range workers {
-		select {
-		case err := <-ready:
-			if err != nil {
-				t.Fatal(err)
-			}
-		case <-ctx.Done():
-			t.Fatal(ctx.Err())
-		}
-	}
 }

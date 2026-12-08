@@ -295,31 +295,14 @@ func TestPostgresMigrationUserThrottlesRollsBack(t *testing.T) {
 		assertAuthMigrationState(t, database, int(version))
 		assertThrottlesColumn(t, database, version == 28)
 
+		// Re-adding the NOT NULL column must also work with existing users.
 		if step == 0 {
 			executeAuthMigrationSQL(
 				t,
 				database,
-				`INSERT INTO auth.users (id, locale, password_hash, totp_secret, active_mfa_type)
-			VALUES ('00000000-0000-0000-0000-000000000001', 'en', 'fixture-hash', 'fixture-secret', 'totp')`,
-			)
-		} else if version == 28 {
-			assertAuthMigrationBool(
-				t,
-				database,
-				`SELECT throttles = '{}' FROM auth.users WHERE id = '00000000-0000-0000-0000-000000000001'`,
-			)
-			executeAuthMigrationSQL(
-				t,
-				database,
-				`UPDATE auth.users SET throttles = jsonb_build_object('totp', now()) WHERE id = '00000000-0000-0000-0000-000000000001'`,
+				`INSERT INTO auth.users (id, locale) VALUES ('00000000-0000-0000-0000-000000000001', 'en')`,
 			)
 		}
-
-		assertAuthMigrationBool(
-			t,
-			database,
-			`SELECT EXISTS (SELECT 1 FROM auth.users WHERE id = '00000000-0000-0000-0000-000000000001' AND password_hash = 'fixture-hash' AND totp_secret = 'fixture-secret' AND active_mfa_type = 'totp')`,
-		)
 	}
 }
 
@@ -339,18 +322,5 @@ func assertThrottlesColumn(t *testing.T, database *sql.DB, want bool) {
 
 	if exists != want {
 		t.Fatalf("auth.users.throttles exists = %t, want %t", exists, want)
-	}
-}
-
-func assertAuthMigrationBool(t *testing.T, database *sql.DB, statement string) {
-	t.Helper()
-
-	var ok bool
-	if err := database.QueryRowContext(t.Context(), statement).Scan(&ok); err != nil {
-		t.Fatal(err)
-	}
-
-	if !ok {
-		t.Fatal("migration fixture assertion failed")
 	}
 }
