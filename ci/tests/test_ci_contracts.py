@@ -221,6 +221,29 @@ class ContractsTests(unittest.TestCase):
                     else:
                         self.assertFalse(matches)
 
+    def test_biome_config_changes_trigger_nixops_checks(self):
+        # test_biome_version.py compares the $schema of every Biome config
+        # with the pinned Biome, so a config-only change must run it too.
+        configs = [
+            str(path.relative_to(REPO))
+            for name in ("biome.json", "biome.jsonc")
+            for path in REPO.rglob(name)
+        ]
+        self.assertIn("biome.json", configs)
+        # Configs added later, in any project, must match as well.
+        configs += ["examples/new/biome.json", "examples/new/biome.jsonc"]
+        workflow = load(WORKFLOWS / "nixops_checks.yaml")
+        pattern_sets = [
+            triggers(workflow)["pull_request_target"]["paths"],
+            workflow["jobs"]["detect-changes"]["with"]["patterns"].splitlines(),
+        ]
+        for patterns in pattern_sets:
+            for config in configs:
+                with self.subTest(patterns=patterns, config=config):
+                    self.assertTrue(
+                        any(fnmatch.fnmatchcase(config, pattern) for pattern in patterns)
+                    )
+
     def test_variant_makefiles_use_shared_out_links_and_cache_roots(self):
         for project, variable, expected in [
             ("functions", "NODE_VERSION=24", "functions-node24-docker-image"),
