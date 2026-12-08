@@ -1,6 +1,8 @@
 (
   final: prev:
   let
+    # The `$schema` URL in biome.json and templates/biome.json names the same
+    # version; the ci check (ci/tests/test_biome_version.py) fails if they differ.
     biome_version = "2.5.11";
 
     # Keep runtime overrides under `pkgs.nhost.*`. Overriding global nixpkgs
