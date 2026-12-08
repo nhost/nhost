@@ -161,7 +161,7 @@ describe('CommandPalette', () => {
   });
 
   it('emits drill intent so the host can push a scope and narrow the list', async () => {
-    const Host = () => {
+    function Host() {
       const [scopeStack, setScopeStack] = useState<CommandNode[]>([]);
       const visibleItems =
         scopeStack.length > 0
@@ -187,7 +187,7 @@ describe('CommandPalette', () => {
           scopeTouched={scopeStack.length > 0}
         />
       );
-    };
+    }
 
     render(<Host />);
 
@@ -324,7 +324,7 @@ describe('CommandPalette', () => {
   });
 
   it('resets the selection to the top result and scrolls up when the query changes', async () => {
-    const Host = () => {
+    function Host() {
       const [query, setQuery] = useState('data');
 
       return (
@@ -346,7 +346,7 @@ describe('CommandPalette', () => {
           scopeTouched={false}
         />
       );
-    };
+    }
 
     render(<Host />);
     const input = screen.getByRole('combobox');
