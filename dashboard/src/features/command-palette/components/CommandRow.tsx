@@ -64,23 +64,25 @@ const splitTitle = (title: string, ranges: ScoredNode['titleRanges']) => {
   return segments;
 };
 
-const HighlightedTitle = ({ title, ranges }: HighlightedTitleProps) => (
-  <span>
-    {splitTitle(title, ranges).map((segment) =>
-      segment.highlighted ? (
-        <mark
-          className="-mx-0.5 rounded-sm bg-accent px-0.5 text-accent-foreground"
-          data-testid="command-palette-title-highlight"
-          key={segment.key}
-        >
-          {segment.text}
-        </mark>
-      ) : (
-        <span key={segment.key}>{segment.text}</span>
-      ),
-    )}
-  </span>
-);
+function HighlightedTitle({ title, ranges }: HighlightedTitleProps) {
+  return (
+    <span>
+      {splitTitle(title, ranges).map((segment) =>
+        segment.highlighted ? (
+          <mark
+            className="-mx-0.5 rounded-sm bg-accent px-0.5 text-accent-foreground"
+            data-testid="command-palette-title-highlight"
+            key={segment.key}
+          >
+            {segment.text}
+          </mark>
+        ) : (
+          <span key={segment.key}>{segment.text}</span>
+        ),
+      )}
+    </span>
+  );
+}
 
 const getTrail = (node: ScoredNode['node']) => {
   if (node.breadcrumb?.length) {

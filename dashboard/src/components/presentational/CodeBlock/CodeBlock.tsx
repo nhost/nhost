@@ -38,40 +38,42 @@ function CodeTabBar({
   );
 }
 
-export const CodeBlock = ({
+export function CodeBlock({
   filename,
   children,
   className,
   copyToClipboardToastTitle,
   ref,
   ...props
-}: CodeBlockProps & { ref?: Ref<HTMLDivElement> }) => (
-  <div
-    className={cn(
-      'not-prose relative mt-5 w-full min-w-0 max-w-full rounded-md bg-muted px-2 pb-2',
-      filename && 'pt-2',
-      className,
-    )}
-    ref={ref}
-    {...props}
-  >
-    {filename ? (
-      <CodeTabBar filename={filename}>
+}: CodeBlockProps & { ref?: Ref<HTMLDivElement> }) {
+  return (
+    <div
+      className={cn(
+        'not-prose relative mt-5 w-full min-w-0 max-w-full rounded-md bg-muted px-2 pb-2',
+        filename && 'pt-2',
+        className,
+      )}
+      ref={ref}
+      {...props}
+    >
+      {filename ? (
+        <CodeTabBar filename={filename}>
+          <CopyToClipboardButton
+            textToCopy={getNodeText(children)}
+            title={copyToClipboardToastTitle}
+            className="relative"
+          />
+        </CodeTabBar>
+      ) : (
         <CopyToClipboardButton
           textToCopy={getNodeText(children)}
           title={copyToClipboardToastTitle}
-          className="relative"
+          className="absolute top-3 right-3"
         />
-      </CodeTabBar>
-    ) : (
-      <CopyToClipboardButton
-        textToCopy={getNodeText(children)}
-        title={copyToClipboardToastTitle}
-        className="absolute top-3 right-3"
-      />
-    )}
-    <pre className="w-full max-w-full whitespace-pre-wrap break-words pr-10">
-      <code className="break-all font-mono">{children}</code>
-    </pre>
-  </div>
-);
+      )}
+      <pre className="w-full max-w-full whitespace-pre-wrap break-words pr-10">
+        <code className="break-all font-mono">{children}</code>
+      </pre>
+    </div>
+  );
+}

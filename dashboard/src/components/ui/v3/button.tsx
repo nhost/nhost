@@ -91,7 +91,7 @@ export interface ButtonProps
   ref?: React.Ref<HTMLButtonElement>;
 }
 
-const Button = ({
+function Button({
   className,
   variant,
   size,
@@ -99,7 +99,7 @@ const Button = ({
   type = asChild ? undefined : 'button',
   ref,
   ...props
-}: ButtonProps) => {
+}: ButtonProps) {
   const Comp = asChild ? Slot : 'button';
 
   return (
@@ -110,16 +110,16 @@ const Button = ({
       {...props}
     />
   );
-};
+}
 
-const ButtonWithLoading = ({
+function ButtonWithLoading({
   loading,
   disabled,
   children,
   loaderClassName,
   ref,
   ...props
-}: ButtonProps & { loading?: boolean; loaderClassName?: string }) => {
+}: ButtonProps & { loading?: boolean; loaderClassName?: string }) {
   return (
     <Button
       disabled={loading || disabled}
@@ -133,6 +133,6 @@ const ButtonWithLoading = ({
       {children}
     </Button>
   );
-};
+}
 
 export { Button, ButtonWithLoading, buttonVariants };
