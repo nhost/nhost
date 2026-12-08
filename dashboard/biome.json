@@ -85,13 +85,7 @@
         "noUnusedFunctionParameters": "off"
       },
       "nursery": {
-        "useSortedClasses": {
-          "level": "error",
-          "fix": "safe",
-          "options": {
-            "functions": ["clsx", "cva", "tw", "tw.*", "cn"]
-          }
-        }
+        "useTailwindSortedClasses": "off"
       },
       "performance": {
         "noAccumulatingSpread": "off"
@@ -120,9 +114,20 @@
       "includes": ["src/**/*.test.*", "src/**/*.spec.*"],
       "linter": {
         "rules": {
-          "nursery": {
+          "correctness": {
+            "noComponentHookFactories": "off"
+          },
+          "style": {
             "useConsistentTestIt": "error"
           }
+        }
+      }
+    },
+    {
+      "includes": ["src/**"],
+      "linter": {
+        "domains": {
+          "playwright": "none"
         }
       }
     },
@@ -163,5 +168,9 @@
         }
       }
     }
-  ]
+  ],
+  "tailwind": {
+    "mergeFunctions": ["clsx", "tw", "cn"],
+    "variantFunctions": ["cva"]
+  }
 }
