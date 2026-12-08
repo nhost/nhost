@@ -51,6 +51,8 @@ let
       ./.env.example
       ./.dependency-cruiser.cjs
       ./.dependency-cruiser-known-violations.json
+      ./biome-suppressions.json
+      ./scripts
       ./biome.jsonc
       ./.lychee.toml
       ./components.json
