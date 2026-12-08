@@ -16,7 +16,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
-import { CommandRow } from '@/features/command-palette/components/CommandRow';
+import CommandRow from '@/features/command-palette/components/CommandRow';
 import { Kbd } from '@/features/command-palette/components/Kbd';
 import { useAnimatedHeight } from '@/features/command-palette/hooks/useAnimatedHeight';
 import { isContainer } from '@/features/command-palette/lib/machine';
