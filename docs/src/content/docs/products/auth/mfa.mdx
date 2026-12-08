@@ -102,6 +102,10 @@ const response = await nhost.auth.verifySignInMfaTotp({
 // response.body.session contains the access + refresh tokens
 ```
 
+:::note
+After 5 incorrect codes, verification returns `otp-too-many-attempts` instead of `invalid-totp`. Wait a few minutes and try again. This applies to every TOTP code, including elevation and enabling or disabling MFA.
+:::
+
 ### Sign-In with MFA Flow
 
 ```mermaid

@@ -361,8 +361,6 @@ Every endpoint that verifies a TOTP code (`POST /signin/mfa/totp`, `POST /elevat
 - Verify every TOTP code through `ctrl.validateTOTP` (`go/controller/workflows_totp.go`), after the endpoint's prerequisites (ticket or JWT user lookup, `ValidateUser`, the MFA type and secret checks, and secret decryption), so failed prerequisites never spend an attempt. Don't wrap the attempt in a transaction that also covers validation or session creation, which would hold the row lock.
 - Fail closed: a `ConsumeThrottle` error returns `internal-server-error`, while a `ClearThrottle` error is only logged. Exhaustion returns HTTP 429 `otp-too-many-attempts`, or the generic HTTP 400 when `AUTH_CONCEAL_ERRORS` is enabled. Never log tickets, codes, or secrets on this path.
 
-Rollout: an older Auth build downgrades migration 28 and drops the column, and newer replicas then fail every TOTP check closed until they restart. Stop every older Auth binary before starting a build with migration 28; a mixed-version rolling deployment isn't safe.
-
 ### Optional Authentication
 
 ```go
