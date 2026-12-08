@@ -47,8 +47,8 @@ func getUserSigninMfaTotp(userID uuid.UUID) sql.AuthUser {
 	}
 }
 
-// totpThrottleParams is the attempt every TOTP check spends: up to five at
-// once, then one more every three minutes.
+// totpThrottleParams is the attempt a throttled TOTP check spends: up to five
+// at once, then one more every three minutes.
 func totpThrottleParams(userID uuid.UUID) sql.ConsumeThrottleParams {
 	return sql.ConsumeThrottleParams{
 		ID:            userID,

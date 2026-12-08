@@ -523,7 +523,7 @@ describe('mfa totp', () => {
         const user = await createTotpUser();
         const correct = () => authenticator.generate(user.secret);
 
-        // Activating MFA with a correct code left nothing spent.
+        // Activating MFA spends no attempt.
         expect(await usersWithThrottles()).toEqual([]);
 
         await expectTotpError(`mfaTotp:${uuidv4()}`, correct(), INVALID_TICKET);

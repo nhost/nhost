@@ -107,6 +107,7 @@ Signing in, including completing a TOTP MFA challenge, does not itself add the e
 - Email elevation codes expire after **10 minutes**; SMS elevation codes expire after **5 minutes**. Both are six-digit, single-use codes.
 - Only one email or SMS OTP can be outstanding per user. Requesting another code, including for sign-in or a phone-number change, replaces the previous one. When offering resend or switching methods, prompt for the newest code.
 - An incorrect or expired code returns `invalid-otp`. After **five incorrect attempts**, the code is invalidated and verification returns `otp-too-many-attempts`; request a new code to continue. Error concealment can replace this with a generic error.
+- An incorrect TOTP code returns `invalid-totp`. After **five incorrect codes**, verification returns `otp-too-many-attempts`; wait a few minutes and try again. Error concealment can replace this with a generic error.
 
 ### API endpoints and SDK methods
 

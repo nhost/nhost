@@ -10,7 +10,7 @@ import (
 )
 
 // validateTOTP spends one of the user's TOTP attempts under throttleTOTP, which
-// every endpoint that verifies a TOTP code shares, and then validates the code.
+// TOTP sign-in, elevation and MFA deactivation share, and then validates the code.
 // A valid code gives the user back the full budget and returns nil. Otherwise it
 // returns the response to send: an internal error when the attempt can't be
 // recorded, the exhausted-budget error, or invalid-totp.
