@@ -357,6 +357,9 @@ function SupportAttachmentEditor({
   const extensions = useMemo(() => {
     const attributes: Record<string, string> = {
       role: 'textbox',
+      spellcheck: 'true',
+      autocorrect: 'on',
+      autocapitalize: 'sentences',
       'aria-label': label,
       'aria-multiline': 'true',
       'aria-readonly': String(disabled),
