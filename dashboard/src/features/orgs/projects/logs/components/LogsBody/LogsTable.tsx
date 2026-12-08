@@ -100,6 +100,7 @@ export function LogsTable({
 
       const stickyCover = ACTIONS_WIDTH + TIMESTAMP_WIDTH;
 
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
       requestAnimationFrame(() => {
         const segments = scrollEl.querySelectorAll<HTMLElement>(
           '[data-search-current]',

@@ -244,6 +244,7 @@ function SupportAttachmentEditor({
     });
   }, [refresh, uploadPrefix]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   function getAttachmentDrop(x: number, y: number) {
     const source = draggedAttachment.current;
     const view = editor.current?.view;
@@ -437,6 +438,7 @@ function SupportAttachmentEditor({
         dropCaret.current?.setAttribute('hidden', '');
         draggedAttachment.current = null;
       }}
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
       onDragOverCapture={(event) => {
         if (event.dataTransfer.types.includes(ATTACHMENT_DRAG_TYPE)) {
           event.preventDefault();

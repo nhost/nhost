@@ -200,6 +200,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
 
   const handleFieldToggle = useCallback(
     (schemaTypeIndex: number, fieldIndex: number, checked: boolean) => {
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
       setRemoteSchemaFields((prev) => {
         const newFields = [...prev];
         const schemaType = newFields[schemaTypeIndex];
@@ -238,6 +239,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
           const checkTypeDependencies = (
             baseType: string,
             visited: Set<string> = new Set(),
+            // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
           ) => {
             if (visited.has(baseType)) {
               return;
@@ -269,6 +271,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
                     : [],
                 };
 
+                // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
                 newFields[depTypeIndex].children?.forEach((childField) => {
                   if (childField.return) {
                     const childBaseType = getBaseTypeName(childField.return);

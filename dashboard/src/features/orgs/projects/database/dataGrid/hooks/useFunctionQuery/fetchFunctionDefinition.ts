@@ -103,6 +103,7 @@ export interface FetchFunctionDefinitionReturnType {
  * @param options - Options to use for the fetch call.
  * @returns The function definition SQL.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default async function fetchFunctionDefinition({
   dataSource,
   functionOID,

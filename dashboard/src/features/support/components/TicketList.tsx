@@ -92,6 +92,7 @@ function ticketSuggestions(
   return [...places, ...tickets].slice(0, SUGGESTION_LIMIT);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TicketList() {
   const router = useRouter();
   const { user, isAgent, queryKey, request } = useSupportSession();
@@ -468,6 +469,7 @@ export default function TicketList() {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {/** biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
             {rows.slice(0, pageSize).map((ticket) => {
               const replies = ticket.comments_aggregate?.aggregate?.count ?? 0;
               const attention = needsAttention.includes(ticket.status);

@@ -189,6 +189,7 @@ export function useDataBrowserActions({
     useState<string>();
   const [sidebarMenuObject, setSidebarMenuObject] = useState<string>();
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   async function handleDeleteDatabaseObjectConfirmation(
     schema: string,
     name: string,

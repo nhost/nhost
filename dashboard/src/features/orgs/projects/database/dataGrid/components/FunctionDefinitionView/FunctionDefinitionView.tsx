@@ -36,6 +36,7 @@ const EditFunctionForm = dynamic(
   },
 );
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FunctionDefinitionView() {
   const { resolvedTheme } = useThemePreference();
   const router = useRouter();

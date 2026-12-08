@@ -14,6 +14,7 @@ export type DataGridTextCellProps<
   TData extends UnknownDataGridRow = UnknownDataGridRow,
 > = CommonDataGridCellProps<TData, string | null>;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataGridTextCell<
   TData extends UnknownDataGridRow = UnknownDataGridRow,
 >({
