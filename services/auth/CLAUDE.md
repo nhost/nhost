@@ -353,14 +353,6 @@ Session tokens, OAuth2 access tokens, OIDC ID tokens and provider state tokens a
 - `Validate` accepts absent `aud` on the checked purposes during transition, but rejects malformed or mismatched present `aud`. OAuth2 access tokens additionally accept pre-change tokens without `client_id`, or tokens whose sole `aud` is their own string `client_id`; non-string `client_id` is rejected when audience checking is enabled. These audience exceptions and legacy `typ: JWT` support are temporary (remove in auth@0.54.0).
 - Session access `sid` is `auth.refresh_tokens.id`; OAuth2 access `sid` is `auth.oauth2_refresh_tokens.id`. Both stay stable on refresh, while each issued access token has a fresh random UUID `jti`. ID and provider-state tokens do not gain these claims.
 
-### TOTP Attempt Cap
-
-Every endpoint that verifies a TOTP code (`POST /signin/mfa/totp`, `POST /elevate/totp`, and MFA activation and deactivation through `POST /user/mfa`) shares one per-user throttle across IP addresses, tickets, and Auth replicas: five attempts at once, then one more every three minutes, and a correct code gives all five back. The cap is a security guarantee, so keep these invariants:
-
-- State lives in `auth.users.throttles` (migration 28), a JSON object mapping each throttle key to the time at which the full budget is back. `ConsumeThrottle` spends an attempt in one row-locking `UPDATE`, so concurrent attempts on any replica are counted one at a time, and `ClearThrottle` removes the key. The limits are Go `throttle` values in `go/controller/workflows_throttle.go`. Don't move the cap to the cache-backed IP limiter, which is approximate, per replica, or fails open.
-- Verify every TOTP code through `ctrl.validateTOTP` (`go/controller/workflows_totp.go`), after the endpoint's prerequisites (ticket or JWT user lookup, `ValidateUser`, the MFA type and secret checks, and secret decryption), so failed prerequisites never spend an attempt. Don't wrap the attempt in a transaction that also covers validation or session creation, which would hold the row lock.
-- Fail closed: a `ConsumeThrottle` error returns `internal-server-error`, while a `ClearThrottle` error is only logged. Exhaustion returns HTTP 429 `otp-too-many-attempts`, or the generic HTTP 400 when `AUTH_CONCEAL_ERRORS` is enabled. Never log tickets, codes, or secrets on this path.
-
 ### Optional Authentication
 
 ```go
