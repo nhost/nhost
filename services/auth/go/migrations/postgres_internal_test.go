@@ -63,7 +63,7 @@ func TestPostgresMigrationBundle(t *testing.T) {
 func TestPostgresMigrationBundleRejectsInvalidSourceFixtures(t *testing.T) {
 	t.Parallel()
 
-	const targetDownMigration = "00028_totp_sign_in_attempts.down.sql"
+	const targetDownMigration = "00028_user_throttles.down.sql"
 
 	tests := []struct {
 		name      string

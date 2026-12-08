@@ -126,11 +126,6 @@ type AuthSchemaMigrationCatalog struct {
 	ArchiveBatchID pgtype.UUID
 }
 
-type AuthTotpSignInAttempt struct {
-	UserID      uuid.UUID
-	AttemptedAt []pgtype.Timestamptz
-}
-
 // User account information. Don't modify its structure as Hasura Auth relies on it to function properly.
 type AuthUser struct {
 	ID                           uuid.UUID
@@ -161,6 +156,7 @@ type AuthUser struct {
 	OtpAttempts                  int16
 	NewPhoneNumber               pgtype.Text
 	PendingSmsDeanonymizeOptions []byte
+	Throttles                    []byte
 }
 
 // Active providers for a given user. Don't modify its structure as Hasura Auth relies on it to function properly.

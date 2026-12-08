@@ -83,65 +83,6 @@ $_$;
 ALTER FUNCTION auth.is_valid_oauth2_scope(scope text) OWNER TO postgres;
 
 --
--- Name: prune_totp_sign_in_attempts(timestamp with time zone[], timestamp with time zone); Type: FUNCTION; Schema: auth; Owner: postgres
---
-
-CREATE FUNCTION auth.prune_totp_sign_in_attempts(attempts timestamp with time zone[], sampled_at timestamp with time zone) RETURNS timestamp with time zone[]
-    LANGUAGE sql IMMUTABLE
-    SET search_path TO 'pg_catalog'
-    AS $$
-    SELECT ARRAY(
-        SELECT attempted_at
-        FROM unnest(attempts) WITH ORDINALITY AS entries(attempted_at, position)
-        WHERE attempted_at > sampled_at - interval '5 minutes'
-        ORDER BY position
-    );
-$$;
-
-
-ALTER FUNCTION auth.prune_totp_sign_in_attempts(attempts timestamp with time zone[], sampled_at timestamp with time zone) OWNER TO postgres;
-
---
--- Name: reserve_totp_sign_in_attempt(uuid); Type: FUNCTION; Schema: auth; Owner: postgres
---
-
-CREATE FUNCTION auth.reserve_totp_sign_in_attempt(resolved_user_id uuid) RETURNS boolean
-    LANGUAGE plpgsql
-    SET search_path TO 'pg_catalog'
-    AS $$
-DECLARE
-    attempts timestamptz[];
-    sampled_at timestamptz;
-BEGIN
-    INSERT INTO auth.totp_sign_in_attempts (user_id)
-    VALUES (resolved_user_id)
-    ON CONFLICT (user_id) DO NOTHING;
-
-    SELECT attempted_at INTO STRICT attempts
-    FROM auth.totp_sign_in_attempts
-    WHERE user_id = resolved_user_id
-    FOR UPDATE;
-
-    -- Sample only after acquiring the row lock, including any lock wait on insert.
-    sampled_at := clock_timestamp();
-    attempts := auth.prune_totp_sign_in_attempts(attempts, sampled_at);
-
-    IF cardinality(attempts) >= 5 THEN
-        RETURN false;
-    END IF;
-
-    UPDATE auth.totp_sign_in_attempts
-    SET attempted_at = array_append(attempts, sampled_at)
-    WHERE user_id = resolved_user_id;
-
-    RETURN true;
-END;
-$$;
-
-
-ALTER FUNCTION auth.reserve_totp_sign_in_attempt(resolved_user_id uuid) OWNER TO postgres;
-
---
 -- Name: set_current_timestamp_updated_at(); Type: FUNCTION; Schema: auth; Owner: postgres
 --
 
@@ -450,20 +391,6 @@ COMMENT ON TABLE auth.schema_migrations IS 'Internal table for tracking migratio
 
 
 --
--- Name: totp_sign_in_attempts; Type: TABLE; Schema: auth; Owner: postgres
---
-
-CREATE TABLE auth.totp_sign_in_attempts (
-    user_id uuid NOT NULL,
-    attempted_at timestamp with time zone[] DEFAULT '{}'::timestamp with time zone[] NOT NULL,
-    CONSTRAINT totp_sign_in_attempts_attempted_at_check CHECK ((cardinality(attempted_at) <= 5)),
-    CONSTRAINT totp_sign_in_attempts_attempted_at_check1 CHECK ((array_position(attempted_at, NULL::timestamp with time zone) IS NULL))
-);
-
-
-ALTER TABLE auth.totp_sign_in_attempts OWNER TO postgres;
-
---
 -- Name: user_providers; Type: TABLE; Schema: auth; Owner: postgres
 --
 
@@ -566,6 +493,7 @@ CREATE TABLE auth.users (
     otp_attempts smallint DEFAULT 0 NOT NULL,
     new_phone_number text,
     pending_sms_deanonymize_options jsonb,
+    throttles jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT active_mfa_types_check CHECK (((active_mfa_type = 'totp'::text) OR (active_mfa_type = 'sms'::text)))
 );
 
@@ -697,14 +625,6 @@ ALTER TABLE ONLY auth.schema_migration_catalog
 
 ALTER TABLE ONLY auth.schema_migrations
     ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
-
-
---
--- Name: totp_sign_in_attempts totp_sign_in_attempts_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
---
-
-ALTER TABLE ONLY auth.totp_sign_in_attempts
-    ADD CONSTRAINT totp_sign_in_attempts_pkey PRIMARY KEY (user_id);
 
 
 --
@@ -1060,14 +980,6 @@ ALTER TABLE ONLY auth.refresh_tokens
 
 ALTER TABLE ONLY auth.schema_migration_catalog
     ADD CONSTRAINT schema_migration_catalog_previous_id_fkey FOREIGN KEY (previous_id) REFERENCES auth.schema_migration_catalog(id) ON DELETE RESTRICT;
-
-
---
--- Name: totp_sign_in_attempts totp_sign_in_attempts_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
---
-
-ALTER TABLE ONLY auth.totp_sign_in_attempts
-    ADD CONSTRAINT totp_sign_in_attempts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
 
 --

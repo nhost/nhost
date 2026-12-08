@@ -2,7 +2,6 @@ package controller
 
 import (
 	"context"
-	"net/http"
 
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/auth/go/api"
@@ -40,22 +39,12 @@ func (ctrl *Controller) VerifySignInMfaTotp( //nolint:ireturn
 		return ctrl.sendError(ErrInternalServerError), nil
 	}
 
-	// Every check that reaches validation spends a slot, so the per-user cap
-	// holds however many IP addresses or tickets an attacker uses.
-	granted, apiErr := ctrl.wf.reserveTOTPSignInAttempt(ctx, user.ID, logger)
-	if apiErr != nil {
-		return ctrl.sendError(apiErr), nil
-	}
-
-	if !granted {
-		logger.WarnContext(ctx, "too many totp sign-in attempts")
-		return ctrl.totpSignInAttemptsExhausted(), nil
-	}
-
-	valid := ctrl.totp.Validate(req.Body.Otp, string(totpSecret))
-	if !valid {
-		logger.WarnContext(ctx, "invalid totp")
-		return ctrl.sendError(ErrInvalidTotp), nil
+	// Every check that reaches validation is counted per user, so the cap holds
+	// however many IP addresses or tickets an attacker uses.
+	if response := ctrl.validateTOTP(
+		ctx, user.ID, req.Body.Otp, string(totpSecret), logger,
+	); response != nil {
+		return *response, nil
 	}
 
 	user, apiErr = ctrl.wf.GetUserByTicket(ctx, req.Body.Ticket, logger)
@@ -72,19 +61,4 @@ func (ctrl *Controller) VerifySignInMfaTotp( //nolint:ireturn
 	return api.VerifySignInMfaTotp200JSONResponse{
 		Session: session,
 	}, nil
-}
-
-// totpSignInAttemptsExhausted reuses the otp-too-many-attempts identifier with a
-// TOTP-specific status and message. The shared mapping tells email and SMS users
-// to request a new code, which does not apply to an authenticator app.
-func (ctrl *Controller) totpSignInAttemptsExhausted() ErrorResponse {
-	if ctrl.config.ConcealErrors {
-		return ctrl.sendError(ErrTooManyOTPAttempts)
-	}
-
-	return ErrorResponse{
-		Status:  http.StatusTooManyRequests,
-		Error:   api.OtpTooManyAttempts,
-		Message: "Too many TOTP attempts. Please try again later.",
-	}
 }

@@ -796,8 +796,24 @@ UPDATE auth.users
 SET totp_secret = $2
 WHERE id = $1;
 
--- name: ReserveTOTPSignInAttempt :one
-SELECT auth.reserve_totp_sign_in_attempt(sqlc.arg(user_id)::uuid)::boolean;
+-- name: ConsumeThrottle :execrows
+-- throttles[@key] is when the full budget for @key is back. Each attempt moves it
+-- @step_seconds later; 0 rows means it would land more than @window_seconds ahead,
+-- and the row is left unchanged. The UPDATE locks the user row, so concurrent
+-- attempts on any replica are counted one at a time. The durations use sqlc.arg
+-- because PostgreSQL parses @ as a prefix operator that binds looser than * and +.
+UPDATE auth.users
+SET throttles = throttles || jsonb_build_object(@key::text,
+      GREATEST((throttles ->> @key::text)::timestamptz, now())
+        + sqlc.arg(step_seconds)::integer * interval '1 second')
+WHERE id = @id
+  AND GREATEST((throttles ->> @key::text)::timestamptz, now())
+        + sqlc.arg(step_seconds)::integer * interval '1 second'
+      <= now() + sqlc.arg(window_seconds)::integer * interval '1 second';
+
+-- name: ClearThrottle :exec
+-- Gives back the full budget for @key.
+UPDATE auth.users SET throttles = throttles - @key::text WHERE id = @id;
 
 -- name: UpdateUserActiveMFAType :exec
 UPDATE auth.users

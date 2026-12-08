@@ -62,7 +62,7 @@ func getConfigConcealErrors() *controller.Config {
 }
 
 // signInMfaTotpPrerequisiteFailure expects only the non-consuming ticket lookup,
-// so the strict mock fails the test if a failed prerequisite reserves an attempt
+// so the strict mock fails the test if a failed prerequisite spends an attempt
 // or consumes the ticket.
 func signInMfaTotpPrerequisiteFailure(
 	user sql.AuthUser, err error,
@@ -78,10 +78,28 @@ func signInMfaTotpPrerequisiteFailure(
 	}
 }
 
-// signInMfaTotpReservation expects the ticket lookup followed by the attempt
-// reservation and nothing else, so the ticket is never consumed.
-func signInMfaTotpReservation(
-	user sql.AuthUser, granted bool, err error,
+// totpThrottleParams is the attempt every TOTP check spends: up to five at once,
+// then one more every three minutes.
+func totpThrottleParams(userID uuid.UUID) sql.ConsumeThrottleParams {
+	return sql.ConsumeThrottleParams{
+		ID:            userID,
+		Key:           "totp",
+		StepSeconds:   180,
+		WindowSeconds: 900,
+	}
+}
+
+// clearTOTPThrottleParams gives the user back the full TOTP budget after a
+// valid code.
+func clearTOTPThrottleParams(userID uuid.UUID) sql.ClearThrottleParams {
+	return sql.ClearThrottleParams{ID: userID, Key: "totp"}
+}
+
+// signInMfaTotpAttempt expects the ticket lookup followed by one TOTP attempt,
+// granted when ConsumeThrottle returns one row, and nothing else, so the
+// throttle is never cleared and the ticket never consumed.
+func signInMfaTotpAttempt(
+	user sql.AuthUser, rows int64, err error,
 ) func(*gomock.Controller) controller.DBClient {
 	return func(ctrl *gomock.Controller) controller.DBClient {
 		mock := mock.NewMockDBClient(ctrl)
@@ -90,9 +108,9 @@ func signInMfaTotpReservation(
 			mock.EXPECT().GetUserByActiveTicket(
 				gomock.Any(), sql.Text(signInMfaTotpTicket),
 			).Return(user, nil),
-			mock.EXPECT().ReserveTOTPSignInAttempt(
-				gomock.Any(), user.ID,
-			).Return(granted, err),
+			mock.EXPECT().ConsumeThrottle(
+				gomock.Any(), totpThrottleParams(user.ID),
+			).Return(rows, err),
 		)
 
 		return mock
@@ -149,80 +167,99 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		return user
 	}
 
+	// signIn expects a valid code to spend an attempt and then clear the
+	// throttle, which returns clearErr, before the ticket is consumed.
+	signIn := func(clearErr error) func(*gomock.Controller) controller.DBClient {
+		return func(ctrl *gomock.Controller) controller.DBClient {
+			mock := mock.NewMockDBClient(ctrl)
+
+			gomock.InOrder(
+				mock.EXPECT().GetUserByActiveTicket(
+					gomock.Any(), sql.Text(signInMfaTotpTicket),
+				).Return(getUserSigninMfaTotp(userID), nil),
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int64(1), nil),
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(clearErr),
+				mock.EXPECT().GetUserByTicket(
+					gomock.Any(), sql.Text(signInMfaTotpTicket),
+				).Return(getUserSigninMfaTotp(userID), nil),
+			)
+
+			mock.EXPECT().GetUserRoles(
+				gomock.Any(), userID,
+			).Return([]sql.AuthUserRole{
+				{UserID: userID, Role: "user"},
+				{UserID: userID, Role: "me"},
+			}, nil)
+
+			mock.EXPECT().InsertRefreshtoken(
+				gomock.Any(),
+				cmpDBParams(sql.InsertRefreshtokenParams{
+					UserID:           userID,
+					RefreshTokenHash: pgtype.Text{},
+					ExpiresAt:        sql.TimestampTz(time.Now().Add(30 * 24 * time.Hour)),
+					Type:             sql.RefreshTokenTypeRegular,
+					Metadata:         nil,
+				}),
+			).Return(refreshTokenID, nil)
+
+			mock.EXPECT().UpdateUserLastSeen(
+				gomock.Any(), userID,
+			).Return(sql.TimestampTz(time.Now()), nil)
+
+			return mock
+		}
+	}
+
+	session := api.VerifySignInMfaTotp200JSONResponse{
+		Session: &api.Session{
+			AccessToken:          "",
+			AccessTokenExpiresIn: 900,
+			RefreshTokenId:       "c3b747ef-76a9-4c56-8091-ed3e6b8afb2c",
+			RefreshToken:         "1fb17604-86c7-444e-b337-09a644465f2d",
+			User: &api.User{
+				AvatarUrl:           "",
+				CreatedAt:           time.Now(),
+				DefaultRole:         "user",
+				DisplayName:         "Jane Doe",
+				Email:               ptr(types.Email("jane@acme.com")),
+				EmailVerified:       true,
+				Id:                  "db477732-48fa-4289-b694-2886a646b6eb",
+				IsAnonymous:         false,
+				Locale:              "en",
+				Metadata:            map[string]any{},
+				PhoneNumber:         nil,
+				PhoneNumberVerified: false,
+				Roles:               []string{"user", "me"},
+				ActiveMfaType:       nil,
+			},
+		},
+	}
+
 	cases := []verifySignInMfaTotpTestCase{
 		{
-			name:   "success reserves an attempt before consuming the ticket",
-			config: getConfig,
-			db: func(ctrl *gomock.Controller) controller.DBClient {
-				mock := mock.NewMockDBClient(ctrl)
-
-				gomock.InOrder(
-					mock.EXPECT().GetUserByActiveTicket(
-						gomock.Any(), sql.Text(signInMfaTotpTicket),
-					).Return(getUserSigninMfaTotp(userID), nil),
-					mock.EXPECT().ReserveTOTPSignInAttempt(
-						gomock.Any(), userID,
-					).Return(true, nil),
-					mock.EXPECT().GetUserByTicket(
-						gomock.Any(), sql.Text(signInMfaTotpTicket),
-					).Return(getUserSigninMfaTotp(userID), nil),
-				)
-
-				mock.EXPECT().GetUserRoles(
-					gomock.Any(), userID,
-				).Return([]sql.AuthUserRole{
-					{UserID: userID, Role: "user"},
-					{UserID: userID, Role: "me"},
-				}, nil)
-
-				mock.EXPECT().InsertRefreshtoken(
-					gomock.Any(),
-					cmpDBParams(sql.InsertRefreshtokenParams{
-						UserID:           userID,
-						RefreshTokenHash: pgtype.Text{},
-						ExpiresAt:        sql.TimestampTz(time.Now().Add(30 * 24 * time.Hour)),
-						Type:             sql.RefreshTokenTypeRegular,
-						Metadata:         nil,
-					}),
-				).Return(refreshTokenID, nil)
-
-				mock.EXPECT().UpdateUserLastSeen(
-					gomock.Any(), userID,
-				).Return(sql.TimestampTz(time.Now()), nil)
-
-				return mock
-			},
-			otp:           signInMfaTotpValidCode,
-			validatesCode: true,
-			expectedResponse: api.VerifySignInMfaTotp200JSONResponse{
-				Session: &api.Session{
-					AccessToken:          "",
-					AccessTokenExpiresIn: 900,
-					RefreshTokenId:       "c3b747ef-76a9-4c56-8091-ed3e6b8afb2c",
-					RefreshToken:         "1fb17604-86c7-444e-b337-09a644465f2d",
-					User: &api.User{
-						AvatarUrl:           "",
-						CreatedAt:           time.Now(),
-						DefaultRole:         "user",
-						DisplayName:         "Jane Doe",
-						Email:               ptr(types.Email("jane@acme.com")),
-						EmailVerified:       true,
-						Id:                  "db477732-48fa-4289-b694-2886a646b6eb",
-						IsAnonymous:         false,
-						Locale:              "en",
-						Metadata:            map[string]any{},
-						PhoneNumber:         nil,
-						PhoneNumberVerified: false,
-						Roles:               []string{"user", "me"},
-						ActiveMfaType:       nil,
-					},
-				},
-			},
+			name:             "success spends an attempt and clears the throttle before consuming the ticket",
+			config:           getConfig,
+			db:               signIn(nil),
+			otp:              signInMfaTotpValidCode,
+			validatesCode:    true,
+			expectedResponse: session,
+		},
+		{
+			name:             "throttle clear failure still signs in",
+			config:           getConfig,
+			db:               signIn(errDatabaseUnavailable),
+			otp:              signInMfaTotpValidCode,
+			validatesCode:    true,
+			expectedResponse: session,
 		},
 		{
 			name:             "wrong code spends an attempt and keeps the ticket for a retry",
 			config:           getConfig,
-			db:               signInMfaTotpReservation(getUserSigninMfaTotp(userID), true, nil),
+			db:               signInMfaTotpAttempt(getUserSigninMfaTotp(userID), 1, nil),
 			otp:              signInMfaTotpWrongCode,
 			validatesCode:    true,
 			expectedResponse: invalidTotp,
@@ -230,13 +267,13 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		{
 			name:             "wrong code with concealed errors",
 			config:           getConfigConcealErrors,
-			db:               signInMfaTotpReservation(getUserSigninMfaTotp(userID), true, nil),
+			db:               signInMfaTotpAttempt(getUserSigninMfaTotp(userID), 1, nil),
 			otp:              signInMfaTotpWrongCode,
 			validatesCode:    true,
 			expectedResponse: concealed,
 		},
 		{
-			name:   "ticket consumed by a concurrent request after the reservation",
+			name:   "ticket consumed by a concurrent request after the attempt",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
@@ -245,9 +282,12 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 					mock.EXPECT().GetUserByActiveTicket(
 						gomock.Any(), sql.Text(signInMfaTotpTicket),
 					).Return(getUserSigninMfaTotp(userID), nil),
-					mock.EXPECT().ReserveTOTPSignInAttempt(
-						gomock.Any(), userID,
-					).Return(true, nil),
+					mock.EXPECT().ConsumeThrottle(
+						gomock.Any(), totpThrottleParams(userID),
+					).Return(int64(1), nil),
+					mock.EXPECT().ClearThrottle(
+						gomock.Any(), clearTOTPThrottleParams(userID),
+					).Return(nil),
 					mock.EXPECT().GetUserByTicket(
 						gomock.Any(), sql.Text(signInMfaTotpTicket),
 					).Return(sql.AuthUser{}, pgx.ErrNoRows),
@@ -262,7 +302,7 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		{
 			name:             "exhausted budget blocks a valid code without consuming the ticket",
 			config:           getConfig,
-			db:               signInMfaTotpReservation(getUserSigninMfaTotp(userID), false, nil),
+			db:               signInMfaTotpAttempt(getUserSigninMfaTotp(userID), 0, nil),
 			otp:              signInMfaTotpValidCode,
 			validatesCode:    false,
 			expectedResponse: exhausted,
@@ -270,26 +310,26 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		{
 			name:             "exhausted budget with concealed errors",
 			config:           getConfigConcealErrors,
-			db:               signInMfaTotpReservation(getUserSigninMfaTotp(userID), false, nil),
+			db:               signInMfaTotpAttempt(getUserSigninMfaTotp(userID), 0, nil),
 			otp:              signInMfaTotpValidCode,
 			validatesCode:    false,
 			expectedResponse: concealed,
 		},
 		{
-			name:   "reservation storage failure fails closed",
+			name:   "throttle storage failure fails closed",
 			config: getConfig,
-			db: signInMfaTotpReservation(
-				getUserSigninMfaTotp(userID), false, errDatabaseUnavailable,
+			db: signInMfaTotpAttempt(
+				getUserSigninMfaTotp(userID), 0, errDatabaseUnavailable,
 			),
 			otp:              signInMfaTotpValidCode,
 			validatesCode:    false,
 			expectedResponse: internal,
 		},
 		{
-			name:   "reservation storage failure with concealed errors",
+			name:   "throttle storage failure with concealed errors",
 			config: getConfigConcealErrors,
-			db: signInMfaTotpReservation(
-				getUserSigninMfaTotp(userID), false, errDatabaseUnavailable,
+			db: signInMfaTotpAttempt(
+				getUserSigninMfaTotp(userID), 0, errDatabaseUnavailable,
 			),
 			otp:              signInMfaTotpValidCode,
 			validatesCode:    false,

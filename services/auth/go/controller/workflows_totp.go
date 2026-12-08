@@ -3,24 +3,59 @@ package controller
 import (
 	"context"
 	"log/slog"
+	"net/http"
 
 	"github.com/google/uuid"
+	"github.com/nhost/nhost/services/auth/go/api"
 )
 
-// reserveTOTPSignInAttempt spends one slot of the user's TOTP sign-in budget,
-// which PostgreSQL owns and shares across replicas. It reports false when the
-// budget is exhausted. A storage failure denies the check, and a reserved slot is
-// never refunded, whatever the outcome of the check it admits.
-func (wf *Workflows) reserveTOTPSignInAttempt(
+// validateTOTP spends one of the user's TOTP attempts under throttleTOTP, which
+// every endpoint that verifies a TOTP code shares, and then validates the code.
+// A valid code gives the user back the full budget and returns nil. Otherwise it
+// returns the response to send: an internal error when the attempt can't be
+// recorded, the exhausted-budget error, or invalid-totp.
+func (ctrl *Controller) validateTOTP(
 	ctx context.Context,
 	userID uuid.UUID,
+	code string,
+	secret string,
 	logger *slog.Logger,
-) (bool, *APIError) {
-	granted, err := wf.db.ReserveTOTPSignInAttempt(ctx, userID)
-	if err != nil {
-		logger.ErrorContext(ctx, "error reserving totp sign-in attempt", logError(err))
-		return false, ErrInternalServerError
+) *ErrorResponse {
+	var response ErrorResponse
+
+	granted, apiErr := ctrl.wf.consumeThrottle(ctx, userID, throttleTOTP, logger)
+
+	switch {
+	case apiErr != nil:
+		response = ctrl.sendError(apiErr)
+	case !granted:
+		logger.WarnContext(ctx, "too many totp attempts")
+
+		response = ctrl.totpAttemptsExhausted()
+	case !ctrl.totp.Validate(code, secret):
+		logger.WarnContext(ctx, "invalid totp")
+
+		response = ctrl.sendError(ErrInvalidTotp)
+	default:
+		ctrl.wf.clearThrottle(ctx, userID, throttleTOTP, logger)
+
+		return nil
 	}
 
-	return granted, nil
+	return &response
+}
+
+// totpAttemptsExhausted reuses the otp-too-many-attempts identifier with a
+// TOTP-specific status and message. The shared mapping tells email and SMS
+// users to request a new code, which does not apply to an authenticator app.
+func (ctrl *Controller) totpAttemptsExhausted() ErrorResponse {
+	if ctrl.config.ConcealErrors {
+		return ctrl.sendError(ErrTooManyOTPAttempts)
+	}
+
+	return ErrorResponse{
+		Status:  http.StatusTooManyRequests,
+		Error:   api.OtpTooManyAttempts,
+		Message: "Too many TOTP attempts. Please try again later.",
+	}
 }

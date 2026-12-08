@@ -34,10 +34,10 @@ func (ctrl *Controller) postUserMfaDeactivate( //nolint:ireturn
 		return ctrl.sendError(ErrInternalServerError)
 	}
 
-	valid := ctrl.totp.Validate(req.Body.Code, string(totpSecret))
-	if !valid {
-		logger.WarnContext(ctx, "invalid totp")
-		return ctrl.sendError(ErrInvalidTotp)
+	if response := ctrl.validateTOTP(
+		ctx, user.ID, req.Body.Code, string(totpSecret), logger,
+	); response != nil {
+		return *response
 	}
 
 	if err := ctrl.wf.db.UpdateUserActiveMFAType(
@@ -77,10 +77,10 @@ func (ctrl *Controller) postUserMfaActivate( //nolint:ireturn
 		return ctrl.sendError(ErrInternalServerError)
 	}
 
-	valid := ctrl.totp.Validate(req.Body.Code, string(totpSecret))
-	if !valid {
-		logger.WarnContext(ctx, "invalid totp")
-		return ctrl.sendError(ErrInvalidTotp)
+	if response := ctrl.validateTOTP(
+		ctx, user.ID, req.Body.Code, string(totpSecret), logger,
+	); response != nil {
+		return *response
 	}
 
 	if err := ctrl.wf.db.UpdateUserActiveMFAType(

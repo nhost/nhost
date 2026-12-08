@@ -2708,7 +2708,10 @@ export interface Client {
 
   /**
      Summary: Elevate access for an already signed in user using TOTP MFA
-     Verify a TOTP code to elevate the permissions of an already signed in user
+     Verify a TOTP code to elevate the permissions of an already signed in user.
+
+Each check spends one of the user's five TOTP attempts, which TOTP sign-in, elevation and MFA changes share. Spent attempts come back at one every three minutes, and a correct code gives all five back. When none are left, the endpoint returns HTTP 429 with the `otp-too-many-attempts` error, or the generic HTTP 400 error when `AUTH_CONCEAL_ERRORS` is enabled.
+
 
      This method may return different T based on the response code:
      - 200: SessionPayload
@@ -2858,9 +2861,9 @@ When `AUTH_DISABLE_AUTO_SIGNUP` is enabled, users must use the `/signup/idtoken`
      Summary: Verify TOTP for MFA
      Complete the multi-factor authentication by verifying a Time-based One-Time Password (TOTP). Returns a session if validation is successful.
 
-Each user gets at most five TOTP checks in any rolling five-minute window, whatever IP address or ticket the requests use. Successful and failed checks both count, and neither a successful sign-in nor a new ticket resets the limit. Each check stops counting five minutes after it was made, and rejected requests aren't counted. A mistyped code doesn't consume the ticket, so the user can retry with the same ticket while checks remain.
+Each user has five TOTP attempts, whatever IP address or ticket the requests use, shared by TOTP sign-in, elevation (`/elevate/totp`) and MFA changes (`/user/mfa`). Each check spends one, spent attempts come back at one every three minutes, and a correct code gives all five back. Requests rejected before the code is checked, including those refused by this limit, don't spend an attempt. A mistyped code doesn't consume the ticket, so the user can retry with the same ticket while attempts remain.
 
-When the limit is reached, the endpoint returns HTTP 429 with the `otp-too-many-attempts` error, or the generic HTTP 400 error when `AUTH_CONCEAL_ERRORS` is enabled.
+When none are left, the endpoint returns HTTP 429 with the `otp-too-many-attempts` error, or the generic HTTP 400 error when `AUTH_CONCEAL_ERRORS` is enabled.
 
 
      This method may return different T based on the response code:
@@ -3253,7 +3256,10 @@ number. Requires elevated permissions.
 
   /**
      Summary: Manage multi-factor authentication
-     Activate or deactivate multi-factor authentication for the authenticated user
+     Activate or deactivate multi-factor authentication for the authenticated user. Both require a TOTP code.
+
+Each check spends one of the user's five TOTP attempts, which TOTP sign-in, elevation and MFA changes share. Spent attempts come back at one every three minutes, and a correct code gives all five back. When none are left, the endpoint returns HTTP 429 with the `otp-too-many-attempts` error, or the generic HTTP 400 error when `AUTH_CONCEAL_ERRORS` is enabled.
+
 
      This method may return different T based on the response code:
      - 200: OKResponse

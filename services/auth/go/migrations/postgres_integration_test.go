@@ -267,7 +267,7 @@ func assertAuthSchemaMigrationsComment(t *testing.T, database *sql.DB, wantComme
 	}
 }
 
-func TestPostgresMigrationTOTPSignInAttemptsRollsBack(t *testing.T) {
+func TestPostgresMigrationUserThrottlesRollsBack(t *testing.T) {
 	t.Parallel()
 	database := openAuthMigrationTestDatabase(t)
 	logger := slog.New(slog.DiscardHandler)
@@ -293,7 +293,7 @@ func TestPostgresMigrationTOTPSignInAttemptsRollsBack(t *testing.T) {
 		}
 
 		assertAuthMigrationState(t, database, int(version))
-		assertTOTPAttemptObjects(t, database, version == 28)
+		assertThrottlesColumn(t, database, version == 28)
 
 		if step == 0 {
 			executeAuthMigrationSQL(
@@ -306,12 +306,12 @@ func TestPostgresMigrationTOTPSignInAttemptsRollsBack(t *testing.T) {
 			assertAuthMigrationBool(
 				t,
 				database,
-				`SELECT NOT EXISTS (SELECT 1 FROM auth.totp_sign_in_attempts)`,
+				`SELECT throttles = '{}' FROM auth.users WHERE id = '00000000-0000-0000-0000-000000000001'`,
 			)
-			assertAuthMigrationBool(
+			executeAuthMigrationSQL(
 				t,
 				database,
-				`SELECT auth.reserve_totp_sign_in_attempt('00000000-0000-0000-0000-000000000001')`,
+				`UPDATE auth.users SET throttles = jsonb_build_object('totp', now()) WHERE id = '00000000-0000-0000-0000-000000000001'`,
 			)
 		}
 
@@ -323,22 +323,22 @@ func TestPostgresMigrationTOTPSignInAttemptsRollsBack(t *testing.T) {
 	}
 }
 
-func assertTOTPAttemptObjects(t *testing.T, database *sql.DB, want bool) {
+func assertThrottlesColumn(t *testing.T, database *sql.DB, want bool) {
 	t.Helper()
 
-	for _, statement := range []string{
-		"SELECT to_regclass('auth.totp_sign_in_attempts') IS NOT NULL",
-		"SELECT to_regprocedure('auth.reserve_totp_sign_in_attempt(uuid)') IS NOT NULL",
-		"SELECT to_regprocedure('auth.prune_totp_sign_in_attempts(timestamptz[],timestamptz)') IS NOT NULL",
-	} {
-		var exists bool
-		if err := database.QueryRowContext(t.Context(), statement).Scan(&exists); err != nil {
-			t.Fatal(err)
-		}
+	var exists bool
+	if err := database.QueryRowContext(
+		t.Context(),
+		`SELECT EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'auth' AND table_name = 'users' AND column_name = 'throttles'
+		)`,
+	).Scan(&exists); err != nil {
+		t.Fatal(err)
+	}
 
-		if exists != want {
-			t.Fatalf("%s = %t, want %t", statement, exists, want)
-		}
+	if exists != want {
+		t.Fatalf("auth.users.throttles exists = %t, want %t", exists, want)
 	}
 }
 
