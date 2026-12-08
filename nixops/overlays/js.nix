@@ -3,7 +3,7 @@
   let
     # The `$schema` URL in biome.json and templates/biome.json names the same
     # version; the ci check (ci/tests/test_biome_version.py) fails if they differ.
-    biome_version = "2.5.11";
+    biome_version = "2.6.6";
 
     # Keep runtime overrides under `pkgs.nhost.*`. Overriding global nixpkgs
     # Node attrs taints unrelated build closures and defeats binary caches.
@@ -97,12 +97,12 @@
           owner = "biomejs";
           repo = "biome";
           rev = "@biomejs/biome@${biome_version}";
-          hash = "sha256-8xiYWucmPrvvizvsAo1swmrJPiSdlvTdynM2c/+rJnI=";
+          hash = "sha256-Oe7Ecz69++tlOh2WATXBlgZCUP1ypno58Qf/0aFFDkc=";
         };
 
         cargoDeps = final.rustPlatform.fetchCargoVendor {
           inherit (finalAttrs) pname version src;
-          hash = "sha256-cy29RkqgU1ok/MNc/KK7svRAr/vq/ntaQT43yJ5mrrA=";
+          hash = "sha256-F4TucZEqh7NV3DEPTPcic8jl2gkedhVqy3M+lYwajS4=";
         };
       }
     );
