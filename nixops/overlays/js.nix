@@ -104,6 +104,12 @@
           inherit (finalAttrs) pname version src;
           hash = "sha256-F4TucZEqh7NV3DEPTPcic8jl2gkedhVqy3M+lYwajS4=";
         };
+
+        # Biome's CI runs its test suite for every release; we only need the
+        # binary. Since 2.6 the biome_cli tests need about 8-10 GB of RAM per
+        # target to compile, which our 16 GB runner can't spare, and a test
+        # that starts an HTTP server fails in the macOS build sandbox.
+        doCheck = false;
       }
     );
 
