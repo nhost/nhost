@@ -85,6 +85,7 @@
         "noUnusedFunctionParameters": "off"
       },
       "nursery": {
+        "useReactFunctionComponentDefinition": "error",
         "useTailwindSortedClasses": "off"
       },
       "performance": {
