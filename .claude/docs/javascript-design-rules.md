@@ -140,11 +140,11 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 
 ### Size and complexity
 
-Biome limits how large and complex dashboard code may get, with the same numbers as the Go rules where Go has an equivalent:
+Biome limits how large and complex dashboard code may get. Each limit is Biome's default:
 
 | Biome rule | Limit |
 |---|---|
-| `noExcessiveCognitiveComplexity` | 15, the same number as Go's `cyclop` |
+| `noExcessiveCognitiveComplexity` | 15 |
 
 When code goes over a limit, split it:
 
