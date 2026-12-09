@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
+	"strings"
 
 	"github.com/nhost/nhost/services/ai/hasura"
 )
@@ -168,7 +170,12 @@ BEGIN
             '{{ .AIURL }}',
             ARRAY[http_header('X-AI-Webhook-Secret','{{ .WebhookSecret }}')],
             'application/json',
-            jsonb_build_object('query', query, 'configuration_id', '{{ .ConfigurationID }}')
+            jsonb_build_object(
+                'query', query,
+                'provider', '{{ .Provider }}',
+                'model', '{{ .Model }}',
+                'dimensions', {{ .Dimensions }}
+            )
         )::http_request
     )
     INTO emb;
@@ -199,11 +206,17 @@ func (ai *AutoAI) DeploySearchFunctionality(
 		"Table":            config.GetTableName(),
 		"IDType":           pkInfo[0].DataType,
 		"IDColumn":         pkInfo[0].ColumnName,
-		"ConfigurationID":  config.GetID(),
+		"Provider":         sqlString(config.GetProvider()),
+		"Model":            sqlString(config.GetModel()),
+		"Dimensions":       "NULL::integer",
 		"EmbeddingsColumn": config.GetColumnName(),
 		"AIURL":            ai.aiBaseURL + "/v1/webhooks/generate-embeddings",
 		"WebhookSecret":    ai.webhookSecret,
 	}
+	if dimensions := config.GetDimensions(); dimensions != nil {
+		args["Dimensions"] = strconv.FormatInt(*dimensions, 10)
+	}
+
 	if err := ai.deployFunctionality(
 		ctx, fnName, config.GetSchemaName(), tplSearch, args, logger,
 	); err != nil {
@@ -226,4 +239,9 @@ func (ai *AutoAI) RemoveSearchFunctionality(
 	}
 
 	return nil
+}
+
+// sqlString escapes s for use inside a single-quoted SQL string literal.
+func sqlString(s string) string {
+	return strings.ReplaceAll(s, "'", "''")
 }

@@ -164,11 +164,11 @@ func newAutoEmbeddingsUpsertWebhookHandler(
 	}
 }
 
-// newEmbeddingsWebhookHandler serves a configuration with id "config-id" whose
-// provider is provider; only the "openai" generator is registered.
+// newEmbeddingsWebhookHandler registers only the "openai" generator, which
+// expects the query "hello", the model "model" and wantDimensions.
 func newEmbeddingsWebhookHandler(
 	t *testing.T,
-	provider string,
+	wantDimensions *int64,
 	embeddings []float64,
 	generateErr error,
 	wantCalls int,
@@ -192,34 +192,17 @@ func newEmbeddingsWebhookHandler(
 			) ([]float64, error) {
 				calls++
 
-				if input != "hello" || model != "model" || dimensions == nil ||
-					*dimensions != 1536 {
-					t.Errorf("request = %q/%q/%v, want hello/model/1536", input, model, dimensions)
+				if input != "hello" || model != "model" || !cmp.Equal(dimensions, wantDimensions) {
+					t.Errorf(
+						"request = %q/%q/%v, want hello/model/%v",
+						input, model, dimensions, wantDimensions,
+					)
 				}
 
 				return embeddings, generateErr
 			}),
 		},
-		hasura: autoEmbeddingsConfigurationGetterFunc(func(
-			_ context.Context,
-			id string,
-			_ ...clientv2.RequestInterceptor,
-		) (*hasura.GetAiAutoEmbeddingsConfiguration, error) {
-			if id != "config-id" {
-				return &hasura.GetAiAutoEmbeddingsConfiguration{
-					AiAutoEmbeddingsConfiguration: nil,
-				}, nil
-			}
-
-			return &hasura.GetAiAutoEmbeddingsConfiguration{
-				AiAutoEmbeddingsConfiguration: &hasura.AiAutoEmbeddingsConfigurationFragment{
-					ID:         "config-id",
-					Model:      "model",
-					Provider:   provider,
-					Dimensions: new(int64(1536)),
-				},
-			}, nil
-		}),
+		hasura: nil,
 	}
 }
 
@@ -531,12 +514,14 @@ func TestSetupRouterResponses(t *testing.T) {
 			name:   "generate embeddings",
 			method: http.MethodPost,
 			path:   "/v1/webhooks/generate-embeddings",
-			body:   `{"query":"hello","configuration_id":"config-id"}`,
+			body:   `{"query":"hello","provider":"openai","model":"model","dimensions":1536}`,
 			secret: "test-secret",
 			webhooks: func(t *testing.T) *webhookHandler {
 				t.Helper()
 
-				return newEmbeddingsWebhookHandler(t, "openai", []float64{0.25, 0.5}, nil, 1)
+				return newEmbeddingsWebhookHandler(
+					t, new(int64(1536)), []float64{0.25, 0.5}, nil, 1,
+				)
 			},
 			wantStatus: http.StatusOK,
 			wantBody:   `{"embeddings":[0.25,0.5]}`,
@@ -545,18 +530,18 @@ func TestSetupRouterResponses(t *testing.T) {
 			name:   "embeddings generator failure",
 			method: http.MethodPost,
 			path:   "/v1/webhooks/generate-embeddings",
-			body:   `{"query":"hello","configuration_id":"config-id"}`,
+			body:   `{"query":"hello","provider":"openai","model":"model","dimensions":null}`,
 			secret: "test-secret",
 			webhooks: func(t *testing.T) *webhookHandler {
 				t.Helper()
 
-				return newEmbeddingsWebhookHandler(t, "openai", nil, errTestOpenAIUnavailable, 1)
+				return newEmbeddingsWebhookHandler(t, nil, nil, errTestOpenAIUnavailable, 1)
 			},
 			wantStatus: http.StatusInternalServerError,
 			wantBody:   `{"error":"generating embeddings: OpenAI unavailable"}`,
 		},
 		{
-			name:   "generate embeddings without configuration id",
+			name:   "search function deployed before providers uses openai",
 			method: http.MethodPost,
 			path:   "/v1/webhooks/generate-embeddings",
 			body:   `{"query":"hello","model":"model"}`,
@@ -564,35 +549,21 @@ func TestSetupRouterResponses(t *testing.T) {
 			webhooks: func(t *testing.T) *webhookHandler {
 				t.Helper()
 
-				return newEmbeddingsWebhookHandler(t, "openai", nil, nil, 0)
+				return newEmbeddingsWebhookHandler(t, nil, []float64{0.25}, nil, 1)
 			},
-			wantStatus: http.StatusBadRequest,
-			wantBody:   `{"error":"configuration_id is required"}`,
-		},
-		{
-			name:   "generate embeddings for unknown configuration",
-			method: http.MethodPost,
-			path:   "/v1/webhooks/generate-embeddings",
-			body:   `{"query":"hello","configuration_id":"missing"}`,
-			secret: "test-secret",
-			webhooks: func(t *testing.T) *webhookHandler {
-				t.Helper()
-
-				return newEmbeddingsWebhookHandler(t, "openai", nil, nil, 0)
-			},
-			wantStatus: http.StatusNotFound,
-			wantBody:   `{"error":"auto-embeddings configuration not found"}`,
+			wantStatus: http.StatusOK,
+			wantBody:   `{"embeddings":[0.25]}`,
 		},
 		{
 			name:   "generate embeddings with unconfigured provider",
 			method: http.MethodPost,
 			path:   "/v1/webhooks/generate-embeddings",
-			body:   `{"query":"hello","configuration_id":"config-id"}`,
+			body:   `{"query":"hello","provider":"voyage","model":"model"}`,
 			secret: "test-secret",
 			webhooks: func(t *testing.T) *webhookHandler {
 				t.Helper()
 
-				return newEmbeddingsWebhookHandler(t, "voyage", nil, nil, 0)
+				return newEmbeddingsWebhookHandler(t, nil, nil, nil, 0)
 			},
 			wantStatus: http.StatusUnprocessableEntity,
 			wantBody:   `{"error":"embedding provider is not configured: \"voyage\""}`,
