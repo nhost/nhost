@@ -122,6 +122,7 @@
         "noNextAsyncClientComponent": "off"
       },
       "nursery": {
+        "noReactObjectTypeAsDefaultProp": "error",
         "noTanstackQueryRestDestructuring": "error",
         "noTanstackQueryVoidQueryFn": "error",
         "useTanstackQueryInfiniteQueryPropertyOrder": "error",

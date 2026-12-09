@@ -39,13 +39,15 @@ export interface ColumnPermissionsSectionProps {
   availableComputedFields?: string[];
 }
 
+const NO_COMPUTED_FIELDS: string[] = [];
+
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ColumnPermissionsSection({
   role,
   action,
   schema,
   table,
-  availableComputedFields = [],
+  availableComputedFields = NO_COMPUTED_FIELDS,
 }: ColumnPermissionsSectionProps) {
   const { setValue } = useFormContext<RolePermissionEditorFormValues>();
   const selectedColumns = useWatch({ name: 'columns' }) as string[];

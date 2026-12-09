@@ -77,7 +77,7 @@ function DataGrid<TColumnData extends UnknownDataGridRow>({
   allowResize,
   enableRowSelection,
   emptyStateMessage,
-  options = {},
+  options,
   headerProps,
   controls,
   sorting,
