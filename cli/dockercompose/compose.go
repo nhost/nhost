@@ -114,6 +114,7 @@ type HealthCheck struct {
 }
 
 type Port struct {
+	HostIP    string `exhaustruct:"optional" yaml:"host_ip,omitempty"`
 	Mode      string `yaml:"mode"`
 	Target    uint   `yaml:"target"`
 	Published string `yaml:"published"`
@@ -615,6 +616,7 @@ func mailhog(volumeName string, useTLS bool) *Service {
 }
 
 type ExposePorts struct {
+	AI        uint `exhaustruct:"optional"`
 	Auth      uint
 	Storage   uint
 	Graphql   uint
@@ -777,10 +779,21 @@ func getServices( //nolint: funlen,cyclop
 		}
 
 		services["auth"] = auth
+	}
 
-		if cfg.Ai != nil {
-			services["ai"] = ai(cfg)
+	if cfg.GetAi().GetNhost() != nil {
+		if services["auth"] == nil {
+			return nil, errAIRequiresAuth
 		}
+
+		service, err := nhostAI(cfg, ports.AI)
+		if err != nil {
+			return nil, err
+		}
+
+		services["ai"] = service
+	} else if cfg.Ai != nil && services["auth"] != nil {
+		services["ai"] = ai(cfg)
 	}
 
 	for _, runService := range runServices {

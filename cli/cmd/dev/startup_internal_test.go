@@ -112,6 +112,16 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 			want:       slices.Concat(initializeRunStack, []string{restartRun, startRun}),
 		},
 		{
+			name:       "restarts Nhost AI after project metadata without exporting managed metadata",
+			services:   []string{"ai", "postgres", "auth", "graphql"},
+			failOnLast: false,
+			want: slices.Concat(
+				[]string{startPrefix + "ai auth graphql postgres"},
+				projectCommands,
+				[]string{"restart auth ai", startPrefix + "ai auth graphql postgres", reload},
+			),
+		},
+		{
 			name:       "starts only the base stack without Run services",
 			services:   []string{"postgres", "auth", "graphql"},
 			failOnLast: false,
@@ -151,6 +161,10 @@ func testStartProject(t *testing.T, services []string, failOnLast bool, want []s
 	}
 	for _, service := range services {
 		file.Services[service] = nil
+	}
+
+	if slices.Contains(services, "ai") {
+		file.Services["ai"] = &dockercompose.Service{Image: "nhost/ai:0.1.0"}
 	}
 
 	err := startProject(t.Context(), ce, dc, file, true)

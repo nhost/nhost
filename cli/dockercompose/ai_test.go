@@ -1,6 +1,8 @@
 package dockercompose //nolint:testpackage
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -75,5 +77,55 @@ func TestAI(t *testing.T) {
 				t.Error(diff)
 			}
 		})
+	}
+}
+
+func TestNhostAICompose(t *testing.T) {
+	t.Parallel()
+
+	const configJSON = `{
+		"ai": {
+			"webhookSecret":"fixture-webhook",
+			"nhost":{"version":"0.1.0","agentProviders":[{
+				"name":"gateway",
+				"type":"openai_chat_completions",
+				"baseUrl":"https://gateway.example/v1",
+				"headers":[{"name":"Authorization","value":"Bearer $fixture"}]
+			}]}
+		}
+	}`
+
+	var cfg model.ConfigConfig
+	if err := json.Unmarshal([]byte(configJSON), &cfg); err != nil {
+		t.Fatal(err)
+	}
+
+	svc, err := nhostAI(&cfg, 8091)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if svc.Image != "nhost/ai:0.1.0" || !svc.IsNhostAI() {
+		t.Fatalf("unexpected AI image: %s", svc.Image)
+	}
+
+	if diff := cmp.Diff([]string{"CMD", "ai", "healthcheck"}, svc.HealthCheck.Test); diff != "" {
+		t.Fatal(diff)
+	}
+
+	wantPorts := []Port{{
+		HostIP: "127.0.0.1", Mode: "host", Target: 8090, Published: "8091", Protocol: "tcp",
+	}}
+	if diff := cmp.Diff(wantPorts, svc.Ports); diff != "" {
+		t.Fatal(diff)
+	}
+
+	if svc.Environment["AI_WEBHOOK_SECRET"] != "fixture-webhook" ||
+		!strings.Contains(svc.Environment["AGENT_PROVIDERS"], "Bearer $fixture") {
+		t.Fatal("expected webhook secret and provider configuration")
+	}
+
+	if _, exists := svc.Environment["LICENSE"]; exists {
+		t.Fatal("Nhost AI does not use a Graphite license")
 	}
 }

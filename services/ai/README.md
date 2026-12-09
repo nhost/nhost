@@ -90,7 +90,36 @@ ai serve --agent-providers='[{"name":"openai","type":"openai_chat_completions","
 
 Every replica must receive an identical `AGENT_PROVIDERS` value. There is no provider discovery endpoint or cross-replica synchronization; changing declarations requires updating and restarting every replica consistently. Removing a declaration does not mutate or delete stored agents.
 
-First-class injection through Nhost Cloud, `nhost.toml`, and `nhost dev` remains a follow-up in the external configuration surface. Raw service environment/flags and the development Compose pass-through are the supported configuration paths here.
+### Nhost projects
+
+Add `[ai.nhost]` to select Nhost AI. Projects with just `[ai]` use Graphite. This example uses a Chat Completions gateway and resolves its endpoint and credential from project secrets.
+
+```toml
+[ai]
+webhookSecret = "{{ secrets.AI_WEBHOOK_SECRET }}"
+
+[ai.resources.compute]
+cpu = 125
+memory = 256
+
+[ai.nhost]
+version = "0.1.0"
+
+[[ai.nhost.agentProviders]]
+name = "gateway"
+type = "openai_chat_completions"
+baseUrl = "{{ secrets.AI_GATEWAY_BASE_URL }}"
+
+[[ai.nhost.agentProviders.headers]]
+name = "Authorization"
+value = "Bearer {{ secrets.AI_GATEWAY_KEY }}"
+```
+
+Set the secrets in the local `.secrets` file or in the Cloud project. When using the Nhost AI Gateway, supply your organization's API key and a gateway base URL ending in `/v1`. Set the agent's provider to `gateway`. For auto-embeddings, configure `ai.openai.apiKey` separately.
+
+Run `nhost up` and check `http://127.0.0.1:8090/healthz`. Use `--ai-port` to choose another local port or set it to `0` to disable host access. Cloud workloads in the same project network use `http://ai:8090`. Forward the signed-in user's authorization header when calling the agent routes.
+
+Before switching an existing project from Graphite, back up its project configuration and Hasura metadata. Remove Graphite remote schema references and pause or remove legacy webhook triggers that address the AI service. Nhost AI initializes its own database schema and Hasura metadata. To switch back, remove `[ai.nhost]` and its provider entries, restore the Graphite configuration and metadata, and remove AI-specific metadata references. Keep both database schemas so the switch can be reversed.
 
 ### OpenAI Responses
 

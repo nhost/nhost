@@ -123,7 +123,7 @@ func CheckVersions(
 	)
 	checkServiceVersion(ce, graphql.SoftwareTypeEnumHasura, *cfg.GetHasura().GetVersion(), swv, "")
 
-	if cfg.GetAi() != nil {
+	if cfg.GetAi() != nil && cfg.GetAi().GetNhost() == nil {
 		checkServiceVersion(
 			ce, graphql.SoftwareTypeEnumGraphite, *cfg.GetAi().GetVersion(), swv, "",
 		)

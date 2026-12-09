@@ -40,6 +40,7 @@ const (
 	flagApplySeeds            = "apply-seeds"
 	flagAuthPort              = "auth-port"
 	flagStoragePort           = "storage-port"
+	flagAIPort                = "ai-port"
 	flagsFunctionsPort        = "functions-port"
 	flagsHasuraPort           = "hasura-port"
 	flagsHasuraConsolePort    = "hasura-console-port"
@@ -96,6 +97,11 @@ func CommandUp() *cli.Command { //nolint:funlen
 				Name:  flagAuthPort,
 				Usage: "If specified, expose auth on this port. Not recommended",
 				Value: 0,
+			},
+			&cli.UintFlag{ //nolint:exhaustruct
+				Name:  flagAIPort,
+				Usage: "Loopback port for Nhost AI (0 disables host access)",
+				Value: dockercompose.DefaultAIPort,
 			},
 			&cli.UintFlag{ //nolint:exhaustruct
 				Name:  flagStoragePort,
@@ -219,6 +225,7 @@ func commandUp(ctx context.Context, cmd *cli.Command) error {
 		applySeeds,
 		dockercompose.ExposePorts{
 			Auth:      cmd.Uint(flagAuthPort),
+			AI:        cmd.Uint(flagAIPort),
 			Storage:   cmd.Uint(flagStoragePort),
 			Graphql:   cmd.Uint(flagsHasuraPort),
 			Console:   cmd.Uint(flagsHasuraConsolePort),
@@ -538,9 +545,8 @@ func startProject(
 		return err
 	}
 
-	// Run services may register metadata at startup. Don't write live metadata
-	// back into the project files when they are part of the stack.
-	if len(runServiceNames) == 0 {
+	// Run services and Nhost AI manage their own startup metadata.
+	if len(runServiceNames) == 0 && !composeFile.Services["ai"].IsNhostAI() {
 		ce.Infoln("Downloading metadata...")
 
 		if err := dc.ExportMetadata(ctx, "http://graphql:8080"); err != nil {
