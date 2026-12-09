@@ -26,7 +26,7 @@ func TestRun(t *testing.T) {
 						Image:           "image:tag",
 						PullCredentials: nil,
 					},
-					Command: []string{"asd", "qwe"},
+					Command: []string{"asd", "$QWE"},
 					Environment: []*model.ConfigEnvironmentVariable{
 						{
 							Name:  "ENV",
@@ -89,7 +89,7 @@ func TestRun(t *testing.T) {
 					Image:       "image:tag",
 					DependsOn:   map[string]DependsOn{},
 					EntryPoint:  nil,
-					Command:     []string{"asd", "qwe"},
+					Command:     []string{"asd", "$$QWE"},
 					Environment: map[string]string{"ENV": "value", "ENV2": "value2"},
 					ExtraHosts: []string{
 						"host.docker.internal:host-gateway",
@@ -133,17 +133,29 @@ func TestRunCommandYAML(t *testing.T) {
 	tests := []struct {
 		name string
 		args []string
+		want []string
 	}{
-		{name: "configured args", args: []string{"serve", "--label=two words"}},
-		{name: "empty", args: []string{}},
-		{name: "omitted", args: nil},
+		{
+			name: "configured args",
+			args: []string{"serve", "--label=two words"},
+			want: []string{"serve", "--label=two words"},
+		},
+		{
+			name: "dollar signs stay literal",
+			args: []string{"sh", "-c", "echo $PORT $$"},
+			want: []string{"sh", "-c", "echo $$PORT $$$$"},
+		},
+		{name: "empty", args: []string{}, want: nil},
+		{name: "omitted", args: nil, want: nil},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			data, err := yaml.Marshal(run(&model.ConfigRunServiceConfig{Command: tt.args}, "branch", nil))
+			data, err := yaml.Marshal(
+				run(&model.ConfigRunServiceConfig{Command: tt.args}, "branch", nil),
+			)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -158,7 +170,7 @@ func TestRunCommandYAML(t *testing.T) {
 			}
 
 			node, ok := fields["command"]
-			if ok != (len(tt.args) > 0) {
+			if ok != (len(tt.want) > 0) {
 				t.Fatalf("Compose command present = %t with args %q", ok, tt.args)
 			}
 
@@ -171,7 +183,7 @@ func TestRunCommandYAML(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if diff := cmp.Diff(tt.args, got); diff != "" {
+			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Error(diff)
 			}
 		})
