@@ -2,6 +2,7 @@ package dockercompose
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -53,11 +54,12 @@ func run(
 		})
 	}
 
+	// Nhost Cloud passes the Run command as container args, keeping the image entrypoint.
 	return &Service{
 		Image:       cfg.GetImage().GetImage(),
 		DependsOn:   map[string]DependsOn{},
-		EntryPoint:  cfg.GetCommand(),
-		Command:     []string{},
+		EntryPoint:  nil,
+		Command:     escapeComposeArgs(cfg.GetCommand()),
 		Environment: env,
 		ExtraHosts:  extraHosts,
 		HealthCheck: runHealthCheck(healthCheckCommand),
@@ -69,6 +71,16 @@ func run(
 		Volumes:     volumes,
 		WorkingDir:  nil,
 	}
+}
+
+// escapeComposeArgs prevents Compose from substituting host variables in Run args.
+func escapeComposeArgs(args []string) []string {
+	escaped := slices.Clone(args)
+	for i, arg := range escaped {
+		escaped[i] = strings.ReplaceAll(arg, "$", "$$")
+	}
+
+	return escaped
 }
 
 func runHealthCheck(command []string) *HealthCheck {
