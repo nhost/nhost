@@ -183,16 +183,17 @@ type ForeignKey struct {
 	ForeignColumnName string
 }
 
-// UniqueConstraint represents a unique constraint on one or more columns.
+// UniqueConstraint represents a unique constraint or unique index exposed in the GraphQL schema.
 type UniqueConstraint struct {
-	// Name is the constraint identifier as reported by the database.
+	// Name is the constraint or index identifier as reported by the database.
 	Name string
-	// Columns is the ordered list of column names covered by the
-	// constraint.
+	// Columns lists the covered columns in catalog key order, omitting expressions.
 	Columns []string
-	// NullsNotDistinct is true for PostgreSQL UNIQUE NULLS NOT DISTINCT
-	// constraints, whose NULL key values conflict with one another.
+	// NullsNotDistinct is true when NULL key values conflict with one another.
 	NullsNotDistinct bool `json:",omitzero"`
+	// SchemaOnly marks PostgreSQL indexes exposed for Hasura parity that cannot be
+	// named as ON CONFLICT constraints and must not drive upsert conflict detection.
+	SchemaOnly bool `json:",omitzero"`
 }
 
 // Table represents an introspected database table with its columns, keys, and constraints.
@@ -216,8 +217,8 @@ type Table struct {
 	// ForeignKeys lists foreign-key relationships originating from
 	// columns in this table.
 	ForeignKeys []ForeignKey
-	// UniqueConstraints lists unique constraints (excluding the primary
-	// key) defined on this table.
+	// UniqueConstraints lists unique constraints and indexes (excluding the
+	// primary key) exposed for this table.
 	UniqueConstraints []UniqueConstraint
 	// IsView is true if the relation is a view rather than a base table.
 	// Always false for SQL base tables.

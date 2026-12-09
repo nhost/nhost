@@ -1,9 +1,6 @@
-// Package requestcontext stores request-scoped HTTP client headers in a
-// [context.Context], with awareness of [*gin.Context] so values stashed on the
-// underlying [*http.Request] context are still retrievable when callers pass the
-// gin context directly. Context keys are unexported, so external callers cannot
-// install a wrong-typed value under these keys; a failed type assertion
-// therefore means "not present" and is surfaced as a nil header map.
+// Package requestcontext stores request-scoped values in a [context.Context].
+// The client header accessor also accepts a [*gin.Context] and reads the
+// headers from its underlying [*http.Request] context.
 //
 // The request logger lives in [github.com/nhost/nhost/internal/lib/oapi/middleware]
 // (LoggerToContext/LoggerFromContext/AddLoggerAttrs); use that directly.
@@ -40,4 +37,26 @@ func ClientHeadersFromContext(
 // ClientHeadersToContext stores the client HTTP headers in the context.
 func ClientHeadersToContext(ctx context.Context, headers http.Header) context.Context {
 	return context.WithValue(ctx, clientHeadersCtxKey{}, headers)
+}
+
+// MutationSession holds the resolved role and session variables for a SQL
+// mutation. Variables must be treated as read-only.
+type MutationSession struct {
+	Role      string
+	Variables map[string]any
+}
+
+type mutationSessionCtxKey struct{}
+
+// MutationSessionToContext scopes the resolved session to SQL mutation execution.
+func MutationSessionToContext(ctx context.Context, session MutationSession) context.Context {
+	return context.WithValue(ctx, mutationSessionCtxKey{}, session)
+}
+
+// MutationSessionFromContext returns the resolved session if this context is
+// scoped to SQL mutation execution.
+func MutationSessionFromContext(ctx context.Context) (MutationSession, bool) {
+	session, ok := ctx.Value(mutationSessionCtxKey{}).(MutationSession)
+
+	return session, ok
 }

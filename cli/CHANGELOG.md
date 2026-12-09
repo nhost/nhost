@@ -1,3 +1,16 @@
+## [cli@1.54.1] - 2026-12-09
+
+### 🐛 Bug Fixes
+
+- *(cli)* Start Run services after project initialization (#5537)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.54.0
+- *(dashboard)* Bump references to 3.14.0
+- *(cli)* Regenerate bindings (#5528)
+
 ## [cli@1.54.0] - 2026-12-01
 
 ### 🚀 Features

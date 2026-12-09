@@ -2,11 +2,13 @@ package dev
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sort"
 	"strings"
 	"syscall"
 	"text/tabwriter"
@@ -20,6 +22,7 @@ import (
 	"github.com/nhost/nhost/cli/dockercompose"
 	"github.com/nhost/nhost/cli/project/env"
 	"github.com/urfave/cli/v3"
+	"golang.org/x/term"
 )
 
 func deptr[T any](t *T) T { //nolint:ireturn
@@ -31,29 +34,31 @@ func deptr[T any](t *T) T { //nolint:ireturn
 }
 
 const (
-	flagHTTPPort           = "http-port"
-	flagDisableTLS         = "disable-tls"
-	flagPostgresPort       = "postgres-port"
-	flagApplySeeds         = "apply-seeds"
-	flagAuthPort           = "auth-port"
-	flagStoragePort        = "storage-port"
-	flagsFunctionsPort     = "functions-port"
-	flagsHasuraPort        = "hasura-port"
-	flagsHasuraConsolePort = "hasura-console-port"
-	flagDashboardVersion   = "dashboard-version"
-	flagFunctionsVersion   = "functions-version"
-	flagConfigserverImage  = "configserver-image"
-	flagRunService         = "run-service"
-	flagRunServiceVolume   = "run-service-volume"
-	flagDownOnError        = "down-on-error"
-	flagCACertificates     = "ca-certificates"
-	flagUser               = "user"
+	flagHTTPPort              = "http-port"
+	flagDisableTLS            = "disable-tls"
+	flagPostgresPort          = "postgres-port"
+	flagApplySeeds            = "apply-seeds"
+	flagAuthPort              = "auth-port"
+	flagStoragePort           = "storage-port"
+	flagsFunctionsPort        = "functions-port"
+	flagsHasuraPort           = "hasura-port"
+	flagsHasuraConsolePort    = "hasura-console-port"
+	flagDashboardVersion      = "dashboard-version"
+	flagFunctionsVersion      = "functions-version"
+	flagConfigserverImage     = "configserver-image"
+	flagRunService            = "run-service"
+	flagRunServiceVolume      = "run-service-volume"
+	flagRunServiceHealthCheck = "run-service-healthcheck"
+	flagDownOnError           = "down-on-error"
+	flagCACertificates        = "ca-certificates"
+	flagUser                  = "user"
 )
 
 const (
-	defaultHTTPPort         = 443
-	defaultPostgresPort     = 5432
-	defaultFunctionsVersion = "2.3.3"
+	defaultHTTPPort              = 443
+	defaultPostgresPort          = 5432
+	defaultFunctionsVersion      = "2.3.3"
+	runServiceWaitTimeoutSeconds = 180
 )
 
 func CommandUp() *cli.Command { //nolint:funlen
@@ -140,6 +145,11 @@ func CommandUp() *cli.Command { //nolint:funlen
 				Usage:   "Mount a local directory into a run service container. Format: service-name=/local/path:/container/path. Can be passed multiple times", //nolint:lll
 				Sources: cli.EnvVars("NHOST_RUN_SERVICE_VOLUME"),
 			},
+			&cli.StringFlag{ //nolint:exhaustruct
+				Name:    flagRunServiceHealthCheck,
+				Usage:   `Local health checks as a JSON object mapping Run service names to command arrays, e.g. {"ai":["ai","healthcheck"]}`, //nolint:lll
+				Sources: cli.EnvVars("NHOST_RUN_SERVICE_HEALTHCHECK"),
+			},
 			&cli.BoolFlag{ //nolint:exhaustruct
 				Name:    flagDownOnError,
 				Usage:   "Skip confirmation",
@@ -194,6 +204,11 @@ func commandUp(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("failed to resolve --%s: %w", flagUser, err)
 	}
 
+	healthChecks, err := parseRunServiceHealthChecks(cmd.String(flagRunServiceHealthCheck))
+	if err != nil {
+		return err
+	}
+
 	return Up(
 		ctx,
 		ce,
@@ -216,6 +231,7 @@ func commandUp(ctx context.Context, cmd *cli.Command) error {
 		hostUser,
 		cmd.StringSlice(flagRunService),
 		cmd.StringSlice(flagRunServiceVolume),
+		healthChecks,
 		cmd.Bool(flagDownOnError),
 	)
 }
@@ -269,6 +285,7 @@ func restart(
 	ce *clienv.CliEnv,
 	dc *dockercompose.DockerCompose,
 	composeFile *dockercompose.ComposeFile,
+	baseServices []string,
 ) error {
 	ce.Infoln("Restarting services to reapply metadata if needed...")
 
@@ -297,7 +314,7 @@ func restart(
 	ce.Infoln("Verifying services are healthy...")
 
 	// this ensures that all services are healthy before returning
-	if err := dc.Start(ctx); err != nil {
+	if err := dc.Start(ctx, 0, baseServices...); err != nil {
 		return fmt.Errorf("failed to wait services: %w", err)
 	}
 
@@ -380,10 +397,34 @@ func parseRunServiceVolumes(
 	return result, nil
 }
 
+func parseRunServiceHealthChecks(value string) (map[string][]string, error) {
+	if value == "" {
+		return map[string][]string{}, nil
+	}
+
+	var commands map[string][]string
+	if err := json.Unmarshal([]byte(value), &commands); err != nil || commands == nil {
+		return nil, errors.New( //nolint:err113 // This usage error is only displayed to the caller.
+			"--run-service-healthcheck must be a JSON object mapping service names to command arrays",
+		)
+	}
+
+	for name, command := range commands {
+		if name == "" || len(command) == 0 || strings.TrimSpace(command[0]) == "" {
+			return nil, errors.New( //nolint:err113 // This usage error is only displayed to the caller.
+				"--run-service-healthcheck requires a service name and a non-empty command",
+			)
+		}
+	}
+
+	return commands, nil
+}
+
 func processRunServices(
 	ce *clienv.CliEnv,
 	runServices []string,
 	runServiceVolumes []string,
+	healthChecks map[string][]string,
 	secrets model.Secrets,
 ) ([]*dockercompose.RunService, error) {
 	volOverrides, err := parseRunServiceVolumes(runServiceVolumes)
@@ -392,6 +433,8 @@ func processRunServices(
 	}
 
 	r := make([]*dockercompose.RunService, 0, len(runServices))
+	configured := make(map[string]bool, len(runServices))
+
 	for _, runService := range runServices {
 		cfgPath, overlayName, err := parseRunServiceConfigFlag(runService)
 		if err != nil {
@@ -404,15 +447,92 @@ func processRunServices(
 		}
 
 		svc := &dockercompose.RunService{
-			Path:       cfgPath,
-			Config:     cfg,
-			BindMounts: volOverrides[cfg.GetName()],
+			Path:               cfgPath,
+			Config:             cfg,
+			BindMounts:         volOverrides[cfg.GetName()],
+			HealthCheckCommand: healthChecks[cfg.GetName()],
 		}
 
 		r = append(r, svc)
+		configured[cfg.GetName()] = true
+	}
+
+	for name := range healthChecks {
+		if !configured[name] {
+			return nil, fmt.Errorf( //nolint:err113 // This usage error is only displayed to the caller.
+				"health check references unconfigured Run service %q",
+				name,
+			)
+		}
 	}
 
 	return r, nil
+}
+
+func developmentServiceGroups(services map[string]*dockercompose.Service) ([]string, []string) {
+	var base, run []string
+	for name := range services {
+		if strings.HasPrefix(name, "run-") {
+			run = append(run, name)
+		} else {
+			base = append(base, name)
+		}
+	}
+
+	sort.Strings(base)
+	sort.Strings(run)
+
+	return base, run
+}
+
+func startProject(
+	ctx context.Context,
+	ce *clienv.CliEnv,
+	dc *dockercompose.DockerCompose,
+	composeFile *dockercompose.ComposeFile,
+	applySeeds bool,
+) error {
+	baseServices, runServiceNames := developmentServiceGroups(composeFile.Services)
+	if len(runServiceNames) > 0 {
+		// An existing Run container must not race migrations or metadata on re-up.
+		if err := dc.Wrapper(ctx, append([]string{"stop"}, runServiceNames...)...); err != nil {
+			return fmt.Errorf("failed to stop existing Run services: %w", err)
+		}
+	}
+
+	ce.Infoln("Starting Nhost development environment...")
+
+	if err := dc.Start(ctx, 0, baseServices...); err != nil {
+		return fmt.Errorf("failed to start Nhost development environment: %w", err)
+	}
+
+	if err := migrations(ctx, ce, dc, "http://graphql:8080", applySeeds); err != nil {
+		return err
+	}
+
+	if err := restart(ctx, ce, dc, composeFile, baseServices); err != nil {
+		return err
+	}
+
+	ce.Infoln("Downloading metadata...")
+
+	if err := dc.ExportMetadata(ctx, "http://graphql:8080"); err != nil {
+		return fmt.Errorf("failed to export metadata: %w", err)
+	}
+
+	if err := reload(ctx, ce, dc); err != nil {
+		return err
+	}
+
+	if len(runServiceNames) > 0 {
+		ce.Infoln("Starting Run services after project migrations and metadata...")
+
+		if err := dc.Start(ctx, runServiceWaitTimeoutSeconds, runServiceNames...); err != nil {
+			return fmt.Errorf("failed to start Run services (see nhost dev compose logs): %w", err)
+		}
+	}
+
+	return nil
 }
 
 func up( //nolint:funlen
@@ -432,6 +552,7 @@ func up( //nolint:funlen
 	hostUser string,
 	runServices []string,
 	runServiceVolumes []string,
+	healthChecks map[string][]string,
 ) error {
 	ctx, cancel := context.WithCancel(ctx)
 
@@ -475,7 +596,7 @@ func up( //nolint:funlen
 	}
 
 	runServicesCfg, err := processRunServices(
-		ce, runServices, runServiceVolumes, secrets,
+		ce, runServices, runServiceVolumes, healthChecks, secrets,
 	)
 	if err != nil {
 		return err
@@ -513,40 +634,7 @@ func up( //nolint:funlen
 		return fmt.Errorf("failed to write docker-compose.yaml: %w", err)
 	}
 
-	ce.Infoln("Starting Nhost development environment...")
-
-	if err = dc.Start(ctx); err != nil {
-		return fmt.Errorf("failed to start Nhost development environment: %w", err)
-	}
-
-	if err := migrations(ctx, ce, dc, "http://graphql:8080", applySeeds); err != nil {
-		return err
-	}
-
-	if err := restart(ctx, ce, dc, composeFile); err != nil {
-		return err
-	}
-
-	docker := dockercompose.NewDocker()
-
-	ce.Infoln("Downloading metadata...")
-
-	if err := docker.HasuraWrapper(
-		ctx,
-		ce.LocalSubdomain(),
-		ce.Path.NhostFolder(),
-		*cfg.Hasura.Version,
-		hostUser,
-		"metadata", "export",
-		"--skip-update-check",
-		"--log-level", "ERROR",
-		"--endpoint", dockercompose.URL(ce.LocalSubdomain(), "hasura", httpPort, useTLS),
-		"--admin-secret", cfg.Hasura.AdminSecret,
-	); err != nil {
-		return fmt.Errorf("failed to create metadata: %w", err)
-	}
-
-	if err := reload(ctx, ce, dc); err != nil {
+	if err := startProject(ctx, ce, dc, composeFile, applySeeds); err != nil {
 		return err
 	}
 
@@ -630,19 +718,22 @@ func upErr(
 	downOnError bool,
 	err error,
 ) error {
-	ce.Warnln("%s", err.Error())
-
 	if !downOnError {
+		if !term.IsTerminal(int(os.Stdin.Fd())) {
+			return err
+		}
+
+		ce.Warnln("%s", err.Error())
 		ce.PromptMessage("Do you want to stop Nhost's development environment? [y/N] ")
 
-		resp, err := ce.PromptInput(false)
-		if err != nil {
-			ce.Warnln("failed to read input: %s", err)
-			return nil
+		resp, promptErr := ce.PromptInput(false)
+		if promptErr != nil {
+			ce.Warnln("failed to read input: %s", promptErr)
+			return err
 		}
 
 		if resp != "y" && resp != "Y" {
-			return nil
+			return err
 		}
 	}
 
@@ -674,6 +765,7 @@ func Up(
 	hostUser string,
 	runServices []string,
 	runServiceVolumes []string,
+	healthChecks map[string][]string,
 	downOnError bool,
 ) error {
 	dc := dockercompose.New(ce.Path.WorkingDir(), ce.Path.DockerCompose(), ce.ProjectName())
@@ -695,6 +787,7 @@ func Up(
 		hostUser,
 		runServices,
 		runServiceVolumes,
+		healthChecks,
 	); err != nil {
 		return upErr(ce, dc, downOnError, err) //nolint:contextcheck
 	}
