@@ -60,6 +60,7 @@ export interface InputWithSuggestionsProps
  * list opens on focus, typing, or click, and closes when focus leaves the
  * component. The suggestion options are intentionally not in the tab order.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function InputWithSuggestions({
   value,
   onChange,

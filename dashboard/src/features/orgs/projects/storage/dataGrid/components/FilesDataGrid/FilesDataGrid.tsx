@@ -55,10 +55,12 @@ export type FilesDataGridProps = {
   bucket: Bucket;
 } & Partial<DataGridProps<StoredFile>>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FilesDataGrid({
   bucket,
   ...dataGridProps
 }: FilesDataGridProps) {
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const columns = useMemo<ColumnDef<StoredFile>[]>(() => {
     const definitions: ColumnDef<StoredFile>[] = [
       {

@@ -48,6 +48,7 @@ type DraftAction =
   | { type: 'discard'; id: string }
   | { type: 'clear' };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useSupportAttachmentDraft(organizationID: string) {
   const { user, request, uploadAttachment } = useSupportSession();
   const client = useQueryClient();
@@ -154,6 +155,7 @@ export function useSupportAttachmentDraft(organizationID: string) {
   const action = useMutation({
     retry: false,
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     mutationFn: async (operation: DraftAction) => {
       if (operation.type === 'clear') {
         if (submissionUncertain) {

@@ -60,6 +60,7 @@ export interface EditGraphQLCustomizationsProps {
   remoteSchemaName: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditGraphQLCustomizations({
   remoteSchemaName,
 }: EditGraphQLCustomizationsProps) {
@@ -367,6 +368,7 @@ export default function EditGraphQLCustomizations({
         </div>
 
         <div className="space-y-3">
+          {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
           {fieldArrayFields?.map((row, index) => {
             const parentTypeValue =
               (Array.isArray(rawFieldNames) &&

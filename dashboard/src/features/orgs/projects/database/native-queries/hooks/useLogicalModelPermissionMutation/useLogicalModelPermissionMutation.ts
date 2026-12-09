@@ -44,6 +44,7 @@ interface UseLogicalModelPermissionMutationOptions<
  * - `delete` — drops the role's permission. The migration variant records a
  *              rollback that re-creates `original`.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useLogicalModelPermissionMutation<
   T extends LogicalModelPermissionMutationType,
 >({ type, mutationOptions }: UseLogicalModelPermissionMutationOptions<T>) {

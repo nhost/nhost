@@ -79,6 +79,7 @@ function getDefaultPlaceholder(
   return `Automatically generated value: ${display}`;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DatabaseRecordInputGroup({
   title,
   description,
@@ -111,6 +112,7 @@ export default function DatabaseRecordInputGroup({
       )}
       <div className="space-y-4 sm:space-y-0">
         {/** biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
+        {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
         {columns.map((column, index) => {
           const {
             id: columnId,

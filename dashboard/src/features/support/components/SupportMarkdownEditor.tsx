@@ -61,6 +61,7 @@ interface SupportMarkdownEditorProps<T extends FieldValues> {
   ) => ReactNode;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SupportMarkdownEditor<T extends FieldValues>({
   control,
   name,
@@ -94,6 +95,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
     <FormField
       control={control}
       name={name}
+      // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
       render={({ field }) => {
         const value = typeof field.value === 'string' ? field.value : '';
         function formatSelection(before: string, after = before) {

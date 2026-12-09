@@ -227,6 +227,7 @@ function buildPostgresEdges(
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function buildGraphqlEdges(
   foreignKeys: SchemaDiagramForeignKey[],
   columnsByConstraint: Map<string, string[]>,
@@ -439,6 +440,7 @@ function readColumnGraphqlName(
   return undefined;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useSchemaGraph({
   metadataTables,
   tableLikeObjects,
@@ -453,6 +455,7 @@ export default function useSchemaGraph({
   namingMode,
 }: UseSchemaGraphInput): UseSchemaGraphResult {
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   return useMemo(() => {
     const columnsByTable = new Map<string, SchemaDiagramColumn[]>();
 

@@ -21,6 +21,7 @@ interface NormalizedTableConstraints {
  * @param schema - Schema of the table being normalized.
  * @returns Normalized columns and their supported foreign key relations.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function normalizeTableConstraints(
   rawColumns: string[],
   rawConstraints: string[],

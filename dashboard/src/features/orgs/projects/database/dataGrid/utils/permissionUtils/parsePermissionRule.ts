@@ -40,6 +40,7 @@ const HASURA_OPERATORS: ReadonlySet<string> = new Set<HasuraOperator>([
 ]);
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function parsePermissionRule(
   permissionRule: Record<string, unknown>,
   columnPrefix?: string,
