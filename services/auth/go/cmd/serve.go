@@ -1467,7 +1467,7 @@ func getCORSOptions() oapimw.CORSOptions {
 		AllowedMethods:   []string{"POST", "GET"},
 		AllowHeadersFunc: nil,
 		AllowedHeaders:   nil,
-		ExposedHeaders:   []string{},
+		ExposedHeaders:   []string{"Retry-After"},
 		AllowCredentials: true,
 		// Required: the shared CORS middleware is fail-closed and rejects
 		// allow-all origins combined with credentials, so without this flag

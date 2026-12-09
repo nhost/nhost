@@ -2335,7 +2335,9 @@ export interface OAuth2IntrospectResponse {
     *    Format - uuid
  @property clientId (`string`) - 
  @property scopes (`string[]`) - 
- @property redirectUri (`string`) - */
+ @property redirectUri (`string`) - 
+ @property state? (`string`) - The non-empty state value from the authorization request, when provided.
+ @property issuer (`string`) - The OAuth2 issuer, matching the issuer in the discovery document.*/
 export interface OAuth2LoginResponse {
   /**
    *
@@ -2354,18 +2356,31 @@ export interface OAuth2LoginResponse {
    *
    */
   redirectUri: string;
+  /**
+   * The non-empty state value from the authorization request, when provided.
+   */
+  state?: string;
+  /**
+   * The OAuth2 issuer, matching the issuer in the discovery document.
+   */
+  issuer: string;
 }
 
 /**
  * 
  @property requestId (`string`) - 
-    *    Format - uuid*/
+    *    Format - uuid
+ @property scopes? (`string[]`) - Scopes to grant. Omit to grant all requested scopes. When provided, must be a non-empty subset of the requested scopes, with each scope listed once. Granted scopes keep their original request order. Empty selections, duplicate scopes and scopes not requested return invalid-request. Null or non-string values return schema-validation-error.*/
 export interface OAuth2LoginRequest {
   /**
    *
    *    Format - uuid
    */
   requestId: string;
+  /**
+   * Scopes to grant. Omit to grant all requested scopes. When provided, must be a non-empty subset of the requested scopes, with each scope listed once. Granted scopes keep their original request order. Empty selections, duplicate scopes and scopes not requested return invalid-request. Null or non-string values return schema-validation-error.
+   */
+  scopes?: string[];
 }
 
 /**

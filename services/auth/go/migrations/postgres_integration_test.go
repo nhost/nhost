@@ -32,38 +32,70 @@ func TestPostgresMigrationFiveRollsBack(t *testing.T) {
 	t.Parallel()
 
 	database := openAuthMigrationTestDatabase(t)
-	logger := slog.New(slog.DiscardHandler)
-
 	executeAuthMigrationSQL(t, database, "CREATE SCHEMA auth")
 
-	if err := pgmigrate.Migrate(
-		t.Context(),
-		logger,
-		database,
-		authMigrationBundleThrough(t, 5),
-		postgresMigrationPath,
-		schemaName,
-	); err != nil {
-		t.Fatalf("pgmigrate.Migrate(through version 5) error = %v", err)
-	}
-
-	assertAuthMigrationState(t, database, 5)
+	migrateAuthThrough(t, database, 5)
 	assertLegacyAuthMigrationTableAbsent(t, database)
 	assertAuthSchemaMigrationsComment(t, database, true)
 
-	if err := pgmigrate.Migrate(
-		t.Context(),
-		logger,
-		database,
-		authMigrationBundleThrough(t, 4),
-		postgresMigrationPath,
-		schemaName,
-	); err != nil {
-		t.Fatalf("pgmigrate.Migrate(rollback to version 4) error = %v", err)
+	migrateAuthThrough(t, database, 4)
+	assertAuthSchemaMigrationsComment(t, database, false)
+}
+
+func TestPostgresOAuth2RefreshTokenMetadata(t *testing.T) {
+	t.Parallel()
+
+	database := openAuthMigrationTestDatabase(t)
+	executeAuthMigrationSQL(t, database, "CREATE SCHEMA auth")
+	migrateAuthThrough(t, database, 27)
+
+	var tokenID uuid.UUID
+	if err := database.QueryRowContext(t.Context(), `
+		WITH new_user AS (INSERT INTO auth.users (locale) VALUES ('en') RETURNING id),
+		     client AS (INSERT INTO auth.oauth2_clients DEFAULT VALUES RETURNING client_id)
+		INSERT INTO auth.oauth2_refresh_tokens (token_hash, client_id, user_id, expires_at)
+		SELECT 'legacy-hash', client_id, id, now() + interval '1 day' FROM client CROSS JOIN new_user
+		RETURNING id
+	`).Scan(&tokenID); err != nil {
+		t.Fatalf("creating legacy OAuth2 refresh token: %v", err)
 	}
 
-	assertAuthMigrationState(t, database, 4)
-	assertAuthSchemaMigrationsComment(t, database, false)
+	upgrade := func() {
+		t.Helper()
+		migrateAuthThrough(t, database, 28)
+
+		var isNull bool
+		if err := database.QueryRowContext(t.Context(), `
+			SELECT metadata IS NULL FROM auth.oauth2_refresh_tokens
+			WHERE id = $1 AND token_hash = 'legacy-hash'
+		`, tokenID).Scan(&isNull); err != nil {
+			t.Fatalf("reading OAuth2 refresh token after upgrade: %v", err)
+		}
+
+		if !isNull {
+			t.Fatal("expected SQL NULL metadata on the existing OAuth2 refresh token")
+		}
+	}
+
+	upgrade()
+	executeAuthMigrationSQL(t, database, `
+		UPDATE auth.oauth2_refresh_tokens SET metadata = '{"session":{"ip":"192.0.2.1"}}'
+	`)
+	migrateAuthThrough(t, database, 27)
+
+	var hasMetadata bool
+	if err := database.QueryRowContext(t.Context(), `
+		SELECT to_jsonb(rt) ? 'metadata' FROM auth.oauth2_refresh_tokens AS rt
+		WHERE id = $1 AND token_hash = 'legacy-hash'
+	`, tokenID).Scan(&hasMetadata); err != nil {
+		t.Fatalf("reading OAuth2 refresh token after rollback: %v", err)
+	}
+
+	if hasMetadata {
+		t.Fatal("OAuth2 refresh token still has a metadata column after rollback")
+	}
+
+	upgrade()
 }
 
 func TestPostgresOIDCIssuerBinding(t *testing.T) {
@@ -467,11 +499,22 @@ func executeAuthMigrationSQL(t *testing.T, database *sql.DB, statement string) {
 	}
 }
 
-func assertAuthMigrationState(t *testing.T, database *sql.DB, wantVersion int) {
+func migrateAuthThrough(t *testing.T, database *sql.DB, wantVersion uint) {
 	t.Helper()
 
+	if err := pgmigrate.Migrate(
+		t.Context(),
+		slog.New(slog.DiscardHandler),
+		database,
+		authMigrationBundleThrough(t, wantVersion),
+		postgresMigrationPath,
+		schemaName,
+	); err != nil {
+		t.Fatalf("pgmigrate.Migrate(through version %d) error = %v", wantVersion, err)
+	}
+
 	var (
-		version int
+		version uint
 		dirty   bool
 	)
 	if err := database.QueryRowContext(
@@ -515,5 +558,49 @@ func assertAuthSchemaMigrationsComment(t *testing.T, database *sql.DB, wantComme
 
 	if comment.Valid != wantComment {
 		t.Fatalf("auth.schema_migrations comment present = %t, want %t", comment.Valid, wantComment)
+	}
+}
+
+func TestPostgresMigrationUserThrottlesRollsBack(t *testing.T) {
+	t.Parallel()
+
+	database := openAuthMigrationTestDatabase(t)
+
+	executeAuthMigrationSQL(t, database, "CREATE SCHEMA auth")
+
+	for step, version := range []uint{28, 29, 28, 29} {
+		migrateAuthThrough(t, database, version)
+		assertUserThrottlesTable(t, database, version == 29)
+
+		// Rolling back must also work with a throttle recorded.
+		if step == 1 {
+			executeAuthMigrationSQL(
+				t,
+				database,
+				`INSERT INTO auth.users (id, locale) VALUES ('00000000-0000-0000-0000-000000000001', 'en')`,
+			)
+			executeAuthMigrationSQL(
+				t,
+				database,
+				`INSERT INTO auth.user_throttles (user_id, key, resets_at)
+				VALUES ('00000000-0000-0000-0000-000000000001', 'totp', now())`,
+			)
+		}
+	}
+}
+
+func assertUserThrottlesTable(t *testing.T, database *sql.DB, want bool) {
+	t.Helper()
+
+	var exists bool
+	if err := database.QueryRowContext(
+		t.Context(),
+		`SELECT to_regclass('auth.user_throttles') IS NOT NULL`,
+	).Scan(&exists); err != nil {
+		t.Fatal(err)
+	}
+
+	if exists != want {
+		t.Fatalf("auth.user_throttles exists = %t, want %t", exists, want)
 	}
 }

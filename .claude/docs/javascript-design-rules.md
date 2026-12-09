@@ -120,7 +120,7 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 | `components/common/` | `components/presentational/` |
 | `hooks/useMediaQuery` | `components/common/useMediaQuery` |
 | `providers/Dialog` | `components/common/DialogProvider` |
-| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `UpgradeToProBanner`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
+| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
 | `features/account/{sign-in,sign-up}` | `features/auth/` |
 | `features/orgs/{billing,members,settings,project-list}` | `features/orgs/components/{billing,members,general,projects}` |
 | `features/orgs/projects/auth` | `features/orgs/projects/{authentication,jwt,roles,permissions}` |
@@ -153,7 +153,7 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 - Function components with TypeScript interfaces for props.
 - Take `ref` as a regular prop, not `forwardRef`; type Radix wrapper props as `React.ComponentProps<typeof Primitive.Root>`.
 - Avoid `React.FC`; prefer explicit prop types.
-- Arrow functions are allowed for components.
+- Write components as function declarations; Biome's `useReactFunctionComponentDefinition` enforces it.
 - Use Shadcn / `ui/v3` components.
 
 ### Naming

@@ -47,6 +47,7 @@ func TestSignedOAuth2Grants(
 						ClientID: clientID, Scopes: []string{"openid"},
 					},
 				},
+				nil,
 				slog.Default(),
 			)
 			if oauthErr != nil {

@@ -24,6 +24,11 @@ on:
       # the pinned-toolchains check in checks.nixops scans every .nix file
       # in the repo, so run it whenever any of them changes
       - "**.nix"
+
+      # the ci check in checks.nixops compares the $schema version in every
+      # Biome config with the pinned Biome, so run it whenever one changes
+      - "**biome.json"
+      - "**biome.jsonc"
   merge_group:
 
 concurrency:
@@ -48,6 +53,8 @@ jobs:
         ci/**
         build/**
         **.nix
+        **biome.json
+        **biome.jsonc
 
   check-permissions:
     needs: [detect-changes]
