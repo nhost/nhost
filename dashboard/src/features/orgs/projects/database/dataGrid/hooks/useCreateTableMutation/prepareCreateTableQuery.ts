@@ -23,6 +23,7 @@ export interface PrepareCreateTableQueryVariables
  * @param options - Database and column information.
  * @returns SQL queries to create a table.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function prepareCreateTableQuery({
   dataSource,
   schema,

@@ -45,6 +45,7 @@ export interface UseLogicalModelMetadataMutationOptions<
  * - `delete` — untracks the model. The migration variant records a rollback
  *              that re-tracks it with its original definition and permissions.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useLogicalModelMetadataMutation<
   T extends LogicalModelMutationType,
 >({ type, mutationOptions }: UseLogicalModelMetadataMutationOptions<T>) {

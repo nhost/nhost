@@ -17,6 +17,7 @@ import { isEmptyValue } from '@/lib/utils';
 import CronTriggerViewSkeleton from './CronTriggerViewSkeleton';
 import CronTriggerOverview from './sections/CronTriggerOverview';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function CronTriggerView() {
   const router = useRouter();
 

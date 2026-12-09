@@ -21,6 +21,7 @@ import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWith
 import { cn } from '@/lib/utils';
 import { getToastStyleProps } from '@/utils/constants/settings';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ImportMetadataDialog() {
   const [isDragging, setIsDragging] = useState(false);
   const [pendingMetadata, setPendingMetadata] = useState<Record<

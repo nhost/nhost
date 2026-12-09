@@ -25,6 +25,7 @@ export interface FilePreviewDialogProps {
 
 const PRESIGNED_URL_SAFETY_MARGIN_SECONDS = 10;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FilePreviewDialog({
   open,
   onOpenChange,

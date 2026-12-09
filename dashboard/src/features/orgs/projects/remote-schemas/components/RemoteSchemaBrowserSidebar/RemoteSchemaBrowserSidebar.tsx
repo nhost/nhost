@@ -81,6 +81,7 @@ export interface RemoteSchemaBrowserSidebarProps {
   onSidebarItemClick?: (remoteSchemaName?: string) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function RemoteSchemaBrowserSidebarContent({
   onSidebarItemClick,
 }: Pick<RemoteSchemaBrowserSidebarProps, 'onSidebarItemClick'>) {
@@ -212,6 +213,7 @@ function RemoteSchemaBrowserSidebarContent({
         <nav className="mt-2" aria-label="Remote schema navigation">
           {remoteSchemas.length > 0 && (
             <ul className="w-full max-w-full pb-6">
+              {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
               {remoteSchemas.map((remoteSchema) => {
                 const isSelected = remoteSchemaSlug === remoteSchema.name;
                 const isSidebarMenuOpen =

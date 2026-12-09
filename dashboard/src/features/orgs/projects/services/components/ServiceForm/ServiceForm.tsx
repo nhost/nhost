@@ -52,6 +52,7 @@ import { copy } from '@/utils/copy';
 
 const NEW_SERVICE_ID_PLACEHOLDER = '<uuid-to-be-generated-on-creation>';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ServiceForm({
   serviceID,
   initialData,

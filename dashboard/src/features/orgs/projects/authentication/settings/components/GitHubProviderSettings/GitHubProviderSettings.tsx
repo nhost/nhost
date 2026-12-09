@@ -32,6 +32,7 @@ import {
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { useThemePreference } from '@/providers/Theme';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function GitHubProviderSettings() {
   const { resolvedTheme } = useThemePreference();
   const { project } = useProject();

@@ -44,6 +44,7 @@ interface UseNativeQueryMetadataMutationOptions<
  * - `delete` — untracks the query. The migration variant records a rollback
  *              that re-tracks it with its original definition.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useNativeQueryMetadataMutation<
   T extends NativeQueryMutationType,
 >({ type, mutationOptions }: UseNativeQueryMetadataMutationOptions<T>) {

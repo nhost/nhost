@@ -30,6 +30,7 @@ import { getPaginationOffset } from '@/utils/getPaginationOffset';
 
 const ELEMENTS_PER_PAGE = 25;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function AutoEmbeddingsPage() {
   const router = useRouter();
 

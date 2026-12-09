@@ -38,6 +38,7 @@ import {
 } from '@/generated/graphql';
 import type { PermissionVariable } from '@/types/application';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function PermissionVariableSettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();

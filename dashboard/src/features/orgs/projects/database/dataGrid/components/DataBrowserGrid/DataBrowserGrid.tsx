@@ -104,6 +104,7 @@ export function extractColumnMetadata(
   return metadata;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function createDataGridColumn(
   column: NormalizedQueryDataRow,
   isEditable: boolean = true,
@@ -209,6 +210,7 @@ export function createDataGridColumn(
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataBrowserGrid(props: DataBrowserGridProps) {
   const dataGridRef = useRef<HTMLDivElement | null>(null);
 

@@ -39,6 +39,7 @@ export interface ExecuteTabProps {
   endpointUrl: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ExecuteTab({ endpointUrl }: ExecuteTabProps) {
   const form = useForm<ExecuteFormValues>({
     defaultValues: {
