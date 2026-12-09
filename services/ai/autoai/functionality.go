@@ -159,8 +159,8 @@ RETURNS SETOF {{ .Schema }}.{{ .Table }} AS $$
 DECLARE
     emb text;
 BEGIN
-    PERFORM http_set_curlopt('CURLOPT_TIMEOUT', '5000');
-    PERFORM http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '5000');
+    PERFORM http_set_curlopt('CURLOPT_TIMEOUT_MS', '5000');
+    PERFORM http_set_curlopt('CURLOPT_CONNECTTIMEOUT_MS', '5000');
 
     SELECT content::json->'embeddings' FROM http(
         (
