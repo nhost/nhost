@@ -18,6 +18,10 @@
         "useOptionalChain": "error"
       },
       "style": {
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": { "maxLines": 300, "skipBlankLines": true }
+        },
         "useReactFunctionComponents": "error",
         "noNonNullAssertion": "off",
         "useThrowOnlyError": "error",
@@ -164,6 +168,9 @@
         "rules": {
           "complexity": {
             "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noExcessiveLinesPerFile": "off"
           }
         }
       }
@@ -224,6 +231,9 @@
       "includes": ["**/*.css"],
       "linter": {
         "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": "off"
+          },
           "suspicious": {
             "noUnknownAtRules": "off"
           }
