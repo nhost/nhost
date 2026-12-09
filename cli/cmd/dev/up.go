@@ -493,15 +493,21 @@ func startProject(
 	applySeeds bool,
 ) error {
 	baseServices, runServiceNames := developmentServiceGroups(composeFile.Services)
-	if len(runServiceNames) > 0 {
-		// An existing Run container must not race migrations or metadata on re-up.
-		if err := dc.Wrapper(ctx, append([]string{"stop"}, runServiceNames...)...); err != nil {
-			return fmt.Errorf("failed to stop existing Run services: %w", err)
-		}
-	}
 
 	ce.Infoln("Starting Nhost development environment...")
 
+	if len(runServiceNames) > 0 {
+		// Existing Run containers must follow the same startup order on re-up.
+		if err := dc.Wrapper(ctx, append([]string{"stop"}, runServiceNames...)...); err != nil {
+			return fmt.Errorf("failed to stop existing Run services: %w", err)
+		}
+
+		if err := startRunServices(ctx, ce, dc, composeFile, runServiceNames); err != nil {
+			return err
+		}
+	}
+
+	// Start the rest of the base stack, including the console used to apply migrations.
 	if err := dc.Start(ctx, 0, baseServices...); err != nil {
 		return fmt.Errorf("failed to start Nhost development environment: %w", err)
 	}
@@ -514,22 +520,49 @@ func startProject(
 		return err
 	}
 
-	ce.Infoln("Downloading metadata...")
+	// Run services may register metadata at startup. Don't write live metadata
+	// back into the project files when they are part of the stack.
+	if len(runServiceNames) == 0 {
+		ce.Infoln("Downloading metadata...")
 
-	if err := dc.ExportMetadata(ctx, "http://graphql:8080"); err != nil {
-		return fmt.Errorf("failed to export metadata: %w", err)
+		if err := dc.ExportMetadata(ctx, "http://graphql:8080"); err != nil {
+			return fmt.Errorf("failed to export metadata: %w", err)
+		}
 	}
 
 	if err := reload(ctx, ce, dc); err != nil {
 		return err
 	}
 
-	if len(runServiceNames) > 0 {
-		ce.Infoln("Starting Run services after project migrations and metadata...")
+	return nil
+}
 
-		if err := dc.Start(ctx, runServiceWaitTimeoutSeconds, runServiceNames...); err != nil {
-			return fmt.Errorf("failed to start Run services (see nhost dev compose logs): %w", err)
-		}
+func startRunServices(
+	ctx context.Context,
+	ce *clienv.CliEnv,
+	dc *dockercompose.DockerCompose,
+	composeFile *dockercompose.ComposeFile,
+	names []string,
+) error {
+	core := []string{"graphql", "postgres", "storage"}
+	if _, ok := composeFile.Services["auth"]; ok {
+		core = append([]string{"auth"}, core...)
+	}
+
+	ce.Infoln("Waiting for core services before starting Run services...")
+
+	if err := dc.Start(ctx, 0, core...); err != nil {
+		return fmt.Errorf("failed to start core services: %w", err)
+	}
+
+	if err := dc.WaitForStorage(ctx); err != nil {
+		return err //nolint:wrapcheck // WaitForStorage provides context.
+	}
+
+	ce.Infoln("Starting Run services before project migrations and metadata...")
+
+	if err := dc.Start(ctx, runServiceWaitTimeoutSeconds, names...); err != nil {
+		return fmt.Errorf("failed to start Run services (see nhost dev compose logs): %w", err)
 	}
 
 	return nil

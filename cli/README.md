@@ -111,9 +111,22 @@ The local dashboard runs at <https://local.dashboard.local.nhost.run>. Stop the 
 
 ### Start local Run services
 
-Pass `--run-service` to include a Run service in the local stack. Run containers
-start only after the base services are ready and the project migrations, seeds
-(when enabled), and Hasura metadata are in place.
+Pass `--run-service` to include a Run service in the local stack. Run services
+start after the core stack (Postgres, Hasura, Auth when enabled, and Storage)
+is ready, and before project migrations, metadata, and seeds (when enabled).
+This lets a Run service create tables needed by project migrations. If a Run
+service uses tables created by the project, it must tolerate them being absent
+until those migrations finish.
+
+When Run services are configured, startup does not export live Hasura metadata
+over the project files. Include any service metadata you need in the project's
+`nhost/metadata`, because applying it replaces the live configuration.
+
+A Run service's `command` uses the image's existing entrypoint, just as on
+Nhost Cloud. For example, with the Nhost AI image use `command = ["serve"]`
+rather than `["ai", "serve"]`. Omit the field or leave it empty to use the
+image defaults. If a local config relied on replacing the image entrypoint,
+update it to use args for that entrypoint or change the image.
 
 ```bash
 nhost up --run-service ./run-ai.toml \
@@ -124,8 +137,9 @@ The optional `--run-service-healthcheck` takes one JSON object. Each key is the
 service's `name` in its Run configuration, and each value is the command and
 arguments to execute inside the container. `nhost up` waits up to three minutes
 for Run services to pass these checks (or any health check defined by their
-images). Without a health check, it waits only for the container to run. The
-override is local to the CLI and does not change the deployed Run configuration.
+images). Without a health check, it waits only for the container to run. Use
+a health check that passes after startup migrations finish for any service the
+project migrations depend on. This flag affects only local startup.
 
 Scripts can pipe input into Compose commands, for example
 `printf 'SELECT 1;\n' | nhost dev compose exec -T postgres psql -U postgres -d local`.

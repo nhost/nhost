@@ -53,11 +53,12 @@ func run(
 		})
 	}
 
+	// Factorio sets Kubernetes Args, so keep the image entrypoint here too.
 	return &Service{
 		Image:       cfg.GetImage().GetImage(),
 		DependsOn:   map[string]DependsOn{},
-		EntryPoint:  cfg.GetCommand(),
-		Command:     []string{},
+		EntryPoint:  nil,
+		Command:     cfg.GetCommand(),
 		Environment: env,
 		ExtraHosts:  extraHosts,
 		HealthCheck: runHealthCheck(healthCheckCommand),

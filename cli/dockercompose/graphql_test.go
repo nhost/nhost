@@ -62,7 +62,7 @@ func expectedGraphql() *Service {
 		HealthCheck: &HealthCheck{
 			Test: []string{
 				"CMD-SHELL",
-				"curl http://localhost:8080/healthz > /dev/null 2>&1",
+				"curl --fail http://localhost:8080/healthz > /dev/null 2>&1",
 			},
 			Timeout:     "60s",
 			Interval:    "5s",
