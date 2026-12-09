@@ -7,8 +7,8 @@ import {
   type LogicalModelPermissionMutationType,
   useLogicalModelPermissionMutation,
 } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation';
-import type { LogicalModelPermissionArgs } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation/types';
 import { queryClient, renderHook, waitFor } from '@/tests/testUtils';
+import type { LogicalModelPermissionArgs } from './types';
 
 const API = 'https://local.hasura.local.nhost.run';
 const project = {

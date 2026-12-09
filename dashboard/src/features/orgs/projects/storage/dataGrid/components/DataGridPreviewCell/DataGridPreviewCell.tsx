@@ -3,12 +3,12 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { previewableFileTypes } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/constants';
-import FilePreviewDialog from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/FilePreviewDialog';
-import ViewFileButton from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/ViewFileButton';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { downloadBlob } from '@/utils/downloadBlob';
+import { previewableFileTypes } from './constants';
+import FilePreviewDialog from './FilePreviewDialog';
 import { getFileSource } from './utils';
+import ViewFileButton from './ViewFileButton';
 
 export interface PreviewProps {
   fetchBlob: (

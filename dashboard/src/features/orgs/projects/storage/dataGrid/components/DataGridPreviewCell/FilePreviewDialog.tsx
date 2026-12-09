@@ -9,8 +9,8 @@ import {
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import JsonFilePreview from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/JsonFilePreview';
 import { cn } from '@/lib/utils';
+import JsonFilePreview from './JsonFilePreview';
 import { getFileSource } from './utils';
 
 export interface FilePreviewDialogProps {

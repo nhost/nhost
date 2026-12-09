@@ -1,5 +1,5 @@
-import type { NativeQueryMutationArgs } from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation/types';
 import type { TrackNativeQueryStep } from '@/utils/hasura-api/generated/schemas';
+import type { NativeQueryMutationArgs } from './types';
 
 export default function buildTrackNativeQueryStep(
   source: string,

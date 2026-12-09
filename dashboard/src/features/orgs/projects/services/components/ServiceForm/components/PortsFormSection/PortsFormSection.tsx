@@ -15,14 +15,11 @@ import { Switch } from '@/components/ui/v3/switch';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { InfoTooltip } from '@/features/orgs/projects/common/components/InfoTooltip';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import {
-  isPublishablePortType,
-  type PortTypes,
-} from '@/features/orgs/projects/services/components/ServiceForm/components/PortsFormSection/PortsFormSectionTypes';
 import type { ServiceFormValues } from '@/features/orgs/projects/services/components/ServiceForm/ServiceFormTypes';
 import type { ConfigRunServicePort } from '@/generated/graphql';
 import { cn, isNotEmptyValue } from '@/lib/utils';
 import { getRunServicePortURL } from '@/utils/helpers';
+import { isPublishablePortType, type PortTypes } from './PortsFormSectionTypes';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function PortsFormSection() {

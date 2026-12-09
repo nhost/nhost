@@ -4,12 +4,6 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { vi } from 'vitest';
 import * as Yup from 'yup';
 import { filterValidationSchema } from '@/features/orgs/projects/common/utils/permissions/validationSchemas/basePermissionValidationSchema';
-import CustomCheckEditor from '@/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckEditor';
-import {
-  type CustomCheckEditorMode,
-  CustomCheckModeProvider,
-} from '@/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckModeProvider';
-import CustomCheckModeToggle from '@/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckModeToggle';
 import type { HasuraOperator } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
 import type {
   ConditionNode,
@@ -29,6 +23,12 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import CustomCheckEditor from './CustomCheckEditor';
+import {
+  type CustomCheckEditorMode,
+  CustomCheckModeProvider,
+} from './CustomCheckModeProvider';
+import CustomCheckModeToggle from './CustomCheckModeToggle';
 
 const mocks = vi.hoisted(() => ({
   useRouter: vi.fn(),

@@ -1,11 +1,6 @@
 import { SiGithub } from '@icons-pack/react-simple-icons';
 import { Box, ChevronsUpDown, Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
-import OrganizationLabel from '@/components/layout/Header/OrganizationLabel';
-import OrganizationPlanBadge from '@/components/layout/Header/OrganizationPlanBadge';
-import ProjectLabel from '@/components/layout/Header/ProjectLabel';
-import SheetListItem from '@/components/layout/Header/SheetListItem';
-import SheetListSection from '@/components/layout/Header/SheetListSection';
 import { Button } from '@/components/ui/v3/button';
 import { Separator } from '@/components/ui/v3/separator';
 import {
@@ -21,6 +16,11 @@ import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useSSRLocalStorage } from '@/hooks/useSSRLocalStorage';
 import { getProjectSwitchHref } from '@/utils/getProjectSwitchHref';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
+import OrganizationLabel from './OrganizationLabel';
+import OrganizationPlanBadge from './OrganizationPlanBadge';
+import ProjectLabel from './ProjectLabel';
+import SheetListItem from './SheetListItem';
+import SheetListSection from './SheetListSection';
 
 /**
  * The org and project switchers as one trigger and a bottom drawer, for

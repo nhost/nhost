@@ -1,5 +1,4 @@
 import { vi } from 'vitest';
-import RemoveApplicationDialog from '@/features/orgs/projects/common/components/RemoveApplicationDialog/RemoveApplicationDialog';
 import { mockApplication, mockOrganization } from '@/tests/mocks';
 import {
   fireEvent,
@@ -8,6 +7,7 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import RemoveApplicationDialog from './RemoveApplicationDialog';
 
 const mocks = vi.hoisted(() => ({
   deleteApplication: vi.fn(),

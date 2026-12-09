@@ -1,8 +1,8 @@
 import { type DocumentNode, print } from 'graphql';
 import { createClient } from 'graphql-ws';
 import { useEffect, useRef } from 'react';
-import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useNhostClient } from '@/providers/nhost';
+import { useSupportSession } from './useSupportSession';
 
 interface SupportSubscriptionOptions<TData> {
   document: DocumentNode;

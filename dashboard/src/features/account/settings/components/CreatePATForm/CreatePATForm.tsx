@@ -8,11 +8,11 @@ import { FormSelect } from '@/components/form/FormSelect';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Form } from '@/components/ui/v3/form';
 import { SelectItem } from '@/components/ui/v3/select';
-import CreatedPATAlert from '@/features/account/settings/components/CreatePATForm/CreatedPATAlert';
 import useActionWithElevatedPermissions from '@/features/account/settings/hooks/useActionWithElevatedPermissions';
 import { GetPersonalAccessTokensDocument } from '@/generated/graphql';
 import { useNhostClient } from '@/providers/nhost';
 import { getDateComponents } from '@/utils/getDateComponents';
+import CreatedPATAlert from './CreatedPATAlert';
 
 export const createPATFormValidationSchema = Yup.object({
   name: Yup.string().label('Name').required(),

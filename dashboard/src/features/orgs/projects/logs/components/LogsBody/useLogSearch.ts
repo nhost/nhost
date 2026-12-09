@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import type { SearchRange } from '@/features/orgs/projects/logs/components/LogsBody/highlightLog';
-import type { LogEntry } from '@/features/orgs/projects/logs/components/LogsBody/types';
+import type { SearchRange } from './highlightLog';
+import type { LogEntry } from './types';
 
 export interface SearchMatch {
   rowIndex: number;

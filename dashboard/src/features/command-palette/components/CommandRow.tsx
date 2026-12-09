@@ -2,10 +2,10 @@ import { ChevronRight, CornerDownLeft } from 'lucide-react';
 import { memo } from 'react';
 
 import { CommandItem } from '@/components/ui/v3/command';
-import { Kbd } from '@/features/command-palette/components/Kbd';
 import { isContainer } from '@/features/command-palette/lib/machine';
 import { isExternalNode } from '@/features/command-palette/lib/resolvePath';
 import type { ScoredNode } from '@/features/command-palette/types';
+import { Kbd } from './Kbd';
 
 export interface CommandRowProps {
   item: ScoredNode;

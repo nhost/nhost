@@ -1,1 +1,1 @@
-export { default as InconsistentObjectDefinitionDialog } from '@/features/orgs/projects/graphql/metadata/components/InconsistentObjectDefinitionDialog/InconsistentObjectDefinitionDialog';
+export { default as InconsistentObjectDefinitionDialog } from './InconsistentObjectDefinitionDialog';
