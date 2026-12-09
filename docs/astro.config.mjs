@@ -63,6 +63,13 @@ export default defineConfig({
     resolve: {
       alias: {
         '@components': path.resolve(__dirname, './src/components'),
+        // starlight-llms-txt's HTML-to-Markdown converter, which it doesn't
+        // export. src/pages/[...slug].md.ts reuses it so each page's .md
+        // matches its section of llms-full.txt.
+        'starlight-llms-txt/entryToSimpleMarkdown': path.resolve(
+          __dirname,
+          './node_modules/starlight-llms-txt/entryToSimpleMarkdown.ts',
+        ),
       },
     },
   },
