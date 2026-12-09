@@ -8,7 +8,7 @@
         "noExcessiveCognitiveComplexity": "error",
         "noExcessiveLinesPerFunction": {
           "level": "error",
-          "options": { "maxLines": 65, "skipBlankLines": true }
+          "options": { "maxLines": 50, "skipBlankLines": true }
         },
         "useLiteralKeys": "off",
         "noBannedTypes": "off",
