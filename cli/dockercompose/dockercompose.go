@@ -67,6 +67,22 @@ func (dc *DockerCompose) Start(
 	return nil
 }
 
+// WaitForStorage checks HTTP readiness because Storage images do not always
+// have a Docker health check or even a shell. Hasura already includes curl.
+func (dc *DockerCompose) WaitForStorage(ctx context.Context) error {
+	if err := dc.Wrapper(
+		ctx, "exec", "-T", "--interactive=false", "graphql",
+		"curl", "--fail", "--silent", "--show-error", "--output", "/dev/null",
+		"--retry", "90", "--retry-connrefused", "--retry-delay", "2",
+		"--retry-max-time", "180", "--max-time", "5",
+		fmt.Sprintf("http://storage:%d/healthz", storagePort),
+	); err != nil {
+		return fmt.Errorf("failed to wait for Storage readiness: %w", err)
+	}
+
+	return nil
+}
+
 func (dc *DockerCompose) Stop(ctx context.Context, volumes bool) error {
 	cmd := exec.CommandContext( //nolint:gosec
 		ctx,
