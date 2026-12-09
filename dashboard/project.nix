@@ -51,7 +51,7 @@ let
       ./.env.example
       ./.dependency-cruiser.cjs
       ./.dependency-cruiser-known-violations.json
-      ./biome.json
+      ./biome.jsonc
       ./.lychee.toml
       ./components.json
       ./graphite.graphql.config.yaml
