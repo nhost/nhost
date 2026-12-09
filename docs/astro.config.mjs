@@ -1,5 +1,6 @@
 // @ts-check
 
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sitemap from '@astrojs/sitemap';
@@ -13,6 +14,43 @@ import starlightOpenAPI, {
 } from './src/plugins/starlight-openapi/index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Keeps the per-page Markdown versions (src/pages/[...slug].md.ts) out of
+// search results, so the HTML page is the one that gets indexed. The Vercel
+// adapter drops response headers from prerendered routes, so the header is
+// added as a rule in the Build Output config the adapter has just written
+// (the adapter's astro:build:done runs before other integrations').
+// /install-mcp.md is a hand-written file, not a page copy, and is left as is.
+function noindexMarkdownPages() {
+  /** @type {URL} */
+  let root;
+  return {
+    name: 'noindex-markdown-pages',
+    hooks: {
+      /** @param {{ config: { root: URL } }} options */
+      'astro:config:done': ({ config }) => {
+        root = config.root;
+      },
+      'astro:build:done': async () => {
+        const file = new URL('./.vercel/output/config.json', root);
+        const config = JSON.parse(await readFile(file, 'utf8'));
+        const filesystem = config.routes.findIndex(
+          (/** @type {{ handle?: string }} */ route) =>
+            route.handle === 'filesystem',
+        );
+        if (filesystem === -1) {
+          throw new Error(`no filesystem handle in ${file.pathname}`);
+        }
+        config.routes.splice(filesystem, 0, {
+          src: '^/(?!install-mcp\\.md$).+\\.md$',
+          headers: { 'X-Robots-Tag': 'noindex' },
+          continue: true,
+        });
+        await writeFile(file, JSON.stringify(config, null, 2));
+      },
+    },
+  };
+}
 
 // Create sidebar groups for OpenAPI schemas
 const authAPISidebarGroup = createOpenAPISidebarGroup();
@@ -78,6 +116,7 @@ export default defineConfig({
     // can discover every page. Starlight auto-injects the `<link rel="sitemap">`
     // tag when this integration is present, and robots.txt points crawlers at it.
     sitemap(),
+    noindexMarkdownPages(),
     starlight({
       title: 'Nhost Documentation',
       logo: {
