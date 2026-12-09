@@ -153,7 +153,7 @@ When code goes over a limit, split it:
 - Move part of the JSX into a subcomponent.
 - Return early instead of nesting conditions, and use a lookup object instead of a long `if` or `switch` chain.
 
-Code that broke a limit when its rule was introduced carries a `biome-ignore` comment. Never add one for these rules; split the code instead. `pnpm lint:suppressions`, part of `pnpm test`, fails when the number of these comments goes up. When you change a suppressed function, refactor it if you reasonably can and delete the comment, then run `pnpm lint:suppressions:update` to lower the count in `dashboard/biome-suppressions.json`.
+Code that broke a limit when its rule was introduced carries a `biome-ignore` comment. Never add one for these rules; split the code instead. `pnpm lint:suppressions`, part of `pnpm test`, fails when the number of these comments goes up. It also fails on a `biome-ignore` that names only `lint` or a rule group, such as `lint/complexity`, and on a Biome config change that turns one of these rules off. When you change a suppressed function, refactor it if you reasonably can and delete the comment, then run `pnpm lint:suppressions:update` to lower the count in `dashboard/biome-suppressions.json`.
 
 ### Imports
 
