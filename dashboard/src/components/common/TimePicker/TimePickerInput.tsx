@@ -27,7 +27,7 @@ function TimePickerInput({
   value,
   id,
   name,
-  date = new Date(new Date().setHours(0, 0, 0, 0)),
+  date: dateProp,
   setDate,
   onChange,
   onKeyDown,
@@ -38,6 +38,12 @@ function TimePickerInput({
   ref,
   ...props
 }: TimePickerInputProps & { ref?: React.Ref<HTMLInputElement> }) {
+  // Without a date, start from midnight today, fixed for this instance so
+  // the memoized value below doesn't recompute on every render.
+  const date = React.useMemo(
+    () => dateProp ?? new Date(new Date().setHours(0, 0, 0, 0)),
+    [dateProp],
+  );
   const [flag, setFlag] = React.useState<boolean>(false);
   const [prevIntKey, setPrevIntKey] = React.useState<string>('0');
 
