@@ -4,9 +4,9 @@ import { setupServer } from 'msw/node';
 import type { PropsWithChildren } from 'react';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
 import { useNativeQueryMetadataMutation } from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation';
-import type { NativeQueryMutationArgs } from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation/types';
 import { queryClient, renderHook, waitFor } from '@/tests/testUtils';
 import type { NativeQueryItem } from '@/utils/hasura-api/generated/schemas';
+import type { NativeQueryMutationArgs } from './types';
 
 const API = 'https://local.hasura.local.nhost.run';
 const SOURCE = 'default';

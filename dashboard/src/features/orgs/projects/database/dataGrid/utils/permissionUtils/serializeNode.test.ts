@@ -1,11 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
-import { wrapPermissionsInAGroup } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils/parsePermissionRule';
-import serializeNode from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils/serializeNode';
-import type {
-  ConditionNode,
-  ExistsNode,
-  GroupNode,
-} from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils/types';
+import { wrapPermissionsInAGroup } from './parsePermissionRule';
+import serializeNode from './serializeNode';
+import type { ConditionNode, ExistsNode, GroupNode } from './types';
 
 function condition(
   column: string,

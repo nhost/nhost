@@ -37,14 +37,6 @@ import {
   TableRow,
 } from '@/components/ui/v3/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/v3/tabs';
-import {
-  SupportBreadcrumb,
-  SupportError,
-} from '@/features/support/components/SupportArea';
-import {
-  TicketSeverity,
-  TicketStatus,
-} from '@/features/support/components/TicketBadges';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportSubscription } from '@/features/support/hooks/useSupportSubscription';
 import {
@@ -63,6 +55,8 @@ import {
   type DashboardSupportTicketsQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { SupportBreadcrumb, SupportError } from './SupportArea';
+import { TicketSeverity, TicketStatus } from './TicketBadges';
 
 const SUGGESTION_LIMIT = 8;
 const PLACE_SUGGESTION_LIMIT = 3;

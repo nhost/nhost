@@ -1,5 +1,5 @@
-import { Avatar } from '@/components/ui/v3/avatar';
 import { render, screen } from '@/tests/testUtils';
+import { Avatar } from './avatar';
 
 describe('Avatar', () => {
   it('uses the first grapheme from the name as fallback text', () => {

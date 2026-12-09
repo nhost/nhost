@@ -1,7 +1,6 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
-import SupportAttachmentPreview from '@/features/support/components/SupportAttachmentPreview';
 import { mockSession } from '@/tests/mocks';
 import {
   act,
@@ -11,6 +10,7 @@ import {
   screen,
   waitFor,
 } from '@/tests/testUtils';
+import SupportAttachmentPreview from './SupportAttachmentPreview';
 
 const id = '41261576-2d59-4c12-bc6e-e573bdba3af1';
 const file = { id, name: 'screenshot.png', mimeType: 'image/png' };

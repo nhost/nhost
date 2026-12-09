@@ -1,7 +1,7 @@
 import {
   hasSidebarSkeleton,
   requiresRunningProject,
-} from '@/features/orgs/guards/ProjectStateGate/projectStatePages';
+} from './projectStatePages';
 
 const base = '/orgs/[orgSlug]/projects/[appSubdomain]';
 

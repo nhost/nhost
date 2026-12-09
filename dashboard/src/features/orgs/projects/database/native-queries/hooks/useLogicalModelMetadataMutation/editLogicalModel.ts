@@ -1,10 +1,10 @@
-import type { LogicalModelMutationArgs } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation/types';
 import type {
   CreateLogicalModelSelectPermissionStep,
   LogicalModelItem,
 } from '@/utils/hasura-api/generated/schemas';
 import { metadataOperation } from '@/utils/hasura-api/metadataFetch';
 import type { MetadataOperationOptions } from '@/utils/hasura-api/types';
+import type { LogicalModelMutationArgs } from './types';
 
 export interface EditLogicalModelVariables {
   resourceVersion: number;

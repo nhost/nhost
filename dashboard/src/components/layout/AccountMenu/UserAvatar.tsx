@@ -1,7 +1,7 @@
-import { LOCAL_DISPLAY_NAME } from '@/components/layout/AccountMenu/constants';
 import { Avatar } from '@/components/ui/v3/avatar';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useUserData } from '@/hooks/useUserData';
+import { LOCAL_DISPLAY_NAME } from './constants';
 
 interface UserAvatarProps {
   className?: string;

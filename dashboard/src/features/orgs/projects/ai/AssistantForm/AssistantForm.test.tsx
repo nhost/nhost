@@ -1,8 +1,6 @@
-import AssistantForm, {
-  type AssistantFormInitialData,
-} from '@/features/orgs/projects/ai/AssistantForm/AssistantForm';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
+import AssistantForm, { type AssistantFormInitialData } from './AssistantForm';
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

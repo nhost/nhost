@@ -4,8 +4,8 @@ import { NavLink } from '@/components/common/NavLink';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import UpgradeToProButton from '@/features/orgs/projects/overview/components/OverviewTopBar/UpgradeToProButton';
 import { isNotEmptyValue } from '@/lib/utils';
+import UpgradeToProButton from './UpgradeToProButton';
 
 export default function OverviewTopBar() {
   const isPlatform = useIsPlatform();

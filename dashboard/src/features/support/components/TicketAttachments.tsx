@@ -8,9 +8,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { SupportError } from '@/features/support/components/SupportArea';
-import SupportAttachmentPreview from '@/features/support/components/SupportAttachmentPreview';
-import SupportImageViewer from '@/features/support/components/SupportImageViewer';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import type { SupportTicketAttachmentsController } from '@/features/support/hooks/useSupportTicketAttachments';
 import {
@@ -18,6 +15,9 @@ import {
   type SupportAttachmentFile,
   type SupportAttachmentScope,
 } from '@/features/support/utils/attachments';
+import { SupportError } from './SupportArea';
+import SupportAttachmentPreview from './SupportAttachmentPreview';
+import SupportImageViewer from './SupportImageViewer';
 
 interface TicketAttachmentsProps {
   controller: SupportTicketAttachmentsController;

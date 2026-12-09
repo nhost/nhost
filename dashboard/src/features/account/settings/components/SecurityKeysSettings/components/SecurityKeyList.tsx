@@ -2,8 +2,8 @@ import { Fingerprint } from 'lucide-react';
 import { memo } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { Spinner } from '@/components/ui/v3/spinner';
-import RemoveSecurityKeyButton from '@/features/account/settings/components/SecurityKeysSettings/components/RemoveSecurityKeyButton';
 import useGetSecurityKeys from '@/features/account/settings/hooks/useGetSecurityKeys';
+import RemoveSecurityKeyButton from './RemoveSecurityKeyButton';
 
 interface SecurityKeyProps {
   id: string;

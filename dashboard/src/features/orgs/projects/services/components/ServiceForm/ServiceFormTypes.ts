@@ -6,8 +6,8 @@ import {
   MIN_SERVICES_CPU,
   MIN_SERVICES_MEM,
 } from '@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema';
-import { PortTypes } from '@/features/orgs/projects/services/components/ServiceForm/components/PortsFormSection/PortsFormSectionTypes';
 import type { DialogFormProps } from '@/types/common';
+import { PortTypes } from './components/PortsFormSection/PortsFormSectionTypes';
 
 export const validationSchema = Yup.object({
   name: Yup.string().required('The name is required.'),

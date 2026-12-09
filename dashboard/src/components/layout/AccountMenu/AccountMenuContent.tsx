@@ -1,8 +1,8 @@
 import { ThemeSwitcher } from '@/components/common/ThemeSwitcher';
-import AccountMenuActions from '@/components/layout/AccountMenu/AccountMenuActions';
-import AccountMenuSignOut from '@/components/layout/AccountMenu/AccountMenuSignOut';
 import { Separator } from '@/components/ui/v3/separator';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import AccountMenuActions from './AccountMenuActions';
+import AccountMenuSignOut from './AccountMenuSignOut';
 
 interface AccountMenuContentProps {
   onNavigate?: VoidFunction;

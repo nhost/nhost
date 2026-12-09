@@ -12,7 +12,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Badge } from '@/components/ui/v3/badge';
+import { cn, isNotEmptyValue } from '@/lib/utils';
+import { Badge } from './badge';
 import {
   Command,
   CommandEmpty,
@@ -21,14 +22,9 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from '@/components/ui/v3/command';
-import { controlMinHeight, controlText } from '@/components/ui/v3/control';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/v3/popover';
-import { cn, isNotEmptyValue } from '@/lib/utils';
+} from './command';
+import { controlMinHeight, controlText } from './control';
+import { Popover, PopoverContent, PopoverTrigger } from './popover';
 
 interface MultiSelectContextType {
   open: boolean;

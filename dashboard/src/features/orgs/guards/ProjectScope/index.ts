@@ -1,1 +1,1 @@
-export { default as ProjectScope } from '@/features/orgs/guards/ProjectScope/ProjectScope';
+export { default as ProjectScope } from './ProjectScope';

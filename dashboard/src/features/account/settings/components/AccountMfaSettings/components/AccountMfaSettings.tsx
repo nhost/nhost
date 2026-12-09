@@ -3,10 +3,10 @@ import {
   SettingsCardHeader,
 } from '@/components/layout/SettingsCard';
 import { Badge } from '@/components/ui/v3/badge';
-import DisableMfaButton from '@/features/account/settings/components/AccountMfaSettings/components/DisableMfaButton/DisableMfaButton';
-import EnableMfaButton from '@/features/account/settings/components/AccountMfaSettings/components/EnableMfaButton/EnableMfaButton';
 import useMfaEnabled from '@/features/account/settings/components/AccountMfaSettings/hooks/useMfaEnabled';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
+import DisableMfaButton from './DisableMfaButton/DisableMfaButton';
+import EnableMfaButton from './EnableMfaButton/EnableMfaButton';
 
 function MFaEnabledBadge() {
   return (

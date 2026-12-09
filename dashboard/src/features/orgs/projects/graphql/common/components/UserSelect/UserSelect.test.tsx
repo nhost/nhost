@@ -1,4 +1,3 @@
-import UserSelect from '@/features/orgs/projects/graphql/common/components/UserSelect/UserSelect';
 import {
   act,
   mockScrollIntoViewAndPointerCapture,
@@ -7,6 +6,7 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import UserSelect from './UserSelect';
 
 const USER_ID = '00000000-0000-0000-0000-000000000001';
 

@@ -2,12 +2,12 @@ import { useCallback } from 'react';
 import type { UseFormSetValue, UseFormTrigger } from 'react-hook-form';
 import { useFormContext } from 'react-hook-form';
 import computeMemoryFromCPU from '@/features/orgs/projects/resources/settings/utils/computeMemoryFromCPU';
+import type { ResourceSettingsFormValues } from '@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema';
 import {
   getPreset,
   type PresetGenericAllocation,
   type PresetId,
-} from '@/features/orgs/projects/resources/settings/utils/presets/presets';
-import type { ResourceSettingsFormValues } from '@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema';
+} from './presets';
 
 export function applyPresetToForm(
   setValue: UseFormSetValue<ResourceSettingsFormValues>,

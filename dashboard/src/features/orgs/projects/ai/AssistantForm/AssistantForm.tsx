@@ -11,12 +11,6 @@ import { FormTextarea } from '@/components/form/FormTextarea';
 import { Button } from '@/components/ui/v3/button';
 import { SelectItem } from '@/components/ui/v3/select';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
-import { GraphqlDataSourcesFormSection } from '@/features/orgs/projects/ai/AssistantForm/components/GraphqlDataSourcesFormSection';
-import { WebhooksDataSourcesFormSection } from '@/features/orgs/projects/ai/AssistantForm/components/WebhooksDataSourcesFormSection';
-import {
-  fileStoreFieldTransform,
-  NO_FILE_STORE_SELECT_VALUE,
-} from '@/features/orgs/projects/ai/AssistantForm/utils/fileStoreSelectValue';
 import type { GraphiteFileStore } from '@/features/orgs/projects/ai/file-stores/types';
 import { InfoTooltip } from '@/features/orgs/projects/common/components/InfoTooltip';
 import { useIsFileStoreSupported } from '@/features/orgs/projects/common/hooks/useIsFileStoreSupported';
@@ -28,6 +22,12 @@ import {
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import type { DialogFormProps } from '@/types/common';
 import { type DeepRequired, removeTypename } from '@/utils/helpers';
+import { GraphqlDataSourcesFormSection } from './components/GraphqlDataSourcesFormSection';
+import { WebhooksDataSourcesFormSection } from './components/WebhooksDataSourcesFormSection';
+import {
+  fileStoreFieldTransform,
+  NO_FILE_STORE_SELECT_VALUE,
+} from './utils/fileStoreSelectValue';
 
 export const validationSchema = Yup.object({
   name: Yup.string().required('The name is required.'),

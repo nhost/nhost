@@ -5,12 +5,9 @@ import { useDialog } from '@/components/common/DialogProvider';
 import { FormInput } from '@/components/form/FormInput';
 import { FormSwitch } from '@/components/form/FormSwitch';
 import { Button } from '@/components/ui/v3/button';
-import type { BucketFormValues } from '@/features/orgs/projects/storage/components/BaseBucketForm/bucketFormSchema';
-import {
-  bucketFormSchema,
-  defaultBucketFormValues,
-} from '@/features/orgs/projects/storage/components/BaseBucketForm/bucketFormSchema';
 import type { DialogFormProps } from '@/types/common';
+import type { BucketFormValues } from './bucketFormSchema';
+import { bucketFormSchema, defaultBucketFormValues } from './bucketFormSchema';
 
 export interface BaseBucketFormProps extends DialogFormProps {
   onSubmit: (values: BucketFormValues) => Promise<void>;

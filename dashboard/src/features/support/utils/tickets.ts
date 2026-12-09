@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { supportAttachmentIds } from '@/features/support/utils/attachments';
 import {
   SupportSeverities_Enum,
   SupportTicketStatuses_Enum,
   type SupportTickets_Bool_Exp,
 } from '@/generated/graphql';
+import { supportAttachmentIds } from './attachments';
 
 export const STATUSES = [
   SupportTicketStatuses_Enum.New,

@@ -1,10 +1,10 @@
 import { Spinner } from '@/components/ui/v3/spinner';
-import { BillingUsageByProject } from '@/features/orgs/components/billing/BillingUsage/components/BillingUsageByProject';
-import { BillingUsageEstimateNotice } from '@/features/orgs/components/billing/BillingUsage/components/BillingUsageEstimateNotice';
-import { BillingUsageUnavailable } from '@/features/orgs/components/billing/BillingUsage/components/BillingUsageUnavailable';
-import { CurrentTrackedResourcesTable } from '@/features/orgs/components/billing/BillingUsage/components/CurrentTrackedResourcesTable';
-import { useBillingMetrics } from '@/features/orgs/components/billing/BillingUsage/hooks/useBillingMetrics';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
+import { BillingUsageByProject } from './components/BillingUsageByProject';
+import { BillingUsageEstimateNotice } from './components/BillingUsageEstimateNotice';
+import { BillingUsageUnavailable } from './components/BillingUsageUnavailable';
+import { CurrentTrackedResourcesTable } from './components/CurrentTrackedResourcesTable';
+import { useBillingMetrics } from './hooks/useBillingMetrics';
 
 export default function BillingUsage() {
   const { org } = useCurrentOrg();

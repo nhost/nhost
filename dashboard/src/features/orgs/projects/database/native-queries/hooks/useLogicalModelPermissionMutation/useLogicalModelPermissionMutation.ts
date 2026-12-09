@@ -4,10 +4,6 @@ import { useRouter } from 'next/router';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import type {
-  LogicalModelPermissionMutationType,
-  LogicalModelPermissionMutationVariables,
-} from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation/types';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import type { MetadataOperation200 } from '@/utils/hasura-api/generated/schemas/metadataOperation200';
 import type { SuccessResponse } from '@/utils/hasura-api/generated/schemas/successResponse';
@@ -17,6 +13,10 @@ import deleteLogicalModelPermission from './deleteLogicalModelPermission';
 import deleteLogicalModelPermissionMigration from './deleteLogicalModelPermissionMigration';
 import editLogicalModelPermission from './editLogicalModelPermission';
 import editLogicalModelPermissionMigration from './editLogicalModelPermissionMigration';
+import type {
+  LogicalModelPermissionMutationType,
+  LogicalModelPermissionMutationVariables,
+} from './types';
 
 export type LogicalModelPermissionMutationResponse =
   | SuccessResponse

@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
 } from 'react';
+import { cn } from '@/lib/utils';
 import {
   ACTIONS_WIDTH,
   LOG_LEVEL_WIDTH,
@@ -20,11 +21,10 @@ import {
   ROW_HEIGHT,
   SERVICE_WIDTH,
   TIMESTAMP_WIDTH,
-} from '@/features/orgs/projects/logs/components/LogsBody/columns';
-import type { SearchRange } from '@/features/orgs/projects/logs/components/LogsBody/highlightLog';
-import { isSameLogEntry } from '@/features/orgs/projects/logs/components/LogsBody/isSameLogEntry';
-import type { LogEntry } from '@/features/orgs/projects/logs/components/LogsBody/types';
-import { cn } from '@/lib/utils';
+} from './columns';
+import type { SearchRange } from './highlightLog';
+import { isSameLogEntry } from './isSameLogEntry';
+import type { LogEntry } from './types';
 
 const SCROLL_BUFFER = 32;
 

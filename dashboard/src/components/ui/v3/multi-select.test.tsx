@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { vi } from 'vitest';
 import {
-  MultiSelect,
-  MultiSelectContent,
-  MultiSelectItem,
-  MultiSelectTrigger,
-} from '@/components/ui/v3/multi-select';
-import {
   mockScrollIntoViewAndPointerCapture,
   render,
   screen,
   TestUserEvent,
 } from '@/tests/testUtils';
+import {
+  MultiSelect,
+  MultiSelectContent,
+  MultiSelectItem,
+  MultiSelectTrigger,
+} from './multi-select';
 
 mockScrollIntoViewAndPointerCapture();
 

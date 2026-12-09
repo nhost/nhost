@@ -1,5 +1,5 @@
-import { resolvePath } from '@/features/command-palette/lib/resolvePath';
 import type { CommandNode } from '@/features/command-palette/types';
+import { resolvePath } from './resolvePath';
 
 describe('resolvePath', () => {
   it('returns an unscoped internal absolute path unchanged', () => {

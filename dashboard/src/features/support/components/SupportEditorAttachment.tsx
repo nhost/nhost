@@ -9,8 +9,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import SupportAttachmentPreview from '@/features/support/components/SupportAttachmentPreview';
-import SupportImageViewer from '@/features/support/components/SupportImageViewer';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   isSupportImage,
@@ -23,6 +21,8 @@ import {
   type DashboardSupportInlineAttachmentQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import SupportAttachmentPreview from './SupportAttachmentPreview';
+import SupportImageViewer from './SupportImageViewer';
 
 interface SupportEditorAttachmentProps {
   id: string;

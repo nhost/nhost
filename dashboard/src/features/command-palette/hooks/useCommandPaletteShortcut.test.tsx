@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import { useCommandPaletteShortcut } from '@/features/command-palette/hooks/useCommandPaletteShortcut';
 import { renderHook } from '@/tests/testUtils';
+import { useCommandPaletteShortcut } from './useCommandPaletteShortcut';
 
 describe('useCommandPaletteShortcut', () => {
   it('ignores shortcuts while an editable element is active', () => {

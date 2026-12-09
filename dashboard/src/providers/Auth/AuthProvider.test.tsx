@@ -15,13 +15,13 @@ import { useContext } from 'react';
 import { Toaster, toast } from 'react-hot-toast';
 
 import * as gitUtils from '@/features/orgs/projects/git/common/utils';
-import { AuthContext } from '@/providers/Auth/AuthContext';
-import AuthProvider from '@/providers/Auth/AuthProvider';
 import { NhostProvider } from '@/providers/nhost';
 import { mockMatchMediaValue, mockRouter, mockSession } from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import { render, screen, waitFor } from '@/tests/testUtils';
 import { DummySessionStorage } from '@/utils/nhost';
+import { AuthContext } from './AuthContext';
+import AuthProvider from './AuthProvider';
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

@@ -10,16 +10,16 @@ import {
   useContext,
 } from 'react';
 import { useMediaQuery } from '@/components/common/useMediaQuery';
+import { isRouteActive } from '@/lib/route-navigation';
+import { cn } from '@/lib/utils';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/v3/select';
-import { tabsListVariants, tabsTriggerVariants } from '@/components/ui/v3/tabs';
-import { isRouteActive } from '@/lib/route-navigation';
-import { cn } from '@/lib/utils';
+} from './select';
+import { tabsListVariants, tabsTriggerVariants } from './tabs';
 
 const RouteTabsPresentationContext = createContext<'desktop' | 'mobile'>(
   'desktop',

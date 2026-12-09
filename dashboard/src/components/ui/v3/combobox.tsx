@@ -1,6 +1,7 @@
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { type ReactNode, type Ref, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/v3/button';
+import { cn } from '@/lib/utils';
+import { Button } from './button';
 import {
   Command,
   CommandEmpty,
@@ -8,15 +9,14 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@/components/ui/v3/command';
-import { controlHeight, controlText } from '@/components/ui/v3/control';
+} from './command';
+import { controlHeight, controlText } from './control';
 import {
   Popover,
   PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/v3/popover';
-import { cn } from '@/lib/utils';
+} from './popover';
 
 export interface ComboboxOption {
   value: string;

@@ -9,13 +9,9 @@ import {
   useState,
 } from 'react';
 import { mergeRefs } from 'react-merge-refs';
-import { Input, type InputProps } from '@/components/ui/v3/input';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/v3/input-group';
 import { cn } from '@/lib/utils';
+import { Input, type InputProps } from './input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from './input-group';
 
 export interface InputSuggestion {
   /**

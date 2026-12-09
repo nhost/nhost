@@ -1,7 +1,4 @@
-import type {
-  ResolvedTheme,
-  ThemePreference,
-} from '@/providers/Theme/ThemeContext';
+import type { ResolvedTheme, ThemePreference } from './ThemeContext';
 
 const themePreferences: ThemePreference[] = ['light', 'dark', 'system'];
 
