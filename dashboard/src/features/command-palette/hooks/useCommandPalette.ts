@@ -1,11 +1,6 @@
 import { useRouter } from 'next/router';
 import { useCallback, useMemo, useReducer, useState } from 'react';
 import type { CommandPaletteProps } from '@/features/command-palette/components/CommandPalette';
-import { useCommandPaletteShortcut } from '@/features/command-palette/hooks/useCommandPaletteShortcut';
-import { useOrgProjectNodes } from '@/features/command-palette/hooks/useOrgProjectNodes';
-import { usePaletteTrees } from '@/features/command-palette/hooks/usePaletteTrees';
-import { useRecent } from '@/features/command-palette/hooks/useRecent';
-import { useRecentItems } from '@/features/command-palette/hooks/useRecentItems';
 import {
   commandPaletteReducer,
   createAffinityRanker,
@@ -25,6 +20,11 @@ import type { CommandNode, ScoredNode } from '@/features/command-palette/types';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
+import { useCommandPaletteShortcut } from './useCommandPaletteShortcut';
+import { useOrgProjectNodes } from './useOrgProjectNodes';
+import { usePaletteTrees } from './usePaletteTrees';
+import { useRecent } from './useRecent';
+import { useRecentItems } from './useRecentItems';
 
 export interface CommandPaletteController {
   openCommandPalette: VoidFunction;

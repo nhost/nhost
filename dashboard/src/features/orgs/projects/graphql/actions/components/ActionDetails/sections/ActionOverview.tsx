@@ -2,7 +2,6 @@ import { SlidersHorizontal, Webhook } from 'lucide-react';
 import CopyToClipboardButton from '@/components/presentational/CopyToClipboardButton/CopyToClipboardButton';
 import { TruncatedText } from '@/features/orgs/projects/common/components/TruncatedText';
 import { HeadersTable } from '@/features/orgs/projects/events/common/components/HeadersTable';
-import CollapsibleSection from '@/features/orgs/projects/graphql/actions/components/ActionDetails/sections/CollapsibleSection';
 import { GraphQLSdlEditor } from '@/features/orgs/projects/graphql/actions/components/GraphQLSdlEditor';
 import { composeActionDefinitionSdl } from '@/features/orgs/projects/graphql/actions/utils/composeActionDefinitionSdl';
 import { composeTypesSdl } from '@/features/orgs/projects/graphql/actions/utils/composeTypesSdl';
@@ -16,6 +15,7 @@ import type {
   ActionItem,
   CustomTypes,
 } from '@/utils/hasura-api/generated/schemas';
+import CollapsibleSection from './CollapsibleSection';
 
 export interface ActionOverviewProps {
   action: ActionItem;

@@ -1,6 +1,6 @@
-import type { LogEntry } from '@/features/orgs/projects/logs/components/LogsBody/types';
-import { useLogSearch } from '@/features/orgs/projects/logs/components/LogsBody/useLogSearch';
 import { act, renderHook } from '@/tests/testUtils';
+import type { LogEntry } from './types';
+import { useLogSearch } from './useLogSearch';
 
 const entry = (
   timestamp: string,

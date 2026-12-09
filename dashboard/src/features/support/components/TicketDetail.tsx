@@ -31,15 +31,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import {
-  SupportBreadcrumb,
-  SupportError,
-} from '@/features/support/components/SupportArea';
-import {
-  TicketSeverity,
-  TicketStatus,
-} from '@/features/support/components/TicketBadges';
-import TicketConversation from '@/features/support/components/TicketConversation';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportSubscription } from '@/features/support/hooks/useSupportSubscription';
 import type { SupportTicketAttachment } from '@/features/support/hooks/useSupportTicketAttachments';
@@ -62,6 +53,9 @@ import {
   type SupportTickets_Set_Input,
 } from '@/generated/graphql';
 import { copy } from '@/utils/copy';
+import { SupportBreadcrumb, SupportError } from './SupportArea';
+import { TicketSeverity, TicketStatus } from './TicketBadges';
+import TicketConversation from './TicketConversation';
 
 function sameIds(a: { id: unknown }[], b: { id: unknown }[]) {
   const ids = new Set(a.map((item) => item.id));

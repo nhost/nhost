@@ -10,15 +10,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Badge } from '@/components/ui/v3/badge';
-import {
-  Command,
-  CommandGroup,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/v3/command';
-import { controlMinHeight, controlText } from '@/components/ui/v3/control';
 import { cn } from '@/lib/utils';
+import { Badge } from './badge';
+import { Command, CommandGroup, CommandItem, CommandList } from './command';
+import { controlMinHeight, controlText } from './control';
 
 export type Option = Record<'value' | 'label', string>;
 

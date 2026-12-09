@@ -22,7 +22,6 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import SupportEditorAttachment from '@/features/support/components/SupportEditorAttachment';
 import {
   SUPPORT_ATTACHMENT_TOKEN_PATTERN,
   type SupportAttachmentScope,
@@ -30,6 +29,7 @@ import {
 } from '@/features/support/utils/attachments';
 import { codeMirrorAppBackground } from '@/lib/codeMirrorAppTheme';
 import { cn } from '@/lib/utils';
+import SupportEditorAttachment from './SupportEditorAttachment';
 
 export interface SupportEditorHandle {
   readonly view: EditorView | undefined;

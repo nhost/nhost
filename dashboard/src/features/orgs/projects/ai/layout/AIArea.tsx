@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
-import AIRouteTabs from '@/features/orgs/projects/ai/layout/AIRouteTabs';
 import { AreaLayout } from '@/features/orgs/projects/common/layout/AreaLayout';
+import AIRouteTabs from './AIRouteTabs';
 
 /**
  * Route tabs above the project-state gate, so a paused project's AI pages

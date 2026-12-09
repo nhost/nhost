@@ -1,9 +1,6 @@
 import { getHasuraMigrationsApiUrl } from '@/utils/env';
-import { customFetch } from '@/utils/hasura-api/customFetch';
-import type {
-  ErrorResponse,
-  SaveMetadataResponse,
-} from '@/utils/hasura-api/generated/schemas';
+import { customFetch } from './customFetch';
+import type { ErrorResponse, SaveMetadataResponse } from './generated/schemas';
 
 const METADATA_NOT_SAVED_MESSAGE =
   'The change was applied to the running project but could not be saved to nhost/metadata. The next nhost up or metadata apply will revert it. Reload before trying again, because creating the same object twice can fail.';

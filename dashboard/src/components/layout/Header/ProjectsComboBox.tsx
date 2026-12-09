@@ -1,8 +1,6 @@
 import { SiGithub } from '@icons-pack/react-simple-icons';
 import { Box, Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
-import HeaderCombobox from '@/components/layout/Header/HeaderCombobox';
-import ProjectLabel from '@/components/layout/Header/ProjectLabel';
 import { CommandItem, CommandSeparator } from '@/components/ui/v3/command';
 import {
   Tooltip,
@@ -13,6 +11,8 @@ import { ProjectStatusPill } from '@/features/orgs/components/common/ProjectStat
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { getProjectSwitchHref } from '@/utils/getProjectSwitchHref';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
+import HeaderCombobox from './HeaderCombobox';
+import ProjectLabel from './ProjectLabel';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ProjectsComboBox() {

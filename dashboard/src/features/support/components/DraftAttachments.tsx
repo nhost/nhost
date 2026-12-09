@@ -13,8 +13,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { SupportError } from '@/features/support/components/SupportArea';
-import type { RemoveSupportAttachmentTokens } from '@/features/support/components/SupportMarkdownEditor';
 import type {
   DraftFile,
   SupportAttachmentDraftController,
@@ -24,6 +22,8 @@ import type {
   SupportAttachmentUploaded,
 } from '@/features/support/utils/attachments';
 import { cn } from '@/lib/utils';
+import { SupportError } from './SupportArea';
+import type { RemoveSupportAttachmentTokens } from './SupportMarkdownEditor';
 
 interface DraftAttachmentsProps {
   draft: SupportAttachmentDraftController;

@@ -1,5 +1,4 @@
 import { useFormContext } from 'react-hook-form';
-import { useCustomCheckMode } from '@/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckModeProvider';
 import {
   isConditionNode,
   isExistsNode,
@@ -7,6 +6,7 @@ import {
   isRelationshipNode,
   type RuleNode,
 } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils';
+import { useCustomCheckMode } from './CustomCheckModeProvider';
 
 export interface FilterErrorsSummaryProps {
   name: string;

@@ -2,7 +2,6 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { act } from 'react';
 import { toast } from 'react-hot-toast';
-import LogicalModelPermissionForm from '@/features/orgs/projects/database/native-queries/components/LogicalModelPermissionForm/LogicalModelPermissionForm';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { getProjectQuery } from '@/tests/msw/mocks/graphql/getProjectQuery';
 import permissionVariablesQuery from '@/tests/msw/mocks/graphql/permissionVariablesQuery';
@@ -22,6 +21,7 @@ import type {
   LogicalModelSelectPermission,
   MigrationRequest,
 } from '@/utils/hasura-api/generated/schemas';
+import LogicalModelPermissionForm from './LogicalModelPermissionForm';
 
 const model: LogicalModelItem = {
   name: 'author',

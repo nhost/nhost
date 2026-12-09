@@ -1,10 +1,10 @@
 import { print } from 'graphql';
 import type { ClientOptions } from 'graphql-ws';
 import { vi } from 'vitest';
-import { useSupportSubscription } from '@/features/support/hooks/useSupportSubscription';
 import { DashboardSupportTicketChangesDocument } from '@/generated/graphql';
 import { mockSession } from '@/tests/mocks';
 import { act, Providers, renderHook, waitFor } from '@/tests/testUtils';
+import { useSupportSubscription } from './useSupportSubscription';
 
 interface Sink {
   next: (result: { data?: unknown }) => void;

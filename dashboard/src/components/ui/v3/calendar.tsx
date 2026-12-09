@@ -6,8 +6,8 @@ import {
   DayPicker,
   type DayPickerProps,
 } from 'react-day-picker';
-import { buttonVariants } from '@/components/ui/v3/button';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from './button';
 
 export type CalendarProps = DayPickerProps & {
   /**

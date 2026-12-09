@@ -40,14 +40,6 @@ import { Spinner } from '@/components/ui/v3/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/v3/toggle-group';
 import { SubscriptionPlan } from '@/features/orgs/components/billing/SubscriptionPlan';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import DraftAttachments from '@/features/support/components/DraftAttachments';
-import SeverityPlanHelp from '@/features/support/components/SeverityPlanHelp';
-import {
-  SupportBreadcrumb,
-  SupportError,
-} from '@/features/support/components/SupportArea';
-import SupportMarkdownEditor from '@/features/support/components/SupportMarkdownEditor';
-import { TicketSeverity } from '@/features/support/components/TicketBadges';
 import { useSupportAttachmentDraft } from '@/features/support/hooks/useSupportAttachmentDraft';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
@@ -74,6 +66,11 @@ import {
   SupportSeverities_Enum,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import DraftAttachments from './DraftAttachments';
+import SeverityPlanHelp from './SeverityPlanHelp';
+import { SupportBreadcrumb, SupportError } from './SupportArea';
+import SupportMarkdownEditor from './SupportMarkdownEditor';
+import { TicketSeverity } from './TicketBadges';
 
 const severityHints = {
   low: 'Question or minor issue',

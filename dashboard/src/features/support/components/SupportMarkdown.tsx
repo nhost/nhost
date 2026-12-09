@@ -1,9 +1,9 @@
 import { memo, useMemo } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import SupportEditorAttachment from '@/features/support/components/SupportEditorAttachment';
 import { useSupportTicketAttachmentList } from '@/features/support/hooks/useSupportTicketAttachments';
 import { supportAttachmentId } from '@/features/support/utils/attachments';
+import SupportEditorAttachment from './SupportEditorAttachment';
 
 interface SupportMarkdownProps {
   children: string;

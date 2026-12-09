@@ -22,9 +22,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import SupportAttachmentEditor, {
-  type SupportEditorHandle,
-} from '@/features/support/components/SupportAttachmentEditor';
 import {
   attachmentValidationError,
   SUPPORT_ATTACHMENT_TOKEN_PATTERN,
@@ -33,6 +30,9 @@ import {
   type SupportAttachmentUploaded,
   supportAttachmentMarkdown,
 } from '@/features/support/utils/attachments';
+import SupportAttachmentEditor, {
+  type SupportEditorHandle,
+} from './SupportAttachmentEditor';
 
 export type RemoveSupportAttachmentTokens = (target: {
   id?: string;

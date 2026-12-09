@@ -24,21 +24,6 @@ import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatfo
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { COST_PER_VCPU } from '@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema';
-import { CommandFormSection } from '@/features/orgs/projects/services/components/ServiceForm/components/CommandFormSection';
-import { ComputeFormSection } from '@/features/orgs/projects/services/components/ServiceForm/components/ComputeFormSection';
-import { EnvironmentFormSection } from '@/features/orgs/projects/services/components/ServiceForm/components/EnvironmentFormSection';
-import { HealthCheckFormSection } from '@/features/orgs/projects/services/components/ServiceForm/components/HealthCheckFormSection';
-import { ImageFormSection } from '@/features/orgs/projects/services/components/ServiceForm/components/ImageFormSection';
-import { PortsFormSection } from '@/features/orgs/projects/services/components/ServiceForm/components/PortsFormSection';
-import { ReplicasFormSection } from '@/features/orgs/projects/services/components/ServiceForm/components/ReplicasFormSection';
-import { ServiceConfirmationDialog } from '@/features/orgs/projects/services/components/ServiceForm/components/ServiceConfirmationDialog';
-import { StorageFormSection } from '@/features/orgs/projects/services/components/ServiceForm/components/StorageFormSection';
-import {
-  defaultServiceFormValues,
-  type ServiceFormProps,
-  type ServiceFormValues,
-  validationSchema,
-} from '@/features/orgs/projects/services/components/ServiceForm/ServiceFormTypes';
 import { getFormattedServiceConfig } from '@/features/orgs/projects/services/utils/getFormattedServiceConfig';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
@@ -49,6 +34,21 @@ import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { cn } from '@/lib/utils';
 import { RESOURCE_VCPU_MULTIPLIER } from '@/utils/constants/common';
 import { copy } from '@/utils/copy';
+import { CommandFormSection } from './components/CommandFormSection';
+import { ComputeFormSection } from './components/ComputeFormSection';
+import { EnvironmentFormSection } from './components/EnvironmentFormSection';
+import { HealthCheckFormSection } from './components/HealthCheckFormSection';
+import { ImageFormSection } from './components/ImageFormSection';
+import { PortsFormSection } from './components/PortsFormSection';
+import { ReplicasFormSection } from './components/ReplicasFormSection';
+import { ServiceConfirmationDialog } from './components/ServiceConfirmationDialog';
+import { StorageFormSection } from './components/StorageFormSection';
+import {
+  defaultServiceFormValues,
+  type ServiceFormProps,
+  type ServiceFormValues,
+  validationSchema,
+} from './ServiceFormTypes';
 
 const NEW_SERVICE_ID_PLACEHOLDER = '<uuid-to-be-generated-on-creation>';
 

@@ -1,13 +1,8 @@
 import type { PropsWithChildren } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import ThemePreferenceContext, {
-  type ThemePreference,
-} from '@/providers/Theme/ThemeContext';
-import {
-  readStoredThemePreference,
-  resolveTheme,
-} from '@/providers/Theme/utils';
 import { THEME_STORAGE_KEY } from '@/utils/constants/common';
+import ThemePreferenceContext, { type ThemePreference } from './ThemeContext';
+import { readStoredThemePreference, resolveTheme } from './utils';
 
 export interface ThemePreferenceProviderProps
   extends PropsWithChildren<unknown> {
