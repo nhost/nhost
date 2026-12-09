@@ -784,7 +784,7 @@ func getServices( //nolint: funlen,cyclop
 	}
 
 	for _, runService := range runServices {
-		svc := run(runService.Config, branch)
+		svc := run(runService.Config, branch, runService.HealthCheckCommand)
 
 		if len(runService.BindMounts) > 0 {
 			svc.Volumes = append(svc.Volumes, runService.BindMounts...)
@@ -797,9 +797,10 @@ func getServices( //nolint: funlen,cyclop
 }
 
 type RunService struct {
-	Config     *model.ConfigRunServiceConfig
-	Path       string
-	BindMounts []Volume
+	Config             *model.ConfigRunServiceConfig
+	Path               string
+	BindMounts         []Volume
+	HealthCheckCommand []string `exhaustruct:"optional"`
 }
 
 func mountCACertificates(
