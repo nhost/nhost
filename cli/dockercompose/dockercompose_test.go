@@ -1,9 +1,11 @@
-package dockercompose
+package dockercompose_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/nhost/nhost/cli/dockercompose"
 )
 
 func TestWrapperForwardsStdin(t *testing.T) {
@@ -12,7 +14,11 @@ func TestWrapperForwardsStdin(t *testing.T) {
 	out := filepath.Join(root, "out")
 	t.Setenv("OUTPUT_FILE", out)
 
-	if err := os.WriteFile(filepath.Join(root, "docker"), []byte("#!/bin/sh\ncat > \"$OUTPUT_FILE\"\n"), 0o700); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(root, "docker"),
+		[]byte("#!/bin/sh\ncat > \"$OUTPUT_FILE\"\n"),
+		0o700,
+	); err != nil {
 		t.Fatal(err)
 	}
 
@@ -32,10 +38,13 @@ func TestWrapperForwardsStdin(t *testing.T) {
 	os.Stdin = file
 	t.Cleanup(func() {
 		os.Stdin = stdin
-		_ = file.Close()
+
+		if err := file.Close(); err != nil {
+			t.Error(err)
+		}
 	})
 
-	dc := New(root, filepath.Join(root, "compose.yml"), "test")
+	dc := dockercompose.New(root, filepath.Join(root, "compose.yml"), "test")
 	if err := dc.Wrapper(t.Context(), "exec", "-T", "graphql", "cat"); err != nil {
 		t.Fatal(err)
 	}
