@@ -21,9 +21,11 @@ The remaining commands run from `dashboard/`. `pnpm dev:dashboard` from the repo
 pnpm dev              # Start development server (port 3000)
 pnpm build            # Production build (skips lint)
 pnpm start            # Start production server
-pnpm lint             # Run both Biome
-pnpm test:typecheck       # TypeScript type checking
 pnpm check:changed    # Check the changes against main; run after every change
+pnpm lint             # Biome: lint, formatting, and import order
+pnpm lint:deps        # dependency-cruiser: the import rules between folders
+pnpm lint:suppressions  # Fails when guarded Biome rules gain suppressions
+pnpm test:typecheck   # TypeScript type checking
 ```
 
 After every change, run `pnpm check:changed` and fix what it reports; see **Mandatory post-change checks** in `.claude/docs/javascript-design-rules.md`.
@@ -31,7 +33,7 @@ After every change, run `pnpm check:changed` and fix what it reports; see **Mand
 ### Testing
 
 ```bash
-pnpm test                    # Run lint + all vitests
+pnpm test                    # Typecheck, Biome, dependency-cruiser, suppression guard, Vitest, link check
 pnpm test:vitest             # Run all vitests (unit/integration tests)
 pnpm test:watch              # Run vitests in watch mode
 vitest run <file>           # Run a single test file
@@ -77,20 +79,4 @@ Some features keep notes for agents next to their code. Read them before changin
 
 ## Commit Message Format
 
-All commit messages and PR titles must follow this pattern:
-
-`TYPE(dashboard): SUMMARY`
-
-Where `TYPE` is:
-
-- `feat`: mark this as a new feature
-- `fix`: mark this as a bug fix
-- `chore`: mark this as a maintenance task
-
-Where `SUMMARY` is a short description of the changes.
-
-**Examples:**
-
-- `feat(dashboard): add user profile settings page`
-- `fix(dashboard): resolve authentication redirect loop`
-- `chore(dashboard): update README.md`
+Commit messages and PR titles follow `TYPE(dashboard): SUMMARY`, where `TYPE` is `feat` (new feature), `fix` (bug fix), or `chore` (maintenance), and `SUMMARY` is a short description, such as `fix(dashboard): resolve authentication redirect loop`. CI checks PR titles.
