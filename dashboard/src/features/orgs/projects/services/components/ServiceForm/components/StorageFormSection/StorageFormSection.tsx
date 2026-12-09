@@ -77,6 +77,7 @@ export default function StorageFormSection() {
       </div>
 
       <div className="flex flex-col space-y-4">
+        {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
         {fields.map((field, index) => {
           const storageErrors = errors.storage?.[index];
           const nameError = storageErrors?.name?.message;

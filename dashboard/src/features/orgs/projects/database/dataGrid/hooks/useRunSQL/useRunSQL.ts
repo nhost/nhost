@@ -209,6 +209,7 @@ export default function useRunSQL(
     return responses;
   };
 
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const updateMetadata = async (inputSQL: string) => {
     const entities = parseIdentifiersFromSQL(inputSQL);
     if (entities.length === 0) {

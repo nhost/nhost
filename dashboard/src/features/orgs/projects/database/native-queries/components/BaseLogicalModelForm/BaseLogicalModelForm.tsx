@@ -14,6 +14,7 @@ import type { LogicalModelFormValues } from '@/features/orgs/projects/database/n
 import { createEmptyTypeNode } from '@/features/orgs/projects/database/native-queries/utils/createEmptyTypeNode';
 import { cn } from '@/lib/utils';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseLogicalModelForm({
   values = defaultValues,
   originalName,

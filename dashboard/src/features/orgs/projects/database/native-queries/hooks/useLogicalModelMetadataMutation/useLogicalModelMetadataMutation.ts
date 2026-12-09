@@ -59,6 +59,7 @@ export default function useLogicalModelMetadataMutation<
     unknown,
     LogicalModelMutationVariables<T>
   >(
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     async (variables) => {
       if (!adminApi) {
         throw new Error('Project metadata connection is unavailable.');
