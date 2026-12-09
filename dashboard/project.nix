@@ -53,6 +53,7 @@ let
       ./.dependency-cruiser-known-violations.json
       ./biome-suppressions.json
       ./scripts
+      ./biome-plugins
       ./biome.jsonc
       ./.lychee.toml
       ./components.json
