@@ -232,6 +232,7 @@
       "linter": {
         "rules": {
           "style": {
+            // The global Tailwind stylesheet is long by design.
             "noExcessiveLinesPerFile": "off"
           },
           "suspicious": {
