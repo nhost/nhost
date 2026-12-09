@@ -145,7 +145,7 @@ Biome limits how large and complex dashboard code may get. Each limit is Biome's
 | Biome rule | Limit |
 |---|---|
 | `noExcessiveCognitiveComplexity` | 15 |
-| `noExcessiveLinesPerFunction` | 65 lines, blank lines not counted; test code (`*.test.*`, `*.spec.*`, `src/tests/`, `e2e/`) is exempt |
+| `noExcessiveLinesPerFunction` | 50 lines, blank lines and comments not counted; test code (`*.test.*`, `*.spec.*`, `src/tests/`, `e2e/`) is exempt |
 
 When code goes over a limit, split it:
 
