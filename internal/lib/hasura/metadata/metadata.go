@@ -578,6 +578,14 @@ func applyTableCustomization(
 			)
 		} else {
 			config = mergeConfiguration(existing, config)
+
+			// Even an unchanged customization advances Hasura's metadata revision.
+			current, currentErr := json.Marshal(existing)
+
+			desired, desiredErr := json.Marshal(config)
+			if currentErr == nil && desiredErr == nil && bytes.Equal(current, desired) {
+				return nil
+			}
 		}
 	}
 
