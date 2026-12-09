@@ -75,6 +75,22 @@ Lives in `dashboard/`. Stack: React 19, TypeScript, Next.js (file-system routing
   same data. Subscribe only to the values a view uses so unrelated changes
   don't trigger extra renders.
 
+### Mandatory post-change checks
+
+After every change in `dashboard/`, before reporting work as complete, run from `dashboard/`, inside its dev shell (`nix develop .#dashboard`, which provides Biome):
+
+```bash
+pnpm check:changed
+```
+
+It checks what changed in `dashboard/` against `main`, uncommitted and untracked files included. On a stacked branch, `pnpm check:changed --base=<parent branch>` checks only the branch's own changes.
+
+1. Biome on the changed files. It applies formatting, import sorting and safe fixes itself, so commit the files it rewrites, and fails on any finding left, warnings included.
+2. `tsc`, dependency-cruiser and the suppression guard on the whole project, since a change can break code it doesn't touch.
+3. Vitest on the tests related to the changed files, once the steps above pass.
+
+Treat every failure as a blocker: fix the code and run the command again until it passes. Never make it pass by adding a suppression comment, loosening `biome.json` or regenerating a baseline. `pnpm test` stays the full suite that CI runs.
+
 ### Folder structure
 
 `dashboard/src` has four layers. Imports point down this list, never up:
@@ -131,7 +147,7 @@ Start low and move code up only when a second user needs it.
 
 #### Enforcement
 
-dependency-cruiser checks the import rules above with `pnpm lint:deps`, which `pnpm test` runs. The config is `dashboard/.dependency-cruiser.cjs`; its `TRANSITIONAL` entries give the code in the migration table below its target role, so the rules apply as if that code had already moved. `dashboard/.dependency-cruiser-known-violations.json` lists the violations that existed when the rules were introduced: CI ignores those and fails on any new one.
+dependency-cruiser checks the import rules above with `pnpm lint:deps`, which `pnpm check:changed` and `pnpm test` run. The config is `dashboard/.dependency-cruiser.cjs`; its `TRANSITIONAL` entries give the code in the migration table below its target role, so the rules apply as if that code had already moved. `dashboard/.dependency-cruiser-known-violations.json` lists the violations that existed when the rules were introduced: CI ignores those and fails on any new one.
 
 - Never add a violation to that file. Fix the import, or move the code to where the rules allow it.
 - After removing a listed violation, run `pnpm lint:deps:baseline`, which only removes entries.
@@ -183,7 +199,7 @@ When code goes over a limit, split it:
 - Move part of the JSX into a subcomponent.
 - Return early instead of nesting conditions, and use a lookup object instead of a long `if` or `switch` chain.
 
-Code that broke a limit when its rule was introduced carries a `biome-ignore` comment. Never add one for these rules; split the code instead. `pnpm lint:suppressions`, part of `pnpm test`, fails when the number of these comments goes up. It also fails on a `biome-ignore` that names only `lint` or a rule group, such as `lint/complexity`, on a `biome-ignore-all` or `biome-ignore-start` for one of these rules, which would also cover code added later, and on a Biome config change that turns one of these rules off or changes its limit. When you change a suppressed function, refactor it if you reasonably can and delete the comment, then run `pnpm lint:suppressions:update` to lower the count in `dashboard/biome-suppressions.json`. The check fails until you do, so the freed count can't be used for a new suppression.
+Code that broke a limit when its rule was introduced carries a `biome-ignore` comment. Never add one for these rules; split the code instead. `pnpm lint:suppressions`, part of `pnpm check:changed` and `pnpm test`, fails when the number of these comments goes up. It also fails on a `biome-ignore` that names only `lint` or a rule group, such as `lint/complexity`, on a `biome-ignore-all` or `biome-ignore-start` for one of these rules, which would also cover code added later, and on a Biome config change that turns one of these rules off or changes its limit. When you change a suppressed function, refactor it if you reasonably can and delete the comment, then run `pnpm lint:suppressions:update` to lower the count in `dashboard/biome-suppressions.json`. The check fails until you do, so the freed count can't be used for a new suppression.
 
 ### Imports
 

@@ -25,7 +25,10 @@ pnpm build            # Production build (skips lint)
 pnpm start            # Start production server
 pnpm lint             # Run both Biome
 pnpm test:typecheck       # TypeScript type checking
+pnpm check:changed    # Check the changes against main; run after every change
 ```
+
+After every change, run `pnpm check:changed` and fix what it reports; see **Mandatory post-change checks** in `.claude/docs/javascript-design-rules.md`.
 
 ### Testing
 
