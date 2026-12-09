@@ -73,7 +73,12 @@
           }
         },
         "noExplicitAny": "error",
-        "noReactForwardRef": "error"
+        "noReactForwardRef": "error",
+        // Off: without type information it flags every `&&` and ternary in JSX
+        // whose value it can't prove is safe, including boolean props and
+        // functions. None of its 355 findings in the dashboard (Biome 2.6.6)
+        // could render a stray `0`.
+        "noLeakedRender": "off"
       },
       "correctness": {
         "noInnerDeclarations": "error",
@@ -93,8 +98,12 @@
         "useTanstackQueryStableQueryClient": "error",
         "useReactFunctionComponentDefinition": {
           "level": "error",
+          // Its fix drops the parentheses of `=> ( … )` bodies and leaves
+          // `return` alone on a line, so the component returns undefined.
           "fix": "none"
         },
+        // Off until the move to Tailwind v4: Biome 2.6 sorts for v4 without
+        // reading our Tailwind 3 theme, and its fix misplaces theme classes.
         "useTailwindSortedClasses": "off"
       },
       "performance": {
@@ -125,6 +134,8 @@
       "linter": {
         "rules": {
           "correctness": {
+            // Tests define components inside test functions; production code
+            // still follows this rule.
             "noComponentHookFactories": "off"
           },
           "style": {
@@ -136,6 +147,8 @@
     {
       "includes": ["src/**"],
       "linter": {
+        // Playwright rules are for `e2e/`. In `src/` they match a local
+        // `describe()` helper and jest-dom's `toHaveClass`.
         "domains": {
           "playwright": "none"
         }
