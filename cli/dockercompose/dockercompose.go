@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 
 	"gopkg.in/yaml.v3"
 )
@@ -45,8 +46,20 @@ func (dc *DockerCompose) WriteComposeFile(composeFile *ComposeFile) error {
 
 // Start starts the selected services (all services if none are specified) and
 // waits for their health checks, or for them to run if they have no health check.
-func (dc *DockerCompose) Start(ctx context.Context, services ...string) error {
-	args := slices.Concat([]string{"up", "-d", "--wait", "--wait-timeout", "180", "--remove-orphans"}, services)
+// A zero waitTimeoutSeconds leaves the wait uncapped by Compose.
+func (dc *DockerCompose) Start(
+	ctx context.Context,
+	waitTimeoutSeconds uint,
+	services ...string,
+) error {
+	args := []string{"up", "-d", "--wait"}
+	if waitTimeoutSeconds > 0 {
+		args = append(args, "--wait-timeout", strconv.FormatUint(uint64(waitTimeoutSeconds), 10))
+	}
+
+	args = append(args, "--remove-orphans")
+	args = append(args, services...)
+
 	if err := dc.Wrapper(ctx, args...); err != nil {
 		return fmt.Errorf("failed to start docker compose: %w", err)
 	}
@@ -130,7 +143,10 @@ func (dc *DockerCompose) Wrapper(ctx context.Context, extraArgs ...string) error
 func (dc *DockerCompose) hasura(ctx context.Context, args ...string) error {
 	// These commands run without a terminal or a prompt. Let Compose propagate
 	// the Hasura exit status rather than interpreting PTY EOF as success.
-	command := slices.Concat([]string{"exec", "-T", "--interactive=false", "console", "hasura-cli"}, args)
+	command := slices.Concat(
+		[]string{"exec", "-T", "--interactive=false", "console", "hasura-cli"},
+		args,
+	)
 
 	return dc.Wrapper(ctx, command...)
 }
@@ -144,13 +160,36 @@ func (dc *DockerCompose) ExportMetadata(ctx context.Context, endpoint string) er
 }
 
 func (dc *DockerCompose) ReloadMetadata(ctx context.Context) error {
-	return dc.hasura(ctx, "metadata", "reload", "--endpoint", "http://graphql:8080", "--skip-update-check")
+	return dc.hasura(
+		ctx,
+		"metadata",
+		"reload",
+		"--endpoint",
+		"http://graphql:8080",
+		"--skip-update-check",
+	)
 }
 
 func (dc *DockerCompose) ApplyMigrations(ctx context.Context, endpoint string) error {
-	return dc.hasura(ctx, "migrate", "apply", "--endpoint", endpoint, "--all-databases", "--skip-update-check")
+	return dc.hasura(
+		ctx,
+		"migrate",
+		"apply",
+		"--endpoint",
+		endpoint,
+		"--all-databases",
+		"--skip-update-check",
+	)
 }
 
 func (dc *DockerCompose) ApplySeeds(ctx context.Context, endpoint string) error {
-	return dc.hasura(ctx, "seed", "apply", "--endpoint", endpoint, "--all-databases", "--skip-update-check")
+	return dc.hasura(
+		ctx,
+		"seed",
+		"apply",
+		"--endpoint",
+		endpoint,
+		"--all-databases",
+		"--skip-update-check",
+	)
 }

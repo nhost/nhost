@@ -122,10 +122,10 @@ nhost up --run-service ./run-ai.toml \
 
 The optional `--run-service-healthcheck` takes one JSON object. Each key is the
 service's `name` in its Run configuration, and each value is the command and
-arguments to execute inside the container. `nhost up` waits for these checks (or
-for any health check already defined by the image). Without a health check, it
-waits only for the container to run. The override is local to the CLI and does
-not change the deployed Run configuration.
+arguments to execute inside the container. `nhost up` waits up to three minutes
+for Run services to pass these checks (or any health check defined by their
+images). Without a health check, it waits only for the container to run. The
+override is local to the CLI and does not change the deployed Run configuration.
 
 Scripts can pipe input into Compose commands, for example
 `printf 'SELECT 1;\n' | nhost dev compose exec -T postgres psql -U postgres -d local`.

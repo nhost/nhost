@@ -55,9 +55,10 @@ const (
 )
 
 const (
-	defaultHTTPPort         = 443
-	defaultPostgresPort     = 5432
-	defaultFunctionsVersion = "2.3.3"
+	defaultHTTPPort              = 443
+	defaultPostgresPort          = 5432
+	defaultFunctionsVersion      = "2.3.3"
+	runServiceWaitTimeoutSeconds = 180
 )
 
 func CommandUp() *cli.Command { //nolint:funlen
@@ -313,7 +314,7 @@ func restart(
 	ce.Infoln("Verifying services are healthy...")
 
 	// this ensures that all services are healthy before returning
-	if err := dc.Start(ctx, baseServices...); err != nil {
+	if err := dc.Start(ctx, 0, baseServices...); err != nil {
 		return fmt.Errorf("failed to wait services: %w", err)
 	}
 
@@ -403,12 +404,16 @@ func parseRunServiceHealthChecks(value string) (map[string][]string, error) {
 
 	var commands map[string][]string
 	if err := json.Unmarshal([]byte(value), &commands); err != nil || commands == nil {
-		return nil, errors.New("--run-service-healthcheck must be a JSON object mapping service names to command arrays") //nolint:err113,lll
+		return nil, errors.New( //nolint:err113 // This usage error is only displayed to the caller.
+			"--run-service-healthcheck must be a JSON object mapping service names to command arrays",
+		)
 	}
 
 	for name, command := range commands {
 		if name == "" || len(command) == 0 || strings.TrimSpace(command[0]) == "" {
-			return nil, errors.New("--run-service-healthcheck requires a service name and a non-empty command") //nolint:err113,lll
+			return nil, errors.New( //nolint:err113 // This usage error is only displayed to the caller.
+				"--run-service-healthcheck requires a service name and a non-empty command",
+			)
 		}
 	}
 
@@ -454,7 +459,10 @@ func processRunServices(
 
 	for name := range healthChecks {
 		if !configured[name] {
-			return nil, fmt.Errorf("health check references unconfigured Run service %q", name) //nolint:err113
+			return nil, fmt.Errorf( //nolint:err113 // This usage error is only displayed to the caller.
+				"health check references unconfigured Run service %q",
+				name,
+			)
 		}
 	}
 
@@ -494,7 +502,7 @@ func startProject(
 
 	ce.Infoln("Starting Nhost development environment...")
 
-	if err := dc.Start(ctx, baseServices...); err != nil {
+	if err := dc.Start(ctx, 0, baseServices...); err != nil {
 		return fmt.Errorf("failed to start Nhost development environment: %w", err)
 	}
 
@@ -519,7 +527,7 @@ func startProject(
 	if len(runServiceNames) > 0 {
 		ce.Infoln("Starting Run services after project migrations and metadata...")
 
-		if err := dc.Start(ctx, runServiceNames...); err != nil {
+		if err := dc.Start(ctx, runServiceWaitTimeoutSeconds, runServiceNames...); err != nil {
 			return fmt.Errorf("failed to start Run services (see nhost dev compose logs): %w", err)
 		}
 	}

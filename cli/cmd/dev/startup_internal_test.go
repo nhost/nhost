@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,24 +13,72 @@ import (
 	"github.com/nhost/nhost/cli/dockercompose"
 )
 
-func TestStartProjectStartsRunAfterMetadata(t *testing.T) { //nolint:paralleltest // Uses a process-wide PATH override.
-	testStartProject(t, false)
+func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wide PATH override.
+	const (
+		startBase = "up -d --wait --remove-orphans auth graphql postgres"
+		startRun  = "up -d --wait --wait-timeout 180 --remove-orphans run-example"
+		stopRun   = "stop run-example"
+		hasura    = "exec -T --interactive=false console hasura-cli "
+		endpoint  = " --endpoint http://graphql:8080"
+		flags     = " --skip-update-check"
+		all       = " --all-databases" + flags
+		migrate   = hasura + "migrate apply" + endpoint + all
+	)
+
+	baseCommands := []string{
+		startBase,
+		migrate,
+		hasura + "metadata apply" + endpoint + flags,
+		hasura + "seed apply" + endpoint + all,
+		"restart auth",
+		startBase,
+		hasura + "metadata export" + endpoint + flags,
+		hasura + "metadata reload" + endpoint + flags,
+	}
+	tests := []struct {
+		name           string
+		services       []string
+		failMigrations bool
+		want           []string
+	}{
+		{
+			name:           "starts Run after metadata",
+			services:       []string{"postgres", "auth", "graphql", "run-example"},
+			failMigrations: false,
+			want:           slices.Concat([]string{stopRun}, baseCommands, []string{startRun}),
+		},
+		{
+			name:           "skips Run after migration error",
+			services:       []string{"postgres", "auth", "graphql", "run-example"},
+			failMigrations: true,
+			want:           []string{stopRun, startBase, migrate},
+		},
+		{
+			name:           "starts only the base stack without Run services",
+			services:       []string{"postgres", "auth", "graphql"},
+			failMigrations: false,
+			want:           baseCommands,
+		},
+	}
+
+	for _, tt := range tests { //nolint:paralleltest // Uses a process-wide PATH override.
+		t.Run(tt.name, func(t *testing.T) {
+			testStartProject(t, tt.services, tt.failMigrations, tt.want)
+		})
+	}
 }
 
-func TestStartProjectSkipsRunAfterMigrationError(t *testing.T) { //nolint:paralleltest // Uses a process-wide PATH override.
-	testStartProject(t, true)
-}
-
-func testStartProject(t *testing.T, failMigrations bool) {
+func testStartProject(t *testing.T, services []string, failMigrations bool, want []string) {
 	t.Helper()
 
 	ce, dc, log := prepareStartupFixture(t, failMigrations)
 
 	file := &dockercompose.ComposeFile{
-		Services: map[string]*dockercompose.Service{
-			"postgres": nil, "auth": nil, "graphql": nil, "run-example": nil,
-		},
-		Volumes: nil,
+		Services: make(map[string]*dockercompose.Service, len(services)),
+		Volumes:  nil,
+	}
+	for _, service := range services {
+		file.Services[service] = nil
 	}
 
 	err := startProject(t.Context(), ce, dc, file, true)
@@ -42,37 +91,15 @@ func testStartProject(t *testing.T, failMigrations bool) {
 		t.Fatal(err)
 	}
 
-	const (
-		start    = "up -d --wait --wait-timeout 180 --remove-orphans "
-		hasura   = "exec -T --interactive=false console hasura-cli "
-		endpoint = " --endpoint http://graphql:8080"
-		flags    = " --skip-update-check"
-		all      = " --all-databases" + flags
-	)
-
-	want := []string{
-		"stop run-example",
-		start + "auth graphql postgres",
-		hasura + "migrate apply" + endpoint + all,
-	}
-	if !failMigrations {
-		want = append(want,
-			hasura+"metadata apply"+endpoint+flags,
-			hasura+"seed apply"+endpoint+all,
-			"restart auth",
-			start+"auth graphql postgres",
-			hasura+"metadata export"+endpoint+flags,
-			hasura+"metadata reload"+endpoint+flags,
-			start+"run-example",
-		)
-	}
-
 	if diff := cmp.Diff(want, strings.Split(strings.TrimSpace(string(data)), "\n")); diff != "" {
 		t.Error(diff)
 	}
 }
 
-func prepareStartupFixture(t *testing.T, failMigrations bool) (*clienv.CliEnv, *dockercompose.DockerCompose, string) {
+func prepareStartupFixture(
+	t *testing.T,
+	failMigrations bool,
+) (*clienv.CliEnv, *dockercompose.DockerCompose, string) {
 	t.Helper()
 
 	root := t.TempDir()
@@ -84,7 +111,11 @@ func prepareStartupFixture(t *testing.T, failMigrations bool) (*clienv.CliEnv, *
 		}
 	}
 
-	if err := os.WriteFile(filepath.Join(nhostFolder, "metadata", "version.yaml"), nil, 0o600); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(nhostFolder, "metadata", "version.yaml"),
+		nil,
+		0o600,
+	); err != nil {
 		t.Fatal(err)
 	}
 
@@ -92,9 +123,12 @@ func prepareStartupFixture(t *testing.T, failMigrations bool) (*clienv.CliEnv, *
 	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("DOCKER_LOG", log)
 
+	fail := "0"
 	if failMigrations {
-		t.Setenv("FAIL_MIGRATIONS", "1")
+		fail = "1"
 	}
+
+	t.Setenv("FAIL_MIGRATIONS", fail)
 
 	const docker = `#!/bin/sh
 shift 7
@@ -117,20 +151,41 @@ esac
 func TestParseRunServiceHealthChecks(t *testing.T) {
 	t.Parallel()
 
-	want := map[string][]string{"ai": {"ai", "healthcheck"}, "another": {"exec", "--with=a,b"}}
-
-	got, err := parseRunServiceHealthChecks(`{"ai":["ai","healthcheck"],"another":["exec","--with=a,b"]}`)
-	if err != nil {
-		t.Fatal(err)
+	tests := []struct {
+		name    string
+		input   string
+		want    map[string][]string
+		wantErr bool
+	}{
+		{name: "empty input", input: "", want: map[string][]string{}, wantErr: false},
+		{
+			name:  "commands",
+			input: `{"ai":["ai","healthcheck"],"another":["exec","--with=a,b"]}`,
+			want: map[string][]string{
+				"ai":      {"ai", "healthcheck"},
+				"another": {"exec", "--with=a,b"},
+			},
+			wantErr: false,
+		},
+		{name: "null", input: `null`, want: nil, wantErr: true},
+		{name: "not an object", input: `[]`, want: nil, wantErr: true},
+		{name: "command not an array", input: `{"ai":"ai healthcheck"}`, want: nil, wantErr: true},
+		{name: "empty command", input: `{"ai":[]}`, want: nil, wantErr: true},
+		{name: "blank executable", input: `{"ai":[" "]}`, want: nil, wantErr: true},
 	}
 
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Error(diff)
-	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	for _, input := range []string{`null`, `[]`, `{"ai":"ai healthcheck"}`, `{"ai":[]}`, `{"ai":[" "]}`} {
-		if _, err := parseRunServiceHealthChecks(input); err == nil {
-			t.Errorf("unexpectedly accepted %s", input)
-		}
+			got, err := parseRunServiceHealthChecks(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseRunServiceHealthChecks returned %v (wantErr=%t)", err, tt.wantErr)
+			}
+
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
