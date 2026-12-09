@@ -27,9 +27,7 @@ var (
 	errUnknownAutoEmbeddingsEventOperation = errors.New(
 		"unknown auto-embeddings event operation",
 	)
-	errMissingConfigurationID = errors.New("configuration_id is required")
-	errConfigurationNotFound  = errors.New("auto-embeddings configuration not found")
-	errUnknownProvider        = errors.New("embedding provider is not configured")
+	errUnknownProvider = errors.New("embedding provider is not configured")
 )
 
 type loggerContextKey struct{}
@@ -98,9 +96,13 @@ type autoEmbeddingsConfigurationWebhookEvent struct {
 	} `json:"trigger"`
 }
 
+// generateEmbeddingsWebhookRequest is sent by the deployed search functions,
+// which embed the configuration's provider, model and dimensions when deployed.
 type generateEmbeddingsWebhookRequest struct {
-	Query           string `json:"query"`
-	ConfigurationID string `json:"configuration_id"`
+	Query      string `json:"query"`
+	Provider   string `json:"provider"`
+	Model      string `json:"model"`
+	Dimensions *int64 `json:"dimensions"`
 }
 
 func getRouter(
@@ -259,37 +261,18 @@ func (h *webhookHandler) handleGenerateEmbeddings(c *gin.Context) {
 		return
 	}
 
-	if request.ConfigurationID == "" {
-		webhookFail(c, http.StatusBadRequest, errMissingConfigurationID)
-		return
+	// Search functions deployed before providers existed send only the model.
+	provider := request.Provider
+	if provider == "" {
+		provider = embeddingProviderOpenAI
 	}
 
-	response, err := h.hasura.GetAiAutoEmbeddingsConfiguration(
-		c.Request.Context(),
-		request.ConfigurationID,
-	)
-	if err != nil {
-		webhookFail(
-			c,
-			http.StatusInternalServerError,
-			fmt.Errorf("getting auto embeddings configuration: %w", err),
-		)
-
-		return
-	}
-
-	config := response.GetAiAutoEmbeddingsConfiguration()
-	if config == nil {
-		webhookFail(c, http.StatusNotFound, errConfigurationNotFound)
-		return
-	}
-
-	generator, ok := h.embeddings[config.Provider]
+	generator, ok := h.embeddings[provider]
 	if !ok {
 		webhookFail(
 			c,
 			http.StatusUnprocessableEntity,
-			fmt.Errorf("%w: %q", errUnknownProvider, config.Provider),
+			fmt.Errorf("%w: %q", errUnknownProvider, provider),
 		)
 
 		return
@@ -298,8 +281,8 @@ func (h *webhookHandler) handleGenerateEmbeddings(c *gin.Context) {
 	embeddings, err := generator.EmbeddingsGenerate(
 		c.Request.Context(),
 		request.Query,
-		config.Model,
-		config.Dimensions,
+		request.Model,
+		request.Dimensions,
 	)
 	if err != nil {
 		webhookFail(
