@@ -118,9 +118,11 @@ This lets a Run service create tables needed by project migrations. If a Run
 service uses tables created by the project, it must tolerate them being absent
 until those migrations finish.
 
-When Run services are configured, startup does not export live Hasura metadata
-over the project files. Include any service metadata you need in the project's
-`nhost/metadata`, because applying it replaces the live configuration.
+After applying project migrations, metadata, and seeds, `nhost up` restarts
+Run services so they can restore any Hasura metadata they register at startup.
+With Run services configured, `nhost up` leaves `nhost/metadata` unchanged.
+To check in the live metadata, wait for the services to finish registering it,
+run `nhost dev hasura metadata export`, and review the changes before committing.
 
 A Run service's `command` uses the image's existing entrypoint, just as on
 Nhost Cloud. For example, with the Nhost AI image use `command = ["serve"]`
@@ -135,11 +137,12 @@ nhost up --run-service ./run-ai.toml \
 
 The optional `--run-service-healthcheck` takes one JSON object. Each key is the
 service's `name` in its Run configuration, and each value is the command and
-arguments to execute inside the container. `nhost up` waits up to three minutes
-for Run services to pass these checks (or any health check defined by their
-images). Without a health check, it waits only for the container to run. Use
-a health check that passes after startup migrations finish for any service the
-project migrations depend on. This flag affects only local startup.
+arguments to execute inside the container. On both the initial start and the
+restart, `nhost up` waits up to three minutes for Run services to pass these
+checks (or any health check defined by their images). Without a health check,
+it waits only for the container to run. Use a check that passes after the Run
+service finishes any migrations and metadata registration that the project
+depends on. This flag affects only local startup.
 
 Scripts can pipe input into Compose commands, for example
 `printf 'SELECT 1;\n' | nhost dev compose exec -T postgres psql -U postgres -d local`.

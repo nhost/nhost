@@ -285,7 +285,7 @@ func restart(
 	ce *clienv.CliEnv,
 	dc *dockercompose.DockerCompose,
 	composeFile *dockercompose.ComposeFile,
-	baseServices []string,
+	baseServices, runServiceNames []string,
 ) error {
 	ce.Infoln("Restarting services to reapply metadata if needed...")
 
@@ -316,6 +316,24 @@ func restart(
 	// this ensures that all services are healthy before returning
 	if err := dc.Start(ctx, 0, baseServices...); err != nil {
 		return fmt.Errorf("failed to wait services: %w", err)
+	}
+
+	if len(runServiceNames) == 0 {
+		return nil
+	}
+
+	// Restore Run services' startup registrations after applying project metadata.
+	ce.Infoln("Restarting Run services after project initialization...")
+
+	if err := dc.Wrapper(ctx, append([]string{"restart"}, runServiceNames...)...); err != nil {
+		return fmt.Errorf("failed to restart Run services (see nhost dev compose logs): %w", err)
+	}
+
+	if err := dc.Start(ctx, runServiceWaitTimeoutSeconds, runServiceNames...); err != nil {
+		return fmt.Errorf(
+			"failed to wait for restarted Run services (see nhost dev compose logs): %w",
+			err,
+		)
 	}
 
 	return nil
@@ -516,7 +534,7 @@ func startProject(
 		return err
 	}
 
-	if err := restart(ctx, ce, dc, composeFile, baseServices); err != nil {
+	if err := restart(ctx, ce, dc, composeFile, baseServices, runServiceNames); err != nil {
 		return err
 	}
 
