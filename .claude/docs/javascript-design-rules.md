@@ -24,7 +24,6 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 - Use optional chaining (`?.`) and nullish coalescing (`??`).
 - Use `unknown` instead of `any` when type is unknown. No `any` unless absolutely necessary.
 - Strict mode is on; respect it.
-- Use `VoidFunction` for callback types that return nothing.
 
 ### Control flow
 
@@ -33,7 +32,7 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 ### Errors
 
 - `try/catch` with explicit error types.
-- Use `console.error` for logging errors (Biome allows `console.error`; warns on other console methods).
+- Use `console.error` for logging errors. In the dashboard, Biome's `noConsole` allows only `console.error`, `console.warn`, and `console.info`.
 
 ### Comments
 
@@ -170,18 +169,23 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 
 ### Errors (dashboard-specific)
 
-- Toast notifications for user-facing errors via `react-hot-toast`.
+- An action that waits for a request shows its loading, success, and error toasts through `execPromiseWithErrorToast` from `@/features/orgs/utils/execPromiseWithErrorToast`, with `{ loadingMessage, successMessage, errorMessage }`. Its error toast shows the API's message; don't write your own `try`/`catch` with toasts.
+- A form that shows its errors inline toasts only its success.
+- A message not tied to a request, such as a validation or clipboard message, uses `triggerToast` from `@/utils/toast`.
 - Component-level error handling via `react-error-boundary`.
-- For mutations / async operations that should show loading/success/error toasts, use `execPromiseWithErrorToast` from `@/features/orgs/utils/execPromiseWithErrorToast` with `{ loadingMessage, successMessage, errorMessage }`.
 
 ### Forms
 
 - `react-hook-form` for forms.
-- `zod` or `yup` for validation, via `@hookform/resolvers`.
+- `zod` for validation, via `@hookform/resolvers`. Don't use yup in new code: it's being removed.
 
 ### State
 
-- **Server state:** TanStack Query (React Query). For mutations, use `isPending`, not the deprecated `isLoading`.
+- **Server data:** pick the client by the API you call:
+  - The platform API: the Apollo hooks generated into `@/generated/graphql`.
+  - A project's GraphQL API, including the AI schema in `@/generated/graphite`: the generated Apollo hooks with `client: useRemoteApplicationGQLClient()`.
+  - A project's Hasura metadata, SQL, and migrations APIs: TanStack Query hooks around their fetchers, such as `metadataOperation` and `writeMetadata`, invalidating the affected queries after a write.
+- **Mutation status:** with TanStack Query, use `isPending`, not the deprecated `isLoading`.
 - **Table data:** `useTableSchemaQuery` if you only need columns / FK relations; `useTableQuery` only when you also need row data.
 - **Hasura metadata:** send metadata writes with `writeMetadata` from `@/utils/hasura-api/metadataFetch` unless the hook already switches to a `*Migration.ts` sibling for local projects; locally it also saves the change to `nhost/metadata`. Reads, reloads, and event and scheduled-event runs use `metadataOperation`.
 
