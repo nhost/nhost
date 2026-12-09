@@ -145,7 +145,7 @@
         "src/tests/**",
         "e2e/**"
       ],
-      // Test code is exempt from the function length limit for now.
+      // Test code is exempt from the length limits for now.
       "linter": {
         "rules": {
           "complexity": {
@@ -214,6 +214,7 @@
       "linter": {
         "rules": {
           "style": {
+            // The global Tailwind stylesheet is long by design.
             "noExcessiveLinesPerFile": "off"
           },
           "suspicious": {
