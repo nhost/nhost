@@ -141,6 +141,7 @@
         "src/tests/**",
         "e2e/**"
       ],
+      // Test code is exempt from the function length limit for now.
       "linter": {
         "rules": {
           "complexity": {
