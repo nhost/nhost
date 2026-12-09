@@ -32,6 +32,7 @@ export interface EditRemoteSchemaRelationshipFormProps {
   nameInputDisabled?: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditRemoteSchemaRelationshipForm({
   schema,
   relationship,

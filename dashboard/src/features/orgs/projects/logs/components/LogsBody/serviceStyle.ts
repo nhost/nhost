@@ -17,6 +17,7 @@ const FALLBACK_PALETTE = [
   'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300',
 ];
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function getServiceStyle(service: string): ServiceStyle {
   if (service.startsWith('run-')) {
     return {

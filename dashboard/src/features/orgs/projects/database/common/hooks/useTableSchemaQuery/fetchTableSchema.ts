@@ -34,6 +34,7 @@ export type FetchTableSchemaReturnType = Omit<
  * @param options - Options to use for the fetch call.
  * @returns The columns and foreign key relations of the table.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default async function fetchTableSchema({
   dataSource,
   schema,

@@ -74,6 +74,7 @@ export type UseDataGridReturn<
     'enableRowSelection' | 'onSortingChange' | 'sorting'
   >;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useDataGrid<T extends UnknownDataGridRow>({
   data,
   columns,

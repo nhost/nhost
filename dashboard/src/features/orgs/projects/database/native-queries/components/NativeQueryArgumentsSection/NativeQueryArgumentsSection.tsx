@@ -14,6 +14,7 @@ export interface NativeQueryArgumentsSectionProps {
   onRemove: (index: number) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function NativeQueryArgumentsSection({
   form,
   fields,
@@ -23,6 +24,7 @@ export default function NativeQueryArgumentsSection({
 }: NativeQueryArgumentsSectionProps) {
   return (
     <TypedFieldsSection variant="argument" onAdd={onAdd}>
+      {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
       {fields.map((argument, index) => (
         <TypedFieldRow
           key={argument.id}

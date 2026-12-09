@@ -26,6 +26,7 @@ import { RetryConfigurationFormSection } from '@/features/orgs/projects/events/c
 import { ScheduleAtTimePicker } from '@/features/orgs/projects/events/one-offs/components/ScheduleAtTimePicker';
 import { useCreateOneOffForm } from '@/features/orgs/projects/events/one-offs/hooks/useCreateOneOffForm';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function CreateOneOffForm() {
   const {
     form,

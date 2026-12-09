@@ -14,6 +14,7 @@ import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { getProjectSwitchHref } from '@/utils/getProjectSwitchHref';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ProjectsComboBox() {
   const { query, pathname, push } = useRouter();
   const { appSubdomain } = query;
