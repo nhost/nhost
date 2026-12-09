@@ -190,6 +190,10 @@ func tableConflictMetadata(tableObj *introspection.Table) (map[string][]string, 
 	}
 
 	for _, constraint := range tableObj.UniqueConstraints {
+		if constraint.SchemaOnly {
+			continue
+		}
+
 		constraints[constraint.Name] = append([]string(nil), constraint.Columns...)
 		nullsNotDistinct[constraint.Name] = constraint.NullsNotDistinct
 	}

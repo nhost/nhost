@@ -109,6 +109,28 @@ nhost up
 
 The local dashboard runs at <https://local.dashboard.local.nhost.run>. Stop the stack with `nhost down` and follow logs with `nhost logs`.
 
+### Start local Run services
+
+Pass `--run-service` to include a Run service in the local stack. Run containers
+start only after the base services are ready and the project migrations, seeds
+(when enabled), and Hasura metadata are in place.
+
+```bash
+nhost up --run-service ./run-ai.toml \
+  --run-service-healthcheck '{"ai":["ai","healthcheck"]}'
+```
+
+The optional `--run-service-healthcheck` takes one JSON object. Each key is the
+service's `name` in its Run configuration, and each value is the command and
+arguments to execute inside the container. `nhost up` waits up to three minutes
+for Run services to pass these checks (or any health check defined by their
+images). Without a health check, it waits only for the container to run. The
+override is local to the CLI and does not change the deployed Run configuration.
+
+Scripts can pipe input into Compose commands, for example
+`printf 'SELECT 1;\n' | nhost dev compose exec -T postgres psql -U postgres -d local`.
+A noninteractive `nhost up` exits with an error if startup fails.
+
 ## MCP Server
 
 The Nhost cli ships with an MCP server that lets you interact with your Nhost projects through AI assistants using the Model Context Protocol. It provides secure, controlled access to your GraphQL data, project configuration, and documentation—with granular permissions that let you specify exactly which queries and mutations an LLM can execute. For development, it streamlines your workflow by enabling AI-assisted schema management, metadata changes, and migrations, while providing direct access to your GraphQL schema for intelligent query building.
