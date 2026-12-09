@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { yupResolver } from '@hookform/resolvers/yup';
 import { InfoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';

@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, UserMinus, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/router';
