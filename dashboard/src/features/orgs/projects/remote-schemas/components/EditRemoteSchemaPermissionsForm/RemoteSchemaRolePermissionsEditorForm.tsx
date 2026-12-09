@@ -200,8 +200,10 @@ export default function RemoteSchemaRolePermissionsEditorForm({
   }, [remoteSchemaFields, argTree]);
 
   const handleFieldToggle = useCallback(
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     (schemaTypeIndex: number, fieldIndex: number, checked: boolean) => {
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+      // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
       setRemoteSchemaFields((prev) => {
         const newFields = [...prev];
         const schemaType = newFields[schemaTypeIndex];

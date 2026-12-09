@@ -28,6 +28,7 @@ export interface UseLogSearchResult {
   clear: () => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useLogSearch(data: LogEntry[]): UseLogSearchResult {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState(false);

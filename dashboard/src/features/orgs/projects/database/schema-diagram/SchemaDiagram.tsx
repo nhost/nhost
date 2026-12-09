@@ -73,6 +73,7 @@ const MARKER_VARIANTS = [
   { idSuffix: EDGE_MARKER_HIGHLIGHT_SUFFIX, color: EDGE_COLOR_HIGHLIGHT },
 ] as const;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function EdgeMarkers({ idSuffix, color }: { idSuffix: string; color: string }) {
   return (
     <>

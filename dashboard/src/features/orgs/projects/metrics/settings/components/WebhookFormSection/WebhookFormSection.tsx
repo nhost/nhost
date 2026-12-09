@@ -70,6 +70,7 @@ export default function WebhookFormSection() {
 
       {fields?.length > 0 ? (
         <div className="flex flex-col gap-12">
+          {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
           {fields.map((field, index) => (
             <div key={field.id} className="flex w-full items-start space-x-2">
               <div className="grid flex-grow gap-4 lg:grid-cols-9">

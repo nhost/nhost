@@ -28,6 +28,7 @@ interface TemporalRecordFieldProps<
   inline?: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TemporalRecordField<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
@@ -46,6 +47,7 @@ export default function TemporalRecordField<
     <FormField
       control={control}
       name={name}
+      // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
       render={({ field, fieldState }) => {
         const isNull = field.value === null;
         const isSentinelDefault = field.value === POSTGRES_DEFAULT_PLACEHOLDER;
