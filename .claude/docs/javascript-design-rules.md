@@ -148,22 +148,9 @@ When code goes over a limit, split it:
 
 Code that broke a limit when its rule was introduced carries a `biome-ignore` comment. Never add one for these rules; split the code instead. `pnpm lint:suppressions`, part of `pnpm check:changed` and `pnpm test`, fails when the number of these comments goes up. It also fails on a `biome-ignore` that names only `lint` or a rule group, such as `lint/complexity`, and on a Biome config change that turns one of these rules off. When you change a suppressed function, refactor it if you reasonably can and delete the comment, then run `pnpm lint:suppressions:update` to lower the count in `dashboard/biome-suppressions.json`.
 
-### Imports
-
-- Use **absolute imports via `@/`** for imports outside the current directory (configured in `tsconfig.json`). Example: `import Button from '@/components/ui/v3/button';`.
-- **Sibling imports may use `./...`**. Example: `import ConditionRow from './ConditionRow';`. Preserve existing sibling imports when making unrelated changes.
-- **No parent-directory imports** (`../...`) — Biome enforces this.
-- Group imports: React → external libraries → absolute imports → absolute type imports → sibling imports.
-- Type-only imports use `import type { Foo } from '@/types'`.
-- Imports from `@testing-library/react*` are restricted — use `@/tests/testUtils`.
-
 ### Components
 
-- `.tsx` for React components.
-- Function components with TypeScript interfaces for props.
 - Take `ref` as a regular prop, not `forwardRef`; type Radix wrapper props as `React.ComponentProps<typeof Primitive.Root>`.
-- Avoid `React.FC`; prefer explicit prop types.
-- Write components as function declarations; Biome's `useReactFunctionComponentDefinition` enforces it.
 - Use Shadcn / `ui/v3` components.
 
 ### Naming
@@ -195,15 +182,8 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 ### State
 
 - **Server state:** TanStack Query (React Query). For mutations, use `isPending`, not the deprecated `isLoading`.
-- **UI state:** local `useState` / `useReducer`.
 - **Table data:** `useTableSchemaQuery` if you only need columns / FK relations; `useTableQuery` only when you also need row data.
 - **Hasura metadata:** send metadata writes with `writeMetadata` from `@/utils/hasura-api/metadataFetch` unless the hook already switches to a `*Migration.ts` sibling for local projects; locally it also saves the change to `nhost/metadata`. Reads, reloads, and event and scheduled-event runs use `metadataOperation`.
-
-### GraphQL
-
-- Import generated dashboard GraphQL from `@/generated/graphql`; import generated Graphite from `@/generated/graphite`. Do not import generated files via `@/utils/__generated__/*`.
-- `graphql-request` for simple queries; `@apollo/client` for complex cases.
-- MSW handlers in `src/tests/msw/mocks/`.
 
 ### Navigation
 
@@ -226,14 +206,11 @@ When creating a new feature page, check whether it needs to be added to:
 
 ### Testing
 
-- **Runner:** Vitest. Globals (`describe`, `it`, `expect`, `beforeEach`, etc.) are provided — do not import them. Biome's `noRestrictedImports` rejects these imports; importing `vi` and Vitest types is fine.
-- **Test functions:** use `it`, not `test`, both at the top level and inside `describe`. Biome's `useConsistentTestIt` enforces this in `src/**/*.test.*` and `src/**/*.spec.*`; Playwright tests in `e2e/` keep `test` from `@playwright/test`.
-- **Component testing:** React Testing Library. Use `render()` and `screen` from `@/tests/testUtils`.
+- **Stack:** Vitest and React Testing Library through `@/tests/testUtils`; Playwright in `e2e/`. Biome enforces the imports and `it` over `test`.
 - **Interactions:** use `TestUserEvent` from `@/tests/testUtils` (user-event). Use `fireEvent` only when user events can't express the test.
-- **API mocking:** MSW (Mock Service Worker). Mock responses, not components. Mocking hooks like `useRouter` is acceptable.
+- **API mocking:** MSW (Mock Service Worker), with handlers in `src/tests/msw/mocks/`. Mock responses, not components. Mocking hooks like `useRouter` is acceptable.
 - **Async assertions:** `waitFor()`.
 - **Next.js router:** mock with `vi.mock('next/router', ...)`.
-- **Test file naming:** `*.test.tsx` or `*.spec.tsx` alongside source files.
 - Route-entry tests for files under `src/pages/` belong under `src/tests/pages/` because the default Next.js page extensions treat colocated test files as routes.
 - Reference example: `src/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckEditor.test.tsx` (MSW setup, `TestWrapper` with `react-hook-form`, grouping by `describe`, async assertions with `waitFor`).
 
