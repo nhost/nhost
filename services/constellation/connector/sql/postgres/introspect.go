@@ -583,30 +583,32 @@ func populateForeignKeys( //nolint:funlen
 	return nil
 }
 
-// uniqueConstraintsQuery reads indnullsnotdistinct through to_jsonb(idx) so
-// the same query still runs against PostgreSQL versions before 15, where the
-// pg_index column does not exist and the JSON key simply resolves to NULL.
+// Hasura includes standalone unique indexes (including partial indexes) in the
+// constraint enum. Only indexes backed by a pg_constraint row can be targeted
+// by name with ON CONFLICT ON CONSTRAINT.
+// Read indnullsnotdistinct through JSON so the query still works before PostgreSQL 15.
 const uniqueConstraintsQuery = `
 	SELECT
 		cls.relname AS table_name,
-		r.conname AS constraint_name,
-		array_agg(a.attname ORDER BY k.ord) AS columns,
-		COALESCE(
-			bool_or((to_jsonb(idx)->>'indnullsnotdistinct')::boolean),
-			false
-		) AS nulls_not_distinct
-	FROM pg_catalog.pg_constraint r
-	JOIN pg_catalog.pg_class cls ON cls.oid = r.conrelid
+		COALESCE(r.conname, index_cls.relname) AS constraint_name,
+		ARRAY(
+			SELECT a.attname
+			FROM unnest(COALESCE(r.conkey, idx.indkey::smallint[])) WITH ORDINALITY AS k(col_id, ord)
+			JOIN pg_catalog.pg_attribute a ON a.attrelid = cls.oid AND a.attnum = k.col_id
+			ORDER BY k.ord
+		) AS columns,
+		COALESCE((to_jsonb(idx)->>'indnullsnotdistinct')::boolean, false) AS nulls_not_distinct,
+		r.oid IS NULL AS schema_only
+	FROM pg_catalog.pg_class cls
 	JOIN pg_catalog.pg_namespace ns ON ns.oid = cls.relnamespace
-	JOIN pg_catalog.pg_index idx ON idx.indexrelid = r.conindid
-	JOIN LATERAL unnest(r.conkey) WITH ORDINALITY AS k(col_id, ord) ON true
-	JOIN pg_catalog.pg_attribute a
-		ON a.attrelid = r.conrelid AND a.attnum = k.col_id
-	WHERE r.contype = 'u'
+	JOIN pg_catalog.pg_index idx ON idx.indrelid = cls.oid
+	JOIN pg_catalog.pg_class index_cls ON index_cls.oid = idx.indexrelid
+	LEFT JOIN pg_catalog.pg_constraint r
+		ON r.conrelid = cls.oid AND r.conindid = idx.indexrelid AND r.contype = 'u'
+	WHERE idx.indisunique AND NOT idx.indisprimary
 		AND ns.nspname = $1
 		AND cls.relname = ANY($2)
-	GROUP BY cls.relname, r.conname
-	ORDER BY cls.relname, r.conname
+	ORDER BY cls.relname, constraint_name
 `
 
 // populateUniqueConstraints queries and populates unique constraint information for tables in a schema.
@@ -630,10 +632,11 @@ func populateUniqueConstraints(
 			constraintName   string
 			columns          []string
 			nullsNotDistinct bool
+			schemaOnly       bool
 		)
 
 		if err := rows.Scan(
-			&tableName, &constraintName, &columns, &nullsNotDistinct,
+			&tableName, &constraintName, &columns, &nullsNotDistinct, &schemaOnly,
 		); err != nil {
 			return fmt.Errorf("failed to scan unique constraint row: %w", err)
 		}
@@ -645,6 +648,7 @@ func populateUniqueConstraints(
 					Name:             constraintName,
 					Columns:          columns,
 					NullsNotDistinct: nullsNotDistinct,
+					SchemaOnly:       schemaOnly,
 				},
 			)
 		}

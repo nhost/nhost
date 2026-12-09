@@ -799,6 +799,7 @@ func getUniqueConstraints(
 			Name:             name,
 			Columns:          cols,
 			NullsNotDistinct: false,
+			SchemaOnly:       false,
 		})
 	}
 
