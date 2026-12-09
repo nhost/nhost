@@ -144,6 +144,8 @@ For local Ollama, use `http://localhost:11434/v1` when the AI binary runs on the
 - `POST /v1/agents/sessions/:sessionID/messages` — stream an agent response
 - `POST /v1/agents/sessions/:sessionID/approve-tools` — approve pending tool calls
 
+The webhook routes require the `X-AI-Webhook-Secret` header to match `AI_WEBHOOK_SECRET` (or `--ai-webhook-secret`). The service refuses to start without it, and Hasura must have the same variable because the auto-embeddings event trigger reads it to authenticate its calls.
+
 ## Getting started
 
 The easiest way to run the service is through Nhost. For self-hosting, use [`build/dev/docker/docker-compose.yaml`](build/dev/docker/docker-compose.yaml) as a reference. PostgreSQL needs `vector`, `http`, and `pg_jsonschema`.
