@@ -18,13 +18,17 @@ interface DiscardChangesDialogProps {
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
 }
 
+// Without this the Escape that closes this dialog also reaches the drawer or
+// dialog hosting the form, closing both at once.
+function stopEscapePropagation(event: KeyboardEvent) {
+  event.stopPropagation();
+}
+
 export default function DiscardChangesDialog({
   open,
   onOpenChange,
   onDiscardChanges,
-  // Without this the Escape that closes this dialog also reaches the drawer or
-  // dialog hosting the form, closing both at once.
-  onEscapeKeyDown = (event) => event.stopPropagation(),
+  onEscapeKeyDown = stopEscapePropagation,
 }: DiscardChangesDialogProps) {
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
 

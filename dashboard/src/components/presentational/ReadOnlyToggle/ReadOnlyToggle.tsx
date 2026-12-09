@@ -27,7 +27,7 @@ export type ReadOnlyToggleProps = Omit<
 function ReadOnlyToggle({
   checked,
   className,
-  slotProps = {},
+  slotProps,
   ref,
   ...props
 }: ReadOnlyToggleProps) {

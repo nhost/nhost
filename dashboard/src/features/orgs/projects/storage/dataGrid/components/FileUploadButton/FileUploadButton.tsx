@@ -25,7 +25,7 @@ export type FileUploadButtonProps = Omit<
 export default function FileUploadButton({
   className,
   children,
-  wrapperProps = {},
+  wrapperProps,
   buttonClassName,
   onChange,
   onChangeCapture,
