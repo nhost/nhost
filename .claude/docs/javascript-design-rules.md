@@ -197,6 +197,7 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 - **Server state:** TanStack Query (React Query). For mutations, use `isPending`, not the deprecated `isLoading`.
 - **UI state:** local `useState` / `useReducer`.
 - **Table data:** `useTableSchemaQuery` if you only need columns / FK relations; `useTableQuery` only when you also need row data.
+- **Hasura metadata:** send metadata writes with `writeMetadata` from `@/utils/hasura-api/metadataFetch` unless the hook already switches to a `*Migration.ts` sibling for local projects; locally it also saves the change to `nhost/metadata`. Reads, reloads, and event and scheduled-event runs use `metadataOperation`.
 
 ### GraphQL
 
@@ -211,12 +212,16 @@ A page's `getLayout` composes a shell from `components/layout/` with guards and 
 - Organization pages: `<AppLayout><OrganizationScope>{page}</OrganizationScope></AppLayout>`.
 - Project pages: `<AppLayout><ProjectScope><ProjectStateGate>{page}</ProjectStateGate></ProjectScope></AppLayout>`. `ProjectScope` does not include the project-state gate, so every project page adds `ProjectStateGate` itself. Navigation that must stay usable while the project is paused goes between `ProjectScope` and `ProjectStateGate`. `ProjectScope` clears the TanStack Query cache and the project configuration in the Apollo cache when the user switches projects or leaves project pages (`useClearQueryCacheOnProjectChange`), so keep it the direct child of `AppLayout`; `ProjectStateGate` may remount on section navigation without clearing it.
 - Project settings pages: `<AppLayout><ProjectScope><ProjectStateGate><SettingsGuard><SettingsArea>{page}</SettingsArea></SettingsGuard></ProjectStateGate></ProjectScope></AppLayout>`.
+- Sections with route tabs (Database, GraphQL, …) use their area component from `features/orgs/projects/<area>/layout/<Area>Area.tsx` inside `ProjectScope`. Each area passes its route tabs to the shared `AreaLayout` (`features/orgs/projects/common/layout/AreaLayout`; new tabbed areas do the same), which composes `ProjectStateGate` below the tabs, keeping navigation available while the project is paused; do not add a second gate to these pages. Their settings pages wrap the settings content in `SettingsGuard` and `SettingsArea`.
 - Pages outside an organization: `<StandaloneLayout><AuthGuard>{page}</AuthGuard></StandaloneLayout>`.
 
-When adding a new feature page, check whether it needs to be registered in each of these:
+Write route-tab links and settings-tab links as explicit JSX, and select settings content with an explicit switch or conditional. Do not generate these UIs from arrays, configuration objects, `.map()`, `Object.entries()`, or generic tab builders. Parameterized tests and command-palette catalogs are exempt.
+
+When creating a new feature page, check whether it needs to be added to:
 
 - The `runningProjectPages` list in `features/orgs/guards/ProjectStateGate/projectStatePages.ts` (and `sidebarSkeletonPages` if the page has a sidebar), which `ProjectStateGate` reads via `requiresRunningProject()` / `hasSidebarSkeleton()` to show the project-state screen. They only take effect on pages that compose `ProjectStateGate`.
 - `components/layout/DashboardNavigation/ProjectNavigation.tsx` or `components/layout/DashboardNavigation/OrganizationNavigation.tsx` for visible sidebar entries.
+- The area's `features/orgs/projects/<area>/layout/<Area>RouteTabs.tsx` for its route tabs.
 - `features/command-palette/catalog.tsx` (page names, routes, palette gates via `isHiddenFromPalette`, URL helpers) and `features/command-palette/tree.tsx` (search keywords, ids, hierarchy) so the command palette finds it. A page's palette `gate` only hides it in the command palette; it does not control sidebar entries or direct page access.
 
 ### Testing
@@ -229,18 +234,8 @@ When adding a new feature page, check whether it needs to be registered in each 
 - **Async assertions:** `waitFor()`.
 - **Next.js router:** mock with `vi.mock('next/router', ...)`.
 - **Test file naming:** `*.test.tsx` or `*.spec.tsx` alongside source files.
+- Route-entry tests for files under `src/pages/` belong under `src/tests/pages/` because the default Next.js page extensions treat colocated test files as routes.
 - Reference example: `src/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckEditor.test.tsx` (MSW setup, `TestWrapper` with `react-hook-form`, grouping by `describe`, async assertions with `waitFor`).
-
-### Tool usage
-
-- **Prefer the LSP tool** for TypeScript/TSX symbol lookups (references, definitions, hover/type info, rename impact). The LSP understands aliased imports, re-exports through barrels, and dynamic imports; grep does not.
-- Use grep only for non-semantic searches: file globs, text in comments/strings, config files, GraphQL/SQL.
-
-### Commit messages
-
-`TYPE(dashboard): SUMMARY` where `TYPE` is `feat`, `fix`, or `chore`.
-
-Examples: `feat(dashboard): add user profile settings page`, `fix(dashboard): resolve authentication redirect loop`.
 
 ---
 
