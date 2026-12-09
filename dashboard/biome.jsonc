@@ -1,6 +1,9 @@
 {
   "root": false,
   "extends": "//",
+  // Dashboard rules Biome has no built-in rule for, written as GritQL
+  // plugins. Each file explains its rule.
+  "plugins": ["./biome-plugins/own-folder-imports.grit"],
   "linter": {
     "enabled": true,
     "rules": {
