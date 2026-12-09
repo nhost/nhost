@@ -53,6 +53,8 @@ func TestCodeify(t *testing.T) {
 		{"placeholder kept literal in code", "use <placeholder> now", "use `<placeholder>` now"},
 		{"angle brackets in free text escaped", "compare a < b > c", "compare a &lt; b &gt; c"},
 		{"path becomes code", "see /etc/app for details", "see `/etc/app` for details"},
+		{"braces in JSON escaped", `pass {"a":["b"]}`, `pass &#123;"a":["b"]&#125;`},
+		{"braces in code kept literal", "use <{name}> now", "use `<{name}>` now"},
 		{"trailing period stays outside code", "look in /var/log.", "look in `/var/log`."},
 	}
 
