@@ -54,6 +54,7 @@ const TEST_CODE = [
 ];
 const ALLOWED_EXEMPTIONS = {
   'lint/complexity/noExcessiveLinesPerFunction': TEST_CODE,
+  'lint/style/noExcessiveLinesPerFile': [...TEST_CODE, '**/*.css'],
 };
 
 // The options each guarded rule keeps wherever it's set; undefined means
