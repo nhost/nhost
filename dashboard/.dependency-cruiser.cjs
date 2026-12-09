@@ -4,7 +4,8 @@
 // Some code still lives where it was before the folder structure was defined.
 // The TRANSITIONAL entries below give that code its target role, so the rules
 // already apply as if it had moved. Each move PR deletes its entry here, its
-// row from the doc's migration table, and regenerates the baseline.
+// row from .claude/docs/dashboard-folder-migration.md, and regenerates the
+// baseline.
 
 const TEST = '(^src/tests/|\\.(test|spec)\\.tsx?$)';
 
