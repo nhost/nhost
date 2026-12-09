@@ -118,10 +118,26 @@ func TestRun(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := run(tc.cfg(), "branch")
+			got := run(tc.cfg(), "branch", nil)
 			if diff := cmp.Diff(tc.expected(), got); diff != "" {
 				t.Error(diff)
 			}
 		})
+	}
+}
+
+func TestRunHealthCheck(t *testing.T) {
+	t.Parallel()
+
+	got := run(&model.ConfigRunServiceConfig{}, "branch", []string{"ai", "healthcheck"})
+
+	want := &HealthCheck{
+		Test:        []string{"CMD", "ai", "healthcheck"},
+		Timeout:     "5s",
+		Interval:    "2s",
+		StartPeriod: "30s",
+	}
+	if diff := cmp.Diff(want, got.HealthCheck); diff != "" {
+		t.Error(diff)
 	}
 }

@@ -2,6 +2,7 @@ package dev
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/nhost/nhost/cli/clienv"
 	"github.com/nhost/nhost/cli/dockercompose"
@@ -34,7 +35,7 @@ func commandDown(ctx context.Context, cmd *cli.Command) error {
 	dc := dockercompose.New(ce.Path.WorkingDir(), ce.Path.DockerCompose(), ce.ProjectName())
 
 	if err := dc.Stop(ctx, cmd.Bool(flagVolumes)); err != nil {
-		ce.Warnln("failed to stop Nhost development environment: %s", err)
+		return fmt.Errorf("failed to stop Nhost development environment: %w", err)
 	}
 
 	return nil

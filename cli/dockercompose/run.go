@@ -18,6 +18,7 @@ func runVolumeName(
 func run(
 	cfg *model.ConfigRunServiceConfig,
 	branchName string,
+	healthCheckCommand []string,
 ) *Service {
 	env := map[string]string{}
 	for _, e := range cfg.GetEnvironment() {
@@ -51,6 +52,16 @@ func run(
 		})
 	}
 
+	var healthCheck *HealthCheck
+	if len(healthCheckCommand) > 0 {
+		healthCheck = &HealthCheck{
+			Test:        append([]string{"CMD"}, healthCheckCommand...),
+			Timeout:     "5s",
+			Interval:    "2s",
+			StartPeriod: "30s",
+		}
+	}
+
 	return &Service{
 		Image:       cfg.GetImage().GetImage(),
 		DependsOn:   map[string]DependsOn{},
@@ -58,7 +69,7 @@ func run(
 		Command:     []string{},
 		Environment: env,
 		ExtraHosts:  extraHosts,
-		HealthCheck: nil,
+		HealthCheck: healthCheck,
 		Labels:      map[string]string{},
 		Networks:    nil,
 		Ports:       ports,
