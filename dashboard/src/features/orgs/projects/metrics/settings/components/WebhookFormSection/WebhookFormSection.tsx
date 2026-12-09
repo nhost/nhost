@@ -19,6 +19,7 @@ import {
 import type { ContactPointsFormValues } from '@/features/orgs/projects/metrics/settings/components/ContactPointsSettings/ContactPointsSettingsTypes';
 import { HttpMethod } from './WebhookFormSectionTypes';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function WebhookFormSection() {
   const { setValue, control } = useFormContext<ContactPointsFormValues>();
   const formValues = useWatch<ContactPointsFormValues>();

@@ -62,6 +62,7 @@ const sendInviteFormSchema = z.object({
   role: z.nativeEnum(Organization_Members_Role_Enum),
 });
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function OrgInvite({ invite, isAdmin }: InviteProps) {
   const { org } = useCurrentOrg();
   const [deleting, setDeleting] = useState(false);

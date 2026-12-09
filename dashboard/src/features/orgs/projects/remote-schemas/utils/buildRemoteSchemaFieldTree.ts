@@ -65,6 +65,7 @@ function getTree(
   });
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function getType(
   introspectionSchema: GraphQLSchema,
   permissionsSchema: GraphQLSchema | null,
@@ -91,6 +92,7 @@ function getType(
     );
 
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   Object.entries(introspectionSchemaFields).forEach(([key, value]) => {
     if (
       !(

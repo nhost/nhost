@@ -33,6 +33,7 @@ const validationSchema = Yup.object({
 
 export type BlockedEmailFormValues = Yup.InferType<typeof validationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BlockedEmailSettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();

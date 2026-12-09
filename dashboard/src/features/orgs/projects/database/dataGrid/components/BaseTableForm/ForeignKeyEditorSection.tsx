@@ -14,6 +14,7 @@ import { formatColumnList } from '@/features/orgs/projects/database/dataGrid/uti
 import { areStrArraysEqualOrdered } from '@/lib/utils';
 import ForeignKeyEditorRow from './ForeignKeyEditorRow';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ForeignKeyEditorSection() {
   const { fields, append, remove, update } = useFieldArray({
     name: 'foreignKeyRelations',

@@ -51,6 +51,7 @@ export interface UseComputedFieldMetadataMutationOptions<
  *              rollback that re-adds the field with its full original
  *              definition.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useComputedFieldMetadataMutation<
   T extends ComputedFieldMutationType,
 >({ type, mutationOptions }: UseComputedFieldMetadataMutationOptions<T>) {

@@ -58,6 +58,7 @@ function CalendarChevron({ orientation }: ChevronProps) {
  * @default yearRange 12
  * @returns
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function Calendar({
   className,
   showOutsideDays = true,

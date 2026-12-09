@@ -33,6 +33,7 @@ import { removeTypename } from '@/utils/helpers';
 import type { ContactPointsFormValues } from './ContactPointsSettingsTypes';
 import { validationSchema } from './ContactPointsSettingsTypes';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ContactPointsSettings() {
   const isPlatform = useIsPlatform();
   const localMimirClient = useLocalMimirClient();

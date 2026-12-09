@@ -64,6 +64,7 @@ const findProjectNode = (
  * renders the palette outside its layout switch, so an open palette survives
  * the triggers swapping at `lg`; the triggers only call `openCommandPalette`.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useCommandPalette(): CommandPaletteController {
   const router = useRouter();
   const [open, setOpen] = useState(false);
