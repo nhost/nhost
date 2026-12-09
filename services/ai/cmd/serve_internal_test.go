@@ -565,3 +565,54 @@ func TestServeRejectsInvalidEmbeddingProvidersBeforeExternalWork(t *testing.T) {
 		}
 	}
 }
+
+func TestServeRequiresWebhookSecretBeforeExternalWork(t *testing.T) {
+	t.Setenv("AGENT_PROVIDERS", "")
+	t.Setenv("EMBEDDING_PROVIDERS", "")
+	t.Setenv("AI_WEBHOOK_SECRET", "")
+
+	output, err := os.CreateTemp(t.TempDir(), "serve-stdout-*.log")
+	if err != nil {
+		t.Fatalf("create stdout capture: %v", err)
+	}
+
+	originalStdout := os.Stdout
+	os.Stdout = output
+	t.Cleanup(func() { os.Stdout = originalStdout })
+
+	app := cli.NewApp()
+	app.Name = "ai"
+	app.Version = "test-version"
+	app.Commands = []*cli.Command{CommandServe()}
+	runErr := app.Run([]string{
+		"ai",
+		"serve",
+		"--" + flagPostgresConnection,
+		"invalid-postgres-connection",
+	})
+
+	os.Stdout = originalStdout
+
+	if _, err := output.Seek(0, io.SeekStart); err != nil {
+		t.Fatalf("rewind stdout capture: %v", err)
+	}
+
+	logged, err := io.ReadAll(output)
+	if err != nil {
+		t.Fatalf("read stdout capture: %v", err)
+	}
+
+	if err := output.Close(); err != nil {
+		t.Fatalf("close stdout capture: %v", err)
+	}
+
+	if !errors.Is(runErr, errMissingWebhookSecret) {
+		t.Fatalf("app.Run() error = %v, want %v", runErr, errMissingWebhookSecret)
+	}
+
+	for _, externalWork := range []string{"Applying postgres migrations", "Applying hasura migrations", "starting server"} {
+		if strings.Contains(string(logged), externalWork) {
+			t.Errorf("missing webhook secret reached external work %q", externalWork)
+		}
+	}
+}

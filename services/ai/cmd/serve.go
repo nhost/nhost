@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -40,6 +41,8 @@ const (
 	flagBraveKey                 = "brave-key"
 	flagTavilyKey                = "tavily-key"
 )
+
+var errMissingWebhookSecret = errors.New("AI_WEBHOOK_SECRET is required")
 
 const (
 	maxOpenConns    = 10
@@ -125,7 +128,7 @@ func CommandServe() *cli.Command { //nolint:funlen
 			},
 			&cli.StringFlag{ //nolint: exhaustruct
 				Name:     flagAIWebhookSecret,
-				Usage:    "AI secret used in webhooks",
+				Usage:    "AI secret used in webhooks (required)",
 				Value:    "",
 				Category: "ai",
 				EnvVars:  []string{"AI_WEBHOOK_SECRET"},
@@ -264,6 +267,13 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 	workerProviders := make(map[string]embeddings.EmbeddingsGenerator, len(searchProviders))
 	for name, provider := range searchProviders {
 		workerProviders[name] = provider
+	}
+
+	// An empty secret would accept webhook requests that send no secret at all.
+	if cCtx.String(flagAIWebhookSecret) == "" {
+		logger.ErrorContext(cCtx.Context, errMissingWebhookSecret.Error())
+
+		return errMissingWebhookSecret
 	}
 
 	hc := getHasuraClient(cCtx)
