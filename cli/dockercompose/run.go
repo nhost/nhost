@@ -3,6 +3,7 @@ package dockercompose
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/nhost/be/services/mimir/model"
 )
@@ -52,16 +53,6 @@ func run(
 		})
 	}
 
-	var healthCheck *HealthCheck
-	if len(healthCheckCommand) > 0 {
-		healthCheck = &HealthCheck{
-			Test:        append([]string{"CMD"}, healthCheckCommand...),
-			Timeout:     "5s",
-			Interval:    "2s",
-			StartPeriod: "30s",
-		}
-	}
-
 	return &Service{
 		Image:       cfg.GetImage().GetImage(),
 		DependsOn:   map[string]DependsOn{},
@@ -69,7 +60,7 @@ func run(
 		Command:     []string{},
 		Environment: env,
 		ExtraHosts:  extraHosts,
-		HealthCheck: healthCheck,
+		HealthCheck: runHealthCheck(healthCheckCommand),
 		Labels:      map[string]string{},
 		Networks:    nil,
 		Ports:       ports,
@@ -77,5 +68,26 @@ func run(
 		User:        nil,
 		Volumes:     volumes,
 		WorkingDir:  nil,
+	}
+}
+
+func runHealthCheck(command []string) *HealthCheck {
+	if len(command) == 0 {
+		return nil
+	}
+
+	test := make([]string, 1, len(command)+1)
+	test[0] = "CMD"
+
+	// Pass arguments through Compose without substituting host variables.
+	for _, arg := range command {
+		test = append(test, strings.ReplaceAll(arg, "$", "$$"))
+	}
+
+	return &HealthCheck{
+		Test:        test,
+		Timeout:     "5s",
+		Interval:    "2s",
+		StartPeriod: "30s",
 	}
 }

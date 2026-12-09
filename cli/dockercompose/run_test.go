@@ -129,15 +129,35 @@ func TestRun(t *testing.T) {
 func TestRunHealthCheck(t *testing.T) {
 	t.Parallel()
 
-	got := run(&model.ConfigRunServiceConfig{}, "branch", []string{"ai", "healthcheck"})
-
-	want := &HealthCheck{
-		Test:        []string{"CMD", "ai", "healthcheck"},
-		Timeout:     "5s",
-		Interval:    "2s",
-		StartPeriod: "30s",
+	tests := []struct {
+		name    string
+		command []string
+		want    []string
+	}{
+		{"exec command", []string{"ai", "healthcheck"}, []string{"CMD", "ai", "healthcheck"}},
+		{
+			"shell variable",
+			[]string{"sh", "-c", "echo $PORT"},
+			[]string{"CMD", "sh", "-c", "echo $$PORT"},
+		},
+		{"shell pid", []string{"sh", "-c", "echo $$"}, []string{"CMD", "sh", "-c", "echo $$$$"}},
 	}
-	if diff := cmp.Diff(want, got.HealthCheck); diff != "" {
-		t.Error(diff)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := run(&model.ConfigRunServiceConfig{}, "branch", tt.command)
+
+			want := &HealthCheck{
+				Test:        tt.want,
+				Timeout:     "5s",
+				Interval:    "2s",
+				StartPeriod: "30s",
+			}
+			if diff := cmp.Diff(want, got.HealthCheck); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
