@@ -9,6 +9,7 @@ import (
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/multiplexed"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 )
 
 // Execute translates a GraphQL operation into SQL and executes it,
@@ -25,6 +26,13 @@ func (c *Connector) Execute(
 	operations, err := c.roots.BuildQuery(operation, fragments, variables, role, sessionVariables)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build query: %w", err)
+	}
+
+	if operation.Operation == ast.Mutation {
+		ctx = requestcontext.MutationSessionToContext(ctx, requestcontext.MutationSession{
+			Role:      role,
+			Variables: sessionVariables,
+		})
 	}
 
 	results, err := c.driver.ExecuteOperations(ctx, operations, logger)

@@ -210,7 +210,7 @@ HTTP state acquisition uses atomic pointer loads and a per-state atomic registra
 | `controller/querycache.go` | Per-state parsed/validated-query LRU and concurrent miss coalescing |
 | `controller/middleware/session.go` | Auth precedence, session context plumbing |
 | `controller/errors.go` | Standard error responses |
-| `internal/requestcontext/context.go` | Request-scoped context keys |
+| `internal/requestcontext/context.go` | Client headers and the resolved session passed from the SQL connector to the PostgreSQL driver for mutations |
 | `internal/lib/lru/lru.go` | Generic LRU implementation |
 | `github.com/nhost/nhost/internal/lib/syncmap` (repo root, not under constellation's `internal/`) | Typed concurrent map |
 

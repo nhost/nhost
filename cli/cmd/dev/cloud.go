@@ -234,7 +234,7 @@ func cloud( //nolint:funlen
 
 	ce.Infoln("Starting Nhost development environment...")
 
-	if err = dc.Start(ctx); err != nil {
+	if err = dc.Start(ctx, 0); err != nil {
 		return fmt.Errorf("failed to start Nhost development environment: %w", err)
 	}
 
