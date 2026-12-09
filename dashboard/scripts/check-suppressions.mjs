@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const BASELINE = join(ROOT, 'biome-suppressions.json');
-const CONFIGS = [join(ROOT, 'biome.json'), join(ROOT, '..', 'biome.json')];
+const CONFIGS = [join(ROOT, 'biome.jsonc'), join(ROOT, '..', 'biome.json')];
 const DOCS = '"Size and complexity" in .claude/docs/javascript-design-rules.md';
 
 // Biome doesn't lint these folders, so their comments can't suppress anything.
@@ -34,6 +34,8 @@ const LINTED =
 // reason. Biome ignores a suppression without a reason, so the colon is always
 // there. `-end` closes a range and suppresses nothing by itself.
 const SUPPRESSION = /biome-ignore(?:-all|-start)?\s+([^:\n]+):/g;
+// A JSON string, kept as is, or a comment, removed.
+const STRING_OR_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 
 // The `includes` patterns of the dashboard overrides that may turn a guarded
 // rule off, per rule.
@@ -81,9 +83,13 @@ function scanSuppressions(ruleNames) {
   return { counts, broad };
 }
 
+// Reads JSON or JSONC, such as the dashboard's biome.jsonc.
 function readJson(path) {
   try {
-    return JSON.parse(readFileSync(path, 'utf8'));
+    const text = readFileSync(path, 'utf8');
+    return JSON.parse(
+      text.replace(STRING_OR_COMMENT, (_, string) => string ?? ''),
+    );
   } catch (error) {
     console.error(`✖ Cannot read ${path}: ${error.message}`);
     process.exit(1);
@@ -101,7 +107,7 @@ function ruleLevel(rules, rule) {
 // The dashboard config must keep each guarded rule an error. The root config's
 // top level doesn't matter, as the dashboard's own setting wins over it.
 function topLevelProblems(config, ruleNames) {
-  const where = 'dashboard/biome.json';
+  const where = 'dashboard/biome.jsonc';
   const problems =
     config.linter?.enabled === false ? [`${where} turns the linter off`] : [];
   for (const rule of ruleNames) {
@@ -138,7 +144,7 @@ function configProblems(ruleNames) {
   return CONFIGS.flatMap((path, index) => {
     const config = readJson(path);
     const isDashboard = index === 0;
-    const where = isDashboard ? 'dashboard/biome.json' : 'biome.json';
+    const where = isDashboard ? 'dashboard/biome.jsonc' : 'biome.json';
     return [
       ...(isDashboard ? topLevelProblems(config, ruleNames) : []),
       ...(config.overrides ?? []).flatMap((override) =>
