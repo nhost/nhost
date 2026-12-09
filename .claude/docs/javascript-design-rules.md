@@ -11,7 +11,7 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 ### Tooling
 
 - **Package manager:** `pnpm` 12.3.4. Never `npm` or `yarn` — `settings.json` denies them.
-- **Linter/formatter:** **Biome** (config in root `biome.json` and `dashboard/biome.jsonc`). Single quotes, space indentation, import sorting. When you turn a dashboard rule off, or decide not to enable one, set it to `"off"` in `dashboard/biome.jsonc` with a comment that says why.
+- **Linter/formatter:** **Biome** (config in root `biome.json` and `dashboard/biome.jsonc`). Single quotes, space indentation, import sorting. Biome skips Markdown and YAML, and `files.includes` limits each project to the files its Nix check sees, so `biome check` gives the same result locally and in CI. When a project gains files its Nix check doesn't copy in, exclude them there too. When you turn a dashboard rule off, or decide not to enable one, set it to `"off"` in `dashboard/biome.jsonc` with a comment that says why.
 - **Monorepo orchestration:** **Turbo** (`turbo.json`). Run tasks via `turbo run <task>`.
 - **Node ≥ 22** required.
 

@@ -12,6 +12,9 @@
   "files": {
     "includes": [
       "**",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml",
       "!**/node_modules",
       "!**/.next",
       "!**/next-env.d.ts",
