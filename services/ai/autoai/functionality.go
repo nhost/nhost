@@ -2,6 +2,7 @@ package autoai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,49 @@ import (
 
 	"github.com/nhost/nhost/services/ai/hasura"
 )
+
+var (
+	errDeployFunctionSQL = errors.New("failed to execute function deployment SQL")
+	errRemoveFunctionSQL = errors.New("failed to execute function removal SQL")
+)
+
+// runFunctionSQL runs sql through Hasura and returns failure if it fails. It
+// never logs or returns the SQL or Hasura's response body: the deployed search
+// function embeds the webhook secret, and Hasura repeats the failing statement
+// in its error response.
+func (ai *AutoAI) runFunctionSQL(
+	ctx context.Context,
+	sql string,
+	schemaName string,
+	failure error,
+	logger *slog.Logger,
+) error {
+	logger = logger.With(slog.String("schema", schemaName))
+	logger.DebugContext(ctx, "running function SQL")
+
+	if _, err := ai.hasuraClient.RunSQL(ctx, sql, false); err != nil {
+		if requestErr, ok := errors.AsType[*hasura.RequestError](err); ok {
+			logger = logger.With(slog.Int("hasura_status", requestErr.StatusCode))
+
+			var body struct {
+				Code string `json:"code"`
+			}
+			if json.Unmarshal(requestErr.Body, &body) == nil && body.Code != "" {
+				logger = logger.With(slog.String("hasura_code", body.Code))
+			}
+		} else {
+			// Errors other than a Hasura response (connection, encoding) never
+			// contain the request body.
+			logger = logger.With(slog.String("error", err.Error()))
+		}
+
+		logger.ErrorContext(ctx, failure.Error())
+
+		return failure
+	}
+
+	return nil
+}
 
 func (ai *AutoAI) deployFunctionality(
 	ctx context.Context,
@@ -28,17 +72,10 @@ func (ai *AutoAI) deployFunctionality(
 		return fmt.Errorf("failed to render template: %w", err)
 	}
 
-	logger.DebugContext(ctx, "running SQL", slog.String("sql", fnCode))
-
-	if _, err := ai.hasuraClient.RunSQL(ctx, fnCode, false); err != nil {
-		logger.ErrorContext(
-			ctx,
-			"failed to run SQL",
-			slog.String("error", err.Error()),
-			slog.String("sql", fnCode),
-		)
-
-		return fmt.Errorf("failed to run SQL: %w", err)
+	if err := ai.runFunctionSQL(
+		ctx, fnCode, schemaName, errDeployFunctionSQL, logger,
+	); err != nil {
+		return err
 	}
 
 	logger.InfoContext(ctx, "tracking function")
@@ -76,20 +113,8 @@ func (ai *AutoAI) removeFunctionality(
 	logger.InfoContext(ctx, "dropping function")
 
 	fnCode := fmt.Sprintf("DROP FUNCTION IF EXISTS %s;", fnName)
-	logger.DebugContext(ctx, "running SQL", slog.String("sql", fnCode))
 
-	if _, err := ai.hasuraClient.RunSQL(ctx, fnCode, false); err != nil {
-		logger.ErrorContext(
-			ctx,
-			"failed to run SQL",
-			slog.String("error", err.Error()),
-			slog.String("sql", fnCode),
-		)
-
-		return fmt.Errorf("failed to run SQL: %w", err)
-	}
-
-	return nil
+	return ai.runFunctionSQL(ctx, fnCode, schemaName, errRemoveFunctionSQL, logger)
 }
 
 //nolint:unqueryvet
