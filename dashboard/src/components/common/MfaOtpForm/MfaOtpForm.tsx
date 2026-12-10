@@ -5,10 +5,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 
 interface Props {
   sendMfaOtp: (code: string) => Promise<unknown>;
@@ -45,9 +44,8 @@ function MfaOtpForm({
         await sendMfaOtp(otpValue);
       } catch (error) {
         isMfaTicketInvalid.current = true;
-        toast.error(
+        showErrorToast(
           error?.message || 'An error occurred. Please try again.',
-          getToastStyleProps(),
         );
         setTimeout(() => {
           inputRef.current?.focus();

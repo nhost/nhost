@@ -1,9 +1,7 @@
-// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { yupResolver } from '@hookform/resolvers/yup';
 import { InfoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { toast } from 'react-hot-toast';
 import * as Yup from 'yup';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
@@ -46,7 +44,7 @@ import {
 } from '@/generated/graphql';
 import { isNotEmptyValue } from '@/lib/utils';
 import { RESOURCE_VCPU_MULTIPLIER } from '@/utils/constants/common';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 import { DisableAIServiceConfirmationDialog } from './DisableAIServiceConfirmationDialog';
 
 const validationSchema = Yup.object({
@@ -183,12 +181,8 @@ export default function AISettings() {
       isNotEmptyValue(postgresVersion) &&
       !isPostgresVersionValidForAI(postgresVersion)
     ) {
-      toast.error(
+      showErrorToast(
         'In order to enable the AI service you need to update your database version to 14.6-20231018-1 or newer.',
-        {
-          style: getToastStyleProps().style,
-          ...getToastStyleProps().error,
-        },
       );
       return;
     }

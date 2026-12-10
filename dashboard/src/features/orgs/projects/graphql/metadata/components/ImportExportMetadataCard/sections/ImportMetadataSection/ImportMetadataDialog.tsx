@@ -1,7 +1,6 @@
 import { FileJson } from 'lucide-react';
 import type { ChangeEvent, DragEvent } from 'react';
 import { useRef, useState } from 'react';
-import { toast } from 'react-hot-toast';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Checkbox } from '@/components/ui/v3/checkbox';
 import {
@@ -19,7 +18,7 @@ import { useReplaceMetadataMutation } from '@/features/orgs/projects/graphql/met
 import { readMetadataFile } from '@/features/orgs/projects/graphql/metadata/utils/readMetadataFile';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { cn } from '@/lib/utils';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ImportMetadataDialog() {
@@ -44,10 +43,7 @@ export default function ImportMetadataDialog() {
       setPendingMetadata(metadata);
       setDialogOpen(true);
     } catch (error) {
-      toast.error(
-        error?.message || 'Failed to parse metadata.',
-        getToastStyleProps(),
-      );
+      showErrorToast(error?.message || 'Failed to parse metadata.');
     }
   };
 

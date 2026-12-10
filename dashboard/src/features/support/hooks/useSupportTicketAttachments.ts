@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   attachmentValidationError,
@@ -13,6 +12,7 @@ import {
   type DashboardSupportAttachmentsQuery,
 } from '@/generated/graphql';
 import { downloadBlob } from '@/utils/downloadBlob';
+import { showErrorToast } from '@/utils/toast';
 import { useSupportSession } from './useSupportSession';
 
 interface AttachmentUpload {
@@ -185,7 +185,7 @@ export function useSupportTicketAttachments(
         for (const file of files) {
           const error = attachmentValidationError(file);
           if (error) {
-            toast.error(error);
+            showErrorToast(error);
           } else {
             hasValidFile = true;
           }
