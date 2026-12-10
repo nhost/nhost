@@ -143,6 +143,7 @@ export default function FilePreviewDialog({
           !isAudio && (
             <iframe
               src={presignedUrl}
+              sandbox=""
               className="h-near-screen w-full"
               title="File preview"
             />
