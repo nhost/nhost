@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
-import { showLoadingToast, triggerToast } from '@/utils/toast';
+import { removeToast, showLoadingToast, triggerToast } from '@/utils/toast';
 import type { UseDeleteDatabaseObjectMutationOptions } from './index';
 import useDeleteDatabaseObjectMutation from './useDeleteDatabaseObjectMutation';
 
@@ -31,7 +30,7 @@ export default function useDeleteDatabaseObjectWithToastMutation(
     }
 
     if (status === 'error' && toastId) {
-      toast.remove(toastId);
+      removeToast(toastId);
 
       if (error && error instanceof Error) {
         triggerToast(
@@ -43,7 +42,7 @@ export default function useDeleteDatabaseObjectWithToastMutation(
     }
 
     if (status === 'success' && toastId) {
-      toast.remove(toastId);
+      removeToast(toastId);
 
       triggerToast('The object has been deleted successfully.');
     }

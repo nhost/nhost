@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/v3/tooltip';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { useExportMetadata } from '@/features/orgs/projects/common/hooks/useExportMetadata';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getToastStyleProps } from '@/utils/toast';
 import BaseErrorToast from './BaseErrorToast';
 
 function getConflictMessage({

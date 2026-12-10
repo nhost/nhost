@@ -9,7 +9,6 @@ import {
 import Link from 'next/link';
 import type { ChangeEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { Avatar } from '@/components/ui/v3/avatar';
@@ -30,8 +29,8 @@ import { useAccessToken } from '@/hooks/useAccessToken';
 import { GitHubAPIError, listGitHubInstallationRepos } from '@/lib/github';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { isEmptyValue } from '@/lib/utils';
-import { getToastStyleProps } from '@/utils/constants/settings';
 import { nhost } from '@/utils/nhost';
+import { showErrorToast } from '@/utils/toast';
 
 export type ConnectGitHubModalState =
   | 'CONNECTING'
@@ -215,7 +214,7 @@ export default function ConnectGitHubModal({ close }: ConnectGitHubModalProps) {
           err instanceof Error
             ? err.message
             : 'An error occurred while fetching GitHub data.';
-        toast.error(errorMessage, getToastStyleProps());
+        showErrorToast(errorMessage);
         close?.();
       }
     };

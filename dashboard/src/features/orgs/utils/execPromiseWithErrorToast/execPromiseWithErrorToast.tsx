@@ -1,6 +1,6 @@
 import type { ApolloError } from '@apollo/client';
 import { type Toast, toast } from 'react-hot-toast';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getToastStyleProps } from '@/utils/toast';
 import ErrorToast from './ErrorToast';
 
 interface ErrorExtensions {
