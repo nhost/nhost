@@ -21,12 +21,14 @@ import {
   screen,
   TestUserEvent,
   waitFor,
+  within,
 } from '@/tests/testUtils';
 
 type Attachment = NonNullable<
   DashboardSupportAttachmentsQuery['supportTicket']
 >['attachments'][number];
 const ticketId = '7d442aba-6e61-4854-b354-0d5ec8d198d8';
+const mineId = '5b0c7a1e-3f2d-4c8a-9e61-2a4b6c8d0e1f';
 const originalToken = mockSession.accessToken;
 const originalClaims = structuredClone(mockSession.decodedToken);
 const createObjectURL = vi.fn().mockReturnValue('blob:attachment-download');
@@ -36,6 +38,7 @@ let files: Attachment[];
 let reservationCount: number;
 let failures: Set<string>;
 let queries: { role: string | null; variables: Record<string, unknown> }[];
+let discards: { role: string | null; id: unknown }[];
 let reservations: {
   id: string;
   role: string | null;
@@ -55,10 +58,16 @@ let reads: {
   id: string | readonly string[] | undefined;
 }[];
 
-function attachment(id: string, name = 'diagnostic.html'): Attachment {
+function attachment(
+  id: string,
+  name = 'diagnostic.html',
+  uploader = { id: 'another-user', role: 'user' },
+): Attachment {
   return {
     id,
     uploaderName: 'Customer Alice',
+    uploadedByUserID: uploader.id,
+    uploadedByRole: uploader.role,
     createdAt: '2026-01-01T12:00:00Z',
     file: { id, name, size: 30, mimeType: 'text/html' },
   };
@@ -141,7 +150,12 @@ const server = setupServer(
           { status: 403 },
         );
       }
-      files.push(attachment(id, file.name));
+      files.push(
+        attachment(id, file.name, {
+          id: mockSession.user!.id,
+          role: request.headers.get('x-hasura-role') ?? 'user',
+        }),
+      );
       return HttpResponse.json(
         {
           processedFiles: [
@@ -150,6 +164,19 @@ const server = setupServer(
         },
         { status: 201 },
       );
+    },
+  ),
+  nhostGraphQLLink.mutation(
+    'dashboardDiscardSupportTicketAttachment',
+    ({ request, variables }) => {
+      discards.push({
+        role: request.headers.get('x-hasura-role'),
+        id: variables.id,
+      });
+      files = files.filter((item) => item.id !== variables.id);
+      return HttpResponse.json({
+        data: { updateSupportAttachmentUploads: { affected_rows: 1 } },
+      });
     },
   ),
   http.get(
@@ -193,6 +220,7 @@ beforeEach(() => {
   uploads = [];
   reads = [];
   queries = [];
+  discards = [];
   failures = new Set();
   reservationCount = 0;
 });
@@ -228,6 +256,7 @@ function Attachments({ closed = false }: { closed?: boolean }) {
           name="body"
           label="Your reply"
           filesDisabled={controller.unavailable}
+          onInlineAttachmentRemoved={controller.discardReplyUpload}
           onFilesDrop={(selected, onUploaded) =>
             controller.uploadFiles(selected, onUploaded)
           }
@@ -248,6 +277,106 @@ function renderAttachments(closed = false) {
 }
 
 describe('ticket attachments', () => {
+  it('offers Delete only on open tickets and only for files you uploaded', async () => {
+    files = [
+      attachment(mineId, 'mine.txt', {
+        id: mockSession.user!.id,
+        role: 'user',
+      }),
+      attachment('theirs', 'theirs.txt'),
+      attachment('as-staff', 'as-staff.txt', {
+        id: mockSession.user!.id,
+        role: 'support',
+      }),
+    ];
+    const { unmount } = renderAttachments();
+    await screen.findByRole('button', { name: 'Delete mine.txt' });
+    expect(
+      screen.queryByRole('button', { name: 'Delete theirs.txt' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Delete as-staff.txt' }),
+    ).toBeNull();
+    unmount();
+    renderAttachments(true);
+    await screen.findByRole('button', { name: 'Download mine.txt' });
+    expect(
+      screen.queryByRole('button', { name: 'Delete mine.txt' }),
+    ).toBeNull();
+  });
+
+  it('asks before deleting a sent file', async () => {
+    files = [
+      attachment(mineId, 'mine.txt', {
+        id: mockSession.user!.id,
+        role: 'user',
+      }),
+    ];
+    const user = new TestUserEvent();
+    renderAttachments();
+    await user.click(
+      await screen.findByRole('button', { name: 'Delete mine.txt' }),
+    );
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('mine.txt will be removed');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(discards).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Delete mine.txt' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Delete',
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Download mine.txt' }),
+      ).toBeNull(),
+    );
+    expect(discards).toEqual([{ role: 'user', id: mineId }]);
+  });
+
+  it('removes a file uploaded for this reply with one click on its X', async () => {
+    const user = new TestUserEvent();
+    renderAttachments();
+    await chooseFiles(user, [new File(['notes'], 'notes.txt')]);
+    // Wait for the upload to finish, so the only X left is the editor chip's.
+    await screen.findByRole('button', { name: 'Download notes.txt' });
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove notes.txt' }),
+    );
+    await waitFor(() =>
+      expect(discards).toEqual([{ role: 'user', id: reservations[0].id }]),
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expectInputValue(screen.getByRole('textbox', { name: 'Your reply' }), '\n');
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Download notes.txt' }),
+      ).toBeNull(),
+    );
+  });
+
+  it('keeps a sent file when its X takes it out of the reply', async () => {
+    files = [
+      attachment(mineId, 'mine.txt', {
+        id: mockSession.user!.id,
+        role: 'user',
+      }),
+    ];
+    const user = new TestUserEvent();
+    renderAttachments();
+    await user.click(
+      await screen.findByRole('button', { name: 'Insert mine.txt into reply' }),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove mine.txt' }),
+    );
+    expect(discards).toEqual([]);
+    expect(
+      screen.getByRole('button', { name: 'Download mine.txt' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows resized image thumbnails on closed tickets with the viewer role', async () => {
     setRole('support');
     const id = '41261576-2d59-4c12-bc6e-e573bdba3af1';

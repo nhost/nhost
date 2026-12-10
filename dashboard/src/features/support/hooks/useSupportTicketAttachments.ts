@@ -9,6 +9,8 @@ import {
   saveSupportAttachment,
 } from '@/features/support/utils/attachments';
 import {
+  DashboardDiscardSupportTicketAttachmentDocument,
+  type DashboardDiscardSupportTicketAttachmentMutation,
   DashboardReserveSupportAttachmentDocument,
   type DashboardReserveSupportAttachmentMutation,
   DashboardSupportAttachmentsDocument,
@@ -64,10 +66,19 @@ export function useSupportTicketAttachments(
   closed: boolean,
   disabled: boolean,
 ) {
-  const { queryKey, request, uploadAttachment, downloadAttachment } =
-    useSupportSession();
+  const {
+    user,
+    role,
+    queryKey,
+    request,
+    uploadAttachment,
+    downloadAttachment,
+  } = useSupportSession();
   const client = useQueryClient();
   const nextUploadId = useRef(0);
+  // Files uploaded for the reply being written. Removing one from the editor
+  // discards it, since nobody has seen it yet. Sending the reply clears this.
+  const replyUploads = useRef(new Set<string>());
   const [uploads, setUploads] = useState<AttachmentUpload[]>([]);
   const attachmentsKey = [...queryKey, 'attachments', ticketId];
   const attachments = useSupportTicketAttachmentList(ticketId);
@@ -126,6 +137,9 @@ export function useSupportTicketAttachments(
             item.file,
           );
           updateUpload(item.id, { status: 'uploaded' });
+          replyUploads.current.add(
+            reservation.insertSupportAttachmentUpload.id,
+          );
           operation.onUploaded?.(
             {
               id: reservation.insertSupportAttachmentUpload.id,
@@ -161,6 +175,20 @@ export function useSupportTicketAttachments(
       saveSupportAttachment(blob, name);
     },
   });
+  const discard = useMutation({
+    mutationFn: async (id: string) => {
+      const result =
+        await request<DashboardDiscardSupportTicketAttachmentMutation>(
+          DashboardDiscardSupportTicketAttachmentDocument,
+          { id, at: new Date().toISOString() },
+        );
+      if (result.updateSupportAttachmentUploads?.affected_rows !== 1) {
+        throw new Error('Unable to delete this attachment.');
+      }
+      replyUploads.current.delete(id);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: attachmentsKey }),
+  });
   const uploading = upload.isPending;
   return {
     attachments,
@@ -174,6 +202,26 @@ export function useSupportTicketAttachments(
       attachments.isError ||
       attachments.isLoading,
     files: attachments.data ?? [],
+    discard,
+    /** Only the uploader may delete a file, while the ticket is open. */
+    canDelete: (attachment: SupportTicketAttachment) =>
+      !closed &&
+      !disabled &&
+      attachment.uploadedByUserID === user?.id &&
+      attachment.uploadedByRole === role,
+    /** Called when the reply is sent: its files are now part of the conversation. */
+    keepReplyUploads: () => replyUploads.current.clear(),
+    /** Discards a file the editor no longer shows if it was uploaded for this reply. */
+    discardReplyUpload: (id: string) => {
+      if (!replyUploads.current.has(id)) {
+        return;
+      }
+      void execPromiseWithErrorToast(() => discard.mutateAsync(id), {
+        loadingMessage: 'Removing attachment…',
+        successMessage: 'Attachment removed',
+        errorMessage: 'Unable to remove this attachment.',
+      });
+    },
     uploadFiles: async (
       files?: File[],
       onUploaded?: SupportAttachmentUploaded,

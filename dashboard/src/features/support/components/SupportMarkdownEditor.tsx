@@ -49,6 +49,8 @@ interface SupportMarkdownEditorProps<T extends FieldValues> {
   attachmentPickerInFooter?: boolean;
   replySubmit?: ReactNode;
   onDiscardInlineAttachment?: (id: string) => Promise<boolean>;
+  /** Runs when the X takes the last copy of an attachment out of the text. */
+  onInlineAttachmentRemoved?: (id: string) => void;
   onFilesDrop?: (
     files: File[],
     onUploaded: SupportAttachmentUploaded,
@@ -72,6 +74,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
   attachmentPickerInFooter = false,
   replySubmit,
   onDiscardInlineAttachment,
+  onInlineAttachmentRemoved,
   onFilesDrop,
   attachmentScope,
   attachments,
@@ -368,6 +371,15 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
                 onFormat={formatSelection}
                 filesDisabled={attachmentsDisabled || !onFilesDrop}
                 organizationRequired={organizationRequired}
+                onAttachmentRemoved={(id) => {
+                  const text = editor.current?.view?.state.doc.toString();
+                  if (
+                    text !== undefined &&
+                    !text.includes(`attachment:${id}`)
+                  ) {
+                    onInlineAttachmentRemoved?.(id);
+                  }
+                }}
                 onDiscardAttachment={
                   onDiscardInlineAttachment
                     ? async (id) => {

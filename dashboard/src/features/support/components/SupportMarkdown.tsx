@@ -23,6 +23,11 @@ function SupportMarkdown({ children, ticketId }: SupportMarkdownProps) {
       ),
     [attachments.data, attachments.isError],
   );
+  // A file its uploader deleted leaves the list; its message then shows nothing
+  // in its place. While the list loads or fails, keep the placeholder instead.
+  function deleted(id: string) {
+    return !attachments.isLoading && !attachments.isError && !files.has(id);
+  }
   function resolve(id: string) {
     return {
       file: files.get(id) ?? undefined,
@@ -40,6 +45,9 @@ function SupportMarkdown({ children, ticketId }: SupportMarkdownProps) {
           a: ({ href, children: label }) => {
             const id = href ? supportAttachmentId(href) : undefined;
             if (id) {
+              if (ticketId && deleted(id)) {
+                return null;
+              }
               return ticketId ? (
                 <SupportEditorAttachment
                   id={id}
@@ -63,6 +71,9 @@ function SupportMarkdown({ children, ticketId }: SupportMarkdownProps) {
           img: ({ src, alt }) => {
             const id =
               typeof src === 'string' ? supportAttachmentId(src) : undefined;
+            if (id && ticketId && deleted(id)) {
+              return null;
+            }
             return id && ticketId ? (
               <SupportEditorAttachment
                 id={id}

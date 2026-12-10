@@ -127,6 +127,7 @@ export default function TicketConversation({
       }
     },
     onSuccess: async () => {
+      attachments.keepReplyUploads();
       form.reset();
       await invalidate();
     },
@@ -351,6 +352,7 @@ export default function TicketConversation({
                           Send reply
                         </ButtonWithLoading>
                       }
+                      onInlineAttachmentRemoved={attachments.discardReplyUpload}
                       onFilesDrop={(files, onUploaded) =>
                         attachments.uploadFiles(files, onUploaded)
                       }

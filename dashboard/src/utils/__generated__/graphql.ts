@@ -33477,7 +33477,7 @@ export type DashboardSupportAttachmentsQueryVariables = Exact<{
 }>;
 
 
-export type DashboardSupportAttachmentsQuery = { __typename?: 'query_root', supportTicket?: { __typename?: 'supportTickets', attachments: Array<{ __typename?: 'supportAttachmentUploads', id: any, uploaderName: string, createdAt: any, file?: { __typename?: 'files', id: any, name?: string | null, size?: number | null, mimeType?: string | null } | null }> } | null };
+export type DashboardSupportAttachmentsQuery = { __typename?: 'query_root', supportTicket?: { __typename?: 'supportTickets', attachments: Array<{ __typename?: 'supportAttachmentUploads', id: any, uploaderName: string, uploadedByUserID: any, uploadedByRole: string, createdAt: any, file?: { __typename?: 'files', id: any, name?: string | null, size?: number | null, mimeType?: string | null } | null }> } | null };
 
 export type DashboardReserveSupportAttachmentMutationVariables = Exact<{
   ticketId: Scalars['uuid'];
@@ -33485,6 +33485,14 @@ export type DashboardReserveSupportAttachmentMutationVariables = Exact<{
 
 
 export type DashboardReserveSupportAttachmentMutation = { __typename?: 'mutation_root', insertSupportAttachmentUpload?: { __typename?: 'supportAttachmentUploads', id: any } | null };
+
+export type DashboardDiscardSupportTicketAttachmentMutationVariables = Exact<{
+  id: Scalars['uuid'];
+  at: Scalars['timestamptz'];
+}>;
+
+
+export type DashboardDiscardSupportTicketAttachmentMutation = { __typename?: 'mutation_root', updateSupportAttachmentUploads?: { __typename?: 'supportAttachmentUploads_mutation_response', affected_rows: number } | null };
 
 export type DashboardUpdateSupportTicketMutationVariables = Exact<{
   id: Scalars['uuid'];
@@ -41330,6 +41338,8 @@ export const DashboardSupportAttachmentsDocument = gql`
     ) {
       id
       uploaderName
+      uploadedByUserID
+      uploadedByRole
       createdAt
       file {
         id
@@ -41406,6 +41416,43 @@ export function useDashboardReserveSupportAttachmentMutation(baseOptions?: Apoll
 export type DashboardReserveSupportAttachmentMutationHookResult = ReturnType<typeof useDashboardReserveSupportAttachmentMutation>;
 export type DashboardReserveSupportAttachmentMutationResult = Apollo.MutationResult<DashboardReserveSupportAttachmentMutation>;
 export type DashboardReserveSupportAttachmentMutationOptions = Apollo.BaseMutationOptions<DashboardReserveSupportAttachmentMutation, DashboardReserveSupportAttachmentMutationVariables>;
+export const DashboardDiscardSupportTicketAttachmentDocument = gql`
+    mutation dashboardDiscardSupportTicketAttachment($id: uuid!, $at: timestamptz!) {
+  updateSupportAttachmentUploads(
+    where: {id: {_eq: $id}}
+    _set: {discardedAt: $at}
+  ) {
+    affected_rows
+  }
+}
+    `;
+export type DashboardDiscardSupportTicketAttachmentMutationFn = Apollo.MutationFunction<DashboardDiscardSupportTicketAttachmentMutation, DashboardDiscardSupportTicketAttachmentMutationVariables>;
+
+/**
+ * __useDashboardDiscardSupportTicketAttachmentMutation__
+ *
+ * To run a mutation, you first call `useDashboardDiscardSupportTicketAttachmentMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDashboardDiscardSupportTicketAttachmentMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [dashboardDiscardSupportTicketAttachmentMutation, { data, loading, error }] = useDashboardDiscardSupportTicketAttachmentMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      at: // value for 'at'
+ *   },
+ * });
+ */
+export function useDashboardDiscardSupportTicketAttachmentMutation(baseOptions?: Apollo.MutationHookOptions<DashboardDiscardSupportTicketAttachmentMutation, DashboardDiscardSupportTicketAttachmentMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DashboardDiscardSupportTicketAttachmentMutation, DashboardDiscardSupportTicketAttachmentMutationVariables>(DashboardDiscardSupportTicketAttachmentDocument, options);
+      }
+export type DashboardDiscardSupportTicketAttachmentMutationHookResult = ReturnType<typeof useDashboardDiscardSupportTicketAttachmentMutation>;
+export type DashboardDiscardSupportTicketAttachmentMutationResult = Apollo.MutationResult<DashboardDiscardSupportTicketAttachmentMutation>;
+export type DashboardDiscardSupportTicketAttachmentMutationOptions = Apollo.BaseMutationOptions<DashboardDiscardSupportTicketAttachmentMutation, DashboardDiscardSupportTicketAttachmentMutationVariables>;
 export const DashboardUpdateSupportTicketDocument = gql`
     mutation dashboardUpdateSupportTicket($id: uuid!, $version: Int!, $changes: supportTickets_set_input!) {
   updateSupportTickets(
