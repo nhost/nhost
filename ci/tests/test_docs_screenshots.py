@@ -15,6 +15,16 @@ VERIFY = CAPTURE_DIR / "verify-screenshots.sh"
 
 
 class DocsScreenshotWorkflowTests(unittest.TestCase):
+    def test_screenshot_scripts_trigger_the_offline_nixops_checks(self):
+        workflow = load(WORKFLOWS / "nixops_checks.yaml")
+        paths = triggers(workflow)["pull_request_target"]["paths"]
+        matchers = workflow["jobs"]["detect-changes"]["with"]["patterns"].splitlines()
+        for name in ("capture.sh", "compare-pngs.py", "verify-screenshots.sh"):
+            with self.subTest(script=name):
+                path = (CAPTURE_DIR / name).relative_to(REPO).as_posix()
+                self.assertIn(path, paths)
+                self.assertIn(path, matchers)
+
     def test_runs_on_approved_revisions_and_checks_image_changes(self):
         workflow = load(WORKFLOWS / "dashboard_docs_screenshots_checks.yaml")
         paths = triggers(workflow)["pull_request_target"]["paths"]

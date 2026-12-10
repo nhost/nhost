@@ -117,11 +117,11 @@ portals and generated AI results unchanged.
 
 The capture commands use the full local dashboard in dark mode. They use ports
 8443 (HTTPS) and 55432 (PostgreSQL). Set `DOCS_SCREENSHOT_HTTP_PORT` or
-`DOCS_SCREENSHOT_POSTGRES_PORT` if those ports are in use. If the dev shell's
-bundled browser cannot run on your machine, set
-`DOCS_SCREENSHOT_CHROMIUM_EXECUTABLE` to the absolute path of a native Chromium
-executable. Failed Playwright runs save a trace in
-`dashboard/test-results/docs-screenshots/`.
+`DOCS_SCREENSHOT_POSTGRES_PORT` if those ports are in use. On Apple silicon
+macOS, the dev shell does not bundle Chromium. To develop or preview a capture
+there, set `DOCS_SCREENSHOT_CHROMIUM_EXECUTABLE` to the absolute path of a native
+Chromium executable. Use x86_64 Linux to update baselines. Failed Playwright
+runs save a trace in `dashboard/test-results/docs-screenshots/`.
 
 ### Checking the screenshot baselines
 
