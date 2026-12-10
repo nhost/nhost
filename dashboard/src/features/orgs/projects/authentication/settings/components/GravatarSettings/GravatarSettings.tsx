@@ -1,7 +1,6 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { twMerge } from 'tailwind-merge';
 import * as Yup from 'yup';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
@@ -25,6 +24,7 @@ import {
   useGetAuthenticationSettingsQuery,
   useUpdateConfigMutation,
 } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 import {
   AUTH_GRAVATAR_DEFAULT,
   AUTH_GRAVATAR_RATING,
@@ -154,7 +154,7 @@ export default function GravatarSettings() {
           />
 
           <SettingsCardContent
-            className={twMerge(
+            className={cn(
               'grid grid-flow-col grid-cols-5 grid-rows-2 gap-y-6',
               !gravatarEnabled && 'hidden',
             )}

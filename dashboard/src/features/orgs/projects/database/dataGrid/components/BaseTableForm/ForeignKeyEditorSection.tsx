@@ -1,6 +1,5 @@
 import { Plus } from 'lucide-react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
-import { twMerge } from 'tailwind-merge';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Button } from '@/components/ui/v3/button';
 import type { BaseForeignKeyFormValues } from '@/features/orgs/projects/database/dataGrid/components/BaseForeignKeyForm';
@@ -11,7 +10,7 @@ import type {
   ForeignKeyRelation,
 } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
 import { formatColumnList } from '@/features/orgs/projects/database/dataGrid/utils/formatColumnList';
-import { areStrArraysEqualOrdered } from '@/lib/utils';
+import { areStrArraysEqualOrdered, cn } from '@/lib/utils';
 import ForeignKeyEditorRow from './ForeignKeyEditorRow';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
@@ -98,10 +97,7 @@ export default function ForeignKeyEditorSection() {
         type="button"
         variant="outline"
         size="sm"
-        className={twMerge(
-          'mt-1 gap-2',
-          fields.length > 0 && 'justify-self-start',
-        )}
+        className={cn('mt-1 gap-2', fields.length > 0 && 'justify-self-start')}
         disabled={columnsWithNameAndType?.length === 0}
         onClick={() => {
           openDialog({
