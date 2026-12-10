@@ -1,5 +1,4 @@
 name = 'mcp'
-command = ['mcp']
 
 [image]
 image = 'nhost/mcp:0.0.8'
