@@ -96,6 +96,10 @@ const FEATURES = [...FEATURE_FOLDERS, ...anchored(TRANSITIONAL_FEATURE_PATHS)];
 const SHARED_SRC =
   '^src/(lib|utils|hooks|components|providers|types|constants|data|gql)/';
 
+// yup and its react-hook-form resolver. The graph includes these two packages
+// only, for the no-yup rule; every other package stays out of it.
+const YUP = '^node_modules/(yup|@hookform/resolvers/yup)/';
+
 module.exports = {
   forbidden: [
     {
@@ -171,11 +175,23 @@ module.exports = {
       from: { pathNot: TEST },
       to: { path: TEST },
     },
+    {
+      name: 'no-yup',
+      comment:
+        'Validate with zod. yup is being removed: the files in the known violations move to zod over time, and new code must not add yup.',
+      severity: 'error',
+      from: {},
+      to: { path: YUP },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: '(__generated__|hasura-api/generated)/' },
-    includeOnly: '^src/',
+    includeOnly: ['^src/', YUP],
+    // Keep package paths as node_modules/<package>/. Followed, pnpm's symlinks
+    // resolve into its store, whose folder names differ between installs and
+    // in the Nix check, so the known violations wouldn't match there.
+    preserveSymlinks: true,
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     enhancedResolveOptions: {
