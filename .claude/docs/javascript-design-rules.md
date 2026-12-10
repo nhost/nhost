@@ -60,7 +60,7 @@ It checks what changed in `dashboard/` against `main`, uncommitted and untracked
 2. `tsc`, dependency-cruiser and the suppression guard on the whole project, since a change can break code it doesn't touch.
 3. Vitest on the tests related to the changed files, once the steps above pass.
 
-Treat every failure as a blocker: fix the code and run the command again until it passes. Never make it pass by adding a suppression comment, loosening `biome.json` or regenerating a baseline. `pnpm test` stays the full suite that CI runs.
+Treat every failure as a blocker: fix the code and run the command again until it passes. Never make it pass by adding a suppression comment, loosening `biome.jsonc` or regenerating a baseline. `pnpm test` stays the full suite that CI runs.
 
 ### Folder structure
 
