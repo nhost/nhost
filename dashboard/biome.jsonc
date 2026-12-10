@@ -86,11 +86,15 @@
         },
         "noExplicitAny": "error",
         "noReactForwardRef": "error",
+        "noDocumentCookie": "error",
         // Off: without type information it flags every `&&` and ternary in JSX
         // whose value it can't prove is safe, including boolean props and
         // functions. None of its 355 findings in the dashboard (Biome 2.6.6)
         // could render a stray `0`.
         "noLeakedRender": "off"
+      },
+      "security": {
+        "useIframeSandbox": "error"
       },
       "correctness": {
         "noInnerDeclarations": "error",
