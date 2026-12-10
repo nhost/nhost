@@ -12,8 +12,9 @@ import { START_TIMEOUT_MS, startSession } from './startSession';
 
 // Every flow that ends in a link back into the app carries a PKCE challenge,
 // and the link a one-time code. Auth creates no session until the app trades
-// the code and the verifier it kept for one, so a link opened by another app
-// that claims the scheme, or on another device, signs nobody in.
+// the code and the verifier it kept for one, so a link from this app's request
+// signs nobody in when another app that claims the scheme, or another device,
+// opens it. PKCE does not stop that app from making requests of its own.
 
 export const CODE_PARAM = 'code';
 export const FLOW_PARAM = 'flow';

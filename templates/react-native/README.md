@@ -245,8 +245,17 @@ Every flow whose email or redirect signs the user in sends a PKCE challenge:
 magic links, sign-up verification, password reset, email change, and OAuth
 sign-in. The app keeps the matching verifier, and auth sends the user back to
 `nhost-starter://…` with a one-time code instead of a session. Only this app
-on this device can trade that code for a session, so a link opened by another
-app that claims the same scheme, or on another device, signs nobody in.
+on this device can trade that code for a session, so a link from this app's
+request signs nobody in when it's opened by another app that claims the same
+scheme, or on another device.
+
+PKCE doesn't stop such an app from making requests of its own. Any app can
+register `nhost-starter://`, so one could ask your backend for a magic link or
+an OAuth sign-in with its own challenge, and if the OS hands it the link that
+comes back, it holds the verifier and gets the session. A custom scheme can't
+prove which app it belongs to. HTTPS links that your domain vouches for,
+universal links on iOS and App Links on Android, can, but they need a domain
+you control, and this template doesn't set them up.
 
 `frontend/src/lib/nhost/links.ts` handles every link before any screen sees
 it. The OS hands links to `frontend/src/app/+native-intent.tsx`, and the
@@ -422,8 +431,9 @@ On a phone, with no browser and no server, some guarantees change:
   on the device that asked for them. A link opened while signed in has its code
   discarded rather than revoked, and the code expires in 5 minutes.
 - Links come back to the fixed `nhost-starter://` scheme, so there's no
-  `APP_ORIGIN` secret. Any app can register the same scheme; PKCE is what makes
-  that harmless.
+  `APP_ORIGIN` secret. Another app can register the same scheme. PKCE keeps it
+  from using the links of this app's requests, but not from making requests of
+  its own and receiving their links, see Links back into the app.
 - The SDK refreshes on the device under an in-process lock, as in the React
   starter but without tabs: nothing follows other tabs, and a password change
   pauses only this app.
