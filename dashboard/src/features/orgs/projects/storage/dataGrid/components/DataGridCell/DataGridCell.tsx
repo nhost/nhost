@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { flexRender } from '@tanstack/react-table';
 import { Copy } from 'lucide-react';
 import type {

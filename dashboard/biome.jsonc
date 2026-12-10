@@ -15,6 +15,10 @@
         "useOptionalChain": "error"
       },
       "style": {
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": { "maxLines": 300, "skipBlankLines": true }
+        },
         "useReactFunctionComponents": "error",
         "noNonNullAssertion": "off",
         "useThrowOnlyError": "error",
@@ -141,11 +145,14 @@
         "src/tests/**",
         "e2e/**"
       ],
-      // Test code is exempt from the function length limit for now.
+      // Test code is exempt from the length limits for now.
       "linter": {
         "rules": {
           "complexity": {
             "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noExcessiveLinesPerFile": "off"
           }
         }
       }
@@ -206,6 +213,10 @@
       "includes": ["**/*.css"],
       "linter": {
         "rules": {
+          "style": {
+            // The global Tailwind stylesheet is long by design.
+            "noExcessiveLinesPerFile": "off"
+          },
           "suspicious": {
             "noUnknownAtRules": "off"
           }

@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { SiDiscord, SiGithub } from '@icons-pack/react-simple-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {

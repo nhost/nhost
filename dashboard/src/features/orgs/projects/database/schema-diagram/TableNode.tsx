@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { Handle, type NodeProps, Position } from '@xyflow/react';
 import { Settings, Sigma } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
