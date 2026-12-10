@@ -2,26 +2,20 @@ package cmd
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
-	"github.com/bradfitz/gomemcache/memcache"
-	"github.com/gin-gonic/gin"
-	"github.com/nhost/nhost/internal/lib/oapi"
-	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
-	"github.com/nhost/nhost/services/auth/go/api"
-	"github.com/nhost/nhost/services/auth/go/controller"
-	crypto "github.com/nhost/nhost/services/auth/go/cryto"
-	"github.com/nhost/nhost/services/auth/go/hibp"
-	"github.com/nhost/nhost/services/auth/go/middleware"
-	"github.com/nhost/nhost/services/auth/go/middleware/ratelimit"
-	"github.com/nhost/nhost/services/auth/go/oidc"
+	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/auth/go/providers"
-	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/server"
 	"github.com/urfave/cli/v3"
+)
+
+const (
+	shutdownTimeout   = 30 * time.Second
+	readHeaderTimeout = 5 * time.Second
 )
 
 const (
@@ -160,7 +154,6 @@ const (
 	flagWorkosDefaultOrganization                = "workos-default-organization"
 	flagWorkosDefaultConnection                  = "workos-default-connection"
 	flagWorkosDefaultDomain                      = "workos-default-domain"
-	flagWorkosScope                              = "workos-scope"
 	flagAzureadEnabled                           = "azuread-enabled"
 	flagAzureadClientID                          = "azuread-client-id"
 	flagAzureadClientSecret                      = "azuread-client-secret" //nolint:gosec
@@ -1377,297 +1370,23 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 	}
 }
 
-func getRateLimiter(cmd *cli.Command, logger *slog.Logger) gin.HandlerFunc {
-	var store ratelimit.Store
-	if cmd.String(flagRateLimitMemcacheServer) != "" {
-		store = ratelimit.NewMemcacheStore(
-			memcache.New(cmd.String(flagRateLimitMemcacheServer)),
-			cmd.String(flagRateLimitMemcachePrefix),
-			logger.WithGroup("rate-limit-memcache"),
-		)
-	} else {
-		store = ratelimit.NewInMemoryStore()
-	}
-
-	return ratelimit.RateLimit(
-		cmd.String(flagAPIPrefix),
-		cmd.Int(flagRateLimitGlobalBurst),
-		cmd.Duration(flagRateLimitGlobalInterval),
-		cmd.Int(flagRateLimitEmailBurst),
-		cmd.Duration(flagRateLimitEmailInterval),
-		cmd.Bool(flagRateLimitEmailIsGlobal),
-		cmd.Bool(flagEmailSigninEmailVerifiedRequired),
-		cmd.Int(flagRateLimitSMSBurst),
-		cmd.Duration(flagRateLimitSMSInterval),
-		cmd.Int(flagRateLimitBruteForceBurst),
-		cmd.Duration(flagRateLimitBruteForceInterval),
-		cmd.Int(flagRateLimitSignupsBurst),
-		cmd.Duration(flagRateLimitSignupsInterval),
-		cmd.Int(flagRateLimitOAuth2ServerBurst),
-		cmd.Duration(flagRateLimitOAuth2ServerInterval),
-		store,
-	)
-}
-
-func getDependencies( //nolint:ireturn
-	ctx context.Context, cmd *cli.Command, db *sql.Queries, logger *slog.Logger,
-) (
-	controller.Emailer,
-	controller.SMSer,
-	*controller.JWTGetter,
-	*oidc.IDTokenValidatorProviders,
-	error,
-) {
-	emailer, templates, err := getEmailer(cmd, logger)
-	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("problem creating emailer: %w", err)
-	}
-
-	sms, err := getSMS(cmd, templates, db, logger)
-	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("problem creating SMS client: %w", err)
-	}
-
-	jwtGetter, err := getJWTGetter(cmd, db)
-	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("problem creating jwt getter: %w", err)
-	}
-
-	idTokenValidator, err := oidc.NewIDTokenValidatorProviders(
-		ctx,
-		cmd.StringSlice(flagAppleAudience),
-		cmd.StringSlice(flagGoogleAudience),
-		nil,
-	)
-	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("error creating id token validator: %w", err)
-	}
-
-	return emailer, sms, jwtGetter, idTokenValidator, nil
-}
-
-func getCORSOptions() oapimw.CORSOptions {
-	return oapimw.CORSOptions{
-		AllowOriginFunc:  nil,
-		AllowedOrigins:   []string{"*"},
-		AllowedMethods:   []string{"POST", "GET"},
-		AllowHeadersFunc: nil,
-		AllowedHeaders:   nil,
-		ExposedHeaders:   []string{},
-		AllowCredentials: true,
-		// Required: the shared CORS middleware is fail-closed and rejects
-		// allow-all origins combined with credentials, so without this flag
-		// NewRouter would error at startup. It preserves auth's legacy
-		// credentialed allow-all behavior, which is equivalent to the old
-		// middleware for browser clients (which always send an Origin header).
-		// Replace this with explicit allowed origins in a follow-up migration.
-		UnsafeAllowAllOriginsWithCredentials: true,
-		MaxAge:                               "86400",
-	}
-}
-
-func getGoServer(
-	ctx context.Context,
-	cmd *cli.Command,
-	db *sql.Queries,
-	encrypter *crypto.Encrypter,
-	logger *slog.Logger,
-) (*http.Server, error) {
-	ctrl, jwtGetter, err := getController(ctx, cmd, db, encrypter, logger)
-	if err != nil {
-		return nil, err
-	}
-
-	handler := controller.NewStrictHandler(ctrl)
-
-	swagger, err := api.GetSpec()
-	if err != nil {
-		return nil, fmt.Errorf("loading OpenAPI schema: %w", err)
-	}
-
-	router, mw, err := oapi.NewRouter( //nolint:contextcheck
-		swagger,
-		cmd.String(flagAPIPrefix),
-		jwtGetter.MiddlewareFunc,
-		getCORSOptions(),
-		logger,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create router: %w", err)
-	}
-
-	if cmd.String(flagTurnstileSecret) != "" {
-		router.Use(middleware.Turnstile( //nolint:contextcheck
-			cmd.String(flagTurnstileSecret), cmd.String(flagAPIPrefix),
-		))
-	}
-
-	if cmd.Bool(flagRateLimitEnable) {
-		router.Use(getRateLimiter(cmd, logger)) //nolint:contextcheck
-	}
-
-	api.RegisterHandlersWithOptions(
-		router,
-		handler,
-		api.GinServerOptions{
-			BaseURL:      cmd.String(flagAPIPrefix),
-			Middlewares:  []api.MiddlewareFunc{mw},
-			ErrorHandler: oapi.RecordError,
-		},
-	)
-
-	if cmd.Bool(flagEnableChangeEnv) {
-		router.POST(cmd.String(flagAPIPrefix)+"/change-env", ctrl.PostChangeEnv)
-	}
-
-	// for backwards compatibility we keep these two endpoints without the prefix
-	if cmd.String(flagAPIPrefix) != "" {
-		router.GET("/healthz", func(c *gin.Context) {
-			c.JSON(http.StatusOK, gin.H{"status": "ok"})
-		})
-		router.HEAD("/healthz", func(c *gin.Context) {
-			c.Status(http.StatusOK)
-		})
-	}
-
-	server := &http.Server{ //nolint:exhaustruct
-		Addr:              ":" + cmd.String(flagPort),
-		Handler:           router,
-		ReadHeaderTimeout: 5 * time.Second, //nolint:mnd
-	}
-
-	return server, nil
-}
-
-func validateOauth2ProviderConfig(cmd *cli.Command, jwtGetter *controller.JWTGetter) error {
-	if cmd.Bool(flagOAuth2ProviderEnabled) {
-		if !jwtGetter.IsRSA() {
-			return errors.New( //nolint:err113
-				"OAuth2 provider requires HASURA_GRAPHQL_JWT_SECRET to be configured " +
-					"with an RSA algorithm (RS256, RS384, or RS512)",
-			)
-		}
-
-		if cmd.String(flagOAuth2ProviderLoginURL) == "" && cmd.String(flagClientURL) == "" {
-			return errors.New( //nolint:err113
-				"OAuth2 provider requires AUTH_OAUTH2_PROVIDER_LOGIN_URL or AUTH_CLIENT_URL to be set",
-			)
-		}
-
-		if cmd.Int(flagOAuth2ProviderAccessTokenTTL) <= 0 {
-			return errors.New( //nolint:err113
-				"OAuth2 provider access token TTL must be a positive number of seconds",
-			)
-		}
-
-		if cmd.Int(flagOAuth2ProviderRefreshTokenTTL) <= 0 {
-			return errors.New( //nolint:err113
-				"OAuth2 provider refresh token TTL must be a positive number of seconds",
-			)
-		}
-	}
-
-	return nil
-}
-
-func getController(
-	ctx context.Context,
-	cmd *cli.Command,
-	db *sql.Queries,
-	encrypter *crypto.Encrypter,
-	logger *slog.Logger,
-) (*controller.Controller, *controller.JWTGetter, error) {
-	config, err := getConfig(cmd)
-	if err != nil {
-		return nil, nil, fmt.Errorf("problem creating config: %w", err)
-	}
-
-	emailer, smsClient, jwtGetter, idTokenValidator, err := getDependencies(ctx, cmd, db, logger)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	oauthProviders, err := getOauth2Providers(ctx, cmd, logger)
-	if err != nil {
-		return nil, nil, fmt.Errorf("problem creating oauth providers: %w", err)
-	}
-
-	if err := validateOauth2ProviderConfig(cmd, jwtGetter); err != nil {
-		return nil, nil, err
-	}
-
-	ctrl, err := controller.New(
-		db,
-		config,
-		jwtGetter,
-		emailer,
-		smsClient,
-		hibp.NewClient(),
-		oauthProviders,
-		idTokenValidator,
-		controller.NewTotp(cmd.String(flagTOTPIssuer), time.Now),
-		encrypter,
-		cmd.Root().Version,
-	)
-	if err != nil {
-		return nil, nil, fmt.Errorf("failed to create controller: %w", err)
-	}
-
-	return ctrl, jwtGetter, nil
-}
-
 func serve(ctx context.Context, cmd *cli.Command) error {
 	logger := getLogger(cmd.Bool(flagDebug), cmd.Bool(flagLogFormatTEXT))
 	logger.InfoContext(ctx, cmd.Root().Name+" v"+cmd.Root().Version)
 	logFlags(ctx, logger, cmd)
 
-	servCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	pool, err := getDBPool(ctx, cmd)
-	if err != nil {
-		return fmt.Errorf("failed to create database pool: %w", err)
+	httpServer := &http.Server{ //nolint:exhaustruct // Other settings use net/http defaults.
+		Addr:              ":" + cmd.String(flagPort),
+		ReadHeaderTimeout: readHeaderTimeout,
 	}
-	defer pool.Close()
+	definition := server.Definition(configFromCommand(cmd))
+	definition.Patterns = []string{"/"}
 
-	encrypter, err := crypto.NewEncrypterFromString(cmd.String(flagEncryptionKey))
-	if err != nil {
-		return fmt.Errorf("problem creating encrypter: %w", err)
-	}
-
-	db := sql.New(pool)
-	if err := applyMigrations(servCtx, cmd, db, encrypter, logger); err != nil {
-		return fmt.Errorf("failed to apply migrations: %w", err)
-	}
-
-	server, err := getGoServer(ctx, cmd, db, encrypter, logger)
-	if err != nil {
-		return fmt.Errorf("failed to create server: %w", err)
-	}
-
-	go func() {
-		defer cancel()
-
-		logger.InfoContext(
-			ctx, "starting server", slog.String("port", cmd.String(flagPort)),
-		)
-
-		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.ErrorContext(ctx, "server failed", slog.String("error", err.Error()))
-		}
-	}()
-
-	<-servCtx.Done()
-
-	logger.InfoContext(ctx, "shutting down server")
-
-	shutdownCtx, shutdownCancel := context.WithTimeout(
-		context.Background(), 30*time.Second, //nolint:mnd
-	)
-	defer shutdownCancel()
-
-	if err := server.Shutdown(shutdownCtx); err != nil { //nolint:contextcheck
-		return fmt.Errorf("failed to shutdown server: %w", err)
+	if err := serveutil.Run(ctx, httpServer, serveutil.Options{
+		Logger: logger, ShutdownTimeout: shutdownTimeout, CleanupReserve: 0,
+		Expire: func() { os.Exit(1) },
+	}, definition); err != nil {
+		return fmt.Errorf("serving Auth: %w", err)
 	}
 
 	return nil
