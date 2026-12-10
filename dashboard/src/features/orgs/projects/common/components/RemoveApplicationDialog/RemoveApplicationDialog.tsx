@@ -18,6 +18,7 @@ import { Form } from '@/components/ui/v3/form';
 import { InlineCode } from '@/components/ui/v3/inline-code';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetOrganizationsDocument,
   useBillingDeleteAppMutation,
@@ -26,7 +27,6 @@ import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { useUserData } from '@/hooks/useUserData';
 import { cn, isEmptyValue } from '@/lib/utils';
 import { discordAnnounce } from '@/utils/discordAnnounce';
-import { triggerToast } from '@/utils/toast';
 
 export interface RemoveApplicationDialogProps {
   /**
@@ -159,26 +159,36 @@ export default function RemoveApplicationDialog({
         return;
       }
 
-      try {
-        await deleteApplication({
-          variables: {
-            appID: project?.id,
+      const deleted = await execPromiseWithErrorToast(
+        async () => {
+          await deleteApplication({
+            variables: {
+              appID: project?.id,
+            },
+          });
+          track('Project Deleted');
+          return true;
+        },
+        {
+          loadingMessage: `Deleting ${appName}...`,
+          successMessage: `${project?.name} deleted`,
+          errorMessage: `An error occurred while trying to delete ${appName}`,
+          onError: () => {
+            discordAnnounce(`Error trying to delete project: ${appName}`).catch(
+              (announceError) => {
+                console.error(announceError);
+              },
+            );
           },
-        });
-        track('Project Deleted');
-      } catch {
-        triggerToast(`An error occurred while trying to delete ${appName}`);
-        discordAnnounce(`Error trying to delete project: ${appName}`).catch(
-          (announceError) => {
-            console.error(announceError);
-          },
-        );
+        },
+      );
+
+      if (!deleted) {
         return;
       }
 
       closeDialog();
       await router.push(`/orgs/${org?.slug}/projects`);
-      triggerToast(`${project?.name} deleted`);
     } finally {
       setLoadingRemove(false);
     }
