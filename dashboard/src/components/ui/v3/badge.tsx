@@ -28,7 +28,7 @@ export interface BadgeProps
   ref?: React.Ref<HTMLDivElement>;
 }
 
-const Badge = ({ className, variant, ref, ...props }: BadgeProps) => {
+function Badge({ className, variant, ref, ...props }: BadgeProps) {
   return (
     <div
       ref={ref}
@@ -36,6 +36,6 @@ const Badge = ({ className, variant, ref, ...props }: BadgeProps) => {
       {...props}
     />
   );
-};
+}
 
 export { Badge, badgeVariants };

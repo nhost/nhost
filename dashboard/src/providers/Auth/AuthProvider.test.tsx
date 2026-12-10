@@ -58,7 +58,7 @@ const providerTokensErrorMessage =
   'Signed in, but we could not retrieve your GitHub credentials. Please try signing in with GitHub again.';
 
 // Create a component that consumes the AuthContext to trigger and test state changes
-const ContextConsumer = () => {
+function ContextConsumer() {
   const ctx = useContext(AuthContext);
 
   return (
@@ -93,7 +93,7 @@ const ContextConsumer = () => {
       </button>
     </div>
   );
-};
+}
 
 describe('AuthProvider', () => {
   beforeEach(() => {
@@ -217,20 +217,22 @@ describe('AuthProvider', () => {
         },
       });
 
-      const GitHubCallbackWrapper = ({
+      function GitHubCallbackWrapper({
         children,
       }: {
         children: React.ReactNode;
-      }) => (
-        <NhostProvider nhost={nhost}>
-          <ApolloProvider client={apolloClient}>
-            <AuthProvider>
-              <Toaster />
-              {children}
-            </AuthProvider>
-          </ApolloProvider>
-        </NhostProvider>
-      );
+      }) {
+        return (
+          <NhostProvider nhost={nhost}>
+            <ApolloProvider client={apolloClient}>
+              <AuthProvider>
+                <Toaster />
+                {children}
+              </AuthProvider>
+            </ApolloProvider>
+          </NhostProvider>
+        );
+      }
 
       return render(<ContextConsumer />, { wrapper: GitHubCallbackWrapper });
     };
@@ -394,11 +396,11 @@ describe('AuthProvider', () => {
 
     it('updateSession correctly updates the context session', async () => {
       // Create wrapper with no session initially
-      const EmptySessionWrapper = ({
+      function EmptySessionWrapper({
         children,
       }: {
         children: React.ReactNode;
-      }) => {
+      }) {
         const nhost = createServerClient({
           subdomain: 'local',
           region: 'local',
@@ -410,7 +412,7 @@ describe('AuthProvider', () => {
             <AuthProvider>{children}</AuthProvider>
           </NhostProvider>
         );
-      };
+      }
 
       render(
         <EmptySessionWrapper>
@@ -450,11 +452,11 @@ describe('AuthProvider', () => {
 
   describe('Storage Event Listener', () => {
     it('listens to storage events for nhostSession and updates session', async () => {
-      const EmptySessionWrapper = ({
+      function EmptySessionWrapper({
         children,
       }: {
         children: React.ReactNode;
-      }) => {
+      }) {
         const nhost = createServerClient({
           subdomain: 'local',
           region: 'local',
@@ -466,7 +468,7 @@ describe('AuthProvider', () => {
             <AuthProvider>{children}</AuthProvider>
           </NhostProvider>
         );
-      };
+      }
 
       render(
         <EmptySessionWrapper>
