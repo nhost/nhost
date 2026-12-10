@@ -96,9 +96,11 @@ const FEATURES = [...FEATURE_FOLDERS, ...anchored(TRANSITIONAL_FEATURE_PATHS)];
 const SHARED_SRC =
   '^src/(lib|utils|hooks|components|providers|types|constants|data|gql)/';
 
-// yup and its react-hook-form resolver. The graph includes these two packages
-// only, for the no-yup rule; every other package stays out of it.
+// Packages the rules below restrict. The graph includes these from
+// node_modules and no other package.
+// yup and its react-hook-form resolver.
 const YUP = '^node_modules/(yup|@hookform/resolvers/yup)/';
+const TOAST_LIBRARY = '^node_modules/react-hot-toast/';
 
 module.exports = {
   forbidden: [
@@ -183,11 +185,26 @@ module.exports = {
       from: {},
       to: { path: YUP },
     },
+    {
+      name: 'toasts-through-helpers',
+      comment:
+        "Show a request with execPromiseWithErrorToast and any other toast with the helpers in src/utils/toast. Only those helpers, the app's <Toaster> and tests import react-hot-toast.",
+      severity: 'error',
+      from: {
+        pathNot: [
+          '^src/utils/toast/',
+          '^src/features/orgs/utils/execPromiseWithErrorToast/',
+          '^src/pages/_app\\.tsx$',
+          TEST,
+        ],
+      },
+      to: { path: TOAST_LIBRARY },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: '(__generated__|hasura-api/generated)/' },
-    includeOnly: ['^src/', YUP],
+    includeOnly: ['^src/', YUP, TOAST_LIBRARY],
     // Keep package paths as node_modules/<package>/. Followed, pnpm's symlinks
     // resolve into its store, whose folder names differ between installs and
     // in the Nix check, so the known violations wouldn't match there.
