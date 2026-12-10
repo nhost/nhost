@@ -1,3 +1,14 @@
+## [cli@1.54.2] - 2026-12-09
+
+### 🐛 Bug Fixes
+
+- *(cli)* Fix local Run startup order and command handling (#5553)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.54.1
+
 ## [cli@1.54.1] - 2026-12-09
 
 ### 🐛 Bug Fixes
