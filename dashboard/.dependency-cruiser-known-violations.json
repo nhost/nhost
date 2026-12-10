@@ -1,6 +1,17 @@
 [
   {
     "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGridFrame/DataGridFrame.tsx",
+    "to": "node_modules/clsx/dist/clsx.m.js",
+    "unresolvedTo": "clsx",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "class-names-through-cn"
+    }
+  },
+  {
+    "type": "dependency",
     "from": "src/features/orgs/projects/ai/settings/components/AISettings.tsx",
     "to": "src/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema/index.ts",
     "unresolvedTo": "@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema",

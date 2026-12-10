@@ -101,6 +101,7 @@ const SHARED_SRC =
 // yup and its react-hook-form resolver.
 const YUP = '^node_modules/(yup|@hookform/resolvers/yup)/';
 const TOAST_LIBRARY = '^node_modules/react-hot-toast/';
+const CLASS_NAME_LIBRARIES = '^node_modules/(clsx|tailwind-merge)/';
 
 module.exports = {
   forbidden: [
@@ -200,11 +201,19 @@ module.exports = {
       },
       to: { path: TOAST_LIBRARY },
     },
+    {
+      name: 'class-names-through-cn',
+      comment:
+        "Combine class names with cn() from src/lib/utils, which merges conflicting Tailwind classes, so a caller's className overrides the defaults. Only cn imports clsx and tailwind-merge.",
+      severity: 'error',
+      from: { pathNot: '^src/lib/utils\\.ts$' },
+      to: { path: CLASS_NAME_LIBRARIES },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: '(__generated__|hasura-api/generated)/' },
-    includeOnly: ['^src/', YUP, TOAST_LIBRARY],
+    includeOnly: ['^src/', YUP, TOAST_LIBRARY, CLASS_NAME_LIBRARIES],
     // Keep package paths as node_modules/<package>/. Followed, pnpm's symlinks
     // resolve into its store, whose folder names differ between installs and
     // in the Nix check, so the known violations wouldn't match there.
