@@ -481,6 +481,52 @@ This method may return different T based on the response code:
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
 
+#### elevateOTPEmail()
+
+```ts
+elevateOTPEmail(options?: RequestInit): Promise<FetchResponse<"OK">>;
+```
+
+Summary: Request a one-time password by email to elevate an already signed in user
+Send a one-time password to the signed in user's email address to start elevation
+
+This method may return different T based on the response code:
+
+- 200: OKResponse
+
+##### Parameters
+
+| Parameter  | Type          |
+| ---------- | ------------- |
+| `options?` | `RequestInit` |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
+
+#### elevateOTPSms()
+
+```ts
+elevateOTPSms(options?: RequestInit): Promise<FetchResponse<"OK">>;
+```
+
+Summary: Request a one-time password by SMS to elevate an already signed in user
+Send a one-time password to the signed in user's verified phone number to start elevation
+
+This method may return different T based on the response code:
+
+- 200: OKResponse
+
+##### Parameters
+
+| Parameter  | Type          |
+| ---------- | ------------- |
+| `options?` | `RequestInit` |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
+
 #### elevateTotp()
 
 ```ts
@@ -1642,6 +1688,54 @@ This method may return different T based on the response code:
 
 `Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;`"OK"`&gt;&gt;
 
+#### verifyElevateOTPEmail()
+
+```ts
+verifyElevateOTPEmail(body: ElevateOTPEmailVerifyRequest, options?: RequestInit): Promise<FetchResponse<SessionPayload>>;
+```
+
+Summary: Elevate access for an already signed in user using a one-time password sent by email
+Verify a one-time password sent by email to elevate the permissions of an already signed in user
+
+This method may return different T based on the response code:
+
+- 200: SessionPayload
+
+##### Parameters
+
+| Parameter  | Type                                                            |
+| ---------- | --------------------------------------------------------------- |
+| `body`     | [`ElevateOTPEmailVerifyRequest`](#elevateotpemailverifyrequest) |
+| `options?` | `RequestInit`                                                   |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;[`SessionPayload`](#sessionpayload)&gt;&gt;
+
+#### verifyElevateOTPSms()
+
+```ts
+verifyElevateOTPSms(body: ElevateOTPSmsVerifyRequest, options?: RequestInit): Promise<FetchResponse<SessionPayload>>;
+```
+
+Summary: Elevate access for an already signed in user using a one-time password sent by SMS
+Verify a one-time password sent by SMS to elevate the permissions of an already signed in user
+
+This method may return different T based on the response code:
+
+- 200: SessionPayload
+
+##### Parameters
+
+| Parameter  | Type                                                        |
+| ---------- | ----------------------------------------------------------- |
+| `body`     | [`ElevateOTPSmsVerifyRequest`](#elevateotpsmsverifyrequest) |
+| `options?` | `RequestInit`                                               |
+
+##### Returns
+
+`Promise`&lt;[`FetchResponse`](./fetch#fetchresponse)&lt;[`SessionPayload`](#sessionpayload)&gt;&gt;
+
 #### verifyElevateWebauthn()
 
 ```ts
@@ -1815,7 +1909,7 @@ verifyToken(body?: VerifyTokenRequest, options?: RequestInit): Promise<FetchResp
 ```
 
 Summary: Verify JWT token
-Verify the validity of a JWT access token. If no request body is provided, the Authorization header will be used for verification.
+Verify the validity of a session access token issued on sign-in. If no request body is provided, the Authorization header will be used for verification. Access tokens and ID tokens issued by the OAuth2 provider are rejected; verify OAuth2 access tokens with /oauth2/introspect instead.
 
 This method may return different T based on the response code:
 
@@ -2033,6 +2127,34 @@ rk?: boolean;
 ```
 
 Indicates if the credential is a resident key
+
+---
+
+## ElevateOTPEmailVerifyRequest
+
+### Properties
+
+#### otp
+
+```ts
+otp: string;
+```
+
+(`string`) - One time password
+
+---
+
+## ElevateOTPSmsVerifyRequest
+
+### Properties
+
+#### otp
+
+```ts
+otp: string;
+```
+
+(`string`) - One time password
 
 ---
 
@@ -2624,6 +2746,14 @@ active: boolean;
 
 (`boolean`) -
 
+#### aud?
+
+```ts
+aud?: string[];
+```
+
+Audiences of an active access token, when present in the token.
+
 #### client\_id?
 
 ```ts
@@ -2648,11 +2778,27 @@ iat?: number;
 iss?: string;
 ```
 
+#### jti?
+
+```ts
+jti?: string;
+```
+
+Unique identifier of an active access token, when present in the token.
+
 #### scope?
 
 ```ts
 scope?: string;
 ```
+
+#### sid?
+
+```ts
+sid?: string;
+```
+
+Nhost extension identifying the session backing an active access or refresh token.
 
 #### sub?
 
@@ -3852,7 +3998,7 @@ Format - email
 all?: boolean;
 ```
 
-Sign out from all connected devices
+Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.
 
 #### refreshToken?
 
@@ -4405,7 +4551,7 @@ locale: string;
 #### metadata
 
 ```ts
-metadata: Record<string, unknown> | null;
+metadata: (Record<string, unknown>) | null;
 ```
 
 (`Record<string, unknown> | null`) - Custom metadata associated with the user
@@ -4856,7 +5002,7 @@ Type of the ticket. Deprecated, no longer used
 token?: string;
 ```
 
-JWT token to verify
+Session access token to verify
 
 # Type Aliases
 
@@ -4921,7 +5067,7 @@ The valid credential types
 ## ElevationMethod
 
 ```ts
-type ElevationMethod = "webauthn" | "totp";
+type ElevationMethod = "webauthn" | "totp" | "otp-email" | "otp-sms";
 ```
 
 Method that can be used to elevate a session

@@ -48,6 +48,13 @@ func (c *Client) Introspect(
 
 	objs.Functions = funcs
 
+	computed, err := c.introspectComputedFunctions(ctx, dbMeta)
+	if err != nil {
+		return nil, fmt.Errorf("introspecting computed functions: %w", err)
+	}
+
+	objs.ComputedFunctions = computed
+
 	return objs, nil
 }
 
@@ -364,8 +371,13 @@ func populateTableColumns( //nolint:funlen
 				WHEN t.typcategory = 'A' THEN COALESCE(elem_bt.typname, elem.typname)
 				ELSE COALESCE(bt.typname, t.typname)
 			END as typname,
+			pg_catalog.format('%I.%I', type_ns.nspname, t.typname) AS physical_type,
+			CASE WHEN t.oid = 'pg_catalog.bpchar'::pg_catalog.regtype AND a.atttypmod > 4
+				THEN pg_catalog.format('%I.%I(%s)', type_ns.nspname, t.typname, a.atttypmod - 4)
+				ELSE '' END AS restore_type,
 			CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END as is_nullable,
-			a.attgenerated != '' as is_generated,
+			-- ALWAYS identities reject explicit writes; BY DEFAULT identities do not.
+			(a.attgenerated != '' OR a.attidentity = 'a') as is_generated,
 			a.attidentity != '' as is_identity,
 			t.typcategory = 'A' as is_array,
 			COALESCE(ta.supports_min_max, false) as supports_min_max,
@@ -379,6 +391,7 @@ func populateTableColumns( //nolint:funlen
 		JOIN pg_catalog.pg_namespace ns ON ns.oid = cls.relnamespace
 		JOIN pg_catalog.pg_attribute a ON a.attrelid = cls.oid
 		JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
+		JOIN pg_catalog.pg_namespace type_ns ON type_ns.oid = t.typnamespace
 		LEFT JOIN pg_catalog.pg_attrdef ad
 			ON ad.adrelid = a.attrelid AND ad.adnum = a.attnum
 		LEFT JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
@@ -408,6 +421,8 @@ func populateTableColumns( //nolint:funlen
 			tableName      string
 			columnName     string
 			typeName       string
+			physicalType   string
+			restoreType    string
 			isNullable     string
 			isGenerated    bool
 			isIdentity     bool
@@ -420,10 +435,20 @@ func populateTableColumns( //nolint:funlen
 		)
 
 		if err := rows.Scan(
-			&tableName, &columnName, &typeName, &isNullable, &isGenerated, &isIdentity,
+			&tableName,
+			&columnName,
+			&typeName,
+			&physicalType,
+			&restoreType,
+			&isNullable,
+			&isGenerated,
+			&isIdentity,
 			&isArray,
-			&supportsMinMax, &supportsInc, &supportsAgg,
-			&columnDefault, &columnComment,
+			&supportsMinMax,
+			&supportsInc,
+			&supportsAgg,
+			&columnDefault,
+			&columnComment,
 		); err != nil {
 			return fmt.Errorf("failed to scan row: %w", err)
 		}
@@ -454,17 +479,19 @@ func populateTableColumns( //nolint:funlen
 		}
 
 		table.Columns = append(table.Columns, introspection.Column{
-			Name:           columnName,
-			Type:           typeName,
-			IsNullable:     isNullable == "YES",
-			IsGenerated:    isGenerated,
-			IsIdentity:     isIdentity,
-			IsArray:        isArray,
-			Default:        columnDefault,
-			Comment:        columnComment,
-			SupportsMinMax: supportsMinMax,
-			SupportsInc:    supportsInc,
-			SupportsAgg:    supportsAgg,
+			Name:            columnName,
+			Type:            typeName,
+			PhysicalSQLType: physicalType,
+			RestoreSQLType:  restoreType,
+			IsNullable:      isNullable == "YES",
+			IsGenerated:     isGenerated,
+			IsIdentity:      isIdentity,
+			IsArray:         isArray,
+			Default:         columnDefault,
+			Comment:         columnComment,
+			SupportsMinMax:  supportsMinMax,
+			SupportsInc:     supportsInc,
+			SupportsAgg:     supportsAgg,
 		})
 	}
 
@@ -556,30 +583,32 @@ func populateForeignKeys( //nolint:funlen
 	return nil
 }
 
-// uniqueConstraintsQuery reads indnullsnotdistinct through to_jsonb(idx) so
-// the same query still runs against PostgreSQL versions before 15, where the
-// pg_index column does not exist and the JSON key simply resolves to NULL.
+// Hasura includes standalone unique indexes (including partial indexes) in the
+// constraint enum. Only indexes backed by a pg_constraint row can be targeted
+// by name with ON CONFLICT ON CONSTRAINT.
+// Read indnullsnotdistinct through JSON so the query still works before PostgreSQL 15.
 const uniqueConstraintsQuery = `
 	SELECT
 		cls.relname AS table_name,
-		r.conname AS constraint_name,
-		array_agg(a.attname ORDER BY k.ord) AS columns,
-		COALESCE(
-			bool_or((to_jsonb(idx)->>'indnullsnotdistinct')::boolean),
-			false
-		) AS nulls_not_distinct
-	FROM pg_catalog.pg_constraint r
-	JOIN pg_catalog.pg_class cls ON cls.oid = r.conrelid
+		COALESCE(r.conname, index_cls.relname) AS constraint_name,
+		ARRAY(
+			SELECT a.attname
+			FROM unnest(COALESCE(r.conkey, idx.indkey::smallint[])) WITH ORDINALITY AS k(col_id, ord)
+			JOIN pg_catalog.pg_attribute a ON a.attrelid = cls.oid AND a.attnum = k.col_id
+			ORDER BY k.ord
+		) AS columns,
+		COALESCE((to_jsonb(idx)->>'indnullsnotdistinct')::boolean, false) AS nulls_not_distinct,
+		r.oid IS NULL AS schema_only
+	FROM pg_catalog.pg_class cls
 	JOIN pg_catalog.pg_namespace ns ON ns.oid = cls.relnamespace
-	JOIN pg_catalog.pg_index idx ON idx.indexrelid = r.conindid
-	JOIN LATERAL unnest(r.conkey) WITH ORDINALITY AS k(col_id, ord) ON true
-	JOIN pg_catalog.pg_attribute a
-		ON a.attrelid = r.conrelid AND a.attnum = k.col_id
-	WHERE r.contype = 'u'
+	JOIN pg_catalog.pg_index idx ON idx.indrelid = cls.oid
+	JOIN pg_catalog.pg_class index_cls ON index_cls.oid = idx.indexrelid
+	LEFT JOIN pg_catalog.pg_constraint r
+		ON r.conrelid = cls.oid AND r.conindid = idx.indexrelid AND r.contype = 'u'
+	WHERE idx.indisunique AND NOT idx.indisprimary
 		AND ns.nspname = $1
 		AND cls.relname = ANY($2)
-	GROUP BY cls.relname, r.conname
-	ORDER BY cls.relname, r.conname
+	ORDER BY cls.relname, constraint_name
 `
 
 // populateUniqueConstraints queries and populates unique constraint information for tables in a schema.
@@ -603,10 +632,11 @@ func populateUniqueConstraints(
 			constraintName   string
 			columns          []string
 			nullsNotDistinct bool
+			schemaOnly       bool
 		)
 
 		if err := rows.Scan(
-			&tableName, &constraintName, &columns, &nullsNotDistinct,
+			&tableName, &constraintName, &columns, &nullsNotDistinct, &schemaOnly,
 		); err != nil {
 			return fmt.Errorf("failed to scan unique constraint row: %w", err)
 		}
@@ -618,6 +648,7 @@ func populateUniqueConstraints(
 					Name:             constraintName,
 					Columns:          columns,
 					NullsNotDistinct: nullsNotDistinct,
+					SchemaOnly:       schemaOnly,
 				},
 			)
 		}

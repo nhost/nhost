@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 	"go.uber.org/mock/gomock"
 
 	csql "github.com/nhost/nhost/services/constellation/connector/sql"
@@ -18,6 +20,7 @@ import (
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 	"github.com/nhost/nhost/services/constellation/connector/sql/mock"
 	sqlsub "github.com/nhost/nhost/services/constellation/connector/sql/subscription"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
 
@@ -526,6 +529,97 @@ func TestNewConnector_RecordsInvalidHasuraRemoteRelationshipType(t *testing.T) {
 	t.Fatalf("expected invalid relationship_type inconsistency, got %+v", inc.Snapshot())
 }
 
+// A malformed, named computation in a permission filter must revoke only
+// that permission, not make root construction fail for the whole source.
+func TestNewConnector_MalformedComputedMemberKeepsOtherRoots(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name   string
+		member string
+	}{
+		{name: "table argument", member: `"definition":{"function":"f","table_argument":17},"name":"broken"`},
+		{name: "comment", member: `"comment":false,"name":"broken","definition":{"function":"f"}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assertMalformedComputedMemberKeepsOtherRoots(t, tc.member)
+		})
+	}
+}
+
+func assertMalformedComputedMemberKeepsOtherRoots(t *testing.T, member string) {
+	t.Helper()
+
+	input := `{"version":3,"sources":[{"name":"default","kind":"postgres","configuration":{"connection_info":{"database_url":"postgres://localhost/db"}},"tables":[{"table":{"schema":"public","name":"items"},"computed_fields":[{` + member + `}],"select_permissions":[{"role":"affected","permission":{"columns":["id"],"filter":{"broken":{"_eq":"value"}}}},{"role":"healthy","permission":{"columns":["id"],"filter":{}}}]}]}]}`
+
+	md, err := metadata.FromHasuraJSON([]byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	field := md.Databases[0].Tables[0].ComputedFields[0]
+	if field.Name != "broken" || field.DecodeError == "" {
+		t.Fatalf("converted computed field: %+v", field)
+	}
+
+	objects := introspection.NewObjects()
+	objects.Schemas["public"] = &introspection.Schema{
+		Tables: map[string]*introspection.Table{
+			"items": {
+				Schema: "public", Name: "items",
+				Columns:     []introspection.Column{{Name: "id", Type: "text"}},
+				PrimaryKeys: []string{"id"},
+			},
+		},
+	}
+
+	driver := mock.NewMockDriver(gomock.NewController(t))
+	driver.EXPECT().Dialect().Return(&dialect.PostgresDialect{}).AnyTimes()
+	driver.EXPECT().Introspect(gomock.Any(), gomock.Any()).Return(objects, nil)
+	driver.EXPECT().Close().AnyTimes()
+
+	inc := metadata.NewInconsistencies()
+
+	conn, err := csql.NewConnector(t.Context(), driver, &md.Databases[0], inc, nil)
+	if err != nil {
+		t.Fatalf("NewConnector: %v", err)
+	}
+
+	t.Cleanup(conn.Close)
+
+	want := map[string]string{
+		metadata.InconsistencyKindComputedField:    "public.items.broken",
+		metadata.InconsistencyKindSelectPermission: "public.items.affected",
+	}
+
+	snapshot := inc.Snapshot()
+	if len(snapshot) != len(want) {
+		t.Fatalf("inconsistencies: %+v", snapshot)
+	}
+
+	for _, item := range snapshot {
+		if item.Name != want[item.Kind] || item.Source != "default" {
+			t.Errorf("unexpected inconsistency: %+v", item)
+		}
+	}
+
+	schemas, err := conn.GetSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, role := range []string{"admin", "healthy"} {
+		if !computedQueryHasField(schemas[role], "items") {
+			t.Errorf("%s lost items root", role)
+		}
+	}
+
+	if computedQueryHasField(schemas["affected"], "items") {
+		t.Error("affected role retained invalid select root")
+	}
+}
+
 func TestConnector_Close(t *testing.T) {
 	t.Parallel()
 
@@ -662,6 +756,87 @@ func TestConnector_Execute(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestConnector_ExecuteMutationSession(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, query string
+		wantSession bool
+	}{
+		{name: "query", query: `query { users { id } }`, wantSession: false},
+		{
+			name: "mutation", query: `mutation { delete_users(where: {}) { affected_rows } }`,
+			wantSession: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			driver := mock.NewMockDriver(gomock.NewController(t))
+			conn := newMutationSessionConnector(t, driver)
+
+			doc, err := parser.ParseQuery(&ast.Source{Input: tt.query})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := requestcontext.MutationSession{
+				Role: "admin", Variables: map[string]any{"x-hasura-user-id": "42"},
+			}
+			driver.EXPECT().ExecuteOperations(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+				func(ctx context.Context, _ []core.SQLOperation, _ *slog.Logger) (map[string]any, error) {
+					got, ok := requestcontext.MutationSessionFromContext(ctx)
+					if ok != tt.wantSession {
+						t.Fatalf("session present = %t, want %t", ok, tt.wantSession)
+					}
+
+					if ok {
+						if diff := cmp.Diff(want, got); diff != "" {
+							t.Errorf("mutation session (-want +got): %s", diff)
+						}
+					}
+
+					return map[string]any{}, nil
+				},
+			)
+
+			if _, err := conn.Execute(
+				t.Context(), doc.Operations[0], nil, nil, want.Role, want.Variables, slog.Default(),
+			); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func newMutationSessionConnector(t *testing.T, driver *mock.MockDriver) *csql.Connector {
+	t.Helper()
+
+	objects := introspection.NewObjects()
+	objects.Schemas["public"] = &introspection.Schema{Tables: map[string]*introspection.Table{
+		"users": {Name: "users", Columns: []introspection.Column{
+			{Name: "id", Type: "integer"},
+		}, PrimaryKeys: []string{"id"}},
+	}}
+
+	driver.EXPECT().Dialect().Return(dialect.NewPostgresDialect()).AnyTimes()
+	driver.EXPECT().Introspect(gomock.Any(), gomock.Any()).Return(objects, nil)
+
+	conn, err := csql.NewConnector(t.Context(), driver, &metadata.DatabaseMetadata{
+		Kind: "postgres",
+		Tables: []metadata.TableMetadata{
+			{Table: metadata.TableSource{Schema: "public", Name: "users"}},
+		},
+	}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return conn
 }
 
 func TestConnector_ValidateOperation(t *testing.T) {

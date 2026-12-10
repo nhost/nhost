@@ -15,6 +15,7 @@ import (
 const (
 	BearerAuthScopes         bearerAuthContextKey         = "BearerAuth.Scopes"
 	BearerAuthElevatedScopes bearerAuthElevatedContextKey = "BearerAuthElevated.Scopes"
+	BearerAuthOAuth2Scopes   bearerAuthOAuth2ContextKey   = "BearerAuthOAuth2.Scopes"
 )
 
 // Defines values for AttestationFormat.
@@ -139,6 +140,8 @@ func (e CredentialType) Valid() bool {
 
 // Defines values for ElevationMethod.
 const (
+	ElevationMethodOtpEmail ElevationMethod = "otp-email"
+	ElevationMethodOtpSms   ElevationMethod = "otp-sms"
 	ElevationMethodTotp     ElevationMethod = "totp"
 	ElevationMethodWebauthn ElevationMethod = "webauthn"
 )
@@ -146,6 +149,10 @@ const (
 // Valid indicates whether the value is a known member of the ElevationMethod enum.
 func (e ElevationMethod) Valid() bool {
 	switch e {
+	case ElevationMethodOtpEmail:
+		return true
+	case ElevationMethodOtpSms:
+		return true
 	case ElevationMethodTotp:
 		return true
 	case ElevationMethodWebauthn:
@@ -1054,6 +1061,18 @@ type CredentialPropertiesOutput struct {
 // CredentialType The valid credential types
 type CredentialType string
 
+// ElevateOTPEmailVerifyRequest defines model for ElevateOTPEmailVerifyRequest.
+type ElevateOTPEmailVerifyRequest struct {
+	// Otp One time password
+	Otp string `json:"otp"`
+}
+
+// ElevateOTPSmsVerifyRequest defines model for ElevateOTPSmsVerifyRequest.
+type ElevateOTPSmsVerifyRequest struct {
+	// Otp One time password
+	Otp string `json:"otp"`
+}
+
 // ElevateTotpRequest defines model for ElevateTotpRequest.
 type ElevateTotpRequest struct {
 	// Otp One time password
@@ -1180,12 +1199,21 @@ type OAuth2IntrospectRequestTokenTypeHint string
 
 // OAuth2IntrospectResponse defines model for OAuth2IntrospectResponse.
 type OAuth2IntrospectResponse struct {
-	Active    bool    `json:"active"`
-	ClientId  *string `json:"client_id,omitempty"`
-	Exp       *int    `json:"exp,omitempty"`
-	Iat       *int    `json:"iat,omitempty"`
-	Iss       *string `json:"iss,omitempty"`
-	Scope     *string `json:"scope,omitempty"`
+	Active bool `json:"active"`
+
+	// Aud Audiences of an active access token, when present in the token.
+	Aud      *[]string `json:"aud,omitempty"`
+	ClientId *string   `json:"client_id,omitempty"`
+	Exp      *int      `json:"exp,omitempty"`
+	Iat      *int      `json:"iat,omitempty"`
+	Iss      *string   `json:"iss,omitempty"`
+
+	// Jti Unique identifier of an active access token, when present in the token.
+	Jti   *string `json:"jti,omitempty"`
+	Scope *string `json:"scope,omitempty"`
+
+	// Sid Nhost extension identifying the session backing an active access or refresh token.
+	Sid       *string `json:"sid,omitempty"`
 	Sub       *string `json:"sub,omitempty"`
 	TokenType *string `json:"token_type,omitempty"`
 }
@@ -1491,7 +1519,7 @@ type SignInWebauthnVerifyRequest struct {
 
 // SignOutRequest defines model for SignOutRequest.
 type SignOutRequest struct {
-	// All Sign out from all connected devices
+	// All Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.
 	All *bool `json:"all,omitempty"`
 
 	// RefreshToken Refresh token for the current session
@@ -1777,7 +1805,7 @@ type VerifyAddSecurityKeyResponse struct {
 
 // VerifyTokenRequest defines model for VerifyTokenRequest.
 type VerifyTokenRequest struct {
-	// Token JWT token to verify
+	// Token Session access token to verify
 	Token *string `json:"token,omitempty"`
 }
 
@@ -1798,6 +1826,9 @@ type bearerAuthContextKey string
 
 // bearerAuthElevatedContextKey is the context key for BearerAuthElevated security scheme
 type bearerAuthElevatedContextKey string
+
+// bearerAuthOAuth2ContextKey is the context key for BearerAuthOAuth2 security scheme
+type bearerAuthOAuth2ContextKey string
 
 // Oauth2AuthorizeParams defines parameters for Oauth2Authorize.
 type Oauth2AuthorizeParams struct {
@@ -2013,6 +2044,12 @@ type VerifyTicketParams struct {
 
 // VerifyTicketParamsType defines parameters for VerifyTicket.
 type VerifyTicketParamsType string
+
+// VerifyElevateOTPEmailJSONRequestBody defines body for VerifyElevateOTPEmail for application/json ContentType.
+type VerifyElevateOTPEmailJSONRequestBody = ElevateOTPEmailVerifyRequest
+
+// VerifyElevateOTPSmsJSONRequestBody defines body for VerifyElevateOTPSms for application/json ContentType.
+type VerifyElevateOTPSmsJSONRequestBody = ElevateOTPSmsVerifyRequest
 
 // ElevateTotpJSONRequestBody defines body for ElevateTotp for application/json ContentType.
 type ElevateTotpJSONRequestBody = ElevateTotpRequest

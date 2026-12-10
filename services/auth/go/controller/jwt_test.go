@@ -18,10 +18,12 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nhost/nhost/internal/lib/oapi"
 	"github.com/nhost/nhost/services/auth/go/controller"
 	"github.com/nhost/nhost/services/auth/go/controller/mock"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 	"go.uber.org/mock/gomock"
 )
 
@@ -38,6 +40,7 @@ var (
 	)
 )
 
+//nolint:maintidx // Broad pre-existing golden matrix also checks the two new session identifiers.
 func TestGetJWTFunc(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +66,7 @@ func TestGetJWTFunc(t *testing.T) {
 			expectedToken: &jwt.Token{
 				Raw:    "ignored",
 				Method: &jwt.SigningMethodHMAC{Name: "HS256", Hash: crypto.SHA256},
-				Header: map[string]any{"alg": string("HS256"), "typ": string("JWT")},
+				Header: map[string]any{"alg": string("HS256"), "typ": string("nhost-session+jwt")},
 				Claims: jwt.MapClaims{
 					"exp": float64(1.708103735e+09),
 					"https://hasura.io/jwt/claims": map[string]any{
@@ -82,6 +85,7 @@ func TestGetJWTFunc(t *testing.T) {
 					"iat": float64(1.708100135e+09),
 					"iss": string("hasura-auth"),
 					"sub": string("585e21fc-3664-4d03-8539-69945342a4f4"),
+					"sid": "ced6ca27-20ba-4149-af39-44a2c242e009",
 				},
 				Signature: []uint8{},
 				Valid:     true,
@@ -99,7 +103,7 @@ func TestGetJWTFunc(t *testing.T) {
 			expectedToken: &jwt.Token{
 				Raw:    "ignored",
 				Method: &jwt.SigningMethodHMAC{Name: "HS256", Hash: crypto.SHA256},
-				Header: map[string]any{"alg": string("HS256"), "typ": string("JWT")},
+				Header: map[string]any{"alg": string("HS256"), "typ": string("nhost-session+jwt")},
 				Claims: jwt.MapClaims{
 					"exp": float64(1.708103735e+09),
 					"https://hasura.io/jwt/claims": map[string]any{
@@ -118,6 +122,7 @@ func TestGetJWTFunc(t *testing.T) {
 					"iat": float64(1.708100135e+09),
 					"iss": string("some-issuer"),
 					"sub": string("585e21fc-3664-4d03-8539-69945342a4f4"),
+					"sid": "ced6ca27-20ba-4149-af39-44a2c242e009",
 				},
 				Signature: []uint8{},
 				Valid:     true,
@@ -135,7 +140,7 @@ func TestGetJWTFunc(t *testing.T) {
 			expectedToken: &jwt.Token{
 				Raw:    "ignored",
 				Method: &jwt.SigningMethodHMAC{Name: "HS256", Hash: crypto.SHA256},
-				Header: map[string]any{"alg": string("HS256"), "typ": string("JWT")},
+				Header: map[string]any{"alg": string("HS256"), "typ": string("nhost-session+jwt")},
 				Claims: jwt.MapClaims{
 					"exp": float64(1.708103735e+09),
 					"some/namespace": map[string]any{
@@ -154,6 +159,7 @@ func TestGetJWTFunc(t *testing.T) {
 					"iat": float64(1.708100135e+09),
 					"iss": string("hasura-auth"),
 					"sub": string("585e21fc-3664-4d03-8539-69945342a4f4"),
+					"sid": "ced6ca27-20ba-4149-af39-44a2c242e009",
 				},
 				Signature: []uint8{},
 				Valid:     true,
@@ -171,7 +177,7 @@ func TestGetJWTFunc(t *testing.T) {
 			expectedToken: &jwt.Token{
 				Raw:    "ignored",
 				Method: &jwt.SigningMethodHMAC{Name: "HS256", Hash: crypto.SHA256},
-				Header: map[string]any{"alg": string("HS256"), "typ": string("JWT")},
+				Header: map[string]any{"alg": string("HS256"), "typ": string("nhost-session+jwt")},
 				Claims: jwt.MapClaims{
 					"exp": 1.708103735e+09,
 					"https://hasura.io/jwt/claims": map[string]any{
@@ -197,6 +203,7 @@ func TestGetJWTFunc(t *testing.T) {
 					"iat": 1.708100135e+09,
 					"iss": "hasura-auth",
 					"sub": "585e21fc-3664-4d03-8539-69945342a4f4",
+					"sid": "ced6ca27-20ba-4149-af39-44a2c242e009",
 				},
 				Signature: []uint8{},
 				Valid:     true,
@@ -247,6 +254,7 @@ func TestGetJWTFunc(t *testing.T) {
 				controller.ElevationConfig{},
 				nil,
 				"hasura-auth",
+				"",
 			)
 			if err != nil {
 				t.Fatalf("GetJWTFunc() err = %v; want nil", err)
@@ -255,6 +263,7 @@ func TestGetJWTFunc(t *testing.T) {
 			accessToken, _, err := jwtGetter.GetToken(
 				t.Context(),
 				tc.userID,
+				uuid.MustParse("ced6ca27-20ba-4149-af39-44a2c242e009"),
 				false,
 				tc.allowedRoles,
 				tc.defaultRole,
@@ -265,12 +274,27 @@ func TestGetJWTFunc(t *testing.T) {
 				t.Fatalf("fn() err = %v; want nil", err)
 			}
 
-			t.Logf("token = %v", accessToken)
-
-			decodedToken, err := jwtGetter.Validate(accessToken)
+			decodedToken, err := jwtGetter.Validate(accessToken, tokenpurpose.Session)
 			if err != nil {
 				t.Fatalf("fn() err = %v; want nil", err)
 			}
+
+			claims, ok := decodedToken.Claims.(jwt.MapClaims)
+			if !ok {
+				t.Fatal("session claims are not MapClaims")
+			}
+
+			jti, ok := claims["jti"].(string)
+			if !ok {
+				t.Fatal("jti is not a string")
+			}
+
+			id, err := uuid.Parse(jti)
+			if err != nil || id.Version() != 4 {
+				t.Errorf("jti is not a UUID v4: %v", err)
+			}
+
+			delete(claims, "jti")
 
 			cmpopts := []cmp.Option{
 				cmpopts.IgnoreFields(jwt.Token{}, "Raw", "Signature"),
@@ -289,6 +313,7 @@ func signTestToken(
 	t *testing.T,
 	jwtGetter *controller.JWTGetter,
 	userID uuid.UUID,
+	purpose tokenpurpose.Purpose,
 	extraClaims map[string]any,
 ) string {
 	t.Helper()
@@ -305,12 +330,206 @@ func signTestToken(
 
 	maps.Copy(claims, extraClaims)
 
-	token, err := jwtGetter.SignTokenWithClaims(claims, time.Now().Add(24*time.Hour))
+	token, err := jwtGetter.SignTokenWithClaims(claims, time.Now().Add(24*time.Hour), purpose)
 	if err != nil {
 		t.Fatalf("failed to sign test token: %v", err)
 	}
 
 	return token
+}
+
+func assertProviderStateRedirectAudience(
+	t *testing.T, location string, getter *controller.JWTGetter, expected string,
+) {
+	t.Helper()
+
+	redirect, err := url.Parse(location)
+	if err != nil {
+		t.Fatalf("parsing provider redirect: %v", err)
+	}
+
+	state := redirect.Query().Get("state")
+	if state == "" {
+		t.Fatal("provider redirect has no state")
+	}
+
+	token, err := getter.Validate(state, tokenpurpose.ProviderState)
+	if err != nil {
+		t.Fatalf("validating provider state: %v", err)
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		t.Fatal("provider state claims are not MapClaims")
+	}
+
+	got, present := claims["aud"]
+	if present != (expected != "") || present && got != expected {
+		t.Errorf("state aud = %v, present = %t; want %q", got, present, expected)
+	}
+}
+
+func TestProviderStateAudienceValidation(t *testing.T) {
+	t.Parallel()
+
+	const callbackAudience = "https://local.nhost.run/auth/provider-callback"
+
+	cases := []struct {
+		name      string
+		audience  string
+		claim     any
+		include   bool
+		wantValid bool
+		clientID  string
+	}{
+		{"correct", "https://local.nhost.run/", callbackAudience, true, true, ""},
+		{
+			"array containing callback",
+			"https://local.nhost.run",
+			[]string{"other", callbackAudience},
+			true,
+			true,
+			"",
+		},
+		{"missing during transition", "https://local.nhost.run", nil, false, true, ""},
+		{
+			"wrong callback",
+			"https://local.nhost.run",
+			"https://other.example/auth/provider-callback",
+			true,
+			false,
+			"",
+		},
+		{
+			"project audience is not callback audience",
+			"https://local.nhost.run",
+			"https://local.nhost.run",
+			true,
+			false,
+			"",
+		},
+		{
+			"own client ID is not exempt",
+			"https://local.nhost.run",
+			"some-client",
+			true,
+			false,
+			"some-client",
+		},
+		{"null", "https://local.nhost.run", nil, true, false, ""},
+		{"number", "https://local.nhost.run", 42, true, false, ""},
+		{
+			"non-string array",
+			"https://local.nhost.run",
+			[]any{callbackAudience, 42},
+			true,
+			false,
+			"",
+		},
+		{"unset skips audience check", "", "https://other.example", true, true, ""},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// The legacy signer does not add an audience; a configured validator
+			// must still distinguish missing from malformed claims.
+			signer := newAudienceGetter(t, "")
+
+			claims := jwt.MapClaims{"flow": "signin"}
+			if tc.include {
+				claims["aud"] = tc.claim
+			}
+
+			if tc.clientID != "" {
+				claims["client_id"] = tc.clientID
+			}
+
+			signed, err := signer.SignTokenWithClaims(
+				claims, time.Now().Add(time.Minute), tokenpurpose.ProviderState,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			validator := newAudienceGetter(t, tc.audience)
+
+			_, err = validator.Validate(signed, tokenpurpose.ProviderState)
+			if (err == nil) != tc.wantValid {
+				t.Errorf("Validate() error = %v; want valid = %t", err, tc.wantValid)
+			}
+		})
+	}
+}
+
+func TestLegacyProviderStateValidation(t *testing.T) {
+	t.Parallel()
+
+	userID := uuid.New()
+
+	cases := []struct {
+		name      string
+		claims    jwt.MapClaims
+		wantValid bool
+	}{
+		{
+			name:      "legacy provider state",
+			claims:    jwt.MapClaims{"flow": "signin", "options": map[string]any{}},
+			wantValid: true,
+		},
+		{
+			name:      "legacy-typed token without options",
+			claims:    jwt.MapClaims{"flow": "signin"},
+			wantValid: false,
+		},
+		{
+			name: "legacy-typed token with an audience",
+			claims: jwt.MapClaims{
+				"flow": "signin", "options": map[string]any{}, "aud": "some-client",
+			},
+			wantValid: false,
+		},
+		{
+			name: "legacy session token",
+			claims: jwt.MapClaims{
+				"sub": userID.String(),
+				"https://hasura.io/jwt/claims": map[string]any{
+					"x-hasura-user-id": userID.String(),
+				},
+			},
+			wantValid: false,
+		},
+		{
+			name: "legacy OAuth2 access token",
+			claims: jwt.MapClaims{
+				"sub": userID.String(), "aud": "some-client", "scope": "openid",
+			},
+			wantValid: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			getter := newAudienceGetter(t, "https://local.nhost.run")
+
+			// State signed before provider state had its own type used the
+			// default "JWT" type, the one OIDC ID tokens still carry.
+			signed, err := getter.SignTokenWithClaims(
+				tc.claims, time.Now().Add(time.Minute), tokenpurpose.OIDCIDToken,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			_, err = getter.Validate(signed, tokenpurpose.ProviderState)
+			if (err == nil) != tc.wantValid {
+				t.Errorf("Validate() error = %v; want valid = %t", err, tc.wantValid)
+			}
+		})
+	}
 }
 
 func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
@@ -319,23 +538,24 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 	userID := uuid.MustParse("f90782de-f0a3-41fe-b778-01e4f80c2413")
 
 	signingGetter, err := controller.NewJWTGetter(
-		jwtSecret, time.Hour, nil, controller.ElevationConfig{}, nil, "hasura-auth",
+		jwtSecret, time.Hour, nil, controller.ElevationConfig{}, nil, "hasura-auth", "",
 	)
 	if err != nil {
 		t.Fatalf("failed to create signing jwt getter: %v", err)
 	}
 
-	nonElevatedToken := signTestToken(t, signingGetter, userID, nil)
+	nonElevatedToken := signTestToken(t, signingGetter, userID, tokenpurpose.Session, nil)
 
 	subjectlessToken, err := signingGetter.SignTokenWithClaims(
-		jwt.MapClaims{"flow": "signin", "state": "abc"},
+		jwt.MapClaims{},
 		time.Now().Add(time.Minute),
+		tokenpurpose.Session,
 	)
 	if err != nil {
 		t.Fatalf("failed to sign subjectless token: %v", err)
 	}
 
-	elevatedToken := signTestToken(t, signingGetter, userID, map[string]any{
+	elevatedToken := signTestToken(t, signingGetter, userID, tokenpurpose.Session, map[string]any{
 		"https://hasura.io/jwt/claims": map[string]any{
 			"x-hasura-allowed-roles":     []string{"me", "user", "editor"},
 			"x-hasura-auth-elevated":     userID.String(),
@@ -344,6 +564,40 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			"x-hasura-user-is-anonymous": "false",
 		},
 	})
+	// An access token for a client granted the "graphql" scope also carries
+	// the Hasura claims, which signTestToken adds to every token.
+	oauth2AccessToken := signTestToken(
+		t, signingGetter, userID, tokenpurpose.OAuth2AccessToken,
+		map[string]any{"aud": "some-client", "scope": "openid graphql"},
+	)
+	oidcIDToken := signTestToken(
+		t, signingGetter, userID, tokenpurpose.OIDCIDToken,
+		map[string]any{"aud": "some-client"},
+	)
+	providerStateToken := signTestToken(
+		t, signingGetter, userID, tokenpurpose.ProviderState, nil,
+	)
+	// Sessions signed before session tokens had their own type used the
+	// default "JWT" type, the one OIDC ID tokens still carry.
+	legacySessionToken := signTestToken(
+		t, signingGetter, userID, tokenpurpose.OIDCIDToken, nil,
+	)
+	legacyOAuth2AccessToken := signTestToken(
+		t, signingGetter, userID, tokenpurpose.OIDCIDToken,
+		map[string]any{"aud": "some-client", "scope": "openid graphql"},
+	)
+	legacyTypeWithoutHasuraClaims := signTestToken(
+		t, signingGetter, userID, tokenpurpose.OIDCIDToken,
+		map[string]any{"https://hasura.io/jwt/claims": nil},
+	)
+
+	rejected := func(scheme string) error {
+		return &oapi.AuthenticatorError{
+			Scheme:  scheme,
+			Code:    "unauthorized",
+			Message: "invalid or expired token",
+		}
+	}
 
 	cases := []struct {
 		name       string
@@ -396,8 +650,8 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			elevation: controller.ElevationConfig{
 				Mode: "recommended", TOTPEnabled: true, WebauthnEnabled: true,
 			},
-			// A provider state token is signed by this service and carries no
-			// sub, so an empty subject must never satisfy the elevated claim.
+			// Even a correctly typed session token must have a subject to
+			// satisfy elevated authentication.
 			db:         mock.NewMockDBClient,
 			token:      subjectlessToken,
 			scheme:     "BearerAuthElevated",
@@ -444,8 +698,9 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(sql.AuthUser{}, nil)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{}, nil,
+				)
 
 				return mock
 			},
@@ -462,8 +717,9 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(1), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(sql.AuthUser{}, nil)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{HasSecurityKey: true}, nil,
+				)
 
 				return mock
 			},
@@ -478,14 +734,14 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 		},
 
 		{
-			name: "BearerAuthElevated: elevated recommended, counting security keys fails",
+			name: "BearerAuthElevated: elevated recommended, getting elevation methods fails",
 			elevation: controller.ElevationConfig{
 				Mode: "recommended", TOTPEnabled: true, WebauthnEnabled: true,
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(
-					int64(0), errors.New("database error"), //nolint:err113
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{}, errors.New("database error"), //nolint:err113
 				)
 
 				return mock
@@ -547,8 +803,9 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(sql.AuthUser{}, nil)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{}, nil,
+				)
 
 				return mock
 			},
@@ -568,8 +825,10 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 				// With AUTH_API_PREFIX set the request URL carries the prefix
 				// but the matched route path does not.
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(sql.AuthUser{}, nil)
+
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{}, nil,
+				)
 
 				return mock
 			},
@@ -587,8 +846,9 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(sql.AuthUser{}, nil)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{}, nil,
+				)
 
 				return mock
 			},
@@ -608,8 +868,9 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 				// Setting up a first factor is the one thing a user with none
 				// must be able to do, or every guarded route stays unreachable.
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(sql.AuthUser{}, nil)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{}, nil,
+				)
 
 				return mock
 			},
@@ -629,8 +890,9 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 				// A user who already has a factor must elevate with it before
 				// enrolling another one.
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(1), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(sql.AuthUser{}, nil)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{HasSecurityKey: true}, nil,
+				)
 
 				return mock
 			},
@@ -652,11 +914,63 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
-					sql.AuthUser{
-						ActiveMfaType: sql.Text("totp"),
-						TotpSecret:    sql.Text("encrypted-secret"),
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{HasTotp: pgtype.Bool{Bool: true, Valid: true}}, nil,
+				)
+
+				return mock
+			},
+			token:      nonElevatedToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: nil,
+			expectErr: &oapi.AuthenticatorError{
+				Scheme:  "BearerAuthElevated",
+				Code:    "unauthorized",
+				Message: "elevated claim required",
+			},
+		},
+
+		{
+			name: "BearerAuthElevated: elevated recommended, no security keys, totp active, claim present",
+			elevation: controller.ElevationConfig{
+				Mode: "recommended", TOTPEnabled: true, WebauthnEnabled: true,
+			},
+			db:         mock.NewMockDBClient,
+			token:      elevatedToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: nil,
+			expectErr:  nil,
+		},
+
+		{
+			name: "BearerAuthElevated: elevated recommended, totp disabled, stale active_mfa_type",
+			elevation: controller.ElevationConfig{
+				Mode: "recommended", TOTPEnabled: false, WebauthnEnabled: true,
+			},
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				mock := mock.NewMockDBClient(ctrl)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{HasTotp: pgtype.Bool{Bool: true, Valid: true}}, nil,
+				)
+
+				return mock
+			},
+			token:      nonElevatedToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: nil,
+			expectErr:  nil,
+		},
+
+		{
+			name: "BearerAuthElevated: elevated recommended, no security keys, otp email enabled, user has a verified email, claim not present",
+			elevation: controller.ElevationConfig{
+				Mode: "recommended", WebauthnEnabled: true, OTPEmailEnabled: true,
+			},
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				mock := mock.NewMockDBClient(ctrl)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{
+						HasVerifiedEmail: pgtype.Bool{Bool: true, Valid: true},
 					}, nil,
 				)
 
@@ -673,17 +987,28 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 		},
 
 		{
-			name: "BearerAuthElevated: elevated recommended, totp active but no secret",
+			name: "BearerAuthElevated: elevated recommended, otp email enabled, user has email, claim present",
 			elevation: controller.ElevationConfig{
-				Mode: "recommended", TOTPEnabled: true, WebauthnEnabled: true,
+				Mode: "recommended", WebauthnEnabled: true, OTPEmailEnabled: true,
+			},
+			db:         mock.NewMockDBClient,
+			token:      elevatedToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: nil,
+			expectErr:  nil,
+		},
+
+		{
+			name: "BearerAuthElevated: elevated recommended, otp email enabled, user has an unverified email",
+			elevation: controller.ElevationConfig{
+				Mode: "recommended", WebauthnEnabled: true, OTPEmailEnabled: true,
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
-				// ElevateTotp refuses this user with no-totp-secret, so it is
-				// not a factor and elevation must not be demanded over it.
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
-					sql.AuthUser{ActiveMfaType: sql.Text("totp")}, nil,
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{
+						HasVerifiedEmail: pgtype.Bool{Bool: false, Valid: true},
+					}, nil,
 				)
 
 				return mock
@@ -695,27 +1020,79 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 		},
 
 		{
-			name: "BearerAuthElevated: elevated recommended, no security keys, totp active, claim present",
+			name: "BearerAuthElevated: elevated required, otp email enabled, unverified email, add first security key",
 			elevation: controller.ElevationConfig{
-				Mode: "recommended", TOTPEnabled: true, WebauthnEnabled: true,
+				Mode: "required", WebauthnEnabled: true, OTPEmailEnabled: true,
 			},
-			db:         mock.NewMockDBClient,
-			token:      elevatedToken,
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				mock := mock.NewMockDBClient(ctrl)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{
+						HasVerifiedEmail: pgtype.Bool{Bool: false, Valid: true},
+					}, nil,
+				)
+
+				return mock
+			},
+			token:      nonElevatedToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: &url.URL{Path: "/user/webauthn/add"},
+			routePath:  "/user/webauthn/add",
+			expectErr:  nil,
+		},
+
+		{
+			name: "BearerAuthElevated: elevated recommended, no security keys, otp email enabled, user has no email, no totp",
+			elevation: controller.ElevationConfig{
+				Mode:        "recommended",
+				TOTPEnabled: true, WebauthnEnabled: true, OTPEmailEnabled: true,
+			},
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				mock := mock.NewMockDBClient(ctrl)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{}, nil,
+				)
+
+				return mock
+			},
+			token:      nonElevatedToken,
 			scheme:     "BearerAuthElevated",
 			requestURL: nil,
 			expectErr:  nil,
 		},
 
 		{
-			name: "BearerAuthElevated: elevated recommended, no security keys, get user fails",
+			name: "BearerAuthElevated: elevated recommended, otp email disabled, user has email",
 			elevation: controller.ElevationConfig{
-				Mode: "recommended", TOTPEnabled: true, WebauthnEnabled: true,
+				Mode: "recommended", WebauthnEnabled: true, OTPEmailEnabled: false,
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
-					sql.AuthUser{}, errors.New("database error"), //nolint:err113
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{
+						HasVerifiedEmail: pgtype.Bool{Bool: true, Valid: true},
+					}, nil,
+				)
+
+				return mock
+			},
+			token:      nonElevatedToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: nil,
+			expectErr:  nil,
+		},
+
+		{
+			name: "BearerAuthElevated: elevated recommended, no security keys, otp sms enabled, user has a verified phone, claim not present",
+			elevation: controller.ElevationConfig{
+				Mode: "recommended", WebauthnEnabled: true, OTPSmsEnabled: true,
+			},
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				mock := mock.NewMockDBClient(ctrl)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{
+						HasVerifiedPhoneNumber: pgtype.Bool{Bool: true, Valid: true},
+					}, nil,
 				)
 
 				return mock
@@ -726,18 +1103,22 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			expectErr: &oapi.AuthenticatorError{
 				Scheme:  "BearerAuthElevated",
 				Code:    "unauthorized",
-				Message: "error verifying elevated claim",
+				Message: "elevated claim required",
 			},
 		},
 
 		{
-			name: "BearerAuthElevated: elevated recommended, totp disabled, stale active_mfa_type",
+			name: "BearerAuthElevated: elevated recommended, otp sms disabled, user has a verified phone",
 			elevation: controller.ElevationConfig{
-				Mode: "recommended", TOTPEnabled: false, WebauthnEnabled: true,
+				Mode: "recommended", WebauthnEnabled: true, OTPSmsEnabled: false,
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().CountSecurityKeysUser(gomock.Any(), userID).Return(int64(0), nil)
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{
+						HasVerifiedPhoneNumber: pgtype.Bool{Bool: true, Valid: true},
+					}, nil,
+				)
 
 				return mock
 			},
@@ -745,6 +1126,160 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			scheme:     "BearerAuthElevated",
 			requestURL: nil,
 			expectErr:  nil,
+		},
+
+		{
+			name:       "BearerAuth: rejects an OAuth2 access token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      oauth2AccessToken,
+			scheme:     "BearerAuth",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuth"),
+		},
+
+		{
+			name:       "BearerAuth: rejects an OIDC ID token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      oidcIDToken,
+			scheme:     "BearerAuth",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuth"),
+		},
+
+		{
+			name:       "BearerAuth: rejects a provider state token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      providerStateToken,
+			scheme:     "BearerAuth",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuth"),
+		},
+
+		{
+			name:       "BearerAuth: accepts a legacy session token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      legacySessionToken,
+			scheme:     "BearerAuth",
+			requestURL: nil,
+			expectErr:  nil,
+		},
+
+		{
+			name:       "BearerAuth: rejects a legacy-typed token without Hasura claims",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      legacyTypeWithoutHasuraClaims,
+			scheme:     "BearerAuth",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuth"),
+		},
+
+		{
+			name:       "BearerAuth: rejects a legacy OAuth2 access token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      legacyOAuth2AccessToken,
+			scheme:     "BearerAuth",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuth"),
+		},
+
+		{
+			name:       "BearerAuthElevated: elevated disabled, rejects a legacy OAuth2 access token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      legacyOAuth2AccessToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuthElevated"),
+		},
+
+		{
+			name:       "BearerAuthElevated: elevated disabled, rejects an OAuth2 access token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      oauth2AccessToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuthElevated"),
+		},
+
+		{
+			name:       "BearerAuthElevated: elevated disabled, rejects an OIDC ID token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      oidcIDToken,
+			scheme:     "BearerAuthElevated",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuthElevated"),
+		},
+
+		{
+			name:       "BearerAuthOAuth2: accepts an OAuth2 access token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      oauth2AccessToken,
+			scheme:     "BearerAuthOAuth2",
+			requestURL: nil,
+			expectErr:  nil,
+		},
+
+		{
+			name:       "BearerAuthOAuth2: accepts a legacy OAuth2 access token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      legacyOAuth2AccessToken,
+			scheme:     "BearerAuthOAuth2",
+			requestURL: nil,
+			expectErr:  nil,
+		},
+
+		{
+			name:       "BearerAuthOAuth2: rejects a session token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      nonElevatedToken,
+			scheme:     "BearerAuthOAuth2",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuthOAuth2"),
+		},
+
+		{
+			name:       "BearerAuthOAuth2: rejects a legacy session token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      legacySessionToken,
+			scheme:     "BearerAuthOAuth2",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuthOAuth2"),
+		},
+
+		{
+			name:       "BearerAuthOAuth2: rejects an OIDC ID token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      oidcIDToken,
+			scheme:     "BearerAuthOAuth2",
+			requestURL: nil,
+			expectErr:  rejected("BearerAuthOAuth2"),
+		},
+
+		{
+			name:       "unknown scheme accepts no token",
+			elevation:  controller.ElevationConfig{Mode: "disabled"},
+			db:         mock.NewMockDBClient,
+			token:      nonElevatedToken,
+			scheme:     "SomeOtherScheme",
+			requestURL: nil,
+			expectErr: &oapi.AuthenticatorError{
+				Scheme:  "SomeOtherScheme",
+				Code:    "unauthorized",
+				Message: "unsupported security scheme",
+			},
 		},
 
 		{
@@ -766,11 +1301,8 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 			},
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				mock := mock.NewMockDBClient(ctrl)
-				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
-					sql.AuthUser{
-						ActiveMfaType: sql.Text("totp"),
-						TotpSecret:    sql.Text("encrypted-secret"),
-					}, nil,
+				mock.EXPECT().GetElevationMethods(gomock.Any(), userID).Return(
+					sql.GetElevationMethodsRow{HasTotp: pgtype.Bool{Bool: true, Valid: true}}, nil,
 				)
 
 				return mock
@@ -799,6 +1331,7 @@ func TestMiddlewareFunc(t *testing.T) { //nolint:maintidx
 				tc.elevation,
 				tc.db(ctrl),
 				"hasura-auth",
+				"",
 			)
 			if err != nil {
 				t.Fatalf("GetJWTFunc() err = %v; want nil", err)

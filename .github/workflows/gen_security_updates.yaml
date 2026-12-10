@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   run:
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: nhost-aarch64-2c2g
 
     permissions:
       id-token: write
@@ -45,14 +45,16 @@ jobs:
       - name: Setup Nix with Cache
         uses: ./.github/actions/setup-nix
         with:
-          NAME: ${{ inputs.NAME }}
+          NAME: security-updates
           NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
           NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
           NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Apply Go security fixes
-        # govulncheck-wrapper -fix bumps each non-allowlisted finding via
+        # Keep proactive updates at package level: bump non-allowlisted imported
+        # vulnerable packages even when their vulnerable symbols are not called.
+        # CI gates on symbol reachability instead. govulncheck-wrapper -fix uses
         # `go mod edit -require=module@fixed-version` then runs
         # `go mod tidy && go mod vendor` to keep go.sum and vendor/ in sync. No
         # overrides, no vendoring tricks — just standard module bumps. No-op when
@@ -64,6 +66,9 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
+          system=$(nix eval --impure --raw --expr builtins.currentSystem)
+          nix path-info --derivation ".#devShells.$system.security-updates" \
+            >> "$NIX_CACHE_ROOTS"
           git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
           nix develop .#security-updates -c bash -c '
             set -euo pipefail
@@ -77,14 +82,30 @@ jobs:
         # workspace because sharedWorkspaceLockfile is false — each package
         # has its own lockfile and pnpm audit only sees the cwd's. Non-zero
         # exits are tolerated so partial fixes still land; remaining advisories
-        # surface on the normal audit-ci-recursive CI check.
+        # surface on the normal audit-ci-recursive CI check. Templates sit
+        # outside the workspace; each frontend/pnpm-workspace.yaml makes it
+        # its own pnpm root, and the node_modules pnpm dedupe installs is
+        # gitignored. A template is only fixed and deduped when pnpm audit
+        # reports an advisory, so a clean one gets no lockfile churn.
         run: |
+          system=$(nix eval --impure --raw --expr builtins.currentSystem)
+          nix path-info --derivation ".#devShells.$system.security-updates" \
+            >> "$NIX_CACHE_ROOTS"
           nix develop .#security-updates -c bash -c '
             set -u
             pnpm -r --include-workspace-root --no-bail --workspace-concurrency=1 \
               exec pnpm audit --fix=update || true
             pnpm -r --include-workspace-root \
               exec pnpm dedupe || true
+            for dir in templates/*/frontend; do
+              (
+                cd "$dir" || exit
+                if ! pnpm audit --ignore-registry-errors >/dev/null; then
+                  pnpm audit --fix=update || true
+                  pnpm dedupe || true
+                fi
+              )
+            done
           '
 
       - name: Create Pull Request
@@ -101,10 +122,14 @@ jobs:
           body: |
             Daily security updates.
 
-            * **pnpm**: `pnpm audit --fix=update` per workspace lockfile (no overrides added).
-            * **Go**: `go mod edit -require` for modules flagged by `govulncheck`, then `go mod tidy && go mod vendor`.
+            * **pnpm**: `pnpm audit --fix=update` and `pnpm dedupe` per
+              workspace lockfile, and per `templates/*/frontend` lockfile
+              that `pnpm audit` flags (no overrides added).
+            * **Go**: `go mod edit -require` for non-allowlisted modules with
+              imported vulnerable packages, then `go mod tidy && go mod vendor`.
 
-            Anything still flagged after this PR will fail the regular CI checks (`govulncheck`, `audit-ci-recursive`) — fix manually.
+            Regular CI gates on called vulnerable Go symbols and pnpm audit
+            findings. Remaining gate failures require manual fixes.
           labels: |
             dependencies
             security
@@ -113,6 +138,7 @@ jobs:
       - name: "Cache nix store on R2"
         uses: ./.github/actions/cache-nix
         with:
+          ROOTS_FILE: ${{ env.NIX_CACHE_ROOTS }}
           NIX_CACHE_PRIV_KEY: ${{ secrets.NIX_CACHE_PRIV_KEY }}
           NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
           NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}

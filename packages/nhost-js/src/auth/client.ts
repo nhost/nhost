@@ -860,7 +860,7 @@ export interface SignInIdTokenRequest {
 /**
  * Method that can be used to elevate a session
  */
-export type ElevationMethod = 'webauthn' | 'totp';
+export type ElevationMethod = 'webauthn' | 'totp' | 'otp-email' | 'otp-sms';
 
 /**
  * Elevation status of the user
@@ -892,6 +892,26 @@ export interface ElevationMethodsResponse {
  * 
  @property otp (`string`) - One time password*/
 export interface ElevateTotpRequest {
+  /**
+   * One time password
+   */
+  otp: string;
+}
+
+/**
+ * 
+ @property otp (`string`) - One time password*/
+export interface ElevateOTPEmailVerifyRequest {
+  /**
+   * One time password
+   */
+  otp: string;
+}
+
+/**
+ * 
+ @property otp (`string`) - One time password*/
+export interface ElevateOTPSmsVerifyRequest {
   /**
    * One time password
    */
@@ -1183,14 +1203,14 @@ export interface SignInWebauthnVerifyRequest {
 /**
  * 
  @property refreshToken? (`string`) - Refresh token for the current session
- @property all? (`boolean`) - Sign out from all connected devices*/
+ @property all? (`boolean`) - Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.*/
 export interface SignOutRequest {
   /**
    * Refresh token for the current session
    */
   refreshToken?: string;
   /**
-   * Sign out from all connected devices
+   * Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.
    */
   all?: boolean;
 }
@@ -1802,10 +1822,10 @@ export interface VerifyAddSecurityKeyResponse {
 
 /**
  * 
- @property token? (`string`) - JWT token to verify*/
+ @property token? (`string`) - Session access token to verify*/
 export interface VerifyTokenRequest {
   /**
-   * JWT token to verify
+   * Session access token to verify
    */
   token?: string;
 }
@@ -2129,6 +2149,9 @@ export interface OAuth2IntrospectRequest {
 /**
  * 
  @property active (`boolean`) - 
+ @property aud? (`string[]`) - Audiences of an active access token, when present in the token.
+ @property jti? (`string`) - Unique identifier of an active access token, when present in the token.
+ @property sid? (`string`) - Nhost extension identifying the session backing an active access or refresh token.
  @property scope? (`string`) - 
  @property client_id? (`string`) - 
  @property sub? (`string`) - 
@@ -2141,6 +2164,18 @@ export interface OAuth2IntrospectResponse {
    *
    */
   active: boolean;
+  /**
+   * Audiences of an active access token, when present in the token.
+   */
+  aud?: string[];
+  /**
+   * Unique identifier of an active access token, when present in the token.
+   */
+  jti?: string;
+  /**
+   * Nhost extension identifying the session backing an active access or refresh token.
+   */
+  sid?: string;
   /**
    *
    */
@@ -2684,6 +2719,48 @@ export interface Client {
   ): Promise<FetchResponse<SessionPayload>>;
 
   /**
+     Summary: Request a one-time password by email to elevate an already signed in user
+     Send a one-time password to the signed in user's email address to start elevation
+
+     This method may return different T based on the response code:
+     - 200: OKResponse
+     */
+  elevateOTPEmail(options?: RequestInit): Promise<FetchResponse<OKResponse>>;
+
+  /**
+     Summary: Elevate access for an already signed in user using a one-time password sent by email
+     Verify a one-time password sent by email to elevate the permissions of an already signed in user
+
+     This method may return different T based on the response code:
+     - 200: SessionPayload
+     */
+  verifyElevateOTPEmail(
+    body: ElevateOTPEmailVerifyRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<SessionPayload>>;
+
+  /**
+     Summary: Request a one-time password by SMS to elevate an already signed in user
+     Send a one-time password to the signed in user's verified phone number to start elevation
+
+     This method may return different T based on the response code:
+     - 200: OKResponse
+     */
+  elevateOTPSms(options?: RequestInit): Promise<FetchResponse<OKResponse>>;
+
+  /**
+     Summary: Elevate access for an already signed in user using a one-time password sent by SMS
+     Verify a one-time password sent by SMS to elevate the permissions of an already signed in user
+
+     This method may return different T based on the response code:
+     - 200: SessionPayload
+     */
+  verifyElevateOTPSms(
+    body: ElevateOTPSmsVerifyRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<SessionPayload>>;
+
+  /**
      Summary: Health check (GET)
      Verify if the authentication service is operational using GET method
 
@@ -3068,7 +3145,7 @@ If the user already exists at callback time, they are redirected with `error=use
 
   /**
      Summary: Verify JWT token
-     Verify the validity of a JWT access token. If no request body is provided, the Authorization header will be used for verification.
+     Verify the validity of a session access token issued on sign-in. If no request body is provided, the Authorization header will be used for verification. Access tokens and ID tokens issued by the OAuth2 provider are rejected; verify OAuth2 access tokens with /oauth2/introspect instead.
 
      This method may return different T based on the response code:
      - 200: string
@@ -3542,6 +3619,136 @@ export const createAPIClient = (
     options?: RequestInit,
   ): Promise<FetchResponse<SessionPayload>> => {
     const url = `${baseURL}/elevate/totp`;
+    const res = await fetch(url, {
+      ...options,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (res.status >= 300) {
+      const responseBody = [412].includes(res.status) ? null : await res.text();
+      const payload: unknown = responseBody ? JSON.parse(responseBody) : {};
+      throw new FetchError(payload, res.status, res.headers);
+    }
+
+    const responseBody = [204, 205, 304].includes(res.status)
+      ? null
+      : await res.text();
+    const payload: SessionPayload = responseBody
+      ? JSON.parse(responseBody)
+      : {};
+
+    return {
+      body: payload,
+      status: res.status,
+      headers: res.headers,
+    } as FetchResponse<SessionPayload>;
+  };
+
+  const elevateOTPEmail = async (
+    options?: RequestInit,
+  ): Promise<FetchResponse<OKResponse>> => {
+    const url = `${baseURL}/elevate/otp/email`;
+    const res = await fetch(url, {
+      ...options,
+      method: 'POST',
+      headers: {
+        ...options?.headers,
+      },
+    });
+
+    if (res.status >= 300) {
+      const responseBody = [412].includes(res.status) ? null : await res.text();
+      const payload: unknown = responseBody ? JSON.parse(responseBody) : {};
+      throw new FetchError(payload, res.status, res.headers);
+    }
+
+    const responseBody = [204, 205, 304].includes(res.status)
+      ? null
+      : await res.text();
+    const payload: OKResponse = responseBody ? JSON.parse(responseBody) : {};
+
+    return {
+      body: payload,
+      status: res.status,
+      headers: res.headers,
+    } as FetchResponse<OKResponse>;
+  };
+
+  const verifyElevateOTPEmail = async (
+    body: ElevateOTPEmailVerifyRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<SessionPayload>> => {
+    const url = `${baseURL}/elevate/otp/email/verify`;
+    const res = await fetch(url, {
+      ...options,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (res.status >= 300) {
+      const responseBody = [412].includes(res.status) ? null : await res.text();
+      const payload: unknown = responseBody ? JSON.parse(responseBody) : {};
+      throw new FetchError(payload, res.status, res.headers);
+    }
+
+    const responseBody = [204, 205, 304].includes(res.status)
+      ? null
+      : await res.text();
+    const payload: SessionPayload = responseBody
+      ? JSON.parse(responseBody)
+      : {};
+
+    return {
+      body: payload,
+      status: res.status,
+      headers: res.headers,
+    } as FetchResponse<SessionPayload>;
+  };
+
+  const elevateOTPSms = async (
+    options?: RequestInit,
+  ): Promise<FetchResponse<OKResponse>> => {
+    const url = `${baseURL}/elevate/otp/sms`;
+    const res = await fetch(url, {
+      ...options,
+      method: 'POST',
+      headers: {
+        ...options?.headers,
+      },
+    });
+
+    if (res.status >= 300) {
+      const responseBody = [412].includes(res.status) ? null : await res.text();
+      const payload: unknown = responseBody ? JSON.parse(responseBody) : {};
+      throw new FetchError(payload, res.status, res.headers);
+    }
+
+    const responseBody = [204, 205, 304].includes(res.status)
+      ? null
+      : await res.text();
+    const payload: OKResponse = responseBody ? JSON.parse(responseBody) : {};
+
+    return {
+      body: payload,
+      status: res.status,
+      headers: res.headers,
+    } as FetchResponse<OKResponse>;
+  };
+
+  const verifyElevateOTPSms = async (
+    body: ElevateOTPSmsVerifyRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<SessionPayload>> => {
+    const url = `${baseURL}/elevate/otp/sms/verify`;
     const res = await fetch(url, {
       ...options,
       method: 'POST',
@@ -5587,6 +5794,10 @@ export const createAPIClient = (
     elevateWebauthn,
     verifyElevateWebauthn,
     elevateTotp,
+    elevateOTPEmail,
+    verifyElevateOTPEmail,
+    elevateOTPSms,
+    verifyElevateOTPSms,
     healthCheckGet,
     healthCheckHead,
     linkIdToken,

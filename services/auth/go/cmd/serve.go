@@ -44,6 +44,7 @@ const (
 	flagGravatarRating                           = "gravatar-rating"
 	flagRefreshTokenExpiresIn                    = "refresh-token-expires-in"
 	flagAccessTokensExpiresIn                    = "access-tokens-expires-in"
+	flagJWTAudience                              = "jwt-audience"
 	flagHasuraGraphqlJWTSecret                   = "hasura-graphql-jwt-secret" //nolint:gosec
 	flagEmailSigninEmailVerifiedRequired         = "email-verification-required"
 	flagSMTPHost                                 = "smtp-host"
@@ -96,7 +97,7 @@ const (
 	flagAppleAudience                            = "apple-audience"
 	flagGoogleAudience                           = "google-audience"
 	flagOTPEmailEnabled                          = "otp-email-enabled"
-	flagSMSPasswordlessEnabled                   = "sms-passwordless-enabled"
+	flagOTPSmsEnabled                            = "otp-sms-enabled"
 	flagSMSProvider                              = "sms-provider"
 	flagSMSTwilioAccountSid                      = "sms-twilio-account-sid"
 	flagSMSTwilioAuthToken                       = "sms-twilio-auth-token" //nolint:gosec
@@ -350,6 +351,12 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 				Value:    900, //nolint:mnd
 				Category: "jwt",
 				Sources:  cli.EnvVars("AUTH_ACCESS_TOKEN_EXPIRES_IN"),
+			},
+			&cli.StringFlag{ //nolint:exhaustruct
+				Name:     flagJWTAudience,
+				Usage:    "Audience for Auth-signed access tokens",
+				Category: "jwt",
+				Sources:  cli.EnvVars("AUTH_JWT_AUDIENCE"),
 			},
 			&cli.StringFlag{ //nolint: exhaustruct
 				Name:     flagHasuraGraphqlJWTSecret,
@@ -707,10 +714,14 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 				Sources:  cli.EnvVars("AUTH_OTP_EMAIL_ENABLED"),
 			},
 			&cli.BoolFlag{ //nolint: exhaustruct
-				Name:     flagSMSPasswordlessEnabled,
-				Usage:    "Enable SMS passwordless authentication",
-				Category: "sms",
-				Sources:  cli.EnvVars("AUTH_SMS_PASSWORDLESS_ENABLED"),
+				Name:     flagOTPSmsEnabled,
+				Aliases:  []string{"sms-passwordless-enabled"},
+				Usage:    "Enable OTP via SMS for passwordless authentication and session elevation",
+				Category: "otp",
+				Sources: cli.EnvVars(
+					"AUTH_OTP_SMS_ENABLED",
+					"AUTH_SMS_PASSWORDLESS_ENABLED",
+				),
 			},
 			&cli.StringFlag{ //nolint: exhaustruct
 				Name:     flagSMSProvider,
@@ -1467,7 +1478,7 @@ func getGoServer(
 		return nil, err
 	}
 
-	handler := api.NewStrictHandler(ctrl, []api.StrictMiddlewareFunc{})
+	handler := controller.NewStrictHandler(ctrl)
 
 	swagger, err := api.GetSpec()
 	if err != nil {

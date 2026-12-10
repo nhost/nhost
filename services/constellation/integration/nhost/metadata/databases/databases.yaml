@@ -13,6 +13,33 @@
       use_prepared_statements: true
   tables: "!include default/tables/tables.yaml"
   functions: "!include default/functions/functions.yaml"
+- name: cf_insert_order
+  kind: postgres
+  configuration:
+    connection_info:
+      database_url:
+        from_env: HASURA_GRAPHQL_DATABASE_URL
+      isolation_level: read-committed
+      use_prepared_statements: false
+  tables: "!include cf_insert_order/tables/tables.yaml"
+- name: cf_predicates
+  kind: postgres
+  configuration:
+    connection_info:
+      database_url:
+        from_env: HASURA_GRAPHQL_DATABASE_URL
+      isolation_level: read-committed
+      use_prepared_statements: false
+  tables: "!include cf_predicates/tables/tables.yaml"
+- name: cf_select
+  kind: postgres
+  configuration:
+    connection_info:
+      database_url:
+        from_env: HASURA_GRAPHQL_DATABASE_URL
+      isolation_level: read-committed
+      use_prepared_statements: false
+  tables: "!include cf_select/tables/tables.yaml"
 - name: customized
   kind: postgres
   configuration:
@@ -27,6 +54,15 @@
     type_names:
       prefix: Catalog
   tables: "!include customized/tables/tables.yaml"
+- name: mutation_session
+  kind: postgres
+  configuration:
+    connection_info:
+      database_url:
+        from_env: HASURA_GRAPHQL_DATABASE_URL
+      isolation_level: read-committed
+      use_prepared_statements: false
+  tables: "!include mutation_session/tables/tables.yaml"
 - name: other
   kind: postgres
   configuration:

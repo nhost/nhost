@@ -351,6 +351,7 @@ const subPageChildren: Record<
       schema: ['database', 'schema', 'columns'],
       'native-queries': ['database', 'native queries', 'logical models'],
       'sql-console': ['database', 'sql', 'console'],
+      extensions: ['database', 'extensions', 'postgres', 'pgvector', 'postgis'],
       backups: ['database', 'restore', 'snapshots'],
       settings: ['database', 'settings'],
     },
@@ -361,6 +362,7 @@ const subPageChildren: Record<
     'project-graphql',
     {
       playground: ['graphql', 'api', 'console'],
+      schema: ['graphql', 'schema', 'sdl', 'types', 'roles'],
       'remote-schemas': ['graphql', 'remote', 'schemas'],
       actions: ['graphql', 'mutations', 'webhooks', 'custom types'],
       metadata: ['graphql', 'metadata'],
@@ -590,7 +592,11 @@ const orgPageMeta: Record<(typeof orgPages)[number]['slug'], PaletteMeta> = {
   },
   billing: {
     icon: <CreditCardIcon className={iconClassName} />,
-    keywords: ['plan', 'payment'],
+    keywords: ['plan', 'payment', 'invoices'],
+  },
+  'billing-usage': {
+    icon: <CreditCardIcon className={iconClassName} />,
+    keywords: ['usage', 'metrics', 'egress', 'function duration', 'compute'],
   },
 };
 
@@ -635,17 +641,16 @@ const rawTree: CommandNode = {
       icon: <CircleUserIcon className={iconClassName} />,
       kind: 'page',
       path: '/account',
-      keywords: ['account', 'profile', 'settings'],
+      keywords: ['account', 'profile', 'settings', 'cookies'],
       gate: 'platform',
     },
     {
       id: 'support',
-      title: 'Support',
+      title: 'Support tickets',
       icon: <CircleHelpIcon className={iconClassName} />,
       kind: 'page',
-      path: '/support',
-      scope: 'external',
-      keywords: ['support', 'help', 'contact'],
+      path: '/support/tickets',
+      keywords: ['support', 'tickets', 'help', 'contact'],
       gate: 'platform',
     },
     {

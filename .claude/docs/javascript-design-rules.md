@@ -47,6 +47,97 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 
 Lives in `dashboard/`. Stack: React 19, TypeScript, Next.js (file-system routing), TanStack Query, Apollo Client, Tailwind CSS, Shadcn/Radix components.
 
+### Folder structure
+
+`dashboard/src` has four layers. Imports point down this list, never up:
+
+1. **Shared code**, which knows nothing about the product: `lib/` (wrappers around third-party libraries, such as `cn` and Segment), `utils/` (pure helper functions), `hooks/` (generic React hooks), `components/` (generic components, see below), `providers/` (app-wide React context such as Auth, Apollo and Theme), `types/`, `constants/`, `data/`, and `gql/` (platform GraphQL documents for codegen).
+2. **Feature code** in `features/`, organized by scope (see below).
+3. **Page layouts** in `page-layout/`: what a page's `getLayout` returns (`AppLayout`, `StandaloneLayout`, `AuthFlowLayout`, `BaseLayout`), plus the product-aware parts only they use (`Header`, `AccountMenu`, `DashboardNavigation`).
+4. **Pages** in `pages/`: the routes. A page composes a page layout, guards and features, and holds no logic of its own.
+
+- Shared code never imports `features/`, `page-layout/` or `pages/`.
+- Outside `page-layout/` itself, only `pages/` imports `page-layout/`. Only tests import `pages/`.
+- Production code never imports test code (`src/tests/`, `*.test.*`, `*.spec.*`). Otherwise test files are exempt from these layer rules.
+
+#### `components/`
+
+| Folder | Holds |
+|---|---|
+| `ui/v3/` | The design system: shadcn primitives and app-wide visual patterns, such as the settings card |
+| `form/` | react-hook-form bindings for `ui` controls (`FormInput`, `FormSelect`, …) |
+| `layout/` | Building blocks for regions inside a page, with no data: `Container`, `AreaSidebar`, `FeatureSidebar`, `Sidebar`, `DashboardSidebar`, `NavigationList` |
+| `common/` | Every other generic component: built from `ui`, with no product knowledge and no data (`DatePicker`, `Pagination`, `CodeBlock`, …) |
+
+`ui/v3/` is the lowest layer: from `src/` it imports only `lib/`, `hooks/`, `utils/` and `constants/`, never other components or product code such as `types/`. `form/`, `layout/` and `common/` may import any shared code. Don't add other folders to `components/`.
+
+#### `features/`
+
+Every folder in `features/` is either a feature or the shared code of one scope:
+
+| Scope | Features | Shared code of the scope |
+|---|---|---|
+| App | `features/<feature>`: `account`, `command-palette`, `support` | None |
+| Organization | `features/orgs/<feature>`: `billing`, `members`, `settings`, `project-list` | `features/orgs/{components,guards,hooks,utils}` |
+| Project | `features/orgs/projects/<feature>`: one per product, such as `database`, `storage`, `auth` | `features/orgs/projects/{common,hooks}` |
+
+- **One product, one folder, named like its URL segment** in kebab-case: the pages under `/orgs/[orgSlug]/projects/[appSubdomain]/auth` use `features/orgs/projects/auth`, including the product's settings (`auth/settings`). Features that several settings pages compose, such as `custom-domains` and `rate-limiting`, and the cards of the project Settings page (`general`, `resources`, `secrets`, `environment-variables`) keep a short descriptive name.
+- A feature imports only itself and shared code: the shared code in `src/` and the organization and project shared code. When two features need the same code, move it to the shared code of the lowest scope that contains both.
+- Shared feature code never imports a feature.
+- Inside a feature, code is grouped by kind: `components/`, `hooks/`, `utils/`, `types/`, `gql/`, `constants/`, and `layout/` for the feature's area frame and route tabs. A large feature splits into sub-features that repeat this structure, such as `database/backups` and `database/settings`.
+
+#### What goes where
+
+- Renders JSX: `components/`.
+- Calls React hooks and renders nothing: `hooks/`.
+- A pure function without React: `utils/`, with a unit test. Logic extracted from a component to reduce its size or complexity goes here.
+- GraphQL documents: `gql/`.
+- One folder per module, named after its export, with an `index.ts` and the test next to it: `utils/getFoo/{getFoo.ts,getFoo.test.ts,index.ts}`. A mutation hook keeps its request function in its folder: `hooks/useCreateFooMutation/{useCreateFooMutation.ts,createFoo.ts,index.ts}`.
+
+To decide where new code goes:
+
+1. **Does it know about the product**: organizations, projects, a feature's data, or Nhost-specific behavior? If not, it goes in the shared code of `src/` for its kind: `components/`, `hooks/` or `utils/`.
+2. **If it does, put it in the lowest folder that contains all its users**: one feature uses it, that feature; several project features, `features/orgs/projects/common`; several organization features or the whole organization, `features/orgs/{components,hooks,utils}`; only the page layouts, `page-layout/`; one provider, next to that provider.
+
+Start low and move code up only when a second user needs it.
+
+#### Enforcement
+
+dependency-cruiser checks the import rules above with `pnpm lint:deps`, which `pnpm test` runs. The config is `dashboard/.dependency-cruiser.cjs`; its `TRANSITIONAL` entries give the code in the migration table below its target role, so the rules apply as if that code had already moved. `dashboard/.dependency-cruiser-known-violations.json` lists the violations that existed when the rules were introduced: CI ignores those and fails on any new one.
+
+- Never add a violation to that file. Fix the import, or move the code to where the rules allow it.
+- After removing a listed violation, run `pnpm lint:deps:baseline`, which only removes entries.
+- A move PR changes paths, so it regenerates the file with `pnpm lint:deps:rebaseline`. Its diff may only change paths and remove entries.
+
+#### Migration in progress
+
+Parts of `src/` don't match this structure yet. Each row goes away when its move lands, together with its `TRANSITIONAL` entry in the dependency-cruiser config if it has one; until then, add new code to the current location, not the target.
+
+| Target | Current location |
+|---|---|
+| `page-layout/` | `components/layout/{AppLayout,StandaloneLayout,AuthFlowLayout,BaseLayout,Header,AccountMenu,DashboardNavigation}` |
+| `components/ui/v3/settings-card.tsx` | `components/layout/SettingsCard` |
+| `components/common/` | `components/presentational/` |
+| `hooks/useMediaQuery` | `components/common/useMediaQuery` |
+| `providers/Dialog` | `components/common/DialogProvider` |
+| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `UpgradeToProBanner`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
+| `features/account/{sign-in,sign-up}` | `features/auth/` |
+| `features/orgs/{billing,members,settings,project-list}` | `features/orgs/components/{billing,members,general,projects}` |
+| `features/orgs/projects/auth` | `features/orgs/projects/{authentication,jwt,roles,permissions}` |
+| `features/orgs/projects/functions` | `features/orgs/projects/serverless-functions`, `features/serverless-functions` |
+| `features/orgs/projects/run` | `features/orgs/projects/{run,services}` |
+| `features/orgs/projects/graphql` | `features/orgs/projects/{graphql,hasura,remote-schemas}` |
+| `features/orgs/projects/deployments` | `features/orgs/projects/{deployments,git}` |
+| `features/orgs/projects/environment-variables` | `features/orgs/projects/environmentVariables` |
+| `features/orgs/projects/general` | `features/orgs/components/TransferProject` |
+| `features/orgs/components` | `components/layout/Header/OrganizationPlanBadge` |
+| `providers/Elevation` | `components/common/ElevateSessionDialog` |
+| The `getLayout` of `pages/account` | `features/account/settings/components/AccountSettingsLayout` |
+| `page-layout/SupportLayout` | `getSupportLayout` and `getSupportHubLayout` (with `SupportArea` and `SupportHubLayout`) in `features/support/components/SupportArea.tsx`; `SupportError` and `SupportBreadcrumb` get their own folders in `features/support/components` |
+| `components/common/UserAvatar` | `components/layout/AccountMenu/{UserAvatar.tsx,constants.ts}` |
+| `hooks/useIsPlatform` | `features/orgs/projects/common/hooks/useIsPlatform` |
+| `features/orgs/hooks/{useOrgs,useCurrentOrg}` | `features/orgs/projects/hooks/{useOrgs,useCurrentOrg}` |
+
 ### Imports
 
 - Use **absolute imports via `@/`** for imports outside the current directory (configured in `tsconfig.json`). Example: `import Button from '@/components/ui/v3/button';`.
@@ -60,10 +151,10 @@ Lives in `dashboard/`. Stack: React 19, TypeScript, Next.js (file-system routing
 
 - `.tsx` for React components.
 - Function components with TypeScript interfaces for props.
-- `React.forwardRef` for components that need ref forwarding; set `displayName`.
+- Take `ref` as a regular prop, not `forwardRef`; type Radix wrapper props as `React.ComponentProps<typeof Primitive.Root>`.
 - Avoid `React.FC`; prefer explicit prop types.
 - Arrow functions are allowed for components.
-- Use Shadcn / `ui/v3` components; MUI and `ui/v2` have been removed.
+- Use Shadcn / `ui/v3` components.
 
 ### Naming
 
@@ -108,7 +199,7 @@ Lives in `dashboard/`. Stack: React 19, TypeScript, Next.js (file-system routing
 A page's `getLayout` composes a shell from `components/layout/` with guards and scopes from `features/orgs/guards/`. `AppLayout` must be the root element of every organization and project page, so React keeps the shell mounted across navigation:
 
 - Organization pages: `<AppLayout><OrganizationScope>{page}</OrganizationScope></AppLayout>`.
-- Project pages: `<AppLayout><ProjectScope><ProjectStateGate>{page}</ProjectStateGate></ProjectScope></AppLayout>`. `ProjectScope` does not include the project-state gate, so every project page adds `ProjectStateGate` itself. Navigation that must stay usable while the project is paused goes between `ProjectScope` and `ProjectStateGate`. `ProjectScope` clears the query cache when the user switches projects or leaves project pages (`useClearQueryCacheOnProjectChange`), so keep it the direct child of `AppLayout`; `ProjectStateGate` may remount on section navigation without clearing it.
+- Project pages: `<AppLayout><ProjectScope><ProjectStateGate>{page}</ProjectStateGate></ProjectScope></AppLayout>`. `ProjectScope` does not include the project-state gate, so every project page adds `ProjectStateGate` itself. Navigation that must stay usable while the project is paused goes between `ProjectScope` and `ProjectStateGate`. `ProjectScope` clears the TanStack Query cache and the project configuration in the Apollo cache when the user switches projects or leaves project pages (`useClearQueryCacheOnProjectChange`), so keep it the direct child of `AppLayout`; `ProjectStateGate` may remount on section navigation without clearing it.
 - Project settings pages: `<AppLayout><ProjectScope><ProjectStateGate><SettingsGuard><SettingsArea>{page}</SettingsArea></SettingsGuard></ProjectStateGate></ProjectScope></AppLayout>`.
 - Pages outside an organization: `<StandaloneLayout><AuthGuard>{page}</AuthGuard></StandaloneLayout>`.
 
@@ -120,7 +211,8 @@ When adding a new feature page, check whether it needs to be registered in each 
 
 ### Testing
 
-- **Runner:** Vitest. Globals (`describe`, `it`, `expect`, `beforeEach`, etc.) are provided — do not import them.
+- **Runner:** Vitest. Globals (`describe`, `it`, `expect`, `beforeEach`, etc.) are provided — do not import them. Biome's `noRestrictedImports` rejects these imports; importing `vi` and Vitest types is fine.
+- **Test functions:** use `it`, not `test`, both at the top level and inside `describe`. Biome's `useConsistentTestIt` enforces this in `src/**/*.test.*` and `src/**/*.spec.*`; Playwright tests in `e2e/` keep `test` from `@playwright/test`.
 - **Component testing:** React Testing Library. Use `render()` and `screen` from `@/tests/testUtils`.
 - **Interactions:** use `TestUserEvent` from `@/tests/testUtils` (user-event). Use `fireEvent` only when user events can't express the test.
 - **API mocking:** MSW (Mock Service Worker). Mock responses, not components. Mocking hooks like `useRouter` is acceptable.

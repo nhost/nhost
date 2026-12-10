@@ -22,6 +22,7 @@ describe('command palette catalog', () => {
       'settings',
       'members',
       'billing',
+      'billing-usage',
     ]);
   });
 
@@ -77,6 +78,7 @@ describe('command palette catalog', () => {
       'schema',
       'native-queries',
       'sql-console',
+      'extensions',
       'backups',
       'settings',
     ]);
@@ -135,6 +137,7 @@ describe('command palette catalog', () => {
   it('keeps GraphQL sub-pages in route-tab order', () => {
     expect(projectGraphQLPages.map((page) => page.slug)).toEqual([
       'playground',
+      'schema',
       'remote-schemas',
       'actions',
       'metadata',

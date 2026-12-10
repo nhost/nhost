@@ -1,3 +1,77 @@
+## [cli@1.54.2] - 2026-12-09
+
+### 🐛 Bug Fixes
+
+- *(cli)* Fix local Run startup order and command handling (#5553)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.54.1
+
+## [cli@1.54.1] - 2026-12-09
+
+### 🐛 Bug Fixes
+
+- *(cli)* Start Run services after project initialization (#5537)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.54.0
+- *(dashboard)* Bump references to 3.14.0
+- *(cli)* Regenerate bindings (#5528)
+
+## [cli@1.54.0] - 2026-12-01
+
+### 🚀 Features
+
+- *(cli)* Add `nhost info`  (#5341)
+
+
+### 🐛 Bug Fixes
+
+- *(constellation)* Keep default-only inserts for generated columns (#5377)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.53.0
+- *(dashboard)* Bump references to 3.10.0
+- *(dashboard)* Bump references to 3.10.1
+- *(cli)* Update schema (#5420)
+- *(cli)* Update bindings and certs (#5429)
+- *(dashboard)* Bump references to 3.11.0
+- *(dashboard)* Bump references to 3.11.1
+- *(cli)* Regenerate bindings (#5468)
+- *(dashboard)* Bump references to 3.12.0
+- *(dashboard)* Bump references to 3.13.0
+- *(dashboard)* Bump references to 3.13.1
+
+
+### Chore
+
+- *(deps)* Bump mcp-go and otel (#5449)
+- *(deps)* Update vulnerable dependencies (#5410)
+
+## [cli@1.53.0] - 2026-11-11
+
+### 🚀 Features
+
+- *(cli)* Support auth.method.otp.sms configuration (#5310)
+
+
+### 🐛 Bug Fixes
+
+- *(cli)* Enforce MCP allowlist on scalar root fields and fragments (#5362)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.52.2
+- *(ci)* Update dependencies due to CVEs (#5307)
+- *(dashboard)* Bump references to 3.9.0
+
 ## [cli@1.52.2] - 2026-10-26
 
 ### 🐛 Bug Fixes

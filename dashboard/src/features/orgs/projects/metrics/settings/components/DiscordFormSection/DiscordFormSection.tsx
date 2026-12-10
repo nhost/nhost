@@ -18,7 +18,7 @@ export default function DiscordFormSection() {
   });
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4 px-6 py-4">
       <div className="flex flex-row items-center justify-between">
         <div className="flex flex-row items-center space-x-2">
           <h3 className="font-semibold">Discord</h3>
@@ -73,7 +73,6 @@ export default function DiscordFormSection() {
                   <Button
                     variant="subtle"
                     size="icon"
-                    className="h-10"
                     aria-label="Remove Discord webhook"
                     onClick={() => remove(index)}
                   >
