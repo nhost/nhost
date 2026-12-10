@@ -1,17 +1,12 @@
 import { Check } from 'lucide-react';
-import {
-  type ComponentPropsWithoutRef,
-  type ForwardedRef,
-  forwardRef,
-  type ReactNode,
-} from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { Badge } from '@/components/ui/v3/badge';
 import { FormControl, FormLabel } from '@/components/ui/v3/form';
 import { RadioGroupItem } from '@/components/ui/v3/radio-group';
 import { cn } from '@/lib/utils';
 
 export interface PlanCardProps
-  extends Omit<ComponentPropsWithoutRef<'label'>, 'children'> {
+  extends Omit<ComponentPropsWithRef<'label'>, 'children'> {
   /**
    * Radio value of this plan. Leave it out for a card that only links
    * somewhere (for example Enterprise, which is contact only).
@@ -73,148 +68,143 @@ function PlanHighlightList({
  * markup for keyboard and screen reader users but is visually hidden.
  * Must be rendered inside a `RadioGroup` and a `FormItem` when `value` is set.
  */
-const PlanCard = forwardRef(
-  (
-    {
-      value,
-      name,
-      price,
-      isMonthly,
-      description,
-      highlights = [],
-      isSelected = false,
-      isCurrent = false,
-      disabled = false,
-      compact = false,
-      className,
-      children,
-      ...props
-    }: PlanCardProps,
-    ref: ForwardedRef<HTMLLabelElement>,
-  ) => {
-    const isSelectable = value !== undefined;
+export default function PlanCard({
+  value,
+  name,
+  price,
+  isMonthly,
+  description,
+  highlights = [],
+  isSelected = false,
+  isCurrent = false,
+  disabled = false,
+  compact = false,
+  className,
+  children,
+  ref,
+  ...props
+}: PlanCardProps) {
+  const isSelectable = value !== undefined;
 
-    const cardClassName = cn(
-      'relative flex border font-normal leading-normal transition-all duration-200',
-      compact
-        ? 'w-full flex-row items-center justify-between gap-4 rounded-lg p-3'
-        : 'h-full flex-col rounded-xl p-4',
-      isSelectable && 'cursor-pointer',
-      isSelectable &&
-        'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
-      isCurrent && 'cursor-not-allowed bg-muted/30',
-      !isCurrent && isSelected && 'border-primary bg-primary/[0.03]',
-      !isCurrent && !isSelected && disabled && 'cursor-not-allowed',
-      !isCurrent &&
-        !isSelected &&
-        !disabled &&
-        'bg-muted/10 hover:border-primary/50 hover:bg-muted/20',
-      // Compact cards sit inside a tinted container, so they keep a solid
-      // background in every state to stand out from it.
-      compact && 'bg-background hover:bg-background',
-      className,
-    );
+  const cardClassName = cn(
+    'relative flex border font-normal leading-normal transition-all duration-200',
+    compact
+      ? 'w-full flex-row items-center justify-between gap-4 rounded-lg p-3'
+      : 'h-full flex-col rounded-xl p-4',
+    isSelectable && 'cursor-pointer',
+    isSelectable &&
+      'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
+    isCurrent && 'cursor-not-allowed bg-muted/30',
+    !isCurrent && isSelected && 'border-primary bg-primary/[0.03]',
+    !isCurrent && !isSelected && disabled && 'cursor-not-allowed',
+    !isCurrent &&
+      !isSelected &&
+      !disabled &&
+      'bg-muted/10 hover:border-primary/50 hover:bg-muted/20',
+    // Compact cards sit inside a tinted container, so they keep a solid
+    // background in every state to stand out from it.
+    compact && 'bg-background hover:bg-background',
+    className,
+  );
 
-    const radio = isSelectable && (
-      <FormControl>
-        <RadioGroupItem value={value} disabled={disabled} className="sr-only" />
-      </FormControl>
-    );
+  const radio = isSelectable && (
+    <FormControl>
+      <RadioGroupItem
+        aria-label={name}
+        value={value}
+        disabled={disabled}
+        className="sr-only"
+      />
+    </FormControl>
+  );
 
-    const currentBadge = isCurrent && (
-      <Badge variant="secondary" className="uppercase tracking-wide">
-        Current
-      </Badge>
-    );
+  const currentBadge = isCurrent && (
+    <Badge variant="secondary" className="uppercase tracking-wide">
+      Current
+    </Badge>
+  );
 
-    const priceBlock = price && (
-      <div
+  const priceBlock = price && (
+    <div
+      className={cn(
+        'flex shrink-0',
+        compact ? 'flex-col items-end' : 'items-baseline gap-1',
+      )}
+    >
+      <span
         className={cn(
-          'flex shrink-0',
-          compact ? 'flex-col items-end' : 'items-baseline gap-1',
+          'font-semibold tracking-tight',
+          compact ? 'text-xl' : 'text-3xl',
         )}
       >
+        {price}
+      </span>
+      {isMonthly && (
         <span
           className={cn(
-            'font-semibold tracking-tight',
-            compact ? 'text-xl' : 'text-3xl',
+            'text-muted-foreground',
+            compact ? 'text-xs' : 'text-sm',
           )}
         >
-          {price}
+          {compact ? 'month' : '/month'}
         </span>
-        {isMonthly && (
-          <span
-            className={cn(
-              'text-muted-foreground',
-              compact ? 'text-xs' : 'text-sm',
-            )}
-          >
-            {compact ? 'month' : '/month'}
-          </span>
-        )}
-      </div>
-    );
+      )}
+    </div>
+  );
 
-    // Compact: one row per plan, details on the left and price on the right.
-    const compactContent = (
-      <>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-sm">{name}</span>
-            {currentBadge}
-            {radio}
-          </div>
-          {description && (
-            <p className="text-muted-foreground text-xs leading-snug">
-              {description}
-            </p>
-          )}
-        </div>
-        {priceBlock}
-        {children}
-      </>
-    );
-
-    const content = (
-      <>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="font-semibold text-base">{name}</span>
+  // Compact: one row per plan, details on the left and price on the right.
+  const compactContent = (
+    <>
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-sm">{name}</span>
           {currentBadge}
           {radio}
         </div>
-
-        {priceBlock && <div className="mt-3">{priceBlock}</div>}
-
         {description && (
-          <p className="mt-2 text-muted-foreground text-sm leading-snug">
+          <p className="text-muted-foreground text-xs leading-snug">
             {description}
           </p>
         )}
+      </div>
+      {priceBlock}
+      {children}
+    </>
+  );
 
-        {highlights.length > 0 && (
-          <PlanHighlightList highlights={highlights} isSelected={isSelected} />
-        )}
+  const content = (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span className="font-semibold text-base">{name}</span>
+        {currentBadge}
+        {radio}
+      </div>
 
-        {children}
-      </>
-    );
+      {priceBlock && <div className="mt-3">{priceBlock}</div>}
 
-    if (!isSelectable) {
-      return (
-        <div className={cardClassName}>
-          {compact ? compactContent : content}
-        </div>
-      );
-    }
+      {description && (
+        <p className="mt-2 text-muted-foreground text-sm leading-snug">
+          {description}
+        </p>
+      )}
 
+      {highlights.length > 0 && (
+        <PlanHighlightList highlights={highlights} isSelected={isSelected} />
+      )}
+
+      {children}
+    </>
+  );
+
+  if (!isSelectable) {
     return (
-      <FormLabel ref={ref} className={cardClassName} {...props}>
-        {compact ? compactContent : content}
-      </FormLabel>
+      <div className={cardClassName}>{compact ? compactContent : content}</div>
     );
-  },
-);
+  }
 
-PlanCard.displayName = 'PlanCard';
-
-export default PlanCard;
+  return (
+    <FormLabel ref={ref} className={cardClassName} {...props}>
+      {compact ? compactContent : content}
+    </FormLabel>
+  );
+}
