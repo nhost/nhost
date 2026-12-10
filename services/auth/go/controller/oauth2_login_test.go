@@ -288,7 +288,7 @@ func TestOauth2LoginPost(t *testing.T) {
 				mock.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
 					Return(authReq, nil)
 				mock.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
-					Return(sql.AuthOauth2AuthorizationCode{}, nil)
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
 
 				return mock
 			},

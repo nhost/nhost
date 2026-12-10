@@ -131,6 +131,12 @@ type CustomClaimer interface {
 	GetClaims(ctx context.Context, userID string) (map[string]any, error)
 }
 
+// OAuth2CustomClaimer supplies claims for an OAuth2 access token.
+type OAuth2CustomClaimer interface {
+	GetClaims(ctx context.Context, userID, grantID string) (map[string]any, error)
+	GrantScoped() bool
+}
+
 type JWTGetter struct {
 	claimsNamespace       string
 	issuer                string
@@ -141,6 +147,7 @@ type JWTGetter struct {
 	validatingKey         any
 	method                jwt.SigningMethod
 	customClaimer         CustomClaimer
+	oauth2CustomClaimer   OAuth2CustomClaimer
 	accessTokenExpiresIn  time.Duration
 	elevatedClaimMode     string
 	totpEnabled           bool
@@ -170,6 +177,7 @@ func NewJWTGetter(
 	jwtSecretb []byte,
 	accessTokenExpiresIn time.Duration,
 	customClaimer CustomClaimer,
+	oauth2CustomClaimer OAuth2CustomClaimer,
 	elevation ElevationConfig,
 	db DBClient,
 	defaultIssuer string,
@@ -187,6 +195,11 @@ func NewJWTGetter(
 		providerStateAudience = strings.TrimSuffix(audience, "/") + "/auth/provider-callback"
 	}
 
+	// NewOAuth2CustomClaims returns a nil pointer when the block is disabled.
+	if claims, ok := oauth2CustomClaimer.(*OAuth2CustomClaims); ok && claims == nil {
+		oauth2CustomClaimer = nil
+	}
+
 	return &JWTGetter{
 		claimsNamespace:       jwtSecret.ClaimsNamespace,
 		issuer:                jwtSecret.Issuer,
@@ -197,6 +210,7 @@ func NewJWTGetter(
 		validatingKey:         jwtSecret.Key,
 		method:                method,
 		customClaimer:         customClaimer,
+		oauth2CustomClaimer:   oauth2CustomClaimer,
 		accessTokenExpiresIn:  accessTokenExpiresIn,
 		elevatedClaimMode:     elevation.Mode,
 		totpEnabled:           elevation.TOTPEnabled,
@@ -211,6 +225,16 @@ func NewJWTGetter(
 // Audience returns the configured project audience, or an empty string when unset.
 func (j *JWTGetter) Audience() string {
 	return j.audience
+}
+
+// OAuth2ClaimsConfigured reports whether an OAuth2-only claims block is configured.
+func (j *JWTGetter) OAuth2ClaimsConfigured() bool {
+	return j.oauth2CustomClaimer != nil
+}
+
+// OAuth2GrantScopedClaims reports whether any OAuth2 claim reads the grant root.
+func (j *JWTGetter) OAuth2GrantScopedClaims() bool {
+	return j.oauth2CustomClaimer != nil && j.oauth2CustomClaimer.GrantScoped()
 }
 
 func (j *JWTGetter) JWKS() []api.JWK {
@@ -231,6 +255,10 @@ func pgEncode(v any) (string, error) {
 	}
 
 	if reflect.TypeOf(v).Kind() == reflect.Slice {
+		if reflect.ValueOf(v).IsNil() {
+			return "{}", nil
+		}
+
 		b, err := json.Marshal(v)
 		if err != nil {
 			return "", fmt.Errorf("error marshalling: %w", err)
