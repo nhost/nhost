@@ -49,3 +49,12 @@ publish-npm:  ## Publish staged npm packages from ./build/npm/dist
 .PHONY: changelog-bump-refs
 changelog-bump-refs:  ## Bump pinned CLI version in get.sh
 	@sed -i 's/^VERSION=".*"/VERSION="$(VERSION)"/' get.sh
+
+
+.PHONY: gen-cloud-schema
+gen-cloud-schema:  ## Regenerate the Nhost Cloud GraphQL schemas from the live API (needs `nhost login` or NHOST_PAT)
+	go run . mcp gen > mcp/resources/cloud_schema.graphql
+	go run . mcp gen --with-mutations > mcp/resources/cloud_schema-with-mutations.graphql
+	cp mcp/resources/cloud_schema.graphql $(ROOT_DIR)/docs/public/graphql/cloud.graphql
+	cp mcp/resources/cloud_schema-with-mutations.graphql \
+		$(ROOT_DIR)/docs/public/graphql/cloud-with-mutations.graphql
