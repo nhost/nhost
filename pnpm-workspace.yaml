@@ -125,6 +125,7 @@ overrides:
   # the only 12.x release that depends on glob 7. 12.0.1+ drop glob.
   "@ardatan/relay-compiler@12.0.0": "12.0.3"
   "css-what@>=3.0.0 <8.1.0": ">=8.1.0"
+  "dompurify@<3.5.0": ">=3.5.0 <4.0.0"
 
 minimumReleaseAgeExclude:
   - minimatch@11.0.4
