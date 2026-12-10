@@ -1,4 +1,4 @@
-import type { LogEntry } from '@/features/orgs/projects/logs/components/LogsBody/types';
+import type { LogEntry } from './types';
 
 export function isSameLogEntry(
   a: LogEntry | null,

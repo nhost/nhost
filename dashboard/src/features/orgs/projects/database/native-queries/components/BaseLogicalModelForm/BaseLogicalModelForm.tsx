@@ -4,15 +4,15 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
 import { Label } from '@/components/ui/v3/label';
-import {
-  type BaseLogicalModelFormProps,
-  createLogicalModelFormSchema,
-  defaultValues,
-} from '@/features/orgs/projects/database/native-queries/components/BaseLogicalModelForm/BaseLogicalModelFormTypes';
 import { LogicalModelFieldsSection } from '@/features/orgs/projects/database/native-queries/components/LogicalModelFieldsSection';
 import type { LogicalModelFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildLogicalModelDTO';
 import { createEmptyTypeNode } from '@/features/orgs/projects/database/native-queries/utils/createEmptyTypeNode';
 import { cn } from '@/lib/utils';
+import {
+  type BaseLogicalModelFormProps,
+  createLogicalModelFormSchema,
+  defaultValues,
+} from './BaseLogicalModelFormTypes';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseLogicalModelForm({

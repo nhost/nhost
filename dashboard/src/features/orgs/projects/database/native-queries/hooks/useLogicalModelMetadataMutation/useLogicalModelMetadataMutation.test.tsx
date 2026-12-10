@@ -4,9 +4,9 @@ import { setupServer } from 'msw/node';
 import type { PropsWithChildren } from 'react';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
 import { useLogicalModelMetadataMutation } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation';
-import type { LogicalModelMutationArgs } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation/types';
 import { queryClient, renderHook, waitFor } from '@/tests/testUtils';
 import type { LogicalModelItem } from '@/utils/hasura-api/generated/schemas';
+import type { LogicalModelMutationArgs } from './types';
 
 const API = 'https://local.hasura.local.nhost.run';
 const SOURCE = 'default';

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   attachmentValidationError,
   type SupportAttachmentUploaded,
@@ -14,6 +13,7 @@ import {
   DashboardSupportAttachmentsDocument,
   type DashboardSupportAttachmentsQuery,
 } from '@/generated/graphql';
+import { useSupportSession } from './useSupportSession';
 
 interface AttachmentUpload {
   id: number;

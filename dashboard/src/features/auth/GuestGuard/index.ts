@@ -1,1 +1,1 @@
-export { default as GuestGuard } from '@/features/auth/GuestGuard/GuestGuard';
+export { default as GuestGuard } from './GuestGuard';

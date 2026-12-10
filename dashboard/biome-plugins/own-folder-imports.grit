@@ -1,0 +1,45 @@
+// Imports of a module in the importing file's own folder, or a subfolder of
+// it, use a relative path (./...), not the @/ alias. Imports that leave the
+// folder use @/: Biome's noRestrictedImports already rejects ../.
+//
+// $dir is the importing file's folder below src/; $target_dir is the folder
+// of the imported module. The import is inside the file's folder when
+// $target_dir is $dir or one of its ancestors is, compared folder by folder
+// up to 8 levels. Files directly in src/ are skipped. @/ maps to src/ for
+// every alias whose folder can contain an importing file.
+//
+// JsModuleSource covers every static import and `export ... from`, whatever
+// its clauses; `import($source)` covers dynamic imports.
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  $source <: r"['\"]@/(.*)/[^/'\"]+['\"]"($target_dir),
+  $filename <: r".*/src/(.*)/[^/]+"($dir),
+  or {
+    $target_dir <: $dir,
+    and { $target_dir <: r"(.*)/[^/]+"($up1), $up1 <: $dir },
+    and { $target_dir <: r"(.*)/[^/]+/[^/]+"($up2), $up2 <: $dir },
+    and { $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+"($up3), $up3 <: $dir },
+    and { $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+"($up4), $up4 <: $dir },
+    and {
+      $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+"($up5),
+      $up5 <: $dir
+    },
+    and {
+      $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+"($up6),
+      $up6 <: $dir
+    },
+    and {
+      $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+"($up7),
+      $up7 <: $dir
+    },
+    and {
+      $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+"($up8),
+      $up8 <: $dir
+    }
+  },
+  register_diagnostic(span=$source, message="This module is in the importing file's folder or one of its subfolders: import it with a relative path (./...) instead of @/.")
+}

@@ -1,10 +1,10 @@
 import Image from 'next/image';
 import type * as React from 'react';
+import { cn } from '@/lib/utils';
 import {
   SettingsDocsLink,
   type SettingsDocsLinkProps,
-} from '@/components/layout/SettingsCard/SettingsDocsLink';
-import { cn } from '@/lib/utils';
+} from './SettingsDocsLink';
 
 export interface SettingsCardHeaderProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {

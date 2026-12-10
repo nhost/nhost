@@ -4,8 +4,8 @@ import {
   SettingsCardHeader,
 } from '@/components/layout/SettingsCard';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
-import AddSecurityKeyButton from '@/features/account/settings/components/SecurityKeysSettings/components/AddSecurityKeyButton';
-import SecurityKeyList from '@/features/account/settings/components/SecurityKeysSettings/components/SecurityKeyList';
+import AddSecurityKeyButton from './AddSecurityKeyButton';
+import SecurityKeyList from './SecurityKeyList';
 
 function SecurityKeysSettings() {
   return (

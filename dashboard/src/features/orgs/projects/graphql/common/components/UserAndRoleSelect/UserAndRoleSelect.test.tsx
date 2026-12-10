@@ -1,4 +1,3 @@
-import UserAndRoleSelect from '@/features/orgs/projects/graphql/common/components/UserAndRoleSelect/UserAndRoleSelect';
 import {
   act,
   mockScrollIntoViewAndPointerCapture,
@@ -7,6 +6,7 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import UserAndRoleSelect from './UserAndRoleSelect';
 
 const USER_ID = '00000000-0000-0000-0000-000000000001';
 const SECOND_USER_ID = '00000000-0000-0000-0000-000000000002';

@@ -1,10 +1,6 @@
 import { useRouter } from 'next/router';
 import type { ComponentType } from 'react';
 import { vi } from 'vitest';
-import {
-  getProjectUrl,
-  projectSubPagesBySlug,
-} from '@/features/command-palette/catalog';
 import AIRouteTabs from '@/features/orgs/projects/ai/layout/AIRouteTabs';
 import AuthRouteTabs from '@/features/orgs/projects/authentication/layout/AuthRouteTabs';
 import DatabaseRouteTabs from '@/features/orgs/projects/database/layout/DatabaseRouteTabs';
@@ -17,6 +13,7 @@ import FunctionsRouteTabs from '@/features/orgs/projects/serverless-functions/la
 import StorageRouteTabs from '@/features/orgs/projects/storage/layout/StorageRouteTabs';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen, within } from '@/tests/testUtils';
+import { getProjectUrl, projectSubPagesBySlug } from './catalog';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

@@ -1,7 +1,6 @@
 // biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
-import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   attachmentValidationError,
   type SupportAttachmentUploaded,
@@ -19,6 +18,7 @@ import {
   DashboardSupportDraftAttachmentReservationDocument,
   type DashboardSupportDraftAttachmentReservationQuery,
 } from '@/generated/graphql';
+import { useSupportSession } from './useSupportSession';
 
 type Draft = NonNullable<
   DashboardSupportAttachmentDraftQuery['supportAttachmentDraft']

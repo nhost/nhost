@@ -1,5 +1,4 @@
 import { SiGithub } from '@icons-pack/react-simple-icons';
-import ProjectStatus from '@/components/layout/Header/ProjectStatus';
 import {
   Tooltip,
   TooltipContent,
@@ -8,6 +7,7 @@ import {
 import { ProjectStatusPill } from '@/features/orgs/components/common/ProjectStatusPill';
 import { useAppState } from '@/features/orgs/projects/common/hooks/useAppState';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import ProjectStatus from './ProjectStatus';
 
 export interface ProjectLabelProps {
   name: string;

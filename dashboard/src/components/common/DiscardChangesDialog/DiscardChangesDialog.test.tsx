@@ -1,6 +1,4 @@
 import { useState } from 'react';
-
-import DiscardChangesDialog from '@/components/common/DiscardChangesDialog/DiscardChangesDialog';
 import {
   Dialog,
   DialogContent,
@@ -15,6 +13,7 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import DiscardChangesDialog from './DiscardChangesDialog';
 
 function ControlledDialogs({
   onDiscardChanges,

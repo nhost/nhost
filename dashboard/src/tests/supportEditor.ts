@@ -1,5 +1,5 @@
 import { EditorView } from '@uiw/react-codemirror';
-import { act } from '@/tests/testUtils';
+import { act } from './testUtils';
 
 // jsdom has no text layout, but CodeMirror measures DOM ranges after edits.
 if (!Range.prototype.getClientRects) {

@@ -2,11 +2,10 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { vi } from 'vitest';
-
-import { CommandPalette } from '@/features/command-palette/components/CommandPalette';
 import type { CommandNode, ScoredNode } from '@/features/command-palette/types';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { render, screen, waitFor, within } from '@/tests/testUtils';
+import { CommandPalette } from './CommandPalette';
 
 const toItem = (
   commandNode: CommandNode,

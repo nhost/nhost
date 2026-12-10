@@ -1,18 +1,11 @@
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { format } from 'date-fns';
 import { useMemo } from 'react';
-import {
-  highlightLog,
-  type SearchRange,
-} from '@/features/orgs/projects/logs/components/LogsBody/highlightLog';
-import { getServiceStyle } from '@/features/orgs/projects/logs/components/LogsBody/serviceStyle';
-import {
-  detectSeverity,
-  SEVERITY_LABEL,
-  SEVERITY_TEXT,
-} from '@/features/orgs/projects/logs/components/LogsBody/severity';
-import type { LogEntry } from '@/features/orgs/projects/logs/components/LogsBody/types';
 import { cn } from '@/lib/utils';
+import { highlightLog, type SearchRange } from './highlightLog';
+import { getServiceStyle } from './serviceStyle';
+import { detectSeverity, SEVERITY_LABEL, SEVERITY_TEXT } from './severity';
+import type { LogEntry } from './types';
 
 export const ACTIONS_WIDTH = 44;
 export const TIMESTAMP_WIDTH = 145;

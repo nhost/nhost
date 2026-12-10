@@ -1,9 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { HasuraOperator } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
-import type {
-  GroupNode,
-  RuleNode,
-} from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils/types';
+import type { GroupNode, RuleNode } from './types';
 
 // _is_null is intentionally excluded here — it requires special handling to
 // normalize boolean values to strings for the UI (see the _is_null branch below).

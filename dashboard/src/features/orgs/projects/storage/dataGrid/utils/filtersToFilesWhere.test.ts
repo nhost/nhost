@@ -2,7 +2,7 @@ import type {
   DataGridFilter,
   DataGridFilterOperator,
 } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid/DataGridQueryParamsProvider';
-import { filtersToFilesWhere } from '@/features/orgs/projects/storage/dataGrid/utils/filtersToFilesWhere';
+import { filtersToFilesWhere } from './filtersToFilesWhere';
 
 const bucketId = 'bucket-123';
 

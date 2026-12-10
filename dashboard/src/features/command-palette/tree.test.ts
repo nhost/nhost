@@ -1,8 +1,8 @@
 import { CircleHelpIcon, CircleUserIcon } from 'lucide-react';
 
-import { flattenTree } from '@/features/command-palette/lib/flatten';
-import { scoreNode } from '@/features/command-palette/lib/score';
-import { commandPaletteTree } from '@/features/command-palette/tree';
+import { flattenTree } from './lib/flatten';
+import { scoreNode } from './lib/score';
+import { commandPaletteTree } from './tree';
 
 const allNodes = flattenTree(commandPaletteTree);
 

@@ -1,5 +1,5 @@
 import type { CreateOneOffFormValues } from '@/features/orgs/projects/events/one-offs/hooks/useCreateOneOffForm';
-import buildOneOffDTO from '@/features/orgs/projects/events/one-offs/utils/buildOneOffDTO/buildOneOffDTO';
+import buildOneOffDTO from './buildOneOffDTO';
 
 describe('buildOneOffDTO', () => {
   it('should pass through scheduleAt as ISO string without modification', () => {

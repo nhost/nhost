@@ -4,10 +4,10 @@ import {
   type Ref,
   useState,
 } from 'react';
-import AccountMenuContent from '@/components/layout/AccountMenu/AccountMenuContent';
-import AccountMenuTrigger from '@/components/layout/AccountMenu/AccountMenuTrigger';
-import AccountMenuUserInfo from '@/components/layout/AccountMenu/AccountMenuUserInfo';
 import { Popover, PopoverContent } from '@/components/ui/v3/popover';
+import AccountMenuContent from './AccountMenuContent';
+import AccountMenuTrigger from './AccountMenuTrigger';
+import AccountMenuUserInfo from './AccountMenuUserInfo';
 
 export interface AccountMenuProps {
   /** Rendered between the user info and the account actions. */

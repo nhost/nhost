@@ -1,4 +1,4 @@
-import getLockedProjectErrorMessage from '@/features/orgs/utils/getLockedProjectErrorMessage/getLockedProjectErrorMessage';
+import getLockedProjectErrorMessage from './getLockedProjectErrorMessage';
 
 describe('getLockedProjectErrorMessage', () => {
   it('returns the generic message for an unrelated error', () => {

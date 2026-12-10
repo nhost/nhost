@@ -1,2 +1,2 @@
-export { default as SidebarItem } from '@/components/layout/Sidebar/SidebarItem';
-export { default as SidebarSectionTitle } from '@/components/layout/Sidebar/SidebarSectionTitle';
+export { default as SidebarItem } from './SidebarItem';
+export { default as SidebarSectionTitle } from './SidebarSectionTitle';

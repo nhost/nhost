@@ -1,10 +1,10 @@
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import { vi } from 'vitest';
-import { CommandPalette } from '@/features/command-palette/components/CommandPalette';
 import { useCommandPalette } from '@/features/command-palette/hooks/useCommandPalette';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { render, screen, waitFor, within } from '@/tests/testUtils';
+import { CommandPalette } from './CommandPalette';
 import CommandPaletteTrigger from './CommandPaletteTrigger';
 
 const push = vi.fn();

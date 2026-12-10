@@ -9,8 +9,8 @@ import {
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { previewableImages } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/constants';
 import { cn } from '@/lib/utils';
+import { previewableImages } from './constants';
 import { getFileUrlOrFallback } from './utils';
 
 export interface FilePreviewDialogProps {

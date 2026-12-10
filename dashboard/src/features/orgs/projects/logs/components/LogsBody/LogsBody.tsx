@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { LogsDetailSheet } from '@/features/orgs/projects/logs/components/LogsDetailSheet';
+import { LogsSearchBar } from '@/features/orgs/projects/logs/components/LogsSearchBar';
 import {
   ACTIONS_WIDTH,
   LOG_CELL_PADDING,
@@ -8,20 +10,12 @@ import {
   LOG_MIN_WIDTH,
   SERVICE_WIDTH,
   TIMESTAMP_WIDTH,
-} from '@/features/orgs/projects/logs/components/LogsBody/columns';
-import { isSameLogEntry } from '@/features/orgs/projects/logs/components/LogsBody/isSameLogEntry';
-import {
-  LogsTable,
-  type LogsTableHandle,
-} from '@/features/orgs/projects/logs/components/LogsBody/LogsTable';
-import type {
-  LogEntry,
-  LogsData,
-} from '@/features/orgs/projects/logs/components/LogsBody/types';
-import { useGlobalSearchShortcut } from '@/features/orgs/projects/logs/components/LogsBody/useGlobalSearchShortcut';
-import { useLogSearch } from '@/features/orgs/projects/logs/components/LogsBody/useLogSearch';
-import { LogsDetailSheet } from '@/features/orgs/projects/logs/components/LogsDetailSheet';
-import { LogsSearchBar } from '@/features/orgs/projects/logs/components/LogsSearchBar';
+} from './columns';
+import { isSameLogEntry } from './isSameLogEntry';
+import { LogsTable, type LogsTableHandle } from './LogsTable';
+import type { LogEntry, LogsData } from './types';
+import { useGlobalSearchShortcut } from './useGlobalSearchShortcut';
+import { useLogSearch } from './useLogSearch';
 
 // Static, render-independent — hoisted so it is not re-created on every render.
 const loadingIndicator = (

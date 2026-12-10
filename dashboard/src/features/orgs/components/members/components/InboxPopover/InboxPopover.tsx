@@ -14,15 +14,15 @@ import {
   PopoverClose,
   PopoverContent,
 } from '@/components/ui/v3/popover';
-import InboxBody from '@/features/orgs/components/members/components/InboxPopover/InboxBody';
+import { StripeEmbeddedForm } from '@/features/orgs/components/StripeEmbeddedForm';
+import InboxBody from './InboxBody';
 import {
   INBOX_POPOVER_ID,
   inboxAnchorRef,
   setInboxOpen,
   useInboxOpen,
-} from '@/features/orgs/components/members/components/InboxPopover/inboxStore';
-import type { InboxState } from '@/features/orgs/components/members/components/InboxPopover/useInbox';
-import { StripeEmbeddedForm } from '@/features/orgs/components/StripeEmbeddedForm';
+} from './inboxStore';
+import type { InboxState } from './useInbox';
 
 export interface InboxPopoverProps {
   inbox: InboxState;

@@ -1,6 +1,6 @@
-import type { LogicalModelPermissionArgs } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation/types';
 import { executeMigration } from '@/utils/hasura-api/migrationFetch';
 import type { MigrationOperationOptions } from '@/utils/hasura-api/types';
+import type { LogicalModelPermissionArgs } from './types';
 
 export interface CreateLogicalModelPermissionMigrationVariables {
   source: string;

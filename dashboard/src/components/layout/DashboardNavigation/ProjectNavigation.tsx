@@ -15,10 +15,10 @@ import {
   UserIcon,
   ZapIcon,
 } from 'lucide-react';
-import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
 import { NavigationList } from '@/components/layout/NavigationList';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useSettingsDisabled } from '@/hooks/useSettingsDisabled';
+import { useCurrentRoute } from './useCurrentRoute';
 
 const iconClassName = 'size-4';
 

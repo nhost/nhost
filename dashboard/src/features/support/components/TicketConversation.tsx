@@ -19,11 +19,6 @@ import {
   TabsTrigger,
 } from '@/components/ui/v3/tabs';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { SupportError } from '@/features/support/components/SupportArea';
-import SupportMarkdown from '@/features/support/components/SupportMarkdown';
-import SupportMarkdownEditor from '@/features/support/components/SupportMarkdownEditor';
-import TicketActivity from '@/features/support/components/TicketActivity';
-import TicketAttachments from '@/features/support/components/TicketAttachments';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportTicketAttachments } from '@/features/support/hooks/useSupportTicketAttachments';
 import {
@@ -41,6 +36,11 @@ import {
   type DashboardSupportEventsQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { SupportError } from './SupportArea';
+import SupportMarkdown from './SupportMarkdown';
+import SupportMarkdownEditor from './SupportMarkdownEditor';
+import TicketActivity from './TicketActivity';
+import TicketAttachments from './TicketAttachments';
 
 // Inline next to the author's name on small screens, where the timeline is
 // hidden; from `sm` up it sits in the timeline column.

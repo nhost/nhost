@@ -1,7 +1,7 @@
 import {
   getCapitalizedTableLikeObjectTypeLabel,
   getTableLikeObjectTypeLabel,
-} from '@/features/orgs/projects/database/dataGrid/utils/getTableLikeObjectTypeLabel/getTableLikeObjectTypeLabel';
+} from './getTableLikeObjectTypeLabel';
 
 describe('getTableLikeObjectTypeLabel', () => {
   it('returns user-facing labels for table-like database object types', () => {

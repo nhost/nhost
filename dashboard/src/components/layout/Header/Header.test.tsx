@@ -1,7 +1,5 @@
 import { renderToString } from 'react-dom/server';
 import { vi } from 'vitest';
-
-import Header, { type HeaderProps } from '@/components/layout/Header/Header';
 import { openCreateOrgDialog } from '@/features/orgs/components/CreateOrgFormDialog/createOrgDialogStore';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
@@ -12,6 +10,7 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import Header, { type HeaderProps } from './Header';
 
 const push = vi.fn();
 const router = {

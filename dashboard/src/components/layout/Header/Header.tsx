@@ -9,9 +9,6 @@ import { AccountMenu } from '@/components/layout/AccountMenu';
 import { useUpgradePlanLink } from '@/components/layout/AccountMenu/useUpgradePlanLink';
 import { DashboardNavigationSheet } from '@/components/layout/DashboardNavigation';
 import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
-import HeaderNavigationSheet from '@/components/layout/Header/HeaderNavigationSheet';
-import MobileAccountMenu from '@/components/layout/Header/MobileAccountMenu';
-import SupportPopover from '@/components/layout/Header/SupportPopover';
 import { Logo } from '@/components/presentational/Logo';
 import { Button } from '@/components/ui/v3/button';
 import {
@@ -33,6 +30,9 @@ import {
 import { PlatformOnly } from '@/features/orgs/projects/common/components/PlatformOnly';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 import HeaderNavigation from './HeaderNavigation';
+import HeaderNavigationSheet from './HeaderNavigationSheet';
+import MobileAccountMenu from './MobileAccountMenu';
+import SupportPopover from './SupportPopover';
 
 export type HeaderProps = ComponentPropsWithoutRef<'header'> & {
   hideNavigation?: boolean;

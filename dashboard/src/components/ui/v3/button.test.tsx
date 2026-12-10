@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/v3/button';
 import { render, screen } from '@/tests/testUtils';
+import { Button } from './button';
 
 describe('Button', () => {
   it('defaults native buttons to type="button" and small size', () => {

@@ -1,5 +1,5 @@
-import { SCORE_BANDS, scoreNode } from '@/features/command-palette/lib/score';
 import type { CommandNode } from '@/features/command-palette/types';
+import { SCORE_BANDS, scoreNode } from './score';
 
 const makeNode = (overrides: Partial<CommandNode>): CommandNode => ({
   id: 'node',

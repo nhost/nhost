@@ -19,16 +19,16 @@ import {
 } from '@/components/ui/v3/dialog';
 import { Input } from '@/components/ui/v3/input';
 import { Label } from '@/components/ui/v3/label';
-import {
-  type BaseNativeQueryFormProps,
-  createNativeQueryFormSchema,
-  DEFAULT_VALUES,
-} from '@/features/orgs/projects/database/native-queries/components/BaseNativeQueryForm/BaseNativeQueryFormTypes';
 import { CreateLogicalModelForm } from '@/features/orgs/projects/database/native-queries/components/CreateLogicalModelForm';
 import { NativeQueryArgumentsSection } from '@/features/orgs/projects/database/native-queries/components/NativeQueryArgumentsSection';
 import type { NativeQueryFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 import { codeMirrorAppBackground } from '@/lib/codeMirrorAppTheme';
 import { useThemePreference } from '@/providers/Theme';
+import {
+  type BaseNativeQueryFormProps,
+  createNativeQueryFormSchema,
+  DEFAULT_VALUES,
+} from './BaseNativeQueryFormTypes';
 
 // Shared by both editors; a stable reference so CodeMirror doesn't reconfigure.
 const SQL_EXTENSIONS = [sql({ dialect: PostgreSQL }), codeMirrorAppBackground];

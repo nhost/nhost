@@ -16,8 +16,8 @@ import {
   projectPages,
   projectSettingsPages,
   projectSubPagesBySlug,
-} from '@/features/command-palette/catalog';
-import type { CommandNode } from '@/features/command-palette/types';
+} from './catalog';
+import type { CommandNode } from './types';
 
 const iconClassName = 'h-4 w-4';
 

@@ -1,4 +1,3 @@
-import type { LogicalModelMutationArgs } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation/types';
 import type {
   CreateLogicalModelSelectPermissionStep,
   LogicalModelItem,
@@ -6,6 +5,7 @@ import type {
 } from '@/utils/hasura-api/generated/schemas';
 import { executeMigration } from '@/utils/hasura-api/migrationFetch';
 import type { MigrationOperationOptions } from '@/utils/hasura-api/types';
+import type { LogicalModelMutationArgs } from './types';
 
 export interface EditLogicalModelMigrationVariables {
   source: string;

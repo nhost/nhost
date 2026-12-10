@@ -1,11 +1,11 @@
 import { vi } from 'vitest';
-import { FreeCombobox } from '@/components/ui/v3/free-combobox';
 import {
   mockScrollIntoViewAndPointerCapture,
   render,
   screen,
   TestUserEvent,
 } from '@/tests/testUtils';
+import { FreeCombobox } from './free-combobox';
 
 mockScrollIntoViewAndPointerCapture();
 

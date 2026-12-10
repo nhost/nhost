@@ -1,6 +1,6 @@
-import { colorForProject } from '@/features/orgs/components/billing/BillingUsage/utils/colorForProject';
-import { shortenProjectID } from '@/features/orgs/components/billing/BillingUsage/utils/shortenProjectID';
 import type { SeriesAccessors } from '@/features/orgs/projects/common/metrics/types';
+import { colorForProject } from './utils/colorForProject';
+import { shortenProjectID } from './utils/shortenProjectID';
 
 export const BILLING_USAGE_SERIES_ACCESSORS: SeriesAccessors = {
   keyFor: (labels) => `project-${labels.projectID}`,

@@ -4,8 +4,8 @@ import {
   LayoutGridIcon,
   UsersIcon,
 } from 'lucide-react';
-import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
 import { NavigationList } from '@/components/layout/NavigationList';
+import { useCurrentRoute } from './useCurrentRoute';
 
 const iconClassName = 'size-4';
 

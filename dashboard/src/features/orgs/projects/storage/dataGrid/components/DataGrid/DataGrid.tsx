@@ -5,7 +5,6 @@ import { mergeRefs } from 'react-merge-refs';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { DataBrowserEmptyState } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState';
 import type { DataBrowserGridColumnDef } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
-import type { UseDataGridOptions } from '@/features/orgs/projects/storage/dataGrid/components/DataGrid/useDataGrid';
 import { DataGridBody } from '@/features/orgs/projects/storage/dataGrid/components/DataGridBody';
 import { DataGridConfigProvider } from '@/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider';
 import { DataGridFrame } from '@/features/orgs/projects/storage/dataGrid/components/DataGridFrame';
@@ -15,6 +14,7 @@ import { DataTableDesignProvider } from '@/features/orgs/projects/storage/dataGr
 import { cn } from '@/lib/utils';
 import AllColumnsHiddenMessage from './AllColumnsHiddenMessage';
 import type { UnknownDataGridRow } from './types';
+import type { UseDataGridOptions } from './useDataGrid';
 import useDataGrid from './useDataGrid';
 
 export interface DataGridProps<

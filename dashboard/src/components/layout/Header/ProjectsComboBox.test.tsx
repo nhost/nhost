@@ -1,10 +1,10 @@
-import ProjectsComboBox from '@/components/layout/Header/ProjectsComboBox';
 import {
   mockScrollIntoViewAndPointerCapture,
   render,
   screen,
   TestUserEvent,
 } from '@/tests/testUtils';
+import ProjectsComboBox from './ProjectsComboBox';
 
 const push = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({

@@ -1,8 +1,6 @@
 import { MenuIcon, XIcon } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
-import DashboardNavigation from '@/components/layout/DashboardNavigation/DashboardNavigation';
-import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
 import { Button } from '@/components/ui/v3/button';
 import {
   Sheet,
@@ -14,6 +12,8 @@ import {
 } from '@/components/ui/v3/sheet';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import DashboardNavigation from './DashboardNavigation';
+import { useCurrentRoute } from './useCurrentRoute';
 
 export default function DashboardNavigationSheet() {
   const [open, setOpen] = useState(false);
