@@ -100,7 +100,8 @@ export default function TOMLEditor() {
     try {
       jsonEditedConfig = TOML.parse(tomlCode);
     } catch (error) {
-      const { line, col } = error;
+      // @iarna/toml's parse error carries the position of the problem.
+      const { line, col } = error as { line?: number; col?: number };
       let message = `An error occurred while parsing the TOML file. Please check the syntax.`;
       if (line !== undefined && col !== undefined) {
         message = `An error occurred while parsing the TOML file. Please check the syntax at line ${line}, column ${col}.`;

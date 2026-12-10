@@ -16,6 +16,7 @@ import type { FileUploadButtonProps } from '@/features/orgs/projects/storage/dat
 import { FileUploadButton } from '@/features/orgs/projects/storage/dataGrid/components/FileUploadButton';
 import type { Files } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 
 export interface FilesDataGridControlsProps {
@@ -93,7 +94,7 @@ export default function FilesDataGridControls({
         await refetchData();
       }
     } catch (error) {
-      triggerToast(error.message || 'Unknown error occurred');
+      triggerToast(getCaughtErrorMessage(error, 'Unknown error occurred'));
     } finally {
       setDeleteLoading(false);
     }

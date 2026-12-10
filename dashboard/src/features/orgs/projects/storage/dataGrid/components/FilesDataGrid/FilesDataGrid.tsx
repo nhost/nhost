@@ -27,6 +27,7 @@ import type { Files, GetBucketQuery } from '@/generated/graphql';
 import { Order_By as OrderBy } from '@/generated/graphql';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { isNotEmptyValue } from '@/lib/utils';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showLoadingToast, triggerToast } from '@/utils/toast';
 
 export type StoredFile = Omit<Files, 'bucket'> & {
@@ -313,7 +314,9 @@ export default function FilesDataGrid({
         toast.remove(toastId);
       }
 
-      triggerToast(uploadError.message);
+      triggerToast(
+        getCaughtErrorMessage(uploadError, 'The file could not be uploaded.'),
+      );
     }
 
     // biome-ignore lint/style/noParameterAssign: reset file input's value
