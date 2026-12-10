@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -15,63 +16,134 @@ import (
 
 func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wide PATH override.
 	const (
-		startBase = "up -d --wait --remove-orphans auth graphql postgres"
-		startRun  = "up -d --wait --wait-timeout 180 --remove-orphans run-example"
-		stopRun   = "stop run-example"
-		hasura    = "exec -T --interactive=false console hasura-cli "
-		endpoint  = " --endpoint http://graphql:8080"
-		flags     = " --skip-update-check"
-		all       = " --all-databases" + flags
-		migrate   = hasura + "migrate apply" + endpoint + all
+		startPrefix = "up -d --wait --remove-orphans "
+		startBase   = startPrefix + "auth graphql postgres"
+		startCore   = startBase + " storage"
+		withConsole = startPrefix + "auth console graphql postgres storage"
+		startRun    = "up -d --wait --wait-timeout 180 --remove-orphans run-example"
+		stopRun     = "stop run-example"
+		restartRun  = "restart run-example"
+		waitStorage = "exec -T --interactive=false graphql curl --fail --silent --show-error --output /dev/null " +
+			"--retry 90 --retry-connrefused --retry-delay 2 --retry-max-time 180 --max-time 5 http://storage:5000/healthz"
+		hasura   = "exec -T --interactive=false console hasura-cli "
+		endpoint = " --endpoint http://graphql:8080"
+		flags    = " --skip-update-check"
+		all      = " --all-databases" + flags
+		migrate  = hasura + "migrate apply" + endpoint + all
+		reload   = hasura + "metadata reload" + endpoint + flags
 	)
 
-	baseCommands := []string{
-		startBase,
+	projectCommands := []string{
 		migrate,
 		hasura + "metadata apply" + endpoint + flags,
 		hasura + "seed apply" + endpoint + all,
-		"restart auth",
-		startBase,
-		hasura + "metadata export" + endpoint + flags,
-		hasura + "metadata reload" + endpoint + flags,
 	}
+	runStack := []string{"postgres", "auth", "console", "graphql", "storage", "run-example"}
+	initializeRunStack := slices.Concat(
+		[]string{stopRun, startCore, waitStorage, startRun, withConsole},
+		projectCommands,
+		[]string{"restart storage auth", withConsole},
+	)
 	tests := []struct {
-		name           string
-		services       []string
-		failMigrations bool
-		want           []string
+		name       string
+		services   []string
+		failOnLast bool
+		want       []string
 	}{
 		{
-			name:           "starts Run after metadata",
-			services:       []string{"postgres", "auth", "graphql", "run-example"},
-			failMigrations: false,
-			want:           slices.Concat([]string{stopRun}, baseCommands, []string{startRun}),
+			name:       "starts Run before project initialization and restarts it afterward without exporting metadata",
+			services:   runStack,
+			failOnLast: false,
+			want:       slices.Concat(initializeRunStack, []string{restartRun, startRun, reload}),
 		},
 		{
-			name:           "skips Run after migration error",
-			services:       []string{"postgres", "auth", "graphql", "run-example"},
-			failMigrations: true,
-			want:           []string{stopRun, startBase, migrate},
+			name:       "starts and restarts Run without Auth",
+			services:   []string{"postgres", "console", "graphql", "storage", "run-example"},
+			failOnLast: false,
+			want: slices.Concat(
+				[]string{
+					stopRun, startPrefix + "graphql postgres storage", waitStorage, startRun,
+					startPrefix + "console graphql postgres storage",
+				},
+				projectCommands,
+				[]string{
+					"restart storage",
+					startPrefix + "console graphql postgres storage",
+					restartRun,
+					startRun,
+					reload,
+				},
+			),
 		},
 		{
-			name:           "starts only the base stack without Run services",
-			services:       []string{"postgres", "auth", "graphql"},
-			failMigrations: false,
-			want:           baseCommands,
+			name:       "skips Run and migrations after core readiness error",
+			services:   runStack,
+			failOnLast: true,
+			want:       []string{stopRun, startCore},
+		},
+		{
+			name:       "skips Run and migrations after Storage readiness error",
+			services:   runStack,
+			failOnLast: true,
+			want:       []string{stopRun, startCore, waitStorage},
+		},
+		{
+			name:       "skips migrations after Run readiness error",
+			services:   runStack,
+			failOnLast: true,
+			want:       []string{stopRun, startCore, waitStorage, startRun},
+		},
+		{
+			name:       "skips metadata and seeds after migration error",
+			services:   runStack,
+			failOnLast: true,
+			want:       []string{stopRun, startCore, waitStorage, startRun, withConsole, migrate},
+		},
+		{
+			name:       "skips metadata reload after Run restart error",
+			services:   runStack,
+			failOnLast: true,
+			want:       slices.Concat(initializeRunStack, []string{restartRun}),
+		},
+		{
+			name:       "skips metadata reload after restarted Run readiness error",
+			services:   runStack,
+			failOnLast: true,
+			want:       slices.Concat(initializeRunStack, []string{restartRun, startRun}),
+		},
+		{
+			name:       "starts only the base stack without Run services",
+			services:   []string{"postgres", "auth", "graphql"},
+			failOnLast: false,
+			want: slices.Concat(
+				[]string{startBase},
+				projectCommands,
+				[]string{
+					"restart auth",
+					startBase,
+					hasura + "metadata export" + endpoint + flags,
+					reload,
+				},
+			),
 		},
 	}
 
 	for _, tt := range tests { //nolint:paralleltest // Uses a process-wide PATH override.
 		t.Run(tt.name, func(t *testing.T) {
-			testStartProject(t, tt.services, tt.failMigrations, tt.want)
+			testStartProject(t, tt.services, tt.failOnLast, tt.want)
 		})
 	}
 }
 
-func testStartProject(t *testing.T, services []string, failMigrations bool, want []string) {
+func testStartProject(t *testing.T, services []string, failOnLast bool, want []string) {
 	t.Helper()
 
-	ce, dc, log := prepareStartupFixture(t, failMigrations)
+	failAt := 0
+	if failOnLast {
+		failAt = len(want)
+	}
+
+	ce, dc, log := prepareStartupFixture(t, failAt)
 
 	file := &dockercompose.ComposeFile{
 		Services: make(map[string]*dockercompose.Service, len(services)),
@@ -82,8 +154,8 @@ func testStartProject(t *testing.T, services []string, failMigrations bool, want
 	}
 
 	err := startProject(t.Context(), ce, dc, file, true)
-	if (err != nil) != failMigrations {
-		t.Fatalf("startProject returned %v (failMigrations=%t)", err, failMigrations)
+	if (err != nil) != failOnLast {
+		t.Fatalf("startProject returned %v (failOnLast=%t)", err, failOnLast)
 	}
 
 	data, err := os.ReadFile(log)
@@ -98,7 +170,7 @@ func testStartProject(t *testing.T, services []string, failMigrations bool, want
 
 func prepareStartupFixture(
 	t *testing.T,
-	failMigrations bool,
+	failAt int,
 ) (*clienv.CliEnv, *dockercompose.DockerCompose, string) {
 	t.Helper()
 
@@ -123,19 +195,13 @@ func prepareStartupFixture(
 	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("DOCKER_LOG", log)
 
-	fail := "0"
-	if failMigrations {
-		fail = "1"
-	}
-
-	t.Setenv("FAIL_MIGRATIONS", fail)
+	t.Setenv("FAIL_AT", strconv.Itoa(failAt))
 
 	const docker = `#!/bin/sh
+set -e
 shift 7
 printf '%s\n' "$*" >> "$DOCKER_LOG"
-case "$*" in
-  *'migrate apply'*) [ "${FAIL_MIGRATIONS:-0}" = 0 ] ;;
-esac
+[ "$(wc -l < "$DOCKER_LOG")" -ne "$FAIL_AT" ]
 `
 	if err := os.WriteFile(filepath.Join(root, "docker"), []byte(docker), 0o700); err != nil {
 		t.Fatal(err)
