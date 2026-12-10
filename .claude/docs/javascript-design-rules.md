@@ -177,7 +177,7 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 ### Forms
 
 - `react-hook-form` for forms.
-- `zod` for validation, via `@hookform/resolvers`. Don't use yup in new code: it's being removed.
+- `zod` for validation, via `@hookform/resolvers`. yup is being removed: dependency-cruiser's `no-yup` rule rejects new imports of it, and its known violations list the files that still use it.
 
 ### State
 

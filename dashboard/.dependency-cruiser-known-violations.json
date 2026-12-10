@@ -1532,6 +1532,2052 @@
   },
   {
     "type": "dependency",
+    "from": "src/features/account/settings/components/CreatePATForm/CreatePATForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/account/settings/components/CreatePATForm/CreatePATForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/account/settings/components/DisplayNameSetting/DisplayNameSetting.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/account/settings/components/DisplayNameSetting/DisplayNameSetting.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/account/settings/components/EmailSetting/EmailSetting.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/account/settings/components/EmailSetting/EmailSetting.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/AssistantForm/AssistantForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/AssistantForm/AssistantForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/AutoEmbeddingsForm/AutoEmbeddingsForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/AutoEmbeddingsForm/AutoEmbeddingsForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/FileStoreForm/FileStoreForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/FileStoreForm/FileStoreForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/settings/components/AISettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/ai/settings/components/AISettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AllowedEmailSettings/AllowedEmailSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AllowedEmailSettings/AllowedEmailSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AllowedRedirectURLsSettings/AllowedRedirectURLsSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AllowedRedirectURLsSettings/AllowedRedirectURLsSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AnonymousSignInSettings/AnonymousSignInSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AnonymousSignInSettings/AnonymousSignInSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AppleProviderSettings/AppleProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AppleProviderSettings/AppleProviderSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AuthServiceVersionSettings/AuthServiceVersionSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AuthServiceVersionSettings/AuthServiceVersionSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AzureADProviderSettings/AzureADProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/AzureADProviderSettings/AzureADProviderSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/BaseProviderSettings/BaseProviderSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/BlockedEmailSettings/BlockedEmailSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/BlockedEmailSettings/BlockedEmailSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/ClientURLSettings/ClientURLSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/ClientURLSettings/ClientURLSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/ConcealErrorsSettings/ConcealErrorsSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/DiscordProviderSettings/DiscordProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/EmailAndPasswordSettings/EmailAndPasswordSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/EmailAndPasswordSettings/EmailAndPasswordSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/EntraIDProviderSettings/EntraIDProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/EntraIDProviderSettings/EntraIDProviderSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/FacebookProviderSettings/FacebookProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/GitHubProviderSettings/GitHubProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/GoogleProviderSettings/GoogleProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/GoogleProviderSettings/GoogleProviderSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/GravatarSettings/GravatarSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/GravatarSettings/GravatarSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/LinkedInProviderSettings/LinkedInProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/MagicLinkSettings/MagicLinkSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/MagicLinkSettings/MagicLinkSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/MFASettings/MFASettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/MFASettings/MFASettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/OAuth2ProviderSettings/OAuth2ProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/OAuth2ProviderSettings/OAuth2ProviderSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/PostmarkSettings/PostmarkSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/PostmarkSettings/PostmarkSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/SessionSettings/SessionSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/SessionSettings/SessionSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/SMSSettings/SMSSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/SMSSettings/SMSSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/SMTPSettings/SMTPSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/SMTPSettings/SMTPSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/SpotifyProviderSettings/SpotifyProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/TwitchProviderSettings/TwitchProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/TwitterProviderSettings/TwitterProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/TwitterProviderSettings/TwitterProviderSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/UserCreationSettings/UserCreationSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/WebAuthnSettings/WebAuthnSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/WebAuthnSettings/WebAuthnSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/WindowsLiveProviderSettings/WindowsLiveProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/WorkOsProviderSettings/WorkOsProviderSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/components/WorkOsProviderSettings/WorkOsProviderSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/OTPEmailSettings/OTPEmailSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/authentication/settings/OTPEmailSettings/OTPEmailSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/common/utils/permissions/validationSchemas/basePermissionValidationSchema.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/AuthDomain/AuthDomain.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/AuthDomain/AuthDomain.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/DatabaseDomain/DatabaseDomain.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/HasuraDomain/HasuraDomain.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/HasuraDomain/HasuraDomain.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/RunServicePortDomain/RunServicePortDomain.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/RunServicePortDomain/RunServicePortDomain.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/ServerlessFunctionsDomain/ServerlessFunctionsDomain.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/custom-domains/settings/components/ServerlessFunctionsDomain/ServerlessFunctionsDomain.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseForeignKeyForm/BaseForeignKeyForm.test.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseForeignKeyForm/BaseForeignKeyForm.test.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseForeignKeyForm/BaseForeignKeyForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseTableForm/BaseTableForm.test.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseTableForm/BaseTableForm.test.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/BaseTableForm/BaseTableForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/CreateForeignKeyForm/CreateForeignKeyForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/CreateForeignKeyForm/CreateForeignKeyForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/CreateRecordForm/CreateRecordForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/CreateTableForm/CreateTableForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/CreateTableForm/CreateTableForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckEditor.test.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckEditor.test.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditForeignKeyForm/EditForeignKeyForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditForeignKeyForm/EditForeignKeyForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditPermissionsForm/RolePermissionEditorForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditPermissionsForm/sections/RowPermissionSection.test.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditPermissionsForm/validationSchemas.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditRecordForm/EditRecordForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditTableForm/EditTableForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/components/EditTableForm/EditTableForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/dataGrid/utils/validationSchemaHelpers/validationSchemaHelpers.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/native-queries/components/LogicalModelCustomCheckEditor/LogicalModelCustomCheckEditor.test.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/native-queries/components/LogicalModelPermissionForm/LogicalModelPermissionForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/native-queries/components/LogicalModelPermissionForm/validationSchema.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/DatabaseAllowedCIDRs/DatabaseAllowedCIDRs.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/DatabaseAllowedCIDRs/DatabaseAllowedCIDRs.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/DatabaseConnectionInfo/DatabaseConnectionInfo.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/DatabaseConnectionInfo/DatabaseConnectionInfo.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/DatabaseServiceVersionSettings/DatabaseServiceVersionSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/DatabaseServiceVersionSettings/DatabaseServiceVersionSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/DatabaseStorageCapacity/DatabaseStorageCapacity.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/DatabaseStorageCapacity/DatabaseStorageCapacity.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/components/ResetDatabasePasswordSettings/ResetDatabasePasswordSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/database/settings/utils/resetDatabasePasswordValidationSchema/resetDatabasePasswordValidationSchema.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/deployments/components/DeploymentServiceLogs/DeploymentServiceLogsHeader.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/deployments/components/DeploymentServiceLogs/DeploymentServiceLogsHeader.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/environmentVariables/settings/components/BaseEnvironmentVariableForm/BaseEnvironmentVariableForm.test.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/environmentVariables/settings/components/BaseEnvironmentVariableForm/BaseEnvironmentVariableForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/environmentVariables/settings/components/CreateEnvironmentVariableForm/CreateEnvironmentVariableForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/environmentVariables/settings/components/EditJwtSecretForm/EditJwtSecretForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/environmentVariables/settings/components/EditJwtSecretForm/EditJwtSecretForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/general/settings/components/GeneralSettings/GeneralSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/general/settings/components/GeneralSettings/GeneralSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraAllowListSettings/HasuraAllowListSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraAllowListSettings/HasuraAllowListSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraConsoleSettings/HasuraConsoleSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraConsoleSettings/HasuraConsoleSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraCorsDomainSettings/HasuraCorsDomainSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraCorsDomainSettings/HasuraCorsDomainSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraDevModeSettings/HasuraDevModeSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraDevModeSettings/HasuraDevModeSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraEnabledAPISettings/HasuraEnabledAPISettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraEnabledAPISettings/HasuraEnabledAPISettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraInferFunctionPermissionsSettings/HasuraInferFunctionPermissionsSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraInferFunctionPermissionsSettings/HasuraInferFunctionPermissionsSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraLogLevelSettings/HasuraLogLevelSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraLogLevelSettings/HasuraLogLevelSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraPoolSizeSettings/HasuraPoolSizeSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraPoolSizeSettings/HasuraPoolSizeSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraRemoteSchemaPermissionsSettings/HasuraRemoteSchemaPermissionsSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraRemoteSchemaPermissionsSettings/HasuraRemoteSchemaPermissionsSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraServiceVersionSettings/HasuraServiceVersionSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/hasura/settings/components/HasuraServiceVersionSettings/HasuraServiceVersionSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/jwt/settings/components/JWTSettings/JWTSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/jwt/settings/types/jwtSecrets.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/logs/components/LogsHeader/LogsHeader.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/logs/components/LogsHeader/LogsHeader.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/metrics/settings/components/ContactPointsSettings/ContactPointsSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/metrics/settings/components/ContactPointsSettings/ContactPointsSettingsTypes.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/metrics/settings/components/MetricsSettings/MetricsSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/metrics/settings/components/MetricsSettings/MetricsSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/metrics/settings/components/MetricsSMTPSettings/MetricsSMTPSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/metrics/settings/components/MetricsSMTPSettings/MetricsSMTPSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/permissions/settings/components/BasePermissionVariableForm/BasePermissionVariableForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/permissions/settings/components/CreatePermissionVariableForm/CreatePermissionVariableForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/permissions/settings/components/EditPermissionVariableForm/EditPermissionVariableForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/rate-limiting/settings/components/AuthLimitingForm/AuthLimitingForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/rate-limiting/settings/components/AuthLimitingForm/AuthLimitingForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/rate-limiting/settings/components/RateLimitingForm/RateLimitingForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/rate-limiting/settings/components/RateLimitingForm/RateLimitingForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/rate-limiting/settings/components/RunServiceLimitingForm/RunServiceLimitingForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/rate-limiting/settings/components/RunServiceLimitingForm/RunServiceLimitingForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/rate-limiting/settings/components/validationSchemas.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/resources/settings/components/ResourcesForm/ResourcesForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/resources/settings/utils/presets/useApplyPreset.test.ts",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema/resourceSettingsValidationSchema.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/roles/settings/components/BaseRoleForm/BaseRoleForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/roles/settings/components/CreateRoleForm/CreateRoleForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/roles/settings/components/EditRoleForm/EditRoleForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/secrets/settings/components/BaseSecretForm/BaseSecretForm.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/secrets/settings/components/CreateSecretForm/CreateSecretForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/services/components/ServiceForm/components/ReplicasFormSection/ReplicasFormSection.test.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/services/components/ServiceForm/ServiceForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/services/components/ServiceForm/ServiceFormTypes.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/StorageRolePermissionEditorForm.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/StorageRowPermissionsSection.test.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/EditStoragePermissions/validationSchemas.ts",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/settings/components/StorageAVSettings/HasuraStorageAVSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/settings/components/StorageAVSettings/HasuraStorageAVSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/settings/components/StorageServiceVersionSettings/StorageServiceVersionSettings.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/settings/components/StorageServiceVersionSettings/StorageServiceVersionSettings.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/pages/password/new.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/pages/password/new.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/pages/password/reset.tsx",
+    "to": "node_modules/@hookform/resolvers/yup/dist/index.d.ts",
+    "unresolvedTo": "@hookform/resolvers/yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/pages/password/reset.tsx",
+    "to": "node_modules/yup/index.esm.js",
+    "unresolvedTo": "yup",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-yup"
+    }
+  },
+  {
+    "type": "dependency",
     "from": "src/features/orgs/projects/authentication/users/components/EditUserForm/EditUserForm.tsx",
     "to": "src/pages/orgs/[orgSlug]/projects/[appSubdomain]/auth/users.tsx",
     "unresolvedTo": "@/pages/orgs/[orgSlug]/projects/[appSubdomain]/auth/users",
