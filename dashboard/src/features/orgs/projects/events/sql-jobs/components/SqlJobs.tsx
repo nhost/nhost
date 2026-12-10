@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
+import { EmptyState } from '@/components/common/EmptyState';
 import { FeatureSidebar } from '@/components/layout/FeatureSidebar';
 import SidebarNoticeRow from '@/components/layout/SidebarNoticeRow/SidebarNoticeRow';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
@@ -38,7 +39,6 @@ import { PreloadExtensionDialog } from '@/features/orgs/projects/database/extens
 import { usePostgresExtensionsQuery } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
 import { usePreloadedLibrariesQuery } from '@/features/orgs/projects/database/extensions/hooks/usePreloadedLibrariesQuery';
 import { describeCronSchedule } from '@/features/orgs/projects/events/common/components/CronScheduleInput/cron-schedule';
-import { EventsEmptyState } from '@/features/orgs/projects/events/common/components/EventsEmptyState';
 import CronJobListItem from '@/features/orgs/projects/events/cron-jobs/components/CronJobListItem';
 import {
   CronJobsSidebarError,
@@ -336,7 +336,8 @@ export default function SqlJobs() {
       }
       if (jobId) {
         return (
-          <EventsEmptyState
+          <EmptyState
+            icon={SquareTerminal}
             title="SQL job not found"
             description="Select another job from the sidebar."
           />
@@ -382,7 +383,8 @@ export default function SqlJobs() {
       );
     }
     return (
-      <EventsEmptyState
+      <EmptyState
+        icon={kind === 'sql' ? SquareTerminal : Webhook}
         title="Cron jobs"
         description="Select a job from the sidebar to get started."
       />

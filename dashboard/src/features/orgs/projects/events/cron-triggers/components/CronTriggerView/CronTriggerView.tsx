@@ -1,8 +1,8 @@
-import { Pencil } from 'lucide-react';
+import { Pencil, Webhook } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
+import { EmptyState } from '@/components/common/EmptyState';
 import { Tabs, TabsContent } from '@/components/ui/v3/tabs';
-import { EventsEmptyState } from '@/features/orgs/projects/events/common/components/EventsEmptyState';
 import { useEventPagination } from '@/features/orgs/projects/events/common/hooks/useEventPagination';
 import { useGetScheduledEventLogsQuery } from '@/features/orgs/projects/events/common/hooks/useGetScheduledEventLogsQuery';
 import CronJobPaneHeader from '@/features/orgs/projects/events/cron-jobs/components/CronJobPaneHeader';
@@ -73,7 +73,8 @@ export default function CronTriggerView() {
 
   if (error instanceof Error) {
     return (
-      <EventsEmptyState
+      <EmptyState
+        icon={Webhook}
         title="Webhook job not found"
         description={
           <span>
@@ -90,7 +91,8 @@ export default function CronTriggerView() {
 
   if (!cronTrigger) {
     return (
-      <EventsEmptyState
+      <EmptyState
+        icon={Webhook}
         title="Webhook job not found"
         description={
           <span>
