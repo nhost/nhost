@@ -1,6 +1,7 @@
 {
   "root": false,
   "extends": "//",
+  "plugins": ["./biome-plugins/noMappedNavigation.grit"],
   "linter": {
     "enabled": true,
     "rules": {
