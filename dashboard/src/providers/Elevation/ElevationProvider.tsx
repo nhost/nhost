@@ -6,6 +6,7 @@ import { useHasuraClaims } from '@/hooks/useHasuraClaims';
 import { useUserData } from '@/hooks/useUserData';
 import useDeleteReplacedSession from '@/providers/Auth/useDeleteReplacedSession';
 import { useNhostClient } from '@/providers/nhost';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
 import { ElevationContext } from './ElevationContext';
 
@@ -67,7 +68,10 @@ function ElevationProvider({ children }: PropsWithChildren) {
       return elevated;
     } catch (error) {
       showErrorToast(
-        error?.message || 'Could not verify your security settings.',
+        getCaughtErrorMessage(
+          error,
+          'Could not verify your security settings.',
+        ),
       );
       return false;
     }

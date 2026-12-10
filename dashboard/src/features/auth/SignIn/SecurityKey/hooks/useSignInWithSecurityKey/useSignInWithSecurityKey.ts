@@ -1,8 +1,11 @@
+import type { ErrorResponse } from '@nhost/nhost-js/auth';
+import { FetchError } from '@nhost/nhost-js/fetch';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useState } from 'react';
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import { isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
 
 interface Props {
@@ -24,17 +27,21 @@ function useSignInWithSecurityKey({ onNeedsEmailVerification }: Props) {
       });
       saveLastSignInMethod('security-key');
     } catch (error) {
-      let errorMessage =
-        error?.message ||
-        'An error occurred while signing in. Please try again.';
+      let errorMessage = getCaughtErrorMessage(
+        error,
+        'An error occurred while signing in. Please try again.',
+      );
+      const body =
+        error instanceof FetchError
+          ? (error as FetchError<ErrorResponse>).body
+          : undefined;
 
-      if (isNotEmptyValue(error?.body)) {
-        const errorCode = error.body.error;
-        if (errorCode === 'unverified-user') {
+      if (isNotEmptyValue(body)) {
+        if (body.error === 'unverified-user') {
           onNeedsEmailVerification();
           return;
         }
-        errorMessage = error.body.message;
+        errorMessage = body.message;
       }
       showErrorToast(errorMessage);
     } finally {
