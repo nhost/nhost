@@ -7,75 +7,81 @@ head:
     content: "Send Raw GraphQL Requests to Nhost Cloud from the CLI | Nhost Docs"
 ---
 
-`nhost cloud graphql schema` and `nhost cloud graphql request` let you inspect the Nhost Cloud schema and send GraphQL requests from the CLI. The Nhost Cloud API manages your organizations and projects, and is separate from your project's own [GraphQL API](/products/graphql). `nhost cloud graphql schema` reads a snapshot bundled with the CLI, and `nhost cloud graphql request` sends a query or mutation with your account's permissions. `nhost cloud graphql schema` needs no login, `NHOST_PAT` or network access. For the full syntax, see the [command reference](/reference/cli/commands#nhost-cloud-graphql).
+import { Icon } from '@astrojs/starlight/components';
 
-If your agent has the [CLI MCP tools](/platform/cli/mcp) and they cover your task, use them instead. Use these commands for tasks they don't cover, or when the MCP server isn't set up, such as in a script.
+The Nhost Cloud API is the GraphQL API that manages your organizations and projects. It's separate from your project's own [GraphQL API](/products/graphql). The CLI has two commands for it:
 
-The MCP server allows mutations to Nhost Cloud only if `enable_mutations` is on in its [configuration](/platform/cli/mcp/configuration). `nhost cloud graphql request` sends mutations without that setting, so set your agent to ask before it runs `nhost cloud graphql request` (see [Set up your agent](#set-up-your-agent)).
+| Command | What it does |
+| --- | --- |
+| `nhost cloud graphql schema` | Prints the schema from a snapshot bundled with the CLI. Works offline and without signing in. |
+| `nhost cloud graphql request` | Sends a query or mutation with your account's permissions. |
 
-The Nhost Cloud API calls projects `apps`, so that's the name you see in the schema and in the examples on this page.
+For the full syntax, see the [command reference](/reference/cli/commands#nhost-cloud-graphql).
 
-## Sign in
+If your agent has the [CLI MCP server](/platform/cli/mcp), its tools reach the same API, so start there. `nhost cloud graphql request` is for tasks those tools don't cover, or for setups without the MCP server, such as a script or CI.
 
-Only `nhost cloud graphql request` uses your CLI login session. You can inspect the schema without signing in. To send a request, sign in first:
+## Authenticate
+
+`nhost cloud graphql request` uses your CLI login session. If you haven't signed in, run:
 
 ```bash
 nhost login
 ```
 
-This opens your browser to sign in to your Nhost account and saves the session in `~/.nhost/state/auth.json`, or in `$XDG_STATE_HOME/nhost/auth.json` if `XDG_STATE_HOME` is set. Other CLI commands and the CLI MCP server use the same session.
+This opens your browser to sign in to your Nhost account and saves the session to `~/.nhost/state/auth.json`, or `$XDG_STATE_HOME/nhost/auth.json` if that's set. Other CLI commands and the MCP server share the same session. `nhost cloud graphql request` renews the session on each call and saves it back, without opening a browser or asking for input. If the session is missing, expired or revoked, the command fails until you run `nhost login`.
 
-`nhost cloud graphql request` never opens a browser or asks for input. Each call gets a short-lived access token from the saved session and saves the renewed session back to the file. If there's no session, or it has expired or been revoked, the command fails, and you need to run `nhost login` again.
+To use a personal access token instead, for example in CI, set the `NHOST_PAT` environment variable, and the command uses it in place of the saved session. You can create a token in the dashboard under <a href="https://app.nhost.io/account" target="_blank" rel="noopener noreferrer"><strong>Account Settings → Personal Access Tokens</strong><span class="not-content" style="display:inline-block;vertical-align:-0.2em;margin-left:.1em"><Icon name="external" /></span></a>.
 
-To use a personal access token instead, for example in CI, set the `NHOST_PAT` environment variable. When it's set, `nhost cloud graphql request` uses the token and ignores the saved session. You can create a token in the dashboard under **Account Settings**.
+## Agent setup
 
-## Set up your agent
+Set your agent's permissions, such as Claude Code's allow and ask lists, so that:
 
-In your agent's command permissions:
+- `nhost cloud graphql schema` runs with any arguments. It's read-only.
+- `nhost cloud graphql request` needs your approval every time, since it can return secrets like the Hasura admin secret and change your organizations and projects.
 
-- Let `nhost cloud graphql schema` run with any arguments without approval. It's read-only and works offline.
-- Require your approval for every `nhost cloud graphql request` call. Reads can return sensitive values, such as a project's secrets and its Hasura admin secret, and your agent sees everything the command prints. Mutations can change your organizations and projects.
+The MCP server sends mutations to Nhost Cloud only if `enable_mutations` is `true` in its [configuration](/platform/cli/mcp/configuration). Since `nhost cloud graphql request` has no such setting, that approval is your only safeguard.
 
-If your agent runs `nhost cloud graphql request` in a sandbox and uses your login session, give it read and write access to the session folder: `~/.nhost/state/`, or `$XDG_STATE_HOME/nhost/` if `XDG_STATE_HOME` is set. Without it, requests can fail, and you may need to run `nhost login` again. With `NHOST_PAT` set, the session folder isn't used. `nhost cloud graphql schema` doesn't use the session.
+If a sandboxed agent uses your login session instead of `NHOST_PAT`, give it read and write access to the session folder, `~/.nhost/state/` (or `$XDG_STATE_HOME/nhost/`). The command saves the renewed session there on every request, so without that access requests can fail, and you may need to run `nhost login` again.
 
-:::caution
-`nhost cloud graphql request` sends mutations as written, with no further checks or confirmation. Review the operation and variables before you approve the call.
-:::
+## Inspect schema
 
-## Inspect the schema
-
-Start with the summary to find the query and mutation names:
+To list every query and mutation, run the command with no arguments. You'll see projects called `apps`, which is the Nhost Cloud API's name for them:
 
 ```bash
 nhost cloud graphql schema
 ```
 
-With no arguments, the command prints indented JSON with sorted root field names in the `query` and `mutation` arrays.
+The output is a JSON object whose `query` and `mutation` arrays list every query and mutation name in sorted order.
 
-Name a query or mutation field to see its arguments, return type and related type definitions as GraphQL schema definition language (SDL):
+Add query or mutation names to the command to see their arguments and return types. For example, for the `apps` query and the `updateApp` mutation:
 
 ```bash
-nhost cloud graphql schema apps
-nhost cloud graphql schema updateApp
+nhost cloud graphql schema apps updateApp
 ```
 
-You can name several fields at once, and mix queries and mutations, for example `nhost cloud graphql schema apps updateApp`.
+For each query or mutation in the command, it prints its arguments, return type, and related type definitions in GraphQL schema definition language (SDL).
 
-Use `--depth N` (default `1`) to limit how many levels of object, input, interface and union types are defined. Selected root fields are level `0`; their return and argument types are level `1`. Each further type reference adds a level. Deeper types stay referenced but aren't defined. Used enums and custom scalars are always included; built-in scalars aren't defined.
+### Control schema depth
 
-`--depth 0` prints only the selected root field signatures with their enums and custom scalars. Use a large depth to include every needed type, for example:
+By default, the output defines the argument and return types of each query and mutation, and lists the types those refer to by name only. `--depth N` sets how many levels of types are defined:
+
+| `--depth` | Defines |
+| --- | --- |
+| `0` | No types, only the query and mutation signatures |
+| `1` (default) | Their argument and return types |
+| `2` or more | Also the types each previous level refers to |
+
+Enums and custom scalars that the output uses are defined at every depth. `--depth` needs at least one query or mutation name.
+
+Output grows quickly, so start with the default. When a type you need appears by name only, raise `--depth`. To print every type a query or mutation needs, use a large value:
 
 ```bash
 nhost cloud graphql schema updateConfig --depth 10
 ```
 
-Output grows quickly with depth, so raise `--depth` only as far as needed.
+## Send query
 
-`--depth` requires at least one field name.
-
-## Send a query
-
-`nhost cloud graphql request` takes one quoted GraphQL document and an optional `--variables` JSON object. It sends queries and mutations, and refuses subscriptions.
+`nhost cloud graphql request` takes one GraphQL document, wrapped in single quotes so your shell doesn't expand GraphQL variables like `$id`. Pass their values as a JSON object with `--variables`. The command sends queries and mutations, and refuses subscriptions.
 
 For example, to list up to five projects, ordered by name:
 
@@ -91,12 +97,25 @@ nhost cloud graphql request 'query {
 The output looks like this:
 
 ```json
-{"apps":[{"id":"<project-id>","name":"My project"}]}
+{
+  "apps": [
+    {
+      "id": "<project-id>",
+      "name": "My project"
+    }
+  ]
+}
 ```
 
-## Send a mutation
+## Send mutation
 
-This example renames a project. Replace `<project-id>` with an `id` from the previous query, and `New project name` with the new name:
+Mutations use the same command as queries and can change your organizations and projects, such as renaming a project or updating its configuration.
+
+:::caution
+`nhost cloud graphql request` sends mutations as written, with no further checks or confirmation. Review the operation and variables before you approve the call.
+:::
+
+To rename a project, replace `<project-id>` with an `id` from the query above and run:
 
 ```bash
 nhost cloud graphql request 'mutation RenameProject($id: uuid!, $name: String!) {
@@ -107,8 +126,12 @@ nhost cloud graphql request 'mutation RenameProject($id: uuid!, $name: String!) 
 }' --variables '{"id":"<project-id>","name":"New project name"}'
 ```
 
-`nhost cloud graphql request` doesn't retry the GraphQL request. After a network error, you can't tell whether the mutation was applied, so query the current state before you send it again.
+If a mutation fails with a network error, check the current state before you send it again. The change may have gone through, and the command doesn't retry on its own.
 
 ## Output and errors
 
-On success, `nhost cloud graphql schema` prints summary JSON or selected SDL to stdout. `nhost cloud graphql request` prints only the response's `data` field as JSON to stdout. On any failure, the command exits with code `1` and writes the error to stderr. For GraphQL and HTTP errors, `nhost cloud graphql request` includes the server's response in the error.
+`nhost cloud graphql schema` and `nhost cloud graphql request` write results and errors to separate streams, which matters when a script or agent reads their output:
+
+- On success, the result goes to stdout. `schema` prints the summary JSON or SDL, and `request` prints the response's `data` field as JSON.
+- On failure, the command exits with code `1` and prints the error to stderr. For GraphQL and HTTP errors, the error includes the server's response.
+- An unknown flag or an invalid flag value also prints help text to stdout. Check the exit code before you use the output.
