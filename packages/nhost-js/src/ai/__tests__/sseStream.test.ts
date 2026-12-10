@@ -140,7 +140,7 @@ describe('AI service SSE protocol', () => {
             'event: tool_result\ndata: {"role":"tool","content":"found","tool_call_id":"tc-1","tool_name":"web_search"}\n\n',
             'event: tool_denied\ndata: {"role":"tool","content":"Tool call denied by user","tool_call_id":"tc-2","tool_name":"web_fetch"}\n\n',
             'event: stop_reason\ndata: {"reason":"max_tokens"}\n\n',
-            'event: error\ndata: internal error\n\n',
+            'event: error\ndata: max iterations exceeded\n\n',
             'event: done\ndata: \n\n',
           ].join(''),
         ),
@@ -156,6 +156,7 @@ describe('AI service SSE protocol', () => {
         toolCallID: 'tc-1',
         name: 'web_search',
         input: { q: 'nhost' },
+        rawArguments: '{"q":"nhost"}',
       },
       {
         type: 'tool_result',
@@ -170,8 +171,38 @@ describe('AI service SSE protocol', () => {
         content: 'Tool call denied by user',
       },
       { type: 'stop_reason', reason: 'max_tokens' },
-      { type: 'error', error: 'internal error' },
+      { type: 'error', error: 'max iterations exceeded' },
+      { type: 'done' },
     ]);
+  });
+
+  test.each(['', 'event: done\ndata:', 'event: done\ndata: \n'])(
+    'does not report completion without a complete done frame (%j)',
+    async (tail) => {
+      mockFetch.mockResolvedValueOnce(
+        rawSSEResponse(`event: content_delta\ndata: partial\n\n${tail}`),
+      );
+      await expect(
+        collectEvents(makeSession().sendMessage('hi')),
+      ).resolves.toEqual([{ type: 'content_delta', content: 'partial' }]);
+    },
+  );
+
+  test('ends on done without waiting for the server to close the response', async () => {
+    const cancel = jest.fn<() => void>();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('event: done\ndata:\n\n'));
+      },
+      cancel,
+    });
+    mockFetch.mockResolvedValueOnce(rawSSEResponse(body));
+
+    await expect(
+      collectEvents(makeSession().sendMessage('hi')),
+    ).resolves.toEqual([{ type: 'done' }]);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
   });
 
   test('preserves approval metadata and continues on the same iterator', async () => {
@@ -212,12 +243,14 @@ describe('AI service SSE protocol', () => {
             id: 'tc-1',
             name: 'web_search',
             input: { q: 'nhost' },
+            rawArguments: '{"q":"nhost"}',
             requiresApproval: true,
           },
           {
             id: 'tc-2',
             name: 'web_fetch',
             input: { url: 'https://nhost.io' },
+            rawArguments: '{"url":"https://nhost.io"}',
             requiresApproval: false,
           },
         ]);
@@ -228,6 +261,7 @@ describe('AI service SSE protocol', () => {
     expect(events.map(({ type }) => type)).toEqual([
       'approval_required',
       'content_delta',
+      'done',
     ]);
     expect(parseRequestBody(1)).toEqual({
       decisions: [
@@ -365,6 +399,10 @@ describe('AI service SSE protocol', () => {
       message: 'session is busy',
     });
     await approval.approveAll();
+    await expect(iterator.next()).resolves.toEqual({
+      value: { type: 'done' },
+      done: false,
+    });
     await expect(iterator.next()).resolves.toMatchObject({ done: true });
     expect(mockFetch).toHaveBeenCalledTimes(3);
   });
@@ -471,6 +509,81 @@ describe('AI service SSE protocol', () => {
 
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(body.locked).toBe(false);
+  });
+
+  test('resumes saved approvals directly and can review a subsequent batch', async () => {
+    mockFetch
+      .mockResolvedValueOnce(
+        approvalResponse([
+          { id: 'tc-2', name: 'review', requires_approval: true },
+        ]),
+      )
+      .mockResolvedValueOnce(rawSSEResponse('event: done\ndata:\n\n'));
+
+    const stream = makeSession().resumeToolDecisions(
+      [{ toolCallID: 'tc-1', approved: false }],
+      { headers: { Authorization: 'Bearer refreshed-token' } },
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+
+    const types: AgentEvent['type'][] = [];
+    for await (const event of stream) {
+      types.push(event.type);
+      if (event.type === 'approval_required') await event.approveAll();
+    }
+
+    expect(types).toEqual(['approval_required', 'done']);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(parseRequestBody(0)).toEqual({
+      decisions: [{ tool_call_id: 'tc-1', approved: false }],
+    });
+    expect(parseRequestBody(1)).toEqual({
+      decisions: [{ tool_call_id: 'tc-2', approved: true }],
+    });
+    for (const [url, options] of mockFetch.mock.calls) {
+      expect(url).toBe(
+        'https://local.ai.local.nhost.run/v1/agents/sessions/session-fixed/approve-tools',
+      );
+      expect(options?.method).toBe('POST');
+      expect(new Headers(options?.headers).get('Authorization')).toBe(
+        'Bearer refreshed-token',
+      );
+    }
+  });
+
+  test('rejects duplicate saved approval decisions before making a request', () => {
+    expect(() =>
+      makeSession().resumeToolDecisions([
+        { toolCallID: 'tc-1', approved: false },
+        { toolCallID: 'tc-1', approved: true },
+      ]),
+    ).toThrow('every pending tool call exactly once');
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  test('rejects an empty saved approval batch before making a request', () => {
+    expect(() => makeSession().resumeToolDecisions([])).toThrow(
+      'every pending tool call exactly once',
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  test('surfaces a stale approval as a FetchError without sending a message', async () => {
+    mockFetch.mockResolvedValueOnce(
+      Response.json({ error: 'no pending tool approvals' }, { status: 400 }),
+    );
+
+    await expect(
+      collectEvents(
+        makeSession().resumeToolDecisions([
+          { toolCallID: 'old', approved: true },
+        ]),
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: 'no pending tool approvals',
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   test('forwards the caller AbortSignal', async () => {

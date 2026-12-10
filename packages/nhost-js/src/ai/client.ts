@@ -22,8 +22,10 @@ import { AgentSession } from './session';
 
 export type {
   AgentEvent,
+  ApprovalDecision,
   ApprovalRequiredEvent,
   ContentDeltaEvent,
+  DoneEvent,
   ErrorEvent,
   StopReasonEvent,
   ToolCallEvent,
@@ -75,7 +77,9 @@ export interface Client {
    * Resume an existing agent session: fetch its stored messages via GraphQL
    * and return an {@link AgentSession} whose `history` field is populated
    * with the past exchange. The returned session's `sendMessage` continues
-   * the same conversation.
+   * the same conversation. If the last history entry is a `tool_call`, all
+   * tool calls with the same `id` are the pending batch. Review them and use
+   * `resumeToolDecisions` before sending a new message.
    *
    * `options` is forwarded to the GraphQL query — useful for per-call role
    * impersonation or an `AbortSignal`.

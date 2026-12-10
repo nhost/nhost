@@ -1,19 +1,15 @@
 import { FetchError, type FetchFunction } from '../fetch';
 import {
   type AgentEvent,
+  type ApprovalDecision,
   type ApprovalRequiredEvent,
   mapPlainEvent,
   parseApprovalToolCalls,
 } from './events';
 import type { AgentHistoryMessage } from './history';
 
-/** The stream returned by {@link AgentSession.sendMessage}. */
+/** The stream returned by {@link AgentSession.sendMessage} or {@link AgentSession.resumeToolDecisions}. */
 export interface AgentResponseStream extends AsyncIterable<AgentEvent> {}
-
-interface ApprovalDecision {
-  toolCallID: string;
-  approved: boolean;
-}
 
 interface WireApprovalDecision {
   tool_call_id: string;
@@ -65,32 +61,66 @@ export class AgentSession {
    * with events from the approval response.
    */
   sendMessage(message: string, options?: RequestInit): AgentResponseStream {
-    const messagesURL = `${this.baseURL}/agents/sessions/${this.id}/messages`;
-    const approveURL = `${this.baseURL}/agents/sessions/${this.id}/approve-tools`;
+    return this.stream('messages', { message }, options);
+  }
 
+  /**
+   * Submit decisions for a pending tool batch after leaving the original stream.
+   * Pass one explicit decision per currently pending tool call. An empty list
+   * or a duplicate tool call ID throws before any request is made. The service
+   * checks that the batch is still pending and rejects missing or stale IDs.
+   * This continues the same turn without sending another user message.
+   */
+  resumeToolDecisions(
+    decisions: readonly ApprovalDecision[],
+    options?: RequestInit,
+  ): AgentResponseStream {
+    validateApprovalDecisions(decisions);
+    return this.stream(
+      'approve-tools',
+      { decisions: toWireDecisions(decisions) },
+      options,
+    );
+  }
+
+  private stream(
+    path: 'messages' | 'approve-tools',
+    body: { message: string } | { decisions: WireApprovalDecision[] },
+    options?: RequestInit,
+  ): AgentResponseStream {
+    const sessionURL = `${this.baseURL}/agents/sessions/${this.id}`;
     const post = (
-      url: string,
-      body: unknown,
+      endpoint: 'messages' | 'approve-tools',
+      payload: typeof body,
       signal: AbortSignal,
     ): Promise<Response> => {
       const headers = new Headers(options?.headers);
       headers.set('Content-Type', 'application/json');
 
-      return this.enhancedFetch(url, {
+      return this.enhancedFetch(`${sessionURL}/${endpoint}`, {
         ...options,
         method: 'POST',
         headers,
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
         signal,
       });
     };
 
     return iterateAgentStream(
-      (signal) => post(messagesURL, { message }, signal),
-      (decisions, signal) => post(approveURL, { decisions }, signal),
+      (signal) => post(path, body, signal),
+      (decisions, signal) => post('approve-tools', { decisions }, signal),
       options?.signal,
     );
   }
+}
+
+function toWireDecisions(
+  decisions: readonly ApprovalDecision[],
+): WireApprovalDecision[] {
+  return decisions.map(({ toolCallID, approved }) => ({
+    tool_call_id: toolCallID,
+    approved,
+  }));
 }
 
 async function ensureSuccessfulResponse(response: Response): Promise<Response> {
@@ -138,17 +168,21 @@ function parseSSEPayload(eventType: string, data: string): AgentEvent | null {
 }
 
 function validateApprovalDecisions(
-  toolCalls: ApprovalRequiredEvent['toolCalls'],
-  decisions: ApprovalDecision[],
+  decisions: readonly ApprovalDecision[],
+  toolCalls?: ApprovalRequiredEvent['toolCalls'],
 ): void {
-  const pendingIDs = new Set(toolCalls.map(({ id }) => id));
   const decisionIDs = new Set(decisions.map(({ toolCallID }) => toolCallID));
+  const pendingIDs = toolCalls && new Set(toolCalls.map(({ id }) => id));
+  const matchesPendingBatch =
+    !pendingIDs ||
+    (decisionIDs.size === pendingIDs.size &&
+      decisions.length === toolCalls?.length &&
+      [...decisionIDs].every((id) => pendingIDs.has(id)));
 
   if (
-    decisions.length !== toolCalls.length ||
+    decisions.length === 0 ||
     decisionIDs.size !== decisions.length ||
-    [...decisionIDs].some((id) => !pendingIDs.has(id)) ||
-    [...pendingIDs].some((id) => !decisionIDs.has(id))
+    !matchesPendingBatch
   ) {
     throw new Error(
       'Approval decisions must include every pending tool call exactly once',
@@ -158,10 +192,12 @@ function validateApprovalDecisions(
 
 function createApprovalEvent(
   toolCalls: ApprovalRequiredEvent['toolCalls'],
-  submitDecisions: (decisions: ApprovalDecision[]) => Promise<void>,
+  submitDecisions: (decisions: readonly ApprovalDecision[]) => Promise<void>,
 ): ApprovalRequiredEvent {
-  const respond = async (decisions: ApprovalDecision[]): Promise<void> => {
-    validateApprovalDecisions(toolCalls, decisions);
+  const respond = async (
+    decisions: readonly ApprovalDecision[],
+  ): Promise<void> => {
+    validateApprovalDecisions(decisions, toolCalls);
     await submitDecisions(decisions);
   };
 
@@ -239,7 +275,7 @@ function iterateAgentStream(
         let decisionSubmitted = false;
 
         const submitDecisions = async (
-          decisions: ApprovalDecision[],
+          decisions: readonly ApprovalDecision[],
         ): Promise<void> => {
           if (decisionSubmitted) {
             throw new Error(
@@ -248,13 +284,11 @@ function iterateAgentStream(
           }
           decisionSubmitted = true;
 
-          const wireDecisions = decisions.map(({ toolCallID, approved }) => ({
-            tool_call_id: toolCallID,
-            approved,
-          }));
-
           try {
-            nextRequest = submitApproval(wireDecisions, controller.signal)
+            nextRequest = submitApproval(
+              toWireDecisions(decisions),
+              controller.signal,
+            )
               .then(ensureSuccessfulResponse)
               .then((nextResponse) => {
                 continuationResponse = nextResponse;
@@ -272,7 +306,8 @@ function iterateAgentStream(
 
         for await (const { eventType, data } of parseSSEStream(response)) {
           if (eventType === 'done') {
-            continue;
+            yield { type: 'done' };
+            return;
           }
 
           if (eventType === 'tool_approval_required') {
@@ -423,14 +458,12 @@ async function* parseSSEStream(
       }
 
       if (buffer) {
-        const event = consumeLine(buffer);
-        if (event) {
-          yield event;
-        }
+        consumeLine(buffer);
       }
 
+      // Only a blank line can finish a done frame. EOF may be a disconnect.
       const finalEvent = dispatch();
-      if (finalEvent) {
+      if (finalEvent && finalEvent.eventType !== 'done') {
         yield finalEvent;
       }
       break;

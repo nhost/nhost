@@ -366,7 +366,7 @@ Configuration options for creating an Nhost client
 #### aiUrl?
 
 ```ts
-optional aiUrl?: string;
+aiUrl?: string;
 ```
 
 Complete base URL for the AI service (overrides subdomain/region)
@@ -452,7 +452,7 @@ Configuration options for creating an Nhost client
 #### aiUrl?
 
 ```ts
-optional aiUrl?: string;
+aiUrl?: string;
 ```
 
 Complete base URL for the AI service (overrides subdomain/region)
