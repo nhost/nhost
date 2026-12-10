@@ -1,6 +1,6 @@
 import type { ApolloError } from '@apollo/client';
 import { type Toast, toast } from 'react-hot-toast';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getToastStyleProps } from '@/utils/toast';
 import ErrorToast from './ErrorToast';
 
 interface ErrorExtensions {
@@ -40,8 +40,8 @@ function resolveErrorMessage(
   return getInternalErrorMessage(error) || errorMessage;
 }
 
-export default async function execPromiseWithErrorToast(
-  call: () => Promise<unknown>,
+export default async function execPromiseWithErrorToast<T>(
+  call: () => Promise<T>,
   {
     loadingMessage,
     successMessage,
@@ -74,7 +74,16 @@ export default async function execPromiseWithErrorToast(
     });
 
     return result;
-  } catch (error) {
+  } catch (caught) {
+    // Anything can be thrown. A value that isn't an Error shows the fallback
+    // message, as it did before.
+    const error =
+      caught instanceof Error
+        ? caught
+        : new Error(
+            typeof errorMessage === 'string' ? errorMessage : String(caught),
+          );
+
     if (loadingToastId) {
       toast.dismiss(loadingToastId);
     }

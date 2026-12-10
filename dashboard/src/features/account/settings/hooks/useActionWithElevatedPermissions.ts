@@ -1,6 +1,6 @@
-import { toast } from 'react-hot-toast';
 import { useElevation } from '@/providers/Elevation';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
+import { showErrorToast, showSuccessToast } from '@/utils/toast';
 
 // biome-ignore lint/suspicious/noExplicitAny: TODO
 type Action = (...args: any[]) => Promise<any>;
@@ -30,14 +30,11 @@ function useActionWithElevatedPermissions<F extends Action>({
     }
     try {
       const response = await actionFn(...args);
-      toast.success(successMessage || 'Success.', getToastStyleProps());
+      showSuccessToast(successMessage || 'Success.');
       onSuccess?.(response as UnwrapPromise<ReturnType<F>>);
       isSuccess = true;
     } catch (error) {
-      toast.error(
-        error?.message || 'Something went wrong.',
-        getToastStyleProps(),
-      );
+      showErrorToast(getCaughtErrorMessage(error, 'Something went wrong.'));
       onError?.();
     }
 

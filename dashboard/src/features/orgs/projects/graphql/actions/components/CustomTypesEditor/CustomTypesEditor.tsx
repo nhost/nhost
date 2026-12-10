@@ -1,5 +1,4 @@
 import { type ReactNode, useState } from 'react';
-import toast from 'react-hot-toast';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Skeleton } from '@/components/ui/v3/skeleton';
 import { GraphQLSdlEditor } from '@/features/orgs/projects/graphql/actions/components/GraphQLSdlEditor';
@@ -14,6 +13,7 @@ import {
 import { parseTypesSdl } from '@/features/orgs/projects/graphql/actions/utils/parseTypesSdl';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { CustomTypes } from '@/utils/hasura-api/generated/schemas';
+import { showErrorToast } from '@/utils/toast';
 
 interface CustomTypesEditorShellProps {
   children: ReactNode;
@@ -79,7 +79,7 @@ function CustomTypesEditorContent({
     const { types, error: parseError } = parseTypesSdl(sdl);
 
     if (parseError) {
-      toast.error(parseError);
+      showErrorToast(parseError);
       return;
     }
 

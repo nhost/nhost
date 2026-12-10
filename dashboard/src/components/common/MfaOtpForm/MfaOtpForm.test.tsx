@@ -5,22 +5,9 @@ import MfaOtpForm from './MfaOtpForm';
 const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
 }));
-// Mock react-hot-toast
-vi.mock('react-hot-toast', async () => {
-  // biome-ignore lint/suspicious/noExplicitAny: Test file
-  const actualToast = await vi.importActual<any>('react-hot-toast');
-  return {
-    ...actualToast,
-    default: {
-      ...actualToast.default,
-      error: mocks.toastError,
-    },
-  };
-});
-
-// Mock the toast style props utility
-vi.mock('@/utils/constants/settings', () => ({
-  getToastStyleProps: vi.fn(() => ({})),
+vi.mock('@/utils/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/toast')>()),
+  showErrorToast: mocks.toastError,
 }));
 
 describe('MfaOtpForm', () => {
@@ -248,7 +235,7 @@ describe('MfaOtpForm', () => {
       await user.click(button);
 
       await waitFor(() => {
-        expect(mocks.toastError).toHaveBeenCalledWith(errorMessage, {});
+        expect(mocks.toastError).toHaveBeenCalledWith(errorMessage);
       });
     });
 
@@ -266,7 +253,6 @@ describe('MfaOtpForm', () => {
       await waitFor(() => {
         expect(mocks.toastError).toHaveBeenCalledWith(
           'An error occurred. Please try again.',
-          {},
         );
       });
     });
@@ -477,7 +463,6 @@ describe('MfaOtpForm', () => {
       await waitFor(() => {
         expect(mocks.toastError).toHaveBeenCalledWith(
           'An error occurred. Please try again.',
-          {},
         );
       });
     });

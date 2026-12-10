@@ -26,6 +26,7 @@ import {
 } from '@/features/orgs/projects/storage/dataGrid/components/DataGrid';
 import { cn, isNotEmptyValue } from '@/lib/utils';
 import { copy } from '@/utils/copy';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 import DataGridCellProvider from './DataGridCellProvider';
 import useDataGridCell from './useDataGridCell';
@@ -195,7 +196,9 @@ function DataGridCellContent<
       setTemporaryValue(data.original[id.toString()] as DataGridCellValue);
       setOptimisticValue(data.original[id.toString()] as DataGridCellValue);
     } catch (error) {
-      triggerToast(`Error: ${error.message || 'Unknown error occurred.'}`);
+      triggerToast(
+        `Error: ${getCaughtErrorMessage(error, 'Unknown error occurred.')}`,
+      );
 
       // Resetting values
       setTemporaryValue(latestOptimisticValue);

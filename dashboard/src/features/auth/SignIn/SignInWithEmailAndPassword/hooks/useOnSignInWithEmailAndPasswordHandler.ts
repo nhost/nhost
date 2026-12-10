@@ -1,11 +1,13 @@
+import type { ErrorResponse } from '@nhost/nhost-js/auth';
+import { FetchError } from '@nhost/nhost-js/fetch';
 import { useRouter } from 'next/router';
 import { useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
+import { showErrorToast } from '@/utils/toast';
 import type { SignInWithEmailAndPasswordFormValues } from './useSignInWithEmailAndPasswordForm';
 
 interface Props {
@@ -44,13 +46,17 @@ function useOnSignInWithEmailAndPasswordHandler({ onNeedsMfa }: Props) {
         saveLastSignInMethod('email');
       }
     } catch (error) {
-      let errorMessage =
-        error?.message ||
-        'An error occurred while signing in. Please try again.';
+      let errorMessage = getCaughtErrorMessage(
+        error,
+        'An error occurred while signing in. Please try again.',
+      );
+      const body =
+        error instanceof FetchError
+          ? (error as FetchError<ErrorResponse>).body
+          : undefined;
 
-      if (isNotEmptyValue(error?.body)) {
-        const errorCode = error.body.error;
-        if (errorCode === 'unverified-user') {
+      if (isNotEmptyValue(body)) {
+        if (body.error === 'unverified-user') {
           const { challenge, id } = await generateAndStorePKCE();
           await nhost.auth.sendVerificationEmail({
             email,
@@ -62,9 +68,9 @@ function useOnSignInWithEmailAndPasswordHandler({ onNeedsMfa }: Props) {
           router.push(`/email/verify?email=${encodeURIComponent(email)}`);
           return;
         }
-        errorMessage = error.body.message;
+        errorMessage = body.message;
       }
-      toast.error(errorMessage, getToastStyleProps());
+      showErrorToast(errorMessage);
     } finally {
       setIsloading(false);
     }

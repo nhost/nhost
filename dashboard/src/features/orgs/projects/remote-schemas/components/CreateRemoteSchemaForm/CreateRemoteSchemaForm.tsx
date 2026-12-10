@@ -104,7 +104,12 @@ export default function CreateRemoteSchemaForm({
             `/orgs/${router.query.orgSlug}/projects/${router.query.appSubdomain}/graphql/remote-schemas/${values.name}`,
           );
         } catch (error) {
-          if (error?.code === 'invalid-configuration') {
+          if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === 'invalid-configuration'
+          ) {
             throw new Error('cannot continue due to new inconsistent metadata');
           }
           throw error;

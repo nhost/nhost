@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CopyIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'react-hot-toast';
 import { z } from 'zod';
 import { FormInput } from '@/components/form/FormInput';
 import {
@@ -22,7 +21,7 @@ import {
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useUpdateOrganizationMutation } from '@/generated/graphql';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { triggerToast } from '@/utils/toast';
 
 const updateOrgFormSchema = z.object({
   name: z.string().min(2),
@@ -72,14 +71,9 @@ export default function GeneralSettings() {
     );
   };
 
-  const toastStyle = getToastStyleProps();
-
   const copySlugToClipboard = () => {
     navigator.clipboard.writeText(org?.slug ?? ''); // Ensure default value
-    toast.success('Organization slug copied.', {
-      style: toastStyle.style,
-      ...toastStyle.success,
-    });
+    triggerToast('Organization slug copied.');
   };
 
   return (

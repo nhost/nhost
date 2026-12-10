@@ -8,13 +8,13 @@ import { TextLink } from '@/components/ui/v3/text-link';
 import { EditRepositoryAndBranchSettings } from '@/features/orgs/projects/git/common/components/EditRepositoryAndBranchSettings';
 import type { EditRepositorySettingsFormData } from '@/features/orgs/projects/git/common/components/EditRepositorySettings';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useConnectGithubRepoMutation,
   useUpdateApplicationMutation,
 } from '@/generated/graphql';
 import { analytics } from '@/lib/segment';
 import { discordAnnounce } from '@/utils/discordAnnounce';
-import { triggerToast } from '@/utils/toast';
 
 export interface EditRepositorySettingsModalProps {
   selectedRepoId: string;
@@ -48,53 +48,62 @@ export default function EditRepositorySettingsModal({
   const handleEditGitHubIntegration = async (
     data: EditRepositorySettingsFormData,
   ) => {
-    try {
-      await connectGithubRepo({
-        variables: {
-          appID: project?.id,
-          githubNodeID: selectedRepoId,
-          productionBranch: data.automaticDeploys
-            ? data.productionBranch
-            : data.productionBranch || 'main',
-          baseFolder: data.automaticDeploys
-            ? data.repoBaseFolder
-            : data.repoBaseFolder || 'nhost',
-        },
-      });
-
-      await updateApp({
-        variables: {
-          appId: project?.id,
-          app: {
-            automaticDeploys: data.automaticDeploys,
+    await execPromiseWithErrorToast(
+      async () => {
+        await connectGithubRepo({
+          variables: {
+            appID: project?.id,
+            githubNodeID: selectedRepoId,
+            productionBranch: data.automaticDeploys
+              ? data.productionBranch
+              : data.productionBranch || 'main',
+            baseFolder: data.automaticDeploys
+              ? data.repoBaseFolder
+              : data.repoBaseFolder || 'nhost',
           },
+        });
+
+        await updateApp({
+          variables: {
+            appId: project?.id,
+            app: {
+              automaticDeploys: data.automaticDeploys,
+            },
+          },
+        });
+
+        analytics.track('Project Connected to GitHub', {
+          projectId: project?.id,
+          projectName: project?.name,
+          projectSubdomain: project?.subdomain,
+          repositoryId: selectedRepoId,
+          productionBranch: data.productionBranch,
+          baseFolder: data.repoBaseFolder,
+          automaticDeploys: data.automaticDeploys,
+        });
+
+        await refetchProject();
+
+        if (close) {
+          close();
+        } else {
+          closeAlertDialog();
+        }
+      },
+      {
+        loadingMessage: 'Updating the GitHub repository settings...',
+        successMessage: 'GitHub repository settings successfully updated.',
+        errorMessage:
+          'An error occurred while updating the GitHub repository settings.',
+        onError: () => {
+          discordAnnounce(
+            `Error while trying to edit repository GitHub integration: ${project?.slug}.`,
+          ).catch((announceError) => {
+            console.error(announceError);
+          });
         },
-      });
-
-      analytics.track('Project Connected to GitHub', {
-        projectId: project?.id,
-        projectName: project?.name,
-        projectSubdomain: project?.subdomain,
-        repositoryId: selectedRepoId,
-        productionBranch: data.productionBranch,
-        baseFolder: data.repoBaseFolder,
-        automaticDeploys: data.automaticDeploys,
-      });
-
-      await refetchProject();
-
-      if (close) {
-        close();
-      } else {
-        closeAlertDialog();
-      }
-      triggerToast('GitHub repository settings successfully updated.');
-    } catch (error) {
-      await discordAnnounce(
-        `Error while trying to edit repository GitHub integration: ${project?.slug}.`,
-      );
-      throw error;
-    }
+      },
+    );
   };
 
   return (

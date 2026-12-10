@@ -17,8 +17,8 @@ import {
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { useGitHubModal } from '@/features/orgs/projects/git/common/hooks/useGitHubModal';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useUpdateApplicationMutation } from '@/generated/graphql';
-import { triggerToast } from '@/utils/toast';
 
 export default function GitConnectionSettings() {
   const [isDisconnectDialogOpen, setIsDisconnectDialogOpen] = useState(false);
@@ -28,26 +28,25 @@ export default function GitConnectionSettings() {
   const { openGitHubModal } = useGitHubModal();
 
   async function handleDisconnect() {
-    try {
-      await updateApp({
-        variables: {
-          appId: project?.id,
-          app: {
-            githubRepositoryId: null,
+    await execPromiseWithErrorToast(
+      async () => {
+        await updateApp({
+          variables: {
+            appId: project?.id,
+            app: {
+              githubRepositoryId: null,
+            },
           },
-        },
-      });
-      triggerToast(
-        `Successfully disconnected GitHub repository from ${project?.name}.`,
-      );
-      await refetch();
-      setIsDisconnectDialogOpen(false);
-    } catch (error) {
-      console.error('Failed to disconnect GitHub repository:', error);
-      triggerToast(
-        `Failed to disconnect GitHub repository from ${project?.name}.`,
-      );
-    }
+        });
+        await refetch();
+        setIsDisconnectDialogOpen(false);
+      },
+      {
+        loadingMessage: 'Disconnecting the GitHub repository...',
+        successMessage: `Successfully disconnected GitHub repository from ${project?.name}.`,
+        errorMessage: `Failed to disconnect GitHub repository from ${project?.name}.`,
+      },
+    );
   }
 
   return (

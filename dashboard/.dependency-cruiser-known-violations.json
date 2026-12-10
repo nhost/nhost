@@ -4417,5 +4417,16 @@
       "severity": "error",
       "name": "shared-not-to-higher-layers"
     }
+  },
+  {
+    "type": "dependency",
+    "from": "src/features/orgs/projects/storage/dataGrid/components/FilesDataGrid/FilesDataGrid.tsx",
+    "to": "node_modules/react-hot-toast/dist/index.d.ts",
+    "unresolvedTo": "react-hot-toast",
+    "dependencyTypes": ["npm", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "toasts-through-helpers"
+    }
   }
 ]

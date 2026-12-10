@@ -1,6 +1,5 @@
 import { ShieldOff } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'react-hot-toast';
 import { MfaOtpForm } from '@/components/common/MfaOtpForm';
 import { Button } from '@/components/ui/v3/button';
 import {
@@ -13,7 +12,7 @@ import {
 } from '@/components/ui/v3/dialog';
 import useMfaEnabled from '@/features/account/settings/components/AccountMfaSettings/hooks/useMfaEnabled';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showSuccessToast } from '@/utils/toast';
 
 function DisableMfaButton() {
   const nhost = useNhostClient();
@@ -29,10 +28,7 @@ function DisableMfaButton() {
         code,
         activeMfaType: '',
       });
-      toast.success(
-        'Multi-factor authentication has been disabled.',
-        getToastStyleProps(),
-      );
+      showSuccessToast('Multi-factor authentication has been disabled.');
       await refetch();
       setOpen(false);
     } finally {

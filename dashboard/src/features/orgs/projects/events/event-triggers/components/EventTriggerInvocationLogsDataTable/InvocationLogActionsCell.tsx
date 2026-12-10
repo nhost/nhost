@@ -2,7 +2,6 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { Table as TanStackTable } from '@tanstack/react-table';
 import { CalendarSync, Eye } from 'lucide-react';
 import { useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Dialog, DialogTrigger } from '@/components/ui/v3/dialog';
 import {
@@ -13,9 +12,10 @@ import {
 import { DEFAULT_RETRY_TIMEOUT_SECONDS } from '@/features/orgs/projects/events/common/constants';
 import { InvocationLogDetailsDialogContent } from '@/features/orgs/projects/events/event-triggers/components/InvocationLogDetailsDialogContent';
 import useRedeliverEventMutation from '@/features/orgs/projects/events/event-triggers/hooks/useRedeliverEventMutation/useRedeliverEventMutation';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { GetEventAndInvocationLogsByIdResponse } from '@/utils/hasura-api/generated/schemas';
 import type { EventInvocationLogEntry } from '@/utils/hasura-api/generated/schemas/eventInvocationLogEntry';
+import { showErrorToast } from '@/utils/toast';
 import type { EventTriggerInvocationLogsDataTableMeta } from './types';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
@@ -33,7 +33,6 @@ export default function InvocationLogActionsCell({
 
   const [open, setOpen] = useState(false);
 
-  const loadingToastIdRef = useRef<string | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const [isThisRedeliverActionLoading, setIsThisRedeliverActionLoading] =
     useState(false);
@@ -46,10 +45,6 @@ export default function InvocationLogActionsCell({
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
-    }
-    if (loadingToastIdRef.current) {
-      toast.dismiss(loadingToastIdRef.current);
-      loadingToastIdRef.current = null;
     }
     setIsThisRedeliverActionLoading(false);
     meta.setIsRedeliverPending(false);
@@ -64,29 +59,53 @@ export default function InvocationLogActionsCell({
     }
   };
 
+  // Stops waiting once the redelivered event's invocation shows up.
+  const checkForNewInvocation = async () => {
+    try {
+      const { data, error } =
+        (await meta.refetchInvocations()) as UseQueryResult<GetEventAndInvocationLogsByIdResponse>;
+      if (error) {
+        throw new Error('Failed to fetch invocation logs');
+      }
+
+      const originalIds = tableRows.map((tableRow) => tableRow.original.id);
+      const newIds = data?.invocations?.map((invocation) => invocation.id);
+      if (newIds?.some((id) => !originalIds.includes(id))) {
+        resetState();
+      }
+    } catch (error) {
+      showErrorToast(
+        error instanceof Error
+          ? error.message
+          : 'Failed to fetch invocation logs',
+      );
+      resetState();
+    }
+  };
+
   const handleRedeliver = async () => {
     meta.setIsRedeliverPending(true);
     setIsThisRedeliverActionLoading(true);
 
-    try {
-      await redeliverEvent({
-        args: {
-          event_id: row.event_id,
-        },
-      });
-    } catch {
-      toast.error(
-        'Failed to redeliver event. Please try again.',
-        getToastStyleProps(),
-      );
+    const redelivered = await execPromiseWithErrorToast(
+      async () => {
+        await redeliverEvent({
+          args: {
+            event_id: row.event_id,
+          },
+        });
+        return true;
+      },
+      {
+        loadingMessage: 'Redelivering event...',
+        successMessage: 'Event redelivered, waiting for its invocation log...',
+        errorMessage: 'Failed to redeliver event. Please try again.',
+      },
+    );
+    if (!redelivered) {
       resetState();
       return;
     }
-
-    loadingToastIdRef.current = toast.loading(
-      'Redelivering event',
-      getToastStyleProps(),
-    );
 
     const start = Date.now();
     const timeoutMs =
@@ -94,28 +113,11 @@ export default function InvocationLogActionsCell({
 
     intervalRef.current = setInterval(async () => {
       const elapsed = Date.now() - start;
-      if (elapsed >= timeoutMs && intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
+      if (elapsed >= timeoutMs) {
+        resetState();
         return;
       }
-      try {
-        const { data, error } =
-          (await meta.refetchInvocations()) as UseQueryResult<GetEventAndInvocationLogsByIdResponse>;
-        if (error) {
-          throw new Error('Failed to fetch invocation logs');
-        }
-
-        const originalIds = tableRows.map((tableRow) => tableRow.original.id);
-        const newIds = data?.invocations?.map((invocation) => invocation.id);
-        const hasNew = newIds?.some((id) => !originalIds.includes(id));
-        if (hasNew) {
-          resetState();
-        }
-      } catch (error) {
-        toast.error(error?.message, getToastStyleProps());
-        resetState();
-      }
+      await checkForNewInvocation();
     }, 1000);
   };
 
