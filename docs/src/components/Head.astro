@@ -1,6 +1,7 @@
 ---
 import Default from '@astrojs/starlight/components/Head.astro';
 import type { Props } from '@astrojs/starlight/props';
+import { getMarkdownPath } from '../utils/markdown-url';
 import { getBreadcrumb, getDisplayTitle } from '../utils/og-helpers';
 
 // Keywords for SEO: Renders <meta name="keywords"> in <head> for external search engines (Google, etc.)
@@ -23,6 +24,8 @@ const ogUrl = new URL('/og.png', Astro.site);
 ogUrl.searchParams.set('title', title);
 if (breadcrumb) ogUrl.searchParams.set('breadcrumb', breadcrumb);
 if (description) ogUrl.searchParams.set('description', description);
+
+const markdownPath = await getMarkdownPath(entry?.id);
 ---
 
 <Default {...Astro.props}><slot /></Default>
@@ -33,6 +36,8 @@ if (description) ogUrl.searchParams.set('description', description);
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content={ogUrl.href} />
+
+{markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} />}
 
 
 
