@@ -53,8 +53,11 @@ changelog-bump-refs:  ## Bump pinned CLI version in get.sh
 
 .PHONY: gen-cloud-schema
 gen-cloud-schema:  ## Regenerate the Nhost Cloud GraphQL schemas from the live API (needs `nhost login` or NHOST_PAT)
-	go run . mcp gen > mcp/resources/cloud_schema.graphql
-	go run . mcp gen --with-mutations > mcp/resources/cloud_schema-with-mutations.graphql
-	cp mcp/resources/cloud_schema.graphql $(ROOT_DIR)/docs/public/graphql/cloud.graphql
-	cp mcp/resources/cloud_schema-with-mutations.graphql \
+	tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	go run . mcp gen > "$$tmp/cloud.graphql" && \
+	go run . mcp gen --with-mutations > "$$tmp/cloud-with-mutations.graphql" && \
+	cp "$$tmp/cloud.graphql" mcp/resources/cloud_schema.graphql && \
+	cp "$$tmp/cloud-with-mutations.graphql" mcp/resources/cloud_schema-with-mutations.graphql && \
+	cp "$$tmp/cloud.graphql" $(ROOT_DIR)/docs/public/graphql/cloud.graphql && \
+	cp "$$tmp/cloud-with-mutations.graphql" \
 		$(ROOT_DIR)/docs/public/graphql/cloud-with-mutations.graphql

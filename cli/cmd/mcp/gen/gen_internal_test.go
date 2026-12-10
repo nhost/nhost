@@ -36,8 +36,8 @@ func operations(schema, rootType string) []string {
 	return names
 }
 
-func TestBuildFilter(t *testing.T) {
-	t.Parallel()
+func loadIntrospection(t *testing.T) graphql.ResponseIntrospection {
+	t.Helper()
 
 	b, err := os.ReadFile("../../../mcp/graphql/testdata/schema.json")
 	if err != nil {
@@ -48,6 +48,14 @@ func TestBuildFilter(t *testing.T) {
 	if err := json.Unmarshal(b, &introspection); err != nil {
 		t.Fatalf("failed to unmarshal json: %v", err)
 	}
+
+	return introspection
+}
+
+func TestBuildFilter(t *testing.T) {
+	t.Parallel()
+
+	introspection := loadIntrospection(t)
 
 	queries := []string{"app", "apps", "config", "organization", "organizations", "regions"}
 
@@ -80,6 +88,71 @@ func TestBuildFilter(t *testing.T) {
 
 			if diff := cmp.Diff(tt.mutations, operations(schema, "Mutation")); diff != "" {
 				t.Errorf("unexpected mutations (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestMissingOperations(t *testing.T) {
+	t.Parallel()
+
+	introspection := loadIntrospection(t)
+
+	withoutMutations := introspection
+	withoutMutations.Data.Schema.MutationType = nil
+
+	tests := []struct {
+		name          string
+		introspection graphql.ResponseIntrospection
+		filter        graphql.Filter
+		want          []string
+	}{
+		{
+			name:          "read only filter",
+			introspection: introspection,
+			filter:        buildFilter(false),
+			want:          nil,
+		},
+		{
+			name:          "filter with mutations",
+			introspection: introspection,
+			filter:        buildFilter(true),
+			want:          nil,
+		},
+		{
+			name:          "unknown operations",
+			introspection: introspection,
+			filter: graphql.Filter{
+				AllowQueries: []graphql.Queries{
+					{Name: "apps", DisableNesting: true},
+					{Name: "doesNotExist", DisableNesting: true},
+				},
+				AllowMutations: []graphql.Queries{
+					{Name: "insertApp", DisableNesting: true},
+					{Name: "createProject", DisableNesting: true},
+				},
+			},
+			want: []string{"query doesNotExist", "mutation createProject"},
+		},
+		{
+			name:          "schema without mutations",
+			introspection: withoutMutations,
+			filter:        buildFilter(true),
+			want: []string{
+				"mutation updateConfig",
+				"mutation insertApp",
+				"mutation billingDeleteApp",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := missingOperations(tt.introspection, tt.filter)
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("unexpected missing operations (-want +got):\n%s", diff)
 			}
 		})
 	}
