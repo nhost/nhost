@@ -1,6 +1,5 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { FormProvider, useForm } from 'react-hook-form';
-import { twMerge } from 'tailwind-merge';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Form } from '@/components/form/Form';
@@ -28,7 +27,7 @@ import {
   useGetObservabilitySettingsQuery,
   useUpdateConfigMutation,
 } from '@/generated/graphql';
-import { isNotEmptyValue } from '@/lib/utils';
+import { cn, isNotEmptyValue } from '@/lib/utils';
 import { removeTypename } from '@/utils/helpers';
 import type { ContactPointsFormValues } from './ContactPointsSettingsTypes';
 import { validationSchema } from './ContactPointsSettingsTypes';
@@ -187,7 +186,7 @@ export default function ContactPointsSettings() {
             }}
           />
 
-          <SettingsCardContent className={twMerge('my-2 px-0')}>
+          <SettingsCardContent className={cn('my-2 px-0')}>
             <div className="border-t" />
             <EmailsFormSection />
             <div className="border-t" />

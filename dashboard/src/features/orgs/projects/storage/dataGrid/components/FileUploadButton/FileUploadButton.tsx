@@ -1,8 +1,8 @@
-import clsx from 'clsx';
 import { UploadIcon } from 'lucide-react';
 import type { DetailedHTMLProps, HTMLProps } from 'react';
 import { useRef } from 'react';
 import { Button, type ButtonProps } from '@/components/ui/v3/button';
+import { cn } from '@/lib/utils';
 
 export type FileUploadButtonProps = Omit<
   ButtonProps,
@@ -40,7 +40,7 @@ export default function FileUploadButton({
   }
 
   return (
-    <div className={clsx('relative', className)} {...wrapperProps}>
+    <div className={cn('relative', className)} {...wrapperProps}>
       <input
         ref={fileRef}
         type="file"
@@ -52,7 +52,7 @@ export default function FileUploadButton({
       <Button
         onClick={handleClick}
         size="sm"
-        className={clsx(
+        className={cn(
           'grid h-full w-full grid-flow-col gap-1',
           buttonClassName,
         )}

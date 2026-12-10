@@ -1,6 +1,6 @@
 import { Workflow } from 'lucide-react';
 import type { DetailedHTMLProps, HTMLProps, ReactNode } from 'react';
-import { twMerge } from 'tailwind-merge';
+import { cn } from '@/lib/utils';
 
 export interface ActionsEmptyStateProps
   extends Omit<
@@ -22,7 +22,7 @@ export default function ActionsEmptyState({
   return (
     <div className="h-full w-full bg-background">
       <div
-        className={twMerge(
+        className={cn(
           'flex w-full flex-col items-center px-4 py-16 text-center',
           className,
         )}

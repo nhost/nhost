@@ -1,7 +1,6 @@
 import { KeyRound, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
-import { twMerge } from 'tailwind-merge';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Button } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
@@ -19,7 +18,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { POSTGRESQL_MAX_IDENTIFIER_LENGTH } from '@/features/orgs/projects/database/dataGrid/utils/postgresqlConstants/postgresqlConstants';
-import { areStrArraysEqual, areStrArraysEqualOrdered } from '@/lib/utils';
+import { areStrArraysEqual, areStrArraysEqualOrdered, cn } from '@/lib/utils';
 import type { BaseTableFormValues } from './BaseTableForm';
 
 type UniqueKey = NonNullable<BaseTableFormValues['uniqueKeys']>[number];
@@ -198,7 +197,7 @@ export default function UniqueKeysSection() {
                 <p className="m-0 truncate font-medium">{displayName(field)}</p>
               )}
               <p
-                className={twMerge(
+                className={cn(
                   'm-0 truncate',
                   displayName(field)
                     ? 'text-muted-foreground text-sm'
@@ -255,7 +254,7 @@ export default function UniqueKeysSection() {
         type="button"
         variant="ghost"
         size="sm"
-        className={twMerge(
+        className={cn(
           'mt-1 gap-2 rounded-sm+ py-2 text-primary hover:text-primary',
           fields.length === 0 && 'border border-input',
           fields.length > 0 && 'justify-self-start',

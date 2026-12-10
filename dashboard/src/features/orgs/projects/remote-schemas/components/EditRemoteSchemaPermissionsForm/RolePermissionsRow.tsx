@@ -1,10 +1,10 @@
 import type { ComponentPropsWithoutRef } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { FullPermissionIcon } from '@/components/ui/v3/icons/FullPermissionIcon';
 import { NoPermissionIcon } from '@/components/ui/v3/icons/NoPermissionIcon';
 import { PartialPermissionIcon } from '@/components/ui/v3/icons/PartialPermissionIcon';
 import { TableCell, TableRow } from '@/components/ui/v3/table';
 import type { RemoteSchemaAccessLevel } from '@/features/orgs/projects/remote-schemas/types';
+import { cn } from '@/lib/utils';
 
 export interface RolePermissionsProps extends ComponentPropsWithoutRef<'tr'> {
   /**
@@ -60,7 +60,7 @@ export default function RolePermissions({
 
   return (
     <TableRow
-      className={twMerge(
+      className={cn(
         'grid grid-cols-2 items-center justify-items-stretch border-b-1',
         className,
       )}
@@ -68,7 +68,7 @@ export default function RolePermissions({
     >
       <TableCell
         {...cellProps}
-        className={twMerge(
+        className={cn(
           'block truncate border-0 border-r-1 p-2',
           cellProps.className,
         )}
@@ -78,7 +78,7 @@ export default function RolePermissions({
 
       <TableCell
         {...cellProps}
-        className={twMerge(
+        className={cn(
           'inline-grid h-full w-full items-center border-0 p-0 text-center',
           cellProps.className,
         )}
