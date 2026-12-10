@@ -1,6 +1,6 @@
 import type { ApolloError } from '@apollo/client';
 import { type Toast, toast } from 'react-hot-toast';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getToastStyleProps } from '@/utils/toast';
 import ErrorToast from './ErrorToast';
 
 interface ErrorExtensions {
@@ -40,8 +40,8 @@ function resolveErrorMessage(
   return getInternalErrorMessage(error) || errorMessage;
 }
 
-export default async function execPromiseWithErrorToast(
-  call: () => Promise<unknown>,
+export default async function execPromiseWithErrorToast<T>(
+  call: () => Promise<T>,
   {
     loadingMessage,
     successMessage,

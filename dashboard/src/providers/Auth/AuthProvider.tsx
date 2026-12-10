@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { toast } from 'react-hot-toast';
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import {
   clearGitHubToken,
@@ -20,7 +19,7 @@ import { consumePKCEVerifier } from '@/lib/pkce';
 import { analytics } from '@/lib/segment';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost/';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 import { AuthContext, type AuthContextType } from './AuthContext';
 
 const removableParams = [
@@ -96,9 +95,8 @@ function AuthProvider({ children }: PropsWithChildren) {
         const codeVerifier =
           typeof pkceId === 'string' ? consumePKCEVerifier(pkceId) : null;
         if (!codeVerifier) {
-          toast.error(
+          showErrorToast(
             'No PKCE verifier found. The sign-in must be initiated from the same browser.',
-            getToastStyleProps(),
           );
           removeQueryParamsFromUrl(...removableParams);
           await push('/signin');
@@ -144,9 +142,8 @@ function AuthProvider({ children }: PropsWithChildren) {
               saveGitHubToken(newGitHubToken);
             } catch (err) {
               console.error('Failed to fetch provider tokens:', err);
-              toast.error(
+              showErrorToast(
                 'Signed in, but we could not retrieve your GitHub credentials. Please try signing in with GitHub again.',
-                getToastStyleProps(),
               );
             }
           }
@@ -159,10 +156,7 @@ function AuthProvider({ children }: PropsWithChildren) {
           }
         } catch (err) {
           console.error('Token exchange failed:', err);
-          toast.error(
-            'Authentication failed. Please try again.',
-            getToastStyleProps(),
-          );
+          showErrorToast('Authentication failed. Please try again.');
           removeQueryParamsFromUrl(...removableParams);
           await push('/signin');
           setIsLoading(false);
@@ -224,7 +218,7 @@ function AuthProvider({ children }: PropsWithChildren) {
               typeof errorDescription === 'string'
                 ? errorDescription
                 : 'An error occurred during the sign-in process. Please try again.';
-            toast.error(description, getToastStyleProps());
+            showErrorToast(description);
             removeQueryParamsFromUrl(...removableParams);
             await push('/signin');
           }

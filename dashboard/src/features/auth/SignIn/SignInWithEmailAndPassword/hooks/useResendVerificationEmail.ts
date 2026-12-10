@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { toast } from 'react-hot-toast';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast, showSuccessToast } from '@/utils/toast';
 
 export default function useResendVerificationEmail() {
   const nhost = useNhostClient();
@@ -22,15 +21,13 @@ export default function useResendVerificationEmail() {
         },
       });
 
-      toast.success(
+      showSuccessToast(
         `A new email has been sent to ${email}. Please follow the link to verify your email address and to
       complete your registration.`,
-        getToastStyleProps(),
       );
     } catch {
-      toast.error(
+      showErrorToast(
         'An error occurred while sending the verification email. Please try again.',
-        getToastStyleProps(),
       );
     } finally {
       setLoading(false);

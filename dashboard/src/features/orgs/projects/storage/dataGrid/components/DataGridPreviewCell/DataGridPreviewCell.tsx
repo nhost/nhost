@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import toast from 'react-hot-toast';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { showErrorToast } from '@/utils/toast';
 import { previewableFileTypes } from './constants';
 import FilePreviewDialog from './FilePreviewDialog';
 import { getFileUrlOrFallback } from './utils';
@@ -49,7 +49,7 @@ export default function DataGridPreviewCell({
 
   async function handleOpenPreview() {
     if (!mimeType) {
-      toast.error('File preview unavailable: unknown file type.');
+      showErrorToast('File preview unavailable: unknown file type.');
       return;
     }
 

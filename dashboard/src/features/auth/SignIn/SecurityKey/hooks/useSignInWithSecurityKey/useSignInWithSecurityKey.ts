@@ -1,10 +1,9 @@
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useState } from 'react';
-import { toast } from 'react-hot-toast';
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import { isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 
 interface Props {
   onNeedsEmailVerification: () => void;
@@ -37,7 +36,7 @@ function useSignInWithSecurityKey({ onNeedsEmailVerification }: Props) {
         }
         errorMessage = error.body.message;
       }
-      toast.error(errorMessage, getToastStyleProps());
+      showErrorToast(errorMessage);
     } finally {
       setDisabled(false);
     }

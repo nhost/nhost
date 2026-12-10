@@ -6,7 +6,6 @@ import { Lock } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import toast from 'react-hot-toast';
 import { Form } from '@/components/form/Form';
 import { FormInput } from '@/components/form/FormInput';
 import { FormSelect } from '@/components/form/FormSelect';
@@ -66,6 +65,7 @@ import {
   SupportSeverities_Enum,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { showErrorToast } from '@/utils/toast';
 import DraftAttachments from './DraftAttachments';
 import SeverityPlanHelp from './SeverityPlanHelp';
 import { SupportBreadcrumb, SupportError } from './SupportArea';
@@ -767,7 +767,7 @@ function NewTicketForm() {
                           for (const file of files) {
                             const error = attachmentValidationError(file);
                             if (error) {
-                              toast.error(error);
+                              showErrorToast(error);
                             } else {
                               hasValidFile = true;
                             }

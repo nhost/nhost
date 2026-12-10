@@ -1,12 +1,11 @@
 import type { ElevationMethod } from '@nhost/nhost-js/auth';
 import type { PropsWithChildren } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { toast } from 'react-hot-toast';
 import { ElevateSessionDialog } from '@/components/common/ElevateSessionDialog';
 import { useHasuraClaims } from '@/hooks/useHasuraClaims';
 import { useUserData } from '@/hooks/useUserData';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 import { ElevationContext } from './ElevationContext';
 
 function ElevationProvider({ children }: PropsWithChildren) {
@@ -42,9 +41,8 @@ function ElevationProvider({ children }: PropsWithChildren) {
       }
 
       if (body.methods.length === 0) {
-        toast.error(
+        showErrorToast(
           'Add a security key or set up an authenticator app before performing this action.',
-          getToastStyleProps(),
         );
         return false;
       }
@@ -59,9 +57,8 @@ function ElevationProvider({ children }: PropsWithChildren) {
         pendingRequest.current = resolve;
       });
     } catch (error) {
-      toast.error(
+      showErrorToast(
         error?.message || 'Could not verify your security settings.',
-        getToastStyleProps(),
       );
       return false;
     }

@@ -19,6 +19,7 @@ import '@/styles/style.css';
 import { THEME_STORAGE_KEY } from '@/utils/constants/common';
 import { isPlatform } from '@/utils/env';
 import { nhost } from '@/utils/nhost';
+import { getToastStyleProps } from '@/utils/toast';
 import '@fontsource/inter';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -61,6 +62,7 @@ function MyApp({ Component, pageProps }: MyAppProps) {
             <Toaster
               position="bottom-center"
               containerStyle={{ zIndex: 10001 }}
+              toastOptions={getToastStyleProps()}
             />
             <ThemePreferenceProvider storageKey={THEME_STORAGE_KEY}>
               <ThemeDocumentClass />

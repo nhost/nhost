@@ -1,11 +1,10 @@
 import { useRouter } from 'next/router';
 import { useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 import type { SignInWithEmailAndPasswordFormValues } from './useSignInWithEmailAndPasswordForm';
 
 interface Props {
@@ -64,7 +63,7 @@ function useOnSignInWithEmailAndPasswordHandler({ onNeedsMfa }: Props) {
         }
         errorMessage = error.body.message;
       }
-      toast.error(errorMessage, getToastStyleProps());
+      showErrorToast(errorMessage);
     } finally {
       setIsloading(false);
     }

@@ -1,7 +1,6 @@
 import { Loader2, Lock } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/v3/button';
 import { Dialog } from '@/components/ui/v3/dialog';
 import {
@@ -24,9 +23,10 @@ import fetchEventAndInvocationLogsById from '@/features/orgs/projects/events/eve
 import { useGetEventTriggersByTable } from '@/features/orgs/projects/events/event-triggers/hooks/useGetEventTriggersByTable';
 import { useInvokeEventTriggerMutation } from '@/features/orgs/projects/events/event-triggers/hooks/useInvokeEventTriggerMutation';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { cn } from '@/lib/utils';
-import { getToastStyleProps } from '@/utils/constants/settings';
 import type { EventInvocationLogEntry } from '@/utils/hasura-api/generated/schemas/eventInvocationLogEntry';
+import { showErrorToast } from '@/utils/toast';
 
 export interface InvokeEventTriggerButtonProps {
   selectedValues: Record<string, unknown>;
@@ -81,30 +81,27 @@ export default function InvokeEventTriggerButton({
   };
 
   const handleInvokeEventTrigger = async (name: string) => {
-    let eventId: string;
-    try {
-      const response = await invokeEventTrigger({
-        args: {
-          name,
-          source: dataSourceSlug as string,
-          payload: selectedValues,
-        },
-      });
-      eventId = response.event_id;
-      toast(
-        'Event trigger invoked successfully, fetching invocation logs...',
-        getToastStyleProps(),
-      );
-    } catch (error) {
-      toast.error(
-        error?.message
-          ? `Failed to invoke event trigger: ${error.message}`
-          : 'Failed to invoke event trigger',
-        getToastStyleProps(),
-      );
+    const response = await execPromiseWithErrorToast(
+      () =>
+        invokeEventTrigger({
+          args: {
+            name,
+            source: dataSourceSlug as string,
+            payload: selectedValues,
+          },
+        }),
+      {
+        loadingMessage: 'Invoking the event trigger...',
+        successMessage:
+          'Event trigger invoked successfully, fetching invocation logs...',
+        errorMessage: 'Failed to invoke event trigger',
+      },
+    );
+    if (!response) {
       resetState();
       return;
     }
+    const eventId = response.event_id;
     setShowDialog(true);
 
     const eventTrigger = eventTriggersByTable?.find((et) => et.name === name);
@@ -138,7 +135,7 @@ export default function InvokeEventTriggerButton({
           }
         }
       } catch {
-        toast.error('Failed to fetch invocation logs', getToastStyleProps());
+        showErrorToast('Failed to fetch invocation logs');
         resetState();
       }
     }, 1000);
