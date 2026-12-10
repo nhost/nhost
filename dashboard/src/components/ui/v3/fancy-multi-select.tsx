@@ -26,10 +26,12 @@ interface FancyMultiSelectProps {
   onChange?: (selected: Option[]) => void;
 }
 
+const NO_OPTIONS: Option[] = [];
+
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function FancyMultiSelect({
-  value = [],
-  options = [],
+  value = NO_OPTIONS,
+  options = NO_OPTIONS,
   creatable = false,
   className,
   disabled,

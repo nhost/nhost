@@ -83,7 +83,7 @@ export default function OverviewCard({
   iconIsComponent = true,
   disableIconBackground = false,
   className,
-  slotProps = {},
+  slotProps,
   ...props
 }: OverviewCardProps) {
   const imageSize = disableIconBackground ? 42 : 32;
@@ -98,12 +98,12 @@ export default function OverviewCard({
     >
       <div className="flex flex-col gap-4">
         <div
-          {...(slotProps.iconWrapper || {})}
+          {...(slotProps?.iconWrapper || {})}
           className={cn(
             disableIconBackground
               ? 'inline-flex h-12 w-12 items-center'
               : 'inline-flex h-12 w-12 items-center justify-center rounded-full border bg-background shadow-xl',
-            slotProps.iconWrapper?.className,
+            slotProps?.iconWrapper?.className,
           )}
         >
           {renderIcon({
@@ -114,7 +114,7 @@ export default function OverviewCard({
             imageProps: {
               width: imageSize,
               height: imageSize,
-              ...slotProps.imgIcon,
+              ...slotProps?.imgIcon,
             },
           })}
         </div>

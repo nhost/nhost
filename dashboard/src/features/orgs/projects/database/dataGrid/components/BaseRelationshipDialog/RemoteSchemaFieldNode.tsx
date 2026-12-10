@@ -35,6 +35,8 @@ interface RemoteSchemaFieldNodeProps {
   ancestorTypeNames?: Set<string>;
 }
 
+const NO_ANCESTOR_TYPE_NAMES = new Set<string>();
+
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RemoteSchemaFieldNode({
   schema,
@@ -48,7 +50,7 @@ export default function RemoteSchemaFieldNode({
   disabled,
   depth = 0,
   maxDepth = 6,
-  ancestorTypeNames = new Set<string>(),
+  ancestorTypeNames = NO_ANCESTOR_TYPE_NAMES,
 }: RemoteSchemaFieldNodeProps) {
   const isSelected = selectedFieldPaths.has(fieldPath);
   const fieldTypeString = getTypeString(field.type);

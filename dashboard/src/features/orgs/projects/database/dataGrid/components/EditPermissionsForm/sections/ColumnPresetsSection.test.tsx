@@ -37,9 +37,11 @@ function DirtyProbe() {
   return <span data-testid="is-dirty">{isDirty ? 'dirty' : 'clean'}</span>;
 }
 
+const ONE_EMPTY_PRESET = [{ column: '', value: '' }];
+
 function TestWrapper({
   children,
-  columnPresets = [{ column: '', value: '' }],
+  columnPresets = ONE_EMPTY_PRESET,
 }: {
   children: ReactNode;
   columnPresets?: { column: string; value: string }[];

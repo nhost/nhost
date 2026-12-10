@@ -24,9 +24,11 @@ const mockColumns: DataBrowserColumnMetadata[] = [
   },
 ];
 
+const NO_DEFAULT_VALUES: Record<string, unknown> = {};
+
 function TestRecordFormWrapper({
   columns = mockColumns,
-  defaultValues = {},
+  defaultValues = NO_DEFAULT_VALUES,
   ...props
 }: Partial<BaseRecordFormProps> & { defaultValues?: Record<string, unknown> }) {
   const methods = useForm({ defaultValues });
