@@ -51,6 +51,7 @@ import { DataGridBooleanCell } from '@/features/orgs/projects/storage/dataGrid/c
 import { DataGridNumericCell } from '@/features/orgs/projects/storage/dataGrid/components/DataGridNumericCell';
 import { DataGridTextCell } from '@/features/orgs/projects/storage/dataGrid/components/DataGridTextCell';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 import { useDataGridQueryParams } from './DataGridQueryParamsProvider';
 import GeneratedColumnIndicator from './GeneratedColumnIndicator';
@@ -388,7 +389,9 @@ export default function DataBrowserGrid(props: DataBrowserGridProps) {
                 queryKey: [currentTablePath],
               });
             } catch (err) {
-              triggerToast(err.message || 'Unknown error occurred');
+              triggerToast(
+                getCaughtErrorMessage(err, 'Unknown error occurred'),
+              );
             }
           },
         },

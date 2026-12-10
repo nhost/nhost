@@ -20,6 +20,7 @@ import type { UnknownDataGridRow } from '@/features/orgs/projects/storage/dataGr
 import { useDataGridConfig } from '@/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider';
 import type { DataGridPaginationProps } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPagination';
 import { DataGridPagination } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPagination';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 
 export interface DataBrowserGridControlsProps {
@@ -144,7 +145,7 @@ export default function DataBrowserGridControls({
         await queryClient.invalidateQueries({ refetchType: 'inactive' });
       }
     } catch (error) {
-      triggerToast(error.message || 'Unknown error occurred');
+      triggerToast(getCaughtErrorMessage(error, 'Unknown error occurred'));
     }
   }
 

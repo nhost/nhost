@@ -5,6 +5,7 @@ import { ElevateSessionDialog } from '@/components/common/ElevateSessionDialog';
 import { useHasuraClaims } from '@/hooks/useHasuraClaims';
 import { useUserData } from '@/hooks/useUserData';
 import { useNhostClient } from '@/providers/nhost';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
 import { ElevationContext } from './ElevationContext';
 
@@ -58,7 +59,10 @@ function ElevationProvider({ children }: PropsWithChildren) {
       });
     } catch (error) {
       showErrorToast(
-        error?.message || 'Could not verify your security settings.',
+        getCaughtErrorMessage(
+          error,
+          'Could not verify your security settings.',
+        ),
       );
       return false;
     }

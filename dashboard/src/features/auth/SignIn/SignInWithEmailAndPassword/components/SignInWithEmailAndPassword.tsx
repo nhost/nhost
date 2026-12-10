@@ -3,6 +3,7 @@ import useOnSignInWithEmailAndPasswordHandler from '@/features/auth/SignIn/SignI
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import { isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
 import MfaSignInOtpForm from './MfaSignInOtpForm';
 import SignInWithEmailAndPasswordForm from './SignInWithEmailAndPasswordForm';
@@ -34,8 +35,10 @@ function SignInWithEmailAndPassword() {
         }
       } catch (error) {
         showErrorToast(
-          error?.message ||
+          getCaughtErrorMessage(
+            error,
             'An error occurred while verifying TOTP. Please try again.',
+          ),
         );
       }
     }

@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Button } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
 
 interface Props {
@@ -45,7 +46,7 @@ function MfaOtpForm({
       } catch (error) {
         isMfaTicketInvalid.current = true;
         showErrorToast(
-          error?.message || 'An error occurred. Please try again.',
+          getCaughtErrorMessage(error, 'An error occurred. Please try again.'),
         );
         setTimeout(() => {
           inputRef.current?.focus();

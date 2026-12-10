@@ -9,6 +9,7 @@ import { useDatabaseQuery } from '@/features/orgs/projects/database/dataGrid/hoo
 import { POSTGRES_FUNCTIONS_QUERY_KEY } from '@/features/orgs/projects/database/dataGrid/hooks/usePostgresFunctionsQuery';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { getHasuraMigrationsApiUrl } from '@/utils/env';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { parseIdentifiersFromSQL } from '@/utils/sql';
 import { showErrorToast } from '@/utils/toast';
 
@@ -173,7 +174,7 @@ export default function useRunSQL(
         result_type: 'error',
         columns: [],
         rows: [],
-        error: error.message || 'Unknown error',
+        error: getCaughtErrorMessage(error, 'Unknown error'),
       };
     }
   };

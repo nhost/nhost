@@ -18,6 +18,7 @@ import { useReplaceMetadataMutation } from '@/features/orgs/projects/graphql/met
 import { readMetadataFile } from '@/features/orgs/projects/graphql/metadata/utils/readMetadataFile';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { cn } from '@/lib/utils';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
@@ -43,7 +44,7 @@ export default function ImportMetadataDialog() {
       setPendingMetadata(metadata);
       setDialogOpen(true);
     } catch (error) {
-      showErrorToast(error?.message || 'Failed to parse metadata.');
+      showErrorToast(getCaughtErrorMessage(error, 'Failed to parse metadata.'));
     }
   };
 

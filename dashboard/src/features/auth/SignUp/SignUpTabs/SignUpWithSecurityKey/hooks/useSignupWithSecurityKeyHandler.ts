@@ -6,6 +6,7 @@ import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { getAnonId } from '@/lib/segment';
 import { isEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
 import type { SignUpWithSecurityKeyFormValues } from './useSignupWithSecurityKeyForm';
 
@@ -56,8 +57,10 @@ function useOnSignUpWithSecurityKeyHandler() {
       }
     } catch (error) {
       showErrorToast(
-        error.message ||
+        getCaughtErrorMessage(
+          error,
           'An error occurred while signing up. Please try again.',
+        ),
       );
     }
   }

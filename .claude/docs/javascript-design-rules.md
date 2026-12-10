@@ -173,6 +173,7 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 - When the screen shows the outcome itself, as a form with inline errors or the sign-in page does, toast only what it doesn't show, with `showSuccessToast` or `showErrorToast` from `@/utils/toast`.
 - A message not tied to a request, such as a clipboard confirmation, uses `triggerToast` from `@/utils/toast`, or `showErrorToast` for an error such as a parse error.
 - The app's `<Toaster>` sets the toast style, so don't pass one. dependency-cruiser's `toasts-through-helpers` rule keeps `react-hot-toast` imports in these helpers.
+- `tsc` types a caught value as `unknown`. Get its message with `getCaughtErrorMessage(error, fallback)` from `@/utils/getCaughtErrorMessage`.
 - Component-level error handling via `react-error-boundary`.
 
 ### Forms

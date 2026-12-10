@@ -1,4 +1,5 @@
 import { useElevation } from '@/providers/Elevation';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast, showSuccessToast } from '@/utils/toast';
 
 // biome-ignore lint/suspicious/noExplicitAny: TODO
@@ -33,7 +34,7 @@ function useActionWithElevatedPermissions<F extends Action>({
       onSuccess?.(response as UnwrapPromise<ReturnType<F>>);
       isSuccess = true;
     } catch (error) {
-      showErrorToast(error?.message || 'Something went wrong.');
+      showErrorToast(getCaughtErrorMessage(error, 'Something went wrong.'));
       onError?.();
     }
 
