@@ -196,6 +196,7 @@ overrides:
   glob@>=13.0.5 <=14.0.5: '>=14.0.6 <15.0.0'
   '@ardatan/relay-compiler@12.0.0': 12.0.3
   css-what@>=3.0.0 <8.1.0: '>=8.1.0'
+  dompurify@<3.5.0: '>=3.5.0 <4.0.0'
 
 packageExtensionsChecksum: sha256-gRFeykwiwMfEE6etcYx6N48XwVeKzxbqNveL7KTQgSQ=
 
