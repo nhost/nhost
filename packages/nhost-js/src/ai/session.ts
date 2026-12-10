@@ -306,8 +306,9 @@ function iterateAgentStream(
 
         for await (const { eventType, data } of parseSSEStream(response)) {
           if (eventType === 'done') {
+            nextRequest = null;
             yield { type: 'done' };
-            return;
+            continue;
           }
 
           if (eventType === 'tool_approval_required') {
@@ -448,6 +449,17 @@ async function* parseSSEStream(
         const event = consumeLine(line);
         if (event) {
           yield event;
+          if (event.eventType === 'done') {
+            // The service releases the session lock before EOF, not before `done`.
+            try {
+              while (!(await reader.read()).done) {
+                // Discard any bytes after the final event.
+              }
+            } catch {
+              // A read failure after `done` doesn't undo confirmed completion.
+            }
+            return;
+          }
         }
 
         lineBreak = findLineBreak(buffer, done);

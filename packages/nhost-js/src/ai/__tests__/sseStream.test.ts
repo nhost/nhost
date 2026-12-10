@@ -188,22 +188,59 @@ describe('AI service SSE protocol', () => {
     },
   );
 
-  test('ends on done without waiting for the server to close the response', async () => {
-    const cancel = jest.fn<() => void>();
-    const body = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode('event: done\ndata:\n\n'));
-      },
-      cancel,
-    });
-    mockFetch.mockResolvedValueOnce(rawSSEResponse(body));
+  test('yields done immediately but drains the response before the iterator ends', async () => {
+    const { readable, writable } = new TransformStream<Uint8Array>();
+    const writer = writable.getWriter();
+    const encoder = new TextEncoder();
+    mockFetch.mockResolvedValueOnce(rawSSEResponse(readable));
+    const iterator = makeSession().sendMessage('hi')[Symbol.asyncIterator]();
 
+    const writeDone = writer.write(encoder.encode('event: done\ndata:\n\n'));
+    await expect(iterator.next()).resolves.toEqual({
+      value: { type: 'done' },
+      done: false,
+    });
+    await writeDone;
+
+    const end = iterator.next();
     await expect(
-      collectEvents(makeSession().sendMessage('hi')),
-    ).resolves.toEqual([{ type: 'done' }]);
-    expect(cancel).toHaveBeenCalledTimes(1);
-    expect(body.locked).toBe(false);
+      writer.write(encoder.encode('event: content_delta\ndata: late\n\n')),
+    ).resolves.toBeUndefined();
+    expect(readable.locked).toBe(true);
+    await writer.close();
+
+    await expect(end).resolves.toEqual({ value: undefined, done: true });
+    expect(readable.locked).toBe(false);
   });
+
+  test.each([false, true])(
+    'propagates a read error only before confirmed completion (done: %s)',
+    async (confirmed) => {
+      const { readable, writable } = new TransformStream<Uint8Array>();
+      const writer = writable.getWriter();
+      mockFetch.mockResolvedValueOnce(rawSSEResponse(readable));
+      const iterator = makeSession().sendMessage('hi')[Symbol.asyncIterator]();
+
+      if (confirmed) {
+        const writeDone = writer.write(
+          new TextEncoder().encode('event: done\ndata:\n\n'),
+        );
+        await expect(iterator.next()).resolves.toEqual({
+          value: { type: 'done' },
+          done: false,
+        });
+        await writeDone;
+      }
+
+      const failure = new Error('connection lost');
+      const end = iterator.next();
+      const outcome = confirmed
+        ? expect(end).resolves.toEqual({ value: undefined, done: true })
+        : expect(end).rejects.toBe(failure);
+      await Promise.all([outcome, writer.abort(failure)]);
+      expect(readable.locked).toBe(false);
+    },
+  );
 
   test('preserves approval metadata and continues on the same iterator', async () => {
     mockFetch
