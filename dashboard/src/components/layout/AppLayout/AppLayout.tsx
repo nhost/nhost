@@ -14,15 +14,6 @@ import { OrgStatusStrip } from '@/features/orgs/components/OrgStatus';
 // Client-only: the sidebar restores its collapsed state from localStorage on
 // first render, which the prerendered HTML cannot know, so hydrating it would
 // leave the DOM out of sync with that state.
-// Client-only: reads the (dummy) current branch from localStorage.
-const BranchModeBanner = dynamic(
-  () =>
-    import(
-      '@/features/orgs/projects/branches/components/BranchModeBanner'
-    ).then((mod) => mod.default),
-  { ssr: false },
-);
-
 const DashboardSidebar = dynamic(
   () =>
     import('@/components/layout/DashboardSidebar').then(
@@ -32,7 +23,6 @@ const DashboardSidebar = dynamic(
 );
 
 type AppLayoutProps = Omit<BaseLayoutProps, 'className'> & {
-  /** DUMMY PROTOTYPE: hides the app sidebar (used by the Branches page). */
   hideSidebar?: boolean;
 };
 
@@ -62,7 +52,6 @@ export default function AppLayout({
       <CommandPaletteProvider>
         <OrgStatusStrip />
         <Header className="shrink-0 py-1" />
-        <BranchModeBanner />
 
         <div className="flex min-h-0 flex-1">
           {isDesktop && !hideSidebar && (

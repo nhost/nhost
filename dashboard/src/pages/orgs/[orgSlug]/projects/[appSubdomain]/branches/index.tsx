@@ -1,4 +1,3 @@
-import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { type ReactElement, useEffect } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -11,17 +10,9 @@ import {
 import { NavigationSearch } from '@/features/command-palette/CommandPaletteProvider';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { ProjectStateGate } from '@/features/orgs/guards/ProjectStateGate';
+import AllBranches from '@/features/orgs/projects/branches/components/AllBranches';
+import OverviewRepository from '@/features/orgs/projects/overview/components/OverviewRepository/OverviewRepository';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
-
-// DUMMY PROTOTYPE: client-only, the fake branches live in localStorage.
-const AllBranches = dynamic(
-  () => import('@/features/orgs/projects/branches/components/AllBranches'),
-  { ssr: false },
-);
-const BranchSettings = dynamic(
-  () => import('@/features/orgs/projects/branches/components/BranchSettings'),
-  { ssr: false },
-);
 
 const TABS = {
   all: {
@@ -30,7 +21,7 @@ const TABS = {
   },
   settings: {
     title: 'Settings',
-    Component: BranchSettings,
+    Component: OverviewRepository,
   },
 } as const;
 
