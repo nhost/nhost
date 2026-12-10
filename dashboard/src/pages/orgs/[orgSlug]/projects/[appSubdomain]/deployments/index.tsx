@@ -34,7 +34,10 @@ export default function DeploymentsPage() {
               variant="default"
               className="h-9"
             >
-              <GitHubIcon className="mr-1.5 h-4 w-4 self-center" />
+              <GitHubIcon
+                aria-hidden="true"
+                className="mr-1.5 h-4 w-4 self-center"
+              />
               Connect your Project to GitHub
             </NavLink>
           }
