@@ -6,8 +6,9 @@ allowBuilds:
   "@parcel/watcher": false
 
 # Patched releases of glob, minimatch, cross-spawn and terser for jest and
-# Expo's tooling. Only callers that use the named exports both majors keep are
-# overridden; test-exclude@6 calls minimatch as a function and keeps 3.x.
+# Expo's tooling, and of css-what for react-native-svg. Only callers that use
+# the named exports both majors keep are overridden; test-exclude@6 calls
+# minimatch as a function and keeps 3.x.
 overrides:
   # GHSA-3g3m-2fjr-6pw4
   "glob@>=9.0.0 <14.0.2": ^14.0.2
@@ -18,3 +19,5 @@ overrides:
   "cross-spawn@<7.1.0": ^7.1.0
   # GHSA-ghv9-86vm-4v8m
   "terser@<5.51.3": ^5.51.3
+  # GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff
+  "css-what@>=3.0.0 <8.1.0": ">=8.1.0"
