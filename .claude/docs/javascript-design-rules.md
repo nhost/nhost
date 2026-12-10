@@ -138,6 +138,23 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 | `hooks/useIsPlatform` | `features/orgs/projects/common/hooks/useIsPlatform` |
 | `features/orgs/hooks/{useOrgs,useCurrentOrg}` | `features/orgs/projects/hooks/{useOrgs,useCurrentOrg}` |
 
+### Size and complexity
+
+Biome limits how large and complex dashboard code may get. Each limit is Biome's default:
+
+| Biome rule | Limit |
+|---|---|
+| `noExcessiveCognitiveComplexity` | 15 |
+
+When code goes over a limit, split it:
+
+- Move logic that doesn't need React into a pure function in `utils/`, with a unit test.
+- Move state and effects into a custom hook in `hooks/`.
+- Move part of the JSX into a subcomponent.
+- Return early instead of nesting conditions, and use a lookup object instead of a long `if` or `switch` chain.
+
+Code that broke a limit when its rule was introduced carries a `biome-ignore` comment. Never add one for these rules; split the code instead. `pnpm lint:suppressions`, part of `pnpm test`, fails when the number of these comments goes up. It also fails on a `biome-ignore` that names only `lint` or a rule group, such as `lint/complexity`, and on a Biome config change that turns one of these rules off. When you change a suppressed function, refactor it if you reasonably can and delete the comment, then run `pnpm lint:suppressions:update` to lower the count in `dashboard/biome-suppressions.json`.
+
 ### Imports
 
 - Use **absolute imports via `@/`** for imports outside the current directory (configured in `tsconfig.json`). Example: `import Button from '@/components/ui/v3/button';`.

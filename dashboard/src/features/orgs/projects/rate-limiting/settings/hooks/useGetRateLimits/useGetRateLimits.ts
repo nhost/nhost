@@ -5,6 +5,7 @@ import { DEFAULT_RATE_LIMITS } from '@/features/orgs/projects/rate-limiting/sett
 import { parseIntervalNameUnit } from '@/features/orgs/projects/rate-limiting/settings/utils/parseIntervalNameUnit';
 import { useGetRateLimitConfigQuery } from '@/generated/graphql';
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useGetRateLimits() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();

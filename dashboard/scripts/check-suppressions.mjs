@@ -1,0 +1,201 @@
+// Fails when a baselined Biome rule gains suppressions or is switched off.
+//
+// Some Biome rules were enabled while existing code still violated them; those
+// violations carry `biome-ignore` comments, and biome-suppressions.json records
+// how many there are per rule. New code must follow the rule instead of adding
+// another suppression, so the count may only go down. The script also fails on
+// the other ways to silence these rules: a suppression that names only `lint`
+// or a rule group, and a Biome config that turns one of the rules off.
+//
+//   node scripts/check-suppressions.mjs           check
+//   node scripts/check-suppressions.mjs --update  lower the baseline to the
+//                                                 current counts (never raises)
+
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = process.cwd();
+const BASELINE = join(ROOT, 'biome-suppressions.json');
+const CONFIGS = [join(ROOT, 'biome.jsonc'), join(ROOT, '..', 'biome.json')];
+const DOCS = '"Size and complexity" in .claude/docs/javascript-design-rules.md';
+
+// Biome doesn't lint these folders, so their comments can't suppress anything.
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.next',
+  'out',
+  '__generated__',
+  'generated',
+]);
+// Every file type the guarded rules apply to.
+const LINTED =
+  /\.(?:[cm]?[jt]s|[jt]sx|css|graphql|gql|html|svg|vue|svelte|astro)$/;
+// A suppression comment, with its categories up to the colon that starts the
+// reason. Biome ignores a suppression without a reason, so the colon is always
+// there. `-end` closes a range and suppresses nothing by itself.
+const SUPPRESSION = /biome-ignore(?:-all|-start)?\s+([^:\n]+):/g;
+// A JSON string, kept as is, or a comment, removed.
+const STRING_OR_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+
+// The `includes` patterns of the dashboard overrides that may turn a guarded
+// rule off, per rule.
+const ALLOWED_EXEMPTIONS = {};
+
+function lintedFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      return SKIP_DIRS.has(entry.name) ? [] : lintedFiles(path);
+    }
+    return LINTED.test(entry.name) ? [path] : [];
+  });
+}
+
+// The rule categories of each suppression comment in a line.
+function suppressedCategories(line) {
+  return [...line.matchAll(SUPPRESSION)].flatMap(([, categories]) =>
+    categories
+      .trim()
+      .split(/\s+/)
+      .map((category) => category.replace(/\(.*$/, '')),
+  );
+}
+
+function isBroad(category) {
+  return category.startsWith('lint') && category.split('/').length < 3;
+}
+
+function scanSuppressions(ruleNames) {
+  const counts = Object.fromEntries(ruleNames.map((rule) => [rule, 0]));
+  const broad = [];
+  for (const file of lintedFiles(ROOT)) {
+    const lines = readFileSync(file, 'utf8').split('\n');
+    lines.forEach((line, index) => {
+      for (const category of suppressedCategories(line)) {
+        if (isBroad(category)) {
+          broad.push(`${file.slice(ROOT.length + 1)}:${index + 1}`);
+        } else if (category in counts) {
+          counts[category] += 1;
+        }
+      }
+    });
+  }
+  return { counts, broad };
+}
+
+// Reads JSON or JSONC, such as the dashboard's biome.jsonc.
+function readJson(path) {
+  try {
+    const text = readFileSync(path, 'utf8');
+    return JSON.parse(
+      text.replace(STRING_OR_COMMENT, (_, string) => string ?? ''),
+    );
+  } catch (error) {
+    console.error(`✖ Cannot read ${path}: ${error.message}`);
+    process.exit(1);
+  }
+}
+
+function ruleLevel(rules, rule) {
+  const [, group, name] = rule.split('/');
+  const setting = rules?.[group]?.[name];
+  return typeof setting === 'object' && setting !== null
+    ? setting.level
+    : setting;
+}
+
+// The dashboard config must keep each guarded rule an error. The root config's
+// top level doesn't matter, as the dashboard's own setting wins over it.
+function topLevelProblems(config, ruleNames) {
+  const where = 'dashboard/biome.jsonc';
+  const problems =
+    config.linter?.enabled === false ? [`${where} turns the linter off`] : [];
+  for (const rule of ruleNames) {
+    const level = ruleLevel(config.linter?.rules, rule);
+    if (level !== 'error') {
+      problems.push(`${where} sets ${rule} to ${level ?? 'nothing'}`);
+    }
+  }
+  return problems;
+}
+
+// An override may lower a guarded rule only for its allowed exemptions, and
+// only in the dashboard config. Overrides in the root config apply to the
+// dashboard too.
+function overrideProblems(override, where, isDashboard, ruleNames) {
+  const includes = override.includes ?? [];
+  const label = `${where} override ${JSON.stringify(includes)}`;
+  const problems =
+    override.linter?.enabled === false ? [`${label} turns the linter off`] : [];
+  for (const rule of ruleNames) {
+    const level = ruleLevel(override.linter?.rules, rule);
+    const allowed = isDashboard ? (ALLOWED_EXEMPTIONS[rule] ?? []) : [];
+    const exempt =
+      includes.length > 0 &&
+      includes.every((pattern) => allowed.includes(pattern));
+    if (level !== undefined && level !== 'error' && !exempt) {
+      problems.push(`${label} sets ${rule} to ${level}`);
+    }
+  }
+  return problems;
+}
+
+function configProblems(ruleNames) {
+  return CONFIGS.flatMap((path, index) => {
+    const config = readJson(path);
+    const isDashboard = index === 0;
+    const where = isDashboard ? 'dashboard/biome.jsonc' : 'biome.json';
+    return [
+      ...(isDashboard ? topLevelProblems(config, ruleNames) : []),
+      ...(config.overrides ?? []).flatMap((override) =>
+        overrideProblems(override, where, isDashboard, ruleNames),
+      ),
+    ];
+  });
+}
+
+const baseline = readJson(BASELINE);
+const guardedRules = Object.keys(baseline);
+const { counts, broad } = scanSuppressions(guardedRules);
+const update = process.argv.includes('--update');
+
+let failed = false;
+for (const location of broad) {
+  failed = true;
+  console.error(
+    `✖ ${location}: suppression names only \`lint\` or a rule group. ` +
+      'Name the full rule instead.',
+  );
+}
+for (const problem of configProblems(guardedRules)) {
+  failed = true;
+  console.error(
+    `✖ ${problem}. These rules stay errors outside their exemptions (see ${DOCS}).`,
+  );
+}
+for (const rule of guardedRules) {
+  const allowed = baseline[rule];
+  const current = counts[rule];
+  if (current > allowed) {
+    failed = true;
+    console.error(
+      `✖ ${rule}: ${current} suppressions, the baseline allows ${allowed}.\n` +
+        `  Fix the code instead of suppressing the rule (see ${DOCS}).`,
+    );
+  } else if (current < allowed && update) {
+    baseline[rule] = current;
+    console.info(`✔ ${rule}: baseline lowered from ${allowed} to ${current}.`);
+  } else if (current < allowed) {
+    console.info(
+      `✔ ${rule}: ${current} suppressions, below the baseline of ${allowed}. ` +
+        'Run `pnpm lint:suppressions:update` to lower it.',
+    );
+  } else {
+    console.info(`✔ ${rule}: ${current} suppressions.`);
+  }
+}
+
+if (update && !failed) {
+  writeFileSync(BASELINE, `${JSON.stringify(baseline, null, 2)}\n`);
+}
+process.exit(failed ? 1 : 0);

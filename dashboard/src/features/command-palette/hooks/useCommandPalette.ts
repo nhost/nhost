@@ -153,6 +153,7 @@ export function useCommandPalette(): CommandPaletteController {
   // Feature groups swap in their project-clone counterpart so the scoped
   // children navigate to the same project the chips show.
   const handleDrill = useCallback(
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     (node: CommandNode) => {
       const metadata = node.commandPalette;
 
@@ -214,6 +215,7 @@ export function useCommandPalette(): CommandPaletteController {
   useCommandPaletteShortcut({ open, onToggle: toggleCommandPalette });
 
   const handleNavigate = useCallback(
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     (node: CommandNode) => {
       const navigationNode = getNavigationNode(node);
       const targetScope = node.commandPalette

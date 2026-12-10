@@ -178,6 +178,7 @@ function ConditionValue({
   if (operator === '_in' || operator === '_nin') {
     const defaultValue = getValueForMultiSelect(field.value);
 
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     function handleOnChange(value: Option[]) {
       const typedValue = value as Array<Option & { isSystemVariable: boolean }>;
 

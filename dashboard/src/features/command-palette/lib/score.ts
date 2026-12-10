@@ -86,6 +86,7 @@ const getAllTokenRanges = (value: string, tokens: string[]): TitleRange[] => {
 };
 
 // One substitution, insertion, deletion, or adjacent transposition.
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 const isWithinOneEdit = (first: string, second: string): boolean => {
   if (first === second) {
     return true;
