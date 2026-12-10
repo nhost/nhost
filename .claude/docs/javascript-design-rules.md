@@ -209,6 +209,20 @@ When adding a new feature page, check whether it needs to be registered in each 
 - `components/layout/DashboardNavigation/ProjectNavigation.tsx` or `components/layout/DashboardNavigation/OrganizationNavigation.tsx` for visible sidebar entries.
 - `features/command-palette/catalog.tsx` (page names, routes, palette gates via `isHiddenFromPalette`, URL helpers) and `features/command-palette/tree.tsx` (search keywords, ids, hierarchy) so the command palette finds it. A page's palette `gate` only hides it in the command palette; it does not control sidebar entries or direct page access.
 
+#### Write navigation as explicit JSX
+
+Route tabs, settings tabs, sidebars and menus get one JSX element per link, and a page with several sections selects its content with an explicit `switch` or conditional. Don't generate them from arrays, configuration objects, `.map()`, `Object.entries()`, lookup objects of components, or generic tab builders. Put the markup that links share in a small component and write each link out. `features/orgs/projects/database/layout/DatabaseRouteTabs.tsx` is the reference: `RouteTabLink` holds the markup, and each tab sets `exact` and `disabled` only where it needs them.
+
+Why:
+
+- A reviewer sees the navigation, and every change to it, where it renders. With a configuration and a map, they have to work out what it renders.
+- Links differ: one matches its route exactly, another is disabled under its own condition, a separator comes before Settings. In a configuration, each difference becomes one more optional field that only the map reads.
+- Writing each link out costs an agent nothing, while the indirection of a map costs every reader.
+
+Mapping is fine where every item renders the same way and only the value differs, such as select options or in-page tabs over a list of values, and for data from the server. Parameterized tests and the command-palette catalog are exempt.
+
+The Biome plugin `noMappedNavigation` (`dashboard/biome-plugins/`) reports a `.map()` or `.flatMap()` over a module constant in `SCREAMING_SNAKE_CASE`, or over `Object.entries()`, `keys()` or `values()` of one, whose callback renders a link. It can't see a list declared inside a component or a lookup object of components; review catches those.
+
 ### Testing
 
 - **Runner:** Vitest. Globals (`describe`, `it`, `expect`, `beforeEach`, etc.) are provided — do not import them. Biome's `noRestrictedImports` rejects these imports; importing `vi` and Vitest types is fine.

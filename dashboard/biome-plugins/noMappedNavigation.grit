@@ -1,0 +1,17 @@
+language js
+
+// Navigation is written as explicit JSX: see "Write navigation as explicit
+// JSX" in .claude/docs/javascript-design-rules.md. Reports a `.map()` or
+// `.flatMap()` over a module constant, or over `Object.entries()`, `keys()` or
+// `values()` of one, whose callback renders a link.
+or {
+  `$list.map($callback)`,
+  `$list.flatMap($callback)`
+} as $call where {
+  or {
+    $list <: r"^[A-Z][A-Z0-9_]+(?:\.[A-Za-z0-9_]+)*$",
+    $list <: r"^Object\.(?:entries|keys|values)\([A-Z][A-Z0-9_]+(?:\.[A-Za-z0-9_]+)*\)$"
+  },
+  $callback <: r"[\s\S]*<(?:Link|NextLink|NavLink|ListNavLink|RouteTabLink|AreaSidebarLink)\b[\s\S]*",
+  register_diagnostic(span=$call, message="Write navigation links as explicit JSX, one element per link, instead of mapping over a constant. Share their markup through a small component. See \"Write navigation as explicit JSX\" in .claude/docs/javascript-design-rules.md.", severity="error")
+}
