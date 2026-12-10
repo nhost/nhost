@@ -46,6 +46,8 @@ A `done` event confirms the service finished the turn, not that it succeeded.
 The service can emit `error` and then `done` when it hits the iteration limit.
 Without `done`, the turn may have failed, paused for approval, or lost its
 connection. Handle `stop_reason` separately for truncated replies or refusals.
+Let the iterator finish before sending another request on the same session;
+the service can still hold the session lock when it sends `done`.
 
 # Tool approval
 
@@ -547,6 +549,11 @@ type: "content_delta";
 
 The service finished the turn. This does not imply success: an `error`
 can precede `done`. A closed stream without `done` does not confirm completion.
+
+Let the iterator finish before sending another request on the same session.
+The service may still hold the session lock when it sends `done`. If you
+stop reading early and the next request returns `409 session is busy`,
+retry after the previous request has had time to release the lock.
 
 ### Properties
 

@@ -58,6 +58,11 @@ export interface StopReasonEvent {
 /**
  * The service finished the turn. This does not imply success: an `error`
  * can precede `done`. A closed stream without `done` does not confirm completion.
+ *
+ * Let the iterator finish before sending another request on the same session.
+ * The service may still hold the session lock when it sends `done`. If you
+ * stop reading early and the next request returns `409 session is busy`,
+ * retry after the previous request has had time to release the lock.
  */
 export interface DoneEvent {
   type: 'done';

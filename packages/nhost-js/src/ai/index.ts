@@ -21,6 +21,8 @@
  * The service can emit `error` and then `done` when it hits the iteration limit.
  * Without `done`, the turn may have failed, paused for approval, or lost its
  * connection. Handle `stop_reason` separately for truncated replies or refusals.
+ * Let the iterator finish before sending another request on the same session;
+ * the service can still hold the session lock when it sends `done`.
  *
  * ## Tool approval
  *
