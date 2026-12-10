@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { NavLink } from '@/components/common/NavLink';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
@@ -31,6 +30,7 @@ import {
   useGetHasuraRemoteSchemaPermissionsEnabledQuery,
   useGetRemoteAppRolesQuery,
 } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 import type { DialogFormProps } from '@/types/common';
 import RemoteSchemaRolePermissionsEditorForm from './RemoteSchemaRolePermissionsEditorForm';
 import RolePermissionsRow from './RolePermissionsRow';
@@ -255,7 +255,7 @@ export default function EditRemoteSchemaPermissionsForm({
                 <RolePermissionsRow
                   name={currentRole}
                   key={currentRole}
-                  className={twMerge(
+                  className={cn(
                     index === availableRoles.length - 1 && 'border-b-0',
                   )}
                   onActionSelect={() => {
