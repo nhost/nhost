@@ -2,7 +2,6 @@ import { Home } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { type ComponentPropsWithoutRef, useEffect } from 'react';
-import { twMerge } from 'tailwind-merge';
 
 import { useMediaQuery } from '@/components/common/useMediaQuery';
 import { AccountMenu } from '@/components/layout/AccountMenu';
@@ -28,6 +27,7 @@ import {
   useInbox,
 } from '@/features/orgs/components/members/components/InboxPopover';
 import { PlatformOnly } from '@/features/orgs/projects/common/components/PlatformOnly';
+import { cn } from '@/lib/utils';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 import HeaderNavigation from './HeaderNavigation';
 import HeaderNavigationSheet from './HeaderNavigationSheet';
@@ -69,14 +69,14 @@ export default function Header({
 
   return (
     <header
-      className={twMerge(
+      className={cn(
         'relative z-40 flex h-14 w-full transform-gpu items-center gap-2 border-b px-4',
         className,
       )}
       {...props}
     >
       <div
-        className={twMerge(
+        className={cn(
           'flex min-w-0 items-center gap-2',
           !isDesktop && 'flex-1',
         )}

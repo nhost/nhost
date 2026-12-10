@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
@@ -8,6 +7,7 @@ import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimi
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useUpdateConfigMutation } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 
 export interface DisableAIServiceConfirmationDialogProps {
   /**
@@ -73,7 +73,7 @@ export default function DisableAIServiceConfirmationDialog({
   }
 
   return (
-    <div className={twMerge('w-full rounded-lg px-12 pb-12 text-left')}>
+    <div className={cn('w-full rounded-lg px-12 pb-12 text-left')}>
       <div className="grid grid-flow-row gap-1">
         <p className="text-muted-foreground text-sm">
           Are you sure you want to disable this service?

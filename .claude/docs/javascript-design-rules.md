@@ -163,8 +163,7 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 
 ### Styling
 
-- Tailwind CSS with `tailwind-merge` and `clsx`.
-- Use `cn()` from `@/lib/utils` for class merging: `className={cn('base-class', variant && 'variant-class', { 'bg-red-500': isError }, className)}`.
+- Tailwind CSS. Combine class names with `cn()` from `@/lib/utils`, which merges conflicting Tailwind classes so a caller's `className` wins: `className={cn('base-class', variant && 'variant-class', { 'bg-red-500': isError }, className)}`. dependency-cruiser's `class-names-through-cn` rule keeps `clsx` and `tailwind-merge` imports in `cn`.
 - Component variants use `class-variance-authority` (see `button.tsx`).
 
 ### Errors (dashboard-specific)

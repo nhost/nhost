@@ -3,7 +3,6 @@ import type { Row } from '@tanstack/react-table';
 import { Plus, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Badge } from '@/components/ui/v3/badge';
 import { ButtonWithLoading as Button } from '@/components/ui/v3/button';
@@ -20,6 +19,7 @@ import type { UnknownDataGridRow } from '@/features/orgs/projects/storage/dataGr
 import { useDataGridConfig } from '@/features/orgs/projects/storage/dataGrid/components/DataGridConfigProvider';
 import type { DataGridPaginationProps } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPagination';
 import { DataGridPagination } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPagination';
+import { cn } from '@/lib/utils';
 import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 
@@ -204,7 +204,7 @@ export default function DataBrowserGridControls({
             <div className="ml-auto flex items-center gap-2">
               {columns.length > 0 && (
                 <DataGridPagination
-                  className={twMerge(
+                  className={cn(
                     'col-span-6 xs+:col-span-2 h-9 lg:col-span-2',
                     paginationClassName,
                   )}
