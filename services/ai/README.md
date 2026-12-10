@@ -12,6 +12,8 @@ The service deploys permission-aware GraphQL functions for natural-language and 
 
 Each configuration selects a `provider` (`openai` by default, or `gemini`), a `model`, and optional `dimensions` (empty uses the model's default size). Supported OpenAI models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`; Gemini models include `gemini-embedding-001`. The `openai` provider sends `dimensions` only for `text-embedding-3-*` models; older models such as `text-embedding-ada-002` ignore it and always return their native size. The destination vector column must match the size the model returns.
 
+If you index the vector column with HNSW or IVFFlat, pgvector limits indexed vectors to 2,000 dimensions. For models whose default size is larger, such as `gemini-embedding-001` (3,072), use `dimensions` to request a size within that limit.
+
 ### Embedding provider configuration
 
 `EMBEDDING_PROVIDERS` (or `--embedding-providers`) is a JSON array. Unset, empty, or whitespace-only values mean `[]`. Each entry's `name` is the value stored in a configuration's `provider` column and selects the client:
