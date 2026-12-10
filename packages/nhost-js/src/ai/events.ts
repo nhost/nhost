@@ -23,6 +23,8 @@ export interface ToolCallEvent {
   toolCallID: string;
   name: string;
   input: unknown;
+  /** Original argument string, if the service supplied one. */
+  rawArguments?: string;
 }
 
 /** The result returned from executing a tool. */
@@ -53,10 +55,27 @@ export interface StopReasonEvent {
   reason: 'max_tokens' | 'refusal';
 }
 
-/** A terminal error reported after an SSE response has started. */
+/**
+ * The service finished the turn. This does not imply success: an `error`
+ * can precede `done`. A closed stream without `done` does not confirm completion.
+ */
+export interface DoneEvent {
+  type: 'done';
+}
+
+/**
+ * A failure reported after the stream has started. The iteration-limit error
+ * can be followed by `done`; other errors end the stream without `done`.
+ */
 export interface ErrorEvent {
   type: 'error';
   error: string;
+}
+
+/** An explicit decision for a single tool call in a pending batch. */
+export interface ApprovalDecision {
+  toolCallID: string;
+  approved: boolean;
 }
 
 /**
@@ -75,6 +94,8 @@ export interface ApprovalRequiredEvent {
     id: string;
     name: string;
     input: unknown;
+    /** Original argument string for review or validation before approving. */
+    rawArguments?: string;
     requiresApproval: boolean;
   }>;
 
@@ -87,9 +108,7 @@ export interface ApprovalRequiredEvent {
   /** Deny the listed tool call ids; any not listed are approved. */
   deny(toolCallIDs: string[]): Promise<void>;
   /** Submit exactly one decision for every tool call in this event. */
-  respond(
-    decisions: Array<{ toolCallID: string; approved: boolean }>,
-  ): Promise<void>;
+  respond(decisions: readonly ApprovalDecision[]): Promise<void>;
 }
 
 export type AgentEvent =
@@ -100,7 +119,8 @@ export type AgentEvent =
   | ApprovalRequiredEvent
   | ToolDeniedEvent
   | StopReasonEvent
-  | ErrorEvent;
+  | ErrorEvent
+  | DoneEvent;
 
 /** @internal */
 export const asString = (value: unknown): string | undefined =>
@@ -128,7 +148,11 @@ export function mapPlainEvent(
   parsed: Record<string, unknown>,
 ): Exclude<
   AgentEvent,
-  ApprovalRequiredEvent | ContentDeltaEvent | ErrorEvent | ToolUseStartEvent
+  | ApprovalRequiredEvent
+  | ContentDeltaEvent
+  | DoneEvent
+  | ErrorEvent
+  | ToolUseStartEvent
 > | null {
   switch (eventType) {
     case 'tool_call':
@@ -137,6 +161,7 @@ export function mapPlainEvent(
         toolCallID: asString(parsed['id']) ?? '',
         name: asString(parsed['name']) ?? 'unknown',
         input: extractToolInput(parsed['arguments']),
+        rawArguments: asString(parsed['arguments']),
       };
 
     case 'tool_result':
@@ -186,6 +211,7 @@ export function parseApprovalToolCalls(
       id: asString(call['id']) ?? '',
       name: asString(call['name']) ?? 'unknown',
       input: extractToolInput(call['arguments']),
+      rawArguments: asString(call['arguments']),
       requiresApproval: call['requires_approval'] === true,
     }));
 }

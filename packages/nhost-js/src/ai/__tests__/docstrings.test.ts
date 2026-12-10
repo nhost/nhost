@@ -102,6 +102,8 @@ test('basic', async () => {
       // The agent is invoking a tool — `event.input` is the parsed arguments.
     } else if (event.type === 'tool_result') {
       // Result of the tool call — `event.content` is whatever the tool returned.
+    } else if (event.type === 'done') {
+      // The service finished the turn. Check for any earlier error event.
     }
   }
 
@@ -111,6 +113,7 @@ test('basic', async () => {
     'content_delta',
     'tool_call',
     'tool_result',
+    'done',
   ]);
 });
 // /docstring:basic
@@ -181,7 +184,12 @@ test('approval', async () => {
     }
   }
 
-  expect(seen).toEqual(['approval_required', 'tool_result', 'content_delta']);
+  expect(seen).toEqual([
+    'approval_required',
+    'tool_result',
+    'content_delta',
+    'done',
+  ]);
 
   // The approval call carries the decisions in snake_case wire format.
   const approvalCall = mockFetch.mock.calls[2] as [string, RequestInit];
@@ -224,7 +232,7 @@ test('resume', async () => {
                     {
                       id: 'tc_1',
                       name: 'graphql_query',
-                      arguments: '{"query":"{ todos { id } }"}',
+                      arguments: '{ "query": "{ todos { id } }" }',
                     },
                   ],
                   toolCallID: null,
@@ -297,8 +305,95 @@ test('resume', async () => {
   >;
   expect(toolCall.toolCallID).toBe('tc_1');
   expect(toolCall.input).toEqual({ query: '{ todos { id } }' });
+  expect(toolCall.rawArguments).toBe('{ "query": "{ todos { id } }" }');
 });
 // /docstring:resume
+
+// docstring:resumeApproval
+test('resume — reviews only the latest pending tool batch', async () => {
+  mockFetch
+    .mockResolvedValueOnce(
+      jsonResponse({
+        data: {
+          aiAgentSession: {
+            id: 'existing-session-id',
+            agentID: 'agent-uuid',
+            userID: null,
+            agentMessages: [
+              {
+                id: 'm1',
+                role: 'assistant',
+                content: '',
+                toolCalls: [{ id: 'old', name: 'lookup', arguments: '{}' }],
+                createdAt: '2026-04-23T11:52:13Z',
+              },
+              {
+                id: 'm2',
+                role: 'tool',
+                content: 'ok',
+                toolCallID: 'old',
+                toolName: 'lookup',
+                createdAt: '2026-04-23T11:52:14Z',
+              },
+              {
+                id: 'm3',
+                role: 'assistant',
+                content: '',
+                toolCalls: [
+                  { id: 'a', name: 'update', arguments: '{"id":1}' },
+                  { id: 'b', name: 'update', arguments: '{"id":2}' },
+                ],
+                createdAt: '2026-04-23T11:52:15Z',
+              },
+            ],
+          },
+        },
+      }),
+    )
+    .mockResolvedValueOnce(sseResponse([{ event: 'done', data: '' }]));
+
+  const nhost = createClient({ subdomain: 'local', region: 'local' });
+  const session = await nhost.ai.resumeSession({
+    sessionID: 'existing-session-id',
+  });
+
+  const seen: AgentEvent['type'][] = [];
+  const last = session.history.at(-1);
+  if (last?.type === 'tool_call') {
+    const pending = session.history
+      .filter((entry) => entry.type === 'tool_call')
+      .filter((entry) => entry.id === last.id);
+
+    // Review each call's name and rawArguments. This example denies all calls.
+    const decisions = pending.map(({ toolCallID }) => {
+      if (!toolCallID) {
+        throw new Error('Pending tool call has no ID');
+      }
+      return { toolCallID, approved: false };
+    });
+
+    for await (const event of session.resumeToolDecisions(decisions)) {
+      seen.push(event.type);
+      if (event.type === 'approval_required') {
+        // Review the next batch; this example also denies it.
+        await event.denyAll();
+      }
+    }
+  }
+
+  expect(seen).toEqual(['done']);
+  expect(mockFetch).toHaveBeenCalledTimes(2);
+  expect(mockFetch.mock.calls[1]?.[0]).toContain(
+    '/agents/sessions/existing-session-id/approve-tools',
+  );
+  expect(parseRequestBody(1)).toEqual({
+    decisions: [
+      { tool_call_id: 'a', approved: false },
+      { tool_call_id: 'b', approved: false },
+    ],
+  });
+});
+// /docstring:resumeApproval
 
 test('resume — empty session', async () => {
   mockFetch.mockImplementationOnce(() =>

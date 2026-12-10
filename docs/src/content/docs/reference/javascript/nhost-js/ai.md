@@ -36,16 +36,24 @@ for await (const event of session.sendMessage("Hello agent")) {
     // The agent is invoking a tool — `event.input` is the parsed arguments.
   } else if (event.type === "tool_result") {
     // Result of the tool call — `event.content` is whatever the tool returned.
+  } else if (event.type === "done") {
+    // The service finished the turn. Check for any earlier error event.
   }
 }
 ```
+
+A `done` event confirms the service finished the turn, not that it succeeded.
+The service can emit `error` and then `done` when it hits the iteration limit.
+Without `done`, the turn may have failed, paused for approval, or lost its
+connection. Handle `stop_reason` separately for truncated replies or refusals.
 
 # Tool approval
 
 When the agent has tools configured with `require_approval`, the stream
 will yield an `approval_required` event. The event carries methods to
 approve or deny the pending tool calls; calling one of them resumes the
-same iterator with events from the continued stream:
+same iterator with events from the continued stream. Use `rawArguments`
+when you need to validate the original string before approving:
 
 ```ts
 const nhost = createClient({ subdomain: "local", region: "local" });
@@ -101,6 +109,43 @@ for await (const _event of stream) {
 }
 ```
 
+If the last history entry is a `tool_call`, all tool calls with the same `id`
+belong to the pending batch. The `id` groups calls from one assistant message;
+use `toolCallID` to identify each call in your decisions. Review the batch
+before submitting one decision per call. The service checks that the batch
+is still pending. This continues the turn without sending a new user message:
+
+```ts
+const nhost = createClient({ subdomain: "local", region: "local" });
+const session = await nhost.ai.resumeSession({
+  sessionID: "existing-session-id",
+});
+
+const seen: AgentEvent["type"][] = [];
+const last = session.history.at(-1);
+if (last?.type === "tool_call") {
+  const pending = session.history
+    .filter((entry) => entry.type === "tool_call")
+    .filter((entry) => entry.id === last.id);
+
+  // Review each call's name and rawArguments. This example denies all calls.
+  const decisions = pending.map(({ toolCallID }) => {
+    if (!toolCallID) {
+      throw new Error("Pending tool call has no ID");
+    }
+    return { toolCallID, approved: false };
+  });
+
+  for await (const event of session.resumeToolDecisions(decisions)) {
+    seen.push(event.type);
+    if (event.type === "approval_required") {
+      // Review the next batch; this example also denies it.
+      await event.denyAll();
+    }
+  }
+}
+```
+
 # Classes
 
 ## AgentSession
@@ -143,6 +188,29 @@ new AgentSession(params: object): AgentSession;
 
 ### Methods
 
+#### resumeToolDecisions()
+
+```ts
+resumeToolDecisions(decisions: readonly ApprovalDecision[], options?: RequestInit): AgentResponseStream;
+```
+
+Submit decisions for a pending tool batch after leaving the original stream.
+Pass one explicit decision per currently pending tool call. An empty list
+or a duplicate tool call ID throws before any request is made. The service
+checks that the batch is still pending and rejects missing or stale IDs.
+This continues the same turn without sending another user message.
+
+##### Parameters
+
+| Parameter   | Type                                               |
+| ----------- | -------------------------------------------------- |
+| `decisions` | readonly [`ApprovalDecision`](#approvaldecision)[] |
+| `options?`  | `RequestInit`                                      |
+
+##### Returns
+
+[`AgentResponseStream`](#agentresponsestream)
+
 #### sendMessage()
 
 ```ts
@@ -170,11 +238,31 @@ with events from the approval response.
 
 ## AgentResponseStream
 
-The stream returned by [AgentSession.sendMessage](#sendmessage).
+The stream returned by [AgentSession.sendMessage](#sendmessage) or [AgentSession.resumeToolDecisions](#resumetooldecisions).
 
 ### Extends
 
 - `AsyncIterable`&lt;[`AgentEvent`](#agentevent)&gt;
+
+---
+
+## ApprovalDecision
+
+An explicit decision for a single tool call in a pending batch.
+
+### Properties
+
+#### approved
+
+```ts
+approved: boolean;
+```
+
+#### toolCallID
+
+```ts
+toolCallID: string;
+```
 
 ---
 
@@ -197,12 +285,13 @@ iterator ends and the agent remains waiting for a decision.
 toolCalls: object[];
 ```
 
-| Name               | Type      |
-| ------------------ | --------- |
-| `id`               | `string`  |
-| `input`            | `unknown` |
-| `name`             | `string`  |
-| `requiresApproval` | `boolean` |
+| Name               | Type      | Description                                                         |
+| ------------------ | --------- | ------------------------------------------------------------------- |
+| `id`               | `string`  | -                                                                   |
+| `input`            | `unknown` | -                                                                   |
+| `name`             | `string`  | -                                                                   |
+| `rawArguments?`    | `string`  | Original argument string for review or validation before approving. |
+| `requiresApproval` | `boolean` | -                                                                   |
 
 #### type
 
@@ -275,16 +364,16 @@ Deny every pending tool call in this event.
 #### respond()
 
 ```ts
-respond(decisions: object[]): Promise<void>;
+respond(decisions: readonly ApprovalDecision[]): Promise<void>;
 ```
 
 Submit exactly one decision for every tool call in this event.
 
 ##### Parameters
 
-| Parameter   | Type       |
-| ----------- | ---------- |
-| `decisions` | `object`[] |
+| Parameter   | Type                                               |
+| ----------- | -------------------------------------------------- |
+| `decisions` | readonly [`ApprovalDecision`](#approvaldecision)[] |
 
 ##### Returns
 
@@ -414,7 +503,9 @@ resumeSession(input: ResumeSessionInput, options?: RequestInit): Promise<AgentSe
 Resume an existing agent session: fetch its stored messages via GraphQL
 and return an [AgentSession](#agentsession) whose `history` field is populated
 with the past exchange. The returned session's `sendMessage` continues
-the same conversation.
+the same conversation. If the last history entry is a `tool_call`, all
+tool calls with the same `id` are the pending batch. Review them and use
+`resumeToolDecisions` before sending a new message.
 
 `options` is forwarded to the GraphQL query — useful for per-call role
 impersonation or an `AbortSignal`.
@@ -452,9 +543,25 @@ type: "content_delta";
 
 ---
 
+## DoneEvent
+
+The service finished the turn. This does not imply success: an `error`
+can precede `done`. A closed stream without `done` does not confirm completion.
+
+### Properties
+
+#### type
+
+```ts
+type: "done";
+```
+
+---
+
 ## ErrorEvent
 
-A terminal error reported after an SSE response has started.
+A failure reported after the stream has started. The iteration-limit error
+can be followed by `done`; other errors end the stream without `done`.
 
 ### Properties
 
@@ -546,6 +653,14 @@ input: unknown;
 name: string;
 ```
 
+#### rawArguments?
+
+```ts
+rawArguments?: string;
+```
+
+Original argument string, if the service supplied one.
+
 #### toolCallID
 
 ```ts
@@ -592,10 +707,18 @@ input: unknown;
 name: string;
 ```
 
+#### rawArguments?
+
+```ts
+rawArguments?: string;
+```
+
+Original argument string, if it was stored with the tool call.
+
 #### toolCallID?
 
 ```ts
-optional toolCallID?: string;
+toolCallID?: string;
 ```
 
 #### type
@@ -697,7 +820,7 @@ id: string;
 #### toolCallID?
 
 ```ts
-optional toolCallID?: string;
+toolCallID?: string;
 ```
 
 #### toolName
@@ -777,7 +900,8 @@ type AgentEvent =
   | ApprovalRequiredEvent
   | ToolDeniedEvent
   | StopReasonEvent
-  | ErrorEvent;
+  | ErrorEvent
+  | DoneEvent;
 ```
 
 ---
@@ -811,11 +935,11 @@ Create an AI API client.
 
 ### Parameters
 
-| Parameter        | Type                                        | Default value | Description                                             |
-| ---------------- | ------------------------------------------- | ------------- | ------------------------------------------------------- |
-| `baseURL`        | `string`                                    | `undefined`   | Base URL of the AI service, including the `/v1` suffix. |
-| `graphqlClient`  | [`Client`](./graphql#client)               | `undefined`   | The GraphQL client used to insert new sessions.         |
-| `chainFunctions` | [`ChainFunction`](./fetch#chainfunction)[] | `[]`          | Initial middleware chain for the AI HTTP fetcher.       |
+| Parameter         | Type                                        | Default value | Description                                             |
+| ----------------- | ------------------------------------------- | ------------- | ------------------------------------------------------- |
+| `baseURL`         | `string`                                    | `undefined`   | Base URL of the AI service, including the `/v1` suffix. |
+| `graphqlClient`   | [`Client`](./graphql#client)               | `undefined`   | The GraphQL client used to insert new sessions.         |
+| `chainFunctions?` | [`ChainFunction`](./fetch#chainfunction)[] | `[]`          | Initial middleware chain for the AI HTTP fetcher.       |
 
 ### Returns
 
