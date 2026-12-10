@@ -39,6 +39,7 @@ export interface EditTableFormProps
   onSubmit?: (tableName: string) => Promise<void>;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditTableForm({
   onSubmit,
   schema,
@@ -101,6 +102,7 @@ export default function EditTableForm({
 
   // We are initializing the form values lazily, because columns are not
   // necessarily available immediately when the form is mounted.
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   useEffect(() => {
     if (
       columnsStatus === 'success' &&

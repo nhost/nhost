@@ -6,6 +6,10 @@
     "rules": {
       "complexity": {
         "noExcessiveCognitiveComplexity": "error",
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": { "maxLines": 50, "skipBlankLines": true }
+        },
         "useLiteralKeys": "off",
         "noBannedTypes": "off",
         "useOptionalChain": "error"
@@ -130,6 +134,22 @@
     }
   },
   "overrides": [
+    {
+      "includes": [
+        "src/**/*.test.*",
+        "src/**/*.spec.*",
+        "src/tests/**",
+        "e2e/**"
+      ],
+      // Test code is exempt from the function length limit for now.
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["src/**/*.test.*", "src/**/*.spec.*"],
       "linter": {

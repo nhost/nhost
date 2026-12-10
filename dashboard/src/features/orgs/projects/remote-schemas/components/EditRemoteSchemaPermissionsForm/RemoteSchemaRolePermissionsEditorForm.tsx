@@ -81,6 +81,7 @@ export interface RemoteSchemaRolePermissionsEditorFormProps
   onCancel: () => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RemoteSchemaRolePermissionsEditorForm({
   remoteSchemaName,
   role,
@@ -199,8 +200,10 @@ export default function RemoteSchemaRolePermissionsEditorForm({
   }, [remoteSchemaFields, argTree]);
 
   const handleFieldToggle = useCallback(
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     (schemaTypeIndex: number, fieldIndex: number, checked: boolean) => {
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+      // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
       setRemoteSchemaFields((prev) => {
         const newFields = [...prev];
         const schemaType = newFields[schemaTypeIndex];
@@ -575,6 +578,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
                   <div className="space-y-4">
                     <h3 className="font-semibold text-lg">Root Operations</h3>
                     <div className="space-y-4 rounded border p-4">
+                      {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
                       {rootTypes.map((schemaType) => {
                         const actualSchemaIndex = remoteSchemaFields.findIndex(
                           (f) => f.name === schemaType.name,
@@ -593,6 +597,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
                                 onValueChange={setOpenAccordionItems}
                                 className="space-y-1"
                               >
+                                {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
                                 {(schemaType.children ?? []).map((field) => {
                                   const fieldKey = `${schemaType.name}.${field.name}`;
                                   const actualFieldIndex = schemaChildren

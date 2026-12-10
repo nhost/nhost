@@ -16,6 +16,7 @@ import useGetEventLogsQuery from '@/features/orgs/projects/events/event-triggers
 import { useGetEventTriggers } from '@/features/orgs/projects/events/event-triggers/hooks/useGetEventTriggers';
 import { isEmptyValue } from '@/lib/utils';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EventTriggerView() {
   const router = useRouter();
 

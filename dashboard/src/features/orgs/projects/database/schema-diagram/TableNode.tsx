@@ -235,6 +235,7 @@ function ComputedFieldTooltipContent({
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function TableNodeView({ data }: NodeProps<TableNode>) {
   const {
     schema,
@@ -398,6 +399,7 @@ function TableNodeView({ data }: NodeProps<TableNode>) {
         </div>
       ) : (
         <ul className="py-1">
+          {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
           {columns.map((column) => {
             const displayColumn = resolveDisplayName(
               column.name,

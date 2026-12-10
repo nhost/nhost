@@ -55,6 +55,7 @@ function InfoTooltip({ children }: { children: ReactNode }) {
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function JWTSettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();

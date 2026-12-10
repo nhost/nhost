@@ -16,6 +16,7 @@ import { useReloadRemoteSchemaMutation } from '@/features/orgs/projects/remote-s
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { isNotEmptyValue } from '@/lib/utils';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RemoteSchemaDetails() {
   const { mutateAsync: reloadRemoteSchema, isPending: isReloading } =
     useReloadRemoteSchemaMutation();

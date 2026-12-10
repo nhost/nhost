@@ -26,6 +26,7 @@ import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
  * The org and project switchers as one trigger and a bottom drawer, for
  * viewports where the two header comboboxes do not fit.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function HeaderNavigationSheet() {
   const isPlatform = useIsPlatform();
   const router = useRouter();

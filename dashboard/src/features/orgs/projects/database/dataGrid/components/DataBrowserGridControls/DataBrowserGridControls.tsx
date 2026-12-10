@@ -51,6 +51,7 @@ export interface DataBrowserGridControlsProps {
 
 // TODO: Get rid of Data Browser related code from here. This component should
 // be generic and not depend on Data Browser related data types and logic.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataBrowserGridControls({
   paginationProps,
   refetchData,

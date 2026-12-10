@@ -24,6 +24,7 @@ import type { ConfigRunServicePort } from '@/generated/graphql';
 import { cn, isNotEmptyValue } from '@/lib/utils';
 import { getRunServicePortURL } from '@/utils/helpers';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function PortsFormSection() {
   const form = useFormContext<ServiceFormValues>();
 

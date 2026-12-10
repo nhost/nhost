@@ -91,6 +91,7 @@ function updateDuplicateRelationshipNames(
   });
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default async function prepareTrackForeignKeyRelationsMetadata({
   dataSource,
   schema,

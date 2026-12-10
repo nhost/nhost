@@ -35,6 +35,7 @@ const SQL_EXTENSIONS = [sql({ dialect: PostgreSQL }), codeMirrorAppBackground];
 
 export type { NativeQueryFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseNativeQueryForm({
   values = DEFAULT_VALUES,
   originalName,

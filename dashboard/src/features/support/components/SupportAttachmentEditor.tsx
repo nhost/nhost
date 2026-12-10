@@ -100,6 +100,7 @@ const basicSetup = {
   syntaxHighlighting: false,
 };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function SupportAttachmentEditor({
   ref,
   value,
@@ -151,6 +152,7 @@ function SupportAttachmentEditor({
     [],
   );
 
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const decorations = useMemo(() => {
     class AttachmentWidget extends WidgetType {
       constructor(readonly token: AttachmentToken) {

@@ -82,6 +82,7 @@ function GitHubModalHeader({
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ConnectGitHubModal({ close }: ConnectGitHubModalProps) {
   const [filter, setFilter] = useState('');
   const [connectGitHubModalState, setConnectGitHubModalState] =
@@ -116,12 +117,14 @@ export default function ConnectGitHubModal({ close }: ConnectGitHubModalProps) {
     window.location.href = url;
   }
 
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   useEffect(() => {
     if (loadingGithubConnected) {
       return;
     }
 
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     const fetchGitHubData = async () => {
       try {
         setLoading(true);
@@ -235,6 +238,7 @@ export default function ConnectGitHubModal({ close }: ConnectGitHubModalProps) {
   useEffect(() => () => handleFilterChange.cancel(), [handleFilterChange]);
 
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const renderContent = () => {
     if (errorGithubConnected instanceof Error) {
       return (

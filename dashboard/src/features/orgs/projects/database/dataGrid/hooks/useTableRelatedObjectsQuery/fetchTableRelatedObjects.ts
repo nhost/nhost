@@ -57,6 +57,7 @@ const CONSTRAINT_TYPE_MAP: Record<string, TableConstraint['type']> = {
 /**
  * Fetch related database objects for a table (constraints, triggers, indexes).
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default async function fetchTableRelatedObjects({
   dataSource,
   schema,

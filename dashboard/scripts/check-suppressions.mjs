@@ -39,7 +39,15 @@ const STRING_OR_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 
 // The `includes` patterns of the dashboard overrides that may turn a guarded
 // rule off, per rule.
-const ALLOWED_EXEMPTIONS = {};
+const TEST_CODE = [
+  'src/**/*.test.*',
+  'src/**/*.spec.*',
+  'src/tests/**',
+  'e2e/**',
+];
+const ALLOWED_EXEMPTIONS = {
+  'lint/complexity/noExcessiveLinesPerFunction': TEST_CODE,
+};
 
 function lintedFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -71,6 +71,7 @@ export type BaseForeignKeySchemaValues = Yup.InferType<
 
 const DIRTY_SOURCE_ID = 'base-foreign-keyform';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseForeignKeyForm({
   availableColumns,
   onSubmit: handleExternalSubmit,

@@ -18,6 +18,7 @@ import type { GetEventAndInvocationLogsByIdResponse } from '@/utils/hasura-api/g
 import type { EventInvocationLogEntry } from '@/utils/hasura-api/generated/schemas/eventInvocationLogEntry';
 import type { EventTriggerInvocationLogsDataTableMeta } from './types';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function InvocationLogActionsCell({
   row,
   table,

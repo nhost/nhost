@@ -35,6 +35,7 @@ export interface ColumnPresetSectionProps {
   table: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ColumnPresetsSection({
   schema,
   table,
@@ -103,6 +104,7 @@ export default function ColumnPresetsSection({
         </div>
 
         <div className="grid grid-flow-row gap-4">
+          {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
           {fields.map((field, index) => {
             const columnError =
               errors?.columnPresets?.at?.(index)?.column?.message;

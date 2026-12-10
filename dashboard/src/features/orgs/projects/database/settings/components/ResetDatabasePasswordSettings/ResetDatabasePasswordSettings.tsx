@@ -27,6 +27,7 @@ import { copy } from '@/utils/copy';
 import { discordAnnounce } from '@/utils/discordAnnounce';
 import { triggerToast } from '@/utils/toast';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ResetDatabasePasswordSettings() {
   const [resetPassword, { loading: resetPasswordLoading }] =
     useResetDatabasePasswordMutation();

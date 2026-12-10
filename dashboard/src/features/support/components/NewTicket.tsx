@@ -99,6 +99,7 @@ export default function NewTicket() {
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function NewTicketForm() {
   const router = useRouter();
   const client = useQueryClient();
@@ -248,6 +249,7 @@ function NewTicketForm() {
   }, [selectedOrganization, form]);
   const create = useMutation({
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     mutationFn: async ({ attachments: _, ...values }: TicketFormValues) => {
       const organization = organizations.data?.organizations.find(
         (candidate) => candidate.id === values.organizationID,
@@ -510,6 +512,7 @@ function NewTicketForm() {
                       <FormField
                         control={form.control}
                         name="severity"
+                        // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Severity</FormLabel>
@@ -529,6 +532,7 @@ function NewTicketForm() {
                                 className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4"
                               >
                                 {/** biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
+                                {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
                                 {SEVERITIES.map((severity) => {
                                   const locked =
                                     !selectedOrganization ||

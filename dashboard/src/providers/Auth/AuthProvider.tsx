@@ -33,6 +33,7 @@ const removableParams = [
   'provider_state',
 ];
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function AuthProvider({ children }: PropsWithChildren) {
   const nhost = useNhostClient();
   const [getAuthUserProviders] = useGetAuthUserProvidersLazyQuery();
@@ -81,8 +82,10 @@ function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: Only need to run on mount
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   useEffect(() => {
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     async function initializeSession() {
       if (!isRouterReady) {
         return;

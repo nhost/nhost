@@ -20,6 +20,7 @@ interface ApplicationStateMetadata {
  * When receiving at least one application state from the history
  * it will update the entire cache with the application state.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useCheckProvisioning() {
   const { project } = useProject();
   const [currentApplicationState, setCurrentApplicationState] =

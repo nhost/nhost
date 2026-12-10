@@ -12,6 +12,7 @@ import type { EventTriggerViewModel } from '@/features/orgs/projects/events/even
 import { getSampleInputPayload } from '@/features/orgs/projects/events/event-triggers/utils/getSampleInputPayload';
 import { isHeaderWithEnvValue } from '@/utils/hasura-api/guards';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function parseEventTriggerFormInitialData(
   eventTrigger: EventTriggerViewModel,
 ): BaseEventTriggerFormInitialData {
