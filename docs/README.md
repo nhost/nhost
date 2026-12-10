@@ -73,8 +73,8 @@ pnpm --dir dashboard capture:quickstarts
 The capture starts a temporary local project with the dashboard image from the
 checkout. Playwright runs the SQL from the React quickstart, sets the
 permissions, and verifies that the GraphQL API returns the movies without a
-session or admin secret. Once the check passes, the command replaces both
-images in `docs/public/images/quickstarts/react/`. Review the images before
+session or admin secret. Once the check passes, the command refreshes the
+images in `docs/public/images/quickstarts/react/`. Review the changes before
 committing them.
 
 ### Refreshing tutorial screenshots
@@ -86,7 +86,7 @@ pnpm --dir dashboard capture:tutorials
 ```
 
 Playwright runs the tutorial's SQL, configures the `todos` permissions, and
-creates the `personal` bucket and its file permissions. The command replaces
+creates the `personal` bucket and its file permissions. The command refreshes
 the nine database and storage screenshots in `docs/public/images/tutorials/`
 once all steps pass. The three Cloud onboarding screenshots are unchanged.
 
@@ -139,8 +139,10 @@ CI uploads the differing PNGs and any Playwright failure traces as
 To reproduce the check, use the screenshot dev shell on x86_64 Linux and
 build the images with `make -C dashboard dev-env-docs-screenshots-build`.
 Use `pnpm --dir dashboard capture:all` to refresh all baselines intentionally.
-On another platform, review the generated files from the CI artifact rather
-than using a different browser or font set to replace the baselines.
+Refresh commands leave baselines unchanged when the new captures pass the
+same pixel comparison. On another platform, review the generated files from
+the CI artifact rather than using a different browser or font set to replace
+the baselines.
 
 ### Adding screenshot captures
 

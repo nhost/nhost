@@ -25,10 +25,14 @@ if [[ "$1" == all ]]; then
     fi
     status=0
     for section in quickstarts tutorials guides; do
-        if ! DOCS_SCREENSHOT_REPORT_DIR="${DOCS_SCREENSHOT_REPORT_DIR:-}" \
-            bash "$capture_dir/capture.sh" "$section" "${args[@]}"; then
-            status=1
-        fi
+        section_status=0
+        DOCS_SCREENSHOT_REPORT_DIR="${DOCS_SCREENSHOT_REPORT_DIR:-}" \
+            bash "$capture_dir/capture.sh" "$section" "${args[@]}" || section_status=$?
+        case "$section_status" in
+            0) ;;
+            130|143) exit "$section_status" ;;
+            *) status=1 ;;
+        esac
     done
     exit "$status"
 fi
@@ -89,6 +93,11 @@ case "${1:-}" in
         ;;
     *) usage ;;
 esac
+
+if ! python3 -c 'from PIL import Image, ImageChops'; then
+    echo "Run the capture inside nix develop .#dashboard-docs-screenshots for Pillow." >&2
+    exit 1
+fi
 
 image="${NHOST_DASHBOARD_VERSION:-dashboard:0.0.0-dev}"
 http_port="${DOCS_SCREENSHOT_HTTP_PORT:-${QUICKSTART_HTTP_PORT:-8443}}"
@@ -184,7 +193,15 @@ for file in "${files[@]}"; do
         exit 1
     fi
 done
+updated=0
 for file in "${files[@]}"; do
-    cp "$DOCS_SCREENSHOT_DIR/$file" "$baseline_dir/$file"
+    baseline="$baseline_dir/$file"
+    generated="$DOCS_SCREENSHOT_DIR/$file"
+    if [[ -s "$baseline" ]] && { cmp -s "$baseline" "$generated" ||
+        python3 "$capture_dir/compare-pngs.py" "$baseline" "$generated"; }; then
+        continue
+    fi
+    cp "$generated" "$baseline"
+    updated=$((updated + 1))
 done
-echo "Updated ${#files[@]} images in docs/public/images/"
+echo "Updated $updated of ${#files[@]} images in docs/public/images/"
