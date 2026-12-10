@@ -4,11 +4,11 @@ import type * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-const RadioGroup = ({
+function RadioGroup({
   className,
   ref,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Root>) => {
+}: React.ComponentProps<typeof RadioGroupPrimitive.Root>) {
   return (
     <RadioGroupPrimitive.Root
       className={cn('grid gap-2', className)}
@@ -16,13 +16,13 @@ const RadioGroup = ({
       ref={ref}
     />
   );
-};
+}
 
-const RadioGroupItem = ({
+function RadioGroupItem({
   className,
   ref,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) => {
+}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) {
   return (
     <RadioGroupPrimitive.Item
       ref={ref}
@@ -37,6 +37,6 @@ const RadioGroupItem = ({
       </RadioGroupPrimitive.Indicator>
     </RadioGroupPrimitive.Item>
   );
-};
+}
 
 export { RadioGroup, RadioGroupItem };

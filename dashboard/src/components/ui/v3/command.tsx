@@ -7,24 +7,26 @@ import { controlHeight, controlText } from '@/components/ui/v3/control';
 import { Dialog, DialogContent } from '@/components/ui/v3/dialog';
 import { cn } from '@/lib/utils';
 
-const Command = ({
+function Command({
   className,
   ref,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive>) => (
-  <CommandPrimitive
-    ref={ref}
-    className={cn(
-      'flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground',
-      className,
-    )}
-    {...props}
-  />
-);
+}: React.ComponentProps<typeof CommandPrimitive>) {
+  return (
+    <CommandPrimitive
+      ref={ref}
+      className={cn(
+        'flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 
 interface CommandDialogProps extends DialogProps {}
 
-const CommandDialog = ({ children, ...props }: CommandDialogProps) => {
+function CommandDialog({ children, ...props }: CommandDialogProps) {
   return (
     <Dialog {...props}>
       <DialogContent className="overflow-hidden p-0 shadow-lg">
@@ -34,114 +36,129 @@ const CommandDialog = ({ children, ...props }: CommandDialogProps) => {
       </DialogContent>
     </Dialog>
   );
-};
+}
 
 interface CommandInputProps {
   prefix?: React.ReactNode;
   prefixClassName?: string;
 }
 
-const CommandInput = ({
+function CommandInput({
   className,
   prefix,
   prefixClassName,
   ref,
   ...props
 }: Omit<React.ComponentProps<typeof CommandPrimitive.Input>, 'prefix'> &
-  CommandInputProps) => (
-  <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
-    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-    {prefix && (
-      <span
-        title={typeof prefix === 'string' ? prefix : undefined}
-        className={cn('text-muted-foreground', prefixClassName)}
-      >
-        {prefix}
-      </span>
-    )}
-    <CommandPrimitive.Input
+  CommandInputProps) {
+  return (
+    <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
+      <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+      {prefix && (
+        <span
+          title={typeof prefix === 'string' ? prefix : undefined}
+          className={cn('text-muted-foreground', prefixClassName)}
+        >
+          {prefix}
+        </span>
+      )}
+      <CommandPrimitive.Input
+        ref={ref}
+        className={cn(
+          controlHeight,
+          controlText,
+          'flex w-full rounded-md border-none bg-transparent py-2 outline-none placeholder:text-muted-foreground focus:ring-0 disabled:cursor-not-allowed disabled:opacity-50',
+          prefix ? 'pl-0' : undefined,
+          className,
+        )}
+        {...props}
+      />
+    </div>
+  );
+}
+
+function CommandList({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.List>) {
+  return (
+    <CommandPrimitive.List
       ref={ref}
       className={cn(
-        controlHeight,
-        controlText,
-        'flex w-full rounded-md border-none bg-transparent py-2 outline-none placeholder:text-muted-foreground focus:ring-0 disabled:cursor-not-allowed disabled:opacity-50',
-        prefix ? 'pl-0' : undefined,
+        'max-h-[300px] overflow-y-auto overflow-x-hidden',
         className,
       )}
       {...props}
     />
-  </div>
-);
+  );
+}
 
-const CommandList = ({
+function CommandEmpty({
+  ref,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
+  return (
+    <CommandPrimitive.Empty
+      ref={ref}
+      className="py-6 text-center text-sm"
+      {...props}
+    />
+  );
+}
+
+function CommandGroup({
   className,
   ref,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.List>) => (
-  <CommandPrimitive.List
-    ref={ref}
-    className={cn('max-h-[300px] overflow-y-auto overflow-x-hidden', className)}
-    {...props}
-  />
-);
+}: React.ComponentProps<typeof CommandPrimitive.Group>) {
+  return (
+    <CommandPrimitive.Group
+      ref={ref}
+      className={cn(
+        'overflow-hidden p-1 text-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:text-xs',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 
-const CommandEmpty = ({
-  ref,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) => (
-  <CommandPrimitive.Empty
-    ref={ref}
-    className="py-6 text-center text-sm"
-    {...props}
-  />
-);
-
-const CommandGroup = ({
+function CommandSeparator({
   className,
   ref,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Group>) => (
-  <CommandPrimitive.Group
-    ref={ref}
-    className={cn(
-      'overflow-hidden p-1 text-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:text-xs',
-      className,
-    )}
-    {...props}
-  />
-);
+}: React.ComponentProps<typeof CommandPrimitive.Separator>) {
+  return (
+    <CommandPrimitive.Separator
+      ref={ref}
+      className={cn('-mx-1 h-px bg-border', className)}
+      {...props}
+    />
+  );
+}
 
-const CommandSeparator = ({
+function CommandItem({
   className,
   ref,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Separator>) => (
-  <CommandPrimitive.Separator
-    ref={ref}
-    className={cn('-mx-1 h-px bg-border', className)}
-    {...props}
-  />
-);
+}: React.ComponentProps<typeof CommandPrimitive.Item>) {
+  return (
+    <CommandPrimitive.Item
+      ref={ref}
+      className={cn(
+        "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[disabled=true]:pointer-events-none data-[selected='true']:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:opacity-50 data-[selected='true']:dark:bg-muted",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 
-const CommandItem = ({
-  className,
-  ref,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) => (
-  <CommandPrimitive.Item
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[disabled=true]:pointer-events-none data-[selected='true']:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:opacity-50 data-[selected='true']:dark:bg-muted",
-      className,
-    )}
-    {...props}
-  />
-);
-
-const CommandShortcut = ({
+function CommandShortcut({
   className,
   ...props
-}: React.HTMLAttributes<HTMLSpanElement>) => {
+}: React.HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
       className={cn(
@@ -151,9 +168,9 @@ const CommandShortcut = ({
       {...props}
     />
   );
-};
+}
 
-const CommandCreateItem = ({
+function CommandCreateItem({
   onCreate,
   label,
   value = 'create',
@@ -166,7 +183,7 @@ const CommandCreateItem = ({
    * cmdk's keyboard navigation and selection collide).
    */
   value?: string;
-}) => {
+}) {
   const query = useCommandState((state) => state.search);
   if (!query || !onCreate) {
     return null;
@@ -183,7 +200,7 @@ const CommandCreateItem = ({
       )}
     </CommandItem>
   );
-};
+}
 
 export {
   Command,
