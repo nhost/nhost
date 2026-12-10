@@ -14,9 +14,10 @@
     "lint:prose": "vale src/content/docs/",
     "lint:prose:changed": "../.vale/lint_changed.sh src/content/docs",
     "format": "biome format --write",
-    "test": "pnpm test:gen && pnpm build && pnpm lint && pnpm test:prose && pnpm test:check-links",
+    "test": "pnpm test:gen && pnpm build && pnpm test:markdown-urls && pnpm lint && pnpm test:prose && pnpm test:check-links",
     "test:check-links": "./check_broken_links.sh",
     "test:gen": "./gen_test.sh",
+    "test:markdown-urls": "./check_markdown_urls.sh",
     "test:prose": "vale --minAlertLevel=error src/content/docs/"
   },
   "dependencies": {
