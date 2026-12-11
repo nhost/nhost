@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 
 	"google.golang.org/genai"
 )
@@ -12,7 +13,23 @@ import (
 var (
 	errEmptyEmbeddingResponse = errors.New("gemini returned no embeddings")
 	errDimensionsOutOfRange   = errors.New("dimensions out of range")
+	errEmbeddingRequest       = errors.New("embedding provider request failed")
 )
+
+// sanitizeError drops the response message and details that SDK errors carry,
+// keeping only the HTTP status or the underlying transport error, like the
+// agent providers.
+func sanitizeError(err error) error {
+	if apiErr, ok := errors.AsType[genai.APIError](err); ok {
+		return fmt.Errorf("%w: HTTP status %d", errEmbeddingRequest, apiErr.Code)
+	}
+
+	if urlErr, ok := errors.AsType[*url.Error](err); ok && urlErr.Err != nil {
+		return fmt.Errorf("%w: %w", errEmbeddingRequest, urlErr.Err)
+	}
+
+	return err
+}
 
 // EmbeddingsGenerate returns the embedding of input from embeddingsModel. A nil
 // dimensions uses the model's default size; values outside 1..MaxInt32 return
@@ -36,7 +53,7 @@ func (cl *Client) EmbeddingsGenerate(
 		ctx, embeddingsModel, genai.Text(input), config,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("generating embeddings: %w", err)
+		return nil, fmt.Errorf("generating embeddings: %w", sanitizeError(err))
 	}
 
 	if response == nil || len(response.Embeddings) == 0 || response.Embeddings[0] == nil ||
