@@ -39,4 +39,22 @@ const RadioGroupItem = ({
   );
 };
 
-export { RadioGroup, RadioGroupItem };
+// Children can react to the checked state with `group-data-[state=checked]:`.
+const RadioGroupCard = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) => {
+  return (
+    <RadioGroupPrimitive.Item
+      ref={ref}
+      className={cn(
+        'group flex cursor-pointer items-start gap-3 rounded-lg border bg-muted/10 p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary/[0.03]',
+        className,
+      )}
+      {...props}
+    />
+  );
+};
+
+export { RadioGroup, RadioGroupCard, RadioGroupItem };

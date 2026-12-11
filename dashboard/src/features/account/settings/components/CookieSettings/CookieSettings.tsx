@@ -1,3 +1,4 @@
+import { ChartLine, Cookie, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -10,13 +11,32 @@ import {
   SettingsCardHeader,
 } from '@/components/layout/SettingsCard';
 import { Button } from '@/components/ui/v3/button';
-import { Label } from '@/components/ui/v3/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/v3/radio-group';
+import { RadioGroup, RadioGroupCard } from '@/components/ui/v3/radio-group';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
 import { getToastStyleProps } from '@/utils/constants/settings';
 
 type CookieChoice = 'all' | 'essential';
+
+const COOKIE_OPTIONS: {
+  value: CookieChoice;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+}[] = [
+  {
+    value: 'all',
+    title: 'All cookies',
+    description: 'Essential, plus analytics that help us improve Nhost.',
+    icon: ChartLine,
+  },
+  {
+    value: 'essential',
+    title: 'Essential only',
+    description: 'Only what Nhost needs to work.',
+    icon: Cookie,
+  },
+];
 
 function toCookieChoice(consent: boolean | null | undefined) {
   if (consent === true) {
@@ -78,31 +98,21 @@ export default function CookieSettings() {
           onValueChange={(value) =>
             setSelectedChoice(value === 'all' ? 'all' : 'essential')
           }
-          className="gap-4"
+          className="grid gap-3 sm:grid-cols-2"
         >
-          <div className="flex items-start gap-2">
-            <RadioGroupItem value="all" id="cookies-all" className="mt-0.5" />
-            <Label htmlFor="cookies-all" className="grid gap-1">
-              All cookies
-              <span className="font-normal text-muted-foreground">
-                Essential cookies, plus analytics that help us understand how
-                Nhost is used and improve it.
+          {COOKIE_OPTIONS.map(({ value, title, description, icon: Icon }) => (
+            <RadioGroupCard key={value} value={value}>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                <Icon className="h-4 w-4 text-muted-foreground group-data-[state=checked]:text-primary" />
               </span>
-            </Label>
-          </div>
-          <div className="flex items-start gap-2">
-            <RadioGroupItem
-              value="essential"
-              id="cookies-essential"
-              className="mt-0.5"
-            />
-            <Label htmlFor="cookies-essential" className="grid gap-1">
-              Essential only
-              <span className="font-normal text-muted-foreground">
-                Only the cookies Nhost needs to work.
+              <span className="grid gap-0.5">
+                <span className="font-medium">{title}</span>
+                <span className="text-muted-foreground text-sm">
+                  {description}
+                </span>
               </span>
-            </Label>
-          </div>
+            </RadioGroupCard>
+          ))}
         </RadioGroup>
 
         {isWithdrawing && (
