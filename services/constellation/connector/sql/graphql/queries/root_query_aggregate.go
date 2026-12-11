@@ -106,6 +106,8 @@ func (t *table) writeQueryAggregateSQL( //nolint:cyclop,funlen
 		whereClause, modifiers = qm(whereClause, modifiers)
 	}
 
+	modifiers = t.capSelectLimit(role, modifiers)
+
 	baseAlias := "_root.base"
 
 	// Build CTE for base table query

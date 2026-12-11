@@ -24,8 +24,8 @@ code that actually consumes each field (`connector/sql/graphql/schema`,
 > unknown metadata. There is no strict/`disallow_unknown_fields` mode. A real
 > Hasura `metadata.json` containing actions, event triggers, cron triggers,
 > allowlists, etc. will **load without error** — those features simply will not
-> exist in the served API. The same is true field-by-field: a `limit` on a select
-> permission, or a `pool_settings` block, is accepted and thrown away. Treat
+> exist in the served API. The same is true field-by-field: a `pool_settings`
+> block is accepted and thrown away. Treat
 > ⚪/❌ rows as *silently inert*, not *rejected*.
 
 ## Computed fields
@@ -172,7 +172,7 @@ parameterized SQL values.
 | `columns` | ✅ | Gates column visibility. Accepts Hasura's `columns: '*'` all-columns shorthand and explicit column lists. |
 | `filter` | ✅ | Row filter; AND-ed into every `WHERE`. Full Hasura boolean-expression syntax. |
 | `allow_aggregations` | ✅ | Gates the `_aggregate` root field for the role. |
-| `limit` | ⚪ | **Not enforced.** A per-role row `limit` is parsed away and has no effect — enforce row caps another way. |
+| `limit` | ✅ | Caps the rows each selection returns to the role: root collections, array relationships (per parent row, including cross-database `to_source` ones), `_aggregate` fields (aggregates are computed over the capped rows), and each stream-subscription batch. A smaller user `limit` or `batch_size` still applies; `by_pk` and object relationships are unaffected. A negative value drops the permission as a `select_permission` [inconsistency](./inconsistencies.md). |
 | `query_root_fields` | ✅ | Accepts `select`, `select_by_pk`, and `select_aggregate`. Omit the list or use `null` to keep the default roots, or use `[]` to hide this table's generated query roots. An explicit `select_by_pk` or `select_aggregate` without its prerequisites makes the [select permission inconsistent](./inconsistencies.md#select_permission-for-root-allowlists-postgresql--sqlite-source). |
 | `subscription_root_fields` | ✅ | Accepts the same operations plus `select_stream`, independently of query roots. |
 | `computed_fields` | 🟡 | PostgreSQL: grants scalar computed fields to the role. Table-valued fields follow the returned table's select permission and must not be listed. An invalid grant makes the whole select permission inconsistent. SQLite ignores the list. |
@@ -399,9 +399,8 @@ what Constellation serves.
 ## Sharp edges, in one place
 
 - **Nothing is rejected.** Unsupported sections and ignored fields load silently.
-  If a permission `limit`, a `pool_settings` block, or an `actions` list seems to
+  If a `pool_settings` block or an `actions` list seems to
   have "no effect," that is expected — Constellation never read it.
-- **`limit` on select permissions does nothing.** Enforce row caps another way.
 - **Pool tuning goes in the connection URL,** not `pool_settings`.
 - **Composite `foreign_key_constraint_on` is supported** in both array and
   `{ columns, table }` object forms; see [Relationships](#relationships) for
