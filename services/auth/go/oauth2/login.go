@@ -61,11 +61,18 @@ func (p *Provider) GetLoginRequest(
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
 	}
 
+	var state *string
+	if authReq.State.Valid && authReq.State.String != "" {
+		state = &authReq.State.String
+	}
+
 	return &api.OAuth2LoginResponse{
 		RequestId:   authReq.ID,
 		ClientId:    client.ClientID,
 		Scopes:      authReq.Scopes,
 		RedirectUri: authReq.RedirectUri,
+		State:       state,
+		Issuer:      p.signer.Issuer(),
 	}, nil
 }
 
