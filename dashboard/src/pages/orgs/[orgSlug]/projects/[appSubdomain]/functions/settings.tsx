@@ -9,9 +9,9 @@ import {
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { ProTag } from '@/features/orgs/components/ProTag';
 import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import {
   type SettingsTab,
   SettingsTabs,
@@ -112,8 +112,7 @@ function FunctionsSettingsSidebar() {
             shallow
             scroll={false}
           >
-            <span>Custom Domain</span>
-            <ProTag />
+            <ProLabel>Custom Domain</ProLabel>
           </AreaSidebarLink>
           <AreaSidebarLink
             href={`${settingsPath}?tab=rate-limiting`}

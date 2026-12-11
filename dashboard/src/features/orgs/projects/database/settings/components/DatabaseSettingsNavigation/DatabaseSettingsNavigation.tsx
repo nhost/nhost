@@ -5,7 +5,7 @@ import {
   AreaSidebarNav,
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
-import { ProTag } from '@/features/orgs/components/ProTag';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 
@@ -22,7 +22,7 @@ export default function DatabaseSettingsNavigation() {
   const settingsPath = `/orgs/${orgSlug}/projects/${appSubdomain}/database/settings`;
 
   return (
-    <AreaSidebarRoot data-wide-sidebar className="md:w-72">
+    <AreaSidebarRoot>
       <AreaSidebarNav ariaLabel="Database settings navigation">
         <AreaSidebarGroup label="Engine">
           <AreaSidebarLink href={`${settingsPath}?tab=version`} exact shallow>
@@ -31,8 +31,7 @@ export default function DatabaseSettingsNavigation() {
         </AreaSidebarGroup>
         <AreaSidebarGroup label="Storage">
           <AreaSidebarLink href={`${settingsPath}?tab=capacity`} exact shallow>
-            <span>Capacity</span>
-            <ProTag />
+            <ProLabel>Capacity</ProLabel>
           </AreaSidebarLink>
           {isPlatform && (
             <AreaSidebarLink
@@ -40,8 +39,7 @@ export default function DatabaseSettingsNavigation() {
               exact
               shallow
             >
-              <span>Point-in-Time Recovery</span>
-              <ProTag />
+              <ProLabel>Point-in-Time Recovery</ProLabel>
             </AreaSidebarLink>
           )}
         </AreaSidebarGroup>
@@ -60,8 +58,7 @@ export default function DatabaseSettingsNavigation() {
                 exact
                 shallow
               >
-                <span>Custom Domain</span>
-                <ProTag />
+                <ProLabel>Custom Domain</ProLabel>
               </AreaSidebarLink>
             </AreaSidebarGroup>
             <AreaSidebarGroup label="Security">

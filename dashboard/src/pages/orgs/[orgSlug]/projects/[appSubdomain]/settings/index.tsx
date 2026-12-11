@@ -7,10 +7,10 @@ import {
   AreaSidebarNav,
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
-import { ProTag } from '@/features/orgs/components/ProTag';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { ProjectStateGate } from '@/features/orgs/guards/ProjectStateGate';
 import { SettingsGuard } from '@/features/orgs/guards/SettingsGuard';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import { SettingsArea } from '@/features/orgs/projects/common/components/settings/SettingsArea';
 import {
   type SettingsTab,
@@ -74,8 +74,7 @@ function ProjectSettingsSidebar() {
             shallow
             scroll={false}
           >
-            <span>Compute Resources</span>
-            <ProTag />
+            <ProLabel>Compute Resources</ProLabel>
           </AreaSidebarLink>
         </AreaSidebarGroup>
         <AreaSidebarGroup label="Configuration">

@@ -9,8 +9,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { ProTag } from '@/features/orgs/components/ProTag';
 import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
@@ -152,8 +152,7 @@ export default function FunctionDetailsPanel({
             <TabsTrigger value="execute">Execute</TabsTrigger>
             <TabsTrigger value="logs">Logs</TabsTrigger>
             <TabsTrigger value="metrics" disabled={!isPlatform}>
-              <span>Metrics</span>
-              <ProTag />
+              <ProLabel>Metrics</ProLabel>
             </TabsTrigger>
           </TabsList>
         </Tabs>

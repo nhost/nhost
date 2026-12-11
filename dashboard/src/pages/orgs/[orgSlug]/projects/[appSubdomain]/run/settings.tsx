@@ -15,9 +15,9 @@ import {
 } from '@/components/layout/SettingsCard';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { TextLink } from '@/components/ui/v3/text-link';
-import { ProTag } from '@/features/orgs/components/ProTag';
 import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import {
   type SettingsTab,
   SettingsTabs,
@@ -170,8 +170,7 @@ function RunSettingsSidebar() {
             shallow
             scroll={false}
           >
-            <span>Custom Domain</span>
-            <ProTag />
+            <ProLabel>Custom Domain</ProLabel>
           </AreaSidebarLink>
           <AreaSidebarLink
             href={`${settingsPath}?tab=rate-limiting`}

@@ -22,7 +22,6 @@ import {
   SelectValue,
 } from '@/components/ui/v3/select';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { ProTag } from '@/features/orgs/components/ProTag';
 import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { AuthArea } from '@/features/orgs/projects/authentication/layout';
@@ -60,6 +59,7 @@ import { WebAuthnSettings } from '@/features/orgs/projects/authentication/settin
 import { WindowsLiveProviderSettings } from '@/features/orgs/projects/authentication/settings/components/WindowsLiveProviderSettings';
 import { WorkOsProviderSettings } from '@/features/orgs/projects/authentication/settings/components/WorkOsProviderSettings';
 import { OTPEmailSettings } from '@/features/orgs/projects/authentication/settings/OTPEmailSettings';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import {
   type SettingsTab,
   SettingsTabs,
@@ -446,8 +446,7 @@ function AuthSettingsSidebar() {
             OAuth2 Provider
           </AreaSidebarLink>
           <AreaSidebarLink href={`${settingsPath}?tab=smtp`} exact shallow>
-            <span>SMTP</span>
-            <ProTag />
+            <ProLabel>SMTP</ProLabel>
           </AreaSidebarLink>
         </AreaSidebarGroup>
         <AreaSidebarGroup label="Users and access">
@@ -475,8 +474,7 @@ function AuthSettingsSidebar() {
             exact
             shallow
           >
-            <span>Custom Domain</span>
-            <ProTag />
+            <ProLabel>Custom Domain</ProLabel>
           </AreaSidebarLink>
           <AreaSidebarLink
             href={`${settingsPath}?tab=rate-limiting`}
