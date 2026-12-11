@@ -6,10 +6,7 @@
     "baseUrl": ".",
     "paths": {
       "@components": ["./src/components/index.ts"],
-      "@components/*": ["./src/components/*"],
-      "starlight-llms-txt/entryToSimpleMarkdown": [
-        "./node_modules/starlight-llms-txt/entryToSimpleMarkdown.ts"
-      ]
+      "@components/*": ["./src/components/*"]
     }
   }
 }
