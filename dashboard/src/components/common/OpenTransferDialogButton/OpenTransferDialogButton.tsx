@@ -1,9 +1,9 @@
 import { useDialog } from '@/components/common/DialogProvider';
-import { Button } from '@/components/ui/v3/button';
+import { Button, type ButtonProps } from '@/components/ui/v3/button';
 import { useIsCurrentUserOwner } from '@/features/orgs/projects/common/hooks/useIsCurrentUserOwner';
 
 interface Props {
-  variant?: 'outline' | 'default';
+  variant?: ButtonProps['variant'];
   buttonText?: string;
   onClick: () => void;
   // Fires on every click regardless of ownership; onClick only fires for owners.
