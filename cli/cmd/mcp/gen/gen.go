@@ -3,7 +3,6 @@ package gen
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/nhost/nhost/cli/clienv"
 	"github.com/nhost/nhost/cli/mcp/graphql"
@@ -62,43 +61,6 @@ func buildFilter(withMutations bool) graphql.Filter {
 	return filter
 }
 
-// missingOperations returns the filtered operations that the introspected schema
-// doesn't have. ParseSchema skips them silently, so a renamed operation or one
-// hidden from the caller's role would otherwise vanish from the generated schema.
-func missingOperations(
-	introspection graphql.ResponseIntrospection,
-	filter graphql.Filter,
-) []string {
-	schema := introspection.Data.Schema
-
-	available := make(map[string]bool)
-	for _, f := range schema.QueryType.Fields {
-		available["query "+f.Name] = true
-	}
-
-	if schema.MutationType != nil {
-		for _, f := range schema.MutationType.Fields {
-			available["mutation "+f.Name] = true
-		}
-	}
-
-	var missing []string
-
-	for _, q := range filter.AllowQueries {
-		if !available["query "+q.Name] {
-			missing = append(missing, "query "+q.Name)
-		}
-	}
-
-	for _, m := range filter.AllowMutations {
-		if !available["mutation "+m.Name] {
-			missing = append(missing, "mutation "+m.Name)
-		}
-	}
-
-	return missing
-}
-
 func action(ctx context.Context, cmd *cli.Command) error {
 	ce := clienv.FromCLI(cmd)
 
@@ -121,15 +83,10 @@ func action(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	filter := buildFilter(cmd.Bool(flagWithMutations))
-	if missing := missingOperations(introspection, filter); len(missing) > 0 {
-		return cli.Exit(
-			"operations not found in the Nhost Cloud schema: "+strings.Join(missing, ", "),
-			1,
-		)
-	}
-
-	schema := graphql.ParseSchema(introspection, filter)
+	schema := graphql.ParseSchema(
+		introspection,
+		buildFilter(cmd.Bool(flagWithMutations)),
+	)
 
 	fmt.Print(schema) //nolint:forbidigo
 
