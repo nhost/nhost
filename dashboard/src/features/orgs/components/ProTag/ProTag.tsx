@@ -17,7 +17,7 @@ export default function ProTag() {
       variant="outline"
       className={cn(
         PLAN_TONES.Pro,
-        'ml-1.5 h-5 shrink-0 px-1.5 text-2xs hover:bg-primary/[0.07]',
+        'ml-1.5 h-5 shrink-0 px-1.5 text-2xs',
       )}
     >
       Pro
