@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { testWithMetadataCleanup } from '@/e2e/docs-screenshots/capture-metadata';
 import {
   captureScreen,
   centerForCapture,
@@ -10,6 +11,10 @@ import {
   selectOption,
   withCaptureHeight,
 } from '@/e2e/docs-screenshots/dashboard-capture';
+
+const test = testWithMetadataCleanup(
+  'DROP TABLE IF EXISTS public.payment_receipts CASCADE;',
+);
 
 const IMAGES = 'products/graphql/actions';
 const PERMISSIONS_IMAGES = 'products/graphql/permissions/examples';

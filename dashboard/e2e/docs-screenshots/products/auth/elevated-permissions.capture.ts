@@ -2,12 +2,20 @@ import { test } from '@playwright/test';
 import {
   captureAndSavePermission,
   choosePermission,
+  cleanCaptureDatabase,
   createTrackedTable,
   openDashboard,
   openTablePermissions,
   setCustomCheck,
   withCaptureHeight,
 } from '@/e2e/docs-screenshots/dashboard-capture';
+
+test.afterEach(async ({ page }) => {
+  await cleanCaptureDatabase(
+    page,
+    'DROP TABLE IF EXISTS public.notes CASCADE;',
+  );
+});
 
 test('capture regular select and elevated update permissions for secret notes', async ({
   page,

@@ -6,6 +6,7 @@ import {
   captureAndSavePermission,
   captureScreen,
   choosePermission,
+  cleanCaptureDatabase,
   openDashboard,
   openTablePermissions,
   setCustomCheck,
@@ -34,6 +35,13 @@ async function fillColumn(
     .filter({ has: page.getByText(type, { exact: true }) })
     .click();
 }
+
+test.afterEach(async ({ page }) => {
+  await cleanCaptureDatabase(
+    page,
+    'DROP TABLE IF EXISTS public.messages CASCADE;',
+  );
+});
 
 test('capture local migration and metadata changes', async ({ page }) => {
   const projectDir = process.env.DOCS_SCREENSHOT_PROJECT_DIR;

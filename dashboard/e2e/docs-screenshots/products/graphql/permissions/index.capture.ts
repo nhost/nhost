@@ -1,11 +1,19 @@
 import { test } from '@playwright/test';
 import {
   captureScreen,
+  cleanCaptureDatabase,
   createTrackedTable,
   openDashboard,
   openTablePermissions,
   readGuideSnippet,
 } from '@/e2e/docs-screenshots/dashboard-capture';
+
+test.afterEach(async ({ page }) => {
+  await cleanCaptureDatabase(
+    page,
+    'DROP TABLE IF EXISTS public.todos CASCADE; DROP FUNCTION IF EXISTS public.update_updated_at_column();',
+  );
+});
 
 test('capture the table permissions grid', async ({ page }) => {
   await openDashboard(page);

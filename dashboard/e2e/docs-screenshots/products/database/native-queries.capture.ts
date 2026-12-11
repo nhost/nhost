@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { testWithMetadataCleanup } from '@/e2e/docs-screenshots/capture-metadata';
 import {
   captureAndSavePermission,
   captureScreen,
@@ -11,6 +12,10 @@ import {
   runPlaygroundQuery,
   selectOption,
 } from '@/e2e/docs-screenshots/dashboard-capture';
+
+const test = testWithMetadataCleanup(
+  'DROP TABLE IF EXISTS public.posts CASCADE;',
+);
 
 const IMAGES = 'products/database/native-queries';
 const GUIDE = 'products/database/native-queries.mdx';

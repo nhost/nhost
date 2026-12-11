@@ -1,9 +1,17 @@
 import { expect, test } from '@playwright/test';
 import {
   captureScreen,
+  cleanCaptureDatabase,
   createTrackedTable,
   openDashboard,
 } from '@/e2e/docs-screenshots/dashboard-capture';
+
+test.afterEach(async ({ page }) => {
+  await cleanCaptureDatabase(
+    page,
+    'DROP TABLE IF EXISTS public.books CASCADE;',
+  );
+});
 
 test('capture the database table browser', async ({ page }) => {
   await openDashboard(page);

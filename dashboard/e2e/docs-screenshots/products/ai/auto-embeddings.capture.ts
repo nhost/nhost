@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   captureScreen,
+  cleanCaptureDatabase,
   createTrackedTable,
   openDashboard,
   readGuideSnippet,
@@ -11,6 +12,14 @@ import {
 
 const GUIDE = 'products/ai/auto-embeddings.mdx';
 const IMAGES = 'ai/auto-embeddings';
+
+test.afterEach(async ({ page }) => {
+  await cleanCaptureDatabase(
+    page,
+    `DROP TABLE IF EXISTS public.movies CASCADE;
+     DROP FUNCTION IF EXISTS public.set_outdated_trigger();`,
+  );
+});
 
 test('capture the local database setup for auto-embeddings', async ({
   page,
@@ -41,7 +50,28 @@ test('capture the local database setup for auto-embeddings', async ({
   await expect(
     page.getByRole('row', { name: /The Quiet Coast/ }),
   ).toBeVisible();
-  await captureScreen(page, `${IMAGES}/table.png`);
+  await page.getByTestId('table-management-menu-movies').click();
+  await page.getByRole('menuitem', { name: 'Edit Table', exact: true }).click();
+  const heading = page.getByRole('heading', {
+    name: 'Edit Table',
+    exact: true,
+  });
+  await withCaptureHeight(page, 1150, async () => {
+    await expect(heading).toBeVisible();
+    for (const [index, column] of [
+      'id',
+      'name',
+      'genre',
+      'overview',
+    ].entries()) {
+      const input = page.getByTestId(`columns.${index}.name`);
+      await expect(input).toHaveValue(column);
+      await expect(input).toBeInViewport({ ratio: 1 });
+    }
+    await captureScreen(page, `${IMAGES}/table.png`);
+  });
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(heading).toBeHidden();
   const column = await readGuideSnippet(
     GUIDE,
     /^([ \t]*)```sql\r?\n(\1-- in this example we are using "embeddings"[\s\S]+?)^\1```$/m,
