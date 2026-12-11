@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import {
+  capturePlaygroundResult,
   captureScreen,
   openDashboard,
   runPlaygroundQuery,
@@ -78,10 +79,7 @@ test('capture a rejected Storage upload and its antivirus record', async ({
   expect(
     await runPlaygroundQuery(page, query('filename\n    virus'), 'viruses'),
   ).toEqual({ data: { viruses: [detection] } });
-  await expect(page.locator('.graphiql-response')).toContainText(
-    EICAR_SIGNATURE,
-  );
-  await captureScreen(page, 'storage/av_06.png');
+  await capturePlaygroundResult(page, 'storage/av_06.png', EICAR_SIGNATURE);
   expect(
     await runPlaygroundQuery(
       page,

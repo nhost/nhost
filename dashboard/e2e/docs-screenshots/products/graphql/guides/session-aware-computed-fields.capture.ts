@@ -12,11 +12,13 @@ import {
   selectComputedFieldSchema,
 } from '@/e2e/docs-screenshots/computed-fields-capture';
 import {
+  capturePlaygroundResult,
   captureScreen,
-  graphqlUrl,
+  executePlaygroundQuery,
   openDashboard,
   readGuideSnippet,
   runDashboardSQL,
+  setPlaygroundQuery,
   withCaptureHeight,
 } from '@/e2e/docs-screenshots/dashboard-capture';
 
@@ -28,25 +30,14 @@ const DESIGN = '00000000-0000-4000-8000-000000000012';
 const JOINED_AT = '2026-01-15T12:00:00+00:00';
 
 async function runAsUser(page: Page, currentUser: string, user: string) {
-  await page.getByText(currentUser, { exact: true }).click();
+  await page
+    .getByRole('button', { name: `Request as ${currentUser}`, exact: true })
+    .click();
   await page.getByRole('option', { name: user, exact: true }).click();
   await expect(
     page.getByRole('combobox', { name: 'Role', exact: true }),
   ).toHaveText('user');
-  const responsePromise = page.waitForResponse((response) => {
-    const request = response.request();
-    return (
-      response.url() === graphqlUrl() &&
-      request.method() === 'POST' &&
-      Boolean(request.postData()?.includes('GetCommunities'))
-    );
-  });
-  await page
-    .getByRole('button', { name: 'Execute GraphQL query', exact: true })
-    .click();
-  const result = await responsePromise;
-  expect(result.ok()).toBe(true);
-  return result.json();
+  return executePlaygroundQuery(page, 'GetCommunities');
 }
 
 test.afterEach(async ({ page }) => {
@@ -130,9 +121,7 @@ test('capture the session argument and its results for two users', async ({
     GUIDE,
     /^([ \t]*)```graphql\r?\n(\1query GetCommunities[\s\S]+?)^\1```$/m,
   );
-  const editor = page.locator('.graphiql-query-editor .CodeMirror textarea');
-  await editor.press('Control+a');
-  await page.keyboard.insertText(query);
+  await setPlaygroundQuery(page, query);
 
   const memberResult = await runAsUser(page, 'Admin', 'Casey Member');
   const engineering = {
@@ -155,10 +144,12 @@ test('capture the session argument and its results for two users', async ({
       ]),
     },
   });
-  const resultPanel = page.locator('.graphiql-response');
-  await expect(resultPanel).toContainText('Engineering');
-  await expect(resultPanel).toContainText('my_joined_at');
-  await captureScreen(page, 'graphql/computed-fields-communities.png');
+  await capturePlaygroundResult(
+    page,
+    'graphql/computed-fields-communities.png',
+    'Engineering',
+    'my_joined_at',
+  );
 
   const visitorResult = await runAsUser(page, 'Casey Member', 'Riley Visitor');
   expect(visitorResult).toEqual({
