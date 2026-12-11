@@ -165,6 +165,13 @@ The `admin` role bypasses permissions entirely. Session variables
 (`X-Hasura-User-Id`, …) in `filter`/`check`/`set` are substituted as
 parameterized SQL values.
 
+Constellation 0.8.0 and later support PostgreSQL column comparisons in permission
+filters and checks. Use `_ceq`, `_cne`, `_cgt`, `_clt`, `_cgte`, or `_clte`
+to compare two columns of the same PostgreSQL type. A column name or a list
+containing one column name refers to the current table. Inside a relationship,
+`["$", "column_name"]` refers to the table that defines the permission.
+[Hasura column comparison operators](https://hasura.io/docs/2.0/auth/authorization/permissions/permissions-operators/#column-comparison-operators)
+
 ### Select permission
 
 | Field | Status | Notes |
