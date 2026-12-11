@@ -244,9 +244,9 @@ func TestNewSendsRequestToGeminiAPI(t *testing.T) {
 		}),
 	}
 
-	client, err := newClient(t.Context(), "test-key", httpClient)
+	client, err := New(t.Context(), "test-key", httpClient)
 	if err != nil {
-		t.Fatalf("newClient() error = %v", err)
+		t.Fatalf("New() error = %v", err)
 	}
 
 	got, err := client.EmbeddingsGenerate(

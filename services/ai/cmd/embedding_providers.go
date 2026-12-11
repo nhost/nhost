@@ -158,7 +158,7 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 	}
 
 	if declaration.Name == embeddingProviderGemini {
-		client, err := gemini.New(ctx, declaration.APIKey)
+		client, err := gemini.New(ctx, declaration.APIKey, httpClient)
 		if err != nil {
 			return nil, fmt.Errorf("configuring %q: %w", declaration.Name, err)
 		}

@@ -25,12 +25,9 @@ type Client struct {
 }
 
 // New constructs an embeddings client pinned to the Gemini API's production
-// endpoint, ignoring the SDK's environment overrides.
-func New(ctx context.Context, apiKey string) (*Client, error) {
-	return newClient(ctx, apiKey, nil)
-}
-
-func newClient(ctx context.Context, apiKey string, httpClient *http.Client) (*Client, error) {
+// endpoint, ignoring the SDK's environment overrides. Requests use httpClient
+// instead of the SDK's default client.
+func New(ctx context.Context, apiKey string, httpClient *http.Client) (*Client, error) {
 	client, err := genai.NewClient(
 		ctx,
 		&genai.ClientConfig{ //nolint:exhaustruct // Optional SDK fields use zero values.
