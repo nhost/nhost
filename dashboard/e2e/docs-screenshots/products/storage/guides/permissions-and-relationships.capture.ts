@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { testWithMetadataCleanup } from '@/e2e/docs-screenshots/capture-metadata';
 import {
   addSuggestedRelationship,
   COMMUNITY_DOWNLOAD,
@@ -7,7 +8,6 @@ import {
   closeRelationships,
   createCommunityTables,
   DOWNLOAD_RULE_CAPTURE_HEIGHT,
-  dropCommunityTables,
   OWN_FILE,
   OWN_MEMBERSHIP,
   openRelationships,
@@ -197,9 +197,10 @@ async function captureTablePermissions(page: Page) {
   await expect(files).toBeHidden();
 }
 
-test.afterEach(async ({ page }) => {
-  await dropCommunityTables(page);
-});
+const test = testWithMetadataCleanup(`
+  DROP TABLE IF EXISTS public.community_files, public.community_members, public.communities CASCADE;
+  DELETE FROM storage.buckets WHERE id = 'communities';
+`);
 
 test('capture community file relationships and permissions', async ({
   page,

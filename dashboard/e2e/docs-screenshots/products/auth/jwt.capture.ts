@@ -25,12 +25,16 @@ test('capture the three JWT configuration modes without exposing key material', 
 
   await page.getByRole('radio', { name: /^Asymmetric key/ }).check();
   await page.getByLabel('Key ID', { exact: true }).fill('example-key');
-  await page
-    .getByLabel('Public Key', { exact: true })
-    .fill('{{ secrets.JWT_PUBLIC_KEY }}');
-  await page
-    .getByLabel('Signing key', { exact: true })
-    .fill('{{ secrets.JWT_PRIVATE_KEY }}');
+  const publicKey = page.getByLabel('Public Key', { exact: true });
+  const signingKey = page.getByLabel('Signing key', { exact: true });
+  // Chromium can asynchronously underline secret references as misspellings.
+  for (const field of [publicKey, signingKey]) {
+    await field.evaluate((element) => {
+      element.setAttribute('spellcheck', 'false');
+    });
+  }
+  await publicKey.fill('{{ secrets.JWT_PUBLIC_KEY }}');
+  await signingKey.fill('{{ secrets.JWT_PRIVATE_KEY }}');
   await captureScreen(page, 'auth/jwt/asymmetric.png');
 
   await page.getByRole('radio', { name: /^External signing/ }).check();

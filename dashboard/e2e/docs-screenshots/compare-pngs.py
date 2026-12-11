@@ -4,9 +4,10 @@ import sys
 
 from PIL import Image, ImageChops
 
-# Observed x86_64 rendering noise scored up to 260 in total, with a peak of 13.
+# Repeat x86_64 renders can differ at individual antialiased icon pixels
+# by up to 38. Keep the aggregate budget small to catch wider changes.
 MAX_TOTAL_DELTA = 512
-MAX_CHANNEL_DELTA = 16
+MAX_CHANNEL_DELTA = 40
 
 
 def pixels_match(expected, actual):

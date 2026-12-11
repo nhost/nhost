@@ -120,7 +120,7 @@ class DocsCaptureTests(unittest.TestCase):
             Image.new("RGB", (2, 2), (100, 100, 100)).save(path)
         before = matched.read_bytes()
         Image.new("RGB", (2, 2), (101, 100, 100)).save(self.generated / matched.name)
-        Image.new("RGB", (2, 2), (130, 100, 100)).save(self.generated / changed.name)
+        Image.new("RGB", (2, 2), (141, 100, 100)).save(self.generated / changed.name)
         self.assertNotEqual(before, (self.generated / matched.name).read_bytes())
 
         for remove_baseline in (False, True):
@@ -174,17 +174,27 @@ class DocsScreenshotTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.report.exists())
 
-    def test_accepts_total_delta_of_512_with_a_peak_of_16(self):
+    def test_accepts_total_delta_of_512_with_a_peak_of_40(self):
         image = Image.new("RGBA", (16, 16), (100, 100, 100, 255))
         image.save(self.baseline / "noise.png")
-        for index in range(242):
-            delta = 16 if index < 2 else 2
+        for index in range(218):
+            delta = 40 if index < 2 else 2
             image.putpixel(divmod(index, 16), (100 + delta, 100 - delta, 100, 255))
         image.save(self.generated / "noise.png")
 
         result = self.compare("noise.png")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.report.exists())
+
+    def test_rejects_a_peak_over_40_even_with_a_small_total_delta(self):
+        image = Image.new("RGBA", (2, 2), (100, 100, 100, 255))
+        image.save(self.baseline / "peak.png")
+        image.putpixel((0, 0), (100, 100, 100, 214))
+        image.save(self.generated / "peak.png")
+
+        result = self.compare("peak.png")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Changed screenshot: peak.png", result.stderr)
 
     def test_rejects_total_delta_of_513_even_if_each_pixel_differs_by_1(self):
         image = Image.new("RGB", (32, 32), (100, 100, 100))
@@ -210,7 +220,7 @@ class DocsScreenshotTests(unittest.TestCase):
         generated = self.generated / "changed.png"
         image = Image.new("RGB", (2, 2), "red")
         image.save(baseline)
-        image.putpixel((0, 0), (238, 0, 0))
+        image.putpixel((0, 0), (214, 0, 0))
         image.save(generated)
         image.save(self.baseline / "not captured.png")
         image.save(self.generated / "not checked in.png")

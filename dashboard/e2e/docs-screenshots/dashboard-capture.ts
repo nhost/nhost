@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { expect } from '@playwright/test';
+import { errors, expect } from '@playwright/test';
 
 function capturePort() {
   const port = process.env.DOCS_SCREENSHOT_HTTP_PORT;
@@ -13,6 +13,10 @@ function capturePort() {
 
 export function graphqlUrl() {
   return `https://local.graphql.local.nhost.run:${capturePort()}/v1`;
+}
+
+export function metadataUrl() {
+  return `https://local.hasura.local.nhost.run:${capturePort()}/v1/metadata`;
 }
 
 export function storageUrl() {
@@ -74,9 +78,23 @@ export async function openDashboard(page: Page) {
             `Could not open the local dashboard: ${response?.status() ?? 'no HTTP response'}`,
           );
         }
+        // Chromium can lose script requests to a network change after receiving the HTML.
+        try {
+          await page
+            .getByRole('link', { name: 'Database', exact: true })
+            .waitFor({
+              state: 'visible',
+              timeout: 5_000,
+            });
+        } catch (error) {
+          if (error instanceof errors.TimeoutError) {
+            return 'dashboard navigation did not load';
+          }
+          throw error;
+        }
         return 'ready';
       },
-      { message: 'Wait for the local dashboard to respond', timeout: 20_000 },
+      { message: 'Wait for the local dashboard to load', timeout: 30_000 },
     )
     .toBe('ready');
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);
@@ -178,6 +196,11 @@ export async function runDashboardSQL(
   }
   await run.click();
   await expect(page.getByText('Success, no rows returned')).toBeVisible();
+}
+
+export async function cleanCaptureDatabase(page: Page, sql: string) {
+  await openDashboard(page);
+  await runDashboardSQL(page, sql, { cascade: true });
 }
 
 export function createTrackedTable(

@@ -131,7 +131,7 @@ pixels. PNG metadata and compression differences do not count as changes.
 To allow for minor rendering noise, the check takes the largest absolute
 channel difference at each pixel and adds those values across the image.
 The total may not exceed 512, and no color or alpha channel may differ by
-more than 16 out of 255. Exceeding either limit, missing an image, or
+more than 40 out of 255. Exceeding either limit, missing an image, or
 producing an unexpected capture fails the check without updating the docs.
 CI uploads the differing PNGs and any Playwright failure traces as
 `dashboard-doc-screenshot-differences`.
