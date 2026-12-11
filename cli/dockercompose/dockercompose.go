@@ -2,9 +2,11 @@ package dockercompose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strconv"
 
@@ -25,20 +27,30 @@ func New(workingDir, filepath, projectName string) *DockerCompose {
 	}
 }
 
+// WriteComposeFile writes the generated configuration to a private file.
 func (dc *DockerCompose) WriteComposeFile(composeFile *ComposeFile) error {
-	f, err := os.Create(dc.filepath)
-	if err != nil {
-		return fmt.Errorf("failed to create docker-compose file: %w", err)
-	}
-	defer f.Close()
-
 	b, err := yaml.Marshal(composeFile)
 	if err != nil {
 		return fmt.Errorf("failed to marshal docker-compose file: %w", err)
 	}
 
-	if _, err := f.Write(b); err != nil {
-		return fmt.Errorf("failed to write docker-compose file: %w", err)
+	f, err := os.CreateTemp(filepath.Dir(dc.filepath), ".docker-compose-*.yaml")
+	if err != nil {
+		return fmt.Errorf("failed to create temporary docker-compose file: %w", err)
+	}
+
+	_, writeErr := f.Write(b)
+
+	err = errors.Join(writeErr, f.Close())
+	if err == nil {
+		err = os.Rename(f.Name(), dc.filepath)
+	}
+
+	if err != nil {
+		return fmt.Errorf(
+			"failed to write docker-compose file: %w",
+			errors.Join(err, os.Remove(f.Name())),
+		)
 	}
 
 	return nil
