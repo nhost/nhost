@@ -1,3 +1,10 @@
+## [auth@0.54.1] - 2026-12-11
+
+### 🐛 Bug Fixes
+
+- *(auth)* Keep PATs and OAuth2 grants on sign-out-all (#5442)
+- *(auth)* Refuse TOTP generation while TOTP is already active (#5525)
+
 ## [auth@0.53.0] - 2026-11-16
 
 ### 🚀 Features
