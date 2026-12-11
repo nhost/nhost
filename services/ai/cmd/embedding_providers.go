@@ -151,7 +151,7 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 	switch declaration.Name {
 	case embeddingProviderOpenAI, embeddingProviderGemini:
 	default:
-		return newCompatibleEmbeddingProvider(declaration)
+		return newCompatibleEmbeddingProvider(declaration, httpClient)
 	}
 
 	if declaration.BaseURL != "" {
@@ -183,6 +183,7 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 // Ollama that need none.
 func newCompatibleEmbeddingProvider(
 	declaration embeddingProviderDeclaration,
+	httpClient *http.Client,
 ) (*openai.Client, error) {
 	parsed, err := url.Parse(declaration.BaseURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
@@ -208,5 +209,7 @@ func newCompatibleEmbeddingProvider(
 		parsed.Path += "/"
 	}
 
-	return openai.NewCompatible(parsed.String(), declaration.APIKey), nil
+	return openai.NewCompatible(
+		parsed.String(), declaration.APIKey, option.WithHTTPClient(httpClient),
+	), nil
 }
