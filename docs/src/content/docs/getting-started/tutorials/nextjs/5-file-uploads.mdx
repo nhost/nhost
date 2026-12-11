@@ -9,7 +9,7 @@ sidebar:
   label: File Uploads
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This part builds upon the previous GraphQL operations part by demonstrating how to implement [file upload functionality](/products/storage) with proper storage permissions. You'll learn how to create [storage buckets](/products/storage/buckets), configure upload permissions, and implement complete file management operations in a Next.js application using server and client components.
@@ -131,6 +131,7 @@ Now let's implement the Next.js file upload functionality using server actions, 
 
 First, let's create server actions to handle file upload and delete operations. Server actions run on the server and provide a secure way to handle file operations.
 
+<CodeCollapse>
 ```tsx title="src/app/files/actions.ts" showLineNumbers
 "use server";
 
@@ -217,12 +218,14 @@ export async function deleteFileAction(
   }
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 <TabItem label="API Routes">
 
 Create an API route to handle file viewing and downloading. This route will fetch the file from Nhost storage and return it with appropriate headers to the client.
 
+<CodeCollapse>
 ```tsx title="src/app/files/download/[fileId]/route.ts" showLineNumbers
 import { type NextRequest, NextResponse } from "next/server";
 import { createNhostClient } from "../../../../lib/nhost/server";
@@ -282,12 +285,14 @@ export async function GET(
   }
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 <TabItem label="Page Component">
 
 The main files page is a **server component** that fetches the user's files on the server and renders the file management interface. This component runs on the server and can directly access the Nhost client for data fetching.
 
+<CodeCollapse>
 ```tsx title="src/app/files/page.tsx" showLineNumbers
 import type { FileMetadata } from "@nhost/nhost-js/storage";
 import { createNhostClient } from "../../lib/nhost/server";
@@ -344,12 +349,14 @@ export default async function FilesPage() {
   );
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 <TabItem label="Client Component">
 
 The files client component is a **client component** that handles all user interactions including file uploads, viewing, and deletion. It uses server actions for upload and delete operations, and API routes for file viewing and downloading.
 
+<CodeCollapse>
 ```tsx title="src/app/files/FilesClient.tsx" showLineNumbers
 "use client";
 
@@ -711,6 +718,7 @@ export default function FilesClient({
   );
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 </Tabs>

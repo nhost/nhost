@@ -1,0 +1,29 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+
+// An inline link to a screen in the reader's project in the Nhost Dashboard,
+// opening in a new tab. `path` is relative to the project, e.g.
+// "auth/settings?tab=sign-in-methods"; the `_` org and project segments make
+// the Dashboard pick the reader's own. The label is the menu path, e.g.
+// "Auth → Settings → Sign-In Methods".
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const href = `https://app.nhost.io/orgs/_/projects/_/${path}`;
+---
+
+<a class="dashboard-link" href={href} target="_blank" rel="noopener noreferrer"
+  ><slot /><span class="dashboard-link-icon not-content"
+    ><Icon name="external" /></span
+  ></a
+>
+
+<style>
+  .dashboard-link-icon {
+    display: inline-block;
+    margin-inline-start: 0.1em;
+    vertical-align: -0.2em;
+  }
+</style>

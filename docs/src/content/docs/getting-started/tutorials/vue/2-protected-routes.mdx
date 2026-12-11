@@ -10,7 +10,7 @@ head:
 sidebar:
   label: Protecting Routes
 ---
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This tutorial part demonstrates how to implement robust route protection in a Vue application using [Nhost authentication](/products/auth). You'll build a complete authentication system with a protected `/profile` page that includes cross-tab session synchronization and automatic redirects. In addition, we will see how to show conditional navigation and content based on authentication status.
@@ -95,6 +95,7 @@ Replace `<region>` and `<subdomain>` with the actual values from your Nhost proj
 
 Build the core authentication composable that manages user sessions across your Vue application. This composable provides reactive authentication state and handles cross-tab synchronization.
 
+<CodeCollapse>
 ```typescript title="src/lib/nhost/auth.ts" showLineNumbers
 import { createClient } from "@nhost/nhost-js";
 import type { StoredSession } from "@nhost/nhost-js/session";
@@ -228,6 +229,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", cleanup);
 }
 ```
+</CodeCollapse>
 
 
 
@@ -235,6 +237,7 @@ if (typeof window !== "undefined") {
 
 Create a page that displays user information. Note that the page itself doesn't need any special authentication logic - the route protection is handled entirely by the Vue Router navigation guard we set up in the previous step.
 
+<CodeCollapse>
 ```vue title="src/views/ProfileView.vue" showLineNumbers
 <template>
   <div v-if="isLoading" class="loading-container">
@@ -288,6 +291,7 @@ import { useAuth } from "../lib/nhost/auth";
 const { user, session, isLoading } = useAuth();
 </script>
 ```
+</CodeCollapse>
 
 
 
@@ -324,6 +328,7 @@ const { isAuthenticated, user } = useAuth();
 
 Create a reusable navigation component that provides consistent navigation across all pages. This component adapts its links based on authentication status - showing different options for signed-in and signed-out users.
 
+<CodeCollapse>
 ```vue title="src/components/Navigation.vue" showLineNumbers
 <template>
   <nav class="navigation">
@@ -357,6 +362,7 @@ import { useAuth } from "../lib/nhost/auth";
 const { isAuthenticated } = useAuth();
 </script>
 ```
+</CodeCollapse>
 
 
 
@@ -364,6 +370,7 @@ const { isAuthenticated } = useAuth();
 
 Set up Vue Router to handle route protection using navigation guards. This approach provides centralized route protection and automatic redirects for unauthenticated users.
 
+<CodeCollapse>
 ```typescript title="src/router/index.ts" showLineNumbers
 import { createRouter, createWebHistory } from "vue-router";
 import { useAuth } from "../lib/nhost/auth";
@@ -411,6 +418,7 @@ router.beforeEach((to) => {
 
 export default router;
 ```
+</CodeCollapse>
 
 
 
@@ -440,6 +448,7 @@ import Navigation from "./components/Navigation.vue";
 
 Replace the contents of the file `src/assets/main.css` with the following styles to provide a clean and modern look for the application. This file will be used across the rest of series.
 
+<CodeCollapse>
 ```css title="src/assets/main.css" showLineNumbers
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -1306,6 +1315,7 @@ label {
   }
 }
 ```
+</CodeCollapse>
 
 
 

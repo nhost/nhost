@@ -8,7 +8,7 @@ head:
 sidebar:
   label: User Authentication
 ---
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This tutorial part builds upon the [Protected Routes part](/getting-started/tutorials/vue/2-protected-routes) by adding complete email/password authentication with email verification functionality. You'll implement sign up, sign in, email verification, and sign out features to create a full authentication flow.
@@ -53,6 +53,7 @@ File upload and management
 
 Build a comprehensive sign-in form with proper error handling and loading states. This page handles user authentication and includes special logic for post-verification sign-in.
 
+<CodeCollapse>
 ```vue title="src/views/SignIn.vue" showLineNumbers
 <template>
   <div>
@@ -151,6 +152,7 @@ const handleSubmit = async () => {
 };
 </script>
 ```
+</CodeCollapse>
 
 
 
@@ -158,6 +160,7 @@ const handleSubmit = async () => {
 
 Implement user registration with email verification flow. This page collects user information, creates accounts, and guides users through the email verification process.
 
+<CodeCollapse>
 ```vue title="src/views/SignUp.vue" showLineNumbers
 <template>
   <div>
@@ -296,6 +299,7 @@ const handleSubmit = async () => {
 };
 </script>
 ```
+</CodeCollapse>
 
 
 
@@ -303,6 +307,7 @@ const handleSubmit = async () => {
 
 Build a dedicated verification page that exchanges authorization codes for sessions using PKCE. This page handles the verification flow when users click the email verification link.
 
+<CodeCollapse>
 ```vue title="src/views/Verify.vue" showLineNumbers
 <template>
   <div>
@@ -437,6 +442,7 @@ async function exchangeCode(code: string): Promise<void> {
 }
 </script>
 ```
+</CodeCollapse>
 
 :::caution
 **Important Configuration Required:** Before testing email verification, you must configure your Nhost project's authentication settings:

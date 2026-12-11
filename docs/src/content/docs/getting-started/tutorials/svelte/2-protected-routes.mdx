@@ -10,7 +10,7 @@ head:
 sidebar:
   label: Protecting Routes
 ---
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This tutorial part demonstrates how to implement robust route protection in a SvelteKit application using [Nhost authentication](/products/auth). You'll build a complete authentication system with a protected `/profile` page that includes cross-tab session synchronization and automatic redirects. In addition, we will see how to show conditional navigation and content based on authentication status.
@@ -95,6 +95,7 @@ Replace `<region>` and `<subdomain>` with the actual values from your Nhost proj
 
 Build the core authentication store that manages user sessions across your SvelteKit application. This store provides authentication state through Svelte stores and handles cross-tab synchronization.
 
+<CodeCollapse>
 ```ts title="src/lib/nhost/auth.ts" showLineNumbers
 import { createClient, type NhostClient } from "@nhost/nhost-js";
 import type { StoredSession } from "@nhost/nhost-js/session";
@@ -216,6 +217,7 @@ export function initializeAuth() {
   };
 }
 ```
+</CodeCollapse>
 
 
 
@@ -225,6 +227,7 @@ In SvelteKit, route protection is handled using hooks and load functions rather 
 
 For this tutorial, we'll use client-side protection with automatic redirects. Create the main layout file that will initialize authentication and handle navigation:
 
+<CodeCollapse>
 ```svelte title="src/routes/+layout.svelte" showLineNumbers
 <script lang="ts">
 import { onMount } from "svelte";
@@ -271,6 +274,7 @@ function isActive(path: string): string {
   </div>
 </div>
 ```
+</CodeCollapse>
 
 
 
@@ -278,6 +282,7 @@ function isActive(path: string): string {
 
 Create a protected profile page that displays user information. In SvelteKit, we implement route protection using reactive statements that automatically redirect unauthorized users.
 
+<CodeCollapse>
 ```svelte title="src/routes/profile/+page.svelte" showLineNumbers
 <script lang="ts">
 import { goto } from "$app/navigation";
@@ -344,6 +349,7 @@ $effect(() => {
   </div>
 {/if}
 ```
+</CodeCollapse>
 
 
 
@@ -381,6 +387,7 @@ Create or replace the contents of the file `src/app.css` with the following styl
 
 Note: We've integrated the navigation directly into our `+layout.svelte` file, as SvelteKit handles routing automatically without requiring separate routing configuration.
 
+<CodeCollapse>
 ```css title="src/app.css" showLineNumbers
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -1245,6 +1252,7 @@ label {
   }
 }
 ```
+</CodeCollapse>
 
 
 

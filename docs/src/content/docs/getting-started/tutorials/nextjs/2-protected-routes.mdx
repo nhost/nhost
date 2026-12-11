@@ -10,7 +10,7 @@ head:
 sidebar:
   label: Protecting Routes
 ---
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This tutorial part demonstrates how to implement robust route protection in a Next.js application using [Nhost authentication](/products/auth). You'll build a complete authentication system with a protected `/profile` page that includes server-side rendering, client components, server actions and API routes. It also features cross-tab session synchronization, and automatic redirects. In addition, we will see how to show conditional navigation and content based on authentication status.
@@ -95,6 +95,7 @@ Replace `<region>` and `<subdomain>` with the actual values from your Nhost proj
 
 Create server-side utilities for handling authentication in Next.js server components and proxy. This enables server-side session access and token refresh functionality.
 
+<CodeCollapse>
 ```tsx title="src/lib/nhost/server.tsx" showLineNumbers
 import { createServerClient, type NhostClient } from "@nhost/nhost-js";
 import { DEFAULT_SESSION_KEY, type StoredSession } from "@nhost/nhost-js/session";
@@ -186,6 +187,7 @@ export async function handleNhostProxy(
   return await nhost.refreshSession(60);
 }
 ```
+</CodeCollapse>
 
 
 
@@ -193,6 +195,7 @@ export async function handleNhostProxy(
 
 Create a Next.js proxy to handle route protection at the server level. This proxy runs before any page renders and automatically redirects unauthenticated users from protected routes.
 
+<CodeCollapse>
 ```tsx title="src/proxy.ts" showLineNumbers
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -247,6 +250,7 @@ export const config = {
   ],
 };
 ```
+</CodeCollapse>
 
 
 
@@ -254,6 +258,7 @@ export const config = {
 
 Create a page that displays user information. Note that the page itself doesn't need any special authentication logic - the route protection is handled entirely by the proxy from the previous step.
 
+<CodeCollapse>
 ```tsx title="src/app/profile/page.tsx" showLineNumbers
 import { createNhostClient } from "../../lib/nhost/server";
 
@@ -311,6 +316,7 @@ export default async function Profile() {
   );
 }
 ```
+</CodeCollapse>
 
 
 
@@ -351,6 +357,7 @@ export default async function Home() {
 
 Create a server-side navigation component that provides consistent navigation across all pages. This component adapts its links based on authentication status - showing different options for signed-in and signed-out users with server-side rendering.
 
+<CodeCollapse>
 ```tsx title="src/components/Navigation.tsx" showLineNumbers
 import Link from "next/link";
 import { createNhostClient } from "../lib/nhost/server";
@@ -388,6 +395,7 @@ export default async function Navigation() {
   );
 }
 ```
+</CodeCollapse>
 
 
 
@@ -427,6 +435,7 @@ export default function RootLayout({
 
 Replace the contents of the file `src/app/global.css` with the following styles to provide a clean and modern look for the application. This file will be used across the rest of series.
 
+<CodeCollapse>
 ```css title="src/app/globals.css" showLineNumbers
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -1291,6 +1300,7 @@ label {
   }
 }
 ```
+</CodeCollapse>
 
 
 

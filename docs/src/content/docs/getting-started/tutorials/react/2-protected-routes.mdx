@@ -10,7 +10,7 @@ head:
 sidebar:
   label: Protecting Routes
 ---
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This tutorial part demonstrates how to implement robust route protection in a React application using [Nhost authentication](/products/auth). You'll build a complete authentication system with a protected `/profile` page that includes cross-tab session synchronization and automatic redirects. In addition, we will see how to show conditional navigation and content based on authentication status.
@@ -95,6 +95,7 @@ Replace `<region>` and `<subdomain>` with the actual values from your Nhost proj
 
 Build the core authentication provider that manages user sessions across your application. This component provides authentication state to all child components and handles cross-tab synchronization.
 
+<CodeCollapse>
 ```tsx title="src/lib/nhost/AuthProvider.tsx" showLineNumbers
 import { createClient, type NhostClient } from "@nhost/nhost-js";
 import type { StoredSession } from "@nhost/nhost-js/session";
@@ -271,6 +272,7 @@ export const useAuth = (): AuthContextType => {
   return context;
 };
 ```
+</CodeCollapse>
 
 
 
@@ -278,6 +280,7 @@ export const useAuth = (): AuthContextType => {
 
 Build a reusable component that wraps protected routes and handles authentication checks. This component prevents unauthorized access and provides loading states during authentication verification.
 
+<CodeCollapse>
 ```tsx title="src/components/ProtectedRoute.tsx" showLineNumbers
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../lib/nhost/AuthProvider";
@@ -309,6 +312,7 @@ export default function ProtectedRoute({
   return <Outlet />;
 }
 ```
+</CodeCollapse>
 
 
 
@@ -316,6 +320,7 @@ export default function ProtectedRoute({
 
 Create a page that displays user information. Note that the page itself doesn't need any special authentication logic - the route protection is handled entirely by wrapping it with the ProtectedRoute component from the previous step when we set up routing later.
 
+<CodeCollapse>
 ```tsx title="src/pages/Profile.tsx" showLineNumbers
 import { useAuth } from "../lib/nhost/AuthProvider";
 
@@ -368,6 +373,7 @@ export default function Profile() {
   );
 }
 ```
+</CodeCollapse>
 
 
 
@@ -407,6 +413,7 @@ export default function Home() {
 
 Create a reusable navigation component that provides consistent navigation across all pages. This component adapts its links based on authentication status - showing different options for signed-in and signed-out users.
 
+<CodeCollapse>
 ```tsx title="src/components/Navigation.tsx" showLineNumbers
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/nhost/AuthProvider";
@@ -443,6 +450,7 @@ export default function Navigation() {
   );
 }
 ```
+</CodeCollapse>
 
 
 
@@ -450,6 +458,7 @@ export default function Navigation() {
 
 Configure the application's routing structure with React Router. This sets up the route hierarchy, wraps protected routes with the ProtectedRoute component, includes the navigation component, and provides the authentication context to the entire app.
 
+<CodeCollapse>
 ```tsx title="src/App.tsx" showLineNumbers
 import {
   createBrowserRouter,
@@ -500,6 +509,7 @@ function App() {
 
 export default App;
 ```
+</CodeCollapse>
 
 
 
@@ -507,6 +517,7 @@ export default App;
 
 Replace the contents of the file `src/index.css` with the following styles to provide a clean and modern look for the application. This file will be used across the rest of series.
 
+<CodeCollapse>
 ```css title="src/index.css" showLineNumbers
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -1373,6 +1384,7 @@ label {
   }
 }
 ```
+</CodeCollapse>
 
 
 
