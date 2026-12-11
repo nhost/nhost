@@ -265,20 +265,22 @@ func GenerateForRole(
 		)
 	}
 
-	generateFunctions(
+	functionArguments := generateFunctions(
 		schema, objects, role, md, caps,
-		&queryFields, &mutationFields, &subscriptionFields, usedScalars,
+		&queryFields, &mutationFields, &subscriptionFields,
 	)
 
 	addOperationTypes(schema, queryFields, mutationFields, subscriptionFields)
 
-	generateScalars(
+	generateScalarInputs(
 		schema, usedScalars, selectUsedScalars, selectUsedArrayElementTypes, caps,
 	)
 
 	if err := generateEnumTypes(schema, md, objects.EnumValues, neededEnums); err != nil {
 		return nil, fmt.Errorf("failed to generate enum types: %w", err)
 	}
+
+	generateScalarDeclarations(schema, usedScalars, functionArguments)
 
 	return schema, nil
 }
@@ -290,11 +292,12 @@ func generateFunctions(
 	md *metadata.DatabaseMetadata,
 	caps Capabilities,
 	queryFields, mutationFields, subscriptionFields *[]*graph.Field,
-	usedScalars map[string]struct{},
-) {
+) []functionArgumentInput {
 	if !caps.SupportsFunctions {
-		return
+		return nil
 	}
+
+	var functionArguments []functionArgumentInput
 
 	for i := range md.Functions {
 		fnMeta := &md.Functions[i]
@@ -306,9 +309,11 @@ func generateFunctions(
 
 		generateForFunction(
 			schema, fnMeta, fnInfo, role, md,
-			queryFields, mutationFields, subscriptionFields, usedScalars, caps,
+			queryFields, mutationFields, subscriptionFields, &functionArguments, caps,
 		)
 	}
+
+	return functionArguments
 }
 
 // findInsertableTables retains permitted inserts even when every column is
