@@ -12,8 +12,10 @@ export default function ProTag() {
     return null;
   }
 
-  // The badge is decorative: screen readers hear the hidden text instead, so
-  // a link reads as "Custom Domain, Pro feature" rather than "Custom Domain Pro".
+  // The badge is decorative: screen readers hear the hidden text instead, so a
+  // link reads as "Custom Domain (Pro feature)" rather than "Custom DomainPro".
+  // The leading space keeps the name the same whether or not the browser adds
+  // a space between the label and this text.
   return (
     <>
       <Badge
@@ -23,7 +25,7 @@ export default function ProTag() {
       >
         Pro
       </Badge>
-      <span className="sr-only">, Pro feature</span>
+      <span className="sr-only">{' (Pro feature)'}</span>
     </>
   );
 }
