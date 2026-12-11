@@ -16,6 +16,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/oauth2"
 	"github.com/nhost/nhost/services/auth/go/oauth2/mock"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 	"go.uber.org/mock/gomock"
 )
 
@@ -38,6 +39,7 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 	}
 
 	validRefreshToken := sql.AuthOauth2RefreshToken{
+		ID:        uuid.MustParse("33333333-3333-4333-8333-333333333333"),
 		TokenHash: tokenHash,
 		ClientID:  clientID,
 		UserID:    userID,
@@ -49,12 +51,15 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 	validToken := &jwt.Token{
 		Valid: true,
 		Claims: jwt.MapClaims{
-			"sub":   userID.String(),
-			"aud":   clientID,
-			"scope": "openid profile",
-			"iat":   float64(now.Add(-time.Hour).Unix()),
-			"exp":   float64(now.Add(time.Hour).Unix()),
-			"iss":   issuer,
+			"sub":       userID.String(),
+			"aud":       "https://project.example.com",
+			"client_id": clientID,
+			"sid":       validRefreshToken.ID.String(),
+			"jti":       "44444444-4444-4444-8444-444444444444",
+			"scope":     "openid profile",
+			"iat":       float64(now.Add(-time.Hour).Unix()),
+			"exp":       float64(now.Add(time.Hour).Unix()),
+			"iss":       issuer,
 		},
 	}
 
@@ -191,6 +196,7 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 				Iat:       new(int(validRefreshToken.CreatedAt.Time.Unix())),
 				Iss:       new(issuer),
 				TokenType: new(oauth2.TokenTypeRefreshToken),
+				Sid:       new(validRefreshToken.ID.String()),
 			},
 			expectedErr: nil,
 		},
@@ -226,6 +232,7 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 				Iat:       new(int(validRefreshToken.CreatedAt.Time.Unix())),
 				Iss:       new(issuer),
 				TokenType: new(oauth2.TokenTypeRefreshToken),
+				Sid:       new(validRefreshToken.ID.String()),
 			},
 			expectedErr: nil,
 		},
@@ -322,7 +329,9 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 			},
 			signer: func(ctrl *gomock.Controller) *mock.MockSigner {
 				m := mock.NewMockSigner(ctrl)
-				m.EXPECT().Validate(accessTokenValue).Return(validToken, nil)
+				m.EXPECT().
+					Validate(accessTokenValue, tokenpurpose.OAuth2AccessToken).
+					Return(validToken, nil)
 
 				return m
 			},
@@ -340,6 +349,9 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 				Iat:       new(int(now.Add(-time.Hour).Unix())),
 				Iss:       new(issuer),
 				TokenType: new("access_token"),
+				Aud:       &[]string{"https://project.example.com"},
+				Sid:       new(validRefreshToken.ID.String()),
+				Jti:       new("44444444-4444-4444-8444-444444444444"),
 			},
 			expectedErr: nil,
 		},
@@ -354,7 +366,9 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 			},
 			signer: func(ctrl *gomock.Controller) *mock.MockSigner {
 				m := mock.NewMockSigner(ctrl)
-				m.EXPECT().Validate(accessTokenValue).Return(validToken, nil)
+				m.EXPECT().
+					Validate(accessTokenValue, tokenpurpose.OAuth2AccessToken).
+					Return(validToken, nil)
 
 				return m
 			},
@@ -373,6 +387,9 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 				Iat:       new(int(now.Add(-time.Hour).Unix())),
 				Iss:       new(issuer),
 				TokenType: new("access_token"),
+				Aud:       &[]string{"https://project.example.com"},
+				Sid:       new(validRefreshToken.ID.String()),
+				Jti:       new("44444444-4444-4444-8444-444444444444"),
 			},
 			expectedErr: nil,
 		},
@@ -387,7 +404,7 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 			},
 			signer: func(ctrl *gomock.Controller) *mock.MockSigner {
 				m := mock.NewMockSigner(ctrl)
-				m.EXPECT().Validate(accessTokenValue).
+				m.EXPECT().Validate(accessTokenValue, tokenpurpose.OAuth2AccessToken).
 					Return(nil, errors.New("invalid token")) //nolint:err113
 
 				return m
@@ -423,7 +440,9 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 						"iss":   issuer,
 					},
 				}
-				m.EXPECT().Validate(accessTokenValue).Return(wrongAudToken, nil)
+				m.EXPECT().
+					Validate(accessTokenValue, tokenpurpose.OAuth2AccessToken).
+					Return(wrongAudToken, nil)
 
 				return m
 			},
@@ -457,7 +476,9 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 						"iss": issuer,
 					},
 				}
-				m.EXPECT().Validate(accessTokenValue).Return(noScopeToken, nil)
+				m.EXPECT().
+					Validate(accessTokenValue, tokenpurpose.OAuth2AccessToken).
+					Return(noScopeToken, nil)
 
 				return m
 			},
@@ -469,6 +490,7 @@ func TestIntrospectToken(t *testing.T) { //nolint:maintidx
 			},
 			expectedResponse: &api.OAuth2IntrospectResponse{
 				Active:    true,
+				Aud:       &[]string{clientID},
 				ClientId:  new(clientID),
 				Sub:       new(userID.String()),
 				Exp:       new(int(now.Add(time.Hour).Unix())),

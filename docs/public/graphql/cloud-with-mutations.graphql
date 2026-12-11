@@ -56,6 +56,7 @@ type ConfigAIResources {
 }
 
 type ConfigAuth {
+  audience: String
   elevatedPrivileges: ConfigAuthElevatedPrivileges
   method: ConfigAuthMethod
   misc: ConfigAuthMisc
@@ -79,6 +80,7 @@ type ConfigAuthMethod {
   emailPassword: ConfigAuthMethodEmailPassword
   emailPasswordless: ConfigAuthMethodEmailPasswordless
   oauth: ConfigAuthMethodOauth
+  oidc: [ConfigOIDCProvider!]
   otp: ConfigAuthMethodOtp
   smsPasswordless: ConfigAuthMethodSmsPasswordless
   webauthn: ConfigAuthMethodWebauthn
@@ -157,9 +159,14 @@ type ConfigAuthMethodOauthWorkos {
 
 type ConfigAuthMethodOtp {
   email: ConfigAuthMethodOtpEmail
+  sms: ConfigAuthMethodOtpSms
 }
 
 type ConfigAuthMethodOtpEmail {
+  enabled: Boolean
+}
+
+type ConfigAuthMethodOtpSms {
   enabled: Boolean
 }
 
@@ -500,6 +507,17 @@ type ConfigNetworking {
   ingresses: [ConfigIngress!]
 }
 
+type ConfigOIDCProvider {
+  audiences: [String!]
+  clientId: String!
+  clientSecret: String!
+  disableNonce: Boolean
+  discoveryUrl: String
+  issuer: String!
+  scopes: [String!]
+  slug: String!
+}
+
 type ConfigObservability {
   grafana: ConfigGrafana!
 }
@@ -575,6 +593,8 @@ type ConfigPostgresSettingsExtensionsCron {
 }
 
 type ConfigPostgresSettingsExtensionsPgDurable {
+  httpAllowedDomains: [String!]
+  httpSecurity: String
   logWorkflowSql: String
   maxUserConnections: ConfigInt32
   retentionDays: ConfigInt32
@@ -677,14 +697,23 @@ type apps {
   isLockedReason: String
   organizationID: uuid!
   automaticDeploys: Boolean!
+  parentAppId: uuid
+  branchSourceType: branchSourceTypes_enum
+  branchSourceId: String
   """An object relationship"""
 organization: organizations!
+  """An object relationship"""
+parentApp: apps
   """An object relationship"""
 region: regions!
   """An array relationship"""
 appStates(distinct_on: [appStateHistory_select_column!], limit: Int, offset: Int, order_by: [appStateHistory_order_by!]): [appStateHistory!]!
   """An array relationship"""
 backups(distinct_on: [backups_select_column!], limit: Int, offset: Int, order_by: [backups_order_by!]): [backups!]!
+  """An array relationship"""
+billingTimeBasedUsages(distinct_on: [billing_time_based_usage_select_column!], limit: Int, offset: Int, order_by: [billing_time_based_usage_order_by!]): [billing_time_based_usage!]!
+  """An array relationship"""
+branchApps(distinct_on: [apps_select_column!], limit: Int, offset: Int, order_by: [apps_order_by!], where: apps_bool_exp): [apps!]!
   """An array relationship"""
 deployments(distinct_on: [deployments_select_column!], limit: Int, offset: Int, order_by: [deployments_order_by!]): [deployments!]!
   """An array relationship"""
@@ -719,6 +748,25 @@ apps(distinct_on: [apps_select_column!], limit: Int, offset: Int, order_by: [app
 invites(distinct_on: [organization_member_invites_select_column!], limit: Int, offset: Int, order_by: [organization_member_invites_order_by!]): [organization_member_invites!]!
   """An array relationship"""
 members(distinct_on: [organization_members_select_column!], limit: Int, offset: Int, order_by: [organization_members_order_by!]): [organization_members!]!
+}
+
+type regions {
+  id: uuid!
+  city: String!
+  countryCode: String!
+  isGdprCompliant: Boolean!
+  awsName: String!
+  active: Boolean!
+  type: region_type_enum!
+  description: String
+  domain: String!
+  name: String!
+  """An object relationship"""
+country: countries!
+  """An array relationship"""
+allowedOrganizations(distinct_on: [regions_allowed_organization_select_column!], limit: Int, offset: Int, order_by: [regions_allowed_organization_order_by!]): [regions_allowed_organization!]!
+  """An array relationship"""
+apps(distinct_on: [apps_select_column!], limit: Int, offset: Int, order_by: [apps_order_by!], where: apps_bool_exp): [apps!]!
 }
 
 input Boolean_comparison_exp {
@@ -833,8 +881,13 @@ input ConfigAuthMethodOtpEmailUpdateInput {
   enabled: Boolean
 }
 
+input ConfigAuthMethodOtpSmsUpdateInput {
+  enabled: Boolean
+}
+
 input ConfigAuthMethodOtpUpdateInput {
   email: ConfigAuthMethodOtpEmailUpdateInput
+  sms: ConfigAuthMethodOtpSmsUpdateInput
 }
 
 input ConfigAuthMethodSmsPasswordlessUpdateInput {
@@ -846,6 +899,7 @@ input ConfigAuthMethodUpdateInput {
   emailPassword: ConfigAuthMethodEmailPasswordUpdateInput
   emailPasswordless: ConfigAuthMethodEmailPasswordlessUpdateInput
   oauth: ConfigAuthMethodOauthUpdateInput
+  oidc: [ConfigOIDCProviderUpdateInput!]
   otp: ConfigAuthMethodOtpUpdateInput
   smsPasswordless: ConfigAuthMethodSmsPasswordlessUpdateInput
   webauthn: ConfigAuthMethodWebauthnUpdateInput
@@ -936,6 +990,7 @@ input ConfigAuthTotpUpdateInput {
 }
 
 input ConfigAuthUpdateInput {
+  audience: String
   elevatedPrivileges: ConfigAuthElevatedPrivilegesUpdateInput
   method: ConfigAuthMethodUpdateInput
   misc: ConfigAuthMiscUpdateInput
@@ -1199,6 +1254,17 @@ input ConfigNetworkingUpdateInput {
   ingresses: [ConfigIngressUpdateInput!]
 }
 
+input ConfigOIDCProviderUpdateInput {
+  audiences: [String!]
+  clientId: String
+  clientSecret: String
+  disableNonce: Boolean
+  discoveryUrl: String
+  issuer: String
+  scopes: [String!]
+  slug: String
+}
+
 input ConfigObservabilityUpdateInput {
   grafana: ConfigGrafanaUpdateInput
 }
@@ -1226,6 +1292,8 @@ input ConfigPostgresSettingsExtensionsCronUpdateInput {
 }
 
 input ConfigPostgresSettingsExtensionsPgDurableUpdateInput {
+  httpAllowedDomains: [String!]
+  httpSecurity: String
   logWorkflowSql: String
   maxUserConnections: ConfigInt32
   retentionDays: ConfigInt32
@@ -1423,7 +1491,26 @@ input apps_bool_exp {
   isLockedReason: String_comparison_exp
   organizationID: uuid_comparison_exp
   automaticDeploys: Boolean_comparison_exp
+  parentAppId: uuid_comparison_exp
+  branchSourceType: branchSourceTypes_enum_comparison_exp
+  branchSourceId: String_comparison_exp
   organization: organizations_bool_exp
+  parentApp: apps_bool_exp
+  region: regions_bool_exp
+  branchApps: apps_bool_exp
+}
+
+input apps_insert_input {
+  name: String
+  slug: String
+  regionId: uuid
+  organizationID: uuid
+}
+
+input apps_on_conflict {
+  constraint: apps_constraint!
+  update_columns: [apps_update_column!]! = []
+  where: apps_bool_exp
 }
 
 input apps_order_by {
@@ -1443,7 +1530,20 @@ input apps_order_by {
   isLockedReason: order_by
   organizationID: order_by
   automaticDeploys: order_by
+  parentAppId: order_by
+  branchSourceType: order_by
+  branchSourceId: order_by
   organization: organizations_order_by
+  parentApp: apps_order_by
+  region: regions_order_by
+}
+
+input branchSourceTypes_enum_comparison_exp {
+  _eq: branchSourceTypes_enum
+  _in: [branchSourceTypes_enum!]
+  _is_null: Boolean
+  _neq: branchSourceTypes_enum
+  _nin: [branchSourceTypes_enum!]
 }
 
 input jsonb_comparison_exp {
@@ -1512,6 +1612,44 @@ input organizations_order_by {
   current_threshold: order_by
 }
 
+input region_type_enum_comparison_exp {
+  _eq: region_type_enum
+  _in: [region_type_enum!]
+  _is_null: Boolean
+  _neq: region_type_enum
+  _nin: [region_type_enum!]
+}
+
+input regions_bool_exp {
+  _and: [regions_bool_exp!]
+  _not: regions_bool_exp
+  _or: [regions_bool_exp!]
+  id: uuid_comparison_exp
+  city: String_comparison_exp
+  countryCode: String_comparison_exp
+  isGdprCompliant: Boolean_comparison_exp
+  awsName: String_comparison_exp
+  active: Boolean_comparison_exp
+  type: region_type_enum_comparison_exp
+  description: String_comparison_exp
+  domain: String_comparison_exp
+  name: String_comparison_exp
+  apps: apps_bool_exp
+}
+
+input regions_order_by {
+  id: order_by
+  city: order_by
+  countryCode: order_by
+  isGdprCompliant: order_by
+  awsName: order_by
+  active: order_by
+  type: order_by
+  description: order_by
+  domain: order_by
+  name: order_by
+}
+
 input timestamptz_comparison_exp {
   _eq: timestamptz
   _gt: timestamptz
@@ -1548,9 +1686,16 @@ organization(id: uuid!): organizations
   """fetch data from the table: "organizations"
   """
 organizations(distinct_on: [organizations_select_column!], limit: Int, offset: Int, order_by: [organizations_order_by!], where: organizations_bool_exp): [organizations!]!
+  """fetch data from the table: "regions"
+  """
+regions(distinct_on: [regions_select_column!], limit: Int, offset: Int, order_by: [regions_order_by!], where: regions_bool_exp): [regions!]!
 }
 
 type Mutation {
+  billingDeleteApp(appID: uuid!): Boolean!
+  """insert a single row into the table: "apps"
+  """
+insertApp(object: apps_insert_input!, on_conflict: apps_on_conflict): apps
   updateConfig(appID: uuid!, config: ConfigConfigUpdateInput!): ConfigConfig!
 }
 

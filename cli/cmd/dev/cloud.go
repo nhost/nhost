@@ -56,7 +56,7 @@ func CommandCloud() *cli.Command {
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:    flagDashboardVersion,
 				Usage:   "Dashboard version to use",
-				Value:   "nhost/dashboard:3.11.0",
+				Value:   "nhost/dashboard:3.15.0",
 				Sources: cli.EnvVars("NHOST_DASHBOARD_VERSION"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
@@ -234,7 +234,7 @@ func cloud( //nolint:funlen
 
 	ce.Infoln("Starting Nhost development environment...")
 
-	if err = dc.Start(ctx); err != nil {
+	if err = dc.Start(ctx, 0); err != nil {
 		return fmt.Errorf("failed to start Nhost development environment: %w", err)
 	}
 

@@ -49,7 +49,7 @@ func TestGetMfaTotpGenerate(t *testing.T) {
 			Method: jwt.SigningMethodHS256,
 			Header: map[string]any{
 				"alg": "HS256",
-				"typ": "JWT",
+				"typ": "nhost-session+jwt",
 			},
 			Claims: jwt.MapClaims{
 				"exp": float64(time.Now().Add(900 * time.Second).Unix()),
@@ -105,6 +105,35 @@ func TestGetMfaTotpGenerate(t *testing.T) {
 			getControllerOpts: []getControllerOptsFunc{
 				withEncrypter(&fakeEncrypter{}),
 			},
+		},
+
+		{
+			name:   "totp already active",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(
+					gomock.Any(),
+					userID,
+				).Return(sql.AuthUser{
+					ID:            userID,
+					Email:         sql.Text("user@acme.local"),
+					ActiveMfaType: sql.Text("totp"),
+					TotpSecret:    sql.Text("encrypted-data"),
+				}, nil)
+
+				return mock
+			},
+			request: api.ChangeUserMfaRequestObject{},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "totp-already-active",
+				Message: "TOTP MFA is already active",
+				Status:  http.StatusBadRequest,
+			},
+			expectedJWT:       nil,
+			jwtTokenFn:        jwtTokenFn,
+			getControllerOpts: nil,
 		},
 
 		{

@@ -1,3 +1,81 @@
+## [@nhost/dashboard@3.15.0] - 2026-12-10
+
+### 🚀 Features
+
+- *(dashboard)* One shared EmptyState for every empty screen (#5225)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Auth form errors on submit (#5510)
+- *(dashboard)* Enable spellcheck and autocorrect in support editor (#5517)
+- *(dashboard)* Keep the billing usage project filter in the URL (#5520)
+- *(dashboard)* Use the production browser targets in development (#5519)
+- *(dashboard)* Upgrade the GraphQL playground to GraphiQL 6 and redesign it (#5446)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(dashboard)* Enforce Vitest globals and it over test (#5451)
+- *(dashboard)* Define the folder structure and enforce it with dependency-cruiser (#5475)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5506)
+- *(deps)* Update vulnerable dependencies (#5557)
+
+## [@nhost/dashboard@3.14.0] - 2026-12-03
+
+### 🚀 Features
+
+- *(dashboard)* Add GraphQL schema viewer (#5367)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Show logical restore and import as scheduled (#5448)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(dashboard)* Use the shared schema browser in the remote schema preview (#5405)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5410)
+- *(deps)* Update vulnerable dependencies (#5495)
+
+## [@nhost/dashboard@3.13.1] - 2026-11-30
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Include in-progress tickets in Needs attention (#5482)
+
+## [@nhost/dashboard@3.13.0] - 2026-11-30
+
+### 🚀 Features
+
+- *(dashboard)* Add support ticket context and avatar colors (#5471)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Softer red on organization status strip (#5459)
+
+## [@nhost/dashboard@3.12.0] - 2026-11-27
+
+### 🚀 Features
+
+- *(dashboard)* Add native support tickets and support homepage (#5427)
+
+## [@nhost/dashboard@3.11.1] - 2026-11-26
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Move cookie settings to account settings (#5458)
+
 ## [@nhost/dashboard@3.11.0] - 2026-11-26
 
 ### 🚀 Features

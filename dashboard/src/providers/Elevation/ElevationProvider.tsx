@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import { ElevateSessionDialog } from '@/components/common/ElevateSessionDialog';
 import { useHasuraClaims } from '@/hooks/useHasuraClaims';
 import { useUserData } from '@/hooks/useUserData';
+import useDeleteReplacedSession from '@/providers/Auth/useDeleteReplacedSession';
 import { useNhostClient } from '@/providers/nhost';
 import { getToastStyleProps } from '@/utils/constants/settings';
 import { ElevationContext } from './ElevationContext';
@@ -13,6 +14,7 @@ function ElevationProvider({ children }: PropsWithChildren) {
   const nhost = useNhostClient();
   const user = useUserData();
   const claims = useHasuraClaims();
+  const deleteReplacedSession = useDeleteReplacedSession();
   const [methods, setMethods] = useState<ElevationMethod[]>([]);
   const [open, setOpen] = useState(false);
   const pendingRequest = useRef<((elevated: boolean) => void) | null>(null);
@@ -43,21 +45,28 @@ function ElevationProvider({ children }: PropsWithChildren) {
 
       if (body.methods.length === 0) {
         toast.error(
-          'Add a security key or set up an authenticator app before performing this action.',
+          'Add a passkey or set up an authenticator app before performing this action.',
           getToastStyleProps(),
         );
         return false;
       }
 
+      const previousSession = nhost.getUserSession();
       setMethods(body.methods);
       setOpen(true);
 
-      return await new Promise<boolean>((resolve) => {
+      const elevated = await new Promise<boolean>((resolve) => {
         // A double click can start a second request before the dialog opens;
         // only the latest one goes on, so the earlier one is cancelled.
         pendingRequest.current?.(false);
         pendingRequest.current = resolve;
       });
+
+      if (elevated) {
+        deleteReplacedSession(previousSession, nhost.getUserSession());
+      }
+
+      return elevated;
     } catch (error) {
       toast.error(
         error?.message || 'Could not verify your security settings.',
@@ -65,7 +74,7 @@ function ElevationProvider({ children }: PropsWithChildren) {
       );
       return false;
     }
-  }, [isElevated, nhost]);
+  }, [isElevated, nhost, deleteReplacedSession]);
 
   const value = useMemo(() => ({ requestElevation }), [requestElevation]);
 
