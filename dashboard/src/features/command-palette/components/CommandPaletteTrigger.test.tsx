@@ -339,8 +339,8 @@ describe('CommandPaletteTrigger', () => {
     renderTrigger();
     const input = await openPaletteAtRoot();
 
-    const accountSettings = screen.getByRole('option', {
-      name: /^Account Settings(?:Page)?$/,
+    const sessions = screen.getByRole('option', {
+      name: /^SessionsAccount Settings › Sessions/,
     });
     const support = screen.getByRole('option', {
       name: /^Support tickets/,
@@ -348,7 +348,7 @@ describe('CommandPaletteTrigger', () => {
     const docs = screen.getByRole('option', { name: /^Docs/ });
 
     expect(
-      accountSettings.compareDocumentPosition(support) &
+      sessions.compareDocumentPosition(support) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
