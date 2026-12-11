@@ -1,78 +1,265 @@
 ---
 interface Props {
   label?: string;
+  /** Show a "Copy prompt" button. */
+  copy?: boolean;
 }
 
-const { label = 'Prompt' } = Astro.props;
+const { label = 'Prompt', copy = false } = Astro.props;
+
+// A prompt is text to hand to an assistant, not something to navigate from, so
+// links (including GFM autolinks) render as plain text.
+const rendered = (await Astro.slots.render('default')).replace(
+  /<a\b[^>]*>([\s\S]*?)<\/a>/g,
+  '$1',
+);
+
+// On the dev server, URLs on the docs site point at the dev server instead, so
+// a prompt tried locally reads the pages being edited rather than the live ones.
+const site = Astro.site?.origin;
+const html =
+  import.meta.env.DEV && site
+    ? rendered.replaceAll(site, Astro.url.origin)
+    : rendered;
+
+const entities: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+
+// Plain text of the rendered slot, used for the clipboard and the page's
+// Markdown version. Paragraphs stay separated by a blank line, list items keep
+// their own line and number, nested lists stay indented under their item, and
+// inline code keeps its backticks, so a multi-step prompt reads the same once
+// pasted.
+const lists: { ordered: boolean; count: number }[] = [];
+// Stands in for a nested list's indent until whitespace is collapsed below.
+const indent = '\uE000';
+const text = html
+  .replace(/\s*(<\/?(?:ol|ul|li|p|br)\b[^>]*>)\s*/gi, '$1')
+  .replace(
+    /<(\/?)(ol|ul|li|p|br)\b[^>]*>/gi,
+    (_, close: string, tag: string) => {
+      const name = tag.toLowerCase();
+      if (name === 'br') return '\n';
+      if (name === 'p') return close ? '\n\n' : '';
+      if (name === 'li') {
+        if (close) return '';
+        const list = lists.at(-1);
+        if (!list) return '\n';
+        list.count += 1;
+        const prefix = indent.repeat(lists.length - 1);
+        return list.ordered ? `\n${prefix}${list.count}. ` : `\n${prefix}- `;
+      }
+      if (close) {
+        lists.pop();
+        return lists.length ? '' : '\n\n';
+      }
+      lists.push({ ordered: name === 'ol', count: 0 });
+      return lists.length > 1 ? '' : '\n';
+    },
+  )
+  .replace(/<\/?code\b[^>]*>/gi, '`')
+  .replace(/<[^>]+>/g, '')
+  .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (match, code: string) => {
+    if (code[0] !== '#') return entities[code.toLowerCase()] ?? match;
+    const hex = code[1] === 'x' || code[1] === 'X';
+    return String.fromCodePoint(
+      Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10),
+    );
+  })
+  .split('\n')
+  .map((line) => line.replace(/\s+/g, ' ').trim().replaceAll(indent, '   '))
+  .join('\n')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim();
 ---
 
-<figure class="prompt">
-  <figcaption class="prompt-label">
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke-width="1.5"
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.068.157 2.148.279 3.238.364.466.037.893.281 1.153.671L12 21l2.755-4.133a1.55 1.55 0 0 1 1.153-.67 48.4 48.4 0 0 0 3.238-.365c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.4 48.4 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"
-      ></path>
-    </svg>
-    {label}
+{/*
+  data-prompt carries the plain text for the page's Markdown version
+  (src/utils/page-markdown.ts), which shows the prompt as a fenced block.
+*/}
+<figure
+  class:list={['prompt', { 'prompt--agent': copy }]}
+  data-prompt={text}
+  data-prompt-label={label}
+>
+  <figcaption class="prompt-header not-content">
+    <span class="prompt-label">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="1.5"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"
+        ></path>
+      </svg>
+      {label}
+    </span>
+    {
+      copy && (
+        <span class="prompt-actions">
+          <button
+            class="prompt-btn prompt-btn--icon"
+            type="button"
+            data-prompt-copy={text}
+            aria-label="Copy prompt"
+            title="Copy prompt"
+          >
+            <svg
+              class="prompt-icon-copy"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <svg
+              class="prompt-icon-check"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="4 12 9 17 20 6" />
+            </svg>
+            <span class="prompt-copy-status" aria-live="polite"></span>
+          </button>
+        </span>
+      )
+    }
   </figcaption>
-  <div class="prompt-body"><slot /></div>
+  <div class="prompt-body" data-prompt-body set:html={html} />
+  <button class="prompt-expand not-content" type="button" aria-expanded="false" aria-label="Show full prompt" title="Show full prompt" hidden>
+    <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path
+        d="M3 4.5L6 7.5L9 4.5"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"></path>
+    </svg>
+  </button>
 </figure>
+{/*
+  Inline, so a tall prompt is collapsed before its first paint instead of
+  showing in full and then shrinking. Same rule as initPromptCollapse below,
+  which wires up the button.
+*/}
+<script is:inline>
+  (() => {
+    const figure = document.currentScript?.previousElementSibling;
+    const body = figure?.querySelector('[data-prompt-body]');
+    if (!body) return;
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (body.scrollHeight <= 11 * rem * 1.25) return;
+    figure.classList.add('is-collapsible');
+    figure.querySelector('.prompt-expand').hidden = false;
+  })();
+</script>
 
 <style>
   .prompt {
-    /* Hug the prompt text instead of filling the column, so a short prompt reads
-       as a quoted utterance rather than a full-width panel. Long prompts still
-       wrap at the container's edge. */
-    /* Full width, matching the other callouts on the page. */
     margin: 1rem 0 1.5rem;
-    /* Extra inline-start padding sets the content in from the accent bar. */
-    padding: 1rem 1.25rem 1rem 1.5rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.5rem;
-    /* Accent bar as an inset shadow, not a thicker border: mismatched border
-       widths get mitred across the radius and render as a tapered wedge. */
-    box-shadow: inset 3px 0 0 0 var(--sl-color-accent);
+    overflow: hidden;
+    /* Gradient border: the card fill is painted on the padding box and the
+       gradient on the border box, so only the 1px border shows the gradient
+       and the rounded corners stay intact. */
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    /* The card's fill is the body's, so where the collapsed body fades out
+       (its mask fades its background too) the card shows the same color, and
+       the fade runs straight into the expand button's band. */
+    background:
+      linear-gradient(var(--prompt-body-bg), var(--prompt-body-bg)) padding-box,
+      linear-gradient(135deg, #8cc1f2 0%, #0066ff 55%, #00398e 100%) border-box;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+    --prompt-body-bg: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  }
+
+  /* Prompts meant for a coding agent read as a terminal. Plain prompts, such
+     as an end user's question, keep regular text. */
+  .prompt--agent {
+    --prompt-body-bg: var(--sl-color-black);
+  }
+
+  /* In light mode the page's white reads as empty space, so the terminal takes
+     the code blocks' grey instead: Starlight's gray-7, which follows the site's
+     theme. Expressive Code's root --ec-codeBg doesn't: it follows the system
+     setting, so it is dark when the system is dark and the site is light. */
+  :global([data-theme='light']) .prompt--agent {
+    --prompt-body-bg: var(--sl-color-gray-7);
+  }
+
+  .prompt-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.5rem 0.4375rem 1rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
     background-color: var(--sl-color-gray-6);
   }
 
   .prompt-label {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
-    /* The perceived gap is mostly the label's leading, so flatten line-height
-       rather than leaning on margin alone. */
-    margin-bottom: 0;
-    line-height: 1;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--sl-color-text-accent);
+    gap: 0.5rem;
+    min-height: 1.75rem;
+    color: var(--sl-color-gray-3);
+    font-family: var(--__sl-font-mono, var(--sl-font-mono));
+    font-size: 0.75rem;
+    line-height: 1.25;
   }
 
   .prompt-label svg {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: 1rem;
+    height: 1rem;
+    color: var(--sl-color-gray-3);
   }
 
   .prompt-body {
     /* Starlight gives any element following a sibling `--sl-content-gap-y` of
-       top margin, which would open a 1rem gap under the label. Zero it and set
-       the gap here instead. */
-    margin-top: 0.25rem;
-    color: var(--sl-color-white);
-    font-size: 1.0625rem;
-    font-weight: 500;
-    line-height: 1.6;
+       top margin; the padding sets the spacing instead. */
+    margin-top: 0 !important;
+    padding: 0.875rem 1rem 1rem;
+    background-color: var(--prompt-body-bg);
+    color: var(--sl-color-gray-1);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+
+  .prompt--agent .prompt-body {
+    color: var(--sl-color-gray-2);
+    font-family: var(--__sl-font-mono, var(--sl-font-mono));
+    font-size: 0.8125rem;
+    line-height: 1.75;
+  }
+
+  /* A terminal-style marker in front of the first line. */
+  .prompt--agent .prompt-body > :global(:first-child)::before {
+    content: '>';
+    margin-inline-end: 0.625rem;
+    color: var(--sl-color-text-accent);
+    user-select: none;
   }
 
   /* Slotted MDX content renders as paragraphs; keep them flush inside the box. */
@@ -80,7 +267,240 @@ const { label = 'Prompt' } = Astro.props;
     margin: 0 !important;
   }
 
-  .prompt-body :global(p + p) {
-    margin-top: 0.5rem !important;
+  .prompt-body :global(p + p),
+  .prompt-body :global(p + ol),
+  .prompt-body :global(p + ul),
+  .prompt-body :global(ol + p),
+  .prompt-body :global(ul + p) {
+    margin-top: 0.75rem !important;
+  }
+
+  .prompt-body :global(ol),
+  .prompt-body :global(ul) {
+    margin-bottom: 0;
+    padding-inline-start: 1.5rem;
+  }
+
+  .prompt-body :global(li) {
+    margin-top: 0.25rem !important;
+    padding-inline-start: 0.25rem;
+  }
+
+  .prompt-body :global(li::marker) {
+    color: var(--sl-color-gray-3);
+  }
+
+  .prompt-actions {
+    display: inline-flex;
+    gap: 0.375rem;
+    margin-inline-start: auto;
+  }
+
+  .prompt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.625rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-gray-2);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      opacity 0.15s;
+  }
+
+  .prompt-btn:hover {
+    background: var(--sl-color-gray-5);
+    color: var(--sl-color-white);
+  }
+
+  .prompt-btn--icon {
+    padding-inline: 0.4375rem;
+  }
+
+  .prompt-copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .prompt-btn:focus-visible {
+    outline: 2px solid var(--sl-color-gray-3);
+    outline-offset: 1px;
+  }
+
+  .prompt-btn svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .prompt-icon-check,
+  .prompt-btn.copied .prompt-icon-copy {
+    display: none;
+  }
+
+  .prompt-btn.copied .prompt-icon-check {
+    display: block;
+    color: #3fb950;
+  }
+
+  :global([data-theme='light']) .prompt-btn.copied .prompt-icon-check {
+    color: #1a7f37;
+  }
+
+  /* Tall prompts start collapsed. The class is added by a script only when
+     the content overflows, so without JavaScript the full prompt shows.
+     Collapsed, the prompt scrolls within its height without a visible
+     scrollbar, and the button below opens it in full. The text fades out at
+     the bottom edge: a mask on the box, so it stays at the visible edge while
+     the text scrolls, and goes once the end is reached. */
+  .prompt.is-collapsible:not(.is-expanded) .prompt-body {
+    max-height: 11rem;
+    overflow-y: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+  }
+
+  .prompt.is-collapsible:not(.is-expanded) .prompt-body::-webkit-scrollbar {
+    display: none;
+  }
+
+  .prompt.is-collapsible.is-at-end:not(.is-expanded) .prompt-body {
+    mask-image: none;
+  }
+
+  .prompt-expand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    width: 100%;
+    /* Override Starlight's gap between content siblings. */
+    margin-top: 0 !important;
+    padding: 0.25rem 0.5rem 0.5rem;
+    border: none;
+    background: var(--prompt-body-bg);
+    color: var(--sl-color-gray-3);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .prompt-expand[hidden] {
+    display: none;
+  }
+
+  .prompt-expand:hover {
+    color: var(--sl-color-white);
+  }
+
+  .prompt-expand:focus-visible {
+    outline: 2px solid var(--sl-color-gray-3);
+    outline-offset: -2px;
+  }
+
+  .prompt-expand svg {
+    width: 1rem;
+    height: 1rem;
+    transition: transform 0.2s;
+  }
+
+  .prompt.is-expanded .prompt-expand svg {
+    transform: rotate(180deg);
   }
 </style>
+
+<script>
+  import { collapse, expand } from './collapseMotion';
+
+  let controller: AbortController;
+  const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+  function initPromptCopy() {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+
+    document.querySelectorAll<HTMLButtonElement>('[data-prompt-copy]').forEach((btn) => {
+      const status = btn.querySelector('.prompt-copy-status');
+      btn.addEventListener(
+        'click',
+        () => {
+          navigator.clipboard
+            .writeText(btn.dataset.promptCopy ?? '')
+            .then(() => {
+              clearTimeout(timers.get(btn));
+              btn.classList.add('copied');
+              if (status) status.textContent = 'Copied';
+              timers.set(
+                btn,
+                setTimeout(() => {
+                  btn.classList.remove('copied');
+                  if (status) status.textContent = '';
+                }, 2000),
+              );
+            })
+            .catch(() => {});
+        },
+        { signal },
+      );
+    });
+  }
+
+  // Collapse prompts taller than the collapsed height plus a little slack, so
+  // a prompt that would only hide a line or two stays fully open.
+  function initPromptCollapse() {
+    document.querySelectorAll<HTMLElement>('.prompt').forEach((figure) => {
+      const body = figure.querySelector<HTMLElement>('[data-prompt-body]');
+      const toggle = figure.querySelector<HTMLButtonElement>('.prompt-expand');
+      if (!body || !toggle || figure.dataset.collapseReady) return;
+      figure.dataset.collapseReady = 'true';
+      const collapsedHeight = 11 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      if (body.scrollHeight <= collapsedHeight * 1.25) return;
+      figure.classList.add('is-collapsible');
+      toggle.hidden = false;
+      body.addEventListener(
+        'scroll',
+        () => {
+          const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
+          figure.classList.toggle('is-at-end', atEnd);
+        },
+        { passive: true },
+      );
+      toggle.addEventListener('click', () => {
+        const expanded = !figure.classList.contains('is-expanded');
+        const setState = () => {
+          figure.classList.toggle('is-expanded', expanded);
+          toggle.setAttribute('aria-expanded', String(expanded));
+          const label = expanded ? 'Collapse prompt' : 'Show full prompt';
+          toggle.setAttribute('aria-label', label);
+          toggle.title = label;
+        };
+        if (expanded) {
+          expand(body, setState);
+        } else {
+          collapse(body, collapsedHeight, setState, toggle);
+        }
+      });
+    });
+  }
+
+  initPromptCopy();
+  initPromptCollapse();
+  document.addEventListener('astro:after-swap', initPromptCollapse);
+  document.addEventListener('astro:after-swap', initPromptCopy);
+</script>

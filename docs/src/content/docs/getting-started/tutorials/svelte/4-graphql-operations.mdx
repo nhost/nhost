@@ -9,7 +9,7 @@ sidebar:
   label: GraphQL Operations
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This part builds upon the previous parts by demonstrating how to perform GraphQL operations with proper [database permissions](/products/graphql/permissions). You'll learn how to design database tables, configure user permissions, and implement complete CRUD operations through GraphQL queries and mutations in a real todos application.
@@ -72,6 +72,7 @@ Enter the following SQL:
 
   <TabItem label="SQL">
 
+<CodeCollapse>
 ```sql
 CREATE TABLE public.todos (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -101,6 +102,7 @@ CREATE TRIGGER update_todos_updated_at
   EXECUTE FUNCTION update_updated_at_column();
 
 ```
+</CodeCollapse>
 
   </TabItem>
 
@@ -162,6 +164,7 @@ For deleting todos, we are allowing users to delete rows only where the `user_id
 
 Now let's implement the SvelteKit page component that uses the database we just configured.
 
+<CodeCollapse>
 ```svelte title="src/routes/todos/+page.svelte" showLineNumbers
 <script lang="ts">
 import { goto } from "$app/navigation";
@@ -642,6 +645,7 @@ $effect(() => {
   </div>
 {/if}
 ```
+</CodeCollapse>
 
 
 

@@ -8,7 +8,7 @@ head:
 sidebar:
   label: User Authentication
 ---
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This tutorial part builds upon the [Protected Routes part](/getting-started/tutorials/svelte/2-protected-routes) by adding complete email/password authentication with email verification functionality. You'll implement sign up, sign in, email verification, and sign out features to create a full authentication flow.
@@ -49,6 +49,7 @@ CRUD operations with GraphQL
 
 Build a comprehensive sign-in form with proper error handling and loading states. This page handles user authentication and includes special logic for post-verification sign-in.
 
+<CodeCollapse>
 ```svelte title="src/routes/signin/+page.svelte" showLineNumbers
 <script lang="ts">
 import type { ErrorResponse } from "@nhost/nhost-js/auth";
@@ -143,6 +144,7 @@ async function handleSubmit(e: Event) {
   </div>
 </div>
 ```
+</CodeCollapse>
 
 
 
@@ -150,6 +152,7 @@ async function handleSubmit(e: Event) {
 
 Implement user registration with email verification flow. This page collects user information, creates accounts, and guides users through the email verification process.
 
+<CodeCollapse>
 ```svelte title="src/routes/signup/+page.svelte" showLineNumbers
 <script lang="ts">
 import { generatePKCEPair } from "@nhost/nhost-js/auth";
@@ -287,6 +290,7 @@ async function handleSubmit(e: Event) {
   </div>
 {/if}
 ```
+</CodeCollapse>
 
 
 
@@ -294,6 +298,7 @@ async function handleSubmit(e: Event) {
 
 Build a dedicated verification page that exchanges authorization codes for sessions using PKCE. This page handles the verification flow when users click the email verification link.
 
+<CodeCollapse>
 ```svelte title="src/routes/verify/+page.svelte" showLineNumbers
 <script lang="ts">
 import { onMount } from "svelte";
@@ -447,6 +452,7 @@ onMount(() => {
   }
 </style>
 ```
+</CodeCollapse>
 
 :::caution
 **Important Configuration Required:** Before testing email verification, you must configure your Nhost project's authentication settings:

@@ -9,7 +9,7 @@ sidebar:
   label: User Authentication
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This tutorial part builds upon the [Protected Routes part](/getting-started/tutorials/nextjs/2-protected-routes) by adding complete email/password authentication with email verification functionality. You'll implement sign up, sign in, email verification, and sign out features to create a full authentication flow.
@@ -92,6 +92,7 @@ export default async function SignIn({
 
 The sign-in form is a **client component** that handles user interactions, loading states, and form submissions. It communicates with server actions and provides real-time feedback to users.
 
+<CodeCollapse>
 ```tsx title="src/app/signin/SignInForm.tsx" showLineNumbers
 "use client";
 
@@ -169,12 +170,14 @@ export default function SignInForm({ initialError }: SignInFormProps) {
   );
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 <TabItem label="Server Actions">
 
 Server actions handle the authentication logic securely on the server side. They validate form data, communicate with Nhost, and return appropriate responses for success or error states.
 
+<CodeCollapse>
 ```tsx title="src/app/signin/actions.ts" showLineNumbers
 "use server";
 
@@ -215,6 +218,7 @@ export async function signIn(formData: FormData) {
   }
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 </Tabs>
@@ -230,6 +234,7 @@ In this step, we'll build the user registration system with email verification s
 
 The sign-up page is a **server component** that manages different states: showing the registration form or displaying the email verification success message. It handles URL parameters to determine which state to render.
 
+<CodeCollapse>
 ```tsx title="src/app/signup/page.tsx" showLineNumbers
 import Link from "next/link";
 import SignUpForm from "./SignUpForm";
@@ -283,12 +288,14 @@ export default async function SignUp({
   );
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 <TabItem label="Form Component">
 
 The registration form is a **client component** that collects user information (display name, email, password) and handles form validation, loading states, and error feedback during the sign-up process.
 
+<CodeCollapse>
 ```tsx title="src/app/signup/SignUpForm.tsx" showLineNumbers
 "use client";
 
@@ -388,12 +395,14 @@ export default function SignUpForm({ initialError }: SignUpFormProps) {
   );
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 <TabItem label="Server Actions">
 
 Server actions handle user registration with Nhost, including setting up email verification. They process form data, create user accounts, and coordinate the email verification flow by setting the appropriate redirect URLs.
 
+<CodeCollapse>
 ```tsx title="src/app/signup/actions.ts" showLineNumbers
 "use server";
 
@@ -443,6 +452,7 @@ export async function signUp(formData: FormData) {
   }
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 </Tabs>
@@ -458,6 +468,7 @@ In this step, we'll implement email verification using PKCE. When users click th
 
 The verification endpoint is a **Route Handler** that exchanges the authorization code for a session using PKCE. It reads the code verifier from a cookie (set during sign-up), performs the token exchange server-side, and redirects to the profile page on success. We use a Route Handler instead of a Server Component because cookies can only be modified in a Server Action or Route Handler.
 
+<CodeCollapse>
 ```ts title="src/app/verify/route.ts" showLineNumbers
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
@@ -502,12 +513,14 @@ export async function GET(request: NextRequest) {
   return NextResponse.redirect(new URL("/profile", request.url));
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 <TabItem label="Error Page">
 
 The verification error page is a **server component** that displays helpful error messages and debugging information when email verification fails. It shows the specific error message and any URL parameters that might help diagnose the issue.
 
+<CodeCollapse>
 ```tsx title="src/app/verify/error/page.tsx" showLineNumbers
 import Link from "next/link";
 
@@ -550,6 +563,7 @@ export default async function VerifyError({
   );
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 </Tabs>
@@ -576,6 +590,7 @@ In this step, we'll implement user sign-out functionality using Next.js patterns
 
 The sign-out button is a **client component** that provides an interactive button for users to sign out. It handles the user interaction and calls the server action, then manages navigation and component refresh after sign-out.
 
+<CodeCollapse>
 ```tsx title="src/components/SignOutButton.tsx" showLineNumbers
 "use client";
 
@@ -606,6 +621,7 @@ export default function SignOutButton() {
   );
 }
 ```
+</CodeCollapse>
 
 </TabItem>
 <TabItem label="Server Action">

@@ -1,184 +1,346 @@
 ---
 title: Get up and running with Nhost and React
-description: "Build a React app with Nhost in minutes: install the SDK with Vite, run GraphQL queries, and add authentication to your frontend."
-keywords: ["React", "quickstart", "Nhost SDK", "GraphQL", "Vite", "frontend integration"]
+description: "Build a React app with Nhost and Vite in minutes: create a table, install the SDK, query the table with GraphQL, and add an AI agent that answers questions about your data."
+keywords: ["React", "quickstart", "Nhost SDK", "GraphQL", "Vite", "AI agents", "frontend integration"]
 head:
   - tag: title
     content: "React Backend Quickstart Guide | Nhost Docs"
 sidebar:
   label: React
 ---
-import { Tabs, TabItem } from '@astrojs/starlight/components';
+import { Card, CardGroup, CodeCollapse, DashboardLink, Divider, Prompt } from '@components';
 
+Give this prompt to your coding agent for the quickest way to get started:
 
+<Prompt label="Prompt for your coding agent" copy>
+Help me build a React app on Nhost from scratch. Have me create a project at https://app.nhost.io, run the movies table SQL, and let the `public` role read `movies`. Ask me for my project's subdomain and region, shown under Project Info on the project's Overview page in the Dashboard. Then:
 
-  ### Create Project
+1. Run `npm create vite@latest my-react-app -- --template react --no-interactive`.
+2. Run `npm install @nhost/nhost-js`.
+3. Create `src/lib/nhost.js` with my project's subdomain and region.
+4. Update `src/App.jsx` to list the movies.
+5. Add the movies-assistant agent and an Ask box.
+6. Run `npm run dev`, open http://localhost:5173, and suggest next steps.
 
-If you haven't, please create a project through the [Nhost Dashboard](https://app.nhost.io).
+Reference: https://docs.nhost.io/getting-started/quickstart/react.md
+</Prompt>
 
+<Divider>Or start manually</Divider>
 
+## 1. Create a project
 
-  ### Setup Database
+Go to the [Nhost Dashboard](https://app.nhost.io) and click **Create project**. If you don't have an account yet, sign up for a free account first.
 
-Navigate to **Database → SQL Console** and run the following SQL to create a new table `movies` with some great movies.
+## 2. Set up the database
 
-    ```sql SQL Editor
-    CREATE TABLE movies (
-      id SERIAL PRIMARY KEY,
-      title VARCHAR(255) NOT NULL,
-      director VARCHAR(255),
-      release_year INTEGER,
-      genre VARCHAR(100),
-      rating FLOAT
-    );
+Go to <DashboardLink path="database/console/default">Database → SQL Console</DashboardLink>, turn on **Track this**, and run the following SQL to create a `movies` table with some great movies:
 
-    INSERT INTO movies (title, director, release_year, genre, rating) VALUES
-      ('Inception', 'Christopher Nolan', 2010, 'Sci-Fi', 8.8),
-      ('The Godfather', 'Francis Ford Coppola', 1972, 'Crime', 9.2),
-      ('Forrest Gump', 'Robert Zemeckis', 1994, 'Drama', 8.8),
-      ('The Matrix', 'Lana Wachowski, Lilly Wachowski', 1999, 'Action', 8.7);
-    ```
+```sql title="SQL Console"
+CREATE TABLE movies (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  director VARCHAR(255),
+  release_year INTEGER,
+  genre VARCHAR(100),
+  rating FLOAT
+);
 
-    :::caution
-Make sure the option `Track this` is enabled
-:::
+INSERT INTO movies (title, director, release_year, genre, rating) VALUES
+  ('Inception', 'Christopher Nolan', 2010, 'Sci-Fi', 8.8),
+  ('The Godfather', 'Francis Ford Coppola', 1972, 'Crime', 9.2),
+  ('Forrest Gump', 'Robert Zemeckis', 1994, 'Drama', 8.8),
+  ('The Matrix', 'Lana Wachowski, Lilly Wachowski', 1999, 'Action', 8.7);
+```
 
-    ![SQL Editor](/images/quickstarts/react/sql-editor.png)
+### Edit permissions
 
+Go to <DashboardLink path="database/browser/default">Database → Table editor & Browser</DashboardLink>, click **⋯** beside `movies`, then **Edit Permissions**.
 
+In the permissions for `movies`, click the cell in the `public` row and **Select** column to edit that permission.
 
-  ### Permissions
+![Permissions for movies, with the public role and select action: Without any checks, and all columns selected](/images/quickstarts/react/permissions.png)
 
-Select the new table `movies` just created, and click in **Edit Permissions** to set the following permissions for the `public` role and `select` action.
+Set the following options:
 
-    ![Permission Rules](/images/quickstarts/react/permissions.png)
+- **Row select permissions**
+  - Allow role public to select rows: **Without any checks**
+- **Column select permissions**
+  - Allow role public to select columns: **Select All**
 
+Then **Save**. Your app will now be able to read the `movies` table, even when no one is signed in.
 
+## 3. Create a React app
 
-  ### Setup the Application
+Create a React app with [Vite](https://vite.dev/guide/):
 
-Create the application using standard tooling:
+```bash title="Terminal"
+npm create vite@latest my-react-app -- --template react --no-interactive
+```
 
-    ```bash Terminal
-    npm create vite@latest my-react-app -- --template react
-    cd my-react-app
-    ```
+### Install the Nhost SDK
 
+Go to the app's directory and install `@nhost/nhost-js`:
 
+```bash title="Terminal"
+cd my-react-app
+npm install @nhost/nhost-js
+```
 
-  ### Install the Nhost package
+### Create the Nhost client
 
-Navigate to the application and install `@nhost/nhost-js`.
+Create a `src/lib/nhost.js` file, replacing `<subdomain>` and `<region>` with the values shown under Project Info on your project's Overview page:
 
-    ```bash Terminal
-    npm install @nhost/nhost-js
-    ```
+```js title="src/lib/nhost.js"
+import { createClient } from '@nhost/nhost-js'
 
-
-
-  ### Configure the Nhost client and fetch the list of movies
-
-<Tabs>
-
-
-    <TabItem label="./src/lib/nhost.js">
-```js
-import { createClient } from "@nhost/nhost-js";
-
-// Replace <subdomain> and <region> with your project's values
+// Your project's subdomain and region
 export const nhost = createClient({
-  subdomain: "<subdomain>",
-  region: "<region>",
+  subdomain: '<subdomain>',
+  region: '<region>',
 })
 ```
-</TabItem>
 
-    <TabItem label="./src/App.jsx">
-```js
+### Query your data
+
+Update `src/App.jsx` to query the movies through GraphQL and list each movie:
+
+<CodeCollapse>
+```jsx title="src/App.jsx"
 import { useEffect, useState } from 'react'
 import { nhost } from './lib/nhost'
-import './App.css'
 
-function App() {
+async function getMovies() {
+  const resp = await nhost.graphql.request({
+    query: `query {
+      movies { id title director release_year genre rating }
+    }`,
+  })
+  return resp.body.data.movies
+}
+
+export default function App() {
   const [movies, setMovies] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    const fetchMovies = async () => {
-      try {
-        const resp = await nhost.graphql.request({
-          query: `query GetMovies {
-            movies {
-              title
-              director
-              release_year
-              genre
-              rating
-            }
-          }`,
-        })
-
-        setMovies(resp.body.data.movies || [])
-      } catch (err) {
-        setError('Failed to fetch movies')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchMovies()
+    getMovies()
+      .then(setMovies)
+      .catch((err) => setError(err.message))
   }, [])
 
-  if (loading) return <div>Loading...</div>
-  if (error) return <div>Error: {error}</div>
-
   return (
-    <div>
+    <main>
       <h1>Movies</h1>
+      {error && <p>Error: {error}</p>}
       <table>
-        <thead>
-          <tr>
-            <th>Title</th>
-            <th>Director</th>
-            <th>Release Year</th>
-            <th>Genre</th>
-            <th>Rating</th>
-          </tr>
-        </thead>
         <tbody>
-          {movies.map((movie, index) => (
-            <tr key={index}>
-              <td>{movie.title}</td>
-              <td>{movie.director}</td>
-              <td>{movie.release_year}</td>
-              <td>{movie.genre}</td>
-              <td>{movie.rating}</td>
+          {movies.map((m) => (
+            <tr key={m.id}>
+              <td>{m.title}</td>
+              <td>{m.director}</td>
+              <td>{m.release_year}</td>
+              <td>{m.genre}</td>
+              <td>{m.rating}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </main>
   )
 }
-
-export default App
 ```
-</TabItem>
+</CodeCollapse>
 
-    
-</Tabs>
+## 4. Add an AI agent (optional)
 
+Go to <DashboardLink path="ai/settings">AI → Settings</DashboardLink> and toggle **Enable AI service** on. Next, you'll set up an agent that reads the `movies` table and answers questions about your movies.
 
+### Create the agent
 
-  ### The end
+Go to <DashboardLink path="database/console/default">Database → SQL Console</DashboardLink> and run the following SQL to create the agent:
 
-Run your project with `npm run dev` and navigate to `http://localhost:5173` in your browser.
+```sql title="SQL Console"
+INSERT INTO ai.agents (name, instructions, provider, model, tools_config)
+VALUES (
+  'movies-assistant',
+  'Answer questions about the movies. Read them through GraphQL first.',
+  'tbd',
+  'tbd',
+  '{"graphql": {}}'
+);
+```
 
-## Related resources
+### Set agent permissions
 
-- [Full source code](https://github.com/nhost/nhost/tree/main/examples/quickstarts/react) on GitHub — a complete example configured for a local Nhost project
+Go to <DashboardLink path="database/browser/default">Database → Table editor & Browser</DashboardLink>, and in the schema dropdown, select `schema.ai`.
 
+The `public` role needs the following permissions:
 
+- `ai.agents`: **Select**
+- `ai.agent_sessions`: **Insert** and **Select**
 
+For each table:
 
+1. Click **⋯** beside the table, then **Edit Permissions**.
+2. For each action, click the cell in the `public` row and the action's column.
+3. Select **Without any checks**, click **Select All**, then **Save**.
+
+For a screenshot and more detail, see [Edit permissions](#edit-permissions).
+
+### Wire up the agent
+
+Create a `src/lib/agent.js` file, replacing `<ai-service-url>` with your project's AI service URL:
+
+<CodeCollapse>
+```js title="src/lib/agent.js"
+import { nhost } from './nhost'
+
+// Your project's AI service URL
+const aiUrl = '<ai-service-url>'
+
+// Starts a conversation with the movies-assistant agent and returns its answer
+export async function askAgent(question) {
+  const agents = await nhost.graphql.request({
+    query: `query {
+      aiAgents(where: { name: { _eq: "movies-assistant" } }) { id }
+    }`,
+  })
+  const agent = agents.body.data.aiAgents[0]
+  if (!agent) throw new Error('The movies-assistant agent was not found')
+
+  const session = await nhost.graphql.request({
+    query: `mutation ($id: uuid!) {
+      insertAiAgentSession(object: { agentID: $id }) { id }
+    }`,
+    variables: { id: agent.id },
+  })
+  const sessionId = session.body.data.insertAiAgentSession.id
+
+  const resp = await fetch(`${aiUrl}/agents/sessions/${sessionId}/messages`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ message: question }),
+  })
+  if (!resp.ok) throw new Error(await resp.text())
+
+  // The answer arrives as server-sent events. Text before a tool call is
+  // the agent thinking aloud, so keep only the text after the last one.
+  let answer = ''
+  for (const event of (await resp.text()).split('\n\n')) {
+    const [name, ...lines] = event.split('\n')
+    const data = lines.map((line) => line.slice(6)).join('\n')
+    if (name === 'event: tool_call') answer = ''
+    if (name === 'event: content_delta') answer += data
+    if (name === 'event: error') throw new Error(data)
+  }
+  return answer
+}
+```
+</CodeCollapse>
+
+Then update `src/App.jsx` to add a question box below the movies:
+
+<CodeCollapse>
+```jsx title="src/App.jsx"
+import { useEffect, useState } from 'react'
+import { nhost } from './lib/nhost'
+import { askAgent } from './lib/agent'
+
+async function getMovies() {
+  const resp = await nhost.graphql.request({
+    query: `query {
+      movies { id title director release_year genre rating }
+    }`,
+  })
+  return resp.body.data.movies
+}
+
+const firstQuestion = 'Which of these movies is most like Inception?'
+
+export default function App() {
+  const [movies, setMovies] = useState([])
+  const [error, setError] = useState('')
+  const [question, setQuestion] = useState(firstQuestion)
+  const [answer, setAnswer] = useState('')
+
+  useEffect(() => {
+    getMovies()
+      .then(setMovies)
+      .catch((err) => setError(err.message))
+  }, [])
+
+  async function ask(e) {
+    e.preventDefault()
+    setAnswer('Thinking…')
+    setAnswer(await askAgent(question).catch((err) => err.message))
+  }
+
+  return (
+    <main>
+      <h1>Movies</h1>
+      {error && <p>Error: {error}</p>}
+      <table>
+        <tbody>
+          {movies.map((m) => (
+            <tr key={m.id}>
+              <td>{m.title}</td>
+              <td>{m.director}</td>
+              <td>{m.release_year}</td>
+              <td>{m.genre}</td>
+              <td>{m.rating}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <form onSubmit={ask}>
+        <input
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+        <button>Ask</button>
+      </form>
+      <p>{answer}</p>
+    </main>
+  )
+}
+```
+</CodeCollapse>
+
+## 5. Start the app
+
+In the app's directory, run:
+
+```bash title="Terminal"
+npm run dev
+```
+
+Go to `http://localhost:5173` and you should see a list of movies.
+
+If the app shows an error such as `field 'movies' not found`, check that **Track this** was turned on when you created the table, and that the `public` role has **Select** permission on `movies`. If the list stays empty without an error, check that the rows exist by running `SELECT count(*) FROM movies` in the <DashboardLink path="database/console/default">SQL Console</DashboardLink>.
+
+If you added the agent in step 4, press **Ask** on the prefilled question and see your agent's response under the question box. At this point, you should have a working agentic app on Nhost.
+
+## Production requirements
+
+The quickstart leaves out a few things you'll need in production. Before you deploy:
+
+- The `public` role lets anyone read your data and ask your agent questions, which cost model tokens. To address this, add a sign-in and change the permissions to the `user` role, so only signed-in users have access. See [Auth](/products/auth) and [Permissions](/products/graphql/permissions).
+- Instead of editing your production project in the Nhost Dashboard, track schema and permission changes in Git with the [Nhost CLI](/platform/cli/local-development) and [automate deployments from GitHub](/platform/cloud/deployments), so you have a history of changes and can roll back whenever you need to.
+- Add a [custom domain](/platform/cloud/custom-domains) when you're ready to go live.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Sign users in" icon="user-check" href="/products/auth">
+    Add sign-in, so only your users can read your data and ask the agent.
+  </Card>
+  <Card title="Permissions" icon="lock" href="/products/graphql/permissions">
+    Control which roles can read and change each table.
+  </Card>
+  <Card title="AI service" icon="sparkles" href="/products/ai">
+    Build more agents, and add embeddings and vector search to your data.
+  </Card>
+  <Card title="JavaScript SDK" icon="js" href="/reference/javascript/nhost-js/main">
+    Everything else the SDK can do: auth, storage, functions, and GraphQL.
+  </Card>
+</CardGroup>

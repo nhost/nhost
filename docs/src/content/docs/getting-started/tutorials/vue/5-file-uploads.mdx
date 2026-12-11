@@ -9,7 +9,7 @@ sidebar:
   label: File Uploads
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
-import { Card, CardGroup } from '@components';
+import { Card, CardGroup, CodeCollapse } from '@components';
 
 
 This part builds upon the previous GraphQL operations part by demonstrating how to implement [file upload functionality](/products/storage) with proper storage permissions. You'll learn how to create [storage buckets](/products/storage/buckets), configure upload permissions, and implement complete file management operations in a Vue application.
@@ -126,6 +126,7 @@ You can read more about storage permissions [here](/products/storage/permissions
 
 Now let's implement the Vue component for file upload functionality.
 
+<CodeCollapse>
 ```vue title="src/views/Files.vue" showLineNumbers
 <template>
   <div class="container">
@@ -522,6 +523,7 @@ const handleDeleteFile = async (fileId: string): Promise<void> => {
 };
 </script>
 ```
+</CodeCollapse>
 
 
 
