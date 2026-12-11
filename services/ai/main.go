@@ -18,6 +18,7 @@ func main() {
 		Usage:   "Nhost service for auto-embeddings and multi-provider agents",
 		Commands: []*cli.Command{
 			cmd.CommandHealthCheck(),
+			cmd.CommandKnowledge(),
 			cmd.CommandServe(),
 			cmd.CommandJWTGen(),
 		},

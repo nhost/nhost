@@ -50,6 +50,7 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 - `agents/tool/` — GraphQL, MCP, web search, and web fetch tools.
 - `autoai/` — auto-embeddings configuration and database functionality.
 - `autoai/embeddings/` — background embedding synchronization.
+- `knowledge/` — local TXT and Markdown indexing and hybrid search for the `ai knowledge` command.
 - `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`.
 - `hasura/` — generated GraphQL client plus metadata helpers.
 - `migrations/` — PostgreSQL migrations and Hasura table, relationship, and event-trigger setup.
