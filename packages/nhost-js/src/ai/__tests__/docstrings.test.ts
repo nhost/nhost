@@ -472,8 +472,18 @@ describe('error handling', () => {
               event: 'tool_approval_required',
               data: {
                 tool_calls: [
-                  { id: 'a', name: 'x', requires_approval: true },
-                  { id: 'b', name: 'y', requires_approval: false },
+                  {
+                    id: 'a',
+                    name: 'x',
+                    arguments: '{}',
+                    requires_approval: true,
+                  },
+                  {
+                    id: 'b',
+                    name: 'y',
+                    arguments: '{}',
+                    requires_approval: false,
+                  },
                 ],
               },
             },
@@ -534,5 +544,58 @@ test('uses the current AI Hasura schema names and message ordering', async () =>
 
   const resumeBody = parseRequestBody(1) as { query: string };
   expect(resumeBody.query).toContain('aiAgentSession(id: $sessionID)');
-  expect(resumeBody.query).toContain('order_by: { createdAt: asc, seq: asc }');
+  expect(resumeBody.query).toContain(
+    'order_by: [{ createdAt: asc }, { seq: asc }]',
+  );
+});
+
+test('loads the last assistant row even without text and keeps provider state out of history', async () => {
+  const createdAt = '2026-04-23T11:52:13Z';
+  const assistantRow = {
+    role: 'assistant',
+    content: '',
+    toolCallID: null,
+    toolName: null,
+    createdAt,
+  };
+  mockFetch.mockResolvedValueOnce(
+    jsonResponse({
+      data: {
+        aiAgentSession: {
+          id: 's',
+          agentID: 'a',
+          userID: null,
+          agentMessages: [
+            {
+              ...assistantRow,
+              id: 'with-calls',
+              toolCalls: [
+                {
+                  id: 'tc-1',
+                  name: 'lookup',
+                  arguments: '{"id":1}',
+                  provider_metadata: { state: 'opaque' },
+                },
+              ],
+            },
+            { ...assistantRow, id: 'empty-reply', toolCalls: null },
+          ],
+        },
+      },
+    }),
+  );
+
+  const { history } = await createClient().ai.resumeSession({ sessionID: 's' });
+  expect(history).toStrictEqual([
+    {
+      type: 'tool_call',
+      id: 'with-calls',
+      toolCallID: 'tc-1',
+      name: 'lookup',
+      input: { id: 1 },
+      rawArguments: '{"id":1}',
+      createdAt,
+    },
+    { type: 'assistant', id: 'empty-reply', content: '', createdAt },
+  ]);
 });

@@ -82,7 +82,8 @@ export interface Client {
    * `resumeToolDecisions` before sending a new message.
    *
    * `options` is forwarded to the GraphQL query — useful for per-call role
-   * impersonation or an `AbortSignal`.
+   * impersonation or an `AbortSignal`. Pass request options separately to
+   * `sendMessage` or `resumeToolDecisions` for streaming requests.
    */
   resumeSession(
     input: ResumeSessionInput,
@@ -107,11 +108,11 @@ export interface Client {
 /**
  * Create an AI API client.
  *
- * `graphqlClient` is required so that `newAgentSession` can issue the
- * `insertAiAgentSession` mutation without duplicating GraphQL plumbing.
+ * The client uses GraphQL to create sessions and load conversation history.
+ * It uses the AI service to stream agent responses and submit tool decisions.
  *
  * @param baseURL - Base URL of the AI service, including the `/v1` suffix.
- * @param graphqlClient - The GraphQL client used to insert new sessions.
+ * @param graphqlClient - The GraphQL client used to create and load sessions.
  * @param chainFunctions - Initial middleware chain for the AI HTTP fetcher.
  */
 export const createAPIClient = (

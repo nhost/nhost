@@ -369,7 +369,7 @@ Configuration options for creating an Nhost client
 aiUrl?: string;
 ```
 
-Complete base URL for the AI service (overrides subdomain/region)
+Complete base URL for the AI service, including `/v1` unless the service uses a custom path prefix.
 
 #### authUrl?
 
@@ -455,7 +455,7 @@ Configuration options for creating an Nhost client
 aiUrl?: string;
 ```
 
-Complete base URL for the AI service (overrides subdomain/region)
+Complete base URL for the AI service, including `/v1` unless the service uses a custom path prefix.
 
 ##### Inherited from
 
@@ -755,7 +755,7 @@ const nhost = createClient({
 
 // Create client with custom service URLs
 const customNhost = createClient({
-  aiUrl: "https://ai.example.com",
+  aiUrl: "https://ai.example.com/v1",
   authUrl: "https://auth.example.com",
   storageUrl: "https://storage.example.com",
   graphqlUrl: "https://graphql.example.com",

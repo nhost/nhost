@@ -86,12 +86,12 @@ export interface ApprovalDecision {
 /**
  * Approval request for one or more pending tool calls.
  *
- * The stream pauses on this event. Call one of the `approve*` / `deny*` /
- * `respond` methods on the event to submit every decision; the same async
- * iterator will then continue yielding events from the resumed response.
+ * The SDK yields this event after the HTTP response that requested approval
+ * closes. Await one of the `approve*` / `deny*` / `respond` methods before
+ * advancing the iterator to continue streaming the same turn.
  *
- * If you advance the iterator without calling any of the methods, the
- * iterator ends and the agent remains waiting for a decision.
+ * If you leave the iterator or advance without submitting decisions, the
+ * agent remains waiting. Use `resumeToolDecisions` to submit decisions later.
  */
 export interface ApprovalRequiredEvent {
   type: 'approval_required';
@@ -100,7 +100,7 @@ export interface ApprovalRequiredEvent {
     name: string;
     input: unknown;
     /** Original argument string for review or validation before approving. */
-    rawArguments?: string;
+    rawArguments: string;
     requiresApproval: boolean;
   }>;
 
@@ -200,23 +200,55 @@ export function mapPlainEvent(
 
 /** Extracts the tool-call list from a tool_approval_required SSE payload. */
 export function parseApprovalToolCalls(
-  parsed: Record<string, unknown>,
+  data: string,
 ): ApprovalRequiredEvent['toolCalls'] {
-  const raw = parsed['tool_calls'];
-  if (!Array.isArray(raw)) {
-    return [];
+  const invalidMessage = 'Invalid tool approval payload from the AI service';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data);
+  } catch (error: unknown) {
+    throw new Error(invalidMessage, { cause: error });
   }
 
-  return raw
-    .filter(
-      (call): call is Record<string, unknown> =>
-        typeof call === 'object' && call !== null,
-    )
-    .map((call) => ({
-      id: asString(call['id']) ?? '',
-      name: asString(call['name']) ?? 'unknown',
-      input: extractToolInput(call['arguments']),
-      rawArguments: asString(call['arguments']),
-      requiresApproval: call['requires_approval'] === true,
-    }));
+  const calls =
+    parsed && typeof parsed === 'object' && 'tool_calls' in parsed
+      ? parsed.tool_calls
+      : undefined;
+  if (!Array.isArray(calls) || calls.length === 0) {
+    throw new Error(invalidMessage);
+  }
+
+  const ids = new Set<string>();
+  return calls.map((call: unknown) => {
+    if (!call || typeof call !== 'object') {
+      throw new Error(invalidMessage);
+    }
+
+    const {
+      id,
+      name,
+      arguments: rawArguments,
+      requires_approval: requiresApproval,
+    } = call as Record<string, unknown>;
+    if (
+      typeof id !== 'string' ||
+      !id ||
+      ids.has(id) ||
+      typeof name !== 'string' ||
+      !name ||
+      typeof rawArguments !== 'string' ||
+      typeof requiresApproval !== 'boolean'
+    ) {
+      throw new Error(invalidMessage);
+    }
+
+    ids.add(id);
+    return {
+      id,
+      name,
+      input: extractToolInput(rawArguments),
+      rawArguments,
+      requiresApproval,
+    };
+  });
 }

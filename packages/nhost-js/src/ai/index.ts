@@ -12,6 +12,11 @@
  *
  * ## Usage
  *
+ * The SDK works with any provider configured on the AI service. Your app
+ * supplies an agent ID, not a provider name or credentials. For a self-hosted
+ * service, set `aiUrl` to the public API base URL, such as
+ * `https://ai.example.com/v1`.
+ *
  * Create a session for an existing agent and stream typed events back from a
  * `sendMessage` call:
  *
@@ -26,11 +31,10 @@
  *
  * ## Tool approval
  *
- * When the agent has tools configured with `require_approval`, the stream
- * will yield an `approval_required` event. The event carries methods to
- * approve or deny the pending tool calls; calling one of them resumes the
- * same iterator with events from the continued stream. Use `rawArguments`
- * when you need to validate the original string before approving:
+ * If any tool call requires approval, the service pauses the entire batch.
+ * The `approval_required` event lets you approve or deny each call. Await the
+ * decision method before advancing the iterator to continue streaming. Use
+ * `rawArguments` to inspect the original string before approving:
  *
  * {@includeCode ./__tests__/docstrings.test.ts:170-185}
  *
