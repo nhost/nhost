@@ -19,6 +19,7 @@ let
       ./sync_ci.py
       (pkgs.lib.fileset.fileFilter (f: f.hasExt "py") ./tests)
       (pkgs.lib.fileset.fileFilter (f: f.name == "biome.json" || f.name == "biome.jsonc") ../.)
+      (pkgs.lib.fileset.fileFilter (f: f.name == "project.nix") ../.)
     ];
   };
 in
