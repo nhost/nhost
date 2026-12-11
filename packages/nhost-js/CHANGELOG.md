@@ -1,3 +1,19 @@
+## [@nhost/nhost-js@4.10.1] - 2026-12-11
+
+### 🐛 Bug Fixes
+
+- *(auth)* Keep PATs and OAuth2 grants on sign-out-all (#5442)
+- *(dashboard)* Upgrade the GraphQL playground to GraphiQL 6 and redesign it (#5446)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5410)
+- *(deps)* Update vulnerable dependencies (#5495)
+- *(deps)* Update vulnerable dependencies (#5506)
+- *(deps)* Update vulnerable dependencies (#5527)
+- *(deps)* Update vulnerable dependencies (#5557)
+
 ## [@nhost/nhost-js@4.10.0] - 2026-11-27
 
 ### 🚀 Features
