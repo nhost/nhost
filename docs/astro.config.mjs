@@ -189,7 +189,7 @@ export default defineConfig({
               label: 'Nhost Cloud management GraphQL schema',
               url: 'https://docs.nhost.io/graphql/cloud-with-mutations.graphql',
               description:
-                'Schema the CLI MCP server uses to manage Nhost projects, organizations and project config. Read-only variant at /graphql/cloud.graphql.',
+                'Schema the CLI MCP server uses to manage Nhost Cloud: list organizations and regions, create and delete projects, and update project config. Read-only variant at /graphql/cloud.graphql.',
             },
             {
               label: 'Nhost website',
