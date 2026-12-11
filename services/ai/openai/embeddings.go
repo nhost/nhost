@@ -4,13 +4,32 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 
 	oai "github.com/openai/openai-go"
 	"github.com/openai/openai-go/packages/param"
 )
 
-var errEmptyEmbeddingResponse = errors.New("OpenAI returned no embeddings")
+var (
+	errEmptyEmbeddingResponse = errors.New("OpenAI returned no embeddings")
+	errEmbeddingRequest       = errors.New("embedding provider request failed")
+)
+
+// sanitizeError drops the request URL and response body that SDK errors carry,
+// keeping only the HTTP status or the underlying transport error, like the
+// agent providers.
+func sanitizeError(err error) error {
+	if apiErr, ok := errors.AsType[*oai.Error](err); ok {
+		return fmt.Errorf("%w: HTTP status %d", errEmbeddingRequest, apiErr.StatusCode)
+	}
+
+	if urlErr, ok := errors.AsType[*url.Error](err); ok && urlErr.Err != nil {
+		return fmt.Errorf("%w: %w", errEmbeddingRequest, urlErr.Err)
+	}
+
+	return err
+}
 
 func (cl *Client) EmbeddingsGenerate(
 	ctx context.Context,
@@ -34,7 +53,7 @@ func (cl *Client) EmbeddingsGenerate(
 
 	response, err := cl.embeddings.New(ctx, params)
 	if err != nil {
-		return nil, fmt.Errorf("generating embeddings: %w", err)
+		return nil, fmt.Errorf("generating embeddings: %w", sanitizeError(err))
 	}
 
 	if response == nil || len(response.Data) == 0 {
