@@ -23,14 +23,27 @@ export function storageUrl() {
   return `https://local.storage.local.nhost.run:${capturePort()}/v1`;
 }
 
-export async function runPlaygroundQuery(
-  page: Page,
-  query: string,
-  field: string,
-) {
-  const editor = page.locator('.graphiql-query-editor .CodeMirror textarea');
-  await editor.press('Control+a');
-  await page.keyboard.insertText(query);
+export function playgroundQueryEditor(page: Page) {
+  return page
+    .getByRole('region', { name: 'Query editor', exact: true })
+    .locator('.monaco-editor');
+}
+
+export async function setPlaygroundQuery(page: Page, query: string) {
+  const editor = playgroundQueryEditor(page);
+  await editor.click({ timeout: 30_000 });
+  const origin = await page.evaluate(() => window.location.origin);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin,
+  });
+  await page.evaluate((text) => navigator.clipboard.writeText(text), query);
+  await page.keyboard.press('ControlOrMeta+a');
+  // Use Monaco's paste path so multiline queries retain their line breaks.
+  await page.keyboard.press('ControlOrMeta+v');
+  await page.keyboard.press('Escape');
+}
+
+export async function executePlaygroundQuery(page: Page, field: string) {
   const responsePromise = page.waitForResponse((result) => {
     const request = result.request();
     if (result.url() !== graphqlUrl() || request.method() !== 'POST') {
@@ -42,6 +55,33 @@ export async function runPlaygroundQuery(
   const response = await responsePromise;
   expect(response.ok()).toBe(true);
   return response.json();
+}
+
+export async function runPlaygroundQuery(
+  page: Page,
+  query: string,
+  field: string,
+) {
+  await setPlaygroundQuery(page, query);
+  return executePlaygroundQuery(page, field);
+}
+
+export async function capturePlaygroundResult(
+  page: Page,
+  file: string,
+  ...expectedText: string[]
+) {
+  const result = page.getByLabel('Result Window', { exact: true });
+  for (const text of expectedText) {
+    await expect(result).toContainText(text);
+  }
+  await expect(page.getByTestId('graphql-response-status')).toHaveText(
+    'Success',
+  );
+  // Keep the success status but omit the variable request timing next to it.
+  await captureScreen(page, file, {
+    style: '[data-testid="graphql-response-status"] + span { display: none; }',
+  });
 }
 
 export async function selectOption(

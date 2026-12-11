@@ -3,11 +3,13 @@ import { expect } from '@playwright/test';
 import { testWithMetadataCleanup } from '@/e2e/docs-screenshots/capture-metadata';
 import {
   captureAndSavePermission,
+  capturePlaygroundResult,
   captureScreen,
   choosePermission,
   createTrackedTable,
   graphqlUrl,
   openDashboard,
+  playgroundQueryEditor,
   readGuideSnippet,
   runPlaygroundQuery,
   selectOption,
@@ -177,9 +179,7 @@ test('capture the native query workflow and verify the resulting GraphQL field',
   });
 
   await page.getByRole('link', { name: 'GraphQL', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Execute GraphQL query' }),
-  ).toBeVisible();
+  await expect(playgroundQueryEditor(page)).toBeVisible({ timeout: 30_000 });
   await captureScreen(page, `${IMAGES}/graphql-playground-nav.png`);
   const simpleQuery = await readGuideSnippet(
     GUIDE,
@@ -192,9 +192,11 @@ test('capture the native query workflow and verify the resulting GraphQL field',
       ],
     },
   });
-  const output = page.locator('.graphiql-response');
-  await expect(output).toContainText('A popular post');
-  await captureScreen(page, `${IMAGES}/graphql-playground-query.png`);
+  await capturePlaygroundResult(
+    page,
+    `${IMAGES}/graphql-playground-query.png`,
+    'A popular post',
+  );
 
   await page.getByRole('link', { name: 'Database', exact: true }).click();
   await page.getByRole('link', { name: 'Native Queries', exact: true }).click();
@@ -273,10 +275,10 @@ test('capture the native query workflow and verify the resulting GraphQL field',
       ],
     },
   });
-  await expect(output).toContainText('word_count');
-  await captureScreen(
+  await capturePlaygroundResult(
     page,
     `${IMAGES}/graphql-playground-query-nested-field.png`,
+    'word_count',
   );
 
   await page.getByRole('link', { name: 'Database', exact: true }).click();
