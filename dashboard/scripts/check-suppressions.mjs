@@ -5,8 +5,9 @@
 // how many there are per rule. New code must follow the rule instead of adding
 // another suppression, so the count may only go down. The script also fails on
 // the other ways to silence these rules: a suppression that names only `lint`
-// or a rule group, a Biome config that turns one of the rules off, and a
-// Biome config this script doesn't read: a nested one or another extended file.
+// or a rule group, one that covers a whole file or range, a Biome config that
+// turns one of the rules off, and a Biome config this script doesn't read: a
+// nested one or another extended file.
 //
 //   node scripts/check-suppressions.mjs           check
 //   node scripts/check-suppressions.mjs --update  lower the baseline to the
@@ -33,8 +34,9 @@ const LINTED =
   /\.(?:[cm]?[jt]s|[jt]sx|css|graphql|gql|html|svg|vue|svelte|astro)$/;
 // A suppression comment, with its categories up to the colon that starts the
 // reason. Biome ignores a suppression without a reason, so the colon is always
-// there. `-end` closes a range and suppresses nothing by itself.
-const SUPPRESSION = /biome-ignore(?:-all|-start)?\s+([^:\n]+):/g;
+// there. `-end` closes a range and suppresses nothing by itself. The `-all` or
+// `-start` suffix is captured: those cover a whole file or range, not one line.
+const SUPPRESSION = /biome-ignore(-all|-start)?\s+([^:\n]+):/g;
 const BIOME_CONFIG = /^biome\.jsonc?$/;
 // A JSON string, kept as is, or a comment, removed.
 const STRING_OR_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
@@ -53,13 +55,17 @@ function filesIn(dir, pattern) {
   });
 }
 
-// The rule categories of each suppression comment in a line.
+// The rule categories of each suppression comment in a line, and whether the
+// comment covers more than the next line.
 function suppressedCategories(line) {
-  return [...line.matchAll(SUPPRESSION)].flatMap(([, categories]) =>
+  return [...line.matchAll(SUPPRESSION)].flatMap(([, scope, categories]) =>
     categories
       .trim()
       .split(/\s+/)
-      .map((category) => category.replace(/\(.*$/, '')),
+      .map((category) => ({
+        category: category.replace(/\(.*$/, ''),
+        wide: scope !== undefined,
+      })),
   );
 }
 
@@ -67,22 +73,32 @@ function isBroad(category) {
   return category.startsWith('lint') && category.split('/').length < 3;
 }
 
+function suppressionsIn(file) {
+  const lines = readFileSync(file, 'utf8').split('\n');
+  return lines.flatMap((line, index) =>
+    suppressedCategories(line).map((suppression) => ({
+      ...suppression,
+      location: `${file.slice(ROOT.length + 1)}:${index + 1}`,
+    })),
+  );
+}
+
 function scanSuppressions(ruleNames) {
   const counts = Object.fromEntries(ruleNames.map((rule) => [rule, 0]));
   const broad = [];
-  for (const file of filesIn(ROOT, LINTED)) {
-    const lines = readFileSync(file, 'utf8').split('\n');
-    lines.forEach((line, index) => {
-      for (const category of suppressedCategories(line)) {
-        if (isBroad(category)) {
-          broad.push(`${file.slice(ROOT.length + 1)}:${index + 1}`);
-        } else if (category in counts) {
-          counts[category] += 1;
-        }
+  const wide = [];
+  const suppressions = filesIn(ROOT, LINTED).flatMap(suppressionsIn);
+  for (const { category, wide: isWide, location } of suppressions) {
+    if (isBroad(category)) {
+      broad.push(location);
+    } else if (category in counts) {
+      counts[category] += 1;
+      if (isWide) {
+        wide.push(location);
       }
-    });
+    }
   }
-  return { counts, broad };
+  return { counts, broad, wide };
 }
 
 // Reads JSON or JSONC, such as the dashboard's biome.jsonc.
@@ -175,7 +191,7 @@ function configProblems(ruleNames) {
 
 const baseline = readJson(BASELINE);
 const guardedRules = Object.keys(baseline);
-const { counts, broad } = scanSuppressions(guardedRules);
+const { counts, broad, wide } = scanSuppressions(guardedRules);
 const update = process.argv.includes('--update');
 
 let failed = false;
@@ -184,6 +200,13 @@ for (const location of broad) {
   console.error(
     `✖ ${location}: suppression names only \`lint\` or a rule group. ` +
       'Name the full rule instead.',
+  );
+}
+for (const location of wide) {
+  failed = true;
+  console.error(
+    `✖ ${location}: \`biome-ignore-all\` and \`biome-ignore-start\` also cover ` +
+      'code added later. Use `biome-ignore` above the one existing violation.',
   );
 }
 for (const problem of configProblems(guardedRules)) {
