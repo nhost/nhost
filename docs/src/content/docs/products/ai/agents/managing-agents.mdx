@@ -10,24 +10,17 @@ The available operations depend on the role permissions you configure on that ta
 
 ## List available providers
 
-The `ai.agent_providers` enum table contains the providers supported by the service. A management
-interface can query it instead of hard-coding provider choices:
+The service has no provider discovery endpoint or GraphQL provider catalog. Populate your
+management UI with a list of supported provider and model pairs from your application's
+configuration. Use names declared in [`AGENT_PROVIDERS`](/products/ai/agents#providers); never send
+the full declarations, which can contain credentials, to the client.
 
-```graphql
-query ListAgentProviders {
-  aiAgentProviders(order_by: { value: asc }) {
-    value
-    comment
-  }
-}
-```
-
-The caller's role needs `select` permission on the table's `value` and `comment` columns. Keep this
-table read-only for client roles; its rows are managed by the AI service.
+GraphQL stores `provider` as a string, not an enum. It does not check whether the name is configured
+or the model is available. The AI service resolves the provider when a request runs.
 
 ## Create an agent
 
-Use `insertAiAgent`:
+Use `insertAiAgent`. This example uses the `openai` instance from the [provider configuration](/products/ai/agents#providers):
 
 ```graphql
 mutation CreateAgent {
@@ -36,8 +29,8 @@ mutation CreateAgent {
       name: "customer-support"
       description: "A helpful customer support agent"
       instructions: "Be concise, friendly, and ask before performing a write."
-      provider: anthropic
-      model: "claude-sonnet-4-20250514"
+      provider: "openai"
+      model: "gpt-4o-mini"
     }
   ) {
     id
@@ -56,7 +49,7 @@ preset instead of accepting an arbitrary `userID` from the client.
 | `name` | `name` | Yes | Agent name |
 | `description` | `description` | No | Description of the agent's purpose; defaults to an empty string |
 | `instructions` | `instructions` | No | System instructions sent to the model; defaults to an empty string |
-| `provider` | `provider` | Yes | `anthropic`, `openai`, or `google` |
+| `provider` | `provider` | Yes | Quoted instance name from `AGENT_PROVIDERS`, not the adapter type unless the instance is named that way |
 | `model` | `model` | Yes | Non-empty model identifier accepted by the selected provider |
 | `toolsConfig` | `tools_config` | No | Tool configuration; defaults to `{}` and is validated in PostgreSQL |
 | `userID` | `user_id` | No | Optional owner; normally set with a permission preset |
@@ -81,7 +74,9 @@ mutation UpdateAgent {
 }
 ```
 
-The database updates `updatedAt` automatically.
+The database updates `updatedAt` automatically. If you switch an agent to a different provider or
+adapter, start a new session. Existing messages can contain tool-call or continuation data specific
+to the old adapter.
 
 ## Delete an agent
 

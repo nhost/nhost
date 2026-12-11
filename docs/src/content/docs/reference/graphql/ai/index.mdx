@@ -16,14 +16,9 @@ fields below.
 
 ## Agent providers
 
-| Operation | GraphQL field |
-| --- | --- |
-| Get one | `aiAgentProvider` |
-| List | `aiAgentProviders` |
-
-The service seeds this enum table with `anthropic`, `openai`, and `google`. Agent management roles
-commonly need `select` permission on its `value` and `comment` columns, but should not receive
-mutation permissions.
+On an agent, `provider` is a `String!` that names an instance declared in
+[`AGENT_PROVIDERS`](/products/ai/agents#providers). There is no provider table, enum, or GraphQL
+discovery query. Using a provider name in a mutation does not register that provider.
 
 ## Agents
 
@@ -61,8 +56,9 @@ examples.
 | Update by primary key | `updateAiAgentMessage` |
 | Delete by primary key | `deleteAiAgentMessage` |
 
-Applications normally need only `select` permission. The AI service writes conversation messages
-through its internal connection.
+Applications normally need only `select` permission on the columns they display. The AI service
+writes conversation messages through its internal connection. Keep the raw `toolCalls` field
+restricted if the application does not need tool arguments or opaque provider continuation data.
 
 ## Auto-embedding configuration
 
@@ -75,7 +71,7 @@ through its internal connection.
 | Delete by primary key | `deleteAiAutoEmbeddingsConfiguration` |
 
 Each configuration creates PostgreSQL search and similarity functions. The service assigns
-camel-cased custom roots with an `Aggregate` suffix, such as `aiSearchMovies`,
+camel-cased custom roots and corresponding aggregate roots, such as `aiSearchMovies`,
 `aiSearchMoviesAggregate`, `aiSimilarMovies`, and `aiSimilarMoviesAggregate`. See
 [Auto-Embeddings](/products/ai/auto-embeddings) for a complete example.
 

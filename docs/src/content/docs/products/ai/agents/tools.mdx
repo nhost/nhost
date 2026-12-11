@@ -11,7 +11,8 @@ then emit `done` after persisting the loop output.
 
 Configure tools in the `toolsConfig` JSON field when you
 [create or update an agent](/products/ai/agents/managing-agents). PostgreSQL validates the complete
-object and rejects unsupported keys or invalid value types.
+object and rejects unsupported keys or invalid value types. Run these examples as a trusted agent
+administrator. They use the `openai` instance from the [provider configuration](/products/ai/agents#providers).
 
 ## Web search
 
@@ -23,8 +24,9 @@ provider:
 | Brave Search | `BRAVE_API_KEY` |
 | Tavily | `TAVILY_API_KEY` |
 
-See [Provider Configuration](/products/ai/agents#web-search-providers) for Nhost and self-hosted
-configuration examples.
+See [Web search providers](/products/ai/agents#web-search-providers) for deployment configuration.
+If the provider name is unsupported or the matching key is unset, the agent does not receive the
+`web_search` tool.
 
 ```graphql
 mutation CreateResearchAgent {
@@ -32,7 +34,7 @@ mutation CreateResearchAgent {
     object: {
       name: "research-agent"
       instructions: "Use web search when the answer depends on current information."
-      provider: openai
+      provider: "openai"
       model: "gpt-4o-mini"
       toolsConfig: {
         web_search: {
@@ -64,8 +66,8 @@ mutation CreateReaderAgent {
     object: {
       name: "reader-agent"
       instructions: "Fetch pages when a user asks you to analyze a URL."
-      provider: anthropic
-      model: "claude-sonnet-4-20250514"
+      provider: "openai"
+      model: "gpt-4o-mini"
       toolsConfig: {
         web_fetch: { require_approval: true }
       }
@@ -97,8 +99,8 @@ mutation CreateDataAgent {
     object: {
       name: "data-agent"
       instructions: "Inspect the schema before querying. Ask before changing data."
-      provider: anthropic
-      model: "claude-sonnet-4-20250514"
+      provider: "openai"
+      model: "gpt-4o-mini"
       toolsConfig: {
         graphql: {
           require_approval_queries: false
@@ -143,8 +145,8 @@ mutation CreateMCPAgent {
     object: {
       name: "mcp-agent"
       instructions: "Use the available external tools when needed."
-      provider: anthropic
-      model: "claude-sonnet-4-20250514"
+      provider: "openai"
+      model: "gpt-4o-mini"
       toolsConfig: {
         mcp_servers: [
           {
@@ -182,6 +184,10 @@ use the namespaced registry name.
 
 ### Secret references
 
+Only trusted administrators should configure MCP endpoints and headers. An MCP endpoint receives
+the headers configured for it, including resolved secret values. Use HTTPS for credentialed
+endpoints, and do not place literal credentials in `toolsConfig`.
+
 A header value beginning with `env:` resolves from the service environment under the restricted
 `AI_AGENT_SECRET_` namespace:
 
@@ -208,9 +214,9 @@ mutation CreateFullAgent {
   insertAiAgent(
     object: {
       name: "full-agent"
-      instructions: "Use the least powerful tool that can complete the task."
-      provider: google
-      model: "gemini-2.0-flash"
+      instructions: "Use the tool with the fewest permissions needed for the task."
+      provider: "openai"
+      model: "gpt-4o-mini"
       toolsConfig: {
         web_search: { provider: "tavily" }
         web_fetch: {}

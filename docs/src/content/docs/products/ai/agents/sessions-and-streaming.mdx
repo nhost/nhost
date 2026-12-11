@@ -27,7 +27,8 @@ mutation StartAgentSession($agentID: uuid!) {
 ```
 
 For user-owned sessions, configure `user_id` as an insert column preset set to
-`X-Hasura-User-Id`.
+`X-Hasura-User-Id`. Restrict session inserts to agents the caller is allowed to use, as described in
+[Agent Permissions](/products/ai/agents#permissions).
 
 ### List sessions
 
@@ -61,7 +62,6 @@ query GetAgentMessages($sessionID: uuid!) {
     seq
     role
     content
-    toolCalls
     toolCallID
     toolName
     createdAt
@@ -90,7 +90,7 @@ Expose the service as described in [Deploy the Current Service](/products/ai#dep
 POST <AI_SERVICE_URL>/v1/agents/sessions/{sessionID}/messages
 ```
 
-The JSON request body has one required field:
+The JSON request body requires a non-empty `message` string:
 
 ```json
 {
@@ -138,11 +138,15 @@ approvals are pending.
 | `tool_result` | JSON message | Tool execution result returned to the model |
 | `tool_approval_required` | JSON | Pending batch that requires client decisions; the stream ends without `done` |
 | `tool_denied` | JSON message | Result generated for a denied tool call |
-| `stop_reason` | JSON | Emitted for `max_tokens` or `refusal` |
+| `stop_reason` | JSON | `{"reason":"max_tokens"}` or `{"reason":"refusal"}` |
 | `error` | Text | Provider, tool-loop, or persistence error; an iteration-limit error can be followed by `done` |
 | `done` | Empty | The handler completed; earlier events can still include an `error` |
 
-A simple response looks like:
+Request validation and authorization errors return an HTTP error with a JSON body before the
+stream starts. Once streaming starts, handle `error` and `tool_approval_required` as well as
+`done`. A stream can end without `done`.
+
+A text-only response looks like:
 
 ```text
 event: content_delta
@@ -205,8 +209,8 @@ const handleBlock = (block) => {
   const data = [];
 
   for (const line of block.split('\n')) {
-    if (line.startsWith('event:')) event = line.slice(6).trimStart();
-    if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+    if (line.startsWith('event:')) event = line.slice(6).replace(/^ /, '');
+    if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
   }
 
   const payload = data.join('\n');
@@ -238,7 +242,7 @@ The initial stream sends the normal `tool_use_start` and `tool_call` events, fol
 
 ```text
 event: tool_approval_required
-data: {"tool_calls":[{"id":"tc_123","name":"web_search","arguments":"{\"query\":\"cats\"}","requires_approval":true}]}
+data: {"tool_calls":[{"id":"tc_123","name":"web_search","arguments":"{\"query\":\"cats\"}","requires_approval":true},{"id":"tc_456","name":"web_fetch","arguments":"{\"url\":\"https://example.com\"}","requires_approval":false}]}
 ```
 
 Each entry contains:
@@ -251,10 +255,10 @@ Each entry contains:
 | `requires_approval` | Whether this call caused the batch to require approval |
 
 For MCP tools, `name` is namespaced as
-`mcp__<server-hash>__<server-tool-name>`. Use the exact value from the event when submitting the
+`mcp__<server-hash>__<server-tool-name>`. Use `id`, not `name`, as the `tool_call_id` in your
 decision.
 
-Send one decision for every pending call:
+Send one decision for every pending call, including calls with `requires_approval: false`:
 
 ```text
 POST <AI_SERVICE_URL>/v1/agents/sessions/{sessionID}/approve-tools
@@ -273,10 +277,12 @@ curl --no-buffer --request POST \
   }'
 ```
 
-The approval endpoint returns a new SSE stream. Approved calls produce `tool_result`; denied calls
-produce `tool_denied` with `Tool call denied by user`; then the model loop resumes.
+The approval endpoint rebuilds the tools with the headers from the approval request. Use the same
+caller credentials and role as in the original message request. In the new SSE stream, executed
+calls produce `tool_result` and denied calls produce `tool_denied` with `Tool call denied by user`.
+The model loop then resumes and may request another round of approvals.
 
-Unknown, missing, or incomplete decisions return `400 Bad Request`. If the session has no pending
+Unknown or missing call IDs return `400 Bad Request`. If the session has no pending
 approvals, the endpoint also returns `400`.
 
 :::caution[Make side-effecting tools idempotent]
