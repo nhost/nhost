@@ -47,35 +47,42 @@ scoped to the caller's role.
 
 ## Deploy the current service
 
-Run the current `nhost/ai` image as a separate service. The `[ai]` section in the current
-[`nhost.toml` reference](/reference/configuration#ai) configures deprecated Graphite releases and
-does not configure this runtime.
+Run the `nhost/ai` image as a separate service and pin a released version, for example
+`nhost/ai:0.1.0`. The `[ai]` section in the [`nhost.toml` reference](/reference/configuration#ai)
+configures deprecated Graphite releases, not this runtime. For local development, use the
+[development Docker Compose setup](https://github.com/nhost/nhost/blob/main/services/ai/DEVELOPMENT.md)
+rather than enabling `[ai]` in `nhost dev`.
 
-The service connects to PostgreSQL and the GraphQL API at startup, applies its database migrations,
-and tracks its metadata before serving requests. Your PostgreSQL build must make the `vector`,
-`http`, and `pg_jsonschema` extensions available, and the database must contain `auth.users`. The
-`POSTGRES_CONNECTION` role must be able to create the `ai` schema and run `SET ROLE postgres` for
-extension installation—typically `postgres` or an appropriately privileged member.
+The service connects to PostgreSQL and Hasura at startup, applies its database migrations, and
+tracks its metadata before serving requests. Point Hasura's `default` source at the same database
+as `POSTGRES_CONNECTION`, and initialize Nhost Auth first so `auth.users` exists and is tracked.
+Your PostgreSQL build must provide `vector`, `http`, and `pg_jsonschema`. The connection role must
+be able to run the migrations, including `SET ROLE postgres` to install extensions.
 
 Configure these core environment variables:
 
 | Variable | Purpose |
 | --- | --- |
-| `POSTGRES_CONNECTION` | PostgreSQL connection used for migrations, persistence, and session locks |
+| `POSTGRES_CONNECTION` | PostgreSQL connection used for migrations and session locks |
 | `NHOST_GRAPHQL_URL` | Project GraphQL endpoint |
 | `HASURA_GRAPHQL_ADMIN_SECRET` | Administrative GraphQL access for migrations and internal operations |
 | `AI_BASE_URL` | Internal service origin reachable by the GraphQL engine and PostgreSQL, such as `http://ai:8090` |
 | `AI_WEBHOOK_SECRET` | Secret shared with the GraphQL engine for AI webhook calls |
 
-Make `AI_WEBHOOK_SECRET` available to both the AI service and GraphQL engine. Add provider variables
-from the [Agents guide](/products/ai/agents#providers) and `OPENAI_API_KEY` when using
-auto-embeddings.
+Set the same non-empty `AI_WEBHOOK_SECRET` on the AI service and Hasura. Configure
+[`AGENT_PROVIDERS`](/products/ai/agents#providers) for agents and `OPENAI_API_KEY` for
+auto-embeddings. The two settings are independent.
 
-The binary listens on port `8090` by default. Expose it through your own ingress or reverse proxy.
-In the examples, `<AI_SERVICE_URL>` means that public origin without `/v1`, such as
+The binary listens on port `8090` by default. For browser clients, expose the agent endpoints over
+HTTPS through your ingress or reverse proxy and disable response buffering for SSE. Set
+`--allow-cors-origin` to your application's origin for cross-origin requests. Keep
+`/v1/webhooks/*` on the internal network; Hasura and PostgreSQL use `AI_BASE_URL` to reach those
+routes. Keep the default `/v1` path prefix when using auto-embeddings.
+
+In the examples, `<AI_SERVICE_URL>` is the public origin without `/v1`, such as
 `https://ai.example.com`. The development
 [Docker Compose file](https://github.com/nhost/nhost/blob/main/services/ai/build/dev/docker/docker-compose.yaml)
-is the authoritative self-hosting reference.
+shows how the services connect. Replace its development credentials for any non-local deployment.
 
 ## APIs
 

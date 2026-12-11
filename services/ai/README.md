@@ -28,7 +28,7 @@ Pending tool calls can be approved with:
 POST /v1/agents/sessions/:sessionID/approve-tools
 ```
 
-Both routes remain registered when no providers are configured. An authorized, resolvable session whose selected provider is unavailable receives the secret-free HTTP 400 response `provider not available`.
+Both routes remain registered when no providers are configured. If an otherwise valid request selects an unavailable provider, the service returns HTTP 400 with `{"error":"provider not available"}`. See the [sessions and streaming guide](../../docs/src/content/docs/products/ai/agents/sessions-and-streaming.mdx) for request and event formats.
 
 ## Agent provider configuration
 
@@ -90,7 +90,7 @@ ai serve --agent-providers='[{"name":"openai","type":"openai_chat_completions","
 
 Every replica must receive an identical `AGENT_PROVIDERS` value. There is no provider discovery endpoint or cross-replica synchronization; changing declarations requires updating and restarting every replica consistently. Removing a declaration does not mutate or delete stored agents.
 
-First-class injection through Nhost Cloud, `nhost.toml`, and `nhost dev` remains a follow-up in the external configuration surface. Raw service environment/flags and the development Compose pass-through are the supported configuration paths here.
+Configure this service through its environment variables or CLI flags. The development Compose file passes through `AGENT_PROVIDERS`. The `[ai]` section of `nhost.toml` configures Graphite, not this service.
 
 ### OpenAI Responses
 
@@ -119,7 +119,7 @@ Use `openai_chat_completions` for OpenAI itself, OpenAI-compatible gateways, and
 https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat
 ```
 
-For local Ollama, use `http://localhost:11434/v1` when the AI binary runs on the host or `http://host.docker.internal:11434/v1` from the development container. Headers may be omitted for a zero-auth endpoint. Compatibility covers the streamed Chat Completions subset used by agents: text deltas, function tool calls, finish reasons, cancellation, and multi-turn tool execution.
+For local Ollama, use `http://localhost:11434/v1` when the AI binary runs on the host. From the development container, use `http://host.docker.internal:11434/v1` if Docker resolves that hostname and Ollama is reachable from the container. On Linux, you may need to add a `host.docker.internal:host-gateway` entry to the AI service's Compose `extra_hosts`. Omit headers for an endpoint that does not require authentication. The endpoint must support the Chat Completions streaming features your agent uses, including function tools if configured.
 
 ## HTTP endpoints
 
@@ -132,7 +132,7 @@ For local Ollama, use `http://localhost:11434/v1` when the AI binary runs on the
 
 ## Getting started
 
-The easiest way to run the service is through Nhost. For self-hosting, use [`build/dev/docker/docker-compose.yaml`](build/dev/docker/docker-compose.yaml) as a reference. PostgreSQL needs `vector`, `http`, and `pg_jsonschema`.
+Deploy the `nhost/ai` image separately from Graphite. See the [deployment guide](../../docs/src/content/docs/products/ai/index.mdx#deploy-the-current-service) for required runtime settings. For local development, follow [DEVELOPMENT.md](DEVELOPMENT.md) and use the [development Compose file](build/dev/docker/docker-compose.yaml).
 
 ## Contributing
 

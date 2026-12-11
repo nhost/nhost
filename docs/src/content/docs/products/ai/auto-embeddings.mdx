@@ -27,11 +27,17 @@ optional. The search function also depends on a reachable `AI_BASE_URL` and a sh
 
 At each synchronization interval, the service:
 
-1. Loads rows from `ai.auto_embeddings_configuration` whose `query` and `mutation` are set.
-2. Runs each configuration's GraphQL `query` through the project's internal GraphQL connection.
+1. Loads rows from `ai.auto_embeddings_configuration` with both `query` and `mutation` set and
+   with `lastRun` unset or earlier than the current time.
+2. Runs each configuration's GraphQL `query` as an administrator without query variables.
 3. Requires every returned object to contain an `id` field.
 4. Serializes the returned object and asks OpenAI for an embedding using the configured `model`.
-5. Runs the configuration's GraphQL `mutation` with `id` and `embeddings` variables.
+5. Runs the configuration's GraphQL `mutation` as an administrator with `id` and `embeddings`
+   variables.
+
+The worker does not update `lastRun` or pass it to the query. Use your query to select only rows
+that need an embedding. Leave both operations unset if you populate vectors yourself and only
+want the generated search functions.
 
 The standalone service uses a one-minute interval by default. Set `SYNCH_PERIOD`, such as `5m`, to
 change it for a self-hosted deployment.
@@ -42,8 +48,10 @@ including `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embeddin
 
 ## Example: movie embeddings
 
-This example embeds `name`, `genre`, and `overview` from a `movies` table by using
-`text-embedding-3-small`.
+This example uses `text-embedding-3-small` to embed `name`, `genre`, and `overview` from an existing
+`public.movies` table with a UUID primary key named `id`. Track the table in Hasura's `default`
+source. The example uses Hasura's default field names for this table. If your project customizes
+those names, adjust the source query and mutation.
 
 ### Create the vector and status columns
 
@@ -82,8 +90,8 @@ FOR EACH ROW
 EXECUTE FUNCTION public.set_movies_embeddings_outdated();
 ```
 
-You can use another change-detection strategy. The only service requirement is that the GraphQL
-query returns the rows that currently need an embedding.
+You can use another change-detection strategy as long as your GraphQL query returns rows that
+currently need embeddings, with an `id` field on each row.
 
 ### Define the source query
 
@@ -95,7 +103,7 @@ query GetMoviesWithoutCurrentEmbeddings {
     where: {
       _or: [
         { embeddings: { _is_null: true } }
-        { embeddingsOutdated: { _eq: true } }
+        { embeddings_outdated: { _eq: true } }
       ]
     }
     limit: 20
@@ -117,7 +125,7 @@ The service supplies variables named `id` and `embeddings`:
 
 ```graphql
 mutation UpdateMovieEmbedding($id: uuid!, $embeddings: vector) {
-  updateMovie(
+  update_movies_by_pk(
     pk_columns: { id: $id }
     _set: { embeddings: $embeddings }
   ) {
@@ -129,13 +137,12 @@ mutation UpdateMovieEmbedding($id: uuid!, $embeddings: vector) {
 ### Insert the configuration
 
 :::caution[Trusted administrators only]
-The current service interpolates `name`, `schemaName`, `tableName`, `columnName`, and the detected
-primary-key column into administrative SQL without quoting or validating them. Never allow
-untrusted application roles to insert, update, or delete these configurations. Use lowercase SQL
-identifiers matching `^[a-z_][a-z0-9_]*$`; keep identifiers within PostgreSQL's 63-byte limit and
-`name` within 52 bytes so generated function names are not truncated. The `model` is also embedded
-in generated SQL, so allow only known OpenAI model identifiers. Enforce these checks in your
-deployment until the service validates and quotes configuration values itself.
+The service uses configuration values to generate SQL and executes the configured GraphQL
+operations as an administrator. Do not grant application roles write access to
+`ai.auto_embeddings_configuration`. Use lowercase identifiers matching `^[a-z_][a-z0-9_]*$` for the
+schema, table, column, primary-key column, and configuration name. Keep identifiers within
+PostgreSQL's 63-byte limit and `name` within 52 bytes to leave room for the generated function
+prefix. Use a known OpenAI embedding model identifier.
 :::
 
 Run this operation only as a trusted administrator or deployment process:
@@ -149,8 +156,8 @@ mutation ConfigureMovieEmbeddings {
       schemaName: "public"
       tableName: "movies"
       columnName: "embeddings"
-      query: "query GetMoviesWithoutCurrentEmbeddings { movies(where: { _or: [{ embeddings: { _is_null: true } }, { embeddingsOutdated: { _eq: true } }] }, limit: 20) { id name genre overview } }"
-      mutation: "mutation UpdateMovieEmbedding($id: uuid!, $embeddings: vector) { updateMovie(pk_columns: { id: $id }, _set: { embeddings: $embeddings }) { id } }"
+      query: "query GetMoviesWithoutCurrentEmbeddings { movies(where: { _or: [{ embeddings: { _is_null: true } }, { embeddings_outdated: { _eq: true } }] }, limit: 20) { id name genre overview } }"
+      mutation: "mutation UpdateMovieEmbedding($id: uuid!, $embeddings: vector) { update_movies_by_pk(pk_columns: { id: $id }, _set: { embeddings: $embeddings }) { id } }"
     }
   ) {
     id
@@ -162,8 +169,9 @@ mutation ConfigureMovieEmbeddings {
 The `name` must be unique. The combination of `schemaName`, `tableName`, and `columnName` must also
 be unique.
 
-Creating or updating the configuration triggers the AI service to create and track two database
-functions:
+After you create or update the configuration, a Hasura event trigger calls the AI service to
+create and track two database functions in the target schema. The fields may not be available
+immediately after the mutation returns:
 
 - `ai_search_movies(query, amount, maxdistance)` embeds a text query and orders rows by cosine
   distance.
@@ -204,13 +212,14 @@ query SimilarMovies($id: uuid!) {
 }
 ```
 
-`maxdistance` defaults to `1.0`. Lower values require closer cosine similarity; `0.0` is an exact
-vector match. The lowercase spelling reflects PostgreSQL's handling of the unquoted function
-argument name.
+`maxdistance` defaults to `1.0`. Lower values require smaller cosine distance. The argument name
+is lowercase because PostgreSQL folds unquoted identifiers to lowercase.
 
-Because each function returns the target table's row type and is tracked in the GraphQL API, normal
-select permissions on that table apply to its results. Configure function permissions and table
-row filters for every role that should use these fields.
+GraphQL select permissions apply to the returned rows. The functions compute and limit candidates
+in SQL before GraphQL applies its row filters, so callers may receive fewer than `amount` rows.
+If source vectors are private, restrict access to the similarity function: the target table's row
+filter does not constrain the reference row used inside the function. Review both table and
+function permissions before exposing search to application roles.
 
 ## Update or remove a configuration
 
@@ -221,9 +230,9 @@ The generated GraphQL roots also include:
 - `deleteAiAutoEmbeddingsConfiguration`
 
 :::caution[Renames and cleanup]
-Updating `name`, `schemaName`, `tableName`, or `columnName` deploys functions for the new values but
-does not remove functions created from the previous values. Clean up those tracked functions
-manually before changing identifiers.
+Changing `name` or `schemaName` deploys functions under new identifiers without removing the
+previous functions. Untrack and drop the old functions when renaming or moving them. If you change
+`tableName` or `columnName`, verify that the functions were redeployed for the new target.
 
 On deletion, the service untracks the current functions and attempts to drop them. Verify physical
 cleanup, especially outside schemas on the database search path, because the current drop statement
