@@ -116,10 +116,11 @@ body {
    none, so a second tab doesn't widen it), and the button only fades in.
    While faded out it can't be clicked: a touch screen has no hover to show
    it first, so a tap on a tab would close it instead of opening it.
+   The button's padding leaves a gap between the name and the close button.
    Selectors outrank GraphiQL's, which load later. */
 .graphiql-themed .graphiql-tabs .graphiql-tab .graphiql-tab-button {
   @apply font-sans text-sm;
-  padding-right: var(--px-24);
+  padding-right: 2rem;
 }
 
 .graphiql-themed .graphiql-tabs .graphiql-tab .graphiql-tab-close {
@@ -170,6 +171,15 @@ body {
   @apply h-11 gap-2 rounded-md border border-input bg-transparent px-3 py-0 transition-colors focus-within:border-primary md:h-9;
 }
 
+/* GraphiQL's own search field sits inside ours, with its own background,
+   border, padding and focus outline: ours draws all of them. */
+.graphiql-themed
+  .graphiql-doc-explorer-search-row-input
+  .graphiql-search-input {
+  @apply h-full gap-2 rounded-none border-0 bg-transparent p-0 font-sans;
+  outline: none;
+}
+
 .graphiql-themed .graphiql-doc-explorer-search-row-input svg {
   @apply size-4 text-muted-foreground;
 }
@@ -177,7 +187,7 @@ body {
 /* @tailwindcss/forms pads every text input and rings it on focus; the field's
    border shows focus instead. */
 .graphiql-themed .graphiql-doc-explorer-search-row-input [role="combobox"] {
-  @apply h-full p-0 font-sans text-base text-foreground placeholder:text-muted-foreground md:text-sm;
+  @apply h-full bg-transparent p-0 font-sans text-base text-foreground placeholder:text-muted-foreground md:text-sm;
   box-shadow: none;
 }
 

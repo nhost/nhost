@@ -159,7 +159,7 @@ export default function PlaygroundDocs({ onOpenQuery }: PlaygroundDocsProps) {
       <SearchRow key={navItem.name} />
 
       {navStack.length > 1 && (
-        <div className="flex items-center justify-between gap-3 pt-2 pr-4">
+        <div className="flex items-center justify-between gap-3 px-4 pt-2">
           <Breadcrumb navStack={navStack} onNavigateTo={navigateTo} />
           {tableQuery && (
             <NewQueryButton query={tableQuery} onOpenQuery={onOpenQuery} />
@@ -167,7 +167,8 @@ export default function PlaygroundDocs({ onOpenQuery }: PlaygroundDocsProps) {
         </div>
       )}
 
-      <div className="graphiql-doc-explorer-content">{content}</div>
+      {/* Padded like the History tab: the type rows reach into it on hover. */}
+      <div className="graphiql-doc-explorer-content px-4">{content}</div>
     </section>
   );
 }
