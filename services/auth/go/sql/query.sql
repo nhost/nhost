@@ -390,9 +390,9 @@ WITH inserted_user AS (
     RETURNING id
 ), inserted_refresh_token AS (
     INSERT INTO auth.refresh_tokens
-        (user_id, refresh_token_hash, expires_at)
+        (user_id, refresh_token_hash, expires_at, metadata)
     VALUES
-        ($1, @refresh_token_hash, @refresh_token_expires_at)
+        ($1, @refresh_token_hash, @refresh_token_expires_at, sqlc.narg(refresh_token_metadata)::jsonb)
     RETURNING id, user_id
 ), inserted_security_key AS (
     INSERT INTO auth.user_security_keys
@@ -489,9 +489,9 @@ WITH inserted_user AS (
     RETURNING id
 ), inserted_refresh_token AS (
     INSERT INTO auth.refresh_tokens
-        (user_id, refresh_token_hash, expires_at)
+        (user_id, refresh_token_hash, expires_at, metadata)
     VALUES
-        ($1, @refresh_token_hash, @refresh_token_expires_at)
+        ($1, @refresh_token_hash, @refresh_token_expires_at, sqlc.narg(refresh_token_metadata)::jsonb)
     RETURNING id , user_id
 ), inserted_user_provider AS (
     INSERT INTO auth.user_providers
@@ -528,8 +528,8 @@ WITH inserted_user AS (
     )
     RETURNING id
 ), inserted_refresh_token AS (
-    INSERT INTO auth.refresh_tokens (user_id, refresh_token_hash, expires_at)
-        SELECT inserted_user.id, @refresh_token_hash, @refresh_token_expires_at
+    INSERT INTO auth.refresh_tokens (user_id, refresh_token_hash, expires_at, metadata)
+        SELECT inserted_user.id, @refresh_token_hash, @refresh_token_expires_at, sqlc.narg(refresh_token_metadata)::jsonb
         FROM inserted_user
     RETURNING id, user_id
 ), inserted_user_role AS (
