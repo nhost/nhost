@@ -1,3 +1,15 @@
+## [constellation@0.8.3] - 2026-12-11
+
+### 🐛 Bug Fixes
+
+- *(constellation)* Set PostgreSQL mutation session (#5500)
+- *(constellation)* Include partial unique indexes in constraint enums (#5529)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(ci)* Remove forked/pinned go libraries that are no longer needed (#5514)
+
 ## [constellation@0.8.2] - 2026-11-26
 
 ### 🐛 Bug Fixes
