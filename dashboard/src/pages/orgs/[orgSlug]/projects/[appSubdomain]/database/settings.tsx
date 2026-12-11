@@ -1,8 +1,8 @@
 import { DatabaseIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { UpgradeBanner } from '@/components/common/UpgradeBanner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import {
   type SettingsTab,

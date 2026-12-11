@@ -1,9 +1,9 @@
 import { DatabaseIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { UpgradeBanner } from '@/components/common/UpgradeBanner';
 import { Container } from '@/components/layout/Container';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 
 interface BackupsPageLayoutProps {

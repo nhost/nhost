@@ -1,11 +1,11 @@
 import { useRouter } from 'next/router';
-import { ProTag } from '@/components/common/ProTag';
 import {
   AreaSidebarGroup,
   AreaSidebarLink,
   AreaSidebarNav,
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
+import { ProTag } from '@/features/orgs/components/ProTag';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 

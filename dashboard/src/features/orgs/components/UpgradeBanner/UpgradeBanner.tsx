@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { type ComponentType, useEffect, useState } from 'react';
 import { OpenTransferDialogButton } from '@/components/common/OpenTransferDialogButton';
-import { useUpgradePlanLink } from '@/components/layout/AccountMenu/useUpgradePlanLink';
 import { Button } from '@/components/ui/v3/button';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { TransferProjectDialog } from '@/features/orgs/components/common/TransferProjectDialog';
+import { useUpgradePlanLink } from '@/features/orgs/hooks/useUpgradePlanLink';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import ProIllustration from './ProIllustration';
 

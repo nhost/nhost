@@ -2,8 +2,6 @@ import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { Clock, CodeIcon, FileCode, History } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
-import { ProTag } from '@/components/common/ProTag';
-import { UpgradeBanner } from '@/components/common/UpgradeBanner';
 import { Container } from '@/components/layout/Container';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/v3/tabs';
 import {
@@ -11,6 +9,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
+import { ProTag } from '@/features/orgs/components/ProTag';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';

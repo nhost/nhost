@@ -1,5 +1,5 @@
 import { CogIcon } from 'lucide-react';
-import { UpgradeBanner } from '@/components/common/UpgradeBanner';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { ResourcesForm } from '@/features/orgs/projects/resources/settings/components/ResourcesForm';
 

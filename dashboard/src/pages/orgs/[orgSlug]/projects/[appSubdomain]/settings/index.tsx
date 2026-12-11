@@ -1,6 +1,5 @@
 import { useRouter } from 'next/router';
 import type { ReactElement } from 'react';
-import { ProTag } from '@/components/common/ProTag';
 import { AppLayout } from '@/components/layout/AppLayout';
 import {
   AreaSidebarGroup,
@@ -8,6 +7,7 @@ import {
   AreaSidebarNav,
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
+import { ProTag } from '@/features/orgs/components/ProTag';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { ProjectStateGate } from '@/features/orgs/guards/ProjectStateGate';
 import { SettingsGuard } from '@/features/orgs/guards/SettingsGuard';

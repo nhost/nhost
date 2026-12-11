@@ -1,8 +1,6 @@
 import { SiDocker } from '@icons-pack/react-simple-icons';
 import { useRouter } from 'next/router';
 import type { ReactElement } from 'react';
-import { ProTag } from '@/components/common/ProTag';
-import { UpgradeBanner } from '@/components/common/UpgradeBanner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import {
   AreaSidebarGroup,
@@ -17,6 +15,8 @@ import {
 } from '@/components/layout/SettingsCard';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { TextLink } from '@/components/ui/v3/text-link';
+import { ProTag } from '@/features/orgs/components/ProTag';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import {
   type SettingsTab,

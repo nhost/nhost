@@ -1,10 +1,10 @@
 import { useRouter } from 'next/router';
-import { ProTag } from '@/components/common/ProTag';
 import {
   RouteTabLink,
   RouteTabSeparator,
   RouteTabs,
 } from '@/components/ui/v3/route-tabs';
+import { ProTag } from '@/features/orgs/components/ProTag';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useSettingsDisabled } from '@/hooks/useSettingsDisabled';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
