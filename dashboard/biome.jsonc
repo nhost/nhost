@@ -91,6 +91,8 @@
           "level": "error",
           "fix": "safe"
         },
+        // Off: tsc reports both, through noUnusedLocals and noUnusedParameters
+        // in tsconfig.json.
         "noUnusedVariables": "off",
         "noUnusedFunctionParameters": "off"
       },
@@ -110,6 +112,9 @@
         "useTailwindSortedClasses": "off"
       },
       "performance": {
+        // Off: its 36 findings (Biome 2.6.6) spread an accumulator in reduce()
+        // over short lists, such as a table's columns or a form's fields,
+        // where the quadratic copying costs nothing measurable.
         "noAccumulatingSpread": "off"
       }
     },
