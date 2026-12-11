@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  typedoc@0.28.20>minimatch: ^11.0.9
   graphql-config>minimatch: ^11.0.4
   '@typescript-eslint/typescript-estree>minimatch': ^11.0.4
   '@expo/cli>minimatch': ^11.0.4
@@ -99,6 +100,9 @@ overrides:
 
 packageExtensionsChecksum: sha256-gRFeykwiwMfEE6etcYx6N48XwVeKzxbqNveL7KTQgSQ=
 
+patchedDependencies:
+  typedoc@0.28.20: 0b07f1268b648f29351c06e1a156b41406658d10fd714a806072956b3d67615a
+
 importers:
 
   .:
@@ -125,6 +129,9 @@ importers:
         specifier: ^8.5.3
         version: 8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      '@graphql-codegen/add':
+        specifier: ^5.0.3
+        version: 5.0.3(graphql@16.15.0)
       '@graphql-codegen/cli':
         specifier: ^5.0.7
         version: 5.0.7(@types/node@22.20.7)(graphql@16.15.0)(supports-color@7.2.0)
