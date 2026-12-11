@@ -22,6 +22,8 @@ CIMD is for scenarios where:
 - You want to support dynamic clients without manual registration
 - The tool follows RFC 9728 for client metadata discovery
 
+To allow only clients you create in advance, follow [Restricting Clients](/products/auth/oauth2-provider/restricting-clients). Turning CIMD off does not block clients already stored through CIMD; you must delete those records too.
+
 ## Enabling CIMD
 
 CIMD must be explicitly enabled. Go to your project's dashboard, then **Auth** → **Settings** → **OAuth2 Provider** and toggle **Client ID Metadata Document**, or add it to your `nhost.toml`:
