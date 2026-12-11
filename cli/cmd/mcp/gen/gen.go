@@ -44,6 +44,7 @@ func buildFilter(withMutations bool) graphql.Filter {
 			{Name: "organization", DisableNesting: true},
 			{Name: "app", DisableNesting: true},
 			{Name: "apps", DisableNesting: true},
+			{Name: "regions", DisableNesting: true},
 			{Name: "config", DisableNesting: false},
 		},
 		AllowMutations: []graphql.Queries{},
@@ -52,6 +53,8 @@ func buildFilter(withMutations bool) graphql.Filter {
 	if withMutations {
 		filter.AllowMutations = []graphql.Queries{
 			{Name: "updateConfig", DisableNesting: false},
+			{Name: "insertApp", DisableNesting: true},
+			{Name: "billingDeleteApp", DisableNesting: true},
 		}
 	}
 
