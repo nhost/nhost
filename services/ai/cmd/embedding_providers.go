@@ -8,10 +8,12 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/nhost/nhost/services/ai/openai"
+	"github.com/openai/openai-go/option"
 )
 
 const (
@@ -22,6 +24,7 @@ const (
 var (
 	errInvalidEmbeddingProviders    = errors.New("invalid embedding providers")
 	errUnsupportedEmbeddingProvider = errors.New("unsupported embedding provider")
+	errEmbeddingProviderRedirect    = errors.New("embedding provider redirects are not allowed")
 )
 
 // embeddingProviderDeclaration is one EMBEDDING_PROVIDERS entry. The name is the
@@ -48,9 +51,11 @@ func buildEmbeddingProviders(
 		return nil, err
 	}
 
+	httpClient := newEmbeddingHTTPClient()
+
 	providers := make(map[string]embeddingsGenerator, len(declarations)+1)
 	for _, declaration := range declarations {
-		provider, err := newEmbeddingProvider(declaration)
+		provider, err := newEmbeddingProvider(declaration, httpClient)
 		if err != nil {
 			return nil, err
 		}
@@ -67,7 +72,9 @@ func buildEmbeddingProviders(
 			"OPENAI_API_KEY and OPENAI_ORG are ignored because EMBEDDING_PROVIDERS declares openai",
 		)
 	case !declaredOpenAI && legacyOpenAIKey != "":
-		providers[embeddingProviderOpenAI] = openai.New(legacyOpenAIKey, legacyOpenAIOrg)
+		providers[embeddingProviderOpenAI] = openai.New(
+			legacyOpenAIKey, legacyOpenAIOrg, option.WithHTTPClient(httpClient),
+		)
 	}
 
 	logger.InfoContext(
@@ -117,8 +124,23 @@ func parseEmbeddingProviders(raw string) ([]embeddingProviderDeclaration, error)
 	return declarations, nil
 }
 
+// newEmbeddingHTTPClient returns the client shared by all embedding providers
+// instead of the SDKs' default http.DefaultClient. It refuses redirects so
+// requests only reach the configured endpoint, like the agent providers.
+func newEmbeddingHTTPClient() *http.Client {
+	return &http.Client{
+		Transport: nil,
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return errEmbeddingProviderRedirect
+		},
+		Jar:     nil,
+		Timeout: 0,
+	}
+}
+
 func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a different client.
 	declaration embeddingProviderDeclaration,
+	httpClient *http.Client,
 ) (embeddingsGenerator, error) {
 	switch declaration.Name {
 	case embeddingProviderOpenAI:
@@ -128,7 +150,7 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 			)
 		}
 
-		return openai.New(declaration.APIKey, ""), nil
+		return openai.New(declaration.APIKey, "", option.WithHTTPClient(httpClient)), nil
 	default:
 		return nil, fmt.Errorf("%w: %q", errUnsupportedEmbeddingProvider, declaration.Name)
 	}
