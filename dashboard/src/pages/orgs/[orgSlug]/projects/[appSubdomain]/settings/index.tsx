@@ -7,6 +7,7 @@ import {
   AreaSidebarNav,
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
+import { ProTag } from '@/features/orgs/components/ProTag';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { ProjectStateGate } from '@/features/orgs/guards/ProjectStateGate';
 import { SettingsGuard } from '@/features/orgs/guards/SettingsGuard';
@@ -73,7 +74,8 @@ function ProjectSettingsSidebar() {
             shallow
             scroll={false}
           >
-            Compute Resources
+            <span>Compute Resources</span>
+            <ProTag />
           </AreaSidebarLink>
         </AreaSidebarGroup>
         <AreaSidebarGroup label="Configuration">

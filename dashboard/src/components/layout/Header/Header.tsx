@@ -6,7 +6,6 @@ import { twMerge } from 'tailwind-merge';
 
 import { useMediaQuery } from '@/components/common/useMediaQuery';
 import { AccountMenu } from '@/components/layout/AccountMenu';
-import { useUpgradePlanLink } from '@/components/layout/AccountMenu/useUpgradePlanLink';
 import { DashboardNavigationSheet } from '@/components/layout/DashboardNavigation';
 import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
 import HeaderNavigationSheet from '@/components/layout/Header/HeaderNavigationSheet';
@@ -30,6 +29,7 @@ import {
   InboxPopoverTrigger,
   useInbox,
 } from '@/features/orgs/components/members/components/InboxPopover';
+import { useUpgradePlanLink } from '@/features/orgs/hooks/useUpgradePlanLink';
 import { PlatformOnly } from '@/features/orgs/projects/common/components/PlatformOnly';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 import HeaderNavigation from './HeaderNavigation';

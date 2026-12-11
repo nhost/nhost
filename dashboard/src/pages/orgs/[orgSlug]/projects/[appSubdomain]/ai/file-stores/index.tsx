@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { type ReactElement, useMemo } from 'react';
 import { useDialog } from '@/components/common/DialogProvider';
 import { EmptyState } from '@/components/common/EmptyState';
-import { UpgradeToProBanner } from '@/components/common/UpgradeToProBanner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Container } from '@/components/layout/Container';
 import { Alert } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import { FileStoreForm } from '@/features/orgs/projects/ai/FileStoreForm';
@@ -78,16 +78,7 @@ export default function FileStoresPage() {
         className="grid max-w-5xl grid-flow-row gap-6 bg-transparent pt-8 pb-8"
         rootClassName="bg-transparent"
       >
-        <UpgradeToProBanner
-          section="ai-file-stores"
-          title="Upgrade to Nhost Pro."
-          description={
-            <p>
-              Graphite is an addon to the Pro plan. To unlock it, please upgrade
-              to Pro first.
-            </p>
-          }
-        />
+        <UpgradeBanner section="ai-file-stores" icon={SparklesIcon} />
       </Container>
     );
   }
