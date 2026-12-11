@@ -1,13 +1,15 @@
-// Fails when a baselined Biome rule gains suppressions or is switched off.
+// Fails when a baselined Biome rule's suppressions differ from the baseline, or
+// the rule is switched off.
 //
 // Some Biome rules were enabled while existing code still violated them; those
 // violations carry `biome-ignore` comments, and biome-suppressions.json records
 // how many there are per rule. New code must follow the rule instead of adding
-// another suppression, so the count may only go down. The script also fails on
-// the other ways to silence these rules: a suppression that names only `lint`
-// or a rule group, one that covers a whole file or range, a Biome config that
-// turns one of the rules off or changes its options, and a Biome config this
-// script doesn't read: a nested one or another extended file.
+// another suppression, so the count may only go down, and the baseline goes
+// down with it. The script also fails on the other ways to silence these rules:
+// a suppression that names only `lint` or a rule group, one that covers a whole
+// file or range, a Biome config that turns one of the rules off or changes its
+// options, and a Biome config this script doesn't read: a nested one or another
+// extended file.
 //
 //   node scripts/check-suppressions.mjs           check
 //   node scripts/check-suppressions.mjs --update  lower the baseline to the
@@ -274,9 +276,11 @@ for (const rule of guardedRules) {
     baseline[rule] = current;
     console.info(`✔ ${rule}: baseline lowered from ${allowed} to ${current}.`);
   } else if (current < allowed) {
-    console.info(
-      `✔ ${rule}: ${current} suppressions, below the baseline of ${allowed}. ` +
-        'Run `pnpm lint:suppressions:update` to lower it.',
+    // Room left in the baseline would let a later change add a suppression.
+    failed = true;
+    console.error(
+      `✖ ${rule}: ${current} suppressions, below the baseline of ${allowed}.\n` +
+        '  Run `pnpm lint:suppressions:update` and commit biome-suppressions.json.',
     );
   } else {
     console.info(`✔ ${rule}: ${current} suppressions.`);
