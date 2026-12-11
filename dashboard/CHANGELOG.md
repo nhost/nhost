@@ -1,3 +1,9 @@
+## [@nhost/dashboard@3.16.0] - 2026-12-11
+
+### 🚀 Features
+
+- *(dashboard)* Redesign account settings with sessions page (#5349)
+
 ## [@nhost/dashboard@3.15.0] - 2026-12-10
 
 ### 🚀 Features
