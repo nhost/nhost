@@ -22,13 +22,13 @@ const BASELINE = join(ROOT, 'biome-suppressions.json');
 const CONFIGS = [join(ROOT, 'biome.jsonc'), join(ROOT, '..', 'biome.json')];
 const DOCS = '"Size and complexity" in .claude/docs/javascript-design-rules.md';
 
-// Biome doesn't lint these folders, so their comments can't suppress anything.
-const SKIP_DIRS = new Set([
-  'node_modules',
-  '.next',
-  'out',
-  '__generated__',
-  'generated',
+// Biome doesn't lint these folders, so their comments can't suppress anything:
+// the folders with these names anywhere, which the root biome.json and
+// .gitignore exclude, and these paths, which dashboard/biome.jsonc excludes.
+const SKIP_DIRS = new Set(['node_modules', '.next', 'out']);
+const SKIP_PATHS = new Set([
+  join(ROOT, 'src/utils/__generated__'),
+  join(ROOT, 'src/utils/hasura-api/generated'),
 ]);
 // Every file type the guarded rules apply to.
 const LINTED =
@@ -57,7 +57,9 @@ function filesIn(dir, pattern) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      return SKIP_DIRS.has(entry.name) ? [] : filesIn(path, pattern);
+      return SKIP_DIRS.has(entry.name) || SKIP_PATHS.has(path)
+        ? []
+        : filesIn(path, pattern);
     }
     return pattern.test(entry.name) ? [path] : [];
   });
