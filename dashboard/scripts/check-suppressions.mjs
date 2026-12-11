@@ -6,8 +6,8 @@
 // another suppression, so the count may only go down. The script also fails on
 // the other ways to silence these rules: a suppression that names only `lint`
 // or a rule group, one that covers a whole file or range, a Biome config that
-// turns one of the rules off, and a Biome config this script doesn't read: a
-// nested one or another extended file.
+// turns one of the rules off or changes its options, and a Biome config this
+// script doesn't read: a nested one or another extended file.
 //
 //   node scripts/check-suppressions.mjs           check
 //   node scripts/check-suppressions.mjs --update  lower the baseline to the
@@ -15,6 +15,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 const ROOT = process.cwd();
 const BASELINE = join(ROOT, 'biome-suppressions.json');
@@ -44,6 +45,13 @@ const STRING_OR_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 // The `includes` patterns of the dashboard overrides that may turn a guarded
 // rule off, per rule.
 const ALLOWED_EXEMPTIONS = {};
+
+// The options each guarded rule keeps wherever it's set; undefined means
+// Biome's defaults. Other options, such as a higher limit, silence the rule
+// as surely as turning it off.
+const EXPECTED_OPTIONS = {
+  'lint/complexity/noExcessiveCognitiveComplexity': undefined,
+};
 
 function filesIn(dir, pattern) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -114,27 +122,60 @@ function readJson(path) {
   }
 }
 
-function ruleLevel(rules, rule) {
+// The level and options a `rules` object sets for a rule. A group set to a
+// string, such as "complexity": "off", sets the level of every rule in it.
+function ruleSetting(rules, rule) {
   const [, group, name] = rule.split('/');
+  if (typeof rules?.[group] === 'string') {
+    return { level: rules[group] };
+  }
   const setting = rules?.[group]?.[name];
   return typeof setting === 'object' && setting !== null
-    ? setting.level
-    : setting;
+    ? { level: setting.level, options: setting.options }
+    : { level: setting };
 }
 
-// The dashboard config must keep each guarded rule an error. The root config's
-// top level doesn't matter, as the dashboard's own setting wins over it.
+// A config that leaves a rule's options out inherits them; one that sets them
+// must set the expected ones.
+function optionProblems(label, rule, options) {
+  return options === undefined ||
+    isDeepStrictEqual(options, EXPECTED_OPTIONS[rule])
+    ? []
+    : [`${label} sets the options of ${rule} to ${JSON.stringify(options)}`];
+}
+
+// The dashboard config must keep each guarded rule an error with its expected
+// options.
 function topLevelProblems(config, ruleNames) {
   const where = 'dashboard/biome.jsonc';
   const problems =
     config.linter?.enabled === false ? [`${where} turns the linter off`] : [];
   for (const rule of ruleNames) {
-    const level = ruleLevel(config.linter?.rules, rule);
+    const { level, options } = ruleSetting(config.linter?.rules, rule);
     if (level !== 'error') {
       problems.push(`${where} sets ${rule} to ${level ?? 'nothing'}`);
     }
+    const expected = EXPECTED_OPTIONS[rule];
+    if (!isDeepStrictEqual(options, expected)) {
+      problems.push(
+        `${where} sets the options of ${rule} to ${JSON.stringify(options) ?? 'nothing'}, ` +
+          `not ${JSON.stringify(expected) ?? "Biome's defaults"}`,
+      );
+    }
   }
   return problems;
+}
+
+// The root config's top level can't lower a rule's level, as the dashboard's
+// own setting wins, but the dashboard inherits options it doesn't set.
+function rootTopLevelProblems(config, ruleNames) {
+  return ruleNames.flatMap((rule) =>
+    optionProblems(
+      'biome.json',
+      rule,
+      ruleSetting(config.linter?.rules, rule).options,
+    ),
+  );
 }
 
 // An override may lower a guarded rule only for its allowed exemptions, and
@@ -146,7 +187,7 @@ function overrideProblems(override, where, isDashboard, ruleNames) {
   const problems =
     override.linter?.enabled === false ? [`${label} turns the linter off`] : [];
   for (const rule of ruleNames) {
-    const level = ruleLevel(override.linter?.rules, rule);
+    const { level, options } = ruleSetting(override.linter?.rules, rule);
     const allowed = isDashboard ? (ALLOWED_EXEMPTIONS[rule] ?? []) : [];
     const exempt =
       includes.length > 0 &&
@@ -154,6 +195,7 @@ function overrideProblems(override, where, isDashboard, ruleNames) {
     if (level !== undefined && level !== 'error' && !exempt) {
       problems.push(`${label} sets ${rule} to ${level}`);
     }
+    problems.push(...optionProblems(label, rule, options));
   }
   return problems;
 }
@@ -180,7 +222,9 @@ function configProblems(ruleNames) {
       ...(config.extends === extendsOnly
         ? []
         : [`${where} extends ${JSON.stringify(config.extends)}`]),
-      ...(isDashboard ? topLevelProblems(config, ruleNames) : []),
+      ...(isDashboard
+        ? topLevelProblems(config, ruleNames)
+        : rootTopLevelProblems(config, ruleNames)),
       ...(config.overrides ?? []).flatMap((override) =>
         overrideProblems(override, where, isDashboard, ruleNames),
       ),
@@ -212,7 +256,7 @@ for (const location of wide) {
 for (const problem of configProblems(guardedRules)) {
   failed = true;
   console.error(
-    `✖ ${problem}. These rules stay errors outside their exemptions (see ${DOCS}).`,
+    `✖ ${problem}. These rules stay errors, at their limits, outside their exemptions (see ${DOCS}).`,
   );
 }
 for (const rule of guardedRules) {
