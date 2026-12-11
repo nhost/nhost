@@ -1,3 +1,32 @@
+## [@nhost/stripe-graphql-js@1.4.1] - 2026-12-11
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Upgrade the GraphQL playground to GraphiQL 6 and redesign it (#5446)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(ci)* Update dependencies due to CVEs (#5307)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5087)
+- *(deps)* Update vulnerable dependencies (#5098)
+- *(deps)* Update vulnerable dependencies (#5103)
+- *(deps)* Update vulnerable dependencies (#5123)
+- *(deps)* Update vulnerable dependencies (#5135)
+- *(deps)* Update vulnerable dependencies (#5226)
+- *(deps)* Update vulnerable dependencies (#5242)
+- *(deps)* Update vulnerable dependencies (#5256)
+- *(deps)* Fix workspace minimatch, glob and graphql-scalars audits (#5330)
+- *(deps)* Update vulnerable dependencies (#5398)
+- *(deps)* Update vulnerable dependencies (#5410)
+- *(deps)* Update vulnerable dependencies (#5495)
+- *(deps)* Update vulnerable dependencies (#5506)
+- *(deps)* Update vulnerable dependencies (#5557)
+
 ## [@nhost/stripe-graphql-js@1.4.0] - 2026-09-30
 
 ### 🚀 Features
