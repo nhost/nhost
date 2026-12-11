@@ -158,7 +158,8 @@
         "src/tests/**",
         "e2e/**"
       ],
-      // Test code is exempt from the function length limit for now.
+      // Off for test code: a describe() callback holds a whole suite's setup
+      // and cases, which read better together than split to fit the limit.
       "linter": {
         "rules": {
           "complexity": {
