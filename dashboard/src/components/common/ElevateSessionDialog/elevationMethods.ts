@@ -7,8 +7,8 @@ export const elevationMethodDetails: Record<
   { label: string; description: string; icon: LucideIcon }
 > = {
   webauthn: {
-    label: 'Security key',
-    description: 'Use a security key or your device biometrics',
+    label: 'Passkey',
+    description: 'Use a passkey or your device biometrics',
     icon: KeyRound,
   },
   totp: {

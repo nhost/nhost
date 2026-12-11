@@ -4,23 +4,14 @@ import { StatusDot } from '@/features/account/settings/components/StatusDot';
 import { cn } from '@/lib/utils';
 
 interface AccountSettingsTileProps {
-  /** Shown in a box at the top of the tile. */
   icon: ReactNode;
   title: ReactNode;
-  /** Whether the setting is on, shown as a dot next to the title. */
   active: boolean;
-  /** The status text, e.g. "On" or "Linked". */
   status: string;
   description: ReactNode;
-  /** The one button that changes the setting, at the bottom of the tile. */
   action: ReactNode;
 }
 
-/**
- * A small card for a setting that is either on or off, like multi-factor or a
- * linked account. Tiles sit side by side and stretch to the same height, with
- * the button pinned to the bottom.
- */
 export default function AccountSettingsTile({
   icon,
   title,

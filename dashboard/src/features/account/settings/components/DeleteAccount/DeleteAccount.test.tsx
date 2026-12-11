@@ -49,6 +49,17 @@ describe('DeleteAccount', () => {
     expect(getDeleteAction(dialog)).toBeEnabled();
   });
 
+  it('accepts the email with different capitalization and surrounding spaces', async () => {
+    const user = new TestUserEvent();
+    render(<DeleteAccount />);
+
+    const dialog = await openDeleteDialog(user);
+    await user.click(getConfirmationCheckbox(dialog));
+    await user.type(getConfirmationInput(dialog), ' Jane@Example.com ');
+
+    expect(getDeleteAction(dialog)).toBeEnabled();
+  });
+
   it('clears the confirmation after the dialog is cancelled', async () => {
     const user = new TestUserEvent();
     render(<DeleteAccount />);

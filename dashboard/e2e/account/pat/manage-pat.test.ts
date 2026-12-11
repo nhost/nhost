@@ -35,9 +35,7 @@ test('should be able to create then delete a personal access token', async ({
     ),
   ).toBeVisible();
 
-  await tokenCreatedDialog
-    .getByRole('button', { name: /close personal access token dialog/i })
-    .click();
+  await tokenCreatedDialog.getByRole('button', { name: /^done$/i }).click();
 
   await expect(page.getByText(patName)).toBeVisible();
 

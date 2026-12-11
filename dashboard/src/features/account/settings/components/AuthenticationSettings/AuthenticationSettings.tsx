@@ -16,8 +16,6 @@ interface Section {
   Card: ComponentType;
 }
 
-// Each row is a list of sections side by side. The two on/off tiles share a
-// row, the others take the full width.
 const ROWS: Section[][] = [
   [{ id: 'password', title: 'Password', Card: PasswordSettings }],
   [
@@ -35,8 +33,6 @@ const ROWS: Section[][] = [
   [{ id: 'passkeys', title: 'Passkeys', Card: SecurityKeysSettings }],
 ];
 
-// Each card has its own title inside, like the other settings pages with
-// several cards, so the section only adds the anchor.
 function AuthenticationSectionBlock({ id, title, Card }: Section) {
   return (
     // The card is the only child. `highlightSection` sets data-highlighted
@@ -44,7 +40,7 @@ function AuthenticationSectionBlock({ id, title, Card }: Section) {
     <section
       id={id}
       aria-label={title}
-      className="grid scroll-mt-[calc(var(--account-header-height)+1.5rem)] [&>:last-child]:transition-[box-shadow,background-color] [&>:last-child]:duration-700 motion-reduce:[&>:last-child]:transition-none [&[data-highlighted=true]>:last-child]:bg-primary/5 [&[data-highlighted=true]>:last-child]:shadow-[0_0_0_2px_hsl(var(--primary)/0.6)]"
+      className="grid scroll-mt-6 [&>:last-child]:transition-[box-shadow,background-color] [&>:last-child]:duration-700 motion-reduce:[&>:last-child]:transition-none [&[data-highlighted=true]>:last-child]:bg-primary/5 [&[data-highlighted=true]>:last-child]:shadow-[0_0_0_2px_hsl(var(--primary)/0.6)]"
     >
       <RetryableErrorBoundary>
         <Card />
@@ -53,11 +49,6 @@ function AuthenticationSectionBlock({ id, title, Card }: Section) {
   );
 }
 
-/**
- * Every way to sign in on one page: password, then multi-factor and connected
- * accounts side by side, then passkeys. Each card keeps its own logic and gets a heading with
- * an anchor, so the profile header can link straight to it.
- */
 export default function AuthenticationSettings() {
   const { asPath } = useRouter();
   const hash = asPath.split('#')[1];
@@ -75,7 +66,7 @@ export default function AuthenticationSettings() {
       {ROWS.map((row) => (
         <div
           key={row[0].id}
-          className={cn('grid gap-6', row.length > 1 && 'sm:grid-cols-2')}
+          className={cn('grid gap-6', row.length > 1 && 'lg:grid-cols-2')}
         >
           {row.map((section) => (
             <AuthenticationSectionBlock key={section.id} {...section} />

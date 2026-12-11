@@ -32,7 +32,7 @@ export default function HeaderNavigationSheet() {
   const { orgs, currentOrg } = useOrgs();
   const [, setLastSlug] = useSSRLocalStorage<string | null>('slug', null);
 
-  if (!isPlatform || router.pathname === '/account') {
+  if (!isPlatform) {
     return null;
   }
 

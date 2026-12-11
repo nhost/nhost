@@ -1,5 +1,6 @@
+import { useApolloClient } from '@apollo/client';
 import { formatDistanceToNow } from 'date-fns';
-import { LogOut, Monitor } from 'lucide-react';
+import { LogOut, Monitor, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/common/Pagination';
 import {
@@ -49,7 +50,6 @@ interface RelativeTimeProps {
   value: string;
 }
 
-// "Signed in 13 hours ago", with the exact date and time on hover.
 function RelativeTime({ label, value }: RelativeTimeProps) {
   return (
     <Tooltip>
@@ -63,20 +63,13 @@ function RelativeTime({ label, value }: RelativeTimeProps) {
   );
 }
 
-/**
- * Every place the user is signed in. Each sign in creates a session (a
- * regular refresh token, the same table as personal access tokens), so the
- * list shows when each one started and when it ends. The session of this
- * browser is matched by its refresh token id and tagged. Any other session
- * can be signed out on its own, or all of them at once; this browser's never,
- * so nobody signs themselves out from here.
- */
 export default function SessionsSettings() {
-  const { session } = useAuth();
+  const apolloClient = useApolloClient();
+  const { session, signout } = useAuth();
   const [page, setPage] = useState(1);
-  const [signingOutId, setSigningOutId] = useState<string | null>(null);
-  const [confirmSignOutAll, setConfirmSignOutAll] = useState(false);
-  const [isSigningOutAll, setIsSigningOutAll] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteOthers, setConfirmDeleteOthers] = useState(false);
+  const [isDeletingOthers, setIsDeletingOthers] = useState(false);
   const { data, loading, error } = useGetUserSessionsQuery({
     fetchPolicy: 'cache-and-network',
   });
@@ -113,41 +106,46 @@ export default function SessionsSettings() {
     ({ id }) => id !== currentSessionId,
   ).length;
 
-  async function handleSignOut(id: string) {
-    setSigningOutId(id);
+  async function handleSignOut() {
+    await apolloClient.clearStore();
+    await signout();
+  }
+
+  async function handleDeleteSession(id: string) {
+    setDeletingId(id);
     try {
       await execPromiseWithErrorToast(
         () => deleteSession({ variables: { id } }),
         {
-          loadingMessage: 'Signing out session...',
-          successMessage: 'Session signed out.',
-          errorMessage: 'An error occurred while signing out the session.',
+          loadingMessage: 'Deleting session...',
+          successMessage: 'Session deleted.',
+          errorMessage: 'An error occurred while deleting the session.',
         },
       );
     } finally {
-      setSigningOutId(null);
+      setDeletingId(null);
     }
   }
 
-  async function handleSignOutAll() {
+  async function handleDeleteOtherSessions() {
     if (!currentSessionId) {
       return;
     }
-    setIsSigningOutAll(true);
+    setIsDeletingOthers(true);
     try {
       const result = await execPromiseWithErrorToast(
         () => deleteOtherSessions({ variables: { currentSessionId } }),
         {
-          loadingMessage: 'Signing out other sessions...',
-          successMessage: 'Other sessions signed out.',
-          errorMessage: 'An error occurred while signing out other sessions.',
+          loadingMessage: 'Deleting other sessions...',
+          successMessage: 'Other sessions deleted.',
+          errorMessage: 'An error occurred while deleting other sessions.',
         },
       );
       if (result) {
-        setConfirmSignOutAll(false);
+        setConfirmDeleteOthers(false);
       }
     } finally {
-      setIsSigningOutAll(false);
+      setIsDeletingOthers(false);
     }
   }
 
@@ -173,10 +171,10 @@ export default function SessionsSettings() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setConfirmSignOutAll(true)}
+              onClick={() => setConfirmDeleteOthers(true)}
             >
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign out other sessions
+              <Trash2 className="mr-2 h-4 w-4" />
+              Delete other sessions
             </Button>
           )
         }
@@ -188,7 +186,6 @@ export default function SessionsSettings() {
         </SettingsCardContent>
       ) : (
         sessions.length > 0 && (
-          // Same box as the environment variables and secrets lists.
           <SettingsCardContent className="mt-2">
             <VariableGroup>
               {pageSessions.map(({ id, createdAt, expiresAt }) => {
@@ -215,35 +212,48 @@ export default function SessionsSettings() {
                     <TableCell className="truncate text-muted-foreground">
                       <RelativeTime label="Signed in" value={createdAt} />
                     </TableCell>
-                    {/* On phones only the sign in date fits next to the
-                        name. */}
                     <TableCell className="hidden truncate text-muted-foreground sm:table-cell">
                       <RelativeTime label="Expires" value={expiresAt} />
                     </TableCell>
                     <TableCell className="w-16">
-                      {!isCurrent && (
-                        <div className="flex justify-end">
+                      <div className="flex justify-end">
+                        {isCurrent ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="subtle"
+                                aria-label="Sign out"
+                                onClick={handleSignOut}
+                                className="hover:text-destructive dark:hover:text-destructive"
+                              >
+                                <LogOut className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Sign out</TooltipContent>
+                          </Tooltip>
+                        ) : (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <ButtonWithLoading
                                 type="button"
                                 variant="subtle"
-                                aria-label="Sign out this session"
-                                loading={signingOutId === id}
-                                disabled={signingOutId !== null}
-                                onClick={() => handleSignOut(id)}
+                                aria-label="Delete session"
+                                loading={deletingId === id}
+                                disabled={deletingId !== null}
+                                onClick={() => handleDeleteSession(id)}
                                 loaderClassName="mr-0 h-4 w-4"
                                 className="hover:text-destructive dark:hover:text-destructive"
                               >
-                                {signingOutId !== id && (
-                                  <LogOut className="h-4 w-4" />
+                                {deletingId !== id && (
+                                  <Trash2 className="h-4 w-4" />
                                 )}
                               </ButtonWithLoading>
                             </TooltipTrigger>
-                            <TooltipContent>Sign out</TooltipContent>
+                            <TooltipContent>Delete</TooltipContent>
                           </Tooltip>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -268,36 +278,36 @@ export default function SessionsSettings() {
       )}
 
       <AlertDialog
-        open={confirmSignOutAll}
+        open={confirmDeleteOthers}
         onOpenChange={(open) => {
-          if (!isSigningOutAll) {
-            setConfirmSignOutAll(open);
+          if (!isDeletingOthers) {
+            setConfirmDeleteOthers(open);
           }
         }}
       >
         <AlertDialogContent className="p-12">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl">
-              Sign out other sessions
+              Delete other sessions
             </AlertDialogTitle>
             <AlertDialogDescription>
               {otherSessionCount === 1
-                ? 'The other browser or device where you are signed in will be signed out.'
-                : `The ${otherSessionCount} other browsers and devices where you are signed in will be signed out.`}{' '}
+                ? 'The session of the other browser or device where you are signed in will be deleted.'
+                : `The sessions of the ${otherSessionCount} other browsers and devices where you are signed in will be deleted.`}{' '}
               You stay signed in here.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-6">
-            <AlertDialogCancel disabled={isSigningOutAll}>
+            <AlertDialogCancel disabled={isDeletingOthers}>
               Cancel
             </AlertDialogCancel>
             <ButtonWithLoading
               type="button"
               variant="destructive"
-              loading={isSigningOutAll}
-              onClick={handleSignOutAll}
+              loading={isDeletingOthers}
+              onClick={handleDeleteOtherSessions}
             >
-              Sign out
+              Delete
             </ButtonWithLoading>
           </AlertDialogFooter>
         </AlertDialogContent>

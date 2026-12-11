@@ -22,8 +22,6 @@ export default function PasswordSettings() {
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <SettingsCardHeader title="Password" />
 
-          {/* Same shape as the organization settings form: the fields
-              share the full width, Save sits in the footer. */}
           <SettingsCardContent className="sm:grid-cols-2">
             <FormPasswordInput
               control={form.control}

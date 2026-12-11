@@ -33,10 +33,11 @@ export default function DeleteAccount() {
   const [confirmation, setConfirmation] = useState('');
   const [loadingRemove, setLoadingRemove] = useState(false);
 
-  // Same as deleting a project or an organization: tick the box and type
-  // something you have to read off the screen.
   const email = userData?.email;
-  const canDelete = acknowledged && !!email && confirmation === email;
+  const canDelete =
+    acknowledged &&
+    !!email &&
+    confirmation.trim().toLowerCase() === email.toLowerCase();
 
   const [deleteUserAccount] = useDeleteUserAccountMutation({
     variables: { id: userData?.id },
@@ -136,6 +137,9 @@ export default function DeleteAccount() {
                   <Input
                     id="delete-account-confirmation"
                     autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     className="border-border font-mono"
                     value={confirmation}
                     onChange={(event) => setConfirmation(event.target.value)}
