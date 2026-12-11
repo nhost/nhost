@@ -1,6 +1,8 @@
 // @ts-check
 
+import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sitemap from '@astrojs/sitemap';
@@ -101,13 +103,20 @@ export default defineConfig({
     resolve: {
       alias: {
         '@components': path.resolve(__dirname, './src/components'),
-        // starlight-llms-txt's HTML-to-Markdown converter, which it doesn't
-        // export. src/pages/[...slug].md.ts reuses it so each page's .md
-        // matches its section of llms-full.txt.
-        'starlight-llms-txt/entryToSimpleMarkdown': path.resolve(
-          __dirname,
-          './node_modules/starlight-llms-txt/entryToSimpleMarkdown.ts',
-        ),
+        // The JSX renderer src/utils/page-markdown.ts renders MDX pages with,
+        // as starlight-llms-txt does. @astrojs/mdx comes with Starlight, so it
+        // is resolved from starlight-llms-txt: listing it in package.json makes
+        // pnpm write a lockfile entry without its peers, which won't install.
+        // Resolved from the package's real path: pnpm links its dependencies
+        // beside it there, not beside the node_modules/starlight-llms-txt link.
+        '@astrojs/mdx/server.js': createRequire(
+          realpathSync(
+            path.resolve(
+              __dirname,
+              './node_modules/starlight-llms-txt/index.ts',
+            ),
+          ),
+        ).resolve('@astrojs/mdx/server.js'),
       },
     },
   },
