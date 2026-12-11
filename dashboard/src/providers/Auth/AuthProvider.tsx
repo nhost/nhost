@@ -8,7 +8,6 @@ import {
   useState,
 } from 'react';
 import { toast } from 'react-hot-toast';
-import useDeleteReplacedSession from '@/features/account/settings/hooks/useDeleteReplacedSession';
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import {
   clearGitHubToken,
@@ -20,6 +19,7 @@ import { useRemoveQueryParamsFromUrl } from '@/hooks/useRemoveQueryParamsFromUrl
 import { consumePKCEVerifier } from '@/lib/pkce';
 import { analytics } from '@/lib/segment';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
+import useDeleteReplacedSession from '@/providers/Auth/useDeleteReplacedSession';
 import { useNhostClient } from '@/providers/nhost/';
 import { getToastStyleProps } from '@/utils/constants/settings';
 import { AuthContext, type AuthContextType } from './AuthContext';

@@ -1,7 +1,7 @@
 import { useRouter } from 'next/router';
 import { type ComponentType, useEffect } from 'react';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
-import type { AuthenticationSection } from '@/features/account/settings/accountSettingsTabs';
+import type { AuthenticationSection } from '@/constants/accountSettingsTabs';
 import { AccountMfaSettings } from '@/features/account/settings/components/AccountMfaSettings';
 import { PasswordSettings } from '@/features/account/settings/components/PasswordSettings';
 import { SecurityKeysSettings } from '@/features/account/settings/components/SecurityKeysSettings';

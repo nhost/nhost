@@ -1,5 +1,6 @@
 import { PlusIcon, Trash2, TriangleAlert as WarningIcon } from 'lucide-react';
 import { useState } from 'react';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import {
   SettingsCardContent,
   SettingsCardHeader,
@@ -30,7 +31,6 @@ import {
 } from '@/components/ui/v3/tooltip';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
 import { CreatePATForm } from '@/features/account/settings/components/CreatePATForm';
-import { VariableGroup } from '@/features/orgs/projects/environmentVariables/settings/components/VariableGroup';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetPersonalAccessTokensDocument,

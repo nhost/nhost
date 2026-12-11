@@ -3,6 +3,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { LogOut, Monitor, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/common/Pagination';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import {
   SettingsCardContent,
   SettingsCardHeader,
@@ -26,7 +27,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
-import { VariableGroup } from '@/features/orgs/projects/environmentVariables/settings/components/VariableGroup';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetUserSessionsDocument,

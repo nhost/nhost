@@ -10,7 +10,7 @@ import {
 import {
   type AuthenticationSection,
   getAccountSettingsHref,
-} from '@/features/account/settings/accountSettingsTabs';
+} from '@/constants/accountSettingsTabs';
 import useMfaEnabled from '@/features/account/settings/components/AccountMfaSettings/hooks/useMfaEnabled';
 import { StatusDot } from '@/features/account/settings/components/StatusDot';
 import useGetSecurityKeys from '@/features/account/settings/hooks/useGetSecurityKeys';

@@ -9,7 +9,7 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { getAccountSettingsHref } from '@/features/account/settings/accountSettingsTabs';
+import { getAccountSettingsHref } from '@/constants/accountSettingsTabs';
 import {
   getSettingsPageRoute,
   orgPages,

@@ -6,7 +6,7 @@ import {
   ACCOUNT_SETTINGS_DEFAULT_TAB,
   type AccountSettingsTab,
   getAccountSettingsHref,
-} from '@/features/account/settings/accountSettingsTabs';
+} from '@/constants/accountSettingsTabs';
 import { cn } from '@/lib/utils';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 

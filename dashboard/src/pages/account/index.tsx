@@ -20,7 +20,7 @@ import {
   ACCOUNT_SETTINGS_TABS,
   type AccountSettingsTab,
   getAccountSettingsHref,
-} from '@/features/account/settings/accountSettingsTabs';
+} from '@/constants/accountSettingsTabs';
 import { AccountProfileHeader } from '@/features/account/settings/components/AccountProfileHeader';
 import { AccountSettingsLayout } from '@/features/account/settings/components/AccountSettingsLayout';
 import { AuthenticationSettings } from '@/features/account/settings/components/AuthenticationSettings';
