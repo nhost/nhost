@@ -1,4 +1,5 @@
 import { useDialog } from '@/components/common/DialogProvider';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import {
   SettingsCard,
   SettingsCardContent,
@@ -14,7 +15,6 @@ import {
 } from '@/features/orgs/projects/common/utils/generateAppServiceUrl';
 import { EditJwtSecretForm } from '@/features/orgs/projects/environmentVariables/settings/components/EditJwtSecretForm';
 import { MaskedValue } from '@/features/orgs/projects/environmentVariables/settings/components/MaskedValue';
-import { VariableGroup } from '@/features/orgs/projects/environmentVariables/settings/components/VariableGroup';
 import { getJwtSecretsWithoutFalsyValues } from '@/features/orgs/projects/environmentVariables/settings/utils/getJwtSecretsWithoutFalsyValues';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
