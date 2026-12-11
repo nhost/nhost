@@ -94,7 +94,11 @@
         // Off: tsc reports both, through noUnusedLocals and noUnusedParameters
         // in tsconfig.json.
         "noUnusedVariables": "off",
-        "noUnusedFunctionParameters": "off"
+        "noUnusedFunctionParameters": "off",
+        // Off, like every Next.js rule outside the recommended set: the
+        // dashboard is moving off Next.js.
+        "noBeforeInteractiveScriptOutsideDocument": "off",
+        "noNextAsyncClientComponent": "off"
       },
       "nursery": {
         "noTanstackQueryRestDestructuring": "error",
@@ -109,13 +113,19 @@
         },
         // Off until the move to Tailwind v4: Biome 2.6 sorts for v4 without
         // reading our Tailwind 3 theme, and its fix misplaces theme classes.
-        "useTailwindSortedClasses": "off"
+        "useTailwindSortedClasses": "off",
+        // Off, like every Next.js rule outside the recommended set: the
+        // dashboard is moving off Next.js.
+        "useNextScriptForGoogleAnalytics": "off"
       },
       "performance": {
         // Off: its 36 findings (Biome 2.6.6) spread an accumulator in reduce()
         // over short lists, such as a table's columns or a form's fields,
         // where the quadratic copying costs nothing measurable.
-        "noAccumulatingSpread": "off"
+        "noAccumulatingSpread": "off",
+        // Off, like every Next.js rule outside the recommended set: the
+        // dashboard is moving off Next.js.
+        "noSyncScripts": "off"
       }
     },
     "includes": [
