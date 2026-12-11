@@ -39,10 +39,10 @@ func (ctrl *Controller) VerifySignInMfaTotp( //nolint:ireturn
 		return ctrl.sendError(ErrInternalServerError), nil
 	}
 
-	valid := ctrl.totp.Validate(req.Body.Otp, string(totpSecret))
-	if !valid {
-		logger.WarnContext(ctx, "invalid totp")
-		return ctrl.sendError(ErrInvalidTotp), nil
+	if response := ctrl.validateTOTP(
+		ctx, user.ID, req.Body.Otp, string(totpSecret), logger,
+	); response != nil {
+		return *response, nil
 	}
 
 	user, apiErr = ctrl.wf.GetUserByTicket(ctx, req.Body.Ticket, logger)

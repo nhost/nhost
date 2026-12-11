@@ -710,6 +710,20 @@ func (m *MockDBClient) EXPECT() *MockDBClientMockRecorder {
 	return m.recorder
 }
 
+// ClearThrottle mocks base method.
+func (m *MockDBClient) ClearThrottle(ctx context.Context, arg sql.ClearThrottleParams) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ClearThrottle", ctx, arg)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ClearThrottle indicates an expected call of ClearThrottle.
+func (mr *MockDBClientMockRecorder) ClearThrottle(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ClearThrottle", reflect.TypeOf((*MockDBClient)(nil).ClearThrottle), ctx, arg)
+}
+
 // CompleteOAuth2LoginAndInsertCode mocks base method.
 func (m *MockDBClient) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg sql.CompleteOAuth2LoginAndInsertCodeParams) (sql.AuthOauth2AuthorizationCode, error) {
 	m.ctrl.T.Helper()
@@ -753,6 +767,21 @@ func (m *MockDBClient) ConsumePKCEAuthorizationCode(ctx context.Context, arg sql
 func (mr *MockDBClientMockRecorder) ConsumePKCEAuthorizationCode(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConsumePKCEAuthorizationCode", reflect.TypeOf((*MockDBClient)(nil).ConsumePKCEAuthorizationCode), ctx, arg)
+}
+
+// ConsumeThrottle mocks base method.
+func (m *MockDBClient) ConsumeThrottle(ctx context.Context, arg sql.ConsumeThrottleParams) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConsumeThrottle", ctx, arg)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConsumeThrottle indicates an expected call of ConsumeThrottle.
+func (mr *MockDBClientMockRecorder) ConsumeThrottle(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConsumeThrottle", reflect.TypeOf((*MockDBClient)(nil).ConsumeThrottle), ctx, arg)
 }
 
 // DeleteExpiredOAuth2AuthRequests mocks base method.

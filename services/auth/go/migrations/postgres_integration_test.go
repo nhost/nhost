@@ -266,3 +266,61 @@ func assertAuthSchemaMigrationsComment(t *testing.T, database *sql.DB, wantComme
 		t.Fatalf("auth.schema_migrations comment present = %t, want %t", comment.Valid, wantComment)
 	}
 }
+
+func TestPostgresMigrationUserThrottlesRollsBack(t *testing.T) {
+	t.Parallel()
+	database := openAuthMigrationTestDatabase(t)
+	logger := slog.New(slog.DiscardHandler)
+
+	executeAuthMigrationSQL(t, database, "CREATE SCHEMA auth")
+
+	oldBundle := authMigrationBundleThrough(t, 27)
+	for step, version := range []uint{27, 28, 27, 28} {
+		bundle := fs.FS(oldBundle)
+		if version == 28 {
+			bundle = postgresMigrations
+		}
+
+		if err := pgmigrate.Migrate(
+			t.Context(),
+			logger,
+			database,
+			bundle,
+			postgresMigrationPath,
+			schemaName,
+		); err != nil {
+			t.Fatalf("migrating to %d: %v", version, err)
+		}
+
+		assertAuthMigrationState(t, database, int(version))
+		assertThrottlesColumn(t, database, version == 28)
+
+		// Re-adding the NOT NULL column must also work with existing users.
+		if step == 0 {
+			executeAuthMigrationSQL(
+				t,
+				database,
+				`INSERT INTO auth.users (id, locale) VALUES ('00000000-0000-0000-0000-000000000001', 'en')`,
+			)
+		}
+	}
+}
+
+func assertThrottlesColumn(t *testing.T, database *sql.DB, want bool) {
+	t.Helper()
+
+	var exists bool
+	if err := database.QueryRowContext(
+		t.Context(),
+		`SELECT EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'auth' AND table_name = 'users' AND column_name = 'throttles'
+		)`,
+	).Scan(&exists); err != nil {
+		t.Fatal(err)
+	}
+
+	if exists != want {
+		t.Fatalf("auth.users.throttles exists = %t, want %t", exists, want)
+	}
+}

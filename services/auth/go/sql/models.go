@@ -156,6 +156,7 @@ type AuthUser struct {
 	OtpAttempts                  int16
 	NewPhoneNumber               pgtype.Text
 	PendingSmsDeanonymizeOptions []byte
+	Throttles                    []byte
 }
 
 // Active providers for a given user. Don't modify its structure as Hasura Auth relies on it to function properly.

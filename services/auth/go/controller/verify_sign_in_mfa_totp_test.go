@@ -1,6 +1,7 @@
 package controller_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -46,11 +47,60 @@ func getUserSigninMfaTotp(userID uuid.UUID) sql.AuthUser {
 	}
 }
 
+// totpThrottleParams is the attempt a throttled TOTP check spends: up to five
+// at once, then one more every three minutes.
+func totpThrottleParams(userID uuid.UUID) sql.ConsumeThrottleParams {
+	return sql.ConsumeThrottleParams{
+		ID:            userID,
+		Key:           "totp",
+		StepSeconds:   180,
+		WindowSeconds: 900,
+	}
+}
+
+// clearTOTPThrottleParams gives the user back the full TOTP budget.
+func clearTOTPThrottleParams(userID uuid.UUID) sql.ClearThrottleParams {
+	return sql.ClearThrottleParams{ID: userID, Key: "totp"}
+}
+
 func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 	t.Parallel()
 
 	refreshTokenID := uuid.MustParse("c3b747ef-76a9-4c56-8091-ed3e6b8afb2c")
 	userID := uuid.MustParse("DB477732-48FA-4289-B694-2886A646B6EB")
+
+	// attempt expects the ticket lookup and one TOTP attempt, answered with rows
+	// and err, and nothing else, so the throttle is never cleared and the ticket
+	// never consumed.
+	attempt := func(rows int64, err error) func(*gomock.Controller) controller.DBClient {
+		return func(ctrl *gomock.Controller) controller.DBClient {
+			mock := mock.NewMockDBClient(ctrl)
+
+			mock.EXPECT().GetUserByActiveTicket(
+				gomock.Any(), sql.Text("mfaTotp:123456"),
+			).Return(getUserSigninMfaTotp(userID), nil)
+
+			mock.EXPECT().ConsumeThrottle(
+				gomock.Any(), totpThrottleParams(userID),
+			).Return(rows, err)
+
+			return mock
+		}
+	}
+
+	validCode := api.VerifySignInMfaTotpRequestObject{
+		Body: &api.VerifySignInMfaTotpJSONRequestBody{
+			Otp:    "373186",
+			Ticket: "mfaTotp:123456",
+		},
+	}
+
+	totpOpts := []getControllerOptsFunc{
+		withTotp(controller.NewTotp(
+			"auth-test",
+			fakeNow(time.Date(2025, 3, 29, 14, 50, 0o0, 0, time.UTC)),
+		)),
+	}
 
 	cases := []testRequest[api.VerifySignInMfaTotpRequestObject, api.VerifySignInMfaTotpResponseObject]{
 		{
@@ -66,6 +116,14 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 					getUserSigninMfaTotp(userID),
 					nil,
 				)
+
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int64(1), nil)
+
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(nil)
 
 				mock.EXPECT().GetUserByTicket(
 					gomock.Any(),
@@ -163,19 +221,7 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		{
 			name:   "wrong totp",
 			config: getConfig,
-			db: func(ctrl *gomock.Controller) controller.DBClient {
-				mock := mock.NewMockDBClient(ctrl)
-
-				mock.EXPECT().GetUserByActiveTicket(
-					gomock.Any(),
-					sql.Text("mfaTotp:123456"),
-				).Return(
-					getUserSigninMfaTotp(userID),
-					nil,
-				)
-
-				return mock
-			},
+			db:     attempt(1, nil),
 			request: api.VerifySignInMfaTotpRequestObject{
 				Body: &api.VerifySignInMfaTotpJSONRequestBody{
 					Otp:    "123456",
@@ -198,6 +244,56 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		},
 
 		{
+			name:    "too many totp attempts block a valid code",
+			config:  getConfig,
+			db:      attempt(0, nil),
+			request: validCode,
+			expectedResponse: controller.ErrorResponse{
+				Error:   "otp-too-many-attempts",
+				Message: "Too many TOTP attempts. Please try again later.",
+				Status:  429,
+			},
+			jwtTokenFn:        nil,
+			expectedJWT:       nil,
+			getControllerOpts: totpOpts,
+		},
+
+		{
+			name: "too many totp attempts with concealed errors",
+			config: func() *controller.Config {
+				c := getConfig()
+				c.ConcealErrors = true
+
+				return c
+			},
+			db:      attempt(0, nil),
+			request: validCode,
+			expectedResponse: controller.ErrorResponse{
+				Error:   "invalid-request",
+				Message: "The request payload is incorrect",
+				Status:  400,
+			},
+			jwtTokenFn:        nil,
+			expectedJWT:       nil,
+			getControllerOpts: totpOpts,
+		},
+
+		{
+			name:    "throttle storage failure fails closed",
+			config:  getConfig,
+			db:      attempt(0, errors.New("database error")), //nolint:err113
+			request: validCode,
+			expectedResponse: controller.ErrorResponse{
+				Error:   "internal-server-error",
+				Message: "Internal server error",
+				Status:  500,
+			},
+			jwtTokenFn:        nil,
+			expectedJWT:       nil,
+			getControllerOpts: totpOpts,
+		},
+
+		{
 			name:   "ticket consumed by a concurrent request",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
@@ -210,6 +306,14 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 					getUserSigninMfaTotp(userID),
 					nil,
 				)
+
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int64(1), nil)
+
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(nil)
 
 				mock.EXPECT().GetUserByTicket(
 					gomock.Any(),

@@ -796,6 +796,22 @@ UPDATE auth.users
 SET totp_secret = $2
 WHERE id = $1;
 
+-- name: ConsumeThrottle :execrows
+-- throttles[@key] is when the full budget for @key is back. Each attempt moves it
+-- @step_seconds later; 0 rows means it would land more than @window_seconds ahead,
+-- and the row is left unchanged. The UPDATE locks the user row, so concurrent
+-- attempts on any replica are counted one at a time.
+UPDATE auth.users
+SET throttles = throttles || jsonb_build_object(@key::text,
+      GREATEST((throttles ->> @key::text)::timestamptz, now()) + make_interval(secs => @step_seconds))
+WHERE id = @id
+  AND GREATEST((throttles ->> @key::text)::timestamptz, now()) + make_interval(secs => @step_seconds)
+      <= now() + make_interval(secs => @window_seconds);
+
+-- name: ClearThrottle :exec
+-- Gives back the full budget for @key.
+UPDATE auth.users SET throttles = throttles - @key::text WHERE id = @id;
+
 -- name: UpdateUserActiveMFAType :exec
 UPDATE auth.users
 SET active_mfa_type = $2

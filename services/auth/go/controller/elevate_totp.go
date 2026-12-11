@@ -39,9 +39,10 @@ func (ctrl *Controller) ElevateTotp( //nolint:ireturn
 		return ctrl.sendError(ErrInternalServerError), nil
 	}
 
-	if !ctrl.totp.Validate(request.Body.Otp, string(totpSecret)) {
-		logger.WarnContext(ctx, "invalid totp")
-		return ctrl.sendError(ErrInvalidTotp), nil
+	if response := ctrl.validateTOTP(
+		ctx, user.ID, request.Body.Otp, string(totpSecret), logger,
+	); response != nil {
+		return *response, nil
 	}
 
 	session, err := ctrl.wf.NewSession(

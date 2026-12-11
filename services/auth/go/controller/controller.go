@@ -134,6 +134,8 @@ type DBClient interface { //nolint:interfacebloat
 
 	GetElevationMethods(ctx context.Context, id uuid.UUID) (sql.GetElevationMethodsRow, error)
 	GetSecurityKeys(ctx context.Context, userID uuid.UUID) ([]sql.AuthUserSecurityKey, error)
+	ConsumeThrottle(ctx context.Context, arg sql.ConsumeThrottleParams) (int64, error)
+	ClearThrottle(ctx context.Context, arg sql.ClearThrottleParams) error
 	DeleteRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	DeleteExpiredRefreshTokens(ctx context.Context) error
 	ReleaseExpiredStagedSMSDeanonymizations(ctx context.Context) error

@@ -493,6 +493,7 @@ CREATE TABLE auth.users (
     otp_attempts smallint DEFAULT 0 NOT NULL,
     new_phone_number text,
     pending_sms_deanonymize_options jsonb,
+    throttles jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT active_mfa_types_check CHECK (((active_mfa_type = 'totp'::text) OR (active_mfa_type = 'sms'::text)))
 );
 

@@ -63,13 +63,21 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 		{
 			name:   "success",
 			config: getConfig,
-			db: func(ctrl *gomock.Controller) controller.DBClient { //nolint:dupl
+			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
 
 				mock.EXPECT().GetUser(
 					gomock.Any(),
 					userID,
 				).Return(getUserSigninMfaTotp(userID), nil)
+
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int64(1), nil)
+
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(nil)
 
 				mock.EXPECT().GetUserRoles(
 					gomock.Any(), userID,
@@ -164,6 +172,10 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 					userID,
 				).Return(getUserSigninMfaTotp(userID), nil)
 
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int64(1), nil)
+
 				return mock
 			},
 			request: api.ElevateTotpRequestObject{
@@ -175,6 +187,38 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 				Error:   "invalid-totp",
 				Message: "Invalid TOTP code",
 				Status:  401,
+			},
+			jwtTokenFn:        jwtTokenFn,
+			expectedJWT:       nil,
+			getControllerOpts: totpOpts,
+		},
+
+		{
+			name:   "exhausted totp budget blocks a valid code",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(
+					gomock.Any(),
+					userID,
+				).Return(getUserSigninMfaTotp(userID), nil)
+
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int64(0), nil)
+
+				return mock
+			},
+			request: api.ElevateTotpRequestObject{
+				Body: &api.ElevateTotpJSONRequestBody{
+					Otp: "373186",
+				},
+			},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "otp-too-many-attempts",
+				Message: "Too many TOTP attempts. Please try again later.",
+				Status:  429,
 			},
 			jwtTokenFn:        jwtTokenFn,
 			expectedJWT:       nil,
@@ -426,6 +470,14 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 					gomock.Any(),
 					userID,
 				).Return(getUserSigninMfaTotp(userID), nil)
+
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int64(1), nil)
+
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(nil)
 
 				mock.EXPECT().GetUserRoles(
 					gomock.Any(), userID,
