@@ -21578,6 +21578,7 @@ export type Plans = {
   featureMaxFilesSize?: Maybe<Scalars['Int']>;
   /** Max number of functions to deploy per git deployment */
   featureMaxNumberOfFunctionsPerDeployment: Scalars['Int'];
+  highlights: Array<Scalars['String']>;
   id: Scalars['uuid'];
   isDefault: Scalars['Boolean'];
   isFree: Scalars['Boolean'];
@@ -21684,6 +21685,7 @@ export type Plans_Bool_Exp = {
   featureMaxDbSize?: InputMaybe<Int_Comparison_Exp>;
   featureMaxFilesSize?: InputMaybe<Int_Comparison_Exp>;
   featureMaxNumberOfFunctionsPerDeployment?: InputMaybe<Int_Comparison_Exp>;
+  highlights?: InputMaybe<String_Array_Comparison_Exp>;
   id?: InputMaybe<Uuid_Comparison_Exp>;
   isDefault?: InputMaybe<Boolean_Comparison_Exp>;
   isFree?: InputMaybe<Boolean_Comparison_Exp>;
@@ -21743,6 +21745,7 @@ export type Plans_Insert_Input = {
   featureMaxFilesSize?: InputMaybe<Scalars['Int']>;
   /** Max number of functions to deploy per git deployment */
   featureMaxNumberOfFunctionsPerDeployment?: InputMaybe<Scalars['Int']>;
+  highlights?: InputMaybe<Array<Scalars['String']>>;
   id?: InputMaybe<Scalars['uuid']>;
   isDefault?: InputMaybe<Scalars['Boolean']>;
   isFree?: InputMaybe<Scalars['Boolean']>;
@@ -21775,6 +21778,7 @@ export type Plans_Max_Fields = {
   featureMaxFilesSize?: Maybe<Scalars['Int']>;
   /** Max number of functions to deploy per git deployment */
   featureMaxNumberOfFunctionsPerDeployment?: Maybe<Scalars['Int']>;
+  highlights?: Maybe<Array<Scalars['String']>>;
   id?: Maybe<Scalars['uuid']>;
   name?: Maybe<Scalars['String']>;
   price?: Maybe<Scalars['Int']>;
@@ -21802,6 +21806,7 @@ export type Plans_Min_Fields = {
   featureMaxFilesSize?: Maybe<Scalars['Int']>;
   /** Max number of functions to deploy per git deployment */
   featureMaxNumberOfFunctionsPerDeployment?: Maybe<Scalars['Int']>;
+  highlights?: Maybe<Array<Scalars['String']>>;
   id?: Maybe<Scalars['uuid']>;
   name?: Maybe<Scalars['String']>;
   price?: Maybe<Scalars['Int']>;
@@ -21856,6 +21861,7 @@ export type Plans_Order_By = {
   featureMaxDbSize?: InputMaybe<Order_By>;
   featureMaxFilesSize?: InputMaybe<Order_By>;
   featureMaxNumberOfFunctionsPerDeployment?: InputMaybe<Order_By>;
+  highlights?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
   isDefault?: InputMaybe<Order_By>;
   isFree?: InputMaybe<Order_By>;
@@ -21911,6 +21917,7 @@ export enum Plans_Select_Column {
   /** column name */
   FeatureMaxNumberOfFunctionsPerDeployment = 'featureMaxNumberOfFunctionsPerDeployment',
   /** column name */
+  Highlights = 'highlights',
   Id = 'id',
   /** column name */
   IsDefault = 'isDefault',
@@ -21966,6 +21973,7 @@ export type Plans_Set_Input = {
   featureMaxFilesSize?: InputMaybe<Scalars['Int']>;
   /** Max number of functions to deploy per git deployment */
   featureMaxNumberOfFunctionsPerDeployment?: InputMaybe<Scalars['Int']>;
+  highlights?: InputMaybe<Array<Scalars['String']>>;
   id?: InputMaybe<Scalars['uuid']>;
   isDefault?: InputMaybe<Scalars['Boolean']>;
   isFree?: InputMaybe<Scalars['Boolean']>;
@@ -22054,6 +22062,7 @@ export type Plans_Stream_Cursor_Value_Input = {
   featureMaxFilesSize?: InputMaybe<Scalars['Int']>;
   /** Max number of functions to deploy per git deployment */
   featureMaxNumberOfFunctionsPerDeployment?: InputMaybe<Scalars['Int']>;
+  highlights?: InputMaybe<Array<Scalars['String']>>;
   id?: InputMaybe<Scalars['uuid']>;
   isDefault?: InputMaybe<Scalars['Boolean']>;
   isFree?: InputMaybe<Scalars['Boolean']>;
@@ -22117,6 +22126,7 @@ export enum Plans_Update_Column {
   /** column name */
   FeatureMaxNumberOfFunctionsPerDeployment = 'featureMaxNumberOfFunctionsPerDeployment',
   /** column name */
+  Highlights = 'highlights',
   Id = 'id',
   /** column name */
   IsDefault = 'isDefault',
@@ -32998,7 +33008,7 @@ export type GetOrganizationsQuery = { __typename?: 'query_root', organizations: 
 export type GetOrganizationPlansQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetOrganizationPlansQuery = { __typename?: 'query_root', plans: Array<{ __typename?: 'plans', id: any, name: string, isDefault: boolean, isFree: boolean, price: number, featureBackupEnabled: boolean, featureCustomDomainsEnabled: boolean, featureMaxDbSize: number }> };
+export type GetOrganizationPlansQuery = { __typename?: 'query_root', plans: Array<{ __typename?: 'plans', id: any, name: string, isDefault: boolean, isFree: boolean, price: number, featureBackupEnabled: boolean, featureCustomDomainsEnabled: boolean, featureMaxDbSize: number, highlights: Array<string> }> };
 
 export type GetProjectQueryVariables = Exact<{
   subdomain: Scalars['String'];
@@ -38661,6 +38671,7 @@ export const GetOrganizationPlansDocument = gql`
     featureBackupEnabled
     featureCustomDomainsEnabled
     featureMaxDbSize
+    highlights
   }
 }
     `;
