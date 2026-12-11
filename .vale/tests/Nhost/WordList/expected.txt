@@ -1,0 +1,2 @@
+.vale/tests/Nhost/WordList/fail.mdx:5:23:Nhost.WordList:Use 'Google Cloud Platform' or 'GCP' instead of 'Cloud'.
+.vale/tests/Nhost/WordList/fail.mdx:7:11:Nhost.WordList:Use 'URL' instead of 'url'.
