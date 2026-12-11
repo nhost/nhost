@@ -210,7 +210,9 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 ### State
 
 - **Server data:** pick the client by the API you call:
-  - The platform API: the Apollo hooks generated into `@/generated/graphql`.
+  - The platform API: the Apollo hooks generated into `@/generated/graphql`, with two exceptions that use TanStack Query around `nhost.graphql.request`:
+    - Support requests, as each needs its own `user` or `support` role; see `src/features/support/CLAUDE.md`.
+    - Project data the whole app shares (`useProject`, `useProjectWithState`, `useGetNhostFunctions`): other code refreshes it by its query key, such as `['project', subdomain]`, and `useProjectWithState` polls the project's state.
   - A project's GraphQL API, including the AI schema in `@/generated/graphite`: the generated Apollo hooks with `client: useRemoteApplicationGQLClient()`.
   - A project's Hasura metadata, SQL, and migrations APIs: TanStack Query hooks around their fetchers, such as `metadataOperation` and `writeMetadata`, invalidating the affected queries after a write.
 - **Mutation status:** with TanStack Query, use `isPending`, not the deprecated `isLoading`.
