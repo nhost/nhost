@@ -15,7 +15,8 @@ import { unified } from 'unified';
 // entryToSimpleMarkdown, which llms-full.txt still uses, and fixes what an agent
 // reading the page trips over:
 //
-// - code blocks are the exact source Expressive Code keeps for its copy button,
+// - code blocks are the exact source Expressive Code keeps for its copy button
+//   (for a terminal block, whose copy text drops comments, its rendered lines),
 //   so blank lines are not doubled, and a block's title becomes the fence's
 //   `title="…"` instead of a loose line above it
 // - a <Prompt> that sets data-prompt becomes a fenced block holding that text,
@@ -74,6 +75,8 @@ function replaceAll(
 function simplifyPage() {
   return (tree: Root) => {
     replaceAll(tree, '.sl-anchor-link', () => undefined);
+    // <CopyText>'s "Copy link" / "Copied!" tooltip.
+    replaceAll(tree, '.copy-text-tooltip', () => undefined);
 
     // Only a <Prompt> that sets data-prompt to its plain text becomes a
     // fenced block; any other is converted like the rest of the page.
@@ -88,8 +91,17 @@ function simplifyPage() {
       const copy = select('button[data-code]', block);
       const title = select('figcaption .title', block);
       if (!pre || !copy) return block;
-      // Expressive Code stores the source with each newline as U+007F.
-      const code = String(copy.properties.dataCode).replaceAll('\u007f', '\n');
+      // A terminal block's copy text has its comment lines removed, so its
+      // code is read from the rendered lines, where a blank line is a bare
+      // newline. Any other block's copy text is its source, stored with each
+      // newline as U+007F.
+      const code = select('figure.is-terminal', block)
+        ? selectAll('.ec-line', block)
+            .map((line) =>
+              text(select('.code', line) ?? line).replace(/\n$/, ''),
+            )
+            .join('\n')
+        : String(copy.properties.dataCode).replaceAll('\u007f', '\n');
       const lang = pre.properties.dataLanguage;
       return codeBlock(
         code,
