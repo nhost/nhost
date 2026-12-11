@@ -30,9 +30,6 @@ at https://local.mailhog.local.nhost.run.
 Other commands in `frontend/`: `pnpm test` and `pnpm build`.
 
 The template ships without a linter or formatter, so add the one you prefer.
-Nhost lints it with Biome and
-[`templates/biome.json`](https://github.com/nhost/nhost/blob/main/templates/biome.json);
-copy that file into `frontend/` to use the same rules.
 
 ## Sign-in methods
 
