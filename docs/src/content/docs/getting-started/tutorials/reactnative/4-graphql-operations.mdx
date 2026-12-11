@@ -67,10 +67,7 @@ By the end of this part, you'll have:
 First, we'll perform the database changes to set up the todos table with proper schema and relationships to users.
 
 In your Nhost project dashboard:
-1. Navigate to **Database**
-2. Click on **SQL Console**
-
-Enter the following SQL:
+Open **Database → SQL Console** and enter the following SQL:
 
 <Tabs>
 
@@ -116,15 +113,16 @@ CREATE TRIGGER update_todos_updated_at
 </Tabs>
 
 :::caution
-Please make sure to enable **Track this** so that the new table todos is available through the auto-generated APIs
+Turn on **Track this**, then click **Run**. Tracking lets you grant GraphQL permissions on the `todos` table.
 :::
 
 
 
 ### Set Up Permissions
 
-It’s now time to set permission rules for the table you just created. With the table `todos` selected, click on **…**, followed by **Edit Permissions**.
-You will set permissions for the **user** role and actions **insert**, **select**, **update**, and **delete**.
+In **Database → Table editor & Browser**, select the `todos` table. Open the **⋯** menu next to it and choose **Edit Permissions**.
+
+In the `user` row, configure each action in the tabs below. Click **Save** after each action.
 
 <Tabs>
 

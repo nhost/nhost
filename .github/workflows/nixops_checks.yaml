@@ -9,6 +9,9 @@ on:
       - ".github/**"
       - "services/functions/Makefile"
       - "services/postgres/Makefile"
+      - "dashboard/e2e/docs-screenshots/capture.sh"
+      - "dashboard/e2e/docs-screenshots/compare-pngs.py"
+      - "dashboard/e2e/docs-screenshots/verify-screenshots.sh"
       - ".github/workflows/wf_check.yaml"
       - ".github/actions/cache-nix/**"
       - ".github/actions/setup-nix/**"
@@ -38,6 +41,9 @@ jobs:
         .github/**
         services/functions/Makefile
         services/postgres/Makefile
+        dashboard/e2e/docs-screenshots/capture.sh
+        dashboard/e2e/docs-screenshots/compare-pngs.py
+        dashboard/e2e/docs-screenshots/verify-screenshots.sh
         .github/workflows/wf_check.yaml
         .github/actions/cache-nix/**
         .github/actions/setup-nix/**

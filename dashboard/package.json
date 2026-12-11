@@ -27,7 +27,13 @@
     "e2e:tests": "pnpm playwright test --config=playwright.config.ts -x",
     "e2e": "pnpm e2e:tests --project=main --workers=1 && pnpm e2e:tests --project=main-parallelizable --workers=2",
     "e2e:local": "pnpm e2e:tests --project=local",
-    "e2e:onboarding": "pnpm e2e:tests --project=onboarding"
+    "e2e:onboarding": "pnpm e2e:tests --project=onboarding",
+    "capture:quickstarts": "bash e2e/docs-screenshots/capture.sh quickstarts",
+    "capture:tutorials": "bash e2e/docs-screenshots/capture.sh tutorials",
+    "capture:guides": "bash e2e/docs-screenshots/capture.sh guides",
+    "capture:antivirus": "bash e2e/docs-screenshots/capture.sh antivirus",
+    "capture:all": "bash e2e/docs-screenshots/capture.sh all",
+    "capture:check": "bash e2e/docs-screenshots/capture.sh all --check"
   },
   "dependencies": {
     "@apollo/client": "^3.14.1",

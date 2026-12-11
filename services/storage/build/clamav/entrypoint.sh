@@ -2,6 +2,11 @@
 
 set -euo pipefail
 
+# Run passes the configured command as arguments to the image entrypoint.
+if [ "$#" -gt 0 ]; then
+    exec "$@"
+fi
+
 mkdir -p /clamav
 
 envsubst < /etc/clamav/freshclam.conf.tmpl > /etc/clamav/freshclam.conf
