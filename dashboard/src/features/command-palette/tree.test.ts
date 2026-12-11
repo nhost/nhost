@@ -212,6 +212,45 @@ describe('commandPaletteTree', () => {
     expect(byId.has('project-settings-observability')).toBe(false);
   });
 
+  it('lands on each account settings tab', () => {
+    const byId = new Map(allNodes.map((node) => [node.id, node]));
+
+    expect(
+      [
+        'account-settings-authentication',
+        'account-settings-sessions',
+        'account-settings-personal-access-tokens',
+      ].map((id) => byId.get(id)),
+    ).toMatchObject([
+      { path: '/account?tab=authentication', breadcrumb: ['Account Settings'] },
+      { path: '/account?tab=sessions', breadcrumb: ['Account Settings'] },
+      {
+        path: '/account?tab=personal-access-tokens',
+        breadcrumb: ['Account Settings'],
+      },
+    ]);
+    for (const id of [
+      'account-settings-authentication',
+      'account-settings-sessions',
+      'account-settings-personal-access-tokens',
+    ]) {
+      expect(byId.get(id)).toMatchObject({ kind: 'setting', gate: 'platform' });
+      expect(byId.get(id)?.scope).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ['password', 'account-settings-authentication'],
+    ['passkeys', 'account-settings-authentication'],
+    ['mfa', 'account-settings-authentication'],
+    ['sessions', 'account-settings-sessions'],
+    ['personal access tokens', 'account-settings-personal-access-tokens'],
+  ])('finds the account settings tab by %s', (query, id) => {
+    const node = allNodes.find((candidate) => candidate.id === id);
+
+    expect(node && scoreNode(query, node).score).toBeGreaterThan(0);
+  });
+
   it('routes Deployments settings through the Deployments area', () => {
     const byId = new Map(allNodes.map((node) => [node.id, node]));
 

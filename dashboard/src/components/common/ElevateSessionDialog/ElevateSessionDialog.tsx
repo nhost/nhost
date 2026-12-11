@@ -22,7 +22,7 @@ interface Props {
 }
 
 const descriptions: Record<ElevationMethod, string> = {
-  webauthn: 'Confirm your identity with your security key to continue.',
+  webauthn: 'Confirm your identity with your passkey to continue.',
   totp: 'Enter the 6-digit code from your authenticator app to continue.',
   'otp-email': 'Enter the 6-digit code we sent to your email address.',
   'otp-sms': 'Enter the 6-digit code we sent to your phone number.',
