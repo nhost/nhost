@@ -15,6 +15,11 @@ import type { AgentEvent } from "@nhost/nhost-js/ai";
 
 # Usage
 
+The SDK works with any provider configured on the AI service. Your app
+supplies an agent ID, not a provider name or credentials. For a self-hosted
+service, set `aiUrl` to the public API base URL, such as
+`https://ai.example.com/v1`.
+
 Create a session for an existing agent and stream typed events back from a
 `sendMessage` call:
 
@@ -51,11 +56,10 @@ the service can still hold the session lock when it sends `done`.
 
 # Tool approval
 
-When the agent has tools configured with `require_approval`, the stream
-will yield an `approval_required` event. The event carries methods to
-approve or deny the pending tool calls; calling one of them resumes the
-same iterator with events from the continued stream. Use `rawArguments`
-when you need to validate the original string before approving:
+If any tool call requires approval, the service pauses the entire batch.
+The `approval_required` event lets you approve or deny each call. Await the
+decision method before advancing the iterator to continue streaming. Use
+`rawArguments` to inspect the original string before approving:
 
 ```ts
 const nhost = createClient({ subdomain: "local", region: "local" });
@@ -272,12 +276,12 @@ toolCallID: string;
 
 Approval request for one or more pending tool calls.
 
-The stream pauses on this event. Call one of the `approve*` / `deny*` /
-`respond` methods on the event to submit every decision; the same async
-iterator will then continue yielding events from the resumed response.
+The SDK yields this event after the HTTP response that requested approval
+closes. Await one of the `approve*` / `deny*` / `respond` methods before
+advancing the iterator to continue streaming the same turn.
 
-If you advance the iterator without calling any of the methods, the
-iterator ends and the agent remains waiting for a decision.
+If you leave the iterator or advance without submitting decisions, the
+agent remains waiting. Use `resumeToolDecisions` to submit decisions later.
 
 ### Properties
 
@@ -292,7 +296,7 @@ toolCalls: object[];
 | `id`               | `string`  | -                                                                   |
 | `input`            | `unknown` | -                                                                   |
 | `name`             | `string`  | -                                                                   |
-| `rawArguments?`    | `string`  | Original argument string for review or validation before approving. |
+| `rawArguments`     | `string`  | Original argument string for review or validation before approving. |
 | `requiresApproval` | `boolean` | -                                                                   |
 
 #### type
@@ -385,7 +389,7 @@ Submit exactly one decision for every tool call in this event.
 
 ## AssistantHistoryMessage
 
-Assistant text already persisted in an agent session.
+A persisted assistant message, which may have no text.
 
 ### Properties
 
@@ -510,7 +514,8 @@ tool calls with the same `id` are the pending batch. Review them and use
 `resumeToolDecisions` before sending a new message.
 
 `options` is forwarded to the GraphQL query — useful for per-call role
-impersonation or an `AbortSignal`.
+impersonation or an `AbortSignal`. Pass request options separately to
+`sendMessage` or `resumeToolDecisions` for streaming requests.
 
 ##### Parameters
 
@@ -937,15 +942,15 @@ function createAPIClient(
 
 Create an AI API client.
 
-`graphqlClient` is required so that `newAgentSession` can issue the
-`insertAiAgentSession` mutation without duplicating GraphQL plumbing.
+The client uses GraphQL to create sessions and load conversation history.
+It uses the AI service to stream agent responses and submit tool decisions.
 
 ### Parameters
 
 | Parameter         | Type                                        | Default value | Description                                             |
 | ----------------- | ------------------------------------------- | ------------- | ------------------------------------------------------- |
 | `baseURL`         | `string`                                    | `undefined`   | Base URL of the AI service, including the `/v1` suffix. |
-| `graphqlClient`   | [`Client`](./graphql#client)               | `undefined`   | The GraphQL client used to insert new sessions.         |
+| `graphqlClient`   | [`Client`](./graphql#client)               | `undefined`   | The GraphQL client used to create and load sessions.    |
 | `chainFunctions?` | [`ChainFunction`](./fetch#chainfunction)[] | `[]`          | Initial middleware chain for the AI HTTP fetcher.       |
 
 ### Returns

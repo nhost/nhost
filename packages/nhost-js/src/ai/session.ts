@@ -88,7 +88,7 @@ export class AgentSession {
     body: { message: string } | { decisions: WireApprovalDecision[] },
     options?: RequestInit,
   ): AgentResponseStream {
-    const sessionURL = `${this.baseURL}/agents/sessions/${this.id}`;
+    const sessionURL = `${this.baseURL.replace(/\/+$/, '')}/agents/sessions/${this.id}`;
     const post = (
       endpoint: 'messages' | 'approve-tools',
       payload: typeof body,
@@ -96,6 +96,7 @@ export class AgentSession {
     ): Promise<Response> => {
       const headers = new Headers(options?.headers);
       headers.set('Content-Type', 'application/json');
+      headers.set('Accept', 'text/event-stream');
 
       return this.enhancedFetch(`${sessionURL}/${endpoint}`, {
         ...options,
@@ -123,9 +124,19 @@ function toWireDecisions(
   }));
 }
 
-async function ensureSuccessfulResponse(response: Response): Promise<Response> {
+async function ensureEventStream(response: Response): Promise<Response> {
   if (response.ok) {
-    return response;
+    const mediaType = response.headers.get('Content-Type')?.split(';', 1)[0];
+    if (mediaType?.trim().toLowerCase() === 'text/event-stream') {
+      return response;
+    }
+
+    await response.body?.cancel().catch(() => undefined);
+    throw new FetchError(
+      'Expected a text/event-stream response from the AI service',
+      response.status,
+      response.headers,
+    );
   }
 
   const text = await response.text().catch(() => '');
@@ -256,95 +267,92 @@ function iterateAgentStream(
       externalSignal?.addEventListener('abort', forwardAbort, { once: true });
     }
 
-    let continuationResponse: Response | null = null;
+    const continuation: { request?: Promise<Response>; response?: Response } =
+      {};
 
     try {
-      let pending: Promise<Response> | null = initialRequest(
-        controller.signal,
-      ).then(ensureSuccessfulResponse);
+      let response = await ensureEventStream(
+        await initialRequest(controller.signal),
+      );
 
-      while (pending) {
-        const response = await pending;
-        pending = null;
-
-        if (response === continuationResponse) {
-          continuationResponse = null;
+      while (true) {
+        let toolCalls: ApprovalRequiredEvent['toolCalls'] | undefined;
+        for await (const { eventType, data } of parseSSEStream(response)) {
+          if (eventType === 'done') {
+            yield { type: 'done' };
+          } else if (eventType === 'tool_approval_required') {
+            toolCalls = parseApprovalToolCalls(data);
+          } else {
+            const event = parseSSEPayload(eventType, data);
+            if (event) {
+              yield event;
+            }
+          }
         }
 
-        let nextRequest: Promise<Response> | null = null;
-        let decisionSubmitted = false;
+        if (!toolCalls) {
+          return;
+        }
 
+        let active = true;
         const submitDecisions = async (
           decisions: readonly ApprovalDecision[],
         ): Promise<void> => {
-          if (decisionSubmitted) {
+          if (!active) {
+            throw new Error(
+              'This approval event is no longer active; use resumeToolDecisions',
+            );
+          }
+          if (continuation.request) {
             throw new Error(
               'Tool approval decisions have already been submitted',
             );
           }
-          decisionSubmitted = true;
+          controller.signal.throwIfAborted();
 
           try {
-            nextRequest = submitApproval(
+            continuation.request = submitApproval(
               toWireDecisions(decisions),
               controller.signal,
             )
-              .then(ensureSuccessfulResponse)
-              .then((nextResponse) => {
-                continuationResponse = nextResponse;
+              .then(ensureEventStream)
+              .then(async (nextResponse) => {
+                if (controller.signal.aborted) {
+                  await nextResponse.body?.cancel().catch(() => undefined);
+                  controller.signal.throwIfAborted();
+                }
+
+                continuation.response = nextResponse;
                 return nextResponse;
               });
 
-            await nextRequest;
+            await continuation.request;
           } catch (error: unknown) {
-            decisionSubmitted = false;
-            nextRequest = null;
-            continuationResponse = null;
+            continuation.request = undefined;
             throw error;
           }
         };
 
-        for await (const { eventType, data } of parseSSEStream(response)) {
-          if (eventType === 'done') {
-            nextRequest = null;
-            yield { type: 'done' };
-            continue;
-          }
-
-          if (eventType === 'tool_approval_required') {
-            let parsed: unknown;
-            try {
-              parsed = JSON.parse(data);
-            } catch {
-              continue;
-            }
-
-            if (
-              parsed &&
-              typeof parsed === 'object' &&
-              !Array.isArray(parsed)
-            ) {
-              yield createApprovalEvent(
-                parseApprovalToolCalls(parsed as Record<string, unknown>),
-                submitDecisions,
-              );
-            }
-            continue;
-          }
-
-          const event = parseSSEPayload(eventType, data);
-          if (event) {
-            yield event;
-          }
+        // The approval event ends the HTTP response, but the service holds the
+        // session lock until EOF. Only expose the decision methods after EOF.
+        try {
+          yield createApprovalEvent(toolCalls, submitDecisions);
+        } finally {
+          active = false;
         }
 
-        pending = nextRequest;
+        if (!continuation.request) {
+          return;
+        }
+
+        response = await continuation.request;
+        continuation.request = undefined;
+        continuation.response = undefined;
       }
     } finally {
       externalSignal?.removeEventListener('abort', forwardAbort);
       controller.abort();
-      const responseToCancel = continuationResponse as Response | null;
-      await responseToCancel?.body?.cancel().catch(() => undefined);
+      await continuation.response?.body?.cancel().catch(() => undefined);
     }
   })();
 
@@ -449,14 +457,17 @@ async function* parseSSEStream(
         const event = consumeLine(line);
         if (event) {
           yield event;
-          if (event.eventType === 'done') {
-            // The service releases the session lock before EOF, not before `done`.
+          const confirmed = event.eventType === 'done';
+          if (confirmed || event.eventType === 'tool_approval_required') {
             try {
-              while (!(await reader.read()).done) {
+              while (!done && !(await reader.read()).done) {
                 // Discard any bytes after the final event.
               }
-            } catch {
+            } catch (error: unknown) {
               // A read failure after `done` doesn't undo confirmed completion.
+              if (!confirmed) {
+                throw error;
+              }
             }
             return;
           }
@@ -465,20 +476,10 @@ async function* parseSSEStream(
         lineBreak = findLineBreak(buffer, done);
       }
 
-      if (!done) {
-        continue;
+      if (done) {
+        // EOF may be a disconnect. Only a blank line can complete an event.
+        break;
       }
-
-      if (buffer) {
-        consumeLine(buffer);
-      }
-
-      // Only a blank line can finish a done frame. EOF may be a disconnect.
-      const finalEvent = dispatch();
-      if (finalEvent && finalEvent.eventType !== 'done') {
-        yield finalEvent;
-      }
-      break;
     }
   } finally {
     await reader.cancel().catch(() => undefined);

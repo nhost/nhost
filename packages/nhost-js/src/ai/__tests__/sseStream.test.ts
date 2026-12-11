@@ -30,17 +30,22 @@ function parseRequestBody(callIndex: number): unknown {
   }
 }
 
-function approvalResponse(
+function approvalFrame(
   toolCalls: Array<{
     id: string;
     name: string;
     arguments?: string;
     requires_approval: boolean;
   }>,
+): string {
+  const calls = toolCalls.map((call) => ({ arguments: '{}', ...call }));
+  return `event: tool_approval_required\ndata: ${JSON.stringify({ tool_calls: calls })}\n\n`;
+}
+
+function approvalResponse(
+  toolCalls: Parameters<typeof approvalFrame>[0],
 ): Response {
-  return rawSSEResponse(
-    `event: tool_approval_required\ndata: ${JSON.stringify({ tool_calls: toolCalls })}\n\n`,
-  );
+  return rawSSEResponse(approvalFrame(toolCalls));
 }
 
 async function collectEvents(
@@ -242,6 +247,102 @@ describe('AI service SSE protocol', () => {
     },
   );
 
+  test('does not expose approval methods before the service releases the session lock', async () => {
+    const waitingForEOF = Promise.withResolvers<void>();
+    const releaseLock = Promise.withResolvers<void>();
+    const frame = approvalFrame([
+      { id: 'tc-1', name: 'review', requires_approval: true },
+    ]);
+    const body = new ReadableStream<Uint8Array>(
+      {
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(frame));
+        },
+        async pull(controller) {
+          waitingForEOF.resolve();
+          await releaseLock.promise;
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    mockFetch
+      .mockResolvedValueOnce(rawSSEResponse(body))
+      .mockImplementationOnce(async () => {
+        expect(body.locked).toBe(false);
+        return rawSSEResponse('event: done\ndata:\n\n');
+      });
+
+    const stream = makeSession().sendMessage('hi');
+    const approving = (async () => {
+      const types: AgentEvent['type'][] = [];
+      for await (const event of stream) {
+        types.push(event.type);
+        if (event.type === 'approval_required') {
+          await event.approveAll();
+        }
+      }
+      return types;
+    })();
+
+    await Promise.race([waitingForEOF.promise, approving]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    releaseLock.resolve();
+    await expect(approving).resolves.toEqual(['approval_required', 'done']);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('ignores a truncated approval frame even when its JSON is complete', async () => {
+    const frame = approvalFrame([
+      { id: 'tc-1', name: 'review', requires_approval: true },
+    ]);
+    mockFetch.mockResolvedValueOnce(rawSSEResponse(frame.slice(0, -1)));
+
+    await expect(
+      collectEvents(makeSession().sendMessage('hi')),
+    ).resolves.toEqual([]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    '{',
+    '{"tool_calls":[]}',
+    '{"tool_calls":[{"id":"tc-1","name":"review"}]}',
+  ])('rejects malformed approval batches (%s)', async (data) => {
+    mockFetch.mockResolvedValueOnce(
+      rawSSEResponse(`event: tool_approval_required\ndata: ${data}\n\n`),
+    );
+
+    await expect(
+      collectEvents(makeSession().sendMessage('hi')),
+    ).rejects.toThrow('Invalid tool approval payload');
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['advance', 'return'] as const)(
+    'rejects late decisions after the consumer chooses to %s without approving',
+    async (action) => {
+      mockFetch.mockResolvedValueOnce(
+        approvalResponse([
+          { id: 'tc-1', name: 'review', requires_approval: true },
+        ]),
+      );
+      const iterator = makeSession().sendMessage('hi')[Symbol.asyncIterator]();
+      const first = await iterator.next();
+      const approval = first.value as ApprovalRequiredEvent;
+      if (action === 'advance') {
+        await expect(iterator.next()).resolves.toMatchObject({ done: true });
+      } else {
+        await iterator.return?.();
+      }
+
+      await expect(approval.approveAll()).rejects.toThrow(
+        'use resumeToolDecisions',
+      );
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    },
+  );
+
   test('preserves approval metadata and continues on the same iterator', async () => {
     mockFetch
       .mockImplementationOnce(() =>
@@ -339,6 +440,7 @@ describe('AI service SSE protocol', () => {
     const sentHeaders = new Headers(requestOptions(0).headers);
     expect(sentHeaders.get('Authorization')).toBe(expected);
     expect(sentHeaders.get('Content-Type')).toBe('application/json');
+    expect(sentHeaders.get('Accept')).toBe('text/event-stream');
   });
 
   test('applies admin middleware to AI requests', async () => {
@@ -368,19 +470,40 @@ describe('AI service SSE protocol', () => {
     );
   });
 
-  test('uses a custom AI service URL', async () => {
-    mockFetch.mockImplementationOnce(() =>
-      Promise.resolve(rawSSEResponse('event: done\ndata: \n\n')),
-    );
-    const session = createClient({
-      aiUrl: 'https://ai.example.com/v1',
-    }).ai.agentSession('custom-session');
+  test.each(['https://ai.example.com/v1', 'https://ai.example.com/v1/'])(
+    'uses the custom AI service URL %s',
+    async (aiUrl) => {
+      mockFetch.mockImplementationOnce(() =>
+        Promise.resolve(rawSSEResponse('event: done\ndata: \n\n')),
+      );
+      const session = createClient({
+        aiUrl,
+      }).ai.agentSession('custom-session');
 
-    await collectEvents(session.sendMessage('hi'));
+      await collectEvents(session.sendMessage('hi'));
 
-    expect(mockFetch.mock.calls[0]?.[0]).toBe(
-      'https://ai.example.com/v1/agents/sessions/custom-session/messages',
+      expect(mockFetch.mock.calls[0]?.[0]).toBe(
+        'https://ai.example.com/v1/agents/sessions/custom-session/messages',
+      );
+    },
+  );
+
+  test('rejects a successful HTTP response that is not an event stream', async () => {
+    const cancel = jest.fn<() => void>();
+    mockFetch.mockResolvedValueOnce(
+      new Response(new ReadableStream({ cancel }), {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      }),
     );
+
+    await expect(
+      collectEvents(makeSession().sendMessage('hi')),
+    ).rejects.toMatchObject({
+      status: 200,
+      message: 'Expected a text/event-stream response from the AI service',
+    });
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 
   test('throws FetchError for a pre-stream JSON response', async () => {

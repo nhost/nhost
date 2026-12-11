@@ -5,7 +5,7 @@ query getAgentSession($sessionID: uuid!) {
     id
     agentID
     userID
-    agentMessages(order_by: { createdAt: asc, seq: asc }) {
+    agentMessages(order_by: [{ createdAt: asc }, { seq: asc }]) {
       id
       role
       content

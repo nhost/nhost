@@ -9,7 +9,7 @@ export interface UserHistoryMessage {
   createdAt: string;
 }
 
-/** Assistant text already persisted in an agent session. */
+/** A persisted assistant message, which may have no text. */
 export interface AssistantHistoryMessage {
   type: 'assistant';
   id: string;
@@ -70,7 +70,14 @@ export function messagesToHistory(
     }
 
     if (message.role === 'assistant') {
-      if (message.content) {
+      const calls = Array.isArray(message.toolCalls)
+        ? message.toolCalls.filter(
+            (call): call is Record<string, unknown> =>
+              call !== null && typeof call === 'object' && !Array.isArray(call),
+          )
+        : [];
+
+      if (message.content || calls.length === 0) {
         history.push({
           type: 'assistant',
           id,
@@ -79,23 +86,16 @@ export function messagesToHistory(
         });
       }
 
-      if (Array.isArray(message.toolCalls)) {
-        for (const call of message.toolCalls) {
-          if (!call || typeof call !== 'object') {
-            continue;
-          }
-
-          const typedCall = call as Record<string, unknown>;
-          history.push({
-            type: 'tool_call',
-            id,
-            toolCallID: asString(typedCall['id']),
-            name: asString(typedCall['name']) ?? 'unknown',
-            input: extractToolInput(typedCall['arguments']),
-            rawArguments: asString(typedCall['arguments']),
-            createdAt,
-          });
-        }
+      for (const call of calls) {
+        history.push({
+          type: 'tool_call',
+          id,
+          toolCallID: asString(call['id']),
+          name: asString(call['name']) ?? 'unknown',
+          input: extractToolInput(call['arguments']),
+          rawArguments: asString(call['arguments']),
+          createdAt,
+        });
       }
       continue;
     }
