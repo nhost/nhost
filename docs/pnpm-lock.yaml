@@ -145,6 +145,9 @@ importers:
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
+      hast-util-select:
+        specifier: ^6.0.5
+        version: 6.0.5
       js-yaml:
         specifier: ^4.3.3
         version: 4.3.3
@@ -154,6 +157,18 @@ importers:
       openapi-types:
         specifier: ^12.1.3
         version: 12.1.3
+      rehype-parse:
+        specifier: ^9.0.1
+        version: 9.0.1
+      rehype-remark:
+        specifier: ^10.0.1
+        version: 10.0.1
+      remark-gfm:
+        specifier: ^4.0.1
+        version: 4.0.1
+      remark-stringify:
+        specifier: ^11.0.0
+        version: 11.0.0
       satori:
         specifier: ^0.33.5
         version: 0.33.5
@@ -169,10 +184,16 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
       url-template:
         specifier: ^3.1.1
         version: 3.1.1
     devDependencies:
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
       linkinator:
         specifier: ^7.6.1
         version: 7.6.1
