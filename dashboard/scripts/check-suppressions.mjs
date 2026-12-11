@@ -5,7 +5,8 @@
 // how many there are per rule. New code must follow the rule instead of adding
 // another suppression, so the count may only go down. The script also fails on
 // the other ways to silence these rules: a suppression that names only `lint`
-// or a rule group, and a Biome config that turns one of the rules off.
+// or a rule group, a Biome config that turns one of the rules off, and a
+// Biome config this script doesn't read: a nested one or another extended file.
 //
 //   node scripts/check-suppressions.mjs           check
 //   node scripts/check-suppressions.mjs --update  lower the baseline to the
@@ -34,6 +35,7 @@ const LINTED =
 // reason. Biome ignores a suppression without a reason, so the colon is always
 // there. `-end` closes a range and suppresses nothing by itself.
 const SUPPRESSION = /biome-ignore(?:-all|-start)?\s+([^:\n]+):/g;
+const BIOME_CONFIG = /^biome\.jsonc?$/;
 // A JSON string, kept as is, or a comment, removed.
 const STRING_OR_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 
@@ -41,13 +43,13 @@ const STRING_OR_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 // rule off, per rule.
 const ALLOWED_EXEMPTIONS = {};
 
-function lintedFiles(dir) {
+function filesIn(dir, pattern) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      return SKIP_DIRS.has(entry.name) ? [] : lintedFiles(path);
+      return SKIP_DIRS.has(entry.name) ? [] : filesIn(path, pattern);
     }
-    return LINTED.test(entry.name) ? [path] : [];
+    return pattern.test(entry.name) ? [path] : [];
   });
 }
 
@@ -68,7 +70,7 @@ function isBroad(category) {
 function scanSuppressions(ruleNames) {
   const counts = Object.fromEntries(ruleNames.map((rule) => [rule, 0]));
   const broad = [];
-  for (const file of lintedFiles(ROOT)) {
+  for (const file of filesIn(ROOT, LINTED)) {
     const lines = readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, index) => {
       for (const category of suppressedCategories(line)) {
@@ -140,18 +142,35 @@ function overrideProblems(override, where, isDashboard, ruleNames) {
   return problems;
 }
 
+// Biome applies a config in any folder to the files below it, so the
+// dashboard's own config is the only one allowed under dashboard/.
+function nestedConfigProblems() {
+  return filesIn(ROOT, BIOME_CONFIG)
+    .filter((path) => path !== CONFIGS[0])
+    .map(
+      (path) =>
+        `dashboard/${path.slice(ROOT.length + 1)} is a Biome config, which can change the rules for the files below it`,
+    );
+}
+
 function configProblems(ruleNames) {
-  return CONFIGS.flatMap((path, index) => {
+  const checked = CONFIGS.flatMap((path, index) => {
     const config = readJson(path);
     const isDashboard = index === 0;
     const where = isDashboard ? 'dashboard/biome.jsonc' : 'biome.json';
+    // A config extended by any other file could turn the rules off.
+    const extendsOnly = isDashboard ? '//' : undefined;
     return [
+      ...(config.extends === extendsOnly
+        ? []
+        : [`${where} extends ${JSON.stringify(config.extends)}`]),
       ...(isDashboard ? topLevelProblems(config, ruleNames) : []),
       ...(config.overrides ?? []).flatMap((override) =>
         overrideProblems(override, where, isDashboard, ruleNames),
       ),
     ];
   });
+  return [...nestedConfigProblems(), ...checked];
 }
 
 const baseline = readJson(BASELINE);
