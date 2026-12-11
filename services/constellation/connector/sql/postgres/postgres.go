@@ -8,9 +8,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/jsontext"
+	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,6 +21,7 @@ import (
 	csql "github.com/nhost/nhost/services/constellation/connector/sql"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/dialect"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
 
@@ -296,8 +299,9 @@ func (c *Client) Close() {
 }
 
 // ExecuteOperations executes a list of SQL operations within a single
-// transaction. Uses named returns so the rollback defer reads the actual
-// error returned by the function body.
+// transaction, installing the resolved session for mutations. Uses named
+// returns so the rollback defer reads the actual error returned by the
+// function body.
 //
 //nolint:nonamedreturns
 func (c *Client) ExecuteOperations(
@@ -321,6 +325,12 @@ func (c *Client) ExecuteOperations(
 			)
 		}
 	}()
+
+	if session, ok := requestcontext.MutationSessionFromContext(ctx); ok {
+		if err = setMutationSession(ctx, tx, session); err != nil {
+			return nil, err
+		}
+	}
 
 	opsResults := make(map[string]any, len(operations))
 
@@ -348,6 +358,49 @@ func (c *Client) ExecuteOperations(
 	}
 
 	return opsResults, nil
+}
+
+func setMutationSession(ctx context.Context, tx Tx, session requestcontext.MutationSession) error {
+	variables := make(map[string]any, len(session.Variables)+1)
+
+	for name, value := range session.Variables {
+		name = strings.ToLower(name)
+		if !strings.HasPrefix(name, "x-hasura-") {
+			continue
+		}
+
+		// Hasura omits credentials and JWT role-selection claims from the session JSON.
+		switch name {
+		case "x-hasura-admin-secret", "x-hasura-access-key", "x-hasura-allowed-roles",
+			"x-hasura-default-role":
+			continue
+		}
+
+		variables[name] = value
+	}
+
+	variables["x-hasura-role"] = session.Role
+
+	// Match Hasura's replacement of invalid UTF-8 bytes in HTTP session headers.
+	payload, err := json.Marshal(
+		variables,
+		json.Deterministic(true),
+		jsontext.AllowInvalidUTF8(true),
+	)
+	if err != nil {
+		return fmt.Errorf("failed to encode mutation session: %w", err)
+	}
+
+	// The setting must not survive commit or rollback on the pooled connection.
+	if err := tx.Exec(
+		ctx,
+		"SELECT pg_catalog.set_config('hasura.user', $1, true)",
+		string(payload),
+	); err != nil {
+		return fmt.Errorf("failed to set mutation session: %w", err)
+	}
+
+	return nil
 }
 
 func (c *Client) executeOperation(

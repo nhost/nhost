@@ -24,10 +24,6 @@ interface ProfileStatusProps {
   children: ReactNode;
 }
 
-// A status dot and its label, linking to the card where that setting lives.
-// No border or padding, so it lines up with the name and email above it. At
-// rest it reads as a flag; on hover the label underlines and an arrow slides
-// in, so it's clear it's a link.
 function ProfileStatus({ active, section, children }: ProfileStatusProps) {
   return (
     <NextLink
@@ -62,14 +58,9 @@ function pluralize(count: number, word: string) {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
 
-/**
- * Profile summary at the top of the account settings: avatar, name, email,
- * member since and security status. Display only, everything is edited on
- * the pages below.
- */
 export default function AccountProfileHeader() {
   const user = useUserData();
-  const { isMfaEnabled, loading: loadingMfa } = useMfaEnabled();
+  const { isMfaEnabled, data: mfaData } = useMfaEnabled();
   const { data: securityKeysData } = useGetSecurityKeys();
   const { data: providersData } = useGetAuthUserProvidersQuery();
 
@@ -85,11 +76,6 @@ export default function AccountProfileHeader() {
     : null;
 
   return (
-    // Hidden on phones: it repeats what the pages show and pushes the
-    // settings below the fold. Same breakpoint as the sidebar dropdown.
-    // Frosted glass: the pages show through as they scroll under it. Once
-    // the page scrolls (`data-scrolled` on the sticky wrapper) it lifts with
-    // a shadow and its bottom edge catches the light, with a soft glow.
     <div className="relative hidden border-b bg-muted/50 shadow-none backdrop-blur-md backdrop-saturate-150 transition-shadow duration-200 before:pointer-events-none before:absolute before:inset-x-0 before:-bottom-1 before:h-2 before:bg-gradient-to-r before:from-transparent before:via-foreground/10 before:to-transparent before:opacity-0 before:blur-sm before:transition-opacity before:duration-200 after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-gradient-to-r after:from-transparent after:via-foreground/30 after:to-transparent after:opacity-0 after:transition-opacity after:duration-200 group-data-[scrolled=true]/account-header:shadow-lg group-data-[scrolled=true]/account-header:after:opacity-100 group-data-[scrolled=true]/account-header:before:opacity-100 motion-reduce:transition-none md:block">
       <div className="mx-auto flex w-full max-w-6xl flex-row items-center gap-6 px-5 py-6">
         <div className="flex min-w-0 flex-1 items-center gap-4">
@@ -136,7 +122,7 @@ export default function AccountProfileHeader() {
           )}
 
           <div className="flex flex-wrap gap-x-5 gap-y-2 sm:justify-end">
-            {!loadingMfa && (
+            {mfaData?.user && (
               <ProfileStatus
                 active={isMfaEnabled}
                 section="multi-factor-authentication"

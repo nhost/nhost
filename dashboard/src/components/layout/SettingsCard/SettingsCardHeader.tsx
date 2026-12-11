@@ -31,12 +31,6 @@ export interface SettingsCardHeaderProps
    */
   control?: React.ReactNode;
   /**
-   * `lg` for a standalone page made of one big card (password reset, email
-   * verify). Settings cards keep the default size, so titles match on every
-   * settings page.
-   */
-  size?: 'default' | 'lg';
-  /**
    * Content under the title and description, in the same column, so a
    * `control` on the right stays centred against all of it (e.g. a single
    * field with its Save button).
@@ -55,7 +49,6 @@ const SettingsCardHeader = ({
   icon,
   actions,
   control,
-  size = 'default',
   children,
   docsLink,
   ref,
@@ -88,14 +81,7 @@ const SettingsCardHeader = ({
       <div className="grid min-w-0 grid-flow-row gap-0.5">
         <div className="flex items-center gap-1">
           {typeof title === 'string' ? (
-            <h3
-              className={cn(
-                'font-semibold',
-                size === 'lg' ? 'text-xl' : 'text-lg',
-              )}
-            >
-              {title}
-            </h3>
+            <h3 className="font-semibold text-lg">{title}</h3>
           ) : (
             title
           )}

@@ -23,12 +23,12 @@ import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
 
-function ConfirmDisconnectGithubModal({
+function ConfirmUnlinkGithubModal({
   close,
-  onDisconnect,
+  onUnlink,
 }: {
   close: () => void;
-  onDisconnect: () => Promise<unknown>;
+  onUnlink: () => Promise<unknown>;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -38,14 +38,14 @@ function ConfirmDisconnectGithubModal({
 
     await execPromiseWithErrorToast(
       async () => {
-        await onDisconnect();
+        await onUnlink();
         close();
       },
       {
-        loadingMessage: 'Disconnecting GitHub account...',
-        successMessage: 'GitHub account has been disconnected successfully.',
+        loadingMessage: 'Unlinking GitHub account...',
+        successMessage: 'GitHub account unlinked.',
         errorMessage:
-          'An error occurred while disconnecting your GitHub account. Please try again.',
+          'An error occurred while unlinking your GitHub account. Please try again.',
       },
     );
 
@@ -56,23 +56,23 @@ function ConfirmDisconnectGithubModal({
     <div className="text-foreground">
       <DialogHeader>
         <DialogTitle className="text-xl leading-7 tracking-normal">
-          Disconnect GitHub
+          Unlink GitHub
         </DialogTitle>
       </DialogHeader>
       <DialogDescription className="mt-2 text-muted-foreground text-sm">
-        You can connect a different GitHub account afterwards. If you use GitHub
-        to sign in, make sure you still have another way to access your account.
+        You can link a different GitHub account afterwards. If you use GitHub to
+        sign in, make sure you still have another way to access your account.
       </DialogDescription>
 
       <div className="mt-4 flex items-center gap-2">
         <Checkbox
-          id="confirm-disconnect-github"
+          id="confirm-unlink-github"
           checked={confirm}
           onCheckedChange={(checked) => setConfirm(checked === true)}
-          aria-label="Confirm disconnect GitHub"
+          aria-label="Confirm unlink GitHub"
         />
-        <Label htmlFor="confirm-disconnect-github">
-          I&apos;m sure I want to disconnect GitHub from my account
+        <Label htmlFor="confirm-unlink-github">
+          I&apos;m sure I want to unlink GitHub from my account
         </Label>
       </div>
 
@@ -86,7 +86,7 @@ function ConfirmDisconnectGithubModal({
           loading={loading}
           disabled={!confirm}
         >
-          Disconnect
+          Unlink
         </ButtonWithLoading>
       </div>
     </div>
@@ -105,12 +105,12 @@ export default function SocialProvidersSettings() {
     (item) => item.providerId === 'github',
   );
   const isGithubConnected = isNotEmptyValue(githubUserProvider);
-  const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const [unlinkDialogOpen, setUnlinkDialogOpen] = useState(false);
 
   const [deleteGitHubUserProvider, { loading: deletingGitHubUserProvider }] =
     useDeleteAuthUserProviderMutation();
 
-  async function handleDisconnectGithub() {
+  async function handleUnlinkGithub() {
     const githubUserProviderId = githubUserProvider?.id;
 
     if (isEmptyValue(githubUserProviderId)) {
@@ -149,10 +149,7 @@ export default function SocialProvidersSettings() {
       description="Sign in with GitHub and connect repositories to your projects."
       action={
         isGithubConnected ? (
-          <Dialog
-            open={disconnectDialogOpen}
-            onOpenChange={setDisconnectDialogOpen}
-          >
+          <Dialog open={unlinkDialogOpen} onOpenChange={setUnlinkDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" disabled={deletingGitHubUserProvider}>
                 <Unlink className="mr-2 h-4 w-4" />
@@ -160,9 +157,9 @@ export default function SocialProvidersSettings() {
               </Button>
             </DialogTrigger>
             <DialogContent className="z-[9999] p-12 text-foreground">
-              <ConfirmDisconnectGithubModal
-                close={() => setDisconnectDialogOpen(false)}
-                onDisconnect={handleDisconnectGithub}
+              <ConfirmUnlinkGithubModal
+                close={() => setUnlinkDialogOpen(false)}
+                onUnlink={handleUnlinkGithub}
               />
             </DialogContent>
           </Dialog>

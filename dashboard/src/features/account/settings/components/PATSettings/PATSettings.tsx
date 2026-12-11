@@ -20,6 +20,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@/components/ui/v3/dialog';
 import { TableCell, TableRow } from '@/components/ui/v3/table';
 import {
@@ -100,23 +101,41 @@ export default function PATSettings() {
         title={null}
         description="Personal access tokens are unique authorization keys that grant individuals access to specific resources and services within a system or platform."
         control={
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              // Reset on open, not on close, so the title doesn't flip while
-              // the dialog fades out.
-              setTokenCreated(false);
-              setCreateDialogOpen(true);
-            }}
-          >
-            <PlusIcon className="mr-2 h-4 w-4" />
-            Create personal access token
-          </Button>
+          <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                // Reset on open, not on close, so the title doesn't flip
+                // while the dialog fades out.
+                onClick={() => setTokenCreated(false)}
+              >
+                <PlusIcon className="mr-2 h-4 w-4" />
+                Create personal access token
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="z-[9999] p-12 text-foreground sm:max-w-xl">
+              <DialogHeader>
+                <DialogTitle className="text-xl leading-7 tracking-normal">
+                  {tokenCreated
+                    ? 'Token created'
+                    : 'Create personal access token'}
+                </DialogTitle>
+                <DialogDescription>
+                  {tokenCreated
+                    ? 'Use it to sign in to the Nhost CLI or from your CI.'
+                    : 'Create a token to authenticate with Nhost services.'}
+                </DialogDescription>
+              </DialogHeader>
+              <CreatePATForm
+                onCancel={() => setCreateDialogOpen(false)}
+                onCreated={() => setTokenCreated(true)}
+              />
+            </DialogContent>
+          </Dialog>
         }
       />
 
-      {/* Same box as the environment variables and secrets lists. */}
       {availablePersonalAccessTokens.length > 0 && (
         <SettingsCardContent className="mt-2">
           <VariableGroup>
@@ -143,8 +162,6 @@ export default function PATSettings() {
                       </Tooltip>
                     )}
                   </TableCell>
-                  {/* On phones the expiry matters more, so the created
-                      date is hidden. */}
                   <TableCell className="hidden truncate text-muted-foreground sm:table-cell">
                     Created {new Date(pat.createdAt).toLocaleDateString()}
                   </TableCell>
@@ -181,25 +198,6 @@ export default function PATSettings() {
           </VariableGroup>
         </SettingsCardContent>
       )}
-
-      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="z-[9999] p-12 text-foreground sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl leading-7 tracking-normal">
-              {tokenCreated ? 'Token created' : 'Create personal access token'}
-            </DialogTitle>
-            <DialogDescription>
-              {tokenCreated
-                ? 'Use it to sign in to the Nhost CLI or from your CI.'
-                : 'Create a token to authenticate with Nhost services.'}
-            </DialogDescription>
-          </DialogHeader>
-          <CreatePATForm
-            onCancel={() => setCreateDialogOpen(false)}
-            onCreated={() => setTokenCreated(true)}
-          />
-        </DialogContent>
-      </Dialog>
 
       <AlertDialog
         open={!!tokenPendingDeletion}

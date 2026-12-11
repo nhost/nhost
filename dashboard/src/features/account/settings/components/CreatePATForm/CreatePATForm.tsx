@@ -110,11 +110,7 @@ export default function CreatePATForm({
         <CreatedPATAlert personalAccessToken={personalAccessToken} />
 
         <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button
-            type="button"
-            aria-label="Close personal access token dialog"
-            onClick={onCancel}
-          >
+          <Button type="button" onClick={onCancel}>
             Done
           </Button>
         </div>

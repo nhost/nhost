@@ -17,7 +17,6 @@ import { RetryableErrorBoundary } from '@/components/presentational/RetryableErr
 import { Spinner } from '@/components/ui/v3/spinner';
 import {
   ACCOUNT_SETTINGS_DEFAULT_TAB,
-  ACCOUNT_SETTINGS_GROUPS,
   ACCOUNT_SETTINGS_TABS,
   type AccountSettingsTab,
   getAccountSettingsHref,
@@ -69,20 +68,38 @@ function AccountSettingsNavigation() {
   return (
     <AreaSidebarRoot>
       <AreaSidebarNav ariaLabel="Account settings navigation">
-        {ACCOUNT_SETTINGS_GROUPS.map(({ label, tabs }) => (
-          <AreaSidebarGroup key={label} label={label}>
-            {tabs.map((tab) => (
-              <AreaSidebarLink
-                key={tab}
-                href={getAccountSettingsHref(tab)}
-                exact
-                shallow
-              >
-                {ACCOUNT_SETTINGS_TABS[tab].title}
-              </AreaSidebarLink>
-            ))}
-          </AreaSidebarGroup>
-        ))}
+        <AreaSidebarGroup label="Account">
+          <AreaSidebarLink
+            href={getAccountSettingsHref('general')}
+            exact
+            shallow
+          >
+            Account settings
+          </AreaSidebarLink>
+        </AreaSidebarGroup>
+        <AreaSidebarGroup label="Security">
+          <AreaSidebarLink
+            href={getAccountSettingsHref('authentication')}
+            exact
+            shallow
+          >
+            Authentication
+          </AreaSidebarLink>
+          <AreaSidebarLink
+            href={getAccountSettingsHref('sessions')}
+            exact
+            shallow
+          >
+            Sessions
+          </AreaSidebarLink>
+          <AreaSidebarLink
+            href={getAccountSettingsHref('personal-access-tokens')}
+            exact
+            shallow
+          >
+            Personal access tokens
+          </AreaSidebarLink>
+        </AreaSidebarGroup>
       </AreaSidebarNav>
     </AreaSidebarRoot>
   );
@@ -122,7 +139,7 @@ function AccountSettingsColumns({
 
   return (
     <div
-      className="h-full overflow-y-auto"
+      className="h-full scroll-pt-[var(--account-header-height)] overflow-y-auto"
       onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 8)}
       style={
         { '--account-header-height': `${headerHeight}px` } as CSSProperties
@@ -167,7 +184,7 @@ function AccountSettingsContent() {
       <h1 className="font-normal text-3xl">
         {ACCOUNT_SETTINGS_TABS[tab].title}
       </h1>
-      <RetryableErrorBoundary>
+      <RetryableErrorBoundary resetKeys={[tab]}>
         <Page />
       </RetryableErrorBoundary>
     </div>
@@ -193,8 +210,6 @@ export default function AccountSettingsPage() {
         sidebar={<AccountSettingsNavigation />}
       >
         <SettingsArea className="py-0">
-          {/* Only the settings wait for the first load: the profile and
-                the menu show right away. */}
           {isInitialLoading ? (
             <Spinner size="medium" wrapperClassName="gap-2">
               Loading account settings...
@@ -209,5 +224,7 @@ export default function AccountSettingsPage() {
 }
 
 AccountSettingsPage.getLayout = function getLayout(page: ReactElement) {
-  return <AccountSettingsLayout>{page}</AccountSettingsLayout>;
+  return (
+    <AccountSettingsLayout hideHeaderNavigation>{page}</AccountSettingsLayout>
+  );
 };

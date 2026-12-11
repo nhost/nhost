@@ -5,7 +5,6 @@ interface StatusDotProps {
   className?: string;
 }
 
-/** Green when a setting is on, grey when it is off. */
 export default function StatusDot({ active, className }: StatusDotProps) {
   return (
     <span

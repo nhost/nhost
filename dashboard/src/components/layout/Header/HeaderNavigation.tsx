@@ -5,10 +5,10 @@ import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatfo
 
 export default function HeaderNavigation() {
   const isPlatform = useIsPlatform();
-  const { query, pathname } = useRouter();
+  const { query } = useRouter();
   const { appSubdomain } = query;
 
-  if (!isPlatform || pathname === '/account') {
+  if (!isPlatform) {
     return null;
   }
 

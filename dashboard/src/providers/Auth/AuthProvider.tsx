@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { toast } from 'react-hot-toast';
+import useDeleteReplacedSession from '@/features/account/settings/hooks/useDeleteReplacedSession';
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import {
   clearGitHubToken,
@@ -36,6 +37,7 @@ const removableParams = [
 function AuthProvider({ children }: PropsWithChildren) {
   const nhost = useNhostClient();
   const [getAuthUserProviders] = useGetAuthUserProvidersLazyQuery();
+  const deleteReplacedSession = useDeleteReplacedSession();
   const { query, isReady: isRouterReady, push } = useRouter();
   const {
     code,
@@ -105,7 +107,8 @@ function AuthProvider({ children }: PropsWithChildren) {
         try {
           // Connecting GitHub from account or project settings runs the same
           // exchange, but only ever while already signed in.
-          const isSignIn = !nhost.getUserSession();
+          const previousSession = nhost.getUserSession();
+          const isSignIn = !previousSession;
 
           await nhost.auth.tokenExchange({
             code,
@@ -114,6 +117,7 @@ function AuthProvider({ children }: PropsWithChildren) {
           const exchangedSession = nhost.getUserSession();
           setSession(exchangedSession);
           removeQueryParamsFromUrl(...removableParams);
+          deleteReplacedSession(previousSession, exchangedSession);
 
           if (exchangedSession && signinProvider === 'github') {
             if (isSignIn) {

@@ -10,11 +10,6 @@ interface CreatedPATAlertProps {
   personalAccessToken: string;
 }
 
-/**
- * The new token in a read-only field with its copy button, like the
- * connection fields elsewhere, and the usual warning box saying it won't
- * show again.
- */
 export default function CreatedPATAlert({
   personalAccessToken,
 }: CreatedPATAlertProps) {

@@ -13,17 +13,19 @@ interface SecurityKeyProps {
 }
 
 function SecurityKey({ id, nickname }: SecurityKeyProps) {
+  const name = nickname || id;
+
   return (
     <TableRow className="group">
       <TableCell>
         <span className="flex min-w-0 items-center gap-3">
           <Fingerprint className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="truncate">{nickname || id}</span>
+          <span className="truncate">{name}</span>
         </span>
       </TableCell>
       <TableCell className="w-24">
         <div className="flex justify-end">
-          <RemoveSecurityKeyButton id={id} />
+          <RemoveSecurityKeyButton id={id} name={name} />
         </div>
       </TableCell>
     </TableRow>
@@ -50,7 +52,6 @@ function SecurityKeyList() {
   }
 
   return (
-    // Same box as the environment variables and secrets lists.
     <SettingsCardContent className="mt-2">
       <VariableGroup>
         {securityKeys.map(({ id, nickname }) => (

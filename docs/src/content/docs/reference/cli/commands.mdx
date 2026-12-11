@@ -269,7 +269,7 @@ Start local development environment.
 | `--apply-seeds` | Apply seeds. If the .nhost folder does not exist, seeds will be applied regardless of this flag. Env: `$NHOST_APPLY_SEEDS`. |
 | `--auth-port=""` | If specified, expose auth on this port. Not recommended. Default: `0`. |
 | `--ca-certificates=""` | Mounts and overrides path to CA certificates in the containers. Env: `$NHOST_CA_CERTIFICATES`. |
-| `--dashboard-version=""` | Dashboard version to use. Default: `"nhost/dashboard:3.14.0"`. Env: `$NHOST_DASHBOARD_VERSION`. |
+| `--dashboard-version=""` | Dashboard version to use. Default: `"nhost/dashboard:3.15.0"`. Env: `$NHOST_DASHBOARD_VERSION`. |
 | `--disable-tls` | Disable TLS. Env: `$NHOST_DISABLE_TLS`. |
 | `--down-on-error` | Skip confirmation. Env: `$NHOST_YES`. |
 | `--functions-port=""` | If specified, expose functions on this port. Not recommended. Default: `0`. |
@@ -278,6 +278,7 @@ Start local development environment.
 | `--hasura-port=""` | If specified, expose hasura on this port. Not recommended. Default: `0`. |
 | `--http-port=""` | HTTP port to listen on. Default: `443`. Env: `$NHOST_HTTP_PORT`. |
 | `--postgres-port=""` | Postgres port to listen on. Default: `5432`. Env: `$NHOST_POSTGRES_PORT`. |
+| `--run-service-healthcheck=""` | Local health checks as a JSON object mapping Run service names to command arrays, e.g. &#123;"ai":["ai","healthcheck"]&#125;. Env: `$NHOST_RUN_SERVICE_HEALTHCHECK`. |
 | `--run-service-volume=""` | Mount a local directory into a run service container. Format: `service-name=/local/path:/container/path`. Can be passed multiple times. Env: `$NHOST_RUN_SERVICE_VOLUME`. |
 | `--run-service=""` | Run service to add to the development environment. Can be passed multiple times. Comma-separated values are also accepted. Format: `/path/to/run-service.toml[:overlay_name]`. Env: `$NHOST_RUN_SERVICE`. |
 | `--storage-port=""` | If specified, expose storage on this port. Not recommended. Default: `0`. |
@@ -301,7 +302,7 @@ Start local development environment connected to an Nhost Cloud project.
 | --- | --- |
 | `--apply-seeds` | Apply seeds. If the .nhost folder does not exist, seeds will be applied regardless of this flag. Env: `$NHOST_APPLY_SEEDS`. |
 | `--ca-certificates=""` | Mounts and overrides path to CA certificates in the containers. Env: `$NHOST_CA_CERTIFICATES`. |
-| `--dashboard-version=""` | Dashboard version to use. Default: `"nhost/dashboard:3.14.0"`. Env: `$NHOST_DASHBOARD_VERSION`. |
+| `--dashboard-version=""` | Dashboard version to use. Default: `"nhost/dashboard:3.15.0"`. Env: `$NHOST_DASHBOARD_VERSION`. |
 | `--disable-tls` | Disable TLS. Env: `$NHOST_DISABLE_TLS`. |
 | `--down-on-error` | Skip confirmation. Env: `$NHOST_YES`. |
 | `--hasura-console-port=""` | If specified, expose hasura console on this port. Not recommended. Default: `0`. |

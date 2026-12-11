@@ -33,7 +33,7 @@ function WebauthnElevation({ onElevated }: Props) {
       setError(
         getElevationErrorMessage(
           err,
-          'Make sure your security key is connected and try again.',
+          'Make sure your passkey is available and try again.',
         ),
       );
       setIsVerifying(false);
@@ -49,7 +49,7 @@ function WebauthnElevation({ onElevated }: Props) {
     return (
       <Spinner size="xs" wrapperClassName="flex-row justify-center gap-1.5">
         <span className="text-muted-foreground text-xs">
-          Waiting for your security key...
+          Waiting for your passkey...
         </span>
       </Spinner>
     );
@@ -58,7 +58,7 @@ function WebauthnElevation({ onElevated }: Props) {
   return (
     <>
       <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t verify your security key</AlertTitle>
+        <AlertTitle>Couldn&apos;t verify your passkey</AlertTitle>
         <AlertDescription>{error}</AlertDescription>
       </Alert>
       <Button onClick={verify}>Try again</Button>

@@ -6,10 +6,6 @@ import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 
 export type AccountSettingsLayoutProps = StandaloneLayoutProps;
 
-/**
- * The header across the top and the account settings below. The page fills
- * the height so only its settings column scrolls, like project settings.
- */
 export default function AccountSettingsLayout({
   children,
   ...props

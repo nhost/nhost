@@ -10,9 +10,10 @@ import useRemoveSecurityKey from '@/features/account/settings/components/Securit
 
 interface Props {
   id: string;
+  name: string;
 }
 
-function RemoveSecurityKeyButton({ id }: Props) {
+function RemoveSecurityKeyButton({ id, name }: Props) {
   const removeSecurityKey = useRemoveSecurityKey();
 
   function handleClick() {
@@ -26,7 +27,7 @@ function RemoveSecurityKeyButton({ id }: Props) {
           type="button"
           variant="subtle"
           onClick={handleClick}
-          aria-label={`Remove passkey ${id}`}
+          aria-label={`Delete ${name}`}
           className="hover:text-destructive dark:hover:text-destructive"
         >
           <Trash2 className="h-4 w-4" />

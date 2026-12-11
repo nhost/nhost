@@ -129,7 +129,6 @@ export default function EmailSetting() {
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          {/* Before and after as tags, so the change reads at a glance. */}
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="max-w-full break-all rounded-md border bg-muted px-2.5 py-1 text-muted-foreground line-through">
               {user?.email}

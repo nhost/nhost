@@ -1,4 +1,3 @@
-import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import { ChartLine, Cookie, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
@@ -12,6 +11,7 @@ import {
   SettingsCardHeader,
 } from '@/components/layout/SettingsCard';
 import { Button } from '@/components/ui/v3/button';
+import { RadioGroup, RadioGroupCard } from '@/components/ui/v3/radio-group';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
 import { getToastStyleProps } from '@/utils/constants/settings';
@@ -92,10 +92,7 @@ export default function CookieSettings() {
       />
 
       <SettingsCardContent>
-        {/* Option cards instead of radio buttons: the same soft card
-            selector as the plan and role pickers. Still a radio group, so
-            arrow keys and screen readers work as before. */}
-        <RadioGroupPrimitive.Root
+        <RadioGroup
           aria-label="Cookies"
           value={choice ?? ''}
           onValueChange={(value) =>
@@ -104,11 +101,7 @@ export default function CookieSettings() {
           className="grid gap-3 sm:grid-cols-2"
         >
           {COOKIE_OPTIONS.map(({ value, title, description, icon: Icon }) => (
-            <RadioGroupPrimitive.Item
-              key={value}
-              value={value}
-              className="group flex cursor-pointer items-start gap-3 rounded-lg border bg-muted/10 p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-primary data-[state=checked]:bg-primary/[0.03]"
-            >
+            <RadioGroupCard key={value} value={value}>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
                 <Icon className="h-4 w-4 text-muted-foreground group-data-[state=checked]:text-primary" />
               </span>
@@ -118,9 +111,9 @@ export default function CookieSettings() {
                   {description}
                 </span>
               </span>
-            </RadioGroupPrimitive.Item>
+            </RadioGroupCard>
           ))}
-        </RadioGroupPrimitive.Root>
+        </RadioGroup>
 
         {isWithdrawing && (
           <p className="text-muted-foreground text-sm">

@@ -1,6 +1,9 @@
 {
   "root": false,
   "extends": "//",
+  "files": {
+    "includes": ["**", "!src/utils/__generated__/graphql.ts"]
+  },
   "linter": {
     "enabled": true,
     "rules": {
@@ -98,7 +101,6 @@
       }
     },
     "includes": [
-      "!src/styles/graphiql.min.css",
       "!src/utils/hasura-api/generated/**",
       "!src/utils/__generated__/**",
       "!public/**",
