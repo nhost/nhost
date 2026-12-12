@@ -19,3 +19,8 @@ templates/nextjs/.secrets.example:private-key:4
 templates/react/.secrets.example:private-key:4
 templates/svelte/.secrets.example:private-key:4
 templates/vue/.secrets.example:private-key:4
+
+# Generated TLS fixture keys for the local Auth OIDC integration stack.
+services/auth/build/dev/docker/oidc/certs/auth.key:private-key:1
+services/auth/build/dev/docker/oidc/certs/ca.key:private-key:1
+services/auth/build/dev/docker/oidc/certs/dex.key:private-key:1

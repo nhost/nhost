@@ -83,9 +83,8 @@ func makeTurnstileRequest(
 //   - Verification endpoints (/verify suffix, or the SMS OTP verify endpoint
 //     which ends in /otp)
 //   - OAuth callback endpoints (/callback suffix)
-//   - OAuth GET redirect initiators (/signin/provider/* and /signup/provider/*):
-//     the browser cannot attach custom headers to a window.location redirect,
-//     so a Turnstile token cannot be delivered on these paths.
+//   - Browser OAuth initiators (/signin/provider/* and /signup/provider/*)
+//   - OIDC signup and ID-token signup (/signup/oidc/* and /signup/idtoken)
 func requiresTurnstile(path, prefix string) bool {
 	if strings.HasSuffix(path, "/verify") ||
 		strings.HasSuffix(path, "/callback") ||
@@ -94,7 +93,9 @@ func requiresTurnstile(path, prefix string) bool {
 	}
 
 	if strings.HasPrefix(path, prefix+"/signin/provider/") ||
-		strings.HasPrefix(path, prefix+"/signup/provider/") {
+		strings.HasPrefix(path, prefix+"/signup/provider/") ||
+		strings.HasPrefix(path, prefix+"/signup/oidc/") ||
+		path == prefix+"/signup/idtoken" {
 		return false
 	}
 

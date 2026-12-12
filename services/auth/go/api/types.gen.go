@@ -186,6 +186,7 @@ const (
 	OauthProfileFetchFailed         ErrorResponseError = "oauth-profile-fetch-failed"
 	OauthProviderError              ErrorResponseError = "oauth-provider-error"
 	OauthTokenEchangeFailed         ErrorResponseError = "oauth-token-echange-failed"
+	OidcEmailRequired               ErrorResponseError = "oidc-email-required"
 	OtpTooManyAttempts              ErrorResponseError = "otp-too-many-attempts"
 	PasswordInHibpDatabase          ErrorResponseError = "password-in-hibp-database"
 	PasswordTooShort                ErrorResponseError = "password-too-short"
@@ -245,6 +246,8 @@ func (e ErrorResponseError) Valid() bool {
 	case OauthProviderError:
 		return true
 	case OauthTokenEchangeFailed:
+		return true
+	case OidcEmailRequired:
 		return true
 	case OtpTooManyAttempts:
 		return true
@@ -1018,6 +1021,15 @@ type AuthenticatorSelection struct {
 // AuthenticatorTransport The authenticator transports that can be used
 type AuthenticatorTransport string
 
+// CompleteLinkOidcRequest Proof for linking a verified custom OIDC identity
+type CompleteLinkOidcRequest struct {
+	// Code The one-time link code from the application's callback URL
+	Code string `json:"code"`
+
+	// CodeVerifier The original PKCE verifier kept by the application
+	CodeVerifier string `json:"codeVerifier"`
+}
+
 // ConveyancePreference The attestation conveyance preference
 type ConveyancePreference string
 
@@ -1147,6 +1159,24 @@ type LinkIdTokenRequest struct {
 	// Nonce Nonce used during sign in process
 	Nonce    *string         `json:"nonce,omitempty"`
 	Provider IdTokenProvider `json:"provider"`
+}
+
+// LinkOidcRequest PKCE challenge and application redirect options for linking
+type LinkOidcRequest struct {
+	// CodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
+	CodeChallenge OIDCCodeChallenge `json:"codeChallenge"`
+
+	// RedirectTo Allowed application URL to return to after linking
+	RedirectTo *string `json:"redirectTo,omitempty"`
+
+	// State Application state to include in the callback redirect
+	State *string `json:"state,omitempty"`
+}
+
+// LinkOidcResponse Authorization URL for linking a custom OIDC identity
+type LinkOidcResponse struct {
+	// RedirectUrl The identity provider's authorization URL
+	RedirectUrl string `json:"redirectUrl"`
 }
 
 // MFAChallengePayload Challenge payload for multi-factor authentication
@@ -1289,6 +1319,9 @@ type OAuth2UserinfoResponse struct {
 	Sub                  string                 `json:"sub"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
+
+// OIDCCodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
+type OIDCCodeChallenge = string
 
 // OKResponse defines model for OKResponse.
 type OKResponse string
@@ -1460,6 +1493,16 @@ type SignInOTPEmailVerifyResponse struct {
 	Session *Session `json:"session,omitempty"`
 }
 
+// SignInOidcIdTokenRequest defines model for SignInOidcIdTokenRequest.
+type SignInOidcIdTokenRequest struct {
+	// IdToken Signed ID token issued by the configured OIDC provider
+	IdToken string `json:"idToken"`
+
+	// Nonce Original random nonce whose SHA-256 hex digest was sent to the identity provider. Required unless the provider disables nonce checks.
+	Nonce   *string        `json:"nonce,omitempty"`
+	Options *SignUpOptions `json:"options,omitempty"`
+}
+
 // SignInPATRequest defines model for SignInPATRequest.
 type SignInPATRequest struct {
 	// PersonalAccessToken PAT
@@ -1555,6 +1598,16 @@ type SignUpOTPEmailRequest struct {
 	// Email A valid email
 	Email   openapi_types.Email `json:"email"`
 	Options *SignUpOptions      `json:"options,omitempty"`
+}
+
+// SignUpOidcIdTokenRequest defines model for SignUpOidcIdTokenRequest.
+type SignUpOidcIdTokenRequest struct {
+	// IdToken Signed ID token issued by the configured OIDC provider
+	IdToken string `json:"idToken"`
+
+	// Nonce Original random nonce whose SHA-256 hex digest was sent to the identity provider. Required unless the provider disables nonce checks.
+	Nonce   *string        `json:"nonce,omitempty"`
+	Options *SignUpOptions `json:"options,omitempty"`
 }
 
 // SignUpOptions defines model for SignUpOptions.
@@ -1809,6 +1862,27 @@ type VerifyTokenRequest struct {
 	Token *string `json:"token,omitempty"`
 }
 
+// OIDCBrowserCodeChallenge Base64url-encoded S256 challenge derived from the application's PKCE verifier
+type OIDCBrowserCodeChallenge = OIDCCodeChallenge
+
+// OIDCDefaultRole defines model for OIDCDefaultRole.
+type OIDCDefaultRole = string
+
+// OIDCDisplayName defines model for OIDCDisplayName.
+type OIDCDisplayName = string
+
+// OIDCLocale defines model for OIDCLocale.
+type OIDCLocale = string
+
+// OIDCRedirectTo defines model for OIDCRedirectTo.
+type OIDCRedirectTo = string
+
+// OIDCState defines model for OIDCState.
+type OIDCState = string
+
+// OidcProvider defines model for OidcProvider.
+type OidcProvider = string
+
 // RedirectToQuery Target URL for the redirect
 type RedirectToQuery = string
 
@@ -1886,6 +1960,54 @@ type Oauth2AuthorizePostFormdataBody struct {
 type Oauth2LoginGetParams struct {
 	// RequestId The pending authorization request identifier.
 	RequestId openapi_types.UUID `form:"request_id" json:"request_id"`
+}
+
+// OidcCallbackParams defines parameters for OidcCallback.
+type OidcCallbackParams struct {
+	// State Signed Auth flow state
+	State string `form:"state" json:"state"`
+
+	// Code Authorization code returned by the identity provider
+	Code *string `form:"code,omitempty" json:"code,omitempty"`
+
+	// Iss Issuer identifier returned by the identity provider (RFC 9207); must match the configured issuer when present and is required when discovery requires it
+	Iss *string `form:"iss,omitempty" json:"iss,omitempty"`
+
+	// Error Error returned by the identity provider
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+
+	// ErrorDescription Error detail returned by the identity provider
+	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
+
+	// ErrorUri Error information URL returned by the identity provider
+	ErrorUri *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
+}
+
+// SignInOidcParams defines parameters for SignInOidc.
+type SignInOidcParams struct {
+	// CodeChallenge Base64url-encoded S256 challenge for the Auth authorization code.
+	CodeChallenge OIDCBrowserCodeChallenge `form:"codeChallenge" json:"codeChallenge"`
+
+	// RedirectTo Allowed application URL to return to after the OIDC flow
+	RedirectTo *OIDCRedirectTo `form:"redirectTo,omitempty" json:"redirectTo,omitempty"`
+
+	// State Application state to include in the callback redirect
+	State *OIDCState `form:"state,omitempty" json:"state,omitempty"`
+
+	// AllowedRoles Allowed roles for a new user
+	AllowedRoles *[]string `form:"allowedRoles,omitempty" json:"allowedRoles,omitempty"`
+
+	// DefaultRole Default role for a new user
+	DefaultRole *OIDCDefaultRole `form:"defaultRole,omitempty" json:"defaultRole,omitempty"`
+
+	// DisplayName Display name for a new user
+	DisplayName *OIDCDisplayName `form:"displayName,omitempty" json:"displayName,omitempty"`
+
+	// Locale Locale for a new user
+	Locale *OIDCLocale `form:"locale,omitempty" json:"locale,omitempty"`
+
+	// Metadata JSON-encoded metadata for a new user
+	Metadata *map[string]interface{} `form:"metadata,omitempty" json:"metadata,omitempty"`
 }
 
 // SignInProviderParams defines parameters for SignInProvider.
@@ -1988,6 +2110,33 @@ type SignInProviderCallbackPostParamsProvider string
 // GetProviderTokensParamsProvider defines parameters for GetProviderTokens.
 type GetProviderTokensParamsProvider string
 
+// SignUpOidcParams defines parameters for SignUpOidc.
+type SignUpOidcParams struct {
+	// CodeChallenge Base64url-encoded S256 challenge for the Auth authorization code.
+	CodeChallenge OIDCBrowserCodeChallenge `form:"codeChallenge" json:"codeChallenge"`
+
+	// RedirectTo Allowed application URL to return to after the OIDC flow
+	RedirectTo *OIDCRedirectTo `form:"redirectTo,omitempty" json:"redirectTo,omitempty"`
+
+	// State Application state to include in the callback redirect
+	State *OIDCState `form:"state,omitempty" json:"state,omitempty"`
+
+	// AllowedRoles Allowed roles for a new user
+	AllowedRoles *[]string `form:"allowedRoles,omitempty" json:"allowedRoles,omitempty"`
+
+	// DefaultRole Default role for a new user
+	DefaultRole *OIDCDefaultRole `form:"defaultRole,omitempty" json:"defaultRole,omitempty"`
+
+	// DisplayName Display name for a new user
+	DisplayName *OIDCDisplayName `form:"displayName,omitempty" json:"displayName,omitempty"`
+
+	// Locale Locale for a new user
+	Locale *OIDCLocale `form:"locale,omitempty" json:"locale,omitempty"`
+
+	// Metadata JSON-encoded metadata for a new user
+	Metadata *map[string]interface{} `form:"metadata,omitempty" json:"metadata,omitempty"`
+}
+
 // SignUpProviderParams defines parameters for SignUpProvider.
 type SignUpProviderParams struct {
 	// AllowedRoles Array of allowed roles for the user
@@ -2060,6 +2209,12 @@ type VerifyElevateWebauthnJSONRequestBody = SignInWebauthnVerifyRequest
 // LinkIdTokenJSONRequestBody defines body for LinkIdToken for application/json ContentType.
 type LinkIdTokenJSONRequestBody = LinkIdTokenRequest
 
+// LinkOidcJSONRequestBody defines body for LinkOidc for application/json ContentType.
+type LinkOidcJSONRequestBody = LinkOidcRequest
+
+// CompleteLinkOidcJSONRequestBody defines body for CompleteLinkOidc for application/json ContentType.
+type CompleteLinkOidcJSONRequestBody = CompleteLinkOidcRequest
+
 // Oauth2AuthorizePostFormdataRequestBody defines body for Oauth2AuthorizePost for application/x-www-form-urlencoded ContentType.
 type Oauth2AuthorizePostFormdataRequestBody Oauth2AuthorizePostFormdataBody
 
@@ -2089,6 +2244,9 @@ type SignInIdTokenJSONRequestBody = SignInIdTokenRequest
 
 // VerifySignInMfaTotpJSONRequestBody defines body for VerifySignInMfaTotp for application/json ContentType.
 type VerifySignInMfaTotpJSONRequestBody = SignInMfaTotpRequest
+
+// SignInOidcIdTokenJSONRequestBody defines body for SignInOidcIdToken for application/json ContentType.
+type SignInOidcIdTokenJSONRequestBody = SignInOidcIdTokenRequest
 
 // SignInOTPEmailJSONRequestBody defines body for SignInOTPEmail for application/json ContentType.
 type SignInOTPEmailJSONRequestBody = SignInOTPEmailRequest
@@ -2125,6 +2283,9 @@ type SignUpEmailPasswordJSONRequestBody = SignUpEmailPasswordRequest
 
 // SignUpIdTokenJSONRequestBody defines body for SignUpIdToken for application/json ContentType.
 type SignUpIdTokenJSONRequestBody = SignUpIdTokenRequest
+
+// SignUpOidcIdTokenJSONRequestBody defines body for SignUpOidcIdToken for application/json ContentType.
+type SignUpOidcIdTokenJSONRequestBody = SignUpOidcIdTokenRequest
 
 // SignUpOTPEmailJSONRequestBody defines body for SignUpOTPEmail for application/json ContentType.
 type SignUpOTPEmailJSONRequestBody = SignUpOTPEmailRequest

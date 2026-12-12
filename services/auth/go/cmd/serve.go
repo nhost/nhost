@@ -187,6 +187,8 @@ const (
 	flagTwitterConsumerKey                       = "twitter-consumer-key"
 	flagTwitterConsumerSecret                    = "twitter-consumer-secret"
 	flagDisableAutoSignup                        = "disable-auto-signup"
+	flagOIDCProviders                            = "provider-oidc"
+	flagOIDCAllowPrivateIPs                      = "provider-oidc-allow-private-ips"
 	flagOAuth2ProviderEnabled                    = "oauth2-provider-enabled"
 	flagOAuth2ProviderLoginURL                   = "oauth2-provider-login-url"
 	flagOAuth2ProviderAccessTokenTTL             = "oauth2-provider-access-token-ttl"  //nolint:gosec
@@ -1330,6 +1332,18 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 				Category: "signup",
 				Sources:  cli.EnvVars("AUTH_DISABLE_AUTO_SIGNUP"),
 			},
+			&cli.StringFlag{ //nolint: exhaustruct
+				Name:     flagOIDCProviders,
+				Usage:    "JSON object of custom OpenID Connect providers keyed by slug",
+				Category: "providers",
+				Sources:  cli.EnvVars("AUTH_PROVIDER_OIDC"),
+			},
+			&cli.BoolFlag{ //nolint: exhaustruct
+				Name:     flagOIDCAllowPrivateIPs,
+				Usage:    "Allow HTTPS requests to private IdP addresses (operator setting)",
+				Category: "providers",
+				Sources:  cli.EnvVars("AUTH_PROVIDER_OIDC_ALLOW_PRIVATE_IPS"),
+			},
 			// OAuth2 Identity Provider flags
 			&cli.BoolFlag{ //nolint: exhaustruct
 				Name:     flagOAuth2ProviderEnabled,
@@ -1471,14 +1485,14 @@ func getGoServer(
 	cmd *cli.Command,
 	db *sql.Queries,
 	encrypter *crypto.Encrypter,
+	config controller.Config,
+	customProviders *providers.OIDCRegistry,
 	logger *slog.Logger,
 ) (*http.Server, error) {
-	ctrl, jwtGetter, err := getController(ctx, cmd, db, encrypter, logger)
+	ctrl, jwtGetter, err := getController(ctx, cmd, db, encrypter, config, customProviders, logger)
 	if err != nil {
 		return nil, err
 	}
-
-	handler := controller.NewStrictHandler(ctrl)
 
 	swagger, err := api.GetSpec()
 	if err != nil {
@@ -1496,6 +1510,8 @@ func getGoServer(
 		return nil, fmt.Errorf("failed to create router: %w", err)
 	}
 
+	router.Use(middleware.OIDCRequests(cmd.String(flagAPIPrefix)))
+
 	if cmd.String(flagTurnstileSecret) != "" {
 		router.Use(middleware.Turnstile( //nolint:contextcheck
 			cmd.String(flagTurnstileSecret), cmd.String(flagAPIPrefix),
@@ -1508,7 +1524,7 @@ func getGoServer(
 
 	api.RegisterHandlersWithOptions(
 		router,
-		handler,
+		controller.NewStrictHandler(ctrl),
 		api.GinServerOptions{
 			BaseURL:      cmd.String(flagAPIPrefix),
 			Middlewares:  []api.MiddlewareFunc{mw},
@@ -1530,13 +1546,11 @@ func getGoServer(
 		})
 	}
 
-	server := &http.Server{ //nolint:exhaustruct
+	return &http.Server{ //nolint:exhaustruct
 		Addr:              ":" + cmd.String(flagPort),
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second, //nolint:mnd
-	}
-
-	return server, nil
+	}, nil
 }
 
 func validateOauth2ProviderConfig(cmd *cli.Command, jwtGetter *controller.JWTGetter) error {
@@ -1575,13 +1589,10 @@ func getController(
 	cmd *cli.Command,
 	db *sql.Queries,
 	encrypter *crypto.Encrypter,
+	config controller.Config,
+	customProviders *providers.OIDCRegistry,
 	logger *slog.Logger,
 ) (*controller.Controller, *controller.JWTGetter, error) {
-	config, err := getConfig(cmd)
-	if err != nil {
-		return nil, nil, fmt.Errorf("problem creating config: %w", err)
-	}
-
 	emailer, smsClient, jwtGetter, idTokenValidator, err := getDependencies(ctx, cmd, db, logger)
 	if err != nil {
 		return nil, nil, err
@@ -1604,6 +1615,7 @@ func getController(
 		smsClient,
 		hibp.NewClient(),
 		oauthProviders,
+		customProviders,
 		idTokenValidator,
 		controller.NewTotp(cmd.String(flagTOTPIssuer), time.Now),
 		encrypter,
@@ -1613,6 +1625,10 @@ func getController(
 		return nil, nil, fmt.Errorf("failed to create controller: %w", err)
 	}
 
+	if err := registerOIDCProviders(ctx, db, customProviders); err != nil {
+		return nil, nil, err
+	}
+
 	return ctrl, jwtGetter, nil
 }
 
@@ -1620,6 +1636,16 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	logger := getLogger(cmd.Bool(flagDebug), cmd.Bool(flagLogFormatTEXT))
 	logger.InfoContext(ctx, cmd.Root().Name+" v"+cmd.Root().Version)
 	logFlags(ctx, logger, cmd)
+
+	config, err := getConfig(cmd)
+	if err != nil {
+		return fmt.Errorf("problem creating config: %w", err)
+	}
+
+	customProviders, err := getOIDCRegistry(cmd, config.ServerURL, logger)
+	if err != nil {
+		return err
+	}
 
 	servCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -1640,7 +1666,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("failed to apply migrations: %w", err)
 	}
 
-	server, err := getGoServer(ctx, cmd, db, encrypter, logger)
+	server, err := getGoServer(ctx, cmd, db, encrypter, config, customProviders, logger)
 	if err != nil {
 		return fmt.Errorf("failed to create server: %w", err)
 	}

@@ -315,6 +315,7 @@ export type ErrorResponseError =
   | 'forbidden-anonymous'
   | 'internal-server-error'
   | 'invalid-email-password'
+  | 'oidc-email-required'
   | 'invalid-request'
   | 'locale-not-allowed'
   | 'password-too-short'
@@ -445,6 +446,67 @@ export interface LinkIdTokenRequest {
    * Nonce used during sign in process
    */
   nonce?: string;
+}
+
+/**
+ * PKCE challenge and application redirect options for linking
+ @property codeChallenge (`string`) - Base64url-encoded S256 challenge derived from the application's PKCE verifier
+    *    Example - `"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"`
+    *    Pattern - ^[A-Za-z0-9_-]{43}$
+ @property redirectTo? (`string`) - Allowed application URL to return to after linking
+    *    MaxLength - 512
+ @property state? (`string`) - Application state to include in the callback redirect
+    *    MaxLength - 256*/
+export interface LinkOidcRequest {
+  /**
+   * Base64url-encoded S256 challenge derived from the application's PKCE verifier
+   *    Example - `"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"`
+   *    Pattern - ^[A-Za-z0-9_-]{43}$
+   */
+  codeChallenge: string;
+  /**
+   * Allowed application URL to return to after linking
+   *    MaxLength - 512
+   */
+  redirectTo?: string;
+  /**
+   * Application state to include in the callback redirect
+   *    MaxLength - 256
+   */
+  state?: string;
+}
+
+/**
+ * Proof for linking a verified custom OIDC identity
+ @property code (`string`) - The one-time link code from the application's callback URL
+    *    MinLength - 1
+    *    MaxLength - 8192
+ @property codeVerifier (`string`) - The original PKCE verifier kept by the application
+    *    Pattern - ^[A-Za-z0-9._~-]{43,128}$*/
+export interface CompleteLinkOidcRequest {
+  /**
+   * The one-time link code from the application's callback URL
+   *    MinLength - 1
+   *    MaxLength - 8192
+   */
+  code: string;
+  /**
+   * The original PKCE verifier kept by the application
+   *    Pattern - ^[A-Za-z0-9._~-]{43,128}$
+   */
+  codeVerifier: string;
+}
+
+/**
+ * Authorization URL for linking a custom OIDC identity
+ @property redirectUrl (`string`) - The identity provider's authorization URL
+    *    Format - uri*/
+export interface LinkOidcResponse {
+  /**
+   * The identity provider's authorization URL
+   *    Format - uri
+   */
+  redirectUrl: string;
 }
 
 /**
@@ -830,6 +892,67 @@ export interface SignInEmailPasswordResponse {
    * Challenge payload for multi-factor authentication
    */
   mfa?: MFAChallengePayload;
+}
+
+/**
+ * Base64url-encoded S256 challenge derived from the application's PKCE verifier
+ */
+export type OIDCCodeChallenge = string;
+
+/**
+ * 
+ @property idToken (`string`) - Signed ID token issued by the configured OIDC provider
+    *    MinLength - 1
+    *    MaxLength - 16384
+ @property nonce? (`string`) - Original random nonce whose SHA-256 hex digest was sent to the identity provider. Required unless the provider disables nonce checks.
+    *    MinLength - 1
+    *    MaxLength - 256
+ @property options? (`SignUpOptions`) - */
+export interface SignInOidcIdTokenRequest {
+  /**
+   * Signed ID token issued by the configured OIDC provider
+   *    MinLength - 1
+   *    MaxLength - 16384
+   */
+  idToken: string;
+  /**
+   * Original random nonce whose SHA-256 hex digest was sent to the identity provider. Required unless the provider disables nonce checks.
+   *    MinLength - 1
+   *    MaxLength - 256
+   */
+  nonce?: string;
+  /**
+   *
+   */
+  options?: SignUpOptions;
+}
+
+/**
+ * 
+ @property idToken (`string`) - Signed ID token issued by the configured OIDC provider
+    *    MinLength - 1
+    *    MaxLength - 16384
+ @property nonce? (`string`) - Original random nonce whose SHA-256 hex digest was sent to the identity provider. Required unless the provider disables nonce checks.
+    *    MinLength - 1
+    *    MaxLength - 256
+ @property options? (`SignUpOptions`) - */
+export interface SignUpOidcIdTokenRequest {
+  /**
+   * Signed ID token issued by the configured OIDC provider
+   *    MinLength - 1
+   *    MaxLength - 16384
+   */
+  idToken: string;
+  /**
+   * Original random nonce whose SHA-256 hex digest was sent to the identity provider. Required unless the provider disables nonce checks.
+   *    MinLength - 1
+   *    MaxLength - 256
+   */
+  nonce?: string;
+  /**
+   *
+   */
+  options?: SignUpOptions;
 }
 
 /**
@@ -2265,6 +2388,41 @@ export type RedirectToQuery = string;
 /**
  *
  */
+export type OidcProvider = string;
+
+/**
+ * Base64url-encoded S256 challenge derived from the application's PKCE verifier
+ */
+export type OIDCBrowserCodeChallenge = string;
+
+/**
+ *
+ */
+export type OIDCRedirectTo = string;
+
+/**
+ *
+ */
+export type OIDCState = string;
+
+/**
+ *
+ */
+export type OIDCDefaultRole = string;
+
+/**
+ *
+ */
+export type OIDCDisplayName = string;
+
+/**
+ *
+ */
+export type OIDCLocale = string;
+
+/**
+ *
+ */
 export type SignInProvider =
   | 'apple'
   | 'github'
@@ -2370,6 +2528,68 @@ export interface Oauth2AuthorizePostBody {
 }
 
 /**
+ * Parameters for the signInOidc method.
+    @property codeChallenge (OIDCBrowserCodeChallenge) - Base64url-encoded S256 challenge for the Auth authorization code.
+  
+    *    Base64url-encoded S256 challenge derived from the application's PKCE verifier
+    @property redirectTo? (OIDCRedirectTo) - Allowed application URL to return to after the OIDC flow
+  
+    @property state? (OIDCState) - Application state to include in the callback redirect
+  
+    @property allowedRoles? (string[]) - Allowed roles for a new user
+  
+    @property defaultRole? (OIDCDefaultRole) - Default role for a new user
+  
+    @property displayName? (OIDCDisplayName) - Display name for a new user
+  
+    @property locale? (OIDCLocale) - Locale for a new user
+  
+    @property metadata? (Record<string, unknown>) - JSON-encoded metadata for a new user
+  */
+export interface SignInOidcParams {
+  /**
+   * Base64url-encoded S256 challenge for the Auth authorization code.
+  
+    *    Base64url-encoded S256 challenge derived from the application's PKCE verifier
+   */
+  codeChallenge: OIDCBrowserCodeChallenge;
+  /**
+   * Allowed application URL to return to after the OIDC flow
+  
+   */
+  redirectTo?: OIDCRedirectTo;
+  /**
+   * Application state to include in the callback redirect
+  
+   */
+  state?: OIDCState;
+  /**
+   * Allowed roles for a new user
+  
+   */
+  allowedRoles?: string[];
+  /**
+   * Default role for a new user
+  
+   */
+  defaultRole?: OIDCDefaultRole;
+  /**
+   * Display name for a new user
+  
+   */
+  displayName?: OIDCDisplayName;
+  /**
+   * Locale for a new user
+  
+   */
+  locale?: OIDCLocale;
+  /**
+   * JSON-encoded metadata for a new user
+  
+   */
+  metadata?: Record<string, unknown>;
+}
+/**
  * Parameters for the signInProvider method.
     @property allowedRoles? (string[]) - Array of allowed roles for the user
   
@@ -2453,6 +2673,68 @@ export interface SignInProviderParams {
   
    */
   codeChallenge?: string;
+}
+/**
+ * Parameters for the signUpOidc method.
+    @property codeChallenge (OIDCBrowserCodeChallenge) - Base64url-encoded S256 challenge for the Auth authorization code.
+  
+    *    Base64url-encoded S256 challenge derived from the application's PKCE verifier
+    @property redirectTo? (OIDCRedirectTo) - Allowed application URL to return to after the OIDC flow
+  
+    @property state? (OIDCState) - Application state to include in the callback redirect
+  
+    @property allowedRoles? (string[]) - Allowed roles for a new user
+  
+    @property defaultRole? (OIDCDefaultRole) - Default role for a new user
+  
+    @property displayName? (OIDCDisplayName) - Display name for a new user
+  
+    @property locale? (OIDCLocale) - Locale for a new user
+  
+    @property metadata? (Record<string, unknown>) - JSON-encoded metadata for a new user
+  */
+export interface SignUpOidcParams {
+  /**
+   * Base64url-encoded S256 challenge for the Auth authorization code.
+  
+    *    Base64url-encoded S256 challenge derived from the application's PKCE verifier
+   */
+  codeChallenge: OIDCBrowserCodeChallenge;
+  /**
+   * Allowed application URL to return to after the OIDC flow
+  
+   */
+  redirectTo?: OIDCRedirectTo;
+  /**
+   * Application state to include in the callback redirect
+  
+   */
+  state?: OIDCState;
+  /**
+   * Allowed roles for a new user
+  
+   */
+  allowedRoles?: string[];
+  /**
+   * Default role for a new user
+  
+   */
+  defaultRole?: OIDCDefaultRole;
+  /**
+   * Display name for a new user
+  
+   */
+  displayName?: OIDCDisplayName;
+  /**
+   * Locale for a new user
+  
+   */
+  locale?: OIDCLocale;
+  /**
+   * JSON-encoded metadata for a new user
+  
+   */
+  metadata?: Record<string, unknown>;
 }
 /**
  * Parameters for the signUpProvider method.
@@ -2791,6 +3073,32 @@ export interface Client {
   ): Promise<FetchResponse<OKResponse>>;
 
   /**
+     Summary: Start linking a custom OIDC identity
+     Start linking an identity from the configured OIDC provider to the authenticated account. Use the Auth session access token, with elevated permissions when required. Generate an S256 PKCE challenge and keep its verifier in the application. Navigate to the returned redirect URL, then send the `linkCode` from the application redirect and the verifier to `POST /link/oidc/{provider}/complete`.
+
+     This method may return different T based on the response code:
+     - 200: LinkOidcResponse
+     */
+  linkOidc(
+    provider: OidcProvider,
+    body: LinkOidcRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<LinkOidcResponse>>;
+
+  /**
+     Summary: Complete linking a custom OIDC identity
+     Attach the verified identity using the link code and the original PKCE verifier. Authenticate as the same user who started the flow, with elevated permissions when required. When the application supplies state, verify the returned state before completing the link.
+
+     This method may return different T based on the response code:
+     - 200: OKResponse
+     */
+  completeLinkOidc(
+    provider: OidcProvider,
+    body: CompleteLinkOidcRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<OKResponse>>;
+
+  /**
      Summary: Generate TOTP secret
      Generate a Time-based One-Time Password (TOTP) secret for setting up multi-factor authentication
 
@@ -2851,6 +3159,31 @@ When `AUTH_DISABLE_AUTO_SIGNUP` is enabled, users must use the `/signup/idtoken`
      */
   signInIdToken(
     body: SignInIdTokenRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<SessionPayload>>;
+
+  /**
+     Summary: Sign In with a custom OIDC provider
+     Start browser authentication with a named OIDC provider and a PKCE challenge for the Auth code exchange. A new custom-OIDC identity (one not already bound to a user by issuer and subject) requires an email claim to sign in or sign up; otherwise authentication fails with oidc-email-required. Request the email scope and ensure the provider returns email in the ID token or UserInfo. Existing issuer-bound identities can sign in without an email claim. Email alone never links a custom-OIDC identity to an existing account.
+
+     As this method is a redirect, it returns a URL string instead of a Promise
+     */
+  signInOidcURL(
+    provider: OidcProvider,
+    params: SignInOidcParams,
+    options?: RequestInit,
+  ): string;
+
+  /**
+     Summary: Sign In with a custom OIDC ID token
+     Authenticate a native application using an ID token issued to an allowed audience of the configured provider. A new custom-OIDC identity (one not already bound to a user by issuer and subject) requires an email claim to sign in or sign up; otherwise authentication fails with oidc-email-required. Request the email scope and ensure the provider returns email in the ID token or UserInfo. Existing issuer-bound identities can sign in without an email claim. Email alone never links a custom-OIDC identity to an existing account.
+
+     This method may return different T based on the response code:
+     - 200: SessionPayload
+     */
+  signInOidcIdToken(
+    provider: OidcProvider,
+    body: SignInOidcIdTokenRequest,
     options?: RequestInit,
   ): Promise<FetchResponse<SessionPayload>>;
 
@@ -3100,6 +3433,31 @@ If the user already exists, a `user-already-exists` error is returned.
      */
   signUpIdToken(
     body: SignUpIdTokenRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<SessionPayload>>;
+
+  /**
+     Summary: Sign Up with a custom OIDC provider
+     Start browser authentication with a named OIDC provider and a PKCE challenge for the Auth code exchange. A new custom-OIDC identity (one not already bound to a user by issuer and subject) requires an email claim to sign in or sign up; otherwise authentication fails with oidc-email-required. Request the email scope and ensure the provider returns email in the ID token or UserInfo. Existing issuer-bound identities can sign in without an email claim. Email alone never links a custom-OIDC identity to an existing account.
+
+     As this method is a redirect, it returns a URL string instead of a Promise
+     */
+  signUpOidcURL(
+    provider: OidcProvider,
+    params: SignUpOidcParams,
+    options?: RequestInit,
+  ): string;
+
+  /**
+     Summary: Sign Up with a custom OIDC ID token
+     Authenticate a native application using an ID token issued to an allowed audience of the configured provider. A new custom-OIDC identity (one not already bound to a user by issuer and subject) requires an email claim to sign in or sign up; otherwise authentication fails with oidc-email-required. Request the email scope and ensure the provider returns email in the ID token or UserInfo. Existing issuer-bound identities can sign in without an email claim. Email alone never links a custom-OIDC identity to an existing account.
+
+     This method may return different T based on the response code:
+     - 200: SessionPayload
+     */
+  signUpOidcIdToken(
+    provider: OidcProvider,
+    body: SignUpOidcIdTokenRequest,
     options?: RequestInit,
   ): Promise<FetchResponse<SessionPayload>>;
 
@@ -3869,6 +4227,82 @@ export const createAPIClient = (
     } as FetchResponse<OKResponse>;
   };
 
+  const linkOidc = async (
+    provider: OidcProvider,
+    body: LinkOidcRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<LinkOidcResponse>> => {
+    const url = `${baseURL}/link/oidc/${provider}`;
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+    };
+    new Headers(options?.headers).forEach((value, name) => {
+      headers[name] = value;
+    });
+    const res = await fetch(url, {
+      ...options,
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+
+    if (res.status >= 300) {
+      const responseBody = [412].includes(res.status) ? null : await res.text();
+      const payload: unknown = responseBody ? JSON.parse(responseBody) : {};
+      throw new FetchError(payload, res.status, res.headers);
+    }
+
+    const responseBody = [204, 205, 304].includes(res.status)
+      ? null
+      : await res.text();
+    const payload: LinkOidcResponse = responseBody
+      ? JSON.parse(responseBody)
+      : {};
+
+    return {
+      body: payload,
+      status: res.status,
+      headers: res.headers,
+    } as FetchResponse<LinkOidcResponse>;
+  };
+
+  const completeLinkOidc = async (
+    provider: OidcProvider,
+    body: CompleteLinkOidcRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<OKResponse>> => {
+    const url = `${baseURL}/link/oidc/${provider}/complete`;
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+    };
+    new Headers(options?.headers).forEach((value, name) => {
+      headers[name] = value;
+    });
+    const res = await fetch(url, {
+      ...options,
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+
+    if (res.status >= 300) {
+      const responseBody = [412].includes(res.status) ? null : await res.text();
+      const payload: unknown = responseBody ? JSON.parse(responseBody) : {};
+      throw new FetchError(payload, res.status, res.headers);
+    }
+
+    const responseBody = [204, 205, 304].includes(res.status)
+      ? null
+      : await res.text();
+    const payload: OKResponse = responseBody ? JSON.parse(responseBody) : {};
+
+    return {
+      body: payload,
+      status: res.status,
+      headers: res.headers,
+    } as FetchResponse<OKResponse>;
+  };
+
   const changeUserMfa = async (
     options?: RequestInit,
   ): Promise<FetchResponse<TotpGenerateResponse>> => {
@@ -4011,6 +4445,69 @@ export const createAPIClient = (
     options?: RequestInit,
   ): Promise<FetchResponse<SessionPayload>> => {
     const url = `${baseURL}/signin/idtoken`;
+    const res = await fetch(url, {
+      ...options,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (res.status >= 300) {
+      const responseBody = [412].includes(res.status) ? null : await res.text();
+      const payload: unknown = responseBody ? JSON.parse(responseBody) : {};
+      throw new FetchError(payload, res.status, res.headers);
+    }
+
+    const responseBody = [204, 205, 304].includes(res.status)
+      ? null
+      : await res.text();
+    const payload: SessionPayload = responseBody
+      ? JSON.parse(responseBody)
+      : {};
+
+    return {
+      body: payload,
+      status: res.status,
+      headers: res.headers,
+    } as FetchResponse<SessionPayload>;
+  };
+
+  const signInOidcURL = (
+    provider: OidcProvider,
+    params: SignInOidcParams,
+  ): string => {
+    const encodedParameters =
+      params &&
+      Object.entries(params)
+        .flatMap(([key, value]) => {
+          if (value === null || value === undefined) {
+            return [];
+          }
+          // Default handling (scalars or explode: false)
+          const stringValue = Array.isArray(value)
+            ? value.join(',')
+            : typeof value === 'object' && value !== null
+              ? JSON.stringify(value)
+              : String(value);
+          return [`${key}=${encodeURIComponent(stringValue)}`];
+        })
+        .join('&');
+
+    const url = encodedParameters
+      ? `${baseURL}/signin/oidc/${provider}?${encodedParameters}`
+      : `${baseURL}/signin/oidc/${provider}`;
+    return url;
+  };
+
+  const signInOidcIdToken = async (
+    provider: OidcProvider,
+    body: SignInOidcIdTokenRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<SessionPayload>> => {
+    const url = `${baseURL}/signin/oidc/${provider}/idtoken`;
     const res = await fetch(url, {
       ...options,
       method: 'POST',
@@ -4679,6 +5176,69 @@ export const createAPIClient = (
     options?: RequestInit,
   ): Promise<FetchResponse<SessionPayload>> => {
     const url = `${baseURL}/signup/idtoken`;
+    const res = await fetch(url, {
+      ...options,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (res.status >= 300) {
+      const responseBody = [412].includes(res.status) ? null : await res.text();
+      const payload: unknown = responseBody ? JSON.parse(responseBody) : {};
+      throw new FetchError(payload, res.status, res.headers);
+    }
+
+    const responseBody = [204, 205, 304].includes(res.status)
+      ? null
+      : await res.text();
+    const payload: SessionPayload = responseBody
+      ? JSON.parse(responseBody)
+      : {};
+
+    return {
+      body: payload,
+      status: res.status,
+      headers: res.headers,
+    } as FetchResponse<SessionPayload>;
+  };
+
+  const signUpOidcURL = (
+    provider: OidcProvider,
+    params: SignUpOidcParams,
+  ): string => {
+    const encodedParameters =
+      params &&
+      Object.entries(params)
+        .flatMap(([key, value]) => {
+          if (value === null || value === undefined) {
+            return [];
+          }
+          // Default handling (scalars or explode: false)
+          const stringValue = Array.isArray(value)
+            ? value.join(',')
+            : typeof value === 'object' && value !== null
+              ? JSON.stringify(value)
+              : String(value);
+          return [`${key}=${encodeURIComponent(stringValue)}`];
+        })
+        .join('&');
+
+    const url = encodedParameters
+      ? `${baseURL}/signup/oidc/${provider}?${encodedParameters}`
+      : `${baseURL}/signup/oidc/${provider}`;
+    return url;
+  };
+
+  const signUpOidcIdToken = async (
+    provider: OidcProvider,
+    body: SignUpOidcIdTokenRequest,
+    options?: RequestInit,
+  ): Promise<FetchResponse<SessionPayload>> => {
+    const url = `${baseURL}/signup/oidc/${provider}/idtoken`;
     const res = await fetch(url, {
       ...options,
       method: 'POST',
@@ -5801,11 +6361,15 @@ export const createAPIClient = (
     healthCheckGet,
     healthCheckHead,
     linkIdToken,
+    linkOidc,
+    completeLinkOidc,
     changeUserMfa,
     createPAT,
     signInAnonymous,
     signInEmailPassword,
     signInIdToken,
+    signInOidcURL,
+    signInOidcIdToken,
     verifySignInMfaTotp,
     signInOTPEmail,
     verifySignInOTPEmail,
@@ -5825,6 +6389,8 @@ export const createAPIClient = (
     signUpOTPEmail,
     signUpPasswordlessSms,
     signUpIdToken,
+    signUpOidcURL,
+    signUpOidcIdToken,
     signUpProviderURL,
     refreshToken,
     refreshProviderToken,
