@@ -1,15 +1,19 @@
 package websocket_test
 
 import (
+	"bufio"
 	"context"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	gorillaWS "github.com/gorilla/websocket"
@@ -17,6 +21,51 @@ import (
 	wsmock "github.com/nhost/nhost/services/constellation/controller/websocket/mock"
 	"go.uber.org/mock/gomock"
 )
+
+func TestNewConnectionBoundsHandshakeWrite(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		server, client := net.Pipe()
+		defer server.Close()
+		defer client.Close()
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/graphql", nil)
+		req.Header.Set("Connection", "Upgrade")
+		req.Header.Set("Upgrade", "websocket")
+		req.Header.Set("Sec-WebSocket-Version", "13")
+		req.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+		req.Header.Set("Sec-WebSocket-Protocol", "graphql-transport-ws")
+
+		// Leave the client unread so the write of the 101 response blocks.
+		writer := handshakeResponse{ResponseRecorder: httptest.NewRecorder(), conn: server}
+		done := make(chan error, 1)
+
+		go func() {
+			_, err := websocket.NewConnection(writer, req, nil, nil)
+			done <- err
+		}()
+
+		select {
+		case err := <-done:
+			if !errors.Is(err, os.ErrDeadlineExceeded) {
+				t.Errorf("handshake error = %v, want a write timeout", err)
+			}
+		case <-time.After(6 * time.Second):
+			t.Error("handshake write did not time out")
+		}
+	})
+}
+
+type handshakeResponse struct {
+	*httptest.ResponseRecorder
+
+	conn net.Conn
+}
+
+func (w handshakeResponse) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	return w.conn, bufio.NewReadWriter(bufio.NewReader(w.conn), bufio.NewWriter(w.conn)), nil
+}
 
 // wsMessage mirrors websocket.Message for client-side JSON handling.
 type wsMessage struct {
@@ -30,6 +79,8 @@ type wsMessage struct {
 type testConn struct {
 	client   *gorillaWS.Conn
 	loopDone <-chan struct{}
+	loopErr  <-chan error
+	cancel   context.CancelCauseFunc
 }
 
 // close gracefully closes the websocket and waits for the server to finish.
@@ -48,26 +99,18 @@ func (tc *testConn) close(t *testing.T) {
 	}
 }
 
-// testConnWithErr is like testConn but also exposes the channel carrying
-// the Loop return value so tests can assert on it.
-type testConnWithErr struct {
-	*testConn
-
-	loopErr <-chan error
-}
-
-// dialTestServerCapturingErr is like dialTestServer but publishes the Loop
-// return value on a channel for assertion.
-func dialTestServerCapturingErr(
+// dialTestServer upgrades to WebSocket and publishes the result of Connection.Loop.
+func dialTestServer(
 	t *testing.T,
 	handler websocket.MessageHandler,
-) *testConnWithErr {
+) *testConn {
 	t.Helper()
 
 	loopDone := make(chan struct{})
 	loopErr := make(chan error, 1)
+	ctx, cancel := context.WithCancelCause(t.Context())
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	serveSocket := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sendCh := make(chan *websocket.Message, 50)
 
 		conn, err := websocket.NewConnection(w, r, handler, sendCh)
@@ -79,9 +122,16 @@ func dialTestServerCapturingErr(
 		loopErr <- conn.Loop(r.Context(), slog.Default())
 
 		close(loopDone)
-	}))
+	})
 
-	t.Cleanup(server.Close)
+	server := httptest.NewUnstartedServer(serveSocket)
+	server.Config.BaseContext = func(net.Listener) context.Context { return ctx }
+	server.Start()
+
+	t.Cleanup(func() {
+		cancel(nil)
+		server.Close()
+	})
 
 	wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
 
@@ -98,55 +148,85 @@ func dialTestServerCapturingErr(
 		resp.Body.Close()
 	}
 
-	return &testConnWithErr{
-		testConn: &testConn{client: client, loopDone: loopDone},
-		loopErr:  loopErr,
+	return &testConn{client: client, loopDone: loopDone, loopErr: loopErr, cancel: cancel}
+}
+
+func TestLoop_ShutdownWaitsForCloseReply(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name      string
+		reply     bool
+		exitLimit time.Duration
+	}{
+		{name: "client replies", reply: true, exitLimit: 500 * time.Millisecond},
+		{name: "client stays silent", reply: false, exitLimit: 2 * time.Second},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			handler := wsmock.NewMockMessageHandler(gomock.NewController(t))
+			handler.EXPECT().OnClose(gomock.Any())
+
+			conn := dialTestServer(t, handler)
+			t.Cleanup(func() { _ = conn.client.Close() })
+			conn.client.SetCloseHandler(func(int, string) error { return nil })
+
+			if err := conn.client.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+				t.Fatal(err)
+			}
+
+			conn.cancel(websocket.ErrServerShutdown)
+
+			_, _, err := conn.client.ReadMessage()
+			if !gorillaWS.IsCloseError(err, gorillaWS.CloseGoingAway) {
+				t.Fatalf("shutdown frame: %v, want close code %d", err, gorillaWS.CloseGoingAway)
+			}
+
+			// Verify the transport is still open while the close reply is pending.
+			socket := conn.client.NetConn()
+			if err := socket.SetReadDeadline(time.Now().Add(30 * time.Millisecond)); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := socket.Read(make([]byte, 1)); !errors.Is(err, os.ErrDeadlineExceeded) {
+				t.Fatalf("socket read before close reply: %v, want read timeout", err)
+			}
+
+			if test.reply {
+				replyToShutdown(t, conn.client)
+			}
+
+			select {
+			case <-conn.loopDone:
+				if err := <-conn.loopErr; err != nil {
+					t.Errorf("shutdown loop returned an error: %v", err)
+				}
+			case <-time.After(test.exitLimit):
+				t.Fatal("server did not close the WebSocket in time")
+			}
+		})
 	}
 }
 
-// dialTestServer creates a test HTTP server that upgrades to WebSocket,
-// runs Connection.Loop, and returns a testConn with the client and a
-// channel that signals when the server finishes.
-func dialTestServer(
-	t *testing.T,
-	handler websocket.MessageHandler,
-) *testConn {
+func replyToShutdown(t *testing.T, client *gorillaWS.Conn) {
 	t.Helper()
 
-	loopDone := make(chan struct{})
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		sendCh := make(chan *websocket.Message, 50)
-
-		conn, err := websocket.NewConnection(w, r, handler, sendCh)
-		if err != nil {
-			t.Errorf("NewConnection failed: %v", err)
-			return
-		}
-
-		_ = conn.Loop(r.Context(), slog.Default())
-
-		close(loopDone)
-	}))
-
-	t.Cleanup(server.Close)
-
-	wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
-
-	dialer := gorillaWS.Dialer{
-		Subprotocols: []string{"graphql-transport-ws"},
+	// A late GraphQL message must be discarded while waiting for the reply.
+	if err := client.WriteMessage(
+		gorillaWS.TextMessage,
+		[]byte(`{"type":"connection_init"}`),
+	); err != nil {
+		t.Fatal(err)
 	}
 
-	client, resp, err := dialer.Dial(wsURL, nil)
-	if err != nil {
-		t.Fatalf("dial failed: %v", err)
+	if err := client.WriteControl(
+		gorillaWS.CloseMessage,
+		gorillaWS.FormatCloseMessage(gorillaWS.CloseGoingAway, ""),
+		time.Now().Add(time.Second),
+	); err != nil {
+		t.Fatal(err)
 	}
-
-	if resp != nil && resp.Body != nil {
-		resp.Body.Close()
-	}
-
-	return &testConn{client: client, loopDone: loopDone}
 }
 
 // readMessage reads and unmarshals a single message from the websocket.
@@ -390,7 +470,7 @@ func TestProtocol_SubscribeBeforeInitCloses4401(t *testing.T) {
 	handler := wsmock.NewMockMessageHandler(ctrl)
 	handler.EXPECT().OnClose(gomock.Any())
 
-	tc := dialTestServerCapturingErr(t, handler)
+	tc := dialTestServer(t, handler)
 	defer tc.client.Close()
 
 	writeMessage(t, tc.client, wsMessage{
@@ -424,7 +504,7 @@ func TestProtocol_DuplicateConnectionInitCloses4429(t *testing.T) {
 	handler.EXPECT().OnConnectionInit(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 	handler.EXPECT().OnClose(gomock.Any())
 
-	tc := dialTestServerCapturingErr(t, handler)
+	tc := dialTestServer(t, handler)
 	defer tc.client.Close()
 
 	writeMessage(t, tc.client, wsMessage{Type: "connection_init"})
@@ -494,7 +574,7 @@ func TestProtocol_ConnectionClosesAtHandlerExpiration(t *testing.T) {
 		closeCh:      make(chan struct{}),
 	}
 
-	tc := dialTestServerCapturingErr(t, handler)
+	tc := dialTestServer(t, handler)
 	defer tc.client.Close()
 
 	writeMessage(t, tc.client, wsMessage{Type: "connection_init"})
@@ -596,7 +676,7 @@ func TestLoop_InvalidMessageFormatReturnsError(t *testing.T) {
 	handler := wsmock.NewMockMessageHandler(ctrl)
 	handler.EXPECT().OnClose(gomock.Any())
 
-	tc := dialTestServerCapturingErr(t, handler)
+	tc := dialTestServer(t, handler)
 
 	// Send malformed JSON before any init — the readPump should return
 	// wrapped errInvalidMessageFormat.
