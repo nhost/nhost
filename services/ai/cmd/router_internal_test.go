@@ -47,13 +47,15 @@ func (s *agentHandlersStub) HandleApproveTools(c *gin.Context) {
 type embeddingsGeneratorFunc func(
 	ctx context.Context,
 	input, embeddingsModel string,
+	dimensions *int64,
 ) ([]float64, error)
 
 func (f embeddingsGeneratorFunc) EmbeddingsGenerate(
 	ctx context.Context,
 	input, embeddingsModel string,
+	dimensions *int64,
 ) ([]float64, error) {
-	return f(ctx, input, embeddingsModel)
+	return f(ctx, input, embeddingsModel, dimensions)
 }
 
 type autoEmbeddingsConfigurationGetterFunc func(
@@ -162,38 +164,44 @@ func newAutoEmbeddingsUpsertWebhookHandler(
 	}
 }
 
+// newEmbeddingsWebhookHandler registers only the "openai" generator, which
+// expects the query "hello", the model "model" and wantDimensions.
 func newEmbeddingsWebhookHandler(
 	t *testing.T,
+	wantDimensions *int64,
 	embeddings []float64,
 	generateErr error,
+	wantCalls int,
 ) *webhookHandler {
 	t.Helper()
 
 	calls := 0
 	t.Cleanup(func() {
-		if calls != 1 {
-			t.Errorf("embeddings generator calls = %d, want 1", calls)
+		if calls != wantCalls {
+			t.Errorf("embeddings generator calls = %d, want %d", calls, wantCalls)
 		}
 	})
 
 	return &webhookHandler{
 		autoAI: nil,
-		embeddings: embeddingsGeneratorFunc(func(
-			_ context.Context,
-			input, model string,
-		) ([]float64, error) {
-			calls++
+		embeddings: map[string]embeddingsGenerator{
+			"openai": embeddingsGeneratorFunc(func(
+				_ context.Context,
+				input, model string,
+				dimensions *int64,
+			) ([]float64, error) {
+				calls++
 
-			if input != "hello" {
-				t.Errorf("input = %q, want hello", input)
-			}
+				if input != "hello" || model != "model" || !cmp.Equal(dimensions, wantDimensions) {
+					t.Errorf(
+						"request = %q/%q/%v, want hello/model/%v",
+						input, model, dimensions, wantDimensions,
+					)
+				}
 
-			if model != "model" {
-				t.Errorf("model = %q, want model", model)
-			}
-
-			return embeddings, generateErr
-		}),
+				return embeddings, generateErr
+			}),
+		},
 		hasura: nil,
 	}
 }
@@ -506,12 +514,14 @@ func TestSetupRouterResponses(t *testing.T) {
 			name:   "generate embeddings",
 			method: http.MethodPost,
 			path:   "/v1/webhooks/generate-embeddings",
-			body:   `{"query":"hello","model":"model"}`,
+			body:   `{"query":"hello","provider":"openai","model":"model","dimensions":1536}`,
 			secret: "test-secret",
 			webhooks: func(t *testing.T) *webhookHandler {
 				t.Helper()
 
-				return newEmbeddingsWebhookHandler(t, []float64{0.25, 0.5}, nil)
+				return newEmbeddingsWebhookHandler(
+					t, new(int64(1536)), []float64{0.25, 0.5}, nil, 1,
+				)
 			},
 			wantStatus: http.StatusOK,
 			wantBody:   `{"embeddings":[0.25,0.5]}`,
@@ -520,19 +530,43 @@ func TestSetupRouterResponses(t *testing.T) {
 			name:   "embeddings generator failure",
 			method: http.MethodPost,
 			path:   "/v1/webhooks/generate-embeddings",
+			body:   `{"query":"hello","provider":"openai","model":"model","dimensions":null}`,
+			secret: "test-secret",
+			webhooks: func(t *testing.T) *webhookHandler {
+				t.Helper()
+
+				return newEmbeddingsWebhookHandler(t, nil, nil, errTestOpenAIUnavailable, 1)
+			},
+			wantStatus: http.StatusInternalServerError,
+			wantBody:   `{"error":"generating embeddings: OpenAI unavailable"}`,
+		},
+		{
+			name:   "search function deployed before providers uses openai",
+			method: http.MethodPost,
+			path:   "/v1/webhooks/generate-embeddings",
 			body:   `{"query":"hello","model":"model"}`,
 			secret: "test-secret",
 			webhooks: func(t *testing.T) *webhookHandler {
 				t.Helper()
 
-				return newEmbeddingsWebhookHandler(
-					t,
-					nil,
-					errTestOpenAIUnavailable,
-				)
+				return newEmbeddingsWebhookHandler(t, nil, []float64{0.25}, nil, 1)
 			},
-			wantStatus: http.StatusInternalServerError,
-			wantBody:   `{"error":"generating embeddings: OpenAI unavailable"}`,
+			wantStatus: http.StatusOK,
+			wantBody:   `{"embeddings":[0.25]}`,
+		},
+		{
+			name:   "generate embeddings with unconfigured provider",
+			method: http.MethodPost,
+			path:   "/v1/webhooks/generate-embeddings",
+			body:   `{"query":"hello","provider":"voyage","model":"model"}`,
+			secret: "test-secret",
+			webhooks: func(t *testing.T) *webhookHandler {
+				t.Helper()
+
+				return newEmbeddingsWebhookHandler(t, nil, nil, nil, 0)
+			},
+			wantStatus: http.StatusUnprocessableEntity,
+			wantBody:   `{"error":"embedding provider is not configured: \"voyage\""}`,
 		},
 	}
 

@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -18,7 +19,6 @@ import (
 	"github.com/nhost/nhost/services/ai/autoai/embeddings"
 	"github.com/nhost/nhost/services/ai/hasura"
 	"github.com/nhost/nhost/services/ai/migrations"
-	"github.com/nhost/nhost/services/ai/openai"
 	"github.com/urfave/cli/v2"
 )
 
@@ -37,9 +37,12 @@ const (
 	flagAIBaseURL                = "ai-base-url"
 	flagSynchPeriod              = "synch-period"
 	flagAgentProviders           = "agent-providers"
+	flagEmbeddingProviders       = "embedding-providers"
 	flagBraveKey                 = "brave-key"
 	flagTavilyKey                = "tavily-key"
 )
+
+var errMissingWebhookSecret = errors.New("AI_WEBHOOK_SECRET is required")
 
 const (
 	maxOpenConns    = 10
@@ -109,6 +112,13 @@ func CommandServe() *cli.Command { //nolint:funlen
 				Category: "auto-embeddings",
 				EnvVars:  []string{"OPENAI_ORG"},
 			},
+			&cli.StringFlag{ //nolint: exhaustruct
+				Name:     flagEmbeddingProviders,
+				Usage:    "JSON array of auto-embeddings provider declarations",
+				Value:    "",
+				Category: "auto-embeddings",
+				EnvVars:  []string{"EMBEDDING_PROVIDERS"},
+			},
 			&cli.StringFlag{ //nolint:exhaustruct,gosec // local dev default connection string
 				Name:     flagPostgresConnection,
 				Usage:    "Postgres connection string",
@@ -118,7 +128,7 @@ func CommandServe() *cli.Command { //nolint:funlen
 			},
 			&cli.StringFlag{ //nolint: exhaustruct
 				Name:     flagAIWebhookSecret,
-				Usage:    "AI secret used in webhooks",
+				Usage:    "AI secret used in webhooks (required)",
 				Value:    "",
 				Category: "ai",
 				EnvVars:  []string{"AI_WEBHOOK_SECRET"},
@@ -236,13 +246,42 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 
 	logAgentProviderSummary(cCtx.Context, logger, providerTypes)
 
+	// Embedding providers by the name stored in each configuration's provider column.
+	searchProviders, err := buildEmbeddingProviders(
+		cCtx.Context,
+		logger,
+		cCtx.String(flagEmbeddingProviders),
+		cCtx.String(flagOpenAIKey),
+		cCtx.String(flagOpenAIOrg),
+	)
+	if err != nil {
+		logger.ErrorContext(
+			cCtx.Context,
+			"failed to configure embedding providers",
+			slog.String("error", err.Error()),
+		)
+
+		return fmt.Errorf("configure embedding providers: %w", err)
+	}
+
+	workerProviders := make(map[string]embeddings.EmbeddingsGenerator, len(searchProviders))
+	for name, provider := range searchProviders {
+		workerProviders[name] = provider
+	}
+
+	// An empty secret would accept webhook requests that send no secret at all.
+	if cCtx.String(flagAIWebhookSecret) == "" {
+		logger.ErrorContext(cCtx.Context, errMissingWebhookSecret.Error())
+
+		return errMissingWebhookSecret
+	}
+
 	hc := getHasuraClient(cCtx)
 	autoAI := autoai.NewAutoAI(
 		hc,
 		cCtx.String(flagAIBaseURL),
 		cCtx.String(flagAIWebhookSecret),
 	)
-	oai := openai.New(cCtx.String(flagOpenAIKey), cCtx.String(flagOpenAIOrg))
 
 	db, err := openPostgres(cCtx.String(flagPostgresConnection))
 	if err != nil {
@@ -278,7 +317,7 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		router := getRouter( //nolint:contextcheck
 			cCtx,
 			autoAI,
-			oai,
+			searchProviders,
 			hc,
 			agentService,
 			logger,
@@ -298,7 +337,7 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 	pool := embeddings.New(
 		cCtx.Duration(flagSynchPeriod),
 		hc,
-		oai,
+		workerProviders,
 		logger.With("component", "autoai.auto_embeddings_process"),
 	)
 

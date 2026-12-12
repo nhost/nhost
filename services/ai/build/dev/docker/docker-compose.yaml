@@ -14,6 +14,7 @@ services:
       AGENT_PROVIDERS: "${AGENT_PROVIDERS:-[]}"
       AI_BASE_URL: http://ai:8090
       AI_WEBHOOK_SECRET: ai-secret
+      EMBEDDING_PROVIDERS: "${EMBEDDING_PROVIDERS:-[]}"
       HASURA_GRAPHQL_ADMIN_SECRET: nhost-admin-secret
       NHOST_GRAPHQL_URL: http://graphql:8080/v1/graphql
       OPENAI_API_KEY: ${OPENAI_API_KEY:-fake-openai-key}
