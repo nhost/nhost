@@ -56,6 +56,10 @@ export class AgentSession {
   /**
    * Send a message to the agent and stream back typed events.
    *
+   * The request starts when you begin iterating the stream. Read until the
+   * iterator ends. If you stop early, the SDK cancels the request, which can
+   * interrupt the turn.
+   *
    * When an `approval_required` event arrives, call one of its decision
    * methods before advancing the iterator. The same iterator then continues
    * with events from the approval response.
@@ -70,6 +74,10 @@ export class AgentSession {
    * or a duplicate tool call ID throws before any request is made. The service
    * checks that the batch is still pending and rejects missing or stale IDs.
    * This continues the same turn without sending another user message.
+   *
+   * The request starts when you begin iterating the stream. Read until the
+   * iterator ends. If you stop early, the SDK cancels the request, which can
+   * interrupt the turn.
    */
   resumeToolDecisions(
     decisions: readonly ApprovalDecision[],
