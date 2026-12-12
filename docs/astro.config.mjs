@@ -773,7 +773,7 @@ export default defineConfig({
               id: 'products-graphite',
               label: 'Graphite (Deprecated)',
               link: '/products/graphite',
-              icon: 'box-archive',
+              icon: 'open-book',
               items: [
                 { label: 'Graphite', slug: 'products/graphite' },
                 { slug: 'products/graphite/enabling-service' },

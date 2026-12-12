@@ -127,11 +127,14 @@ credentials.
 
 ### `ai.agent_sessions`
 
-| Operation | Commonly required columns | Purpose |
+| Operation | Required columns | Purpose |
 | --- | --- | --- |
 | `select` | `id`, `agent_id`, `user_id`, `created_at`, `updated_at` | Authorize and list sessions |
 | `insert` | `agent_id` | Start sessions for allowed agents; set `user_id` with a column preset |
 | `delete` | — | Delete sessions and their messages |
+
+For streaming messages and approving tools, allow the role to query `aiAgentSession` by primary key
+and select all five columns listed above. Apply a row filter to limit which sessions it can use.
 
 ### `ai.agent_messages`
 
@@ -236,13 +239,13 @@ instead of bypassing them.
 ## Guides
 
 <CardGroup cols={3}>
-  <Card title="Managing Agents" icon="setting" href="/products/ai/agents/managing-agents">
+  <Card title="Managing Agents" icon="gear" href="/products/ai/agents/managing-agents">
     Create, update, list, and delete agents through GraphQL.
   </Card>
-  <Card title="Sessions & Streaming" icon="comment" href="/products/ai/agents/sessions-and-streaming">
+  <Card title="Sessions & Streaming" icon="headset" href="/products/ai/agents/sessions-and-streaming">
     Start sessions, consume SSE events, and approve tool calls.
   </Card>
-  <Card title="Tools" icon="puzzle" href="/products/ai/agents/tools">
+  <Card title="Tools" icon="gears" href="/products/ai/agents/tools">
     Configure web search, web fetch, GraphQL, and MCP tools.
   </Card>
 </CardGroup>
