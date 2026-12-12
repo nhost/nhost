@@ -12,15 +12,17 @@
  *
  * ## Usage
  *
- * The SDK works with any provider configured on the AI service. Your app
- * supplies an agent ID, not a provider name or credentials. For a self-hosted
- * service, set `aiUrl` to the public API base URL, such as
- * `https://ai.example.com/v1`.
+ * [Deploy the current AI service](/products/ai#deploy-the-current-service)
+ * and pass its public API base URL as `aiUrl` to `createClient` or
+ * `createServerClient`. Include the API prefix (`/v1` by default), as in
+ * `https://ai.example.com/v1`. The derived project URL does not target this
+ * separate deployment, and the legacy Graphite API is not compatible.
+ * Your app supplies an agent ID, not a provider name or credentials.
  *
  * Create a session for an existing agent and stream typed events back from a
  * `sendMessage` call:
  *
- * {@includeCode ./__tests__/docstrings.test.ts:88-108}
+ * {@includeCode ./__tests__/docstrings.test.ts:88-109}
  *
  * A `done` event confirms the service finished the turn, not that it succeeded.
  * The service can emit `error` and then `done` when it hits the iteration limit.
@@ -36,7 +38,7 @@
  * decision method before advancing the iterator to continue streaming. Use
  * `rawArguments` to inspect the original string before approving:
  *
- * {@includeCode ./__tests__/docstrings.test.ts:170-185}
+ * {@includeCode ./__tests__/docstrings.test.ts:175-194}
  *
  * ## Resuming an existing session
  *
@@ -44,7 +46,7 @@
  * the conversation. The returned session has a populated `history` field
  * plus the same `sendMessage` as a new session:
  *
- * {@includeCode ./__tests__/docstrings.test.ts:267-292}
+ * {@includeCode ./__tests__/docstrings.test.ts:276-305}
  *
  * If the last history entry is a `tool_call`, all tool calls with the same `id`
  * belong to the pending batch. The `id` groups calls from one assistant message;
@@ -52,7 +54,7 @@
  * before submitting one decision per call. The service checks that the batch
  * is still pending. This continues the turn without sending a new user message:
  *
- * {@includeCode ./__tests__/docstrings.test.ts:355-382}
+ * {@includeCode ./__tests__/docstrings.test.ts:368-399}
  *
  * @module ai
  * @packageDocumentation

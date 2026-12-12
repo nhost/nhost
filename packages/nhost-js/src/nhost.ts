@@ -293,7 +293,8 @@ export interface NhostClientOptions {
   region?: string;
 
   /**
-   * Complete base URL for the AI service, including `/v1` unless the service uses a custom path prefix.
+   * Set this to use the current AI agent service. Pass the deployment's public
+   * API base URL, including its API prefix (`/v1` by default).
    */
   aiUrl?: string;
 

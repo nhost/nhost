@@ -59,7 +59,7 @@ async function collectEvents(
 }
 
 function makeSession() {
-  return createClient({ subdomain: 'local', region: 'local' }).ai.agentSession(
+  return createClient({ aiUrl: 'https://ai.example.com/v1' }).ai.agentSession(
     'session-fixed',
     'agent-fixed',
   );
@@ -70,6 +70,21 @@ beforeEach(() => {
 });
 
 describe('AI service SSE protocol', () => {
+  test('does not send a message until the iterator is advanced', async () => {
+    mockFetch.mockResolvedValueOnce(rawSSEResponse('event: done\ndata:\n\n'));
+
+    const stream = makeSession().sendMessage('hi');
+    const iterator = stream[Symbol.asyncIterator]();
+    expect(mockFetch).not.toHaveBeenCalled();
+
+    await expect(iterator.next()).resolves.toEqual({
+      value: { type: 'done' },
+      done: false,
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    await expect(iterator.next()).resolves.toMatchObject({ done: true });
+  });
+
   test('joins multiline data and accepts LF, CRLF, and bare CR framing', async () => {
     mockFetch.mockImplementationOnce(() =>
       Promise.resolve(
@@ -702,7 +717,7 @@ describe('AI service SSE protocol', () => {
     });
     for (const [url, options] of mockFetch.mock.calls) {
       expect(url).toBe(
-        'https://local.ai.local.nhost.run/v1/agents/sessions/session-fixed/approve-tools',
+        'https://ai.example.com/v1/agents/sessions/session-fixed/approve-tools',
       );
       expect(options?.method).toBe('POST');
       expect(new Headers(options?.headers).get('Authorization')).toBe(

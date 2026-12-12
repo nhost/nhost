@@ -85,10 +85,11 @@ test('basic', async () => {
       ),
     );
 
-  const subdomain = 'local';
-  const region = 'local';
-
-  const nhost = createClient({ subdomain, region });
+  const nhost = createClient({
+    subdomain: 'local',
+    region: 'local',
+    aiUrl: 'https://ai.example.com/v1',
+  });
 
   const session = await nhost.ai.newAgentSession({ agentID: 'agent-uuid' });
 
@@ -107,6 +108,10 @@ test('basic', async () => {
     }
   }
 
+  expect(mockFetch.mock.calls[0]?.[0]).toBe(nhost.graphql.url);
+  expect(mockFetch.mock.calls[1]?.[0]).toBe(
+    'https://ai.example.com/v1/agents/sessions/session-123/messages',
+  );
   expect(session.id).toBe('session-123');
   expect(collected.map((e) => e.type)).toEqual([
     'content_delta',
@@ -167,7 +172,11 @@ test('approval', async () => {
       ),
     );
 
-  const nhost = createClient({ subdomain: 'local', region: 'local' });
+  const nhost = createClient({
+    subdomain: 'local',
+    region: 'local',
+    aiUrl: 'https://ai.example.com/v1',
+  });
   const session = await nhost.ai.newAgentSession({ agentID: 'agent-uuid' });
 
   const seen: string[] = [];
@@ -193,8 +202,8 @@ test('approval', async () => {
 
   // The approval call carries the decisions in snake_case wire format.
   const approvalCall = mockFetch.mock.calls[2] as [string, RequestInit];
-  expect(approvalCall[0]).toContain(
-    '/agents/sessions/session-abc/approve-tools',
+  expect(approvalCall[0]).toBe(
+    'https://ai.example.com/v1/agents/sessions/session-abc/approve-tools',
   );
   expect(parseRequestBody(2)).toEqual({
     decisions: [{ tool_call_id: 'tc_1', approved: true }],
@@ -264,7 +273,11 @@ test('resume', async () => {
       ),
     );
 
-  const nhost = createClient({ subdomain: 'local', region: 'local' });
+  const nhost = createClient({
+    subdomain: 'local',
+    region: 'local',
+    aiUrl: 'https://ai.example.com/v1',
+  });
 
   const session = await nhost.ai.resumeSession({
     sessionID: 'existing-session-id',
@@ -352,7 +365,11 @@ test('resume — reviews only the latest pending tool batch', async () => {
     )
     .mockResolvedValueOnce(sseResponse([{ event: 'done', data: '' }]));
 
-  const nhost = createClient({ subdomain: 'local', region: 'local' });
+  const nhost = createClient({
+    subdomain: 'local',
+    region: 'local',
+    aiUrl: 'https://ai.example.com/v1',
+  });
   const session = await nhost.ai.resumeSession({
     sessionID: 'existing-session-id',
   });
@@ -383,8 +400,8 @@ test('resume — reviews only the latest pending tool batch', async () => {
 
   expect(seen).toEqual(['done']);
   expect(mockFetch).toHaveBeenCalledTimes(2);
-  expect(mockFetch.mock.calls[1]?.[0]).toContain(
-    '/agents/sessions/existing-session-id/approve-tools',
+  expect(mockFetch.mock.calls[1]?.[0]).toBe(
+    'https://ai.example.com/v1/agents/sessions/existing-session-id/approve-tools',
   );
   expect(parseRequestBody(1)).toEqual({
     decisions: [

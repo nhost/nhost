@@ -57,7 +57,7 @@ export interface ResumeSessionInput {
 
 /** AI client interface. */
 export interface Client {
-  /** Base URL for the AI service (e.g. `https://<sub>.ai.<region>.nhost.run/v1`). */
+  /** Public API base URL for the AI service, such as `https://ai.example.com/v1`. */
   baseURL: string;
 
   /**
@@ -91,10 +91,8 @@ export interface Client {
   ): Promise<AgentSession>;
 
   /**
-   * Get a handle for an existing session without fetching its history. Use
-   * this when you only want to send messages and don't need the past
-   * exchange (e.g. fire-and-forget scripts). For a loaded history, use
-   * {@link Client.resumeSession}.
+   * Get a handle when you already know the session ID and don't need its
+   * stored history. To load the history, use {@link Client.resumeSession}.
    */
   agentSession(sessionID: string, agentID?: string): AgentSession;
 
@@ -111,7 +109,7 @@ export interface Client {
  * The client uses GraphQL to create sessions and load conversation history.
  * It uses the AI service to stream agent responses and submit tool decisions.
  *
- * @param baseURL - Base URL of the AI service, including the `/v1` suffix.
+ * @param baseURL - Public API base URL for the AI service, including its API prefix (`/v1` by default).
  * @param graphqlClient - The GraphQL client used to create and load sessions.
  * @param chainFunctions - Initial middleware chain for the AI HTTP fetcher.
  */

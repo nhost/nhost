@@ -15,19 +15,22 @@ import type { AgentEvent } from "@nhost/nhost-js/ai";
 
 # Usage
 
-The SDK works with any provider configured on the AI service. Your app
-supplies an agent ID, not a provider name or credentials. For a self-hosted
-service, set `aiUrl` to the public API base URL, such as
-`https://ai.example.com/v1`.
+[Deploy the current AI service](/products/ai#deploy-the-current-service)
+and pass its public API base URL as `aiUrl` to `createClient` or
+`createServerClient`. Include the API prefix (`/v1` by default), as in
+`https://ai.example.com/v1`. The derived project URL does not target this
+separate deployment, and the legacy Graphite API is not compatible.
+Your app supplies an agent ID, not a provider name or credentials.
 
 Create a session for an existing agent and stream typed events back from a
 `sendMessage` call:
 
 ```ts
-const subdomain = "local";
-const region = "local";
-
-const nhost = createClient({ subdomain, region });
+const nhost = createClient({
+  subdomain: "local",
+  region: "local",
+  aiUrl: "https://ai.example.com/v1",
+});
 
 const session = await nhost.ai.newAgentSession({ agentID: "agent-uuid" });
 
@@ -62,7 +65,11 @@ decision method before advancing the iterator to continue streaming. Use
 `rawArguments` to inspect the original string before approving:
 
 ```ts
-const nhost = createClient({ subdomain: "local", region: "local" });
+const nhost = createClient({
+  subdomain: "local",
+  region: "local",
+  aiUrl: "https://ai.example.com/v1",
+});
 const session = await nhost.ai.newAgentSession({ agentID: "agent-uuid" });
 
 const seen: string[] = [];
@@ -87,7 +94,11 @@ the conversation. The returned session has a populated `history` field
 plus the same `sendMessage` as a new session:
 
 ```ts
-const nhost = createClient({ subdomain: "local", region: "local" });
+const nhost = createClient({
+  subdomain: "local",
+  region: "local",
+  aiUrl: "https://ai.example.com/v1",
+});
 
 const session = await nhost.ai.resumeSession({
   sessionID: "existing-session-id",
@@ -122,7 +133,11 @@ before submitting one decision per call. The service checks that the batch
 is still pending. This continues the turn without sending a new user message:
 
 ```ts
-const nhost = createClient({ subdomain: "local", region: "local" });
+const nhost = createClient({
+  subdomain: "local",
+  region: "local",
+  aiUrl: "https://ai.example.com/v1",
+});
 const session = await nhost.ai.resumeSession({
   sessionID: "existing-session-id",
 });
@@ -206,6 +221,10 @@ or a duplicate tool call ID throws before any request is made. The service
 checks that the batch is still pending and rejects missing or stale IDs.
 This continues the same turn without sending another user message.
 
+The request starts when you begin iterating the stream. Read until the
+iterator ends. If you stop early, the SDK cancels the request, which can
+interrupt the turn.
+
 ##### Parameters
 
 | Parameter   | Type                                               |
@@ -224,6 +243,10 @@ sendMessage(message: string, options?: RequestInit): AgentResponseStream;
 ```
 
 Send a message to the agent and stream back typed events.
+
+The request starts when you begin iterating the stream. Read until the
+iterator ends. If you stop early, the SDK cancels the request, which can
+interrupt the turn.
 
 When an `approval_required` event arrives, call one of its decision
 methods before advancing the iterator. The same iterator then continues
@@ -431,7 +454,7 @@ AI client interface.
 baseURL: string;
 ```
 
-Base URL for the AI service (e.g. `https://<sub>.ai.<region>.nhost.run/v1`).
+Public API base URL for the AI service, such as `https://ai.example.com/v1`.
 
 ### Methods
 
@@ -441,10 +464,8 @@ Base URL for the AI service (e.g. `https://<sub>.ai.<region>.nhost.run/v1`).
 agentSession(sessionID: string, agentID?: string): AgentSession;
 ```
 
-Get a handle for an existing session without fetching its history. Use
-this when you only want to send messages and don't need the past
-exchange (e.g. fire-and-forget scripts). For a loaded history, use
-[Client.resumeSession](#resumesession).
+Get a handle when you already know the session ID and don't need its
+stored history. To load the history, use [Client.resumeSession](#resumesession).
 
 ##### Parameters
 
@@ -947,11 +968,11 @@ It uses the AI service to stream agent responses and submit tool decisions.
 
 ### Parameters
 
-| Parameter         | Type                                        | Default value | Description                                             |
-| ----------------- | ------------------------------------------- | ------------- | ------------------------------------------------------- |
-| `baseURL`         | `string`                                    | `undefined`   | Base URL of the AI service, including the `/v1` suffix. |
-| `graphqlClient`   | [`Client`](./graphql#client)               | `undefined`   | The GraphQL client used to create and load sessions.    |
-| `chainFunctions?` | [`ChainFunction`](./fetch#chainfunction)[] | `[]`          | Initial middleware chain for the AI HTTP fetcher.       |
+| Parameter         | Type                                        | Default value | Description                                                                          |
+| ----------------- | ------------------------------------------- | ------------- | ------------------------------------------------------------------------------------ |
+| `baseURL`         | `string`                                    | `undefined`   | Public API base URL for the AI service, including its API prefix (`/v1` by default). |
+| `graphqlClient`   | [`Client`](./graphql#client)               | `undefined`   | The GraphQL client used to create and load sessions.                                 |
+| `chainFunctions?` | [`ChainFunction`](./fetch#chainfunction)[] | `[]`          | Initial middleware chain for the AI HTTP fetcher.                                    |
 
 ### Returns
 
