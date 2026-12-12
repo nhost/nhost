@@ -8,7 +8,6 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-	"sync/atomic"
 
 	"github.com/cshum/vipsgen/vips"
 )
@@ -26,8 +25,6 @@ var ErrDimensionsTooLarge = errors.New("output dimensions exceed the maximum")
 var ErrOptionsOutOfRange = errors.New("image manipulation parameters out of range")
 
 type ImageType int //nolint:revive
-
-var initialized atomic.Int32 //nolint: gochecknoglobals
 
 const (
 	ImageTypeJPEG ImageType = iota
@@ -109,12 +106,23 @@ type Transformer struct {
 	maxBlurSigma float64
 }
 
-// NewTransformer builds a Transformer. maxDimension and maxBlurSigma bound the
-// output size and blur sigma to keep a single request from exhausting memory;
-// any value <= 0 falls back to DefaultMaxImageDimension / DefaultMaxBlurSigma.
+// DefaultWorkers is the number of concurrent transformations NewTransformer
+// allows when maxWorkers is not positive: two per GOMAXPROCS.
+func DefaultWorkers() int {
+	return 2 * runtime.GOMAXPROCS(0) //nolint:mnd
+}
+
+// NewTransformer builds a Transformer. A maxWorkers value <= 0 uses
+// DefaultWorkers. maxDimension and maxBlurSigma bound the output size and blur
+// sigma to keep a single request from exhausting memory; any value <= 0 falls
+// back to DefaultMaxImageDimension / DefaultMaxBlurSigma.
+//
+// It starts libvips on first use. libvips stays loaded until the process
+// exits: it cannot restart after shutdown, and a request can still be
+// transforming an image after a bounded HTTP drain.
 func NewTransformer(maxWorkers, maxDimension int, maxBlurSigma float64) *Transformer {
 	if maxWorkers <= 0 {
-		maxWorkers = 2 * runtime.GOMAXPROCS(0) //nolint:mnd
+		maxWorkers = DefaultWorkers()
 	}
 
 	if maxDimension <= 0 {
@@ -125,15 +133,14 @@ func NewTransformer(maxWorkers, maxDimension int, maxBlurSigma float64) *Transfo
 		maxBlurSigma = DefaultMaxBlurSigma
 	}
 
-	if initialized.CompareAndSwap(0, 1) {
-		vips.Startup(&vips.Config{ //nolint:exhaustruct
-			ConcurrencyLevel: 1,
-			MaxCacheFiles:    0,
-			MaxCacheMem:      0,
-			MaxCacheSize:     0,
-			VectorEnabled:    true,
-		})
-	}
+	// vips.Startup initializes libvips once per process and serializes callers.
+	vips.Startup(&vips.Config{ //nolint:exhaustruct
+		ConcurrencyLevel: 1,
+		MaxCacheFiles:    0,
+		MaxCacheMem:      0,
+		MaxCacheSize:     0,
+		VectorEnabled:    true,
+	})
 
 	workers := make(chan struct{}, maxWorkers)
 	for range maxWorkers {
@@ -150,10 +157,6 @@ func NewTransformer(maxWorkers, maxDimension int, maxBlurSigma float64) *Transfo
 		maxDimension: maxDimension,
 		maxBlurSigma: maxBlurSigma,
 	}
-}
-
-func (t *Transformer) Shutdown() {
-	vips.Shutdown()
 }
 
 // ValidateOptions rejects a request whose explicitly requested width, height or
