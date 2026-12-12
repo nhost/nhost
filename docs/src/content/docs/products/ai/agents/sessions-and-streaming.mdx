@@ -110,14 +110,15 @@ curl --no-buffer --request POST \
 
 ### Authorization
 
-Unless the request contains the configured admin secret and acts as the `admin` role, the service
-queries `ai.agent_sessions` through your GraphQL API with the caller's `Authorization` and
-`X-Hasura-*` headers. Access succeeds only if that query can select the session.
+Unless the caller bypasses the check as an administrator, both endpoints query
+`aiAgentSession(id: …)` with the caller's `Authorization` and `X-Hasura-*` headers. The role needs
+access to that by-primary-key field and all five selected fields: `id`, `agentID`, `userID`,
+`createdAt`, and `updatedAt`. Its row filter must also allow the requested session.
 
 - A valid admin secret with no role, or with `X-Hasura-Role: admin`, bypasses the session query.
 - A valid admin secret combined with a non-admin role impersonates that role and applies its
   permissions.
-- Requests that cannot select the session return `403 Forbidden`.
+- Requests that cannot select the session or any of the five fields return `403 Forbidden`.
 
 Do not grant public or authenticated roles broad `select` access to `ai.agent_sessions` unless any
 caller should be allowed to send messages to those sessions.
