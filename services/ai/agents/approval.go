@@ -161,6 +161,8 @@ func (s *Service) resumeAfterApproval(
 	decisions []toolDecision,
 	turn messageTurn,
 ) {
+	history.registerRecall(c.Request.Context(), registry, logger)
+
 	decisionMap := make(map[string]bool, len(decisions))
 	for _, d := range decisions {
 		decisionMap[d.ToolCallID] = d.Approved

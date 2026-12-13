@@ -242,6 +242,7 @@ func (s *Service) loadSessionAgent(
 }
 
 type conversation struct {
+	recall     *sessionRecall
 	messages   []messageRecord
 	budget     contextBudget
 	lastTurnID *string
@@ -286,7 +287,12 @@ func (s *Service) loadMessages(
 		lastTurnID = rows[len(rows)-1].TurnID
 	}
 
-	return conversation{messages: messages, lastTurnID: lastTurnID, budget: budget}, nil
+	return conversation{
+		messages:   messages,
+		lastTurnID: lastTurnID,
+		budget:     budget,
+		recall:     nil,
+	}, nil
 }
 
 func convertHasuraMessages(
@@ -348,6 +354,7 @@ func (s *Service) streamAndPersist(
 		defer mcpMgr.Close()
 	}
 
+	history.registerRecall(c.Request.Context(), registry, logger)
 	s.runAndPersist(
 		c.Request.Context(),
 		logger,

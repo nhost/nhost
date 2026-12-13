@@ -29,8 +29,9 @@ const (
 )
 
 type contextConfig struct {
-	Window  int  `json:"context_window"`
-	Reserve *int `json:"reserve_tokens"`
+	Recall  recallConfig `json:"recall"`
+	Window  int          `json:"context_window"`
+	Reserve *int         `json:"reserve_tokens"`
 	Tools   struct {
 		MaxTokens int `json:"max_tokens"`
 		Age       int `json:"prune_after_turns"`
@@ -38,6 +39,7 @@ type contextConfig struct {
 }
 
 type contextBudget struct {
+	recall       recallConfig
 	baseLimit    int
 	limit        int
 	toolLimit    int
@@ -54,6 +56,11 @@ func newBudget(raw []byte) (contextBudget, error) {
 
 	var cfg contextConfig
 
+	cfg.Recall = recallConfig{
+		Enabled:    true,
+		MaxResults: defaultResults,
+		MaxTokens:  defaultToolLimit,
+	}
 	cfg.Tools.MaxTokens = defaultToolLimit
 	cfg.Tools.Age = defaultToolAge
 	decoder := json.NewDecoder(bytes.NewReader(raw))
@@ -86,9 +93,15 @@ func newBudget(raw []byte) (contextBudget, error) {
 			"%w: tool_results.prune_after_turns out of range",
 			errContextConfig,
 		)
+	case !cfg.Recall.valid():
+		return contextBudget{}, fmt.Errorf(
+			"%w: recall.max_tokens or recall.max_results out of range",
+			errContextConfig,
+		)
 	}
 
 	return contextBudget{
+		recall:       cfg.Recall,
 		baseLimit:    cfg.Window - reserve,
 		limit:        cfg.Window - reserve,
 		toolLimit:    cfg.Tools.MaxTokens,
@@ -165,12 +178,17 @@ func (b *contextBudget) prune(records []messageRecord, messages []provider.Messa
 
 	// Apply the per-result cap before deciding whether the history is under pressure.
 	newerTurns := 0
-	for i := range messages {
+	for i := len(messages) - 1; i >= 0; i-- {
 		switch messages[i].Role {
 		case provider.RoleUser:
 			newerTurns++
 		case provider.RoleTool:
-			total -= trimResult(&messages[i], records[i].id, b.toolLimit)
+			capTokens := b.toolLimit
+			if messages[i].ToolName == recallName && newerTurns > 0 {
+				capTokens = minToolLimit
+			}
+
+			total -= trimResult(&messages[i], records[i].id, capTokens)
 		}
 	}
 
@@ -234,6 +252,10 @@ func (history *conversation) prepare(
 	}
 
 	records := slices.Concat(history.messages, generated)
+
+	if history.recall != nil {
+		history.recall.records = records
+	}
 
 	b.lastEstimate = b.prune(records, messages, total)
 	if b.lastEstimate > b.limit {
