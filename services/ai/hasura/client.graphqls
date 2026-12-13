@@ -53,6 +53,7 @@ query GetAgentMessages($where: aiAgentMessages_bool_exp) {
     aiAgentMessages(where: $where, order_by: {createdAt: asc, seq: asc}) {
         id
         sessionID
+        turnID
         role
         content
         toolCalls

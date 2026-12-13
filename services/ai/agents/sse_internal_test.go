@@ -92,7 +92,12 @@ func TestPersistUserMessageOrRespond(t *testing.T) {
 			c := gin.CreateTestContextOnly(rec, gin.New())
 			c.Request = httptest.NewRequest(http.MethodPost, "/", nil)
 
-			got := s.persistUserMessageOrRespond(c, slog.Default(), "sess1", userMsg)
+			got := s.persistUserMessageOrRespond(
+				c,
+				slog.Default(),
+				newTurn("sess1", testAgent(), nil),
+				userMsg,
+			)
 			if got != tc.wantOK {
 				t.Fatalf("returned %v, want %v (status=%d)", got, tc.wantOK, rec.Code)
 			}
@@ -622,7 +627,7 @@ func TestOpenAICompatibleProviderFailureIsSafeForLogsAndSSE(t *testing.T) {
 			ToolName:   "",
 		},
 	}
-	service.streamAndPersist(c, logger, p, agent, messages, "session-id")
+	service.streamAndPersist(c, logger, p, messages, newTurn("session-id", agent, nil))
 
 	logs := logBuffer.String()
 	for _, marker := range []string{configuredURLMarker, configuredHeaderMarker} {
@@ -1028,7 +1033,7 @@ func TestStreamAndPersistDetachedFromRequestContext(t *testing.T) {
 				ID: "agent-1", Instructions: "be helpful",
 			}
 
-			s.streamAndPersist(c, slog.Default(), p, agent, nil, "sess-1")
+			s.streamAndPersist(c, slog.Default(), p, nil, newTurn("sess-1", agent, nil))
 
 			if capturedCtxErr != nil {
 				t.Errorf(
@@ -1095,7 +1100,7 @@ func TestStreamAndPersistPersistsPartialOnLoopError(t *testing.T) {
 		ID: "agent-1", Instructions: "be helpful",
 	}
 
-	s.streamAndPersist(c, slog.Default(), p, agent, nil, "sess-1")
+	s.streamAndPersist(c, slog.Default(), p, nil, newTurn("sess-1", agent, nil))
 
 	if len(captured) == 0 {
 		t.Fatal(
@@ -1141,7 +1146,7 @@ func TestStreamAndPersistPersistsMidStreamContentOnLoopError(t *testing.T) {
 		Instructions: "be helpful",
 	}
 
-	s.streamAndPersist(c, slog.Default(), p, agent, nil, "sess-1")
+	s.streamAndPersist(c, slog.Default(), p, nil, newTurn("sess-1", agent, nil))
 
 	if len(captured) != 1 {
 		t.Fatalf("expected 1 persisted partial message, got %d", len(captured))

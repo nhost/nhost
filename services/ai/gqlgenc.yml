@@ -6,6 +6,9 @@ client:
   package: hasura
 
 models:
+  bigint:
+    model:
+      - github.com/99designs/gqlgen/graphql.Int64
   Int:
     model:
       - github.com/99designs/gqlgen/graphql.Int64

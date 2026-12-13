@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/services/ai/agents/provider"
@@ -96,7 +97,7 @@ func TestProcessStreamEvents(t *testing.T) {
 
 		w := &fakeWriter{events: nil}
 
-		result, err := processStreamEvents(ch, w)
+		result, err := processStreamEvents(ch, w, time.Now())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -137,7 +138,7 @@ func TestProcessStreamEvents(t *testing.T) {
 
 		w := &fakeWriter{events: nil}
 
-		result, err := processStreamEvents(ch, w)
+		result, err := processStreamEvents(ch, w, time.Now())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -187,7 +188,7 @@ func TestProcessStreamEvents(t *testing.T) {
 
 		w := &fakeWriter{events: nil}
 
-		_, err := processStreamEvents(ch, w)
+		_, err := processStreamEvents(ch, w, time.Now())
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -210,7 +211,7 @@ func TestProcessStreamEvents(t *testing.T) {
 
 		w := &fakeWriter{events: nil}
 
-		_, err := processStreamEvents(ch, w)
+		_, err := processStreamEvents(ch, w, time.Now())
 		if !errors.Is(err, errUnknownProvider) {
 			t.Fatalf("expected errUnknownProvider, got %v", err)
 		}
@@ -242,7 +243,7 @@ func TestProcessStreamEventsEmitsStopReason(t *testing.T) {
 
 			w := &fakeWriter{events: nil}
 
-			result, err := processStreamEvents(ch, w)
+			result, err := processStreamEvents(ch, w, time.Now())
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -273,19 +274,15 @@ func TestHandleStreamEventWriterError(t *testing.T) {
 	t.Parallel()
 
 	var (
-		content    strings.Builder
-		toolCalls  []provider.ToolCall
-		stopReason string
+		content strings.Builder
+		result  streamResult
 	)
-
-	w := &failWriter{}
 
 	err := handleStreamEvent(
 		provider.NewContentDeltaEvent("text"),
-		w,
+		&failWriter{},
 		&content,
-		&toolCalls,
-		&stopReason,
+		&result,
 	)
 	if err == nil {
 		t.Fatal("expected error from writer failure")

@@ -36,10 +36,65 @@ func TestPostgresMigrationIntegration(t *testing.T) {
 		}
 
 		assertAISchemaExists(t, database)
-		assertAIMigrationState(t, database, 7)
-		assertAICatalogRows(t, database, 7)
+		assertAIMigrationState(t, database, 8)
+		assertAICatalogRows(t, database, 8)
 		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 		assertExactAIMigrationLockAvailable(t, database)
+	})
+
+	t.Run("message metrics preserve existing history", func(t *testing.T) {
+		resetAISchema(t, database)
+		executeAIMigrationSQL(t.Context(), t, database, "CREATE SCHEMA ai")
+
+		throughSeven := realAIMigrationBundleThrough(t, 7)
+		if err := pgmigrate.Migrate(
+			t.Context(),
+			logger,
+			database,
+			throughSeven,
+			"postgres",
+			"ai",
+		); err != nil {
+			t.Fatalf("apply through version 7: %v", err)
+		}
+
+		executeAIMigrationSQL(t.Context(), t, database, `
+WITH agent AS (
+  INSERT INTO ai.agents (name, provider, model) VALUES ('old', 'test', 'old') RETURNING id
+), session AS (
+  INSERT INTO ai.agent_sessions (agent_id) SELECT id FROM agent RETURNING id
+)
+INSERT INTO ai.agent_messages (session_id, role, content) SELECT id, 'assistant', 'legacy' FROM session`)
+
+		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
+			t.Fatalf("upgrade messages: %v", err)
+		}
+
+		var preserved bool
+		if err := database.QueryRowContext(t.Context(), `
+SELECT turn_id IS NULL AND input_tokens IS NULL AND cost_usd IS NULL AND status IS NULL
+FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil || !preserved {
+			t.Fatalf("legacy fields unknown = %v, error: %v", preserved, err)
+		}
+
+		executeAIMigrationSQL(t.Context(), t, database, `
+UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost_usd = 0.000000123456789123`)
+
+		if err := pgmigrate.Migrate(
+			t.Context(),
+			logger,
+			database,
+			throughSeven,
+			"postgres",
+			"ai",
+		); err != nil {
+			t.Fatalf("downgrade messages: %v", err)
+		}
+
+		if err := database.QueryRowContext(t.Context(), `
+SELECT content = 'legacy' AND NOT (to_jsonb(m) ? 'turn_id') FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
+			t.Fatalf("downgrade preserved history = %v, error: %v", preserved, err)
+		}
 	})
 
 	t.Run("extension retention downs remain non-destructive", func(t *testing.T) {

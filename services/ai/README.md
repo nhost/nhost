@@ -30,6 +30,26 @@ POST /v1/agents/sessions/:sessionID/approve-tools
 
 Both routes remain registered when no providers are configured. An authorized, resolvable session whose selected provider is unavailable receives the secret-free HTTP 400 response `provider not available`.
 
+### Turn usage and tool execution
+
+Each user message starts a turn. In `ai.agent_messages`, the user message, assistant responses and tool results share a `turn_id` (`turnID` in Hasura), even when a tool needs approval. Older rows keep `NULL` values. If an approval predates the migration, the service assigns a turn ID when it resumes.
+
+Each assistant row records one model request, even if the model asks for several tools at once. It stores the configured `provider` and `model`, the provider response ID when available, `stop_reason`, `status`, `duration_ms` and `time_to_first_token_ms`. The first text or tool call event starts the output. Tool rows record status and execution time separately. A denied or skipped tool has no execution time.
+
+When a provider reports usage, the stream can include one `usage` event per model request, before tool execution, an approval pause or `done`. For example:
+
+```text
+event: usage
+data: {"input_tokens":1200,"output_tokens":85,"total_tokens":1285,"cache_read_tokens":800,"reasoning_tokens":5,"cost_usd":"0.004"}
+```
+
+- `input_tokens` includes cache reads and writes. `output_tokens` includes reasoning. Don't add `cache_read_tokens`, `cache_write_tokens` or `reasoning_tokens` again. `total_tokens` is the provider's reported total. The database also stores provider-specific token counts in `usage_details`.
+- Tool definitions contribute to input. Generating tool arguments contributes to output. When the model receives the results, they count toward the next request's input. Sum usage across assistant rows for consumption, not for context size.
+- The service stores reported costs as PostgreSQL `numeric` with `cost_source` set to `reported`. The event uses a decimal string. OpenAI and Anthropic adapters accept `usage.cost_usd` or `usage.cost` in USD. For `usage.cost`, the service assumes USD if the gateway omits `currency`. It never estimates prices.
+- Missing metrics stay `NULL` and don't appear in the event. An interrupted stream can lose the final usage report. The Gemini SDK can't distinguish zero from an absent counter, so the service treats zero as unknown for Gemini. Message history isn't a billing ledger.
+
+The service doesn't send execution metrics to the model or tools. The `usage` event excludes response IDs, provider-specific details and private continuation state.
+
 ## Agent provider configuration
 
 `AGENT_PROVIDERS` is a JSON array. Unset, empty, or whitespace-only values mean `[]`. Every declaration has a runtime instance `name`, an adapter `type`, and endpoint `configuration`:
