@@ -93,6 +93,27 @@ func TestStreamUsage(t *testing.T) {
 			},
 		},
 		{
+			name:    "gemini thinking exhausted the output budget",
+			adapter: "google_gemini",
+			chunks: []string{
+				`{"candidates":[{"finishReason":"MAX_TOKENS"}],"usageMetadata":{"promptTokenCount":10,"thoughtsTokenCount":50,"totalTokenCount":60}}`,
+			},
+			want: &provider.Usage{
+				InputTokens:     new(int64(10)),
+				OutputTokens:    new(int64(50)),
+				ReasoningTokens: new(int64(50)),
+				TotalTokens:     new(int64(60)),
+			},
+		},
+		{
+			name:    "gemini missing output and thinking counts",
+			adapter: "google_gemini",
+			chunks: []string{
+				`{"candidates":[{"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":10}}`,
+			},
+			want: &provider.Usage{InputTokens: new(int64(10))},
+		},
+		{
 			name:    "gemini cumulative candidates thoughts and tool input",
 			adapter: "google_gemini",
 			chunks: []string{

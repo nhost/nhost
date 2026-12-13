@@ -263,7 +263,12 @@ func (u *Usage) sendGemini(ctx context.Context, ch chan<- Event) bool {
 		u.InputTokens = inclusiveTokens(u.InputTokens, &toolTokens)
 	}
 
-	u.OutputTokens = inclusiveTokens(u.OutputTokens, u.ReasoningTokens)
+	// Gemini can exhaust the output budget on thoughts alone and omit the candidate count.
+	if u.OutputTokens == nil && u.ReasoningTokens != nil {
+		u.OutputTokens = new(*u.ReasoningTokens)
+	} else {
+		u.OutputTokens = inclusiveTokens(u.OutputTokens, u.ReasoningTokens)
+	}
 
 	return u.send(ctx, ch)
 }
