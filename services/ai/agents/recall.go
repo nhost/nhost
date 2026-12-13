@@ -3,12 +3,16 @@ package agents
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"iter"
 	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/nhost/nhost/services/ai/hasura"
 
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
@@ -24,6 +28,8 @@ const (
 	rangeEndpoints  = 2
 )
 
+var errRecallRead = errors.New("unable to read session history")
+
 type recallConfig struct {
 	Enabled    bool `json:"enabled"`
 	MaxTokens  int  `json:"max_tokens"`
@@ -38,6 +44,7 @@ func (c recallConfig) valid() bool {
 // A registry belongs to one authorized request. The model supplies message IDs,
 // never a session or an arbitrary filter. Include unpersisted results as well.
 type sessionRecall struct {
+	archive *messageArchive
 	config  recallConfig
 	records []messageRecord
 }
@@ -58,7 +65,11 @@ func (history *conversation) registerRecall(
 
 	pageLimit := max(minToolLimit, history.budget.baseLimit/pageDivisor)
 	cfg.MaxTokens = min(cfg.MaxTokens, history.budget.toolLimit, pageLimit)
-	history.recall = &sessionRecall{config: cfg, records: history.messages}
+	history.recall = &sessionRecall{
+		config:  cfg,
+		records: history.messages,
+		archive: history.archive,
+	}
 	registerOrLog(ctx, logger, registry, history.recall)
 }
 
@@ -239,30 +250,159 @@ func recallText(record messageRecord) string {
 	return text.String()
 }
 
-func (q recallRequest) selectRecords(records []messageRecord) []messageRecord {
-	index := func(id string) int {
-		return slices.IndexFunc(records, func(m messageRecord) bool { return m.id == id })
+func (r *sessionRecall) expand(ctx context.Context, ids []string) ([]messageRecord, error) {
+	found := make(map[string]messageRecord, len(ids))
+	for _, m := range r.records {
+		if slices.Contains(ids, m.id) {
+			found[m.id] = m
+		}
 	}
-	switch {
-	case q.Expand != nil:
-		var selected []messageRecord
-		for _, id := range q.Expand {
-			if i := index(id); i >= 0 {
-				selected = append(selected, records[i])
+
+	if r.archive != nil && len(found) < len(ids) {
+		for m, err := range r.archive.scan(ctx, true, hasura.OrderByAsc, ids) {
+			if err != nil {
+				return nil, err
+			}
+
+			found[m.id] = m
+		}
+	}
+
+	var records []messageRecord
+	for _, id := range ids {
+		if m, ok := found[id]; ok {
+			records = append(records, m)
+		}
+	}
+
+	return records, nil
+}
+
+// Iterate in display order. Search visits the newest results first and stops
+// fetching pages as soon as the requested page and its lookahead are full.
+func (r *sessionRecall) ordered(ctx context.Context, search bool) iter.Seq2[messageRecord, error] {
+	return func(yield func(messageRecord, error) bool) {
+		direction := hasura.OrderByAsc
+		if search {
+			direction = hasura.OrderByDesc
+
+			for _, m := range slices.Backward(r.records) {
+				if !yield(m, nil) {
+					return
+				}
 			}
 		}
 
-		return selected
-	case q.Range != nil:
-		start, end := index(q.Range[0]), index(q.Range[1])
-		if start < 0 || end < start {
-			return nil
+		if r.archive != nil {
+			for m, err := range r.archive.scan(ctx, true, direction, nil) {
+				if !yield(m, err) {
+					return
+				}
+			}
 		}
 
-		return records[start : end+1]
-	default:
-		return records
+		if !search {
+			for _, m := range r.records {
+				if !yield(m, nil) {
+					return
+				}
+			}
+		}
 	}
+}
+
+type recallPage struct {
+	skip     int
+	count    int
+	records  []messageRecord
+	keywords []string
+	partial  [][]string
+	hidden   bool
+}
+
+func (p *recallPage) take(m messageRecord) bool {
+	if len(p.records) > p.count {
+		return false
+	}
+
+	text := recallText(m)
+	if text == "" {
+		p.hidden = p.hidden || isRecallResult(m)
+		return true
+	}
+
+	// Full matches arrive in display order. Lower scores may be displaced
+	// by older matches, so keep only IDs, not entire archived messages.
+	score := recallScore(text, p.keywords)
+	if score < len(p.keywords) {
+		if score > 0 && len(p.partial[score]) < p.skip+p.count+1-len(p.records) {
+			p.partial[score] = append(p.partial[score], m.id)
+		}
+
+		return true
+	}
+
+	if p.skip > 0 {
+		p.skip--
+		return true
+	}
+
+	p.records = append(p.records, m)
+
+	return len(p.records) <= p.count
+}
+
+func (r *sessionRecall) selectPage(
+	ctx context.Context,
+	q recallRequest,
+	page *recallPage,
+) ([]messageRecord, error) {
+	if q.Expand != nil {
+		records, err := r.expand(ctx, q.Expand)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, m := range records {
+			if !page.take(m) {
+				break
+			}
+		}
+
+		return page.records, nil
+	}
+
+	started := q.Range == nil
+	for m, err := range r.ordered(ctx, q.Range == nil) {
+		if err != nil {
+			return nil, err
+		}
+
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("recall canceled: %w", err)
+		}
+
+		if !started && m.id != q.Range[0] {
+			continue
+		}
+
+		started = true
+
+		if !page.take(m) && q.Range == nil {
+			return page.records, nil
+		}
+
+		if q.Range != nil && m.id == q.Range[1] {
+			return page.records, nil
+		}
+	}
+
+	if q.Range != nil {
+		page.hidden = false
+		return nil, nil
+	}
+
+	return r.completePage(ctx, page)
 }
 
 func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger) (string, error) {
@@ -281,19 +421,26 @@ func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger
 		count = min(count, *q.Limit)
 	}
 
-	records := q.selectRecords(r.records)
 	keywords := strings.Fields(strings.ToLower(q.Query))
 	slices.Sort(keywords)
 	keywords = slices.Compact(keywords)
 
-	page, err := q.pageIndices(ctx, records, keywords, count)
+	selection := recallPage{
+		skip:     (q.Page - 1) * count,
+		count:    count,
+		records:  nil,
+		keywords: keywords,
+		partial:  make([][]string, len(keywords)),
+		hidden:   false,
+	}
+
+	page, err := r.selectPage(ctx, q, &selection)
 	if err != nil {
-		return "", err
+		return "", errRecallRead
 	}
 
 	if len(page) == 0 {
-		if q.Page == 1 && (q.Expand != nil || q.Range != nil) &&
-			slices.ContainsFunc(records, isRecallResult) {
+		if q.Page == 1 && (q.Expand != nil || q.Range != nil) && selection.hidden {
 			return "Recall can't read earlier recall results. Repeat the original lookup.", nil
 		}
 
@@ -311,8 +458,7 @@ func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger
 	pattern := recallPattern(keywords)
 
 	var out strings.Builder
-	for i, index := range page {
-		m := records[index]
+	for i, m := range page {
 		size := (budget - out.Len()) / (len(page) - i)
 		out.WriteString(q.excerpt(m, recallText(m), size, pattern))
 	}
@@ -324,65 +470,38 @@ func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger
 	return out.String(), nil
 }
 
-// Bucket indexes, not message bodies, by distinct keyword count. Traverse
-// newest first to break ties without sorting the transcript. The extra match
-// tells the caller whether to offer another page.
-func (q recallRequest) pageIndices(
-	ctx context.Context,
-	records []messageRecord,
-	keywords []string,
-	count int,
-) ([]int, error) {
-	buckets := make([][]int, len(keywords)+1)
+// Only fetch the partial matches that made the page, in descending score
+// order. The extra match tells the caller whether to offer another page.
+func (r *sessionRecall) completePage(ctx context.Context, page *recallPage) ([]messageRecord, error) {
+	need := page.count + 1 - len(page.records)
+	skip := page.skip
 
-	end := q.Page*count + 1
-	for i := range records {
-		if err := ctx.Err(); err != nil {
-			return nil, fmt.Errorf("recall canceled: %w", err)
-		}
-
-		if q.Recent || len(keywords) > 0 {
-			i = len(records) - 1 - i
-		}
-
-		text := recallText(records[i])
-		if text == "" {
+	var ids []string
+	for _, bucket := range slices.Backward(page.partial) {
+		if skip >= len(bucket) {
+			skip -= len(bucket)
 			continue
 		}
 
-		score := recallScore(text, keywords)
-		if len(keywords) > 0 && score == 0 {
-			continue
-		}
-
-		if len(buckets[score]) < end {
-			buckets[score] = append(buckets[score], i)
-		}
-
-		if len(buckets[len(keywords)]) == end {
-			break
-		}
-	}
-
-	skip := (q.Page - 1) * count
-
-	var page []int
-	for _, indexes := range slices.Backward(buckets) {
-		if skip >= len(indexes) {
-			skip -= len(indexes)
-			continue
-		}
-
-		indexes = indexes[skip:]
+		bucket = bucket[skip:]
 		skip = 0
 
-		page = append(page, indexes[:min(len(indexes), count+1-len(page))]...)
-		if len(page) > count {
+		ids = append(ids, bucket[:min(len(bucket), need-len(ids))]...)
+		if len(ids) == need {
 			break
 		}
 	}
 
-	return page, nil
+	if len(ids) == 0 {
+		return page.records, nil
+	}
+
+	records, err := r.expand(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	return append(page.records, records...), nil
 }
 
 func recallScore(text string, keywords []string) int {

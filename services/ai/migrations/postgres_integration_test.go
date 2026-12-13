@@ -27,7 +27,7 @@ import (
 
 //nolint:paralleltest // These integration cases intentionally replace the shared AI schema serially.
 func TestPostgresMigrationIntegration(t *testing.T) {
-	const latestVersion = 10
+	const latestVersion = 11
 
 	database, dsn := openAIMigrationTestDatabase(t)
 	logger := slog.New(slog.DiscardHandler)
@@ -260,6 +260,54 @@ UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost
 SELECT content = 'legacy' AND NOT (to_jsonb(m) ? 'turn_id') FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
 			t.Fatalf("downgrade preserved history = %v, error: %v", preserved, err)
 		}
+	})
+
+	t.Run("context checkpoints follow the source transcript", func(t *testing.T) {
+		resetAISchema(t, database)
+		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
+			t.Fatal(err)
+		}
+		executeAIMigrationSQL(t.Context(), t, database, `
+ WITH agent AS (INSERT INTO ai.agents (name,provider,model) VALUES ('test','test','test') RETURNING id),
+ session AS (INSERT INTO ai.agent_sessions(agent_id) SELECT id FROM agent RETURNING id)
+ INSERT INTO ai.agent_messages(session_id, role, content) SELECT id, 'user', 'first' FROM session;`)
+		const save = `INSERT INTO ai.agent_context_checkpoints(session_id, through_id, through_at, through_seq, policy_hash, summary)
+ SELECT session_id, id, created_at, seq, 'policy', '[]' FROM ai.agent_messages ORDER BY seq DESC LIMIT 1;`
+		assertCached := func(want bool) {
+			t.Helper()
+			var got bool
+			if err := database.QueryRowContext(t.Context(), `SELECT EXISTS (SELECT FROM ai.agent_context_checkpoints)`).
+				Scan(&got); err != nil ||
+				got != want {
+				t.Fatalf("cached = %t, want %t: %v", got, want, err)
+			}
+		}
+		executeAIMigrationSQL(t.Context(), t, database, save)
+		executeAIMigrationSQL(
+			t.Context(),
+			t,
+			database,
+			`INSERT INTO ai.agent_messages(session_id,role,content) SELECT id,'assistant','next' FROM ai.agent_sessions`,
+		)
+		assertCached(true)
+		executeAIMigrationSQL(
+			t.Context(),
+			t,
+			database,
+			`UPDATE ai.agent_messages SET content='edited' WHERE role='user'`,
+		)
+		assertCached(false)
+		executeAIMigrationSQL(t.Context(), t, database, save)
+		executeAIMigrationSQL(
+			t.Context(),
+			t,
+			database,
+			`INSERT INTO ai.agent_messages(session_id,created_at,role) SELECT id,'2001-01-01','user' FROM ai.agent_sessions`,
+		)
+		assertCached(false)
+		executeAIMigrationSQL(t.Context(), t, database, save)
+		executeAIMigrationSQL(t.Context(), t, database, `DELETE FROM ai.agent_sessions`)
+		assertCached(false)
 	})
 
 	t.Run("extension retention downs remain non-destructive", func(t *testing.T) {

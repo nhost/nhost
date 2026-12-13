@@ -44,9 +44,21 @@ type hasuraClient interface {
 	) (*hasura.GetAgentSession, error)
 	GetAgentMessages(
 		ctx context.Context,
-		where *hasura.AiAgentMessagesBoolExp,
+		where hasura.AiAgentMessagesBoolExp,
+		limit *int64,
+		direction hasura.OrderBy,
 		interceptors ...clientv2.RequestInterceptor,
 	) (*hasura.GetAgentMessages, error)
+	GetContextCheckpoint(
+		ctx context.Context,
+		sessionID string,
+		interceptors ...clientv2.RequestInterceptor,
+	) (*hasura.GetContextCheckpoint, error)
+	SaveContextCheckpoint(
+		ctx context.Context,
+		checkpoint hasura.AiAgentContextCheckpointsInsertInput,
+		interceptors ...clientv2.RequestInterceptor,
+	) (*hasura.SaveContextCheckpoint, error)
 	InsertAgentMessages(
 		ctx context.Context,
 		objects []*hasura.AiAgentMessagesInsertInput,

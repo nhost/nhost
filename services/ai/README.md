@@ -158,6 +158,12 @@ event: context_usage
 data: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_tokens":16000,"available_tokens":87880}
 ```
 
+### Context checkpoints
+
+After compaction the service caches one summary per session in `ai.agent_context_checkpoints`. It stores the last covered message ID, timestamp, sequence, and a hash of the compiler version and agent settings. Keep this table private to the service. Its excerpts can include user messages.
+
+Later requests read the checkpoint and the messages after it. The service reads in pages of 64 rows. A cold start or a change to the context policy, model, instructions, or tools can require a full replay. A cache failure doesn't stop a turn. Editing or deleting messages invalidates the checkpoint, as does inserting a message inside its covered history. Deleting the session removes its checkpoint.
+
 ### Session recall
 
 When you set a context window, the service adds a `recall` tool by default. Set `recall.enabled` to `false` to disable it without turning off context management. The model can search only the current session, including tool results from the current turn. It can also read a message by its UUID, which stays the same after the service saves it.
