@@ -19,7 +19,7 @@ Help me build a Next.js app on Nhost from scratch. Have me create a project at h
 2. Run `npm install @nhost/nhost-js`.
 3. Create `src/lib/nhost.js` with my project's subdomain and region.
 4. Update `src/app/page.js` to list the movies.
-5. Add the movies-assistant agent and an Ask box.
+5. Ask me for my project's AI service URL, then add the movies-assistant agent and an Ask box.
 6. Run `npm run dev`, open http://localhost:3000, and suggest next steps.
 
 Reference: https://docs.nhost.io/getting-started/quickstart/nextjs.md
@@ -54,20 +54,17 @@ INSERT INTO movies (title, director, release_year, genre, rating) VALUES
 
 ### Edit permissions
 
-Go to <DashboardLink path="database/browser/default">Database → Table editor & Browser</DashboardLink>, click **⋯** beside `movies`, then **Edit Permissions**.
+Go to <DashboardLink path="database/browser/default">Database → Table editor & Browser</DashboardLink>, click **⋯** beside `movies`, then **Edit Permissions**. Click the cell for the `public` role and **Select** action, then set the following permissions:
 
-In the permissions for `movies`, click the cell in the `public` row and **Select** column to edit that permission.
+| Table | Role | Action | Column permissions |
+| --- | --- | --- | --- |
+| `movies` | `public` | Select | Select All |
+
+Note: leave row permissions on the default, **Without any checks**.
 
 ![Permissions for movies, with the public role and select action: Without any checks, and all columns selected](/images/quickstarts/react/permissions.png)
 
-Set the following options:
-
-- **Row select permissions**
-  - Allow role public to select rows: **Without any checks**
-- **Column select permissions**
-  - Allow role public to select columns: **Select All**
-
-Then **Save**. Your app will now be able to read the `movies` table, even when no one is signed in.
+Then click **Save**. Your app will now be able to read the `movies` table, even when no one is signed in.
 
 ## 3. Create a Next.js app
 
@@ -102,7 +99,7 @@ export const nhost = createClient({
 
 ### Query your data
 
-Update `src/app/page.js` to query the movies through GraphQL and list each movie:
+Update `src/app/page.js` to query the movies through GraphQL and list them in a table. The `className` values are [Tailwind CSS](https://tailwindcss.com) classes, which `create-next-app` sets up for you:
 
 <CodeCollapse>
 ```jsx title="src/app/page.js"
@@ -131,18 +128,27 @@ export default function Home() {
   }, [])
 
   return (
-    <main>
-      <h1>Movies</h1>
+    <main className="flex flex-col gap-2 p-8">
+      <h1 className="text-2xl font-bold">Movies</h1>
       {error && <p>Error: {error}</p>}
-      <table>
+      <table className="w-fit border-collapse border">
+        <thead>
+          <tr className="text-left">
+            <th className="border px-3 py-1">Title</th>
+            <th className="border px-3 py-1">Director</th>
+            <th className="border px-3 py-1">Year</th>
+            <th className="border px-3 py-1">Genre</th>
+            <th className="border px-3 py-1">Rating</th>
+          </tr>
+        </thead>
         <tbody>
           {movies.map((m) => (
             <tr key={m.id}>
-              <td>{m.title}</td>
-              <td>{m.director}</td>
-              <td>{m.release_year}</td>
-              <td>{m.genre}</td>
-              <td>{m.rating}</td>
+              <td className="border px-3 py-1">{m.title}</td>
+              <td className="border px-3 py-1">{m.director}</td>
+              <td className="border px-3 py-1">{m.release_year}</td>
+              <td className="border px-3 py-1">{m.genre}</td>
+              <td className="border px-3 py-1">{m.rating}</td>
             </tr>
           ))}
         </tbody>
@@ -155,7 +161,7 @@ export default function Home() {
 
 ## 4. Add an AI agent (optional)
 
-Go to <DashboardLink path="ai/settings">AI → Settings</DashboardLink> and toggle **Enable AI service** on. Next, you'll set up an agent that reads the `movies` table and answers questions about your movies.
+In this step, you'll set up an agent that reads the `movies` table and answers questions about your movies.
 
 ### Create the agent
 
@@ -166,28 +172,27 @@ INSERT INTO ai.agents (name, instructions, provider, model, tools_config)
 VALUES (
   'movies-assistant',
   'Answer questions about the movies. Read them through GraphQL first.',
-  'tbd',
-  'tbd',
+  'nhost',
+  'google/gemma-4-26b-a4b-it',
   '{"graphql": {}}'
 );
 ```
+
+The `nhost` provider runs the agent on the Nhost AI gateway, so you don't need an API key from a model provider.
 
 ### Set agent permissions
 
 Go to <DashboardLink path="database/browser/default">Database → Table editor & Browser</DashboardLink>, and in the schema dropdown, select `schema.ai`.
 
-The `public` role needs the following permissions:
+Add each permission below: click **⋯** beside the table, then **Edit Permissions**. Click the cell for the role and action, then set the column permissions, and click **Save**.
 
-- `ai.agents`: **Select**
-- `ai.agent_sessions`: **Insert** and **Select**
+| Table | Role | Action | Column permissions |
+| --- | --- | --- | --- |
+| `agents` | `public` | Select | `id` and `name` |
+| `agent_sessions` | `public` | Insert | `agent_id` |
+| `agent_sessions` | `public` | Select | Select All |
 
-For each table:
-
-1. Click **⋯** beside the table, then **Edit Permissions**.
-2. For each action, click the cell in the `public` row and the action's column.
-3. Select **Without any checks**, click **Select All**, then **Save**.
-
-For a screenshot and more detail, see [Edit permissions](#edit-permissions).
+Note: leave row permissions on the default, **Without any checks**, for each.
 
 ### Wire up the agent
 
@@ -200,7 +205,7 @@ import { nhost } from './nhost'
 // Your project's AI service URL
 const aiUrl = '<ai-service-url>'
 
-// Starts a conversation with the movies-assistant agent and returns its answer
+// Returns the agent's answer to a question
 export async function askAgent(question) {
   const agents = await nhost.graphql.request({
     query: `query {
@@ -218,15 +223,14 @@ export async function askAgent(question) {
   })
   const sessionId = session.body.data.insertAiAgentSession.id
 
-  const resp = await fetch(`${aiUrl}/agents/sessions/${sessionId}/messages`, {
+  const resp = await fetch(`${aiUrl}/v1/agents/sessions/${sessionId}/messages`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ message: question }),
   })
   if (!resp.ok) throw new Error(await resp.text())
 
-  // The answer arrives as server-sent events. Text before a tool call is
-  // the agent thinking aloud, so keep only the text after the last one.
+  // Read the streamed reply, keeping only the text after the last tool call
   let answer = ''
   for (const event of (await resp.text()).split('\n\n')) {
     const [name, ...lines] = event.split('\n')
@@ -266,6 +270,8 @@ export default function Home() {
   const [error, setError] = useState('')
   const [question, setQuestion] = useState(firstQuestion)
   const [answer, setAnswer] = useState('')
+  const [thinking, setThinking] = useState(false)
+  const [dots, setDots] = useState('')
 
   useEffect(() => {
     getMovies()
@@ -273,37 +279,62 @@ export default function Home() {
       .catch((err) => setError(err.message))
   }, [])
 
+  // Cycle the dots while waiting for the agent
+  useEffect(() => {
+    if (!thinking) return
+    const timer = setInterval(() => setDots((d) => (d.length < 3 ? d + '.' : '')), 300)
+    return () => clearInterval(timer)
+  }, [thinking])
+
   async function ask(e) {
     e.preventDefault()
-    setAnswer('Thinking…')
+    setThinking(true)
     setAnswer(await askAgent(question).catch((err) => err.message))
+    setThinking(false)
   }
 
   return (
-    <main>
-      <h1>Movies</h1>
+    <main className="flex flex-col gap-2 p-8">
+      <h1 className="text-2xl font-bold">Movies</h1>
       {error && <p>Error: {error}</p>}
-      <table>
+      <table className="w-fit border-collapse border">
+        <thead>
+          <tr className="text-left">
+            <th className="border px-3 py-1">Title</th>
+            <th className="border px-3 py-1">Director</th>
+            <th className="border px-3 py-1">Year</th>
+            <th className="border px-3 py-1">Genre</th>
+            <th className="border px-3 py-1">Rating</th>
+          </tr>
+        </thead>
         <tbody>
           {movies.map((m) => (
             <tr key={m.id}>
-              <td>{m.title}</td>
-              <td>{m.director}</td>
-              <td>{m.release_year}</td>
-              <td>{m.genre}</td>
-              <td>{m.rating}</td>
+              <td className="border px-3 py-1">{m.title}</td>
+              <td className="border px-3 py-1">{m.director}</td>
+              <td className="border px-3 py-1">{m.release_year}</td>
+              <td className="border px-3 py-1">{m.genre}</td>
+              <td className="border px-3 py-1">{m.rating}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <form onSubmit={ask}>
+      <form onSubmit={ask} className="mt-2 flex gap-2">
         <input
+          className="w-96 rounded-md border bg-foreground/10 px-3 py-1"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
-        <button>Ask</button>
+        <button
+          className="cursor-pointer rounded-md bg-foreground px-4 py-1 text-background disabled:opacity-50"
+          disabled={thinking}
+        >
+          Ask
+        </button>
       </form>
-      <p>{answer}</p>
+      <p className="min-h-6 max-w-2xl whitespace-pre-wrap">
+        {thinking ? dots : answer}
+      </p>
     </main>
   )
 }
@@ -329,6 +360,7 @@ If you added the agent in step 4, press **Ask** on the prefilled question and se
 The quickstart leaves out a few things you'll need in production. Before you deploy:
 
 - The `public` role lets anyone read your data and ask your agent questions, which cost model tokens. To address this, add a sign-in and change the permissions to the `user` role, so only signed-in users have access. See [Auth](/products/auth) and [Permissions](/products/graphql/permissions).
+- The `public` role can also read agent sessions, so anyone who learns a session's ID can send messages to it. Scoping `ai.agent_sessions` to the `user` role fixes this too.
 - Instead of editing your production project in the Nhost Dashboard, track schema and permission changes in Git with the [Nhost CLI](/platform/cli/local-development) and [automate deployments from GitHub](/platform/cloud/deployments), so you have a history of changes and can roll back whenever you need to.
 - Add a [custom domain](/platform/cloud/custom-domains) when you're ready to go live.
 
@@ -342,7 +374,7 @@ The quickstart leaves out a few things you'll need in production. Before you dep
     Control which roles can read and change each table.
   </Card>
   <Card title="AI service" icon="sparkles" href="/products/ai">
-    Build more agents, and add embeddings and vector search to your data.
+    Build more agents, use your own model provider, and add embeddings and vector search to your data.
   </Card>
   <Card title="JavaScript SDK" icon="js" href="/reference/javascript/nhost-js/main">
     Everything else the SDK can do: auth, storage, functions, and GraphQL.

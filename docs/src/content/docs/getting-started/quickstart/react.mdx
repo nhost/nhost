@@ -19,7 +19,7 @@ Help me build a React app on Nhost from scratch. Have me create a project at htt
 2. Run `npm install @nhost/nhost-js`.
 3. Create `src/lib/nhost.js` with my project's subdomain and region.
 4. Update `src/App.jsx` to list the movies.
-5. Add the movies-assistant agent and an Ask box.
+5. Ask me for my project's AI service URL, then add the movies-assistant agent and an Ask box.
 6. Run `npm run dev`, open http://localhost:5173, and suggest next steps.
 
 Reference: https://docs.nhost.io/getting-started/quickstart/react.md
@@ -54,20 +54,17 @@ INSERT INTO movies (title, director, release_year, genre, rating) VALUES
 
 ### Edit permissions
 
-Go to <DashboardLink path="database/browser/default">Database → Table editor & Browser</DashboardLink>, click **⋯** beside `movies`, then **Edit Permissions**.
+Go to <DashboardLink path="database/browser/default">Database → Table editor & Browser</DashboardLink>, click **⋯** beside `movies`, then **Edit Permissions**. Click the cell for the `public` role and **Select** action, then set the following permissions:
 
-In the permissions for `movies`, click the cell in the `public` row and **Select** column to edit that permission.
+| Table | Role | Action | Column permissions |
+| --- | --- | --- | --- |
+| `movies` | `public` | Select | Select All |
+
+Note: leave row permissions on the default, **Without any checks**.
 
 ![Permissions for movies, with the public role and select action: Without any checks, and all columns selected](/images/quickstarts/react/permissions.png)
 
-Set the following options:
-
-- **Row select permissions**
-  - Allow role public to select rows: **Without any checks**
-- **Column select permissions**
-  - Allow role public to select columns: **Select All**
-
-Then **Save**. Your app will now be able to read the `movies` table, even when no one is signed in.
+Then click **Save**. Your app will now be able to read the `movies` table, even when no one is signed in.
 
 ## 3. Create a React app
 
@@ -153,7 +150,7 @@ export default function App() {
 
 ## 4. Add an AI agent (optional)
 
-Go to <DashboardLink path="ai/settings">AI → Settings</DashboardLink> and toggle **Enable AI service** on. Next, you'll set up an agent that reads the `movies` table and answers questions about your movies.
+In this step, you'll set up an agent that reads the `movies` table and answers questions about your movies.
 
 ### Create the agent
 
@@ -164,28 +161,27 @@ INSERT INTO ai.agents (name, instructions, provider, model, tools_config)
 VALUES (
   'movies-assistant',
   'Answer questions about the movies. Read them through GraphQL first.',
-  'tbd',
-  'tbd',
+  'nhost',
+  'google/gemma-4-26b-a4b-it',
   '{"graphql": {}}'
 );
 ```
+
+The `nhost` provider runs the agent on the Nhost AI gateway, so you don't need an API key from a model provider.
 
 ### Set agent permissions
 
 Go to <DashboardLink path="database/browser/default">Database → Table editor & Browser</DashboardLink>, and in the schema dropdown, select `schema.ai`.
 
-The `public` role needs the following permissions:
+Add each permission below: click **⋯** beside the table, then **Edit Permissions**. Click the cell for the role and action, then set the column permissions, and click **Save**.
 
-- `ai.agents`: **Select**
-- `ai.agent_sessions`: **Insert** and **Select**
+| Table | Role | Action | Column permissions |
+| --- | --- | --- | --- |
+| `agents` | `public` | Select | `id` and `name` |
+| `agent_sessions` | `public` | Insert | `agent_id` |
+| `agent_sessions` | `public` | Select | Select All |
 
-For each table:
-
-1. Click **⋯** beside the table, then **Edit Permissions**.
-2. For each action, click the cell in the `public` row and the action's column.
-3. Select **Without any checks**, click **Select All**, then **Save**.
-
-For a screenshot and more detail, see [Edit permissions](#edit-permissions).
+Note: leave row permissions on the default, **Without any checks**, for each.
 
 ### Wire up the agent
 
@@ -198,7 +194,7 @@ import { nhost } from './nhost'
 // Your project's AI service URL
 const aiUrl = '<ai-service-url>'
 
-// Starts a conversation with the movies-assistant agent and returns its answer
+// Returns the agent's answer to a question
 export async function askAgent(question) {
   const agents = await nhost.graphql.request({
     query: `query {
@@ -216,15 +212,14 @@ export async function askAgent(question) {
   })
   const sessionId = session.body.data.insertAiAgentSession.id
 
-  const resp = await fetch(`${aiUrl}/agents/sessions/${sessionId}/messages`, {
+  const resp = await fetch(`${aiUrl}/v1/agents/sessions/${sessionId}/messages`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ message: question }),
   })
   if (!resp.ok) throw new Error(await resp.text())
 
-  // The answer arrives as server-sent events. Text before a tool call is
-  // the agent thinking aloud, so keep only the text after the last one.
+  // Read the streamed reply, keeping only the text after the last tool call
   let answer = ''
   for (const event of (await resp.text()).split('\n\n')) {
     const [name, ...lines] = event.split('\n')
@@ -325,6 +320,7 @@ If you added the agent in step 4, press **Ask** on the prefilled question and se
 The quickstart leaves out a few things you'll need in production. Before you deploy:
 
 - The `public` role lets anyone read your data and ask your agent questions, which cost model tokens. To address this, add a sign-in and change the permissions to the `user` role, so only signed-in users have access. See [Auth](/products/auth) and [Permissions](/products/graphql/permissions).
+- The `public` role can also read agent sessions, so anyone who learns a session's ID can send messages to it. Scoping `ai.agent_sessions` to the `user` role fixes this too.
 - Instead of editing your production project in the Nhost Dashboard, track schema and permission changes in Git with the [Nhost CLI](/platform/cli/local-development) and [automate deployments from GitHub](/platform/cloud/deployments), so you have a history of changes and can roll back whenever you need to.
 - Add a [custom domain](/platform/cloud/custom-domains) when you're ready to go live.
 
@@ -338,7 +334,7 @@ The quickstart leaves out a few things you'll need in production. Before you dep
     Control which roles can read and change each table.
   </Card>
   <Card title="AI service" icon="sparkles" href="/products/ai">
-    Build more agents, and add embeddings and vector search to your data.
+    Build more agents, use your own model provider, and add embeddings and vector search to your data.
   </Card>
   <Card title="JavaScript SDK" icon="js" href="/reference/javascript/nhost-js/main">
     Everything else the SDK can do: auth, storage, functions, and GraphQL.
