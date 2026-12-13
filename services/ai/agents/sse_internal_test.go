@@ -96,7 +96,7 @@ func TestPersistUserMessageOrRespond(t *testing.T) {
 				c,
 				slog.Default(),
 				newTurn("sess1", testAgent(), nil),
-				userMsg,
+				messageRecord{Message: userMsg},
 			)
 			if got != tc.wantOK {
 				t.Fatalf("returned %v, want %v (status=%d)", got, tc.wantOK, rec.Code)
@@ -627,7 +627,13 @@ func TestOpenAICompatibleProviderFailureIsSafeForLogsAndSSE(t *testing.T) {
 			ToolName:   "",
 		},
 	}
-	service.streamAndPersist(c, logger, p, messages, newTurn("session-id", agent, nil))
+	service.streamAndPersist(
+		c,
+		logger,
+		p,
+		conversation{messages: asRecords(messages)},
+		newTurn("session-id", agent, nil),
+	)
 
 	logs := logBuffer.String()
 	for _, marker := range []string{configuredURLMarker, configuredHeaderMarker} {
@@ -1043,7 +1049,7 @@ func TestStreamAndPersistDetachedFromRequestContext(t *testing.T) {
 			}
 
 			logger := slog.New(slog.NewTextHandler(&logs, nil))
-			s.streamAndPersist(c, logger, p, nil, newTurn("sess-1", agent, nil))
+			s.streamAndPersist(c, logger, p, conversation{}, newTurn("sess-1", agent, nil))
 
 			if strings.Contains(logs.String(), "level=ERROR") {
 				t.Errorf("unexpected error log: %s", logs.String())
@@ -1118,7 +1124,7 @@ func TestStreamAndPersistPersistsPartialOnLoopError(t *testing.T) {
 		ID: "agent-1", Instructions: "be helpful",
 	}
 
-	s.streamAndPersist(c, slog.Default(), p, nil, newTurn("sess-1", agent, nil))
+	s.streamAndPersist(c, slog.Default(), p, conversation{}, newTurn("sess-1", agent, nil))
 
 	if len(captured) == 0 {
 		t.Fatal(
@@ -1164,7 +1170,7 @@ func TestStreamAndPersistPersistsMidStreamContentOnLoopError(t *testing.T) {
 		Instructions: "be helpful",
 	}
 
-	s.streamAndPersist(c, slog.Default(), p, nil, newTurn("sess-1", agent, nil))
+	s.streamAndPersist(c, slog.Default(), p, conversation{}, newTurn("sess-1", agent, nil))
 
 	if len(captured) != 1 {
 		t.Fatalf("expected 1 persisted partial message, got %d", len(captured))
@@ -1230,7 +1236,7 @@ func TestRunAndPersistLogsBothFailures(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelError}))
 	writer := &fakeWriter{}
 	svc := &Service{hasura: hc}
-	svc.runAndPersist(t.Context(), logger, writer, p, tool.NewRegistry(), nil,
+	svc.runAndPersist(t.Context(), logger, writer, p, tool.NewRegistry(), conversation{},
 		newTurn("sess-1", testAgent(), nil), nil)
 
 	for _, cause := range []error{errProviderStreamUp, errTestInsertFailed} {

@@ -51,6 +51,7 @@ func (s *Service) persistMessages(
 
 func (turn messageTurn) insertInput(msg messageRecord) (*hasura.AiAgentMessagesInsertInput, error) {
 	object := &hasura.AiAgentMessagesInsertInput{ //nolint:exhaustruct
+		ID:                 &msg.id,
 		SessionID:          &turn.sessionID,
 		TurnID:             &turn.id,
 		Role:               &msg.Role,

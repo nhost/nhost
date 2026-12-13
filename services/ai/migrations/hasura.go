@@ -123,6 +123,22 @@ func createEvent(
 	return nil
 }
 
+func agentColumns() map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig {
+	return map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
+		"id":             {CustomName: "id"},
+		"created_at":     {CustomName: "createdAt"},
+		"updated_at":     {CustomName: "updatedAt"},
+		"user_id":        {CustomName: "userID"},
+		"name":           {CustomName: "name"},
+		"description":    {CustomName: "description"},
+		"instructions":   {CustomName: "instructions"},
+		"provider":       {CustomName: "provider"},
+		"model":          {CustomName: "model"},
+		"tools_config":   {CustomName: "toolsConfig"},
+		"context_config": {CustomName: "contextConfig"},
+	}
+}
+
 func tableAgents(ctx context.Context, cl *hasura.Client) error {
 	table := &hasura.TrackTableRequest{
 		Type: "pg_track_table",
@@ -147,18 +163,7 @@ func tableAgents(ctx context.Context, cl *hasura.Client) error {
 					Delete:          "deleteAiAgents",
 					DeleteByPk:      "deleteAiAgent",
 				},
-				ColumnConfig: map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
-					"id":           {CustomName: "id"},
-					"created_at":   {CustomName: "createdAt"},
-					"updated_at":   {CustomName: "updatedAt"},
-					"user_id":      {CustomName: "userID"},
-					"name":         {CustomName: "name"},
-					"description":  {CustomName: "description"},
-					"instructions": {CustomName: "instructions"},
-					"provider":     {CustomName: "provider"},
-					"model":        {CustomName: "model"},
-					"tools_config": {CustomName: "toolsConfig"},
-				},
+				ColumnConfig: agentColumns(),
 			},
 		},
 	}
