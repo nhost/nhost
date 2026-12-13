@@ -36,8 +36,8 @@ func TestPostgresMigrationIntegration(t *testing.T) {
 		}
 
 		assertAISchemaExists(t, database)
-		assertAIMigrationState(t, database, 8)
-		assertAICatalogRows(t, database, 8)
+		assertAIMigrationState(t, database, 9)
+		assertAICatalogRows(t, database, 9)
 		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 		assertExactAIMigrationLockAvailable(t, database)
 	})
@@ -75,6 +75,24 @@ INSERT INTO ai.agent_messages (session_id, role, content) SELECT id, 'assistant'
 SELECT turn_id IS NULL AND input_tokens IS NULL AND cost_usd IS NULL AND status IS NULL
 FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil || !preserved {
 			t.Fatalf("legacy fields unknown = %v, error: %v", preserved, err)
+		}
+
+		if err := database.QueryRowContext(t.Context(), `SELECT context_config = '{}' FROM ai.agents`).
+			Scan(&preserved); err != nil ||
+			!preserved {
+			t.Fatalf("legacy agent should keep full replay: %v", err)
+		}
+		executeAIMigrationSQL(
+			t.Context(),
+			t,
+			database,
+			`UPDATE ai.agents SET context_config = '{"context_window":128000}'`,
+		)
+		if _, err := database.ExecContext(
+			t.Context(),
+			`UPDATE ai.agents SET context_config = '{"context_window":8192,"reserve_tokens":8192}'`,
+		); err == nil {
+			t.Fatal("allowed reserve to consume the entire context window")
 		}
 
 		executeAIMigrationSQL(t.Context(), t, database, `

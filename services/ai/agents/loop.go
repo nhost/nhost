@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
 )
@@ -42,6 +43,8 @@ const (
 type messageRecord struct {
 	provider.Message
 	execution
+
+	id string
 }
 
 type execution struct {
@@ -52,19 +55,13 @@ type execution struct {
 	usage        *provider.Usage
 }
 
-func withHistory(history []provider.Message, records []messageRecord) []provider.Message {
-	if len(records) == 0 {
-		return history
+func asRecords(messages []provider.Message) []messageRecord {
+	records := make([]messageRecord, len(messages))
+	for i := range messages {
+		records[i].Message = messages[i]
 	}
 
-	messages := make([]provider.Message, len(history), len(history)+len(records))
-	copy(messages, history)
-
-	for _, record := range records {
-		messages = append(messages, record.Message)
-	}
-
-	return messages
+	return records
 }
 
 type streamResult struct {
@@ -93,6 +90,21 @@ func RunAgentLoop(
 	writer EventWriter,
 	logger *slog.Logger,
 ) (LoopResult, error) {
+	var history conversation
+
+	history.messages = asRecords(messages)
+
+	return history.run(ctx, p, model, systemPrompt, tools, writer, logger)
+}
+
+func (history *conversation) run(
+	ctx context.Context,
+	p provider.Provider,
+	model, systemPrompt string,
+	tools *tool.Registry,
+	writer EventWriter,
+	logger *slog.Logger,
+) (LoopResult, error) {
 	var newMessages []messageRecord
 
 	toolDefs := tools.Definitions()
@@ -102,13 +114,17 @@ func RunAgentLoop(
 		logger.InfoContext(
 			ctx, "agent loop iteration",
 			slog.Int("iteration", iteration),
-			slog.Int("messages", len(messages)),
+			slog.Int("messages", len(history.messages)+len(newMessages)),
 		)
 
-		allMessages := withHistory(messages, newMessages)
-		request := buildStreamRequest(model, systemPrompt, allMessages, toolDefs)
+		request, err := history.prepare(model, systemPrompt, toolDefs, newMessages)
+		if err != nil {
+			return LoopResult{Messages: newMessages, PendingCalls: nil}, err
+		}
 
 		result, err := runModel(ctx, p, request, writer)
+		history.budget.observe(result.usage)
+
 		if err != nil {
 			// Failed tool calls must never become pending approvals. Keep the
 			// safe text prefix and any reported usage, even on a failed stream.
@@ -214,7 +230,7 @@ func assistantMessageFromResult(result streamResult) messageRecord {
 		ToolName:   "",
 	}
 
-	return messageRecord{Message: msg, execution: result.execution}
+	return messageRecord{id: uuid.NewString(), Message: msg, execution: result.execution}
 }
 
 // finalizeMaxIterations handles the tail of an agent loop that exhausted
@@ -369,7 +385,7 @@ func toolResult(tc provider.ToolCall, content, status string, durationMs *int64)
 		usage:        nil,
 	}
 
-	return messageRecord{Message: msg, execution: metrics}
+	return messageRecord{id: uuid.NewString(), Message: msg, execution: metrics}
 }
 
 func writeToolResultSSE(writer EventWriter, record messageRecord) error {

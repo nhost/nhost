@@ -86,18 +86,25 @@ func (t *AiAutoEmbeddingsConfigurationFragment) GetLastRun() *time.Time {
 }
 
 type GetAgent_AiAgent struct {
-	CreatedAt    time.Time      "json:\"createdAt\" graphql:\"createdAt\""
-	Description  string         "json:\"description\" graphql:\"description\""
-	ID           string         "json:\"id\" graphql:\"id\""
-	Instructions string         "json:\"instructions\" graphql:\"instructions\""
-	Model        string         "json:\"model\" graphql:\"model\""
-	Name         string         "json:\"name\" graphql:\"name\""
-	Provider     string         "json:\"provider\" graphql:\"provider\""
-	ToolsConfig  jsontext.Value "json:\"toolsConfig\" graphql:\"toolsConfig\""
-	UpdatedAt    time.Time      "json:\"updatedAt\" graphql:\"updatedAt\""
-	UserID       *string        "json:\"userID,omitempty\" graphql:\"userID\""
+	ContextConfig jsontext.Value "json:\"contextConfig\" graphql:\"contextConfig\""
+	CreatedAt     time.Time      "json:\"createdAt\" graphql:\"createdAt\""
+	Description   string         "json:\"description\" graphql:\"description\""
+	ID            string         "json:\"id\" graphql:\"id\""
+	Instructions  string         "json:\"instructions\" graphql:\"instructions\""
+	Model         string         "json:\"model\" graphql:\"model\""
+	Name          string         "json:\"name\" graphql:\"name\""
+	Provider      string         "json:\"provider\" graphql:\"provider\""
+	ToolsConfig   jsontext.Value "json:\"toolsConfig\" graphql:\"toolsConfig\""
+	UpdatedAt     time.Time      "json:\"updatedAt\" graphql:\"updatedAt\""
+	UserID        *string        "json:\"userID,omitempty\" graphql:\"userID\""
 }
 
+func (t *GetAgent_AiAgent) GetContextConfig() *jsontext.Value {
+	if t == nil {
+		t = &GetAgent_AiAgent{}
+	}
+	return &t.ContextConfig
+}
 func (t *GetAgent_AiAgent) GetCreatedAt() *time.Time {
 	if t == nil {
 		t = &GetAgent_AiAgent{}
@@ -432,6 +439,7 @@ const GetAgentDocument = `query GetAgent ($id: uuid!) {
 		provider
 		model
 		toolsConfig
+		contextConfig
 		userID
 		createdAt
 		updatedAt

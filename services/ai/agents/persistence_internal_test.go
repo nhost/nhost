@@ -308,7 +308,13 @@ func TestFailedInvocationWithUsage(t *testing.T) {
 	svc := handlerTestService(hc, &handlerLockRecorder{}, p)
 	c, rec := newHandlerContext(`{}`, handlerTestSessionID)
 	setSSEHeaders(c)
-	svc.streamAndPersist(c, slog.Default(), p, nil, newTurn(handlerTestSessionID, testAgent(), nil))
+	svc.streamAndPersist(
+		c,
+		slog.Default(),
+		p,
+		conversation{},
+		newTurn(handlerTestSessionID, testAgent(), nil),
+	)
 	assertSSE(t, rec, "error")
 
 	rows := *captured

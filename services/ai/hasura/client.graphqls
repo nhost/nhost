@@ -33,6 +33,7 @@ query GetAgent($id: uuid!) {
         provider
         model
         toolsConfig
+        contextConfig
         userID
         createdAt
         updatedAt

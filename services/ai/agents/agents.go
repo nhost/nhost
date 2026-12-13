@@ -107,15 +107,16 @@ func NewService(
 
 // Agent represents an agent configuration.
 type Agent struct {
-	ID           string         `json:"id"`
-	Name         string         `json:"name"`
-	Description  string         `json:"description"`
-	Instructions string         `json:"instructions"`
-	Provider     string         `json:"provider"`
-	Model        string         `json:"model"`
-	ToolsConfig  map[string]any `json:"tools_config"`
-	CreatedAt    time.Time      `json:"created_at"`
-	UpdatedAt    time.Time      `json:"updated_at"`
+	ID            string         `json:"id"`
+	Name          string         `json:"name"`
+	Description   string         `json:"description"`
+	Instructions  string         `json:"instructions"`
+	Provider      string         `json:"provider"`
+	Model         string         `json:"model"`
+	ContextConfig map[string]any `json:"context_config"`
+	ToolsConfig   map[string]any `json:"tools_config"`
+	CreatedAt     time.Time      `json:"created_at"`
+	UpdatedAt     time.Time      `json:"updated_at"`
 }
 
 // Session represents an agent session.
