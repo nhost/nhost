@@ -1,17 +1,14 @@
 package agents
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
-	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
-	"github.com/nhost/nhost/services/ai/hasura"
 )
 
 var (
@@ -54,7 +51,7 @@ func (s *Service) HandleApproveTools(c *gin.Context) {
 		return
 	}
 
-	messages, pendingCalls, err := s.loadPendingApprovals(c, logger, sessionID, req.Decisions)
+	history, pendingCalls, err := s.loadPendingApprovals(c, logger, sessionID, req.Decisions)
 	if err != nil {
 		return
 	}
@@ -74,8 +71,15 @@ func (s *Service) HandleApproveTools(c *gin.Context) {
 	writer := NewSSEWriter(c.Writer)
 
 	s.resumeAfterApproval(
-		c, logger, writer, p, agent, registry,
-		messages, pendingCalls, req.Decisions, sessionID,
+		c,
+		logger,
+		writer,
+		p,
+		registry,
+		history.messages,
+		pendingCalls,
+		req.Decisions,
+		newTurn(sessionID, agent, history.lastTurnID),
 	)
 }
 
@@ -105,8 +109,8 @@ func (s *Service) loadPendingApprovals(
 	logger *slog.Logger,
 	sessionID string,
 	decisions []toolDecision,
-) ([]provider.Message, []provider.ToolCall, error) {
-	messages, err := s.loadMessages(c.Request.Context(), sessionID)
+) (conversation, []provider.ToolCall, error) {
+	history, err := s.loadMessages(c.Request.Context(), sessionID)
 	if err != nil {
 		logger.ErrorContext(
 			c.Request.Context(), "failed to load messages",
@@ -114,17 +118,17 @@ func (s *Service) loadPendingApprovals(
 		)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load messages"})
 
-		return nil, nil, err
+		return conversation{}, nil, err
 	}
 
-	if !hasPendingApprovals(messages) {
+	if !hasPendingApprovals(history.messages) {
 		logger.WarnContext(c.Request.Context(), "no pending tool approvals")
 		c.JSON(http.StatusBadRequest, gin.H{"error": "no pending tool approvals"})
 
-		return nil, nil, errMissingDecision
+		return conversation{}, nil, errMissingDecision
 	}
 
-	pendingCalls := messages[len(messages)-1].ToolCalls
+	pendingCalls := history.messages[len(history.messages)-1].ToolCalls
 
 	if err := validateDecisions(pendingCalls, decisions); err != nil {
 		logger.WarnContext(
@@ -133,10 +137,10 @@ func (s *Service) loadPendingApprovals(
 		)
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 
-		return nil, nil, err
+		return conversation{}, nil, err
 	}
 
-	return messages, pendingCalls, nil
+	return history, pendingCalls, nil
 }
 
 func (s *Service) resumeAfterApproval(
@@ -144,12 +148,11 @@ func (s *Service) resumeAfterApproval(
 	logger *slog.Logger,
 	writer EventWriter,
 	p provider.Provider,
-	agent *hasura.GetAgent_AiAgent,
 	registry *tool.Registry,
 	messages []provider.Message,
 	pendingCalls []provider.ToolCall,
 	decisions []toolDecision,
-	sessionID string,
+	turn messageTurn,
 ) {
 	decisionMap := make(map[string]bool, len(decisions))
 	for _, d := range decisions {
@@ -160,54 +163,16 @@ func (s *Service) resumeAfterApproval(
 		c, pendingCalls, decisionMap, registry, writer, logger,
 	)
 
-	var messagesToPersist []provider.Message
-
-	messagesToPersist = append(messagesToPersist, toolResults...)
-
-	allMessages := slices.Concat(messages, toolResults)
-
-	// Detach the persistence context from the request: if the SSE client
-	// disconnects mid-turn, tool results and any partial assistant output
-	// already streamed to the wire still need to be recorded.
-	persistCtx := context.WithoutCancel(c.Request.Context())
-
-	result, err := RunAgentLoop(
+	s.runAndPersist(
 		c.Request.Context(),
-		p,
-		agent.Model,
-		agent.Instructions,
-		allMessages,
-		registry,
-		writer,
 		logger,
+		writer,
+		p,
+		registry,
+		withHistory(messages, toolResults),
+		turn,
+		toolResults,
 	)
-	if err != nil {
-		logger.ErrorContext(
-			c.Request.Context(),
-			"agent loop error after approval",
-			slog.String("error", err.Error()),
-		)
-
-		// Order matters: tool results from the approval step first, then any
-		// assistant/tool messages the resumed loop produced before failing.
-		partial := slices.Concat(messagesToPersist, result.Messages)
-		if persistErr := s.persistMessages(persistCtx, sessionID, partial); persistErr != nil {
-			logger.ErrorContext(
-				persistCtx,
-				"failed to persist partial messages after agent loop error",
-				slog.String("error", persistErr.Error()),
-			)
-		}
-
-		_ = writer.WriteEvent("error", "internal error")
-		writer.Flush()
-
-		return
-	}
-
-	messagesToPersist = append(messagesToPersist, result.Messages...)
-
-	s.completeLoop(persistCtx, logger, writer, registry, result, messagesToPersist, sessionID)
 }
 
 func processDecisions(
@@ -217,50 +182,22 @@ func processDecisions(
 	registry *tool.Registry,
 	writer EventWriter,
 	logger *slog.Logger,
-) []provider.Message {
-	results := make([]provider.Message, 0, len(pendingCalls))
+) []messageRecord {
+	results := make([]messageRecord, 0, len(pendingCalls))
 
+	ctx := c.Request.Context()
 	for _, tc := range pendingCalls {
-		if !decisionMap[tc.ID] {
-			msg, err := writeToolResultSSE(writer, "tool_denied", tc, "Tool call denied by user")
-			if err != nil {
-				logger.ErrorContext(c.Request.Context(), "failed to write tool denied SSE event",
-					slog.Any("error", err))
-			}
-
-			results = append(results, msg)
-
-			continue
-		}
-
-		t, err := registry.Get(tc.Name)
-		if err != nil {
-			results = append(results, provider.Message{
-				Role: provider.RoleTool, Content: "Tool not found: " + tc.Name,
-				ToolCalls: nil, ToolCallID: tc.ID, ToolName: tc.Name,
-			})
-
-			continue
-		}
-
-		logger.InfoContext(c.Request.Context(), "executing approved tool",
-			slog.String("tool", tc.Name))
-
-		result, err := t.Execute(c.Request.Context(), tc.Arguments, logger)
-		if err != nil {
-			logger.ErrorContext(c.Request.Context(), "tool execution failed",
-				slog.String("tool", tc.Name), slog.String("error", err.Error()))
-
-			result = toolExecutionFailMsg
-		}
-
-		msg, err := writeToolResultSSE(writer, "tool_result", tc, result)
-		if err != nil {
-			logger.ErrorContext(c.Request.Context(), "failed to write tool result SSE event",
-				slog.Any("error", err))
+		var msg messageRecord
+		if decisionMap[tc.ID] {
+			msg = executeTool(ctx, tc, registry, logger)
+		} else {
+			msg = toolResult(tc, "Tool call denied by user", statusDenied, nil)
 		}
 
 		results = append(results, msg)
+		if err := writeToolResultSSE(writer, msg); err != nil {
+			logger.ErrorContext(ctx, "failed to write approval result", slog.Any("error", err))
+		}
 	}
 
 	return results

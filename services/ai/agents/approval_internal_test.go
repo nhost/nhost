@@ -402,8 +402,8 @@ func TestResumeAfterApprovalPersistsToolResultsOnLoopError(t *testing.T) {
 	}
 
 	s.resumeAfterApproval(
-		c, slog.Default(), w, p, agent, registry,
-		priorMessages, pendingCalls, decisions, sessionID,
+		c, slog.Default(), w, p, registry,
+		priorMessages, pendingCalls, decisions, newTurn(sessionID, agent, nil),
 	)
 
 	if len(captured) != len(pendingCalls) {
