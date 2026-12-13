@@ -211,6 +211,7 @@ type GetAgentMessages_AiAgentMessages struct {
 	ID         string         "json:\"id\" graphql:\"id\""
 	Role       string         "json:\"role\" graphql:\"role\""
 	SessionID  string         "json:\"sessionID\" graphql:\"sessionID\""
+	Status     *string        "json:\"status,omitempty\" graphql:\"status\""
 	ToolCallID *string        "json:\"toolCallID,omitempty\" graphql:\"toolCallID\""
 	ToolCalls  jsontext.Value "json:\"toolCalls,omitempty\" graphql:\"toolCalls\""
 	ToolName   *string        "json:\"toolName,omitempty\" graphql:\"toolName\""
@@ -246,6 +247,12 @@ func (t *GetAgentMessages_AiAgentMessages) GetSessionID() string {
 		t = &GetAgentMessages_AiAgentMessages{}
 	}
 	return t.SessionID
+}
+func (t *GetAgentMessages_AiAgentMessages) GetStatus() *string {
+	if t == nil {
+		t = &GetAgentMessages_AiAgentMessages{}
+	}
+	return t.Status
 }
 func (t *GetAgentMessages_AiAgentMessages) GetToolCallID() *string {
 	if t == nil {
@@ -498,6 +505,7 @@ const GetAgentMessagesDocument = `query GetAgentMessages ($where: aiAgentMessage
 		sessionID
 		turnID
 		role
+		status
 		content
 		toolCalls
 		toolCallID

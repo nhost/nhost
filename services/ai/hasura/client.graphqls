@@ -56,6 +56,7 @@ query GetAgentMessages($where: aiAgentMessages_bool_exp) {
         sessionID
         turnID
         role
+        status
         content
         toolCalls
         toolCallID

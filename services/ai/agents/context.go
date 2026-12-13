@@ -29,22 +29,48 @@ const (
 )
 
 type contextConfig struct {
-	Recall  recallConfig `json:"recall"`
-	Window  int          `json:"context_window"`
-	Reserve *int         `json:"reserve_tokens"`
-	Tools   struct {
+	Compaction compactionConfig `json:"compaction"`
+	Recall     recallConfig     `json:"recall"`
+	Window     int              `json:"context_window"`
+	Reserve    *int             `json:"reserve_tokens"`
+	Tools      struct {
 		MaxTokens int `json:"max_tokens"`
 		Age       int `json:"prune_after_turns"`
 	} `json:"tool_results"`
 }
 
 type contextBudget struct {
+	compaction   compactionConfig
+	reserve      int
+	before       int
+	scale        float64
 	recall       recallConfig
 	baseLimit    int
 	limit        int
 	toolLimit    int
 	toolAge      int
 	lastEstimate int
+}
+
+func defaultContextConfig() contextConfig {
+	var cfg contextConfig
+
+	cfg.Compaction = compactionConfig{
+		Strategy: strategyVCC,
+		Trigger:  defaultTrigger,
+		Target:   defaultTarget,
+		Keep:     defaultKeep,
+		Summary:  defaultSummary,
+	}
+	cfg.Recall = recallConfig{
+		Enabled:    true,
+		MaxResults: defaultResults,
+		MaxTokens:  defaultToolLimit,
+	}
+	cfg.Tools.MaxTokens = defaultToolLimit
+	cfg.Tools.Age = defaultToolAge
+
+	return cfg
 }
 
 func newBudget(raw []byte) (contextBudget, error) {
@@ -54,15 +80,7 @@ func newBudget(raw []byte) (contextBudget, error) {
 		return disabled, nil
 	}
 
-	var cfg contextConfig
-
-	cfg.Recall = recallConfig{
-		Enabled:    true,
-		MaxResults: defaultResults,
-		MaxTokens:  defaultToolLimit,
-	}
-	cfg.Tools.MaxTokens = defaultToolLimit
-	cfg.Tools.Age = defaultToolAge
+	cfg := defaultContextConfig()
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 
@@ -93,6 +111,8 @@ func newBudget(raw []byte) (contextBudget, error) {
 			"%w: tool_results.prune_after_turns out of range",
 			errContextConfig,
 		)
+	case !cfg.Compaction.valid():
+		return contextBudget{}, fmt.Errorf("%w: invalid compaction settings", errContextConfig)
 	case !cfg.Recall.valid():
 		return contextBudget{}, fmt.Errorf(
 			"%w: recall.max_tokens or recall.max_results out of range",
@@ -101,6 +121,10 @@ func newBudget(raw []byte) (contextBudget, error) {
 	}
 
 	return contextBudget{
+		compaction:   cfg.Compaction,
+		reserve:      reserve,
+		before:       0,
+		scale:        1,
 		recall:       cfg.Recall,
 		baseLimit:    cfg.Window - reserve,
 		limit:        cfg.Window - reserve,
@@ -122,6 +146,8 @@ func (b *contextBudget) observe(usage *provider.Usage) {
 		return
 	}
 
+	b.scale = 1
+
 	reported := *usage.InputTokens
 	switch {
 	case reported <= int64(b.lastEstimate):
@@ -132,8 +158,8 @@ func (b *contextBudget) observe(usage *provider.Usage) {
 		overhead := reported - int64(b.lastEstimate)
 		b.limit = int(max(0, int64(b.baseLimit)-overhead))
 	default:
-		scale := min(maxScale, float64(reported)/float64(b.lastEstimate))
-		b.limit = int(float64(b.baseLimit) / scale)
+		b.scale = min(maxScale, float64(reported)/float64(b.lastEstimate))
+		b.limit = int(float64(b.baseLimit) / b.scale)
 	}
 }
 
@@ -154,12 +180,7 @@ func promptTokens(req provider.StreamRequest) (int, error) {
 		return 0, fmt.Errorf("estimate tool definitions: %w", err)
 	}
 
-	n := messageOverhead + estimate(len(req.SystemPrompt)+len(tools))
-	for _, msg := range req.Messages {
-		n += messageTokens(msg)
-	}
-
-	return n, nil
+	return messageOverhead + estimate(len(req.SystemPrompt)+len(tools)), nil
 }
 
 func prefix(text string, size int) string {
@@ -192,18 +213,32 @@ func (b *contextBudget) prune(records []messageRecord, messages []provider.Messa
 		}
 	}
 
-	// Walk oldest first. Once we reach recent results, only the hard limit applies.
+	// Prune the oldest eligible results before compacting earlier turns.
+	target := int(pressure * float64(b.limit))
 	for i := range messages {
 		if messages[i].Role == provider.RoleUser {
 			newerTurns--
 		}
 
-		target := b.limit
-		if newerTurns >= b.toolAge {
-			target = int(pressure * float64(b.limit))
+		if newerTurns < b.toolAge || total <= target {
+			break
 		}
 
-		if total <= target {
+		if messages[i].Role == provider.RoleTool {
+			total -= trimResult(&messages[i], records[i].id, minToolLimit)
+		}
+	}
+
+	return total
+}
+
+func (b *contextBudget) fitResults(
+	records []messageRecord,
+	messages []provider.Message,
+	total int,
+) int {
+	for i := range messages {
+		if total <= b.limit {
 			break
 		}
 
@@ -232,8 +267,11 @@ func (history *conversation) prepare(
 	tools []provider.ToolDefinition,
 	generated []messageRecord,
 ) (provider.StreamRequest, error) {
-	messages := slices.Grow([]provider.Message(nil), len(history.messages)+len(generated))
-	for _, batch := range [][]messageRecord{history.messages, generated} {
+	messages := slices.Grow(
+		[]provider.Message(nil),
+		len(history.messages)-history.view.cut+len(generated),
+	)
+	for _, batch := range [][]messageRecord{history.messages[history.view.cut:], generated} {
 		for i := range batch {
 			messages = append(messages, batch[i].Message)
 		}
@@ -257,7 +295,8 @@ func (history *conversation) prepare(
 		history.recall.records = records
 	}
 
-	b.lastEstimate = b.prune(records, messages, total)
+	history.compile(&req, records[history.view.cut:], total)
+
 	if b.lastEstimate > b.limit {
 		return provider.StreamRequest{}, errContextLimit
 	}
