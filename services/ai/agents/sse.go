@@ -242,6 +242,7 @@ func (s *Service) loadSessionAgent(
 }
 
 type conversation struct {
+	view       contextView
 	recall     *sessionRecall
 	messages   []messageRecord
 	budget     contextBudget
@@ -288,6 +289,7 @@ func (s *Service) loadMessages(
 	}
 
 	return conversation{
+		view:       contextView{cut: 0, lines: nil},
 		messages:   messages,
 		lastTurnID: lastTurnID,
 		budget:     budget,
@@ -331,6 +333,10 @@ func convertHasuraMessages(
 		var record messageRecord
 
 		record.id, record.Message = m.ID, msg
+		if m.Status != nil {
+			record.status = *m.Status
+		}
+
 		messages = append(messages, record)
 	}
 

@@ -122,6 +122,37 @@ If the service rejects the stored configuration, both `/messages` and `/approve-
 
 The service shortens only tool results. If the input still exceeds the budget, the stream returns `context budget exceeded` without calling the model. The user message stays in history. If the remaining history alone exceeds the budget, retrying in the same session won't help. Start a new session or increase `context_window` within the model's limit. If even a new session fails, shorten the instructions or remove unused tools.
 
+### Automatic compaction
+
+With a context window, the service compacts earlier turns without another model call. You can override these defaults inside `contextConfig`:
+
+```json
+{
+  "context_window": 128000,
+  "compaction": {
+    "strategy": "vcc",
+    "trigger_ratio": 0.85,
+    "target_ratio": 0.35,
+    "keep_recent_tokens": 24000,
+    "max_summary_tokens": 4000
+  }
+}
+```
+
+The ratios apply to the input budget after the output reserve. Once the estimate reaches the trigger, the service works back from the latest user message. It keeps whole turns up to the recent token cap and aims for the target ratio. It always keeps the current turn, even across a tool approval. Tool results can still shrink to fit the budget.
+
+The model sees earlier user and assistant excerpts, tool names, outcomes, and original message IDs as quoted history, not system instructions. This view fits the smaller of the summary cap and one eighth of the input budget. The service can omit it when the current turn needs the space. The application still sees the original conversation.
+
+Before each model call, the stream sends `context_usage` with estimates, separate from the provider's `usage` event. A `context_compacted` event precedes it when the service replaces earlier turns. For example:
+
+```text
+event: context_compacted
+data: {"strategy":"vcc","estimated_tokens_before":103420,"estimated_tokens_after":24120,"messages_compacted":87,"messages_retained":12,"duration_ms":4}
+
+event: context_usage
+data: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_tokens":16000,"available_tokens":87880}
+```
+
 ### Session recall
 
 When you set a context window, the service adds a `recall` tool by default. Set `recall.enabled` to `false` to disable it without turning off context management. The model can search only the current session, including tool results from the current turn. It can also read a message by its UUID, which stays the same after the service saves it.

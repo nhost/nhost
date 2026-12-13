@@ -117,7 +117,7 @@ func (history *conversation) run(
 			slog.Int("messages", len(history.messages)+len(newMessages)),
 		)
 
-		request, err := history.prepare(model, systemPrompt, toolDefs, newMessages)
+		request, err := history.nextRequest(model, systemPrompt, toolDefs, newMessages, writer)
 		if err != nil {
 			return LoopResult{Messages: newMessages, PendingCalls: nil}, err
 		}
