@@ -336,7 +336,7 @@ func TestHandleStreamMessagePendingApprovalsReleasesLock(t *testing.T) {
 	mockHasura := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(mockHasura)
 	mockHasura.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any()).
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{
 			AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{
 				{
@@ -372,7 +372,7 @@ func TestHandleStreamMessageHappyPathSSEAndReleasesLock(t *testing.T) {
 	mockHasura := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(mockHasura)
 	mockHasura.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any()).
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{AiAgentMessages: nil}, nil)
 
 	firstInsert := mockHasura.EXPECT().
@@ -526,7 +526,7 @@ func TestHandleApproveToolsValidationPathsReleaseLock(t *testing.T) {
 			mockHasura := mock.NewMockhasuraClient(ctrl)
 			expectLoadAgent(mockHasura)
 			mockHasura.EXPECT().
-				GetAgentMessages(gomock.Any(), gomock.Any()).
+				GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 				Return(&hasura.GetAgentMessages{AiAgentMessages: tc.messages}, nil)
 
 			lock := &handlerLockRecorder{}
@@ -551,7 +551,7 @@ func TestHandleApproveToolsUnavailableProviderUsesJSON(t *testing.T) {
 	mockHasura := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(mockHasura)
 	mockHasura.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any()).
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{
 			AiAgentMessages: pendingApprovalMessages(t, "tc-1"),
 		}, nil)
@@ -578,7 +578,7 @@ func TestHandleApproveToolsHappyPathSSEAndReleasesLock(t *testing.T) {
 	mockHasura := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(mockHasura)
 	mockHasura.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any()).
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{
 			AiAgentMessages: pendingApprovalMessages(t, "tc-denied"),
 		}, nil)
