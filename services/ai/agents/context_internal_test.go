@@ -139,12 +139,13 @@ func TestContextPruningOrder(t *testing.T) {
 	const full = 1200
 	for _, tc := range []struct {
 		name, config   string
+		singleTurn     bool
 		oldest, newest int
 	}{
-		{"pressure trims oldest eligible result", `{"context_window":1400,"tool_results":{"prune_after_turns":1}}`, 192, full},
-		{"recent results below hard limit", `{"context_window":1400}`, full, full},
-		{"hard limit trims oldest recent result", `{"context_window":1024,"reserve_tokens":324}`, 192, full},
-		{"caps relieve pressure before age pruning", `{"context_window":1400,"tool_results":{"max_tokens":200,"prune_after_turns":1}}`, 600, 600},
+		{"pressure trims oldest eligible result", `{"context_window":1400,"tool_results":{"prune_after_turns":1}}`, false, 192, full},
+		{"recent results below hard limit", `{"context_window":1400}`, false, full, full},
+		{"hard limit trims oldest recent result", `{"context_window":1024,"reserve_tokens":324}`, true, 192, full},
+		{"caps relieve pressure before age pruning", `{"context_window":1400,"tool_results":{"max_tokens":200,"prune_after_turns":1}}`, false, 600, 600},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -152,11 +153,18 @@ func TestContextPruningOrder(t *testing.T) {
 			content := strings.Repeat("x", full)
 
 			h := configuredHistory(t, tc.config)
-			for _, id := range []string{"old", "new"} {
+			// Only the active turn is guaranteed to reach hard-limit pruning intact.
+			for i, id := range []string{"old", "new"} {
+				if i == 0 || !tc.singleTurn {
+					h.messages = append(
+						h.messages,
+						messageRecord{Role: provider.RoleUser, Content: "read"},
+					)
+				}
+
 				call := provider.ToolCall{ID: id, Name: "fetch", Arguments: "{}"}
 				h.messages = append(
 					h.messages,
-					messageRecord{Role: provider.RoleUser, Content: "read"},
 					messageRecord{
 						Role:      provider.RoleAssistant,
 						ToolCalls: []provider.ToolCall{call},
@@ -171,7 +179,13 @@ func TestContextPruningOrder(t *testing.T) {
 				)
 			}
 
-			h.messages = append(h.messages, messageRecord{Role: provider.RoleUser, Content: "next"})
+			newest := len(h.messages) - 1
+			if !tc.singleTurn {
+				h.messages = append(
+					h.messages,
+					messageRecord{Role: provider.RoleUser, Content: "next"},
+				)
+			}
 
 			req, err := h.prepare("model", "", nil, nil)
 			if err != nil {
@@ -182,7 +196,7 @@ func TestContextPruningOrder(t *testing.T) {
 				t.Fatal("pruning changed the number of messages")
 			}
 
-			for i, want := range map[int]int{2: tc.oldest, 5: tc.newest} {
+			for i, want := range map[int]int{2: tc.oldest, newest: tc.newest} {
 				got, original := req.Messages[i], h.messages[i]
 				if original.Content != content || got.ToolCallID != original.ToolCallID {
 					t.Fatal("mutated history or changed tool pairing")
