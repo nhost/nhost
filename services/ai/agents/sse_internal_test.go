@@ -1174,6 +1174,39 @@ func TestStreamAndPersistPersistsMidStreamContentOnLoopError(t *testing.T) {
 	}
 }
 
+func TestRunAndPersistLogsBothFailures(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	p := providermock.NewMockProvider(ctrl)
+	expectStreamResponses(p, eventChan(
+		provider.NewContentDeltaEvent("partial"),
+		provider.NewErrorEvent(errProviderStreamUp),
+	))
+
+	hc := mock.NewMockhasuraClient(ctrl)
+	hc.EXPECT().InsertAgentMessages(gomock.Any(), gomock.Any()).Return(nil, errTestInsertFailed)
+
+	var logs bytes.Buffer
+
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	writer := &fakeWriter{}
+	svc := &Service{hasura: hc}
+	svc.runAndPersist(t.Context(), logger, writer, p, tool.NewRegistry(), nil,
+		newTurn("sess-1", testAgent(), nil), nil)
+
+	for _, cause := range []error{errProviderStreamUp, errTestInsertFailed} {
+		if !strings.Contains(logs.String(), cause.Error()) {
+			t.Errorf("missing %q in logs: %s", cause, logs.String())
+		}
+	}
+
+	want := []string{"content_delta:partial", "error:failed to persist messages"}
+	if diff := cmp.Diff(want, writer.events); diff != "" {
+		t.Errorf("events (-want +got):\n%s", diff)
+	}
+}
+
 func TestConvertHasuraMessagesMultiple(t *testing.T) {
 	t.Parallel()
 

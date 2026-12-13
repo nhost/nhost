@@ -282,11 +282,6 @@ func convertHasuraMessages(
 	messages := make([]provider.Message, 0, len(msgs))
 
 	for _, m := range msgs {
-		// A failed request can report usage without producing replayable content.
-		if m.Role == provider.RoleAssistant && m.Content == "" && len(m.ToolCalls) == 0 {
-			continue
-		}
-
 		msg := provider.Message{
 			Role:       m.Role,
 			Content:    m.Content,
@@ -296,13 +291,14 @@ func convertHasuraMessages(
 		}
 
 		if len(m.ToolCalls) > 0 {
-			var toolCalls []provider.ToolCall
-
-			if err := json.Unmarshal(m.ToolCalls, &toolCalls); err != nil {
+			if err := json.Unmarshal(m.ToolCalls, &msg.ToolCalls); err != nil {
 				return nil, fmt.Errorf("failed to unmarshal tool calls: %w", err)
 			}
+		}
 
-			msg.ToolCalls = toolCalls
+		// Usage-only rows have no replayable content. Hasura can encode absent calls as null.
+		if msg.Role == provider.RoleAssistant && msg.Content == "" && len(msg.ToolCalls) == 0 {
+			continue
 		}
 
 		if m.ToolCallID != nil {
@@ -361,6 +357,7 @@ func (s *Service) runAndPersist(
 	approved []messageRecord,
 ) {
 	persistCtx := context.WithoutCancel(ctx)
+
 	result, loopErr := RunAgentLoop(
 		ctx,
 		p,
@@ -371,6 +368,9 @@ func (s *Service) runAndPersist(
 		writer,
 		logger,
 	)
+	if loopErr != nil {
+		logger.ErrorContext(ctx, "agent loop error", slog.String("error", loopErr.Error()))
+	}
 
 	toPersist := slices.Concat(approved, result.Messages)
 	if len(toPersist) > 0 {
@@ -388,8 +388,6 @@ func (s *Service) runAndPersist(
 	}
 
 	if loopErr != nil {
-		logger.ErrorContext(ctx, "agent loop error", slog.String("error", loopErr.Error()))
-
 		writeTerminalEvent(ctx, logger, writer, "error", "internal error")
 
 		return

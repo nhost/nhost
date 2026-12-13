@@ -2,6 +2,7 @@ package agents
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -240,18 +241,30 @@ func TestTurnMetricsAfterApproval(t *testing.T) {
 func TestToolExecutionMetrics(t *testing.T) {
 	t.Parallel()
 
-	for _, tt := range []struct {
+	tests := []struct {
 		name   string
 		err    error
 		status string
-	}{{"successful", nil, "completed"}, {"failed", errExecForTest, "failed"}} {
+	}{
+		{"successful", nil, "completed"},
+		{"failed", errExecForTest, "failed"},
+		{"cancelled", context.Canceled, "interrupted"},
+	}
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			if errors.Is(tt.err, context.Canceled) {
+				cancel()
+			}
 
 			r := tool.NewRegistry()
 			mustRegister(t, r, &fakeTool{name: "lookup", result: "ok", err: tt.err})
 			msg := executeTool(
-				t.Context(),
+				ctx,
 				provider.ToolCall{ID: "tc", Name: "lookup"},
 				r,
 				slog.Default(),
@@ -306,7 +319,8 @@ func TestFailedInvocationWithUsage(t *testing.T) {
 
 	history, err := convertHasuraMessages(
 		[]*hasura.GetAgentMessages_AiAgentMessages{
-			{Role: deptr(rows[0].Role), Content: deptr(rows[0].Content)},
+			// Hasura returns JSON null for a SQL NULL tool_calls column.
+			{Role: deptr(rows[0].Role), Content: deptr(rows[0].Content), ToolCalls: []byte("null")},
 		},
 	)
 	if err != nil || len(history) != 0 {
