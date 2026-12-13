@@ -102,7 +102,7 @@ Use only the settings in the table. Enter token counts, turn counts, and result 
 | `recall.max_results` | 1 to 20 | Limits the number of messages per page. The default is 5. |
 | `recall.max_tokens` | 64 to 16,000 | Caps each recall response. The default is 8,000 tokens. The service uses `tool_results.max_tokens` if it's lower. |
 
-Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. At the trigger ratio, [automatic compaction](#automatic-compaction) replaces earlier turns with excerpts. If the input still exceeds the budget, the service shortens more results, oldest first, regardless of age. Each shortened result includes the message ID. PostgreSQL and SSE keep the full results.
+Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. At the trigger ratio, [automatic compaction](#automatic-compaction) replaces earlier turns with excerpts. If the input still exceeds the budget, the service shortens more results, oldest first, regardless of age. Each shortened result includes the message ID or, for recall, a hint to expand the original message. PostgreSQL and SSE keep the full results.
 
 If the service rejects the stored configuration, both `/messages` and `/approve-tools` return HTTP 400 `invalid context configuration` before streaming. Correct the settings or reset `context_config` to `{}`.
 
@@ -139,6 +139,12 @@ event: context_usage
 data: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_tokens":16000,"available_tokens":87880}
 ```
 
+### Context checkpoints
+
+After compaction the service caches one summary per session in `ai.agent_context_checkpoints`. It stores the last covered message ID, timestamp, sequence, and a hash of the compiler version and agent settings. Keep this table private to the service. Its excerpts can include user messages.
+
+Later requests read the checkpoint and the messages after it. The service reads in pages of 64 rows. A cold start or a change to the context policy, model, instructions, or tools can require a full replay. A cache failure doesn't stop a turn. Editing or deleting messages invalidates the checkpoint, as does inserting a message inside its covered history. Deleting the session removes its checkpoint.
+
 ### Session recall
 
 When you set a context window, the service adds a `recall` tool by default. Set `recall.enabled` to `false` to disable it without turning off context management. The model can search only the current session, including tool results from the current turn. It can also read a message by its UUID, which stays the same after the service saves it.
@@ -151,7 +157,9 @@ When you set a context window, the service adds a `recall` tool by default. Set 
 
 Use `page` (starting at 1) for more matches. To read part of a long result, expand a single UUID with `offset` (starting at 0) and `limit` in bytes. A clipped result includes the next offset. Recall excludes previous recall results and private provider state. As with other tools, the application receives the result over SSE.
 
-After the next user message, the service caps each earlier recall result at 64 tokens in model requests, even below budget. This cap applies regardless of `tool_results.max_tokens` and `tool_results.prune_after_turns`. The ID in the truncation note identifies the recall result itself. The model can't expand that ID, so it must repeat the lookup. PostgreSQL and SSE keep the full result.
+Each recall page respects both `recall.max_tokens` and `tool_results.max_tokens`. The service also limits pages to a quarter of the input budget, with a minimum page budget of 64 tokens.
+
+After the next user message, the service caps each earlier recall result at 64 tokens in model requests, even below budget. This cap applies regardless of `tool_results.max_tokens` and `tool_results.prune_after_turns`. To read more, the model can expand the original message ID with a smaller byte limit. PostgreSQL and SSE keep the full result.
 
 ## Agent provider configuration
 

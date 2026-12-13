@@ -1,0 +1,261 @@
+package agents
+
+import (
+	"context"
+	"log/slog"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/nhost/nhost/services/ai/agents/mock"
+	"github.com/nhost/nhost/services/ai/agents/provider"
+	providermock "github.com/nhost/nhost/services/ai/agents/provider/mock"
+	"github.com/nhost/nhost/services/ai/agents/tool"
+	"github.com/nhost/nhost/services/ai/hasura"
+	"go.uber.org/mock/gomock"
+)
+
+func TestCheckpointRoundTrip(t *testing.T) {
+	t.Parallel()
+	hc := mock.NewMockhasuraClient(gomock.NewController(t))
+	svc := &Service{hasura: hc}
+	a := testAgent()
+	a.ContextConfig = []byte(`{"context_window":2048}`)
+	turn := newTurn("session", a, nil)
+	timestamp := time.Unix(100, 0)
+	old := &hasura.GetAgentMessages_AiAgentMessages{
+		ID:        "archived",
+		Role:      "user",
+		Content:   "original " + strings.Repeat("q", 7000),
+		Seq:       1,
+		CreatedAt: timestamp,
+	}
+	tail := &hasura.GetAgentMessages_AiAgentMessages{
+		ID:        "recent",
+		Role:      "user",
+		Content:   "latest",
+		Seq:       2,
+		CreatedAt: timestamp,
+		TurnID:    &turn.id,
+	}
+
+	hc.EXPECT().
+		GetContextCheckpoint(gomock.Any(), "session").
+		Return(&hasura.GetContextCheckpoint{}, nil)
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		Return(&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{old, tail}}, nil)
+
+	h, err := svc.loadMessages(t.Context(), slog.Default(), "session", a)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := h.prepare(a.Model, a.Instructions, nil, nil)
+	if err != nil || h.view.cut != 1 {
+		t.Fatalf("initial cut: %v, %v", h.view, err)
+	}
+
+	var checkpoint hasura.GetContextCheckpoint_AiAgentContextCheckpoint
+	hc.EXPECT().
+		SaveContextCheckpoint(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, input hasura.AiAgentContextCheckpointsInsertInput, _ ...any) (*hasura.SaveContextCheckpoint, error) {
+			if *input.SessionID != "session" || *input.ThroughID != old.ID ||
+				*input.ThroughSeq != 1 ||
+				*input.ThroughAt != timestamp {
+				t.Fatal("wrong checkpoint cursor")
+			}
+
+			checkpoint = hasura.GetContextCheckpoint_AiAgentContextCheckpoint{
+				PolicyHash: *input.PolicyHash,
+				Summary:    input.Summary,
+				ThroughAt:  *input.ThroughAt,
+				ThroughID:  *input.ThroughID,
+				ThroughSeq: *input.ThroughSeq,
+			}
+
+			return &hasura.SaveContextCheckpoint{}, nil
+		})
+
+	if err := svc.saveCheckpoint(t.Context(), turn, h); err != nil {
+		t.Fatal(err)
+	}
+
+	hc.EXPECT().
+		GetContextCheckpoint(gomock.Any(), "session").
+		Return(&hasura.GetContextCheckpoint{AiAgentContextCheckpoint: &checkpoint}, nil)
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		DoAndReturn(func(_ context.Context, where hasura.AiAgentMessagesBoolExp, _ *int64, _ hasura.OrderBy, _ ...any) (*hasura.GetAgentMessages, error) {
+			if *where.SessionID.Eq != "session" || *where.And[0].Or[1].Seq.Gt != 1 ||
+				*where.And[0].Or[1].CreatedAt.Eq != timestamp {
+				t.Fatal("did not load just the tail")
+			}
+
+			return &hasura.GetAgentMessages{
+				AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{tail},
+			}, nil
+		})
+
+	next, err := svc.loadMessages(t.Context(), slog.Default(), "session", a)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	next.registerRecall(t.Context(), tool.NewRegistry(), slog.Default())
+
+	req, err := next.prepare(a.Model, a.Instructions, nil, nil)
+	if err != nil || len(req.Messages) != 2 ||
+		req.Messages[0].Content != first.Messages[0].Content ||
+		next.view.cut != 0 ||
+		*next.lastTurnID != turn.id {
+		t.Fatalf("unexpected replay: %+v %v", req, err)
+	}
+
+	for _, tc := range []struct {
+		args      string
+		direction hasura.OrderBy
+	}{
+		{`{"expand":["archived"]}`, hasura.OrderByAsc},
+		{`{"query":"original"}`, hasura.OrderByDesc},
+		{`{"range":["archived","recent"]}`, hasura.OrderByAsc},
+	} {
+		hc.EXPECT().
+			GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), tc.direction).
+			DoAndReturn(func(_ context.Context, where hasura.AiAgentMessagesBoolExp, _ *int64, _ hasura.OrderBy, _ ...any) (*hasura.GetAgentMessages, error) {
+				if *where.SessionID.Eq != "session" || *where.Not.Or[1].Seq.Gt != 1 {
+					t.Fatal("unscoped archive")
+				}
+
+				return &hasura.GetAgentMessages{
+					AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{old},
+				}, nil
+			})
+
+		got, err := next.recall.Execute(t.Context(), tc.args, slog.Default())
+		if err != nil || !strings.Contains(got, "original") {
+			t.Errorf("%s: %q, %v", tc.args, got, err)
+		}
+	}
+}
+
+func TestCheckpointFallbackAndPagination(t *testing.T) {
+	t.Parallel()
+	hc := mock.NewMockhasuraClient(gomock.NewController(t))
+	svc := &Service{hasura: hc}
+	a := testAgent()
+	a.ContextConfig = []byte(`{"context_window":2048}`)
+	stale := &hasura.GetContextCheckpoint_AiAgentContextCheckpoint{
+		ThroughID:  "old",
+		Summary:    []byte(`["stale"]`),
+		PolicyHash: checkpointHash(a),
+	}
+	a.Model = "other-model"
+
+	hc.EXPECT().
+		GetContextCheckpoint(gomock.Any(), "session").
+		Return(&hasura.GetContextCheckpoint{AiAgentContextCheckpoint: stale}, nil)
+
+	rows := make([]*hasura.GetAgentMessages_AiAgentMessages, messagePageSize)
+	for i := range rows {
+		rows[i] = &hasura.GetAgentMessages_AiAgentMessages{
+			Role: provider.RoleAssistant,
+			Seq:  int64(i) + 1,
+		}
+	}
+
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		Return(&hasura.GetAgentMessages{AiAgentMessages: rows}, nil)
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		DoAndReturn(func(_ context.Context, where hasura.AiAgentMessagesBoolExp, _ *int64, _ hasura.OrderBy, _ ...any) (*hasura.GetAgentMessages, error) {
+			if *where.And[0].Or[1].Seq.Gt != messagePageSize {
+				t.Fatal("did not advance after accounting-only page")
+			}
+
+			return &hasura.GetAgentMessages{
+				AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{
+					{Role: "assistant", ToolCalls: []byte(`[{"id":"call","name":"pending"}]`)},
+				},
+			}, nil
+		})
+
+	h, err := svc.loadMessages(t.Context(), slog.Default(), "session", a)
+	if err != nil || len(h.messages) != 1 || !hasPendingApprovals(h.messages) || h.archive != nil ||
+		len(h.view.lines) != 0 {
+		t.Errorf("stale checkpoint or lost approval: %+v %v", h, err)
+	}
+}
+
+func TestCheckpointApprovalResumesWithRecall(t *testing.T) {
+	t.Parallel()
+	ctrl := gomock.NewController(t)
+	hc := mock.NewMockhasuraClient(ctrl)
+	agent := testAgent()
+	agent.ContextConfig = []byte(`{"context_window":2048}`)
+	hc.EXPECT().
+		GetAgentSession(gomock.Any(), handlerTestSessionID).
+		Return(&hasura.GetAgentSession{AiAgentSession: &hasura.GetAgentSession_AiAgentSession{AgentID: agent.ID}}, nil)
+	hc.EXPECT().GetAgent(gomock.Any(), agent.ID).Return(&hasura.GetAgent{AiAgent: agent}, nil)
+	cp := &hasura.GetContextCheckpoint_AiAgentContextCheckpoint{
+		PolicyHash: checkpointHash(agent),
+		ThroughID:  "past",
+		ThroughSeq: 1,
+		Summary:    []byte(`["earlier turn"]`),
+	}
+	hc.EXPECT().
+		GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
+		Return(&hasura.GetContextCheckpoint{AiAgentContextCheckpoint: cp}, nil)
+
+	pending := &hasura.GetAgentMessages_AiAgentMessages{
+		ID:     "calls",
+		Role:   "assistant",
+		TurnID: new("same-turn"),
+		ToolCalls: []byte(
+			`[{"id":"a","name":"recall","arguments":"{\"expand\":[\"past\"]}","provider_metadata":"opaque"},{"id":"b","name":"web_search","arguments":"{}"}]`,
+		),
+	}
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		Return(&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{{ID: "new", Role: "user", Content: "check"}, pending}}, nil)
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		Return(&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{{ID: "past", Role: "user", Content: "original " + strings.Repeat("q", 15000)}}}, nil)
+	captured := captureMessages(hc, 1)
+	p := providermock.NewMockProvider(ctrl)
+	p.EXPECT().
+		StreamResponse(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, req provider.StreamRequest) <-chan provider.Event {
+			msgs := req.Messages
+			if len(msgs) != 5 || len(msgs[2].ToolCalls) != 2 ||
+				string(msgs[2].ToolCalls[0].ProviderMetadata) != `"opaque"` ||
+				msgs[3].ToolCallID != "a" ||
+				msgs[4].ToolCallID != "b" ||
+				!strings.Contains(msgs[3].Content, "next offset") {
+				t.Fatalf("broken continuation: %+v", msgs)
+			}
+
+			return eventChan(
+				provider.NewContentDeltaEvent("resumed"),
+				provider.NewCompleteEvent(provider.StopReasonEndTurn),
+			)
+		})
+	svc := handlerTestService(hc, &handlerLockRecorder{}, p)
+	c, rec := newHandlerContext(
+		`{"decisions":[{"tool_call_id":"a","approved":true},{"tool_call_id":"b","approved":false}]}`,
+		handlerTestSessionID,
+	)
+	svc.HandleApproveTools(c)
+	assertSSE(t, rec, "tool_result", "tool_denied", "context_usage", "done")
+
+	if strings.Contains(rec.Body.String(), "opaque") || len(*captured) != 3 {
+		t.Fatal("private data or unexpected inserts")
+	}
+
+	for _, row := range *captured {
+		if deptr(row.TurnID) != "same-turn" {
+			t.Fatal("turn changed on resume")
+		}
+	}
+}

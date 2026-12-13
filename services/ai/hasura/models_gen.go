@@ -87,6 +87,233 @@ type StringComparisonExp struct {
 	Similar *string `json:"_similar,omitempty"`
 }
 
+// columns and relationships of "ai.agent_context_checkpoints"
+type AiAgentContextCheckpoints struct {
+	PolicyHash string         `json:"policyHash"`
+	SessionID  string         `json:"sessionID"`
+	Summary    jsontext.Value `json:"summary"`
+	ThroughAt  time.Time      `json:"throughAt"`
+	ThroughID  string         `json:"throughID"`
+	ThroughSeq int64          `json:"throughSeq"`
+	UpdatedAt  time.Time      `json:"updatedAt"`
+}
+
+// aggregated selection of "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsAggregate struct {
+	Aggregate *AiAgentContextCheckpointsAggregateFields `json:"aggregate,omitempty"`
+	Nodes     []*AiAgentContextCheckpoints              `json:"nodes"`
+}
+
+// aggregate fields of "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsAggregateFields struct {
+	Avg        *AiAgentContextCheckpointsAvgFields        `json:"avg,omitempty"`
+	Count      int64                                      `json:"count"`
+	Max        *AiAgentContextCheckpointsMaxFields        `json:"max,omitempty"`
+	Min        *AiAgentContextCheckpointsMinFields        `json:"min,omitempty"`
+	Stddev     *AiAgentContextCheckpointsStddevFields     `json:"stddev,omitempty"`
+	StddevPop  *AiAgentContextCheckpointsStddevPopFields  `json:"stddev_pop,omitempty"`
+	StddevSamp *AiAgentContextCheckpointsStddevSampFields `json:"stddev_samp,omitempty"`
+	Sum        *AiAgentContextCheckpointsSumFields        `json:"sum,omitempty"`
+	VarPop     *AiAgentContextCheckpointsVarPopFields     `json:"var_pop,omitempty"`
+	VarSamp    *AiAgentContextCheckpointsVarSampFields    `json:"var_samp,omitempty"`
+	Variance   *AiAgentContextCheckpointsVarianceFields   `json:"variance,omitempty"`
+}
+
+// append existing jsonb value of filtered columns with new jsonb value
+type AiAgentContextCheckpointsAppendInput struct {
+	Summary jsontext.Value `json:"summary,omitempty"`
+}
+
+// aggregate avg on columns
+type AiAgentContextCheckpointsAvgFields struct {
+	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+}
+
+// Boolean expression to filter rows from the table "ai.agent_context_checkpoints". All fields are combined with a logical 'AND'.
+type AiAgentContextCheckpointsBoolExp struct {
+	And        []*AiAgentContextCheckpointsBoolExp `json:"_and,omitempty"`
+	Not        *AiAgentContextCheckpointsBoolExp   `json:"_not,omitempty"`
+	Or         []*AiAgentContextCheckpointsBoolExp `json:"_or,omitempty"`
+	PolicyHash *StringComparisonExp                `json:"policyHash,omitempty"`
+	SessionID  *UUIDComparisonExp                  `json:"sessionID,omitempty"`
+	Summary    *JsonbComparisonExp                 `json:"summary,omitempty"`
+	ThroughAt  *TimestamptzComparisonExp           `json:"throughAt,omitempty"`
+	ThroughID  *UUIDComparisonExp                  `json:"throughID,omitempty"`
+	ThroughSeq *BigintComparisonExp                `json:"throughSeq,omitempty"`
+	UpdatedAt  *TimestamptzComparisonExp           `json:"updatedAt,omitempty"`
+}
+
+// delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+type AiAgentContextCheckpointsDeleteAtPathInput struct {
+	Summary []string `json:"summary,omitempty"`
+}
+
+// delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+type AiAgentContextCheckpointsDeleteElemInput struct {
+	Summary *int64 `json:"summary,omitempty"`
+}
+
+// delete key/value pair or string element. key/value pairs are matched based on their key value
+type AiAgentContextCheckpointsDeleteKeyInput struct {
+	Summary *string `json:"summary,omitempty"`
+}
+
+// input type for incrementing numeric columns in table "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsIncInput struct {
+	ThroughSeq *int64 `json:"throughSeq,omitempty"`
+}
+
+// input type for inserting data into table "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsInsertInput struct {
+	PolicyHash *string        `json:"policyHash,omitempty"`
+	SessionID  *string        `json:"sessionID,omitempty"`
+	Summary    jsontext.Value `json:"summary,omitempty"`
+	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
+	ThroughID  *string        `json:"throughID,omitempty"`
+	ThroughSeq *int64         `json:"throughSeq,omitempty"`
+	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
+}
+
+// aggregate max on columns
+type AiAgentContextCheckpointsMaxFields struct {
+	PolicyHash *string    `json:"policyHash,omitempty"`
+	SessionID  *string    `json:"sessionID,omitempty"`
+	ThroughAt  *time.Time `json:"throughAt,omitempty"`
+	ThroughID  *string    `json:"throughID,omitempty"`
+	ThroughSeq *int64     `json:"throughSeq,omitempty"`
+	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+}
+
+// aggregate min on columns
+type AiAgentContextCheckpointsMinFields struct {
+	PolicyHash *string    `json:"policyHash,omitempty"`
+	SessionID  *string    `json:"sessionID,omitempty"`
+	ThroughAt  *time.Time `json:"throughAt,omitempty"`
+	ThroughID  *string    `json:"throughID,omitempty"`
+	ThroughSeq *int64     `json:"throughSeq,omitempty"`
+	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+}
+
+// response of any mutation on the table "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsMutationResponse struct {
+	// number of rows affected by the mutation
+	AffectedRows int64 `json:"affected_rows"`
+	// data from the rows affected by the mutation
+	Returning []*AiAgentContextCheckpoints `json:"returning"`
+}
+
+// on_conflict condition type for table "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsOnConflict struct {
+	Constraint    AiAgentContextCheckpointsConstraint     `json:"constraint"`
+	UpdateColumns []AiAgentContextCheckpointsUpdateColumn `json:"update_columns"`
+	Where         *AiAgentContextCheckpointsBoolExp       `json:"where,omitempty"`
+}
+
+// Ordering options when selecting data from "ai.agent_context_checkpoints".
+type AiAgentContextCheckpointsOrderBy struct {
+	PolicyHash *OrderBy `json:"policyHash,omitempty"`
+	SessionID  *OrderBy `json:"sessionID,omitempty"`
+	Summary    *OrderBy `json:"summary,omitempty"`
+	ThroughAt  *OrderBy `json:"throughAt,omitempty"`
+	ThroughID  *OrderBy `json:"throughID,omitempty"`
+	ThroughSeq *OrderBy `json:"throughSeq,omitempty"`
+	UpdatedAt  *OrderBy `json:"updatedAt,omitempty"`
+}
+
+// primary key columns input for table: ai.agent_context_checkpoints
+type AiAgentContextCheckpointsPkColumnsInput struct {
+	SessionID string `json:"sessionID"`
+}
+
+// prepend existing jsonb value of filtered columns with new jsonb value
+type AiAgentContextCheckpointsPrependInput struct {
+	Summary jsontext.Value `json:"summary,omitempty"`
+}
+
+// input type for updating data in table "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsSetInput struct {
+	PolicyHash *string        `json:"policyHash,omitempty"`
+	SessionID  *string        `json:"sessionID,omitempty"`
+	Summary    jsontext.Value `json:"summary,omitempty"`
+	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
+	ThroughID  *string        `json:"throughID,omitempty"`
+	ThroughSeq *int64         `json:"throughSeq,omitempty"`
+	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
+}
+
+// aggregate stddev on columns
+type AiAgentContextCheckpointsStddevFields struct {
+	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+}
+
+// aggregate stddev_pop on columns
+type AiAgentContextCheckpointsStddevPopFields struct {
+	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+}
+
+// aggregate stddev_samp on columns
+type AiAgentContextCheckpointsStddevSampFields struct {
+	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+}
+
+// Streaming cursor of the table "aiAgentContextCheckpoints"
+type AiAgentContextCheckpointsStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *AiAgentContextCheckpointsStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type AiAgentContextCheckpointsStreamCursorValueInput struct {
+	PolicyHash *string        `json:"policyHash,omitempty"`
+	SessionID  *string        `json:"sessionID,omitempty"`
+	Summary    jsontext.Value `json:"summary,omitempty"`
+	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
+	ThroughID  *string        `json:"throughID,omitempty"`
+	ThroughSeq *int64         `json:"throughSeq,omitempty"`
+	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
+}
+
+// aggregate sum on columns
+type AiAgentContextCheckpointsSumFields struct {
+	ThroughSeq *int64 `json:"throughSeq,omitempty"`
+}
+
+type AiAgentContextCheckpointsUpdates struct {
+	// append existing jsonb value of filtered columns with new jsonb value
+	Append *AiAgentContextCheckpointsAppendInput `json:"_append,omitempty"`
+	// delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+	DeleteAtPath *AiAgentContextCheckpointsDeleteAtPathInput `json:"_delete_at_path,omitempty"`
+	// delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+	DeleteElem *AiAgentContextCheckpointsDeleteElemInput `json:"_delete_elem,omitempty"`
+	// delete key/value pair or string element. key/value pairs are matched based on their key value
+	DeleteKey *AiAgentContextCheckpointsDeleteKeyInput `json:"_delete_key,omitempty"`
+	// increments the numeric columns with given value of the filtered values
+	Inc *AiAgentContextCheckpointsIncInput `json:"_inc,omitempty"`
+	// prepend existing jsonb value of filtered columns with new jsonb value
+	Prepend *AiAgentContextCheckpointsPrependInput `json:"_prepend,omitempty"`
+	// sets the columns of the filtered rows to the given values
+	Set *AiAgentContextCheckpointsSetInput `json:"_set,omitempty"`
+	// filter the rows which have to be updated
+	Where *AiAgentContextCheckpointsBoolExp `json:"where"`
+}
+
+// aggregate var_pop on columns
+type AiAgentContextCheckpointsVarPopFields struct {
+	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+}
+
+// aggregate var_samp on columns
+type AiAgentContextCheckpointsVarSampFields struct {
+	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+}
+
+// aggregate variance on columns
+type AiAgentContextCheckpointsVarianceFields struct {
+	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+}
+
 // columns and relationships of "ai.agent_messages"
 type AiAgentMessages struct {
 	// An object relationship
@@ -4275,6 +4502,14 @@ type SubscriptionRoot struct {
 	AiAgent *AiAgents `json:"aiAgent,omitempty"`
 	// fetch aggregated fields from the table: "ai.agents"
 	AiAgentAggregate *AiAgentsAggregate `json:"aiAgentAggregate"`
+	// fetch data from the table: "ai.agent_context_checkpoints" using primary key columns
+	AiAgentContextCheckpoint *AiAgentContextCheckpoints `json:"aiAgentContextCheckpoint,omitempty"`
+	// fetch aggregated fields from the table: "ai.agent_context_checkpoints"
+	AiAgentContextCheckpointAggregate *AiAgentContextCheckpointsAggregate `json:"aiAgentContextCheckpointAggregate"`
+	// fetch data from the table in a streaming manner: "ai.agent_context_checkpoints"
+	AiAgentContextCheckpointStream []*AiAgentContextCheckpoints `json:"aiAgentContextCheckpointStream"`
+	// fetch data from the table: "ai.agent_context_checkpoints"
+	AiAgentContextCheckpoints []*AiAgentContextCheckpoints `json:"aiAgentContextCheckpoints"`
 	// fetch data from the table: "ai.agent_messages" using primary key columns
 	AiAgentMessage *AiAgentMessages `json:"aiAgentMessage,omitempty"`
 	// fetch aggregated fields from the table: "ai.agent_messages"
@@ -5091,6 +5326,207 @@ type VirusUpdates struct {
 	Set *VirusSetInput `json:"_set,omitempty"`
 	// filter the rows which have to be updated
 	Where *VirusBoolExp `json:"where"`
+}
+
+// unique or primary key constraints on table "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsConstraint string
+
+const (
+	// unique or primary key constraint on columns "session_id"
+	AiAgentContextCheckpointsConstraintAgentContextCheckpointsPkey AiAgentContextCheckpointsConstraint = "agent_context_checkpoints_pkey"
+)
+
+var AllAiAgentContextCheckpointsConstraint = []AiAgentContextCheckpointsConstraint{
+	AiAgentContextCheckpointsConstraintAgentContextCheckpointsPkey,
+}
+
+func (e AiAgentContextCheckpointsConstraint) IsValid() bool {
+	switch e {
+	case AiAgentContextCheckpointsConstraintAgentContextCheckpointsPkey:
+		return true
+	}
+	return false
+}
+
+func (e AiAgentContextCheckpointsConstraint) String() string {
+	return string(e)
+}
+
+func (e *AiAgentContextCheckpointsConstraint) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiAgentContextCheckpointsConstraint(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiAgentContextCheckpoints_constraint", str)
+	}
+	return nil
+}
+
+func (e AiAgentContextCheckpointsConstraint) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiAgentContextCheckpointsConstraint) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiAgentContextCheckpointsConstraint) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsSelectColumn string
+
+const (
+	// column name
+	AiAgentContextCheckpointsSelectColumnPolicyHash AiAgentContextCheckpointsSelectColumn = "policyHash"
+	// column name
+	AiAgentContextCheckpointsSelectColumnSessionID AiAgentContextCheckpointsSelectColumn = "sessionID"
+	// column name
+	AiAgentContextCheckpointsSelectColumnSummary AiAgentContextCheckpointsSelectColumn = "summary"
+	// column name
+	AiAgentContextCheckpointsSelectColumnThroughAt AiAgentContextCheckpointsSelectColumn = "throughAt"
+	// column name
+	AiAgentContextCheckpointsSelectColumnThroughID AiAgentContextCheckpointsSelectColumn = "throughID"
+	// column name
+	AiAgentContextCheckpointsSelectColumnThroughSeq AiAgentContextCheckpointsSelectColumn = "throughSeq"
+	// column name
+	AiAgentContextCheckpointsSelectColumnUpdatedAt AiAgentContextCheckpointsSelectColumn = "updatedAt"
+)
+
+var AllAiAgentContextCheckpointsSelectColumn = []AiAgentContextCheckpointsSelectColumn{
+	AiAgentContextCheckpointsSelectColumnPolicyHash,
+	AiAgentContextCheckpointsSelectColumnSessionID,
+	AiAgentContextCheckpointsSelectColumnSummary,
+	AiAgentContextCheckpointsSelectColumnThroughAt,
+	AiAgentContextCheckpointsSelectColumnThroughID,
+	AiAgentContextCheckpointsSelectColumnThroughSeq,
+	AiAgentContextCheckpointsSelectColumnUpdatedAt,
+}
+
+func (e AiAgentContextCheckpointsSelectColumn) IsValid() bool {
+	switch e {
+	case AiAgentContextCheckpointsSelectColumnPolicyHash, AiAgentContextCheckpointsSelectColumnSessionID, AiAgentContextCheckpointsSelectColumnSummary, AiAgentContextCheckpointsSelectColumnThroughAt, AiAgentContextCheckpointsSelectColumnThroughID, AiAgentContextCheckpointsSelectColumnThroughSeq, AiAgentContextCheckpointsSelectColumnUpdatedAt:
+		return true
+	}
+	return false
+}
+
+func (e AiAgentContextCheckpointsSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *AiAgentContextCheckpointsSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiAgentContextCheckpointsSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiAgentContextCheckpoints_select_column", str)
+	}
+	return nil
+}
+
+func (e AiAgentContextCheckpointsSelectColumn) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiAgentContextCheckpointsSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiAgentContextCheckpointsSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// update columns of table "ai.agent_context_checkpoints"
+type AiAgentContextCheckpointsUpdateColumn string
+
+const (
+	// column name
+	AiAgentContextCheckpointsUpdateColumnPolicyHash AiAgentContextCheckpointsUpdateColumn = "policyHash"
+	// column name
+	AiAgentContextCheckpointsUpdateColumnSessionID AiAgentContextCheckpointsUpdateColumn = "sessionID"
+	// column name
+	AiAgentContextCheckpointsUpdateColumnSummary AiAgentContextCheckpointsUpdateColumn = "summary"
+	// column name
+	AiAgentContextCheckpointsUpdateColumnThroughAt AiAgentContextCheckpointsUpdateColumn = "throughAt"
+	// column name
+	AiAgentContextCheckpointsUpdateColumnThroughID AiAgentContextCheckpointsUpdateColumn = "throughID"
+	// column name
+	AiAgentContextCheckpointsUpdateColumnThroughSeq AiAgentContextCheckpointsUpdateColumn = "throughSeq"
+	// column name
+	AiAgentContextCheckpointsUpdateColumnUpdatedAt AiAgentContextCheckpointsUpdateColumn = "updatedAt"
+)
+
+var AllAiAgentContextCheckpointsUpdateColumn = []AiAgentContextCheckpointsUpdateColumn{
+	AiAgentContextCheckpointsUpdateColumnPolicyHash,
+	AiAgentContextCheckpointsUpdateColumnSessionID,
+	AiAgentContextCheckpointsUpdateColumnSummary,
+	AiAgentContextCheckpointsUpdateColumnThroughAt,
+	AiAgentContextCheckpointsUpdateColumnThroughID,
+	AiAgentContextCheckpointsUpdateColumnThroughSeq,
+	AiAgentContextCheckpointsUpdateColumnUpdatedAt,
+}
+
+func (e AiAgentContextCheckpointsUpdateColumn) IsValid() bool {
+	switch e {
+	case AiAgentContextCheckpointsUpdateColumnPolicyHash, AiAgentContextCheckpointsUpdateColumnSessionID, AiAgentContextCheckpointsUpdateColumnSummary, AiAgentContextCheckpointsUpdateColumnThroughAt, AiAgentContextCheckpointsUpdateColumnThroughID, AiAgentContextCheckpointsUpdateColumnThroughSeq, AiAgentContextCheckpointsUpdateColumnUpdatedAt:
+		return true
+	}
+	return false
+}
+
+func (e AiAgentContextCheckpointsUpdateColumn) String() string {
+	return string(e)
+}
+
+func (e *AiAgentContextCheckpointsUpdateColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiAgentContextCheckpointsUpdateColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiAgentContextCheckpoints_update_column", str)
+	}
+	return nil
+}
+
+func (e AiAgentContextCheckpointsUpdateColumn) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiAgentContextCheckpointsUpdateColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiAgentContextCheckpointsUpdateColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
 // unique or primary key constraints on table "ai.agent_messages"

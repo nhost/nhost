@@ -44,7 +44,8 @@ type messageRecord struct {
 	provider.Message
 	execution
 
-	id string
+	id     string
+	cursor *messageCursor
 }
 
 type execution struct {
@@ -230,7 +231,12 @@ func assistantMessageFromResult(result streamResult) messageRecord {
 		ToolName:   "",
 	}
 
-	return messageRecord{id: uuid.NewString(), Message: msg, execution: result.execution}
+	return messageRecord{
+		id:        uuid.NewString(),
+		cursor:    nil,
+		Message:   msg,
+		execution: result.execution,
+	}
 }
 
 // finalizeMaxIterations handles the tail of an agent loop that exhausted
@@ -385,7 +391,7 @@ func toolResult(tc provider.ToolCall, content, status string, durationMs *int64)
 		usage:        nil,
 	}
 
-	return messageRecord{id: uuid.NewString(), Message: msg, execution: metrics}
+	return messageRecord{id: uuid.NewString(), cursor: nil, Message: msg, execution: metrics}
 }
 
 func writeToolResultSSE(writer EventWriter, record messageRecord) error {

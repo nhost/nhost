@@ -189,7 +189,14 @@ func TestRecallRegistration(t *testing.T) {
 				inserts = 1
 			}
 
-			hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(history, nil)
+			if tc.config != `{}` {
+				hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
+					Return(&hasura.GetContextCheckpoint{}, nil)
+			}
+
+			hc.EXPECT().
+				GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+				Return(history, nil)
 			captureMessages(hc, inserts)
 
 			p := providermock.NewMockProvider(ctrl)
@@ -242,7 +249,10 @@ func TestRecallPrunesOnlyEarlierTurns(t *testing.T) {
 	}
 
 	if got := req.Messages[2].Content; len(got) != 64*bytesPerToken ||
-		!strings.HasSuffix(got, "message result-earlier]") {
+		!strings.HasSuffix(
+			got,
+			"[Clipped recall. Expand the original ID with a smaller byte limit.]",
+		) {
 		t.Errorf("expected a 64-token excerpt of the earlier recall result, got %q", got)
 	}
 

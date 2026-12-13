@@ -36,7 +36,9 @@ func TestTurnMetricsAcrossIterations(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	hc := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(hc)
-	hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(&hasura.GetAgentMessages{}, nil)
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
+		Return(&hasura.GetAgentMessages{}, nil)
 	captured := captureMessages(hc, 2)
 	p := providermock.NewMockProvider(ctrl)
 	first := &provider.ToolCall{
@@ -210,33 +212,39 @@ func TestBudgetedApprovalResult(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	hc := mock.NewMockhasuraClient(ctrl)
-	hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(
-		&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{
-			{ID: "old", Role: provider.RoleUser, Content: strings.Repeat("old", 2000)},
-			{
-				Role: provider.RoleAssistant,
-				ToolCalls: []byte(
-					`[{"id":"a","name":"lookup","arguments":"{}"},{"id":"b","name":"lookup","arguments":"{}"}]`,
-				),
-			},
-			{
-				ID: "denial", Role: provider.RoleTool, ToolName: new("lookup"),
-				ToolCallID: new("a"), Status: new(statusDenied), Content: "private denial",
-			},
-			{
-				ID: "legacy", Role: provider.RoleTool, ToolName: new("lookup"),
-				ToolCallID: new("b"), Content: "private result",
-			},
-			{ID: "current", Role: provider.RoleUser, Content: "continue"},
-			{
-				ID:   "pending",
-				Role: provider.RoleAssistant,
-				ToolCalls: []byte(
-					`[{"id":"tc-1","name":"lookup","arguments":"{}","provider_metadata":{"state":"opaque"}}]`,
-				),
-			},
-		}}, nil,
-	)
+	hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
+		Return(&hasura.GetContextCheckpoint{}, nil)
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		Return(
+			&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{
+				{ID: "old", Role: provider.RoleUser, Content: strings.Repeat("old", 2000)},
+				{
+					Role: provider.RoleAssistant,
+					ToolCalls: []byte(
+						`[{"id":"a","name":"lookup","arguments":"{}"},{"id":"b","name":"lookup","arguments":"{}"}]`,
+					),
+				},
+				{
+					ID: "denial", Role: provider.RoleTool, ToolName: new("lookup"),
+					ToolCallID: new("a"), Status: new(statusDenied), Content: "private denial",
+				},
+				{
+					ID: "legacy", Role: provider.RoleTool, ToolName: new("lookup"),
+					ToolCallID: new("b"), Content: "private result",
+				},
+				{ID: "current", Role: provider.RoleUser, Content: "continue"},
+				{
+					ID:   "pending",
+					Role: provider.RoleAssistant,
+					ToolCalls: []byte(
+						`[{"id":"tc-1","name":"lookup","arguments":"{}","provider_metadata":{"state":"opaque"}}]`,
+					),
+				},
+			}}, nil,
+		)
+	hc.EXPECT().SaveContextCheckpoint(gomock.Any(), gomock.Any()).
+		Return(&hasura.SaveContextCheckpoint{}, nil)
 	captured := captureMessages(hc, 1)
 	p := providermock.NewMockProvider(ctrl)
 	svc := handlerTestService(hc, &handlerLockRecorder{}, p)
@@ -342,9 +350,13 @@ func TestHandleApproveToolsContextLimit(t *testing.T) {
 	agent.ContextConfig = []byte(`{"context_window":1024}`)
 	agent.Instructions = strings.Repeat("x", 3000)
 
-	hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(
-		&hasura.GetAgentMessages{AiAgentMessages: pendingApprovalMessages(t, "tc-1")}, nil,
-	)
+	hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
+		Return(&hasura.GetContextCheckpoint{}, nil)
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		Return(
+			&hasura.GetAgentMessages{AiAgentMessages: pendingApprovalMessages(t, "tc-1")}, nil,
+		)
 	svc := handlerTestService(hc, &handlerLockRecorder{}, providermock.NewMockProvider(ctrl))
 	c, rec := newHandlerContext(
 		`{"decisions":[{"tool_call_id":"tc-1","approved":false}]}`,
@@ -399,7 +411,7 @@ func TestTurnMetricsAfterApproval(t *testing.T) {
 			}
 
 			hc.EXPECT().
-				GetAgentMessages(gomock.Any(), gomock.Any()).
+				GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 				Return(&hasura.GetAgentMessages{AiAgentMessages: pending}, nil)
 			captured := captureMessages(hc, 1)
 			p := providermock.NewMockProvider(ctrl)

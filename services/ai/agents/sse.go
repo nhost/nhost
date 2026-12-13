@@ -242,59 +242,12 @@ func (s *Service) loadSessionAgent(
 }
 
 type conversation struct {
+	archive    *messageArchive
 	view       contextView
 	recall     *sessionRecall
 	messages   []messageRecord
 	budget     contextBudget
 	lastTurnID *string
-}
-
-func (s *Service) loadMessages(
-	ctx context.Context,
-	logger *slog.Logger,
-	sessionID string,
-	agent *hasura.GetAgent_AiAgent,
-) (conversation, error) {
-	budget, err := newBudget(agent.ContextConfig)
-	if err != nil {
-		logger.WarnContext(ctx, "invalid agent context configuration",
-			slog.String("agent_id", agent.ID), slog.String("session_id", sessionID),
-			slog.Any("error", err),
-		)
-
-		return conversation{}, err
-	}
-
-	where := &hasura.AiAgentMessagesBoolExp{ //nolint:exhaustruct
-		SessionID: &hasura.UUIDComparisonExp{ //nolint:exhaustruct
-			Eq: &sessionID,
-		},
-	}
-
-	msgsResp, err := s.hasura.GetAgentMessages(ctx, where)
-	if err != nil {
-		return conversation{}, fmt.Errorf("failed to load messages: %w", err)
-	}
-
-	rows := msgsResp.AiAgentMessages
-
-	messages, err := convertHasuraMessages(rows)
-	if err != nil {
-		return conversation{}, err
-	}
-
-	var lastTurnID *string
-	if len(rows) > 0 {
-		lastTurnID = rows[len(rows)-1].TurnID
-	}
-
-	return conversation{
-		view:       contextView{cut: 0, lines: nil},
-		messages:   messages,
-		lastTurnID: lastTurnID,
-		budget:     budget,
-		recall:     nil,
-	}, nil
 }
 
 func convertHasuraMessages(
@@ -333,6 +286,8 @@ func convertHasuraMessages(
 		var record messageRecord
 
 		record.id, record.Message = m.ID, msg
+
+		record.cursor = cursorOf(m)
 		if m.Status != nil {
 			record.status = *m.Status
 		}
@@ -387,15 +342,8 @@ func (s *Service) runAndPersist(
 ) {
 	persistCtx := context.WithoutCancel(ctx)
 
-	result, loopErr := history.run(
-		ctx,
-		p,
-		turn.agent.Model,
-		turn.agent.Instructions,
-		registry,
-		writer,
-		logger,
-	)
+	a := turn.agent
+	result, loopErr := history.run(ctx, p, a.Model, a.Instructions, registry, writer, logger)
 
 	clientCanceled := errors.Is(loopErr, context.Canceled) && errors.Is(ctx.Err(), context.Canceled)
 	if clientCanceled {
@@ -432,6 +380,12 @@ func (s *Service) runAndPersist(
 		writeTerminalEvent(ctx, logger, writer, "error", reason)
 
 		return
+	}
+
+	if history.view.cut > 0 {
+		if err := s.saveCheckpoint(persistCtx, turn, history); err != nil {
+			logger.WarnContext(persistCtx, "could not cache context checkpoint")
+		}
 	}
 
 	if result.PendingCalls != nil {

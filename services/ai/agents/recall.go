@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"iter"
 	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/nhost/nhost/services/ai/hasura"
 
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
@@ -23,6 +26,8 @@ const (
 	maxQueryBytes   = 256
 	maxPage         = 1_000_000
 )
+
+var errRecallRead = errors.New("unable to read session history")
 
 var errRecallInput = errors.New("invalid recall arguments")
 
@@ -40,6 +45,7 @@ func (c recallConfig) valid() bool {
 // A registry belongs to one authorized request. The model supplies message IDs,
 // never a session or an arbitrary filter. Include unpersisted results as well.
 type sessionRecall struct {
+	archive *messageArchive
 	config  recallConfig
 	records []messageRecord
 }
@@ -54,8 +60,17 @@ func (history *conversation) registerRecall(
 		return
 	}
 
-	cfg.MaxTokens = min(cfg.MaxTokens, history.budget.toolLimit)
-	history.recall = &sessionRecall{config: cfg, records: history.messages}
+	// Leave room for the original request and the continuation. Otherwise
+	// even a single archive page can force its own pagination hint out of context.
+	const recallShare = 4
+
+	pageBudget := max(minToolLimit, history.budget.limit/recallShare)
+	cfg.MaxTokens = min(cfg.MaxTokens, history.budget.toolLimit, pageBudget)
+	history.recall = &sessionRecall{
+		config:  cfg,
+		records: history.messages,
+		archive: history.archive,
+	}
 	registerOrLog(ctx, logger, registry, history.recall)
 }
 
@@ -149,30 +164,150 @@ func recallText(record messageRecord) string {
 	return text.String()
 }
 
-func (q recallRequest) selectRecords(records []messageRecord) []messageRecord {
-	index := func(id string) int {
-		return slices.IndexFunc(records, func(m messageRecord) bool { return m.id == id })
+func (r *sessionRecall) expand(ctx context.Context, ids []string) ([]messageRecord, error) {
+	found := make(map[string]messageRecord, len(ids))
+	for _, m := range r.records {
+		if slices.Contains(ids, m.id) {
+			found[m.id] = m
+		}
 	}
-	switch {
-	case q.Expand != nil:
-		var selected []messageRecord
-		for _, id := range q.Expand {
-			if i := index(id); i >= 0 {
-				selected = append(selected, records[i])
+
+	if r.archive != nil && len(found) < len(ids) {
+		for m, err := range r.archive.scan(ctx, true, hasura.OrderByAsc, ids) {
+			if err != nil {
+				return nil, err
+			}
+
+			found[m.id] = m
+		}
+	}
+
+	var records []messageRecord
+	for _, id := range ids {
+		if m, ok := found[id]; ok {
+			records = append(records, m)
+		}
+	}
+
+	return records, nil
+}
+
+// Iterate in display order. Search visits the newest results first and stops
+// fetching pages as soon as the requested page and its lookahead are full.
+func (r *sessionRecall) ordered(ctx context.Context, search bool) iter.Seq2[messageRecord, error] {
+	return func(yield func(messageRecord, error) bool) {
+		direction := hasura.OrderByAsc
+		if search {
+			direction = hasura.OrderByDesc
+
+			for _, m := range slices.Backward(r.records) {
+				if !yield(m, nil) {
+					return
+				}
 			}
 		}
 
-		return selected
-	case q.Range != nil:
-		start, end := index(q.Range[0]), index(q.Range[1])
-		if start < 0 || end < start {
-			return nil
+		if r.archive != nil {
+			for m, err := range r.archive.scan(ctx, true, direction, nil) {
+				if !yield(m, err) {
+					return
+				}
+			}
 		}
 
-		return records[start : end+1]
-	default:
-		return records
+		if !search {
+			for _, m := range r.records {
+				if !yield(m, nil) {
+					return
+				}
+			}
+		}
 	}
+}
+
+type recallPage struct {
+	skip     int
+	count    int
+	records  []messageRecord
+	keywords []string
+}
+
+func (p *recallPage) take(m messageRecord) bool {
+	if len(p.records) > p.count {
+		return false
+	}
+
+	text := recallText(m)
+	if text == "" || !matches(text, p.keywords) {
+		return true
+	}
+
+	if p.skip > 0 {
+		p.skip--
+		return true
+	}
+
+	p.records = append(p.records, m)
+
+	return len(p.records) <= p.count
+}
+
+func (r *sessionRecall) selectPage(
+	ctx context.Context,
+	q recallRequest,
+	count int,
+) ([]messageRecord, error) {
+	page := recallPage{
+		skip:     (q.Page - 1) * count,
+		keywords: strings.Fields(strings.ToLower(q.Query)),
+		records:  nil,
+		count:    count,
+	}
+	if q.Expand != nil {
+		records, err := r.expand(ctx, q.Expand)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, m := range records {
+			if !page.take(m) {
+				break
+			}
+		}
+
+		return page.records, nil
+	}
+
+	started := q.Range == nil
+	for m, err := range r.ordered(ctx, q.Query != "") {
+		if err != nil {
+			return nil, err
+		}
+
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("recall canceled: %w", err)
+		}
+
+		if !started && m.id != q.Range[0] {
+			continue
+		}
+
+		started = true
+
+		if !page.take(m) && q.Range == nil {
+			return page.records, nil
+		}
+
+		if q.Range != nil && m.id == q.Range[1] {
+			return page.records, nil
+		}
+	}
+
+	if q.Range != nil {
+		return nil, nil
+	}
+
+	return page.records, nil
 }
 
 func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger) (string, error) {
@@ -181,57 +316,32 @@ func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger
 		return "", err
 	}
 
-	records := q.selectRecords(r.records)
-	keywords := strings.Fields(strings.ToLower(q.Query))
-	// Reserve space for the ID, role, tool name and pagination hints even at
-	// the smallest configured cap. A page must never silently skip a match.
-	const minEntryBytes = 192
+	const (
+		minEntryBytes = 192
+		hintBytes     = 28
+	)
 
 	budget := r.config.MaxTokens * bytesPerToken
 	count := min(r.config.MaxResults, budget/minEntryBytes)
-	skip := (q.Page - 1) * count
+
+	records, err := r.selectPage(ctx, q, count)
+	if err != nil {
+		return "", errRecallRead
+	}
+
+	if len(records) == 0 {
+		return "No matching session messages.", nil
+	}
 
 	var out strings.Builder
-	for i := range records {
-		if err := ctx.Err(); err != nil {
-			return "", fmt.Errorf("recall canceled: %w", err)
-		}
-
-		if len(keywords) > 0 {
-			i = len(records) - 1 - i
-		}
-
-		m := records[i]
-
-		text := recallText(m)
-		if text == "" || !matches(text, keywords) {
-			continue
-		}
-
-		if skip > 0 {
-			skip--
-			continue
-		}
-
-		if count == 0 {
+	for i, m := range records {
+		if i == count {
 			out.WriteString("[more: request next page]")
 			break
 		}
 
-		const hintBytes = 28
-
-		size := (budget - out.Len() - hintBytes) / min(count, len(records)-i)
-		if len(keywords) > 0 {
-			size = (budget - out.Len() - hintBytes) / count
-		}
-
-		out.WriteString(q.excerpt(m, text, size))
-
-		count--
-	}
-
-	if out.Len() == 0 {
-		return "No matching session messages.", nil
+		size := (budget - out.Len() - hintBytes) / (min(count, len(records)) - i)
+		out.WriteString(q.excerpt(m, recallText(m), size))
 	}
 
 	return out.String(), nil
