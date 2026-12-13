@@ -118,6 +118,20 @@ If the service rejects the stored configuration, both `/messages` and `/approve-
 
 The service shortens only tool results. If the input still exceeds the budget, the stream returns `context budget exceeded` without calling the model. The user message stays in history. If the remaining history alone exceeds the budget, retrying in the same session won't help. Start a new session or increase `context_window` within the model's limit. If even a new session fails, shorten the instructions or remove unused tools.
 
+### Session recall
+
+When you set a context window, the service adds a `recall` tool. The model can search the current session, including tool results from the current turn. It can also read a message by its UUID, which stays the same after the service saves it.
+
+| Arguments | Result |
+| --- | --- |
+| `{"query":"payment failed"}` | Messages containing both words, newest first. Search ignores case. |
+| `{"expand":["<message UUID>"]}` | Original text, including public tool arguments. |
+| `{"range":["<first UUID>","<last UUID>"]}` | Messages in chronological order, including both endpoints. |
+
+Use `page` (starting at 1) for more matches. To read part of a long result, expand a single UUID with `offset` (starting at 0) and `limit` in bytes. A clipped result includes the next offset. Recall excludes previous recall results and private provider state. As with other tools, the application receives the result over SSE.
+
+The defaults are `"recall":{"enabled":true,"max_results":5,"max_tokens":8000}`. Each response fits the smaller of the recall and tool result caps. Set `enabled` to `false` to disable recall. The tool can't select another session.
+
 ## Agent provider configuration
 
 `AGENT_PROVIDERS` is a JSON array. Unset, empty, or whitespace-only values mean `[]`. Every declaration has a runtime instance `name`, an adapter `type`, and endpoint `configuration`:
