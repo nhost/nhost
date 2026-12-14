@@ -2212,7 +2212,9 @@ export interface OAuth2IntrospectResponse {
     *    Format - uuid
  @property clientId (`string`) - 
  @property scopes (`string[]`) - 
- @property redirectUri (`string`) - */
+ @property redirectUri (`string`) - 
+ @property state? (`string`) - The non-empty state value from the authorization request, when provided.
+ @property issuer (`string`) - The OAuth2 issuer, matching the issuer in the discovery document.*/
 export interface OAuth2LoginResponse {
   /**
    *
@@ -2231,6 +2233,14 @@ export interface OAuth2LoginResponse {
    *
    */
   redirectUri: string;
+  /**
+   * The non-empty state value from the authorization request, when provided.
+   */
+  state?: string;
+  /**
+   * The OAuth2 issuer, matching the issuer in the discovery document.
+   */
+  issuer: string;
 }
 
 /**
