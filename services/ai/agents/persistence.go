@@ -56,8 +56,8 @@ func (turn messageTurn) insertInput(msg messageRecord) (*hasura.AiAgentMessagesI
 		TurnID:             &turn.id,
 		Role:               &msg.Role,
 		Content:            &msg.Content,
-		DurationMs:         msg.durationMs,
-		TimeToFirstTokenMs: msg.firstTokenMs,
+		DurationMs:         (*hasura.BigInt)(msg.durationMs),
+		TimeToFirstTokenMs: (*hasura.BigInt)(msg.firstTokenMs),
 	}
 	if msg.status != "" {
 		object.Status = &msg.status
@@ -103,12 +103,12 @@ func setUsage(object *hasura.AiAgentMessagesInsertInput, usage *provider.Usage) 
 		object.ProviderResponseID = &usage.ResponseID
 	}
 
-	object.InputTokens = usage.InputTokens
-	object.OutputTokens = usage.OutputTokens
-	object.TotalTokens = usage.TotalTokens
-	object.CacheReadTokens = usage.CacheReadTokens
-	object.CacheWriteTokens = usage.CacheWriteTokens
-	object.ReasoningTokens = usage.ReasoningTokens
+	object.InputTokens = (*hasura.BigInt)(usage.InputTokens)
+	object.OutputTokens = (*hasura.BigInt)(usage.OutputTokens)
+	object.TotalTokens = (*hasura.BigInt)(usage.TotalTokens)
+	object.CacheReadTokens = (*hasura.BigInt)(usage.CacheReadTokens)
+	object.CacheWriteTokens = (*hasura.BigInt)(usage.CacheWriteTokens)
+	object.ReasoningTokens = (*hasura.BigInt)(usage.ReasoningTokens)
 
 	if usage.CostUSD != nil {
 		object.CostUsd = usage.CostUSD

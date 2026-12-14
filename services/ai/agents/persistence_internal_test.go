@@ -108,12 +108,12 @@ func TestTurnMetricsAcrossIterations(t *testing.T) {
 	}
 
 	counts := []*int64{
-		got.InputTokens,
-		got.OutputTokens,
-		got.TotalTokens,
-		got.CacheReadTokens,
-		got.CacheWriteTokens,
-		got.ReasoningTokens,
+		(*int64)(got.InputTokens),
+		(*int64)(got.OutputTokens),
+		(*int64)(got.TotalTokens),
+		(*int64)(got.CacheReadTokens),
+		(*int64)(got.CacheWriteTokens),
+		(*int64)(got.ReasoningTokens),
 	}
 	if diff := cmp.Diff(
 		[]*int64{
