@@ -1,12 +1,12 @@
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
-import { DatabasePiTRSettings } from '@/features/orgs/projects/database/settings/components/DatabasePiTRSettings';
 import { mockMatchMediaValue, mockRouter } from '@/tests/mocks';
 import { getOrganizations } from '@/tests/msw/mocks/graphql/getOrganizationQuery';
 import { getProjectQuery } from '@/tests/msw/mocks/graphql/getProjectQuery';
 import { prefetchNewAppQuery } from '@/tests/msw/mocks/graphql/prefetchNewAppQuery';
 import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
 import { render, screen, TestUserEvent } from '@/tests/testUtils';
+import { DatabasePiTRSettings } from './index';
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import type { UseDeleteDatabaseObjectMutationOptions } from '@/features/orgs/projects/database/dataGrid/hooks/useDeleteDatabaseObjectMutation';
 import { showLoadingToast, triggerToast } from '@/utils/toast';
+import type { UseDeleteDatabaseObjectMutationOptions } from './index';
 import useDeleteDatabaseObjectMutation from './useDeleteDatabaseObjectMutation';
 
 export interface UseDeleteDatabaseObjectWithToastMutationOptions
