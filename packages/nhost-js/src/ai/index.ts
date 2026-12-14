@@ -52,8 +52,9 @@
  * ## Resuming an existing session
  *
  * Use `resumeSession` to fetch the stored messages of a session and continue
- * the conversation. The returned session has a populated `history` field
- * plus the same `sendMessage` as a new session:
+ * the conversation. This requires [permission to read `tool_calls`](/products/ai/agents#aiagent_messages).
+ * The returned session has a populated `history` field plus the same
+ * `sendMessage` as a new session:
  *
  * {@includeCode ./__tests__/docstrings.test.ts:276-305}
  *

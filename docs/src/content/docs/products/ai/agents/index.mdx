@@ -151,9 +151,16 @@ and select all five columns listed above. Apply a row filter to limit which sess
 | --- | --- | --- |
 | `select` | `id`, `seq`, `session_id`, `role`, `content`, `tool_call_id`, `tool_name`, `created_at` | Read conversation history |
 
+The JavaScript SDK's [`resumeSession`](/reference/javascript/nhost-js/ai#resumesession) also
+requires `select` on `tool_calls` to reconstruct tool calls and identify pending approvals.
+Without that permission, GraphQL rejects the history query.
+
+Grant access to `tool_calls` only to trusted clients. It can contain tool arguments and private
+provider data. For other clients, use `nhost.ai.agentSession(sessionID)` to continue the session
+and [query only the messages and fields you display](/products/ai/agents/sessions-and-streaming#retrieve-messages).
+
 The service persists messages through its internal connection. Do not grant application roles
-message write permissions. Grant access to `tool_calls` only if a trusted client needs the raw
-record: it can include tool arguments and opaque provider continuation data.
+message write permissions.
 
 ### Restrict access by user
 

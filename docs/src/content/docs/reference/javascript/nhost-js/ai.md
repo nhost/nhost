@@ -99,8 +99,9 @@ for await (const event of session.sendMessage("Search for X")) {
 # Resuming an existing session
 
 Use `resumeSession` to fetch the stored messages of a session and continue
-the conversation. The returned session has a populated `history` field
-plus the same `sendMessage` as a new session:
+the conversation. This requires [permission to read `tool_calls`](/products/ai/agents#aiagent_messages).
+The returned session has a populated `history` field plus the same
+`sendMessage` as a new session:
 
 ```ts
 const nhost = createClient({
@@ -542,6 +543,12 @@ with the past exchange. The returned session's `sendMessage` continues
 the same conversation. If the last history entry is a `tool_call`, all
 tool calls with the same `id` are the pending batch. Review them and use
 `resumeToolDecisions` before sending a new message.
+
+The role needs `select` on the [message history columns](/products/ai/agents#aiagent_messages),
+including `seq` for ordering, plus `ai.agent_messages.tool_calls` for tool calls
+and pending approvals. Only grant access to `tool_calls` to trusted clients:
+it can contain private provider data. Otherwise, use `agentSession(sessionID)`
+and query only the history fields you need.
 
 `options` is forwarded to the GraphQL query — useful for per-call role
 impersonation or an `AbortSignal`. Pass request options separately to

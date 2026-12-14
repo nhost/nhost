@@ -84,6 +84,12 @@ export interface Client {
    * tool calls with the same `id` are the pending batch. Review them and use
    * `resumeToolDecisions` before sending a new message.
    *
+   * The role needs `select` on the [message history columns](/products/ai/agents#aiagent_messages),
+   * including `seq` for ordering, plus `ai.agent_messages.tool_calls` for tool calls
+   * and pending approvals. Only grant access to `tool_calls` to trusted clients:
+   * it can contain private provider data. Otherwise, use `agentSession(sessionID)`
+   * and query only the history fields you need.
+   *
    * `options` is forwarded to the GraphQL query — useful for per-call role
    * impersonation or an `AbortSignal`. Pass request options separately to
    * `sendMessage` or `resumeToolDecisions` for streaming requests.
