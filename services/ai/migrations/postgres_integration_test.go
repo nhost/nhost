@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"io/fs"
 	"log/slog"
 	"net/url"
@@ -82,17 +83,36 @@ FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil |
 			!preserved {
 			t.Fatalf("legacy agent should keep full replay: %v", err)
 		}
+
 		executeAIMigrationSQL(
 			t.Context(),
 			t,
 			database,
 			`UPDATE ai.agents SET context_config = '{"context_window":128000}'`,
 		)
-		if _, err := database.ExecContext(
-			t.Context(),
-			`UPDATE ai.agents SET context_config = '{"context_window":8192,"reserve_tokens":8192}'`,
-		); err == nil {
-			t.Fatal("allowed reserve to consume the entire context window")
+
+		for _, invalid := range []string{
+			`{"context_window":8192,"reserve_tokens":8192}`,
+			`{"context_window":1024,"reserve_tokens":0}`,
+			`{"context_window":1024,"typo":1}`,
+			`{"context_window":1024,"Reserve_Tokens":2048}`,
+			`{"context_window":1024,"tool_results":{"max_tokens":100000001}}`,
+			`{"context_window":1024,"tool_results":{"prune_after_turns":2147483648}}`,
+			`{"context_window":128000.0}`,
+			`{"context_window":1024,"reserve_tokens":100.0}`,
+			`{"context_window":1024,"tool_results":{"max_tokens":128.0}}`,
+			`{"context_window":1024,"tool_results":{"prune_after_turns":3.0}}`,
+		} {
+			_, err := database.ExecContext(
+				t.Context(),
+				"UPDATE ai.agents SET context_config = $1",
+				invalid,
+			)
+
+			pgErr, ok := errors.AsType[*pq.Error](err)
+			if !ok || pgErr.Code.Name() != "check_violation" {
+				t.Errorf("config %s: expected check violation, got %v", invalid, err)
+			}
 		}
 
 		executeAIMigrationSQL(t.Context(), t, database, `
