@@ -6,11 +6,30 @@ The Nhost AI service adds auto-embeddings and multi-provider agents to the Nhost
 
 ### Auto-embeddings
 
-Auto-embeddings keep vector columns synchronized with source data. Each configuration specifies the source schema and table, the destination vector column, an OpenAI embedding model, and GraphQL operations used to read pending rows and persist generated vectors.
+Auto-embeddings keep vector columns synchronized with source data. Each configuration specifies the source schema and table, the destination vector column, the embedding `provider` and `model` with optional `dimensions`, and GraphQL operations used to read pending rows and persist generated vectors.
 
 The service deploys permission-aware GraphQL functions for natural-language and similarity search.
 
-Supported embedding models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`. `OPENAI_API_KEY`, `OPENAI_ORG`, `--openai-key`, and `--openai-org` configure **auto-embeddings only**. They never register or authenticate an agent provider.
+Each configuration selects a `provider` (`openai` by default, `gemini`, or the name of an OpenAI-compatible server), a `model`, and optional `dimensions` (empty uses the model's default size). Supported OpenAI models include `text-embedding-ada-002`, `text-embedding-3-small`, and `text-embedding-3-large`; Gemini models include `gemini-embedding-001`. The `openai` provider sends `dimensions` only for `text-embedding-3-*` models; older models such as `text-embedding-ada-002` ignore it and always return their native size. The destination vector column must match the size the model returns.
+
+If you index the vector column with HNSW or IVFFlat, pgvector limits indexed vectors to 2,000 dimensions. For models whose default size is larger, such as `gemini-embedding-001` (3,072), use `dimensions` to request a size within that limit.
+
+### Embedding provider configuration
+
+`EMBEDDING_PROVIDERS` (or `--embedding-providers`) is a JSON array. Unset, empty, or whitespace-only values mean `[]`. Each entry's `name` is the value stored in a configuration's `provider` column and selects the client:
+
+```json
+[
+  { "name": "openai", "api_key": "sk-..." },
+  { "name": "gemini", "api_key": "..." },
+  { "name": "ollama", "base_url": "http://ollama:11434/v1" },
+  { "name": "vllm", "base_url": "https://vllm.internal/v1", "api_key": "..." }
+]
+```
+
+`openai` and `gemini` use their production endpoints, require `api_key`, and do not accept `base_url`. Any other name is an OpenAI-compatible server such as Ollama or vLLM: it requires an absolute HTTP or HTTPS `base_url` without credentials, a query, or a fragment (requests go to `<base_url>/embeddings`), `api_key` is optional and is the only place for credentials, and `dimensions` is sent whenever the configuration sets it. Invalid declarations stop the service at startup.
+
+When no `openai` entry is declared, `OPENAI_API_KEY` and `OPENAI_ORG` (or `--openai-key` and `--openai-org`) still register `openai` as before. A declared `openai` entry replaces both `OPENAI_API_KEY` and `OPENAI_ORG`, and the service logs a warning when either is set. Declarations cannot set an organization, so keep the legacy variables if you need one. All of these configure **auto-embeddings only**. They never register or authenticate an agent provider.
 
 ### Multi-provider agents
 
@@ -129,6 +148,8 @@ For local Ollama, use `http://localhost:11434/v1` when the AI binary runs on the
 - `POST /v1/webhooks/generate-embeddings` — generate an embedding for database functions
 - `POST /v1/agents/sessions/:sessionID/messages` — stream an agent response
 - `POST /v1/agents/sessions/:sessionID/approve-tools` — approve pending tool calls
+
+The webhook routes require the `X-AI-Webhook-Secret` header to match `AI_WEBHOOK_SECRET` (or `--ai-webhook-secret`). The service refuses to start without it, and Hasura must have the same variable because the auto-embeddings event trigger reads it to authenticate its calls.
 
 ## Getting started
 
