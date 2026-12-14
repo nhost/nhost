@@ -1,0 +1,251 @@
+---
+title: Agents
+description: Build multi-provider AI agents with persisted sessions, tool use, approval controls, and real-time SSE streaming.
+keywords: ["AI agents", "Anthropic", "OpenAI", "Google Gemini", "MCP", "tool use", "streaming", "SSE", "web search"]
+---
+import { Card, CardGroup } from '@components';
+
+Agents are conversational AI interfaces that can use tools and stream responses in real time. They
+support Anthropic, OpenAI, and Google Gemini models while keeping agent definitions, sessions, and
+message history in your project's PostgreSQL database.
+
+:::note[Graphite Assistants]
+Agents supersede the deprecated [Graphite Assistants](/products/graphite/assistants) feature. They
+use different database tables and APIs, so existing Assistant integrations need to be migrated
+rather than renamed.
+:::
+
+## How agents work
+
+1. Create an agent in the `ai.agents` table through your GraphQL API.
+2. Create a session in `ai.agent_sessions`.
+3. Send a message to the AI service's REST endpoint.
+4. The service authorizes access to the session through your GraphQL permissions.
+5. The selected provider streams text and tool-use events through SSE.
+6. The service persists conversation messages in `ai.agent_messages`.
+
+Each streaming or approval request can run up to 25 model/tool iterations. Approving a paused batch
+starts another loop invocation, so one user turn can span more than 25 iterations across approval
+requests. If any requested tool requires approval, the service pauses the complete tool-call batch
+until the client submits a decision for every call.
+
+## Providers
+
+Set `AGENT_PROVIDERS` to a JSON array in the [AI service's runtime environment](/products/ai#deploy-the-current-service).
+Each entry declares a provider instance. For example, set the variable to the following JSON,
+replacing `<OPENAI_AGENT_KEY>` with your key in your deployment's secret store:
+
+```json
+[
+  {
+    "name": "openai",
+    "type": "openai_chat_completions",
+    "configuration": {
+      "base_url": "https://api.openai.com/v1",
+      "headers": {
+        "Authorization": "Bearer <OPENAI_AGENT_KEY>"
+      }
+    }
+  }
+]
+```
+
+- `name` is the string you store in an agent's `provider` field. There are no built-in names. Use
+  1–63 ASCII characters matching `^[a-z0-9]+(?:[._-][a-z0-9]+)*$`, and give every entry a unique
+  name. Multiple entries can use the same adapter type.
+- `type` selects the adapter. Use one of the values in the table below.
+- `configuration.base_url` is an absolute HTTP(S) URL. Set the base URL, not the full operation
+  URL. The adapter appends its own path. Don't include user information, a query, or a fragment.
+- `configuration.headers` supplies authentication and other allowed headers for that endpoint.
+  Header values must be strings. Omit `headers` or use `{}` for a service that doesn't need
+  credentials.
+
+| Adapter type | Example base URL | Operation path appended | Authentication for the example |
+| --- | --- | --- | --- |
+| `openai_chat_completions` | `https://api.openai.com/v1` | `/chat/completions` | `Authorization: Bearer <key>` |
+| `openai_responses` | `https://api.openai.com/v1` | `/responses` | `Authorization: Bearer <key>` |
+| `anthropic_messages` | `https://api.anthropic.com` | `/v1/messages` | `x-api-key: <key>` |
+| `google_gemini` | `https://generativelanguage.googleapis.com` | `/v1beta/models/{model}:streamGenerateContent` | `x-goog-api-key: <key>` |
+
+The agent's `model` is a non-empty string passed to the configured endpoint. Choose a model it
+serves that supports streaming and, if needed, function calls. For OpenAI-compatible gateways,
+choose the adapter for the API the gateway implements. The Responses adapter sends `store: false`
+and requests `reasoning.encrypted_content` for continuing reasoning-model tool calls.
+
+Use trusted endpoints: agent requests send credentials and conversation data to the declared
+endpoint. Redirects are refused. Keep provider credentials in the declaration. Do not put them
+in agent rows or application code. `OPENAI_API_KEY` and `OPENAI_ORG` configure only
+[auto-embeddings](/products/ai/auto-embeddings), and adapter SDK environment variables do not
+register or configure agent providers.
+
+The service validates declarations at startup and refuses to start if any are invalid. An unset,
+empty, or whitespace-only value means no providers. The streaming and approval routes still exist;
+if an otherwise valid request selects an unconfigured provider, it returns HTTP `400` with
+`{"error":"provider not available"}`. To change declarations, update the runtime configuration and
+restart all replicas with the same value. Removing a provider does not change existing agent rows.
+
+`ai serve --agent-providers` overrides `AGENT_PROVIDERS`. Prefer the environment variable because
+command-line arguments can be visible to other processes.
+
+### Web search providers
+
+Web search is optional. Configure the key for each search provider you want to make available:
+
+| Provider | Environment variable |
+| --- | --- |
+| Brave Search | `BRAVE_API_KEY` |
+| Tavily | `TAVILY_API_KEY` |
+
+Pass these variables directly to the AI service container alongside `AGENT_PROVIDERS`:
+
+```yaml
+services:
+  ai:
+    image: nhost/ai:<version>
+    environment:
+      AGENT_PROVIDERS: ${AGENT_PROVIDERS}
+      BRAVE_API_KEY: ${BRAVE_API_KEY}
+```
+
+## Permissions
+
+The AI service creates and tracks the three agent data tables below. It does not install role
+permissions. Configure the operations, column access, and row filters your roles need.
+
+### `ai.agents`
+
+| Operation | Commonly required columns | Purpose |
+| --- | --- | --- |
+| `select` | `id`, `user_id`, `name`, `description`, `instructions`, `provider`, `model`, `tools_config`, `created_at`, `updated_at` | List and retrieve agents |
+| `insert` | `name`, `description`, `instructions`, `provider`, `model` | Create agents; set `user_id` with a column preset |
+| `update` | `name`, `description`, `instructions`, `provider`, `model` | Update agents |
+| `delete` | — | Delete agents and their sessions |
+
+Restrict writes to `tools_config` to trusted administrators or a server that validates the
+configuration. Tools can send data to external services or run actions with the streaming caller's
+credentials.
+
+### `ai.agent_sessions`
+
+| Operation | Required columns | Purpose |
+| --- | --- | --- |
+| `select` | `id`, `agent_id`, `user_id`, `created_at`, `updated_at` | Authorize and list sessions |
+| `insert` | `agent_id` | Start sessions for allowed agents; set `user_id` with a column preset |
+| `delete` | — | Delete sessions and their messages |
+
+For streaming messages and approving tools, allow the role to query `aiAgentSession` by primary key
+and select all five columns listed above. Apply a row filter to limit which sessions it can use.
+
+### `ai.agent_messages`
+
+| Operation | Commonly required columns | Purpose |
+| --- | --- | --- |
+| `select` | `id`, `seq`, `session_id`, `role`, `content`, `tool_call_id`, `tool_name`, `created_at` | Read conversation history |
+
+The service persists messages through its internal connection. Do not grant application roles
+message write permissions. Grant access to `tool_calls` only if a trusted client needs the raw
+record: it can include tool arguments and opaque provider continuation data.
+
+### Restrict access by user
+
+For user-owned agents and sessions, typical permission rules include:
+
+- Set `user_id` to `X-Hasura-User-Id` with an insert column preset.
+- Do not include `user_id` in the client-settable insert columns when using that preset.
+- Filter `agents` select, update, and delete with
+  `{ "user_id": { "_eq": "X-Hasura-User-Id" } }`.
+- Filter `agent_sessions` select and delete with the same `user_id` expression. For insert, also
+  check which agents the caller may use through the `agent` relationship. For example, use
+  `{ "agent": { "user_id": { "_eq": "X-Hasura-User-Id" } } }` for user-owned agents. The streaming
+  service reads the agent internally, so an `ai.agents` select filter alone does not restrict
+  which agents a session can use.
+- Filter `agent_messages` select through the `agentSession` relationship so that
+  `agentSession.user_id` equals `X-Hasura-User-Id`.
+
+### Example agent management permissions
+
+The following metadata for `ai.agents` lets a `user` role manage only its own agents without
+changing their tool configuration:
+
+```yaml
+insert_permissions:
+  - role: user
+    permission:
+      columns:
+        - name
+        - description
+        - instructions
+        - provider
+        - model
+      check:
+        user_id:
+          _eq: X-Hasura-User-Id
+      set:
+        user_id: X-Hasura-User-Id
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - created_at
+        - updated_at
+        - user_id
+        - name
+        - description
+        - instructions
+        - provider
+        - model
+        - tools_config
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - name
+        - description
+        - instructions
+        - provider
+        - model
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+      check:
+        user_id:
+          _eq: X-Hasura-User-Id
+delete_permissions:
+  - role: user
+    permission:
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+```
+
+These permissions cover agent management only. Before users start conversations, configure the
+session and message permissions described earlier.
+
+:::caution
+The streaming and approval endpoints authorize non-admin requests by querying
+`ai.agent_sessions` with the caller's headers. A broad session `select` rule lets a caller use any
+session ID they can discover. A broad message `select` rule can expose other users' transcripts.
+Always add row-level filters appropriate to your application.
+:::
+
+An exact `X-Hasura-Admin-Secret` can access any session. When an admin secret is combined with a
+non-admin `X-Hasura-Role`, the service delegates authorization to that role's GraphQL permissions
+instead of bypassing them.
+
+## Guides
+
+<CardGroup cols={3}>
+  <Card title="Managing Agents" icon="gear" href="/products/ai/agents/managing-agents">
+    Create, update, list, and delete agents through GraphQL.
+  </Card>
+  <Card title="Sessions & Streaming" icon="headset" href="/products/ai/agents/sessions-and-streaming">
+    Start sessions, consume SSE events, and approve tool calls.
+  </Card>
+  <Card title="Tools" icon="gears" href="/products/ai/agents/tools">
+    Configure web search, web fetch, GraphQL, and MCP tools.
+  </Card>
+</CardGroup>

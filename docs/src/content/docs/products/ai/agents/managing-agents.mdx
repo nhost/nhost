@@ -1,0 +1,135 @@
+---
+title: Managing Agents
+description: Create, update, list, and delete Nhost AI agents through your generated GraphQL API.
+keywords: ["AI agents", "GraphQL", "create agent", "manage agents", "Anthropic", "OpenAI", "Google Gemini"]
+---
+
+Agents are rows in `ai.agents` and are exposed through the GraphQL API generated for your project.
+The available operations depend on the role permissions you configure on that table. See
+[Agent Permissions](/products/ai/agents#permissions) before exposing these operations to users.
+
+## List available providers
+
+The service has no provider discovery endpoint or GraphQL provider catalog. Populate your
+management UI with a list of supported provider and model pairs from your application's
+configuration. Use names declared in [`AGENT_PROVIDERS`](/products/ai/agents#providers); never send
+the full declarations, which can contain credentials, to the client.
+
+GraphQL stores `provider` as a string, not an enum. It does not check whether the name is configured
+or the model is available. The AI service resolves the provider when a request runs.
+
+## Create an agent
+
+Use `insertAiAgent`. This example uses the `openai` instance from the [provider configuration](/products/ai/agents#providers):
+
+```graphql
+mutation CreateAgent {
+  insertAiAgent(
+    object: {
+      name: "customer-support"
+      description: "A helpful customer support agent"
+      instructions: "Be concise, friendly, and ask before performing a write."
+      provider: "openai"
+      model: "gpt-4o-mini"
+    }
+  ) {
+    id
+    name
+  }
+}
+```
+
+If users create their own agents, set `user_id` from `X-Hasura-User-Id` with an insert column
+preset instead of accepting an arbitrary `userID` from the client.
+
+### Agent fields
+
+| GraphQL field | Database column | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `name` | Yes | Agent name |
+| `description` | `description` | No | Description of the agent's purpose; defaults to an empty string |
+| `instructions` | `instructions` | No | System instructions sent to the model; defaults to an empty string |
+| `provider` | `provider` | Yes | Quoted instance name from `AGENT_PROVIDERS`, not the adapter type unless the instance is named that way |
+| `model` | `model` | Yes | Non-empty model identifier accepted by the selected provider |
+| `toolsConfig` | `tools_config` | No | Tool configuration; defaults to `{}` and is validated in PostgreSQL |
+| `userID` | `user_id` | No | Optional owner; normally set with a permission preset |
+
+## Update an agent
+
+Use `updateAiAgent`, the custom update-by-primary-key field:
+
+```graphql
+mutation UpdateAgent {
+  updateAiAgent(
+    pk_columns: { id: "agent-uuid" }
+    _set: {
+      name: "customer-support-v2"
+      instructions: "Be concise and friendly. Ask for approval before writes."
+    }
+  ) {
+    id
+    name
+    updatedAt
+  }
+}
+```
+
+The database updates `updatedAt` automatically. If you switch an agent to a different provider or
+adapter, start a new session. Existing messages can contain tool-call or continuation data specific
+to the old adapter.
+
+## Delete an agent
+
+Use `deleteAiAgent`:
+
+```graphql
+mutation DeleteAgent {
+  deleteAiAgent(id: "agent-uuid") {
+    id
+  }
+}
+```
+
+Deleting an agent cascades to its sessions and their messages. The agent itself is not deleted when
+its owning Auth user is deleted; in that case, `userID` becomes `null`.
+
+## List agents
+
+```graphql
+query ListAgents {
+  aiAgents(order_by: { createdAt: desc }) {
+    id
+    userID
+    name
+    description
+    provider
+    model
+    createdAt
+    updatedAt
+  }
+}
+```
+
+Row-level select permissions determine which agents the caller can see.
+
+## Retrieve one agent
+
+```graphql
+query GetAgent($id: uuid!) {
+  aiAgent(id: $id) {
+    id
+    userID
+    name
+    description
+    instructions
+    provider
+    model
+    toolsConfig
+    createdAt
+    updatedAt
+  }
+}
+```
+
+The service reads the agent internally after it authorizes access to a session. Client-side access
+to `aiAgent` still follows the caller's GraphQL permissions.
