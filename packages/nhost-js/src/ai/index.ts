@@ -31,6 +31,15 @@
  * Let the iterator finish before sending another request on the same session;
  * the service can still hold the session lock when it sends `done`.
  *
+ * ## Context and usage
+ *
+ * With [context management](/products/ai/agents/context-management), each model
+ * request starts with a `context_usage` estimate. A `context_compacted` event
+ * comes first if the service compacted more history. Use the latest estimate
+ * for a context meter. A separate `usage` event reports provider metrics when
+ * available, even without context management. A single turn can include several
+ * model requests, including after tool approval.
+ *
  * ## Tool approval
  *
  * If any tool call requires approval, the service pauses the entire batch.
@@ -69,6 +78,8 @@ export type {
   AssistantHistoryMessage,
   Client,
   ContentDeltaEvent,
+  ContextCompactedEvent,
+  ContextUsageEvent,
   DoneEvent,
   ErrorEvent,
   NewAgentSessionInput,
@@ -80,6 +91,7 @@ export type {
   ToolResultEvent,
   ToolResultHistoryMessage,
   ToolUseStartEvent,
+  UsageEvent,
   UserHistoryMessage,
 } from './client';
 export { AgentSession, createAPIClient } from './client';

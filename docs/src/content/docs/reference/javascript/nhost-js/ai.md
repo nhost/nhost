@@ -57,6 +57,15 @@ connection. Handle `stop_reason` separately for truncated replies or refusals.
 Let the iterator finish before sending another request on the same session;
 the service can still hold the session lock when it sends `done`.
 
+# Context and usage
+
+With [context management](/products/ai/agents/context-management), each model
+request starts with a `context_usage` estimate. A `context_compacted` event
+comes first if the service compacted more history. Use the latest estimate
+for a context meter. A separate `usage` event reports provider metrics when
+available, even without context management. A single turn can include several
+model requests, including after tool approval.
+
 # Tool approval
 
 If any tool call requires approval, the service pauses the entire batch.
@@ -571,6 +580,99 @@ type: "content_delta";
 
 ---
 
+## ContextCompactedEvent
+
+The service compacted earlier turns before this request's `context_usage`.
+Reusing an existing checkpoint alone does not produce this event.
+
+### Properties
+
+#### durationMs
+
+```ts
+durationMs: number;
+```
+
+#### estimatedTokensAfter
+
+```ts
+estimatedTokensAfter: number;
+```
+
+#### estimatedTokensBefore
+
+```ts
+estimatedTokensBefore: number;
+```
+
+#### messagesCompacted
+
+```ts
+messagesCompacted: number;
+```
+
+Messages newly compacted for this request, not a session total.
+
+#### messagesRetained
+
+```ts
+messagesRetained: number;
+```
+
+#### strategy
+
+```ts
+strategy: "vcc";
+```
+
+#### type
+
+```ts
+type: "context_compacted";
+```
+
+---
+
+## ContextUsageEvent
+
+Estimated input for one model request, sent when the agent has a context window.
+
+### Properties
+
+#### availableTokens
+
+```ts
+availableTokens: number;
+```
+
+Remaining input budget after reserving space for the reply.
+
+#### contextWindow
+
+```ts
+contextWindow: number;
+```
+
+#### estimatedInputTokens
+
+```ts
+estimatedInputTokens: number;
+```
+
+#### reservedOutputTokens
+
+```ts
+reservedOutputTokens: number;
+```
+
+#### type
+
+```ts
+type: "context_usage";
+```
+
+---
+
 ## DoneEvent
 
 The service finished the turn. This does not imply success: an `error`
@@ -890,6 +992,69 @@ type: "tool_use_start";
 
 ---
 
+## UsageEvent
+
+Provider-reported usage for one model request. A turn can make several
+requests. Missing fields mean the provider did not report those metrics.
+
+### Properties
+
+#### cacheReadTokens?
+
+```ts
+cacheReadTokens?: number;
+```
+
+#### cacheWriteTokens?
+
+```ts
+cacheWriteTokens?: number;
+```
+
+#### costUSD?
+
+```ts
+costUSD?: string;
+```
+
+Reported USD cost as a decimal string, without rounding.
+
+#### inputTokens?
+
+```ts
+inputTokens?: number;
+```
+
+Includes cache reads and writes.
+
+#### outputTokens?
+
+```ts
+outputTokens?: number;
+```
+
+Includes reasoning tokens.
+
+#### reasoningTokens?
+
+```ts
+reasoningTokens?: number;
+```
+
+#### totalTokens?
+
+```ts
+totalTokens?: number;
+```
+
+#### type
+
+```ts
+type: "usage";
+```
+
+---
+
 ## UserHistoryMessage
 
 A user message already persisted in an agent session.
@@ -926,7 +1091,10 @@ type: "user";
 
 ```ts
 type AgentEvent =
+  | ContextUsageEvent
+  | ContextCompactedEvent
   | ContentDeltaEvent
+  | UsageEvent
   | ToolUseStartEvent
   | ToolCallEvent
   | ToolResultEvent

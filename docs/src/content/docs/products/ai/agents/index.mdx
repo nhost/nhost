@@ -78,6 +78,9 @@ in agent rows or application code. `OPENAI_API_KEY` and `OPENAI_ORG` configure o
 [auto-embeddings](/products/ai/auto-embeddings), and adapter SDK environment variables do not
 register or configure agent providers.
 
+For Chat Completions, the gateway must accept or ignore `stream_options.include_usage: true`.
+If the provider omits usage, the service sends no [usage event](/products/ai/agents/sessions-and-streaming#context-and-usage-events).
+
 The service validates declarations at startup and refuses to start if any are invalid. An unset,
 empty, or whitespace-only value means no providers. The streaming and approval routes still exist;
 if an otherwise valid request selects an unconfigured provider, it returns HTTP `400` with
@@ -109,8 +112,10 @@ services:
 
 ## Permissions
 
-The AI service creates and tracks the three agent data tables below. It does not install role
-permissions. Configure the operations, column access, and row filters your roles need.
+Configure operations, column access, and row filters for the three application tables below.
+The AI service doesn't install role permissions. Keep the `ai.agent_context_checkpoints` table
+and the `agent_sessions.context_revision` column private to the service. Chat clients don't need
+access to either one.
 
 ### `ai.agents`
 
@@ -124,6 +129,9 @@ permissions. Configure the operations, column access, and row filters your roles
 Restrict writes to `tools_config` to trusted administrators or a server that validates the
 configuration. Tools can send data to external services or run actions with the streaming caller's
 credentials.
+
+Grant access to `context_config` to roles that manage [context budgets and recall](/products/ai/agents/context-management).
+The streaming endpoints read the settings internally.
 
 ### `ai.agent_sessions`
 
@@ -238,12 +246,15 @@ instead of bypassing them.
 
 ## Guides
 
-<CardGroup cols={3}>
+<CardGroup cols={2}>
   <Card title="Managing Agents" icon="gear" href="/products/ai/agents/managing-agents">
     Create, update, list, and delete agents through GraphQL.
   </Card>
   <Card title="Sessions & Streaming" icon="headset" href="/products/ai/agents/sessions-and-streaming">
     Start sessions, consume SSE events, and approve tool calls.
+  </Card>
+  <Card title="Context Management" icon="book" href="/products/ai/agents/context-management">
+    Budget tokens, compact long conversations, and recall earlier messages.
   </Card>
   <Card title="Tools" icon="gears" href="/products/ai/agents/tools">
     Configure web search, web fetch, GraphQL, and MCP tools.

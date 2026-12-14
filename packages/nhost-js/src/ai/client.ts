@@ -25,6 +25,8 @@ export type {
   ApprovalDecision,
   ApprovalRequiredEvent,
   ContentDeltaEvent,
+  ContextCompactedEvent,
+  ContextUsageEvent,
   DoneEvent,
   ErrorEvent,
   StopReasonEvent,
@@ -32,6 +34,7 @@ export type {
   ToolDeniedEvent,
   ToolResultEvent,
   ToolUseStartEvent,
+  UsageEvent,
 } from './events';
 export type {
   AgentHistoryMessage,

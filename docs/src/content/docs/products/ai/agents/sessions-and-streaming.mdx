@@ -6,7 +6,8 @@ keywords: ["AI agents", "sessions", "streaming", "SSE", "Server-Sent Events", "t
 
 A session connects one agent to a persisted conversation. Create and inspect sessions through your
 GraphQL API, then send messages through the AI service's REST endpoints. The response is an SSE
-stream containing provider text chunks and tool events.
+stream containing text chunks, tool events, and usage reports. For long conversations, you can
+[set a context window](/products/ai/agents/context-management) without changing how you send messages.
 
 Users commonly need `select` and `insert` permissions on `ai.agent_sessions` and `select`
 permission on `ai.agent_messages`. See [Agent Permissions](/products/ai/agents#permissions).
@@ -56,7 +57,7 @@ multiple messages have the same timestamp.
 query GetAgentMessages($sessionID: uuid!) {
   aiAgentMessages(
     where: { sessionID: { _eq: $sessionID } }
-    order_by: { createdAt: asc, seq: asc }
+    order_by: [{ createdAt: asc }, { seq: asc }]
   ) {
     id
     seq
@@ -69,6 +70,53 @@ query GetAgentMessages($sessionID: uuid!) {
 }
 ```
 
+Compaction doesn't change the stored messages. In the [JavaScript SDK](/reference/javascript/nhost-js/ai#resuming-an-existing-session),
+`resumeSession` loads a snapshot of history, not the model's shorter view. Its query also selects
+`toolCalls`, which can include private provider data. If your client doesn't need that field, use
+`nhost.ai.agentSession(sessionID)` to continue without fetching history and query only the fields
+that you display.
+
+### Inspect a turn
+
+A user message, the model's replies, and the tool results share a `turnID`, even across approvals.
+To find a turn, add `turnID` to the message query above. Older messages can have a `null` turn ID.
+Grant the reporting role `select` permission on the columns it needs and keep the session row
+filter. For example:
+
+```graphql
+query InspectTurn($sessionID: uuid!, $turnID: uuid!) {
+  aiAgentMessages(
+    where: { sessionID: { _eq: $sessionID }, turnID: { _eq: $turnID } }
+    order_by: [{ createdAt: asc }, { seq: asc }]
+  ) {
+    role
+    provider
+    model
+    toolName
+    status
+    stopReason
+    durationMs
+    timeToFirstTokenMs
+    inputTokens
+    outputTokens
+    totalTokens
+    costUSD
+  }
+}
+```
+
+Each assistant row represents one model request, even if it includes multiple tool calls. Each
+result has its own tool row. Sum token counts on assistant rows to measure reported consumption
+for the turn. The SDK's `session.history` doesn't include these metrics.
+
+- Assistant and tool rows can have `status` values of `completed`, `failed`, or `interrupted`.
+  Tool rows can also show `denied` or `skipped`. A tool has a duration only if execution started.
+  User rows have no status.
+- `stopReason` records `end_turn`, `tool_use`, `max_tokens`, or `refusal` when available. A `done`
+  event doesn't guarantee that the provider sent a stop reason.
+- A failed or interrupted request can leave partial text or usage without text. If the service
+  received neither, it might not save an assistant row. Missing metrics are `null`, not zero.
+
 ### Delete a session
 
 ```graphql
@@ -79,7 +127,7 @@ mutation DeleteAgentSession($id: uuid!) {
 }
 ```
 
-Deleting a session cascades to its messages.
+Deleting a session removes its messages and its context checkpoint.
 
 ## Send a message
 
@@ -133,10 +181,13 @@ approvals are pending.
 
 | Event | Data | Description |
 | --- | --- | --- |
+| `context_compacted` | JSON | The service compacted more history for this model request |
+| `context_usage` | JSON | Estimated input size and remaining budget before a model request |
 | `content_delta` | Text | Provider-supplied text chunk; a chunk is not guaranteed to be one token |
+| `usage` | JSON | Token counts or cost the provider reported for one model request |
 | `tool_use_start` | Tool name | The model started preparing a tool call |
 | `tool_call` | JSON | Completed call with `id`, `name`, and JSON-encoded `arguments` |
-| `tool_result` | JSON message | Tool execution result returned to the model |
+| `tool_result` | JSON message | Tool result before the service shortens it for the model |
 | `tool_approval_required` | JSON | Pending batch that requires client decisions; the stream ends without `done` |
 | `tool_denied` | JSON message | Result generated for a denied tool call |
 | `stop_reason` | JSON | `{"reason":"max_tokens"}` or `{"reason":"refusal"}` |
@@ -178,6 +229,44 @@ data: Based on the results...
 event: done
 data:
 ```
+
+### Context and usage events
+
+With [context management](/products/ai/agents/context-management), each model request produces
+`context_usage` before the model runs. If the service compacts more messages, it sends
+`context_compacted` first. Reusing an existing checkpoint alone doesn't trigger that event.
+A single turn can repeat this sequence after each tool result or approval batch.
+
+```text
+event: context_compacted
+data: {"strategy":"vcc","estimated_tokens_before":103420,"estimated_tokens_after":24120,"messages_compacted":87,"messages_retained":12,"duration_ms":4}
+
+event: context_usage
+data: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_tokens":16000,"available_tokens":87880}
+```
+
+Here the model has an estimated 87,880 input tokens left after the service sets aside 16,000 for
+output. `messages_compacted` counts newly compacted messages and `messages_retained` counts those
+outside the excerpts. When the service reuses a checkpoint, these counts start after it and the
+initial estimate includes its excerpts. Don't sum these values across requests.
+
+If the provider reports usage, the service sends one `usage` event after the model responds and
+before it executes tools, pauses for approval, or sends `done`. This event doesn't require a
+context window. For example:
+
+```text
+event: usage
+data: {"input_tokens":24300,"output_tokens":85,"total_tokens":24385,"cache_read_tokens":800,"cache_write_tokens":0,"reasoning_tokens":5,"cost_usd":"0.004"}
+```
+
+`input_tokens` includes cache reads and writes. `output_tokens` includes reasoning. Don't add
+those counts twice. `total_tokens` is the provider's total. The service passes through reported
+USD costs as decimal strings and omits missing fields. A provider can omit usage entirely, and
+an interrupted stream can lose the final report. Use your provider's records for billing.
+
+The [JavaScript SDK example](/products/ai/agents/context-management#monitor-context-in-javascript)
+shows how to handle these events. The SDK keeps the event names and maps payload fields to
+camel case, such as `availableTokens`, `durationMs`, and `costUSD`.
 
 ### Browser example
 

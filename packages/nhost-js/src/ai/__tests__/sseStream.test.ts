@@ -150,7 +150,100 @@ describe('AI service SSE protocol', () => {
     );
   });
 
-  test('maps every current service event payload', async () => {
+  test('reports context and provider usage for each model request around a recall call', async () => {
+    mockFetch.mockResolvedValueOnce(
+      rawSSEResponse(
+        [
+          'event: context_compacted\ndata: {"strategy":"vcc","estimated_tokens_before":103420,"estimated_tokens_after":24120,"messages_compacted":87,"messages_retained":12,"duration_ms":0}\n\n',
+          'event: context_usage\ndata: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_tokens":16000,"available_tokens":87880}\n\n',
+          'event: tool_call\ndata: {"id":"tc-1","name":"recall","arguments":"{\\"query\\":\\"invoice\\"}"}\n\n',
+          'event: usage\ndata: {"input_tokens":24300,"output_tokens":85,"total_tokens":24385,"cache_read_tokens":800,"cache_write_tokens":0,"reasoning_tokens":5,"cost_usd":"0.0040000000000000001","usage_details":{},"response_id":"private"}\n\n',
+          'event: tool_result\ndata: {"tool_call_id":"tc-1","tool_name":"recall","content":"invoice 42"}\n\n',
+          'event: context_usage\ndata: {"context_window":128000,"estimated_input_tokens":24500,"reserved_output_tokens":16000,"available_tokens":87500}\n\n',
+          'event: content_delta\ndata: Invoice 42\n\n',
+          'event: usage\ndata: {"output_tokens":3}\n\n',
+          'event: done\ndata:\n\n',
+        ].join(''),
+      ),
+    );
+
+    await expect(
+      collectEvents(makeSession().sendMessage('Which invoice?')),
+    ).resolves.toStrictEqual([
+      {
+        type: 'context_compacted',
+        strategy: 'vcc',
+        estimatedTokensBefore: 103420,
+        estimatedTokensAfter: 24120,
+        messagesCompacted: 87,
+        messagesRetained: 12,
+        durationMs: 0,
+      },
+      {
+        type: 'context_usage',
+        contextWindow: 128000,
+        estimatedInputTokens: 24120,
+        reservedOutputTokens: 16000,
+        availableTokens: 87880,
+      },
+      {
+        type: 'tool_call',
+        toolCallID: 'tc-1',
+        name: 'recall',
+        input: { query: 'invoice' },
+        rawArguments: '{"query":"invoice"}',
+      },
+      {
+        type: 'usage',
+        inputTokens: 24300,
+        outputTokens: 85,
+        totalTokens: 24385,
+        cacheReadTokens: 800,
+        cacheWriteTokens: 0,
+        reasoningTokens: 5,
+        costUSD: '0.0040000000000000001',
+      },
+      {
+        type: 'tool_result',
+        toolCallID: 'tc-1',
+        toolName: 'recall',
+        content: 'invoice 42',
+      },
+      {
+        type: 'context_usage',
+        contextWindow: 128000,
+        estimatedInputTokens: 24500,
+        reservedOutputTokens: 16000,
+        availableTokens: 87500,
+      },
+      { type: 'content_delta', content: 'Invoice 42' },
+      { type: 'usage', outputTokens: 3 },
+      { type: 'done' },
+    ] satisfies AgentEvent[]);
+  });
+
+  test('ignores malformed metrics without hiding stream errors', async () => {
+    mockFetch.mockResolvedValueOnce(
+      rawSSEResponse(
+        [
+          'event: context_usage\ndata: {"context_window":128000}\n\n',
+          'event: context_compacted\ndata: {"strategy":"vcc","estimated_tokens_before":3000,"estimated_tokens_after":500,"messages_compacted":-1,"messages_retained":2,"duration_ms":1}\n\n',
+          'event: usage\ndata: {"cost_usd":0.01,"input_tokens":"2","output_tokens":0.5,"total_tokens":9007199254740992}\n\n',
+          'event: usage\ndata: {"cost_usd":"1e-6","input_tokens":null}\n\n',
+          'event: error\ndata: context budget exceeded\n\n',
+        ].join(''),
+      ),
+    );
+
+    await expect(
+      collectEvents(makeSession().sendMessage('hi')),
+    ).resolves.toStrictEqual([
+      { type: 'usage', costUSD: '1e-6' },
+      { type: 'error', error: 'context budget exceeded' },
+    ]);
+  });
+
+  test('maps tool, stop, error, and completion events', async () => {
     mockFetch.mockImplementationOnce(() =>
       Promise.resolve(
         rawSSEResponse(
@@ -381,7 +474,8 @@ describe('AI service SSE protocol', () => {
       .mockImplementationOnce(() =>
         Promise.resolve(
           rawSSEResponse(
-            'event: content_delta\ndata: continued\n\nevent: done\ndata: \n\n',
+            'event: context_usage\ndata: {"context_window":4096,"estimated_input_tokens":3584,"reserved_output_tokens":512,"available_tokens":0}\n\n' +
+              'event: content_delta\ndata: continued\n\nevent: usage\ndata: {"input_tokens":3584}\n\nevent: done\ndata: \n\n',
           ),
         ),
       );
@@ -413,7 +507,9 @@ describe('AI service SSE protocol', () => {
 
     expect(events.map(({ type }) => type)).toEqual([
       'approval_required',
+      'context_usage',
       'content_delta',
+      'usage',
       'done',
     ]);
     expect(parseRequestBody(1)).toEqual({

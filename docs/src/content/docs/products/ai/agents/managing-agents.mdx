@@ -52,6 +52,7 @@ preset instead of accepting an arbitrary `userID` from the client.
 | `provider` | `provider` | Yes | Quoted instance name from `AGENT_PROVIDERS`, not the adapter type unless the instance is named that way |
 | `model` | `model` | Yes | Non-empty model identifier accepted by the selected provider |
 | `toolsConfig` | `tools_config` | No | Tool configuration; defaults to `{}` and is validated in PostgreSQL |
+| `contextConfig` | `context_config` | No | [Context window, compaction, and recall](/products/ai/agents/context-management). The default `{}` replays the full conversation. |
 | `userID` | `user_id` | No | Optional owner; normally set with a permission preset |
 
 ## Update an agent
