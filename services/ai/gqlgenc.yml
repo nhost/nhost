@@ -8,7 +8,7 @@ client:
 models:
   bigint:
     model:
-      - github.com/99designs/gqlgen/graphql.Int64
+      - github.com/nhost/nhost/services/ai/hasura.BigInt
   Int:
     model:
       - github.com/99designs/gqlgen/graphql.Int64

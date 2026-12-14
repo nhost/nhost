@@ -94,7 +94,7 @@ type AiAgentContextCheckpoints struct {
 	Summary    jsontext.Value `json:"summary"`
 	ThroughAt  time.Time      `json:"throughAt"`
 	ThroughID  string         `json:"throughID"`
-	ThroughSeq int64          `json:"throughSeq"`
+	ThroughSeq BigInt         `json:"throughSeq"`
 	UpdatedAt  time.Time      `json:"updatedAt"`
 }
 
@@ -160,7 +160,7 @@ type AiAgentContextCheckpointsDeleteKeyInput struct {
 
 // input type for incrementing numeric columns in table "ai.agent_context_checkpoints"
 type AiAgentContextCheckpointsIncInput struct {
-	ThroughSeq *int64 `json:"throughSeq,omitempty"`
+	ThroughSeq *BigInt `json:"throughSeq,omitempty"`
 }
 
 // input type for inserting data into table "ai.agent_context_checkpoints"
@@ -170,7 +170,7 @@ type AiAgentContextCheckpointsInsertInput struct {
 	Summary    jsontext.Value `json:"summary,omitempty"`
 	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
 	ThroughID  *string        `json:"throughID,omitempty"`
-	ThroughSeq *int64         `json:"throughSeq,omitempty"`
+	ThroughSeq *BigInt        `json:"throughSeq,omitempty"`
 	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
 }
 
@@ -180,7 +180,7 @@ type AiAgentContextCheckpointsMaxFields struct {
 	SessionID  *string    `json:"sessionID,omitempty"`
 	ThroughAt  *time.Time `json:"throughAt,omitempty"`
 	ThroughID  *string    `json:"throughID,omitempty"`
-	ThroughSeq *int64     `json:"throughSeq,omitempty"`
+	ThroughSeq *BigInt    `json:"throughSeq,omitempty"`
 	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
 }
 
@@ -190,7 +190,7 @@ type AiAgentContextCheckpointsMinFields struct {
 	SessionID  *string    `json:"sessionID,omitempty"`
 	ThroughAt  *time.Time `json:"throughAt,omitempty"`
 	ThroughID  *string    `json:"throughID,omitempty"`
-	ThroughSeq *int64     `json:"throughSeq,omitempty"`
+	ThroughSeq *BigInt    `json:"throughSeq,omitempty"`
 	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
 }
 
@@ -237,7 +237,7 @@ type AiAgentContextCheckpointsSetInput struct {
 	Summary    jsontext.Value `json:"summary,omitempty"`
 	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
 	ThroughID  *string        `json:"throughID,omitempty"`
-	ThroughSeq *int64         `json:"throughSeq,omitempty"`
+	ThroughSeq *BigInt        `json:"throughSeq,omitempty"`
 	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
 }
 
@@ -271,13 +271,13 @@ type AiAgentContextCheckpointsStreamCursorValueInput struct {
 	Summary    jsontext.Value `json:"summary,omitempty"`
 	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
 	ThroughID  *string        `json:"throughID,omitempty"`
-	ThroughSeq *int64         `json:"throughSeq,omitempty"`
+	ThroughSeq *BigInt        `json:"throughSeq,omitempty"`
 	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
 }
 
 // aggregate sum on columns
 type AiAgentContextCheckpointsSumFields struct {
-	ThroughSeq *int64 `json:"throughSeq,omitempty"`
+	ThroughSeq *BigInt `json:"throughSeq,omitempty"`
 }
 
 type AiAgentContextCheckpointsUpdates struct {
@@ -318,30 +318,30 @@ type AiAgentContextCheckpointsVarianceFields struct {
 type AiAgentMessages struct {
 	// An object relationship
 	AgentSession       *AiAgentSessions `json:"agentSession"`
-	CacheReadTokens    *int64           `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens   *int64           `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens    *BigInt          `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens   *BigInt          `json:"cacheWriteTokens,omitempty"`
 	Content            string           `json:"content"`
 	CostSource         *string          `json:"costSource,omitempty"`
 	CostUsd            *string          `json:"costUSD,omitempty"`
 	CreatedAt          time.Time        `json:"createdAt"`
-	DurationMs         *int64           `json:"durationMs,omitempty"`
+	DurationMs         *BigInt          `json:"durationMs,omitempty"`
 	ID                 string           `json:"id"`
-	InputTokens        *int64           `json:"inputTokens,omitempty"`
+	InputTokens        *BigInt          `json:"inputTokens,omitempty"`
 	Model              *string          `json:"model,omitempty"`
-	OutputTokens       *int64           `json:"outputTokens,omitempty"`
+	OutputTokens       *BigInt          `json:"outputTokens,omitempty"`
 	Provider           *string          `json:"provider,omitempty"`
 	ProviderResponseID *string          `json:"providerResponseID,omitempty"`
-	ReasoningTokens    *int64           `json:"reasoningTokens,omitempty"`
+	ReasoningTokens    *BigInt          `json:"reasoningTokens,omitempty"`
 	Role               string           `json:"role"`
-	Seq                int64            `json:"seq"`
+	Seq                BigInt           `json:"seq"`
 	SessionID          string           `json:"sessionID"`
 	Status             *string          `json:"status,omitempty"`
 	StopReason         *string          `json:"stopReason,omitempty"`
-	TimeToFirstTokenMs *int64           `json:"timeToFirstTokenMs,omitempty"`
+	TimeToFirstTokenMs *BigInt          `json:"timeToFirstTokenMs,omitempty"`
 	ToolCallID         *string          `json:"toolCallID,omitempty"`
 	ToolCalls          jsontext.Value   `json:"toolCalls,omitempty"`
 	ToolName           *string          `json:"toolName,omitempty"`
-	TotalTokens        *int64           `json:"totalTokens,omitempty"`
+	TotalTokens        *BigInt          `json:"totalTokens,omitempty"`
 	TurnID             *string          `json:"turnID,omitempty"`
 	UsageDetails       jsontext.Value   `json:"usageDetails,omitempty"`
 }
@@ -488,72 +488,72 @@ type AiAgentMessagesDeleteKeyInput struct {
 
 // input type for incrementing numeric columns in table "ai.agent_messages"
 type AiAgentMessagesIncInput struct {
-	CacheReadTokens    *int64  `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens   *int64  `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens    *BigInt `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens   *BigInt `json:"cacheWriteTokens,omitempty"`
 	CostUsd            *string `json:"costUSD,omitempty"`
-	DurationMs         *int64  `json:"durationMs,omitempty"`
-	InputTokens        *int64  `json:"inputTokens,omitempty"`
-	OutputTokens       *int64  `json:"outputTokens,omitempty"`
-	ReasoningTokens    *int64  `json:"reasoningTokens,omitempty"`
-	TimeToFirstTokenMs *int64  `json:"timeToFirstTokenMs,omitempty"`
-	TotalTokens        *int64  `json:"totalTokens,omitempty"`
+	DurationMs         *BigInt `json:"durationMs,omitempty"`
+	InputTokens        *BigInt `json:"inputTokens,omitempty"`
+	OutputTokens       *BigInt `json:"outputTokens,omitempty"`
+	ReasoningTokens    *BigInt `json:"reasoningTokens,omitempty"`
+	TimeToFirstTokenMs *BigInt `json:"timeToFirstTokenMs,omitempty"`
+	TotalTokens        *BigInt `json:"totalTokens,omitempty"`
 }
 
 // input type for inserting data into table "ai.agent_messages"
 type AiAgentMessagesInsertInput struct {
 	AgentSession       *AiAgentSessionsObjRelInsertInput `json:"agentSession,omitempty"`
-	CacheReadTokens    *int64                            `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens   *int64                            `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens    *BigInt                           `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens   *BigInt                           `json:"cacheWriteTokens,omitempty"`
 	Content            *string                           `json:"content,omitempty"`
 	CostSource         *string                           `json:"costSource,omitempty"`
 	CostUsd            *string                           `json:"costUSD,omitempty"`
 	CreatedAt          *time.Time                        `json:"createdAt,omitempty"`
-	DurationMs         *int64                            `json:"durationMs,omitempty"`
+	DurationMs         *BigInt                           `json:"durationMs,omitempty"`
 	ID                 *string                           `json:"id,omitempty"`
-	InputTokens        *int64                            `json:"inputTokens,omitempty"`
+	InputTokens        *BigInt                           `json:"inputTokens,omitempty"`
 	Model              *string                           `json:"model,omitempty"`
-	OutputTokens       *int64                            `json:"outputTokens,omitempty"`
+	OutputTokens       *BigInt                           `json:"outputTokens,omitempty"`
 	Provider           *string                           `json:"provider,omitempty"`
 	ProviderResponseID *string                           `json:"providerResponseID,omitempty"`
-	ReasoningTokens    *int64                            `json:"reasoningTokens,omitempty"`
+	ReasoningTokens    *BigInt                           `json:"reasoningTokens,omitempty"`
 	Role               *string                           `json:"role,omitempty"`
 	SessionID          *string                           `json:"sessionID,omitempty"`
 	Status             *string                           `json:"status,omitempty"`
 	StopReason         *string                           `json:"stopReason,omitempty"`
-	TimeToFirstTokenMs *int64                            `json:"timeToFirstTokenMs,omitempty"`
+	TimeToFirstTokenMs *BigInt                           `json:"timeToFirstTokenMs,omitempty"`
 	ToolCallID         *string                           `json:"toolCallID,omitempty"`
 	ToolCalls          jsontext.Value                    `json:"toolCalls,omitempty"`
 	ToolName           *string                           `json:"toolName,omitempty"`
-	TotalTokens        *int64                            `json:"totalTokens,omitempty"`
+	TotalTokens        *BigInt                           `json:"totalTokens,omitempty"`
 	TurnID             *string                           `json:"turnID,omitempty"`
 	UsageDetails       jsontext.Value                    `json:"usageDetails,omitempty"`
 }
 
 // aggregate max on columns
 type AiAgentMessagesMaxFields struct {
-	CacheReadTokens    *int64     `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens   *int64     `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens    *BigInt    `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens   *BigInt    `json:"cacheWriteTokens,omitempty"`
 	Content            *string    `json:"content,omitempty"`
 	CostSource         *string    `json:"costSource,omitempty"`
 	CostUsd            *string    `json:"costUSD,omitempty"`
 	CreatedAt          *time.Time `json:"createdAt,omitempty"`
-	DurationMs         *int64     `json:"durationMs,omitempty"`
+	DurationMs         *BigInt    `json:"durationMs,omitempty"`
 	ID                 *string    `json:"id,omitempty"`
-	InputTokens        *int64     `json:"inputTokens,omitempty"`
+	InputTokens        *BigInt    `json:"inputTokens,omitempty"`
 	Model              *string    `json:"model,omitempty"`
-	OutputTokens       *int64     `json:"outputTokens,omitempty"`
+	OutputTokens       *BigInt    `json:"outputTokens,omitempty"`
 	Provider           *string    `json:"provider,omitempty"`
 	ProviderResponseID *string    `json:"providerResponseID,omitempty"`
-	ReasoningTokens    *int64     `json:"reasoningTokens,omitempty"`
+	ReasoningTokens    *BigInt    `json:"reasoningTokens,omitempty"`
 	Role               *string    `json:"role,omitempty"`
-	Seq                *int64     `json:"seq,omitempty"`
+	Seq                *BigInt    `json:"seq,omitempty"`
 	SessionID          *string    `json:"sessionID,omitempty"`
 	Status             *string    `json:"status,omitempty"`
 	StopReason         *string    `json:"stopReason,omitempty"`
-	TimeToFirstTokenMs *int64     `json:"timeToFirstTokenMs,omitempty"`
+	TimeToFirstTokenMs *BigInt    `json:"timeToFirstTokenMs,omitempty"`
 	ToolCallID         *string    `json:"toolCallID,omitempty"`
 	ToolName           *string    `json:"toolName,omitempty"`
-	TotalTokens        *int64     `json:"totalTokens,omitempty"`
+	TotalTokens        *BigInt    `json:"totalTokens,omitempty"`
 	TurnID             *string    `json:"turnID,omitempty"`
 }
 
@@ -587,29 +587,29 @@ type AiAgentMessagesMaxOrderBy struct {
 
 // aggregate min on columns
 type AiAgentMessagesMinFields struct {
-	CacheReadTokens    *int64     `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens   *int64     `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens    *BigInt    `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens   *BigInt    `json:"cacheWriteTokens,omitempty"`
 	Content            *string    `json:"content,omitempty"`
 	CostSource         *string    `json:"costSource,omitempty"`
 	CostUsd            *string    `json:"costUSD,omitempty"`
 	CreatedAt          *time.Time `json:"createdAt,omitempty"`
-	DurationMs         *int64     `json:"durationMs,omitempty"`
+	DurationMs         *BigInt    `json:"durationMs,omitempty"`
 	ID                 *string    `json:"id,omitempty"`
-	InputTokens        *int64     `json:"inputTokens,omitempty"`
+	InputTokens        *BigInt    `json:"inputTokens,omitempty"`
 	Model              *string    `json:"model,omitempty"`
-	OutputTokens       *int64     `json:"outputTokens,omitempty"`
+	OutputTokens       *BigInt    `json:"outputTokens,omitempty"`
 	Provider           *string    `json:"provider,omitempty"`
 	ProviderResponseID *string    `json:"providerResponseID,omitempty"`
-	ReasoningTokens    *int64     `json:"reasoningTokens,omitempty"`
+	ReasoningTokens    *BigInt    `json:"reasoningTokens,omitempty"`
 	Role               *string    `json:"role,omitempty"`
-	Seq                *int64     `json:"seq,omitempty"`
+	Seq                *BigInt    `json:"seq,omitempty"`
 	SessionID          *string    `json:"sessionID,omitempty"`
 	Status             *string    `json:"status,omitempty"`
 	StopReason         *string    `json:"stopReason,omitempty"`
-	TimeToFirstTokenMs *int64     `json:"timeToFirstTokenMs,omitempty"`
+	TimeToFirstTokenMs *BigInt    `json:"timeToFirstTokenMs,omitempty"`
 	ToolCallID         *string    `json:"toolCallID,omitempty"`
 	ToolName           *string    `json:"toolName,omitempty"`
-	TotalTokens        *int64     `json:"totalTokens,omitempty"`
+	TotalTokens        *BigInt    `json:"totalTokens,omitempty"`
 	TurnID             *string    `json:"turnID,omitempty"`
 }
 
@@ -700,29 +700,29 @@ type AiAgentMessagesPrependInput struct {
 
 // input type for updating data in table "ai.agent_messages"
 type AiAgentMessagesSetInput struct {
-	CacheReadTokens    *int64         `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens   *int64         `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens    *BigInt        `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens   *BigInt        `json:"cacheWriteTokens,omitempty"`
 	Content            *string        `json:"content,omitempty"`
 	CostSource         *string        `json:"costSource,omitempty"`
 	CostUsd            *string        `json:"costUSD,omitempty"`
 	CreatedAt          *time.Time     `json:"createdAt,omitempty"`
-	DurationMs         *int64         `json:"durationMs,omitempty"`
+	DurationMs         *BigInt        `json:"durationMs,omitempty"`
 	ID                 *string        `json:"id,omitempty"`
-	InputTokens        *int64         `json:"inputTokens,omitempty"`
+	InputTokens        *BigInt        `json:"inputTokens,omitempty"`
 	Model              *string        `json:"model,omitempty"`
-	OutputTokens       *int64         `json:"outputTokens,omitempty"`
+	OutputTokens       *BigInt        `json:"outputTokens,omitempty"`
 	Provider           *string        `json:"provider,omitempty"`
 	ProviderResponseID *string        `json:"providerResponseID,omitempty"`
-	ReasoningTokens    *int64         `json:"reasoningTokens,omitempty"`
+	ReasoningTokens    *BigInt        `json:"reasoningTokens,omitempty"`
 	Role               *string        `json:"role,omitempty"`
 	SessionID          *string        `json:"sessionID,omitempty"`
 	Status             *string        `json:"status,omitempty"`
 	StopReason         *string        `json:"stopReason,omitempty"`
-	TimeToFirstTokenMs *int64         `json:"timeToFirstTokenMs,omitempty"`
+	TimeToFirstTokenMs *BigInt        `json:"timeToFirstTokenMs,omitempty"`
 	ToolCallID         *string        `json:"toolCallID,omitempty"`
 	ToolCalls          jsontext.Value `json:"toolCalls,omitempty"`
 	ToolName           *string        `json:"toolName,omitempty"`
-	TotalTokens        *int64         `json:"totalTokens,omitempty"`
+	TotalTokens        *BigInt        `json:"totalTokens,omitempty"`
 	TurnID             *string        `json:"turnID,omitempty"`
 	UsageDetails       jsontext.Value `json:"usageDetails,omitempty"`
 }
@@ -821,46 +821,46 @@ type AiAgentMessagesStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type AiAgentMessagesStreamCursorValueInput struct {
-	CacheReadTokens    *int64         `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens   *int64         `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens    *BigInt        `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens   *BigInt        `json:"cacheWriteTokens,omitempty"`
 	Content            *string        `json:"content,omitempty"`
 	CostSource         *string        `json:"costSource,omitempty"`
 	CostUsd            *string        `json:"costUSD,omitempty"`
 	CreatedAt          *time.Time     `json:"createdAt,omitempty"`
-	DurationMs         *int64         `json:"durationMs,omitempty"`
+	DurationMs         *BigInt        `json:"durationMs,omitempty"`
 	ID                 *string        `json:"id,omitempty"`
-	InputTokens        *int64         `json:"inputTokens,omitempty"`
+	InputTokens        *BigInt        `json:"inputTokens,omitempty"`
 	Model              *string        `json:"model,omitempty"`
-	OutputTokens       *int64         `json:"outputTokens,omitempty"`
+	OutputTokens       *BigInt        `json:"outputTokens,omitempty"`
 	Provider           *string        `json:"provider,omitempty"`
 	ProviderResponseID *string        `json:"providerResponseID,omitempty"`
-	ReasoningTokens    *int64         `json:"reasoningTokens,omitempty"`
+	ReasoningTokens    *BigInt        `json:"reasoningTokens,omitempty"`
 	Role               *string        `json:"role,omitempty"`
-	Seq                *int64         `json:"seq,omitempty"`
+	Seq                *BigInt        `json:"seq,omitempty"`
 	SessionID          *string        `json:"sessionID,omitempty"`
 	Status             *string        `json:"status,omitempty"`
 	StopReason         *string        `json:"stopReason,omitempty"`
-	TimeToFirstTokenMs *int64         `json:"timeToFirstTokenMs,omitempty"`
+	TimeToFirstTokenMs *BigInt        `json:"timeToFirstTokenMs,omitempty"`
 	ToolCallID         *string        `json:"toolCallID,omitempty"`
 	ToolCalls          jsontext.Value `json:"toolCalls,omitempty"`
 	ToolName           *string        `json:"toolName,omitempty"`
-	TotalTokens        *int64         `json:"totalTokens,omitempty"`
+	TotalTokens        *BigInt        `json:"totalTokens,omitempty"`
 	TurnID             *string        `json:"turnID,omitempty"`
 	UsageDetails       jsontext.Value `json:"usageDetails,omitempty"`
 }
 
 // aggregate sum on columns
 type AiAgentMessagesSumFields struct {
-	CacheReadTokens    *int64  `json:"cacheReadTokens,omitempty"`
-	CacheWriteTokens   *int64  `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens    *BigInt `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens   *BigInt `json:"cacheWriteTokens,omitempty"`
 	CostUsd            *string `json:"costUSD,omitempty"`
-	DurationMs         *int64  `json:"durationMs,omitempty"`
-	InputTokens        *int64  `json:"inputTokens,omitempty"`
-	OutputTokens       *int64  `json:"outputTokens,omitempty"`
-	ReasoningTokens    *int64  `json:"reasoningTokens,omitempty"`
-	Seq                *int64  `json:"seq,omitempty"`
-	TimeToFirstTokenMs *int64  `json:"timeToFirstTokenMs,omitempty"`
-	TotalTokens        *int64  `json:"totalTokens,omitempty"`
+	DurationMs         *BigInt `json:"durationMs,omitempty"`
+	InputTokens        *BigInt `json:"inputTokens,omitempty"`
+	OutputTokens       *BigInt `json:"outputTokens,omitempty"`
+	ReasoningTokens    *BigInt `json:"reasoningTokens,omitempty"`
+	Seq                *BigInt `json:"seq,omitempty"`
+	TimeToFirstTokenMs *BigInt `json:"timeToFirstTokenMs,omitempty"`
+	TotalTokens        *BigInt `json:"totalTokens,omitempty"`
 }
 
 // order by sum() on columns of table "ai.agent_messages"
@@ -3485,7 +3485,7 @@ type AuthUserRolesUpdates struct {
 
 // User webauthn security keys. Don't modify its structure as Hasura Auth relies on it to function properly.
 type AuthUserSecurityKeys struct {
-	Counter             int64   `json:"counter"`
+	Counter             BigInt  `json:"counter"`
 	CredentialID        string  `json:"credentialId"`
 	CredentialPublicKey *string `json:"credentialPublicKey,omitempty"`
 	ID                  string  `json:"id"`
@@ -3577,12 +3577,12 @@ type AuthUserSecurityKeysBoolExp struct {
 
 // input type for incrementing numeric columns in table "auth.user_security_keys"
 type AuthUserSecurityKeysIncInput struct {
-	Counter *int64 `json:"counter,omitempty"`
+	Counter *BigInt `json:"counter,omitempty"`
 }
 
 // input type for inserting data into table "auth.user_security_keys"
 type AuthUserSecurityKeysInsertInput struct {
-	Counter             *int64                  `json:"counter,omitempty"`
+	Counter             *BigInt                 `json:"counter,omitempty"`
 	CredentialID        *string                 `json:"credentialId,omitempty"`
 	CredentialPublicKey *string                 `json:"credentialPublicKey,omitempty"`
 	ID                  *string                 `json:"id,omitempty"`
@@ -3594,7 +3594,7 @@ type AuthUserSecurityKeysInsertInput struct {
 
 // aggregate max on columns
 type AuthUserSecurityKeysMaxFields struct {
-	Counter      *int64  `json:"counter,omitempty"`
+	Counter      *BigInt `json:"counter,omitempty"`
 	CredentialID *string `json:"credentialId,omitempty"`
 	ID           *string `json:"id,omitempty"`
 	Nickname     *string `json:"nickname,omitempty"`
@@ -3614,7 +3614,7 @@ type AuthUserSecurityKeysMaxOrderBy struct {
 
 // aggregate min on columns
 type AuthUserSecurityKeysMinFields struct {
-	Counter      *int64  `json:"counter,omitempty"`
+	Counter      *BigInt `json:"counter,omitempty"`
 	CredentialID *string `json:"credentialId,omitempty"`
 	ID           *string `json:"id,omitempty"`
 	Nickname     *string `json:"nickname,omitempty"`
@@ -3666,7 +3666,7 @@ type AuthUserSecurityKeysPkColumnsInput struct {
 
 // input type for updating data in table "auth.user_security_keys"
 type AuthUserSecurityKeysSetInput struct {
-	Counter             *int64  `json:"counter,omitempty"`
+	Counter             *BigInt `json:"counter,omitempty"`
 	CredentialID        *string `json:"credentialId,omitempty"`
 	CredentialPublicKey *string `json:"credentialPublicKey,omitempty"`
 	ID                  *string `json:"id,omitempty"`
@@ -3715,7 +3715,7 @@ type AuthUserSecurityKeysStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type AuthUserSecurityKeysStreamCursorValueInput struct {
-	Counter             *int64  `json:"counter,omitempty"`
+	Counter             *BigInt `json:"counter,omitempty"`
 	CredentialID        *string `json:"credentialId,omitempty"`
 	CredentialPublicKey *string `json:"credentialPublicKey,omitempty"`
 	ID                  *string `json:"id,omitempty"`
@@ -3726,7 +3726,7 @@ type AuthUserSecurityKeysStreamCursorValueInput struct {
 
 // aggregate sum on columns
 type AuthUserSecurityKeysSumFields struct {
-	Counter *int64 `json:"counter,omitempty"`
+	Counter *BigInt `json:"counter,omitempty"`
 }
 
 // order by sum() on columns of table "auth.user_security_keys"
@@ -3775,15 +3775,15 @@ type AuthUserSecurityKeysVarianceOrderBy struct {
 
 // Boolean expression to compare columns of type "bigint". All fields are combined with logical 'AND'.
 type BigintComparisonExp struct {
-	Eq     *int64  `json:"_eq,omitempty"`
-	Gt     *int64  `json:"_gt,omitempty"`
-	Gte    *int64  `json:"_gte,omitempty"`
-	In     []int64 `json:"_in,omitempty"`
-	IsNull *bool   `json:"_is_null,omitempty"`
-	Lt     *int64  `json:"_lt,omitempty"`
-	Lte    *int64  `json:"_lte,omitempty"`
-	Neq    *int64  `json:"_neq,omitempty"`
-	Nin    []int64 `json:"_nin,omitempty"`
+	Eq     *BigInt  `json:"_eq,omitempty"`
+	Gt     *BigInt  `json:"_gt,omitempty"`
+	Gte    *BigInt  `json:"_gte,omitempty"`
+	In     []BigInt `json:"_in,omitempty"`
+	IsNull *bool    `json:"_is_null,omitempty"`
+	Lt     *BigInt  `json:"_lt,omitempty"`
+	Lte    *BigInt  `json:"_lte,omitempty"`
+	Neq    *BigInt  `json:"_neq,omitempty"`
+	Nin    []BigInt `json:"_nin,omitempty"`
 }
 
 // columns and relationships of "storage.buckets"

@@ -160,7 +160,7 @@ func TestCheckpointFallbackAndPagination(t *testing.T) {
 	for i := range rows {
 		rows[i] = &hasura.GetAgentMessages_AiAgentMessages{
 			Role: provider.RoleAssistant,
-			Seq:  int64(i) + 1,
+			Seq:  hasura.BigInt(i) + 1,
 		}
 	}
 
@@ -170,7 +170,7 @@ func TestCheckpointFallbackAndPagination(t *testing.T) {
 	hc.EXPECT().
 		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
 		DoAndReturn(func(_ context.Context, where hasura.AiAgentMessagesBoolExp, _ *int64, _ hasura.OrderBy, _ ...any) (*hasura.GetAgentMessages, error) {
-			if *where.And[0].Or[1].Seq.Gt != messagePageSize {
+			if *where.And[0].Or[1].Seq.Gt != hasura.BigInt(messagePageSize) {
 				t.Fatal("did not advance after accounting-only page")
 			}
 
