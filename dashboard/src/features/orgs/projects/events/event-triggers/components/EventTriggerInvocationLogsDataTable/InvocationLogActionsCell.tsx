@@ -13,6 +13,7 @@ import { DEFAULT_RETRY_TIMEOUT_SECONDS } from '@/features/orgs/projects/events/c
 import { InvocationLogDetailsDialogContent } from '@/features/orgs/projects/events/event-triggers/components/InvocationLogDetailsDialogContent';
 import useRedeliverEventMutation from '@/features/orgs/projects/events/event-triggers/hooks/useRedeliverEventMutation/useRedeliverEventMutation';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import type { GetEventAndInvocationLogsByIdResponse } from '@/utils/hasura-api/generated/schemas';
 import type { EventInvocationLogEntry } from '@/utils/hasura-api/generated/schemas/eventInvocationLogEntry';
 import { showErrorToast } from '@/utils/toast';
@@ -75,9 +76,7 @@ export default function InvocationLogActionsCell({
       }
     } catch (error) {
       showErrorToast(
-        error instanceof Error
-          ? error.message
-          : 'Failed to fetch invocation logs',
+        getCaughtErrorMessage(error, 'Failed to fetch invocation logs'),
       );
       resetState();
     }
