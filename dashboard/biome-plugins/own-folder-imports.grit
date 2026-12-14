@@ -2,10 +2,10 @@
 // it, use a relative path (./...), not the @/ alias. Imports that leave the
 // folder use @/: Biome's noRestrictedImports already rejects ../.
 //
-// $dir is the importing file's folder below src/ and $target is the path
-// after @/. An exact match names the folder's index. Otherwise compare
-// the target's ancestors by whole path segments, covering files up to
-// eight subfolders deep. Files directly in src/ are skipped.
+// $dir and $target are relative to the same tree: src/ for @/ imports,
+// or e2e/ for @/e2e/ imports. An exact match names the folder's index.
+// Otherwise compare the target's ancestors by whole path segments, covering
+// files up to eight subfolders deep. Files directly in src/ or e2e/ are skipped.
 //
 // JsModuleSource covers every static import and `export ... from`, whatever
 // its clauses; `import($source)` covers dynamic imports.
@@ -15,10 +15,20 @@ or {
   JsModuleSource() as $source,
   `import($source)`
 } where {
-  $filename <: r".*/src/(.*)/[^/]+"($dir),
+  $filename <: r"^(?:(?:.*/)?dashboard/)?(src|e2e)/([^/]+(?:/[^/]+)*)/[^/]+$"($tree, $dir),
   or {
     and {
-      $source <: r"^['\"]@/([^'\"]+?)/*['\"]$"($target),
+      or {
+        and {
+          $tree <: "src",
+          not { $source <: r"^['\"]@/e2e/[^'\"]*['\"]$" },
+          $source <: r"^['\"]@/([^'\"]+?)/*['\"]$"($target)
+        },
+        and {
+          $tree <: "e2e",
+          $source <: r"^['\"]@/e2e/([^'\"]+?)/*['\"]$"($target)
+        }
+      },
       or {
         and {
           $target <: $dir,
