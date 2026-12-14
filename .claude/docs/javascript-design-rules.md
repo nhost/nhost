@@ -149,6 +149,7 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 
 ### Components
 
+- Declare component props as a named TypeScript `interface` rather than an inline object type.
 - Take `ref` as a regular prop, not `forwardRef`; type Radix wrapper props as `React.ComponentProps<typeof Primitive.Root>`.
 - Use Shadcn / `ui/v3` components.
 
