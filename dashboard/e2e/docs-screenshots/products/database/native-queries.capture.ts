@@ -179,8 +179,14 @@ test('capture the native query workflow and verify the resulting GraphQL field',
   });
 
   await page.getByRole('link', { name: 'GraphQL', exact: true }).click();
-  await expect(playgroundQueryEditor(page)).toBeVisible({ timeout: 30_000 });
-  await captureScreen(page, `${IMAGES}/graphql-playground-nav.png`);
+  // Monaco renders plain text before it tokenizes the welcome comments.
+  const comment = playgroundQueryEditor(page)
+    .locator('.view-line .mtki')
+    .first();
+  await expect(comment).toBeVisible({ timeout: 30_000 });
+  await captureScreen(page, `${IMAGES}/graphql-playground-nav.png`, {
+    style: '.monaco-editor .scrollbar { opacity: 0 !important; }',
+  });
   const simpleQuery = await readGuideSnippet(
     GUIDE,
     /^([ \t]*)```graphql\r?\n(\1\{\r?\n\s+popular_posts[\s\S]+?)^\1```$/m,
@@ -252,6 +258,12 @@ test('capture the native query workflow and verify the resulting GraphQL field',
     .click();
   await selectOption(relationship, 'Source field 1', 'id');
   await selectOption(relationship, 'Target field 1', 'post_id');
+  const target = relationship.getByRole('combobox', {
+    name: 'Target field 1',
+    exact: true,
+  });
+  await expect(target).toHaveText('post_id');
+  await target.focus();
   await captureScreen(page, `${IMAGES}/relationships-create.png`);
   await relationship
     .getByRole('button', { name: 'Create Relationship', exact: true })

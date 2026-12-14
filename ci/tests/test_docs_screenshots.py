@@ -219,7 +219,7 @@ class DocsScreenshotTests(unittest.TestCase):
 
         result = self.compare("noise.png")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("changed=0, total=0/512, peak=2/40", result.stdout)
+        self.assertIn("changed=0, total=0/512, peak=2/64", result.stdout)
         self.assertFalse(self.report.exists())
         self.assertFalse(self.summary.exists())
 
@@ -233,19 +233,27 @@ class DocsScreenshotTests(unittest.TestCase):
 
         result = self.compare("noise.png")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("total=512/512, peak=40/40", result.stdout)
+        self.assertIn("total=512/512, peak=40/64, above-40=0/2", result.stdout)
         self.assertFalse(self.report.exists())
 
-    def test_rejects_a_peak_over_40_even_with_a_small_total_delta(self):
-        image = Image.new("RGBA", (2, 2), (100, 100, 100, 255))
-        image.save(self.baseline / "peak.png")
-        image.putpixel((0, 0), (100, 100, 100, 214))
-        image.save(self.generated / "peak.png")
-
-        result = self.compare("peak.png")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("Changed screenshot: peak.png", result.stderr)
-        self.assertIn("total=41/512, peak=41/40, over-limit=1", result.stderr)
+    def test_allows_only_two_moderate_outliers_within_the_total_budget(self):
+        baseline = Image.new("RGBA", (16, 16), (100, 100, 100, 255))
+        baseline.save(self.baseline / "peak.png")
+        for deltas, status in (
+            ([55, 55], 0),
+            ([64, 64] + [3] * 128, 0),  # Exactly 512 including the outliers.
+            ([64, 64] + [3] * 129, 1),
+            ([41, 41, 41], 1),
+            ([65], 1),
+        ):
+            with self.subTest(deltas=deltas):
+                image = baseline.copy()
+                for index, delta in enumerate(deltas):
+                    image.putpixel(divmod(index, 16), (100, 100, 100, 255 - delta))
+                image.save(self.generated / "peak.png")
+                result = self.compare("peak.png")
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertIn(f"peak={max(deltas)}/64", result.stderr if status else result.stdout)
 
     def test_rejects_total_delta_of_513_even_if_each_pixel_differs_by_3(self):
         image = Image.new("RGB", (32, 32), (100, 100, 100))
@@ -257,7 +265,7 @@ class DocsScreenshotTests(unittest.TestCase):
         result = self.compare("noise.png")
         self.assertEqual(result.returncode, 1)
         self.assertIn("Changed screenshot: noise.png", result.stderr)
-        self.assertIn("total=513/512, peak=3/40", result.stderr)
+        self.assertIn("total=513/512, peak=3/64", result.stderr)
 
     def test_different_dimensions_fail_even_with_the_same_number_of_pixels(self):
         Image.new("RGB", (2, 2), "red").save(self.baseline / "resized.png")
@@ -274,7 +282,7 @@ class DocsScreenshotTests(unittest.TestCase):
         generated = self.generated / "changed.png"
         image = Image.new("RGB", (2, 2), "red")
         image.save(baseline)
-        image.putpixel((0, 0), (214, 0, 0))
+        image.putpixel((0, 0), (190, 0, 0))
         image.putpixel((1, 1), (253, 0, 0))
         image.save(generated)
         image.save(self.baseline / "not captured.png")
@@ -297,7 +305,7 @@ class DocsScreenshotTests(unittest.TestCase):
         self.assertEqual((self.report / "actual/changed.png").read_bytes(), generated.read_bytes())
         self.assertEqual((self.report / "expected/changed.png").read_bytes(), before)
         self.assertTrue((self.report / "actual/unexpected.png").is_file())
-        self.assertIn("changed=1, total=41/512, peak=41/40", result.stderr)
+        self.assertIn("changed=1, total=65/512, peak=65/64, above-40=1/2", result.stderr)
         self.assertIn("bounds=(0, 0, 1, 1)", result.stderr)
         self.assertIn("changed.png | Changed screenshot | 2x2, changed=1", self.summary.read_text())
         with Image.open(self.report / "diff/changed.png") as diff:

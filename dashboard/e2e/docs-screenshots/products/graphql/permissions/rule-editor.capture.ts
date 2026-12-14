@@ -61,7 +61,9 @@ test('capture the visual rule editor with conditions, groups, and relationships'
       .click();
     await members.getByText('Select variable...', { exact: true }).click();
     await page.getByRole('option', { name: USER_ID, exact: true }).click();
-    await expect(members.getByText(USER_ID, { exact: true })).toBeVisible();
+    const variable = members.getByRole('combobox').filter({ hasText: USER_ID });
+    await expect(variable).toBeVisible();
+    await variable.focus();
     await captureScreen(page, 'graphql/rule-editor-simple.png');
 
     await members.getByRole('button', { name: 'Add', exact: true }).click();

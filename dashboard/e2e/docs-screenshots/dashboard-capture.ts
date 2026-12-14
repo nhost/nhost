@@ -79,9 +79,13 @@ export async function capturePlaygroundResult(
   await expect(page.getByTestId('graphql-response-status')).toHaveText(
     'Success',
   );
-  // Keep the success status but omit the variable request timing next to it.
+  // After verifying the response, omit request timing and Monaco's asynchronous
+  // diagnostic underline. Keep the query, response, and success status visible.
   await captureScreen(page, file, {
-    style: '[data-testid="graphql-response-status"] + span { display: none; }',
+    style: `
+      [data-testid="graphql-response-status"] + span { display: none; }
+      [aria-label="Query editor"] .monaco-editor .squiggly-error { background-image: none !important; }
+    `,
   });
 }
 
@@ -92,6 +96,32 @@ export async function selectOption(
 ) {
   await form.getByRole('combobox', { name: label, exact: true }).click();
   await form.page().getByRole('option', { name: value, exact: true }).click();
+}
+
+function dashboardStylesLoaded(page: Page) {
+  return page.evaluate(() => {
+    const theme = getComputedStyle(document.documentElement).getPropertyValue(
+      '--background',
+    );
+    if (!theme.trim()) {
+      return false;
+    }
+    const styles = document.querySelectorAll<HTMLLinkElement>(
+      'link[rel~="stylesheet"]:not([disabled])',
+    );
+    // Chromium can attach a sheet even after a failed request. In that case
+    // reading cssRules throws, unlike a loaded same-origin dashboard bundle.
+    return Array.from(styles).every((link) => {
+      if (new URL(link.href).origin !== location.origin) {
+        return true;
+      }
+      try {
+        return Boolean(link.sheet?.cssRules.length);
+      } catch {
+        return false;
+      }
+    });
+  });
 }
 
 export async function openDashboard(page: Page) {
@@ -119,7 +149,11 @@ export async function openDashboard(page: Page) {
             `Could not open the local dashboard: ${response?.status() ?? 'no HTTP response'}`,
           );
         }
-        // Chromium can lose script requests to a network change after receiving the HTML.
+        // ERR_NETWORK_CHANGED can also drop individual stylesheets and scripts
+        // after a successful HTML response. Retry navigation before any edits.
+        if (!(await dashboardStylesLoaded(page))) {
+          return 'dashboard stylesheets did not load';
+        }
         try {
           await page
             .getByRole('link', { name: 'Database', exact: true })
@@ -153,6 +187,13 @@ export async function captureScreen(
   if (!directory) {
     throw new Error('The capture runner did not set a screenshot directory.');
   }
+  // Later route changes and reloads can load more CSS. Never refresh the page
+  // here: doing so would discard the form state being documented.
+  await expect
+    .poll(() => dashboardStylesLoaded(page), {
+      message: `Wait for dashboard styles before capturing ${file}`,
+    })
+    .toBe(true);
   await page.mouse.move(0, 0);
   let previous: Buffer = Buffer.alloc(0);
   await expect

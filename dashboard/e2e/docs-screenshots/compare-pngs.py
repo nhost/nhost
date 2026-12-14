@@ -7,10 +7,12 @@ from PIL import Image, ImageChops
 
 # A blurred backdrop can change thousands of pixels by one or two levels.
 NOISE_FLOOR = 2
-# Repeat x86_64 renders can differ at individual antialiased icon pixels
-# by up to 38. Keep the aggregate budget small to catch wider changes.
 MAX_TOTAL_DELTA = 512
-MAX_CHANNEL_DELTA = 40
+# Five x86_64 runs differed from the headers icon baseline by up to 55
+# at two edge pixels. These still count toward the total and the hard cap.
+OUTLIER_THRESHOLD = 40
+MAX_OUTLIERS = 2
+MAX_CHANNEL_DELTA = 64
 
 
 def pixels_match(expected, actual, diff_path=None):
@@ -26,20 +28,20 @@ def pixels_match(expected, actual, diff_path=None):
     )
     histogram = largest_delta.histogram()
     total = sum(delta * count for delta, count in enumerate(histogram) if delta > NOISE_FLOOR)
-    over_limit = sum(histogram[MAX_CHANNEL_DELTA + 1 :])
-    matched = total <= MAX_TOTAL_DELTA and over_limit == 0
+    outliers = sum(histogram[OUTLIER_THRESHOLD + 1 :])
+    peak = max(delta for delta, count in enumerate(histogram) if count)
+    matched = total <= MAX_TOTAL_DELTA and outliers <= MAX_OUTLIERS and peak <= MAX_CHANNEL_DELTA
 
-    if diff_path is None or not any(histogram[1:]):
+    if diff_path is None or peak == 0:
         return matched
 
     # Log tolerated differences too, so repeat runs can measure rendering noise.
-    peak = largest_delta.getextrema()[1]
     changed = sum(histogram[NOISE_FLOOR + 1 :])
     mask = largest_delta.point([255 if value > NOISE_FLOOR else 0 for value in range(256)])
     print(
         f"{actual.width}x{actual.height}, changed={changed}, "
         f"total={total}/{MAX_TOTAL_DELTA}, peak={peak}/{MAX_CHANNEL_DELTA}, "
-        f"over-limit={over_limit}, bounds={mask.getbbox()}"
+        f"above-{OUTLIER_THRESHOLD}={outliers}/{MAX_OUTLIERS}, bounds={mask.getbbox()}"
     )
     if not matched:
         highlighted = actual.convert("RGB").point(lambda value: value // 2)
