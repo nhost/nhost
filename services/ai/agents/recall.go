@@ -310,7 +310,11 @@ func (r *sessionRecall) selectPage(
 	return page.records, nil
 }
 
-func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger) (string, error) {
+func (r *sessionRecall) Execute(
+	ctx context.Context,
+	args string,
+	logger *slog.Logger,
+) (string, error) {
 	q, err := parseRecall(args)
 	if err != nil {
 		return "", err
@@ -326,6 +330,10 @@ func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger
 
 	records, err := r.selectPage(ctx, q, count)
 	if err != nil {
+		if r.archive != nil {
+			logHistoryFailure(ctx, logger, r.archive.sessionID, "cannot read recall page", err)
+		}
+
 		return "", errRecallRead
 	}
 

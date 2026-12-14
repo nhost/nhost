@@ -383,10 +383,8 @@ func (s *Service) runAndPersist(
 		return
 	}
 
-	if history.view.cut > 0 {
-		if err := s.saveCheckpoint(persistCtx, turn, history); err != nil {
-			logger.WarnContext(persistCtx, "could not cache context checkpoint")
-		}
+	if err := s.saveCheckpoint(persistCtx, turn, history); err != nil {
+		logHistoryFailure(persistCtx, logger, turn.sessionID, "checkpoint save failed", err)
 	}
 
 	if result.PendingCalls != nil {
