@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   useProject: vi.fn(),
   useOrgs: vi.fn(),
   useAppState: vi.fn(),
+  useIsCurrentUserOwner: vi.fn(),
 }));
 
 vi.mock('@/hooks/useTrackEvent', () => ({
@@ -32,6 +33,10 @@ vi.mock('@/features/orgs/projects/common/hooks/useAppState', () => ({
   useAppState: mocks.useAppState,
 }));
 
+vi.mock('@/features/orgs/projects/common/hooks/useIsCurrentUserOwner', () => ({
+  useIsCurrentUserOwner: mocks.useIsCurrentUserOwner,
+}));
+
 function mockOrg(slug?: string) {
   mocks.useCurrentOrg.mockReturnValue({
     org: { slug, plan: { isFree: true }, members: [] },
@@ -47,6 +52,7 @@ describe('UpgradeBanner', () => {
     mocks.useProject.mockReturnValue({ project: null, loading: false });
     mocks.useOrgs.mockReturnValue({ orgs: [], loading: false });
     mocks.useAppState.mockReturnValue({ state: undefined });
+    mocks.useIsCurrentUserOwner.mockReturnValue(false);
   });
 
   it('tracks one impression for its section', () => {
@@ -89,5 +95,63 @@ describe('UpgradeBanner', () => {
     expect(
       screen.getByRole('button', { name: 'Transfer project' }),
     ).toBeInTheDocument();
+  });
+
+  it('tells a non-owner to ask an owner and tracks the transfer click', async () => {
+    mockOrg('acme');
+    render(<UpgradeBanner section="metrics" />);
+    const user = new TestUserEvent();
+
+    await user.click(screen.getByRole('button', { name: 'Transfer project' }));
+
+    expect(
+      await screen.findByRole('alertdialog', {
+        name: "You can't migrate this project",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mocks.track).toHaveBeenCalledWith('Upgrade Prompt Clicked', {
+      section: 'metrics',
+      cta: 'transfer',
+      is_owner: false,
+    });
+  });
+
+  it('opens the transfer dialog for an owner and tracks the transfer click', async () => {
+    mockOrg('acme');
+    mocks.useIsCurrentUserOwner.mockReturnValue(true);
+    render(<UpgradeBanner section="metrics" />);
+    const user = new TestUserEvent();
+
+    await user.click(screen.getByRole('button', { name: 'Transfer project' }));
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'Move the current project to a different organization.',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(mocks.track).toHaveBeenCalledWith('Upgrade Prompt Clicked', {
+      section: 'metrics',
+      cta: 'transfer',
+      is_owner: true,
+    });
+  });
+
+  it('links to the pricing page in a new tab and tracks the click', async () => {
+    mockOrg('acme');
+    render(<UpgradeBanner section="metrics" />);
+    const user = new TestUserEvent();
+
+    const pricingLink = screen.getByRole('link', { name: 'See all features' });
+    expect(pricingLink).toHaveAttribute('href', 'https://nhost.io/pricing');
+    expect(pricingLink).toHaveAttribute('target', '_blank');
+
+    await user.click(pricingLink);
+
+    expect(mocks.track).toHaveBeenCalledWith('Upgrade Prompt Clicked', {
+      section: 'metrics',
+      cta: 'see_all_features',
+    });
   });
 });
