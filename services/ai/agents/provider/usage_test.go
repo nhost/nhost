@@ -19,6 +19,7 @@ func TestStreamUsage(t *testing.T) {
 		adapter string
 		chunks  []string
 		want    *provider.Usage
+		wantErr bool
 	}{
 		{
 			name:    "chat usage after tool finish with no choices",
@@ -48,6 +49,26 @@ func TestStreamUsage(t *testing.T) {
 				`{"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":null}`,
 				`[DONE]`,
 			},
+		},
+		{
+			name:    "chat usage before stream error",
+			adapter: "openai_chat_completions",
+			chunks: []string{
+				`{"choices":[],"usage":{"prompt_tokens":5,"cost_usd":"0.001"}}`,
+				`{"error":{"message":"stream failed"}}`,
+			},
+			want:    &provider.Usage{InputTokens: new(int64(5)), CostUSD: new("0.001")},
+			wantErr: true,
+		},
+		{
+			name:    "responses usage before stream error",
+			adapter: "openai_responses",
+			chunks: []string{
+				`{"type":"response.created","response":{"id":"resp-3","usage":null}}`,
+				`{"type":"response.failed","response":{"id":"resp-3","usage":{"input_tokens":8}}}`,
+			},
+			want:    &provider.Usage{ResponseID: "resp-3", InputTokens: new(int64(8))},
+			wantErr: true,
 		},
 		{
 			name:    "responses completed",
@@ -91,6 +112,26 @@ func TestStreamUsage(t *testing.T) {
 				CostUSD:          new("0"),
 				Details:          map[string]int64{"cache_write_5m_tokens": 5},
 			},
+		},
+		{
+			name:    "anthropic usage before stream error",
+			adapter: "anthropic_messages",
+			chunks: []string{
+				`{"type":"message_start","message":{"usage":{"input_tokens":7,"cache_read_input_tokens":3}}}`,
+				`{"type":"error","error":{"type":"overloaded_error","message":"overloaded"}}`,
+			},
+			want:    &provider.Usage{InputTokens: new(int64(10)), CacheReadTokens: new(int64(3))},
+			wantErr: true,
+		},
+		{
+			name:    "gemini usage before stream error",
+			adapter: "google_gemini",
+			chunks: []string{
+				`{"usageMetadata":{"candidatesTokenCount":2,"thoughtsTokenCount":3}}`,
+				`{`,
+			},
+			want:    &provider.Usage{OutputTokens: new(int64(5)), ReasoningTokens: new(int64(3))},
+			wantErr: true,
 		},
 		{
 			name:    "gemini thinking exhausted the output budget",
@@ -186,26 +227,53 @@ func TestStreamUsage(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			var got *provider.Usage
-
 			req := provider.StreamRequest{
 				Model:    "test",
 				Messages: []provider.Message{{Role: provider.RoleUser, Content: "test"}},
 			}
-			for event := range registry["test"].StreamResponse(t.Context(), req) {
-				if event.Error != nil {
-					t.Errorf("stream error: %v", event.Error)
-				}
-
-				if event.Type == provider.EventUsage {
-					got = event.Usage
-				}
-			}
-
-			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("usage mismatch (-want +got):\n%s", diff)
-			}
+			events := registry["test"].StreamResponse(t.Context(), req)
+			assertStreamUsage(t, events, tt.want, tt.wantErr)
 		})
+	}
+}
+
+func assertStreamUsage(
+	t *testing.T,
+	events <-chan provider.Event,
+	want *provider.Usage,
+	wantErr bool,
+) {
+	t.Helper()
+
+	var (
+		got       *provider.Usage
+		streamErr error
+	)
+
+	for event := range events {
+		// The agent loop stops reading at the first error.
+		if streamErr != nil {
+			t.Errorf("received event %v after stream error", event.Type)
+		}
+
+		if event.Type == provider.EventUsage {
+			got = event.Usage
+		}
+
+		if event.Type == provider.EventError {
+			streamErr = event.Error
+			if streamErr == nil {
+				t.Error("stream error event has no error")
+			}
+		}
+	}
+
+	if (streamErr != nil) != wantErr {
+		t.Errorf("stream error = %v, wantErr = %t", streamErr, wantErr)
+	}
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("usage mismatch (-want +got):\n%s", diff)
 	}
 }
 
