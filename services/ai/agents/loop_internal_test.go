@@ -587,6 +587,83 @@ func TestRunAgentLoopToolCallLoop(t *testing.T) {
 	}
 }
 
+func TestContextAcrossToolCalls(t *testing.T) {
+	t.Parallel()
+
+	// The initial prompt is small. A 370-token report should leave roughly
+	// 1,450 of the 1,792 usable tokens, not cut the limit to one third.
+	for _, tc := range []struct {
+		name   string
+		size   int
+		pruned bool
+	}{
+		{"fits with fixed overhead", 3000, false},
+		{"only fits without calibration", 4800, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := configuredHistory(t, `{"context_window":2048}`)
+			p := providermock.NewMockProvider(gomock.NewController(t))
+			call := &provider.ToolCall{ID: "tc1", Name: testSearchToolName, Arguments: "{}"}
+			content := strings.Repeat("x", tc.size)
+			registry := tool.NewRegistry()
+			mustRegister(t, registry, &fakeTool{name: call.Name, result: content})
+
+			var sent string
+			gomock.InOrder(
+				p.EXPECT().StreamResponse(gomock.Any(), gomock.Any()).Return(eventChan(
+					provider.NewToolEvent(provider.EventToolUseDone, call),
+					provider.NewCompleteEvent(provider.StopReasonToolUse),
+					provider.Event{
+						Type:  provider.EventUsage,
+						Usage: &provider.Usage{InputTokens: new(int64(370))},
+					},
+				)),
+				p.EXPECT().StreamResponse(gomock.Any(), gomock.Any()).DoAndReturn(
+					func(_ context.Context, req provider.StreamRequest) <-chan provider.Event {
+						if len(req.Messages) != 2 || req.Messages[1].ToolCallID != call.ID {
+							t.Fatal("second request must include the tool call and its result")
+						}
+
+						sent = req.Messages[1].Content
+
+						return eventChan(
+							provider.NewContentDeltaEvent("done"),
+							provider.NewCompleteEvent(provider.StopReasonEndTurn),
+						)
+					}),
+			)
+
+			result, err := h.run(
+				t.Context(),
+				p,
+				"model",
+				"",
+				registry,
+				&fakeWriter{},
+				slog.Default(),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(result.Messages) != 3 || result.Messages[1].Content != content ||
+				result.Messages[1].id == "" {
+				t.Fatal("expected a full tool result with a stable ID")
+			}
+
+			if tc.pruned {
+				if len(sent) != 192 || !strings.HasSuffix(sent, result.Messages[1].id+"]") {
+					t.Error("second request did not use the calibrated limit or result ID")
+				}
+			} else if sent != content {
+				t.Error("fixed overhead over-pruned the second request")
+			}
+		})
+	}
+}
+
 func TestRunAgentLoopInterrupted(t *testing.T) {
 	t.Parallel()
 
