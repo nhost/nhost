@@ -890,7 +890,8 @@ body {
 .pro-feature-banner::before {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: -1px auto -1px -1px;
+  width: 240%;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
@@ -899,7 +900,6 @@ body {
     hsl(var(--primary) / 13%) 42%,
     transparent 67%
   );
-  background-size: 240% 100%;
   background-repeat: no-repeat;
   opacity: 0;
   animation: pro-banner-light 14s ease-in-out infinite;
@@ -958,7 +958,7 @@ body {
 @keyframes pro-banner-light {
   0%,
   8% {
-    background-position: 130% 0;
+    transform: translateX(-75.8%);
     opacity: 0;
   }
   18% {
@@ -969,7 +969,7 @@ body {
   }
   92%,
   100% {
-    background-position: -130% 0;
+    transform: translateX(75.8%);
     opacity: 0;
   }
 }
