@@ -100,7 +100,7 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 		return
 	}
 
-	history, err := s.loadMessages(c.Request.Context(), sessionID, agent)
+	history, err := s.loadMessages(c.Request.Context(), logger, sessionID, agent)
 	if errors.Is(err, errContextConfig) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": errContextConfig.Error()})
 		return
@@ -249,11 +249,17 @@ type conversation struct {
 
 func (s *Service) loadMessages(
 	ctx context.Context,
+	logger *slog.Logger,
 	sessionID string,
 	agent *hasura.GetAgent_AiAgent,
 ) (conversation, error) {
 	budget, err := newBudget(agent.ContextConfig)
 	if err != nil {
+		logger.WarnContext(ctx, "invalid agent context configuration",
+			slog.String("agent_id", agent.ID), slog.String("session_id", sessionID),
+			slog.Any("error", err),
+		)
+
 		return conversation{}, err
 	}
 

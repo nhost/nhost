@@ -14,23 +14,38 @@ func TestContextBudget(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		config  string
-		limit   int
-		invalid bool
+		config       string
+		limit        int
+		invalidField string
 	}{
-		{`{}`, 0, false},
-		{`{"context_window":1024}`, 896, false},
-		{`{"context_window":4096,"reserve_tokens":100}`, 3996, false},
-		{`{"context_window":1024,"reserve_tokens":1024}`, 0, true},
-		{`{"context_window":1024,"tool_results":{"max_tokens":-3}}`, 0, true},
-		{`{"context_window":1024,"typo":1}`, 0, true},
+		{`{}`, 0, ""},
+		{`{"context_window":1024}`, 896, ""},
+		{`{"context_window":4096,"reserve_tokens":100}`, 3996, ""},
+		{`{"context_window":1024,"tool_results":{"max_tokens":100000000,"prune_after_turns":2147483647}}`, 896, ""},
+		{`{"context_window":1023}`, 0, "context_window"},
+		{`{"context_window":128000.0}`, 0, "context_window"},
+		{`{"context_window":1024,"reserve_tokens":0}`, 0, "reserve_tokens"},
+		{`{"context_window":1024,"reserve_tokens":1024}`, 0, "reserve_tokens"},
+		{`{"context_window":1024,"tool_results":{"max_tokens":-3}}`, 0, "max_tokens"},
+		{`{"context_window":1024,"tool_results":{"max_tokens":100000001}}`, 0, "max_tokens"},
+		{`{"context_window":1024,"tool_results":{"prune_after_turns":2147483648}}`, 0, "prune_after_turns"},
+		{`{"context_window":1024,"typo":1}`, 0, "typo"},
 	} {
 		t.Run(tc.config, func(t *testing.T) {
 			t.Parallel()
 
 			b, err := newBudget([]byte(tc.config))
-			if errors.Is(err, errContextConfig) != tc.invalid {
-				t.Fatalf("unexpected config result %v", err)
+			if tc.invalidField != "" {
+				if !errors.Is(err, errContextConfig) ||
+					!strings.Contains(err.Error(), tc.invalidField) {
+					t.Fatalf("want context config error naming %s, got %v", tc.invalidField, err)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatal(err)
 			}
 
 			if tc.limit != 0 && b.limit() != tc.limit {

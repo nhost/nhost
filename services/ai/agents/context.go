@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"unicode/utf8"
 
@@ -28,8 +29,8 @@ const (
 )
 
 type contextConfig struct {
-	Window  int `json:"context_window"`
-	Reserve int `json:"reserve_tokens"`
+	Window  int  `json:"context_window"`
+	Reserve *int `json:"reserve_tokens"`
 	Tools   struct {
 		MaxTokens int `json:"max_tokens"`
 		Age       int `json:"prune_after_turns"`
@@ -37,41 +38,63 @@ type contextConfig struct {
 }
 
 type contextBudget struct {
-	contextConfig
-
+	inputLimit   int
+	toolLimit    int
+	toolAge      int
 	lastEstimate int
 	scale        float64
 }
 
 func newBudget(raw []byte) (contextBudget, error) {
-	var b contextBudget
 	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("{}")) {
-		return b, nil
+		var disabled contextBudget
+
+		return disabled, nil
 	}
 
-	b.Tools.MaxTokens = defaultToolLimit
-	b.Tools.Age = defaultToolAge
+	var cfg contextConfig
+
+	cfg.Tools.MaxTokens = defaultToolLimit
+	cfg.Tools.Age = defaultToolAge
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 
-	if err := decoder.Decode(&b.contextConfig); err != nil {
-		return contextBudget{}, errContextConfig
+	if err := decoder.Decode(&cfg); err != nil {
+		return contextBudget{}, fmt.Errorf("%w: %w", errContextConfig, err)
 	}
 
-	if b.Window < minWindow || b.Window > maxWindow || b.Reserve < 0 || b.Reserve >= b.Window ||
-		b.Tools.MaxTokens < minToolLimit ||
-		b.Tools.MaxTokens > maxWindow ||
-		b.Tools.Age < 1 {
-		return contextBudget{}, errContextConfig
+	reserve := cfg.Window / defaultReserveDivisor
+	if cfg.Reserve != nil {
+		reserve = *cfg.Reserve
 	}
 
-	if b.Reserve == 0 {
-		b.Reserve = b.Window / defaultReserveDivisor
+	switch {
+	case cfg.Window < minWindow || cfg.Window > maxWindow:
+		return contextBudget{}, fmt.Errorf("%w: context_window out of range", errContextConfig)
+	case reserve < 1 || reserve >= cfg.Window:
+		return contextBudget{}, fmt.Errorf(
+			"%w: reserve_tokens must be positive and below context_window",
+			errContextConfig,
+		)
+	case cfg.Tools.MaxTokens < minToolLimit || cfg.Tools.MaxTokens > maxWindow:
+		return contextBudget{}, fmt.Errorf(
+			"%w: tool_results.max_tokens out of range",
+			errContextConfig,
+		)
+	case cfg.Tools.Age < 1 || cfg.Tools.Age > math.MaxInt32:
+		return contextBudget{}, fmt.Errorf(
+			"%w: tool_results.prune_after_turns out of range",
+			errContextConfig,
+		)
 	}
 
-	b.scale = 1
-
-	return b, nil
+	return contextBudget{
+		inputLimit:   cfg.Window - reserve,
+		toolLimit:    cfg.Tools.MaxTokens,
+		toolAge:      cfg.Tools.Age,
+		lastEstimate: 0,
+		scale:        1,
+	}, nil
 }
 
 // Only calibrate against the last actual request in this loop. Billed output,
@@ -84,7 +107,7 @@ func (b *contextBudget) observe(usage *provider.Usage) {
 	}
 }
 
-func (b *contextBudget) limit() int { return int(float64(b.Window-b.Reserve) / b.scale) }
+func (b *contextBudget) limit() int { return int(float64(b.inputLimit) / b.scale) }
 
 func estimate(n int) int { return (n + bytesPerToken - 1) / bytesPerToken }
 
@@ -138,8 +161,8 @@ func (b *contextBudget) prune(records []messageRecord, messages []provider.Messa
 			continue
 		}
 
-		capTokens := b.Tools.MaxTokens
-		if age >= b.Tools.Age && total > int(pressure*float64(limit)) {
+		capTokens := b.toolLimit
+		if age >= b.toolAge && total > int(pressure*float64(limit)) {
 			capTokens = minToolLimit
 		}
 
@@ -186,7 +209,7 @@ func (history *conversation) prepare(
 	req := buildStreamRequest(model, systemPrompt, messages, tools)
 
 	b := &history.budget
-	if b.Window == 0 {
+	if b.inputLimit == 0 {
 		return req, nil
 	}
 

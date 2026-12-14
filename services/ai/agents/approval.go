@@ -112,7 +112,7 @@ func (s *Service) loadPendingApprovals(
 	agent *hasura.GetAgent_AiAgent,
 	decisions []toolDecision,
 ) (conversation, []provider.ToolCall, error) {
-	history, err := s.loadMessages(c.Request.Context(), sessionID, agent)
+	history, err := s.loadMessages(c.Request.Context(), logger, sessionID, agent)
 	if errors.Is(err, errContextConfig) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": errContextConfig.Error()})
 		return conversation{}, nil, err
