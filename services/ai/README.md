@@ -38,17 +38,21 @@ Each assistant row records one model request, even if the model asks for several
 
 Use `status` to distinguish a failed request from an interrupted stream. User rows leave `status` as `NULL`.
 
+If a request fails or the client cancels it, the service saves an assistant row only if it received text or usage metrics. For example, a rate limit error before the first chunk leaves no assistant row, so counting rows by `status` can miss failures. A failed request can also have usage in history even though the client never received a `usage` event.
+
 | `status` | Assistant row | Tool row |
 | --- | --- | --- |
 | `completed` | The stream finished with a stop reason. | The tool ran successfully. |
 | `failed` | The provider or stream returned an error. | The tool failed or the service couldn't find it. |
-| `interrupted` | The request was canceled, the stream closed without a stop reason or the service couldn't send the `usage` event. | The tool returned an error after request cancellation. |
+| `interrupted` | The client canceled the request, the adapter finished without a stop reason or an error, or the service couldn't send the `usage` event. | The tool returned an error after request cancellation. |
 | `denied` | Not applicable | The user declined the call. |
-| `skipped` | Not applicable | The loop reached its iteration limit or couldn't send an earlier tool result. |
+| `skipped` | Not applicable | The service didn't run the tool because it couldn't send an earlier tool result to the client. |
 
 A tool row has `duration_ms` only if execution started. Denied, skipped and unknown tools have no duration.
 
-On assistant rows, `stop_reason` maps the provider's finish reason to `end_turn`, `tool_use`, `max_tokens` or `refusal`. If the stream closes without a stop reason, `stop_reason` stays `NULL` and `status` is `interrupted` even if the client receives `done`.
+When the loop reaches its 25-iteration limit, the last iteration's tools have already run. The client receives an `error` event, but the limit doesn't mark those tools as `skipped`.
+
+On assistant rows, `stop_reason` maps the provider's finish reason to `end_turn`, `tool_use`, `max_tokens` or `refusal`. If the adapter finishes without a stop reason or an error, `stop_reason` stays `NULL` and `status` is `interrupted` even if the client receives `done`. The OpenAI Responses adapter treats a stream that ends without a terminal event as an error. The client receives `error` instead of `done`, and any assistant row for that request has `status` set to `failed`.
 
 When a provider reports usage, the stream can include one `usage` event per model request, before tool execution, an approval pause or `done`. For example:
 
