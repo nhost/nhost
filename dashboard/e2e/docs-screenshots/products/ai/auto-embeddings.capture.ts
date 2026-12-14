@@ -10,7 +10,7 @@ import {
   withCaptureHeight,
 } from '@/e2e/docs-screenshots/dashboard-capture';
 
-const GUIDE = 'products/ai/auto-embeddings.mdx';
+const GUIDE = 'products/graphite/auto-embeddings.mdx';
 const IMAGES = 'ai/auto-embeddings';
 
 test.afterEach(async ({ page }) => {
