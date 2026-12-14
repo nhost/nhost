@@ -177,14 +177,22 @@ playwright_args=()
 if [[ "$mode" == --check ]]; then
     report_dir="$DOCS_SCREENSHOT_REPORT_DIR/$1"
     playwright_args+=(--output "$report_dir/traces")
+    mkdir -p "$DOCS_SCREENSHOT_DIR"
 fi
+playwright_status=0
 pnpm exec playwright test --config=e2e/docs-screenshots/playwright.config.ts \
-    "${playwright_args[@]}" "${filters[@]/#//docs-screenshots/}"
+    "${playwright_args[@]}" "${filters[@]/#//docs-screenshots/}" || playwright_status=$?
+if (( playwright_status != 0 )); then
+    if [[ "$mode" != --check ]] || (( playwright_status == 130 || playwright_status == 143 )); then
+        exit "$playwright_status"
+    fi
+    echo "Playwright failed. Checking available screenshots; failed tests may have missing captures." >&2
+fi
 
 baseline_dir="$dashboard_dir/../docs/public/images"
 if [[ "$mode" == --check ]]; then
     bash "$capture_dir/verify-screenshots.sh" "$baseline_dir" "$DOCS_SCREENSHOT_DIR" "$report_dir" "${files[@]}"
-    exit 0
+    exit "$playwright_status"
 fi
 
 for file in "${files[@]}"; do

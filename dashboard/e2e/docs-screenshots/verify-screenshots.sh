@@ -13,14 +13,29 @@ for file in "$@"; do
     expected["$file"]=1
     baseline="$baseline_dir/$file"
     generated="$generated_dir/$file"
+    details=""
     if [[ ! -s "$generated" ]]; then
-        echo "Missing capture: $file" >&2
+        problem="Missing capture"
     elif [[ ! -s "$baseline" ]]; then
-        echo "Missing baseline: $file" >&2
-    elif cmp -s "$baseline" "$generated" || python3 "$png_comparator" "$baseline" "$generated"; then
+        problem="Missing baseline"
+    elif cmp -s "$baseline" "$generated"; then
         continue
+    elif details=$(python3 "$png_comparator" "$baseline" "$generated" "$report_dir/diff/$file"); then
+        if [[ -n "$details" ]]; then
+            echo "Matched screenshot: $file ($details)"
+        fi
+        continue
+    elif (( $? == 1 )); then
+        problem="Changed screenshot"
     else
-        echo "Changed screenshot: $file" >&2
+        problem="Comparison failed"
+    fi
+    echo "$problem: $file${details:+ ($details)}" >&2
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+        if (( status == 0 )); then
+            printf '\n| Screenshot | Problem | Details |\n| --- | --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
+        fi
+        printf '| %s | %s | %s |\n' "$file" "$problem" "$details" >> "$GITHUB_STEP_SUMMARY"
     fi
     status=1
     if [[ -s "$baseline" ]]; then

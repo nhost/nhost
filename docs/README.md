@@ -125,22 +125,30 @@ runs save a trace in `dashboard/test-results/docs-screenshots/`.
 
 ### Checking the screenshot baselines
 
-CI runs `pnpm --dir dashboard capture:check` on an x86_64 Linux runner. The
-command regenerates all three suites and checks each PNG's dimensions and
-pixels. PNG metadata and compression differences do not count as changes.
-To allow for minor rendering noise, the check takes the largest absolute
-channel difference at each pixel and adds those values across the image.
-The total may not exceed 512, and no color or alpha channel may differ by
-more than 40 out of 255. Exceeding either limit, missing an image, or
-producing an unexpected capture fails the check without updating the docs.
-CI uploads the differing PNGs and any Playwright failure traces as
-`dashboard-doc-screenshot-differences`.
+CI runs `pnpm --dir dashboard capture:check` on an x86_64 Linux runner.
+Playwright waits up to five seconds for two consecutive frames to match
+before saving a screenshot. If a test fails, the check still compares the
+available captures and reports missing ones. It never updates the docs.
+
+The check ignores PNG metadata and compression. For each pixel, it takes
+the largest absolute difference across the red, green, blue, and alpha
+channels. It ignores differences of 2 or less and adds the rest. The check
+fails if the total exceeds 512 or any channel differs by more than 40 out
+of 255. Different dimensions, missing images, and unexpected captures also
+fail the check.
+
+CI logs the total and peak differences even for captures within the limits.
+To measure rendering noise before changing the limits, compare the logs for
+five runs of the same commit on separate reference runners. The job summary
+lists mismatches. Download `dashboard-doc-screenshot-differences` for the
+expected and actual PNGs and any Playwright failure traces. For images of
+the same size, `diff/` highlights pixels above the noise floor in pink.
 
 To reproduce the check, use the screenshot dev shell on x86_64 Linux and
 build the images with `make -C dashboard dev-env-docs-screenshots-build`.
 Use `pnpm --dir dashboard capture:all` to refresh all baselines intentionally.
-Refresh commands leave baselines unchanged when the new captures pass the
-same pixel comparison. On another platform, review the generated files from
+Refresh commands skip a suite if its tests fail and leave matching baselines
+unchanged. On another platform, review the generated files from
 the CI artifact rather than using a different browser or font set to replace
 the baselines.
 
