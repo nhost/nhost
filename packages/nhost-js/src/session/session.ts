@@ -114,6 +114,11 @@ export const decodeUserSession = (accessToken: string): DecodedToken => {
   };
 };
 
+export const toStoredSession = (session: AuthSession): StoredSession => ({
+  ...session,
+  decodedToken: decodeUserSession(session.accessToken),
+});
+
 const isPostgresArray = (value: string): boolean => {
   return value.startsWith('{') && value.endsWith('}');
 };

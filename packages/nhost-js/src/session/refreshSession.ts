@@ -1,27 +1,24 @@
 import type { Client as AuthClient, ErrorResponse } from '../auth';
 import type { FetchResponse } from '../fetch';
-import type { StoredSession } from './session';
+import { type StoredSession, toStoredSession } from './session';
 import type { SessionStorage } from './storage';
 
 class DummyLock implements Lock {
-  async request(
+  async request<T>(
     _name: string,
     _options: { mode: 'exclusive' | 'shared' },
-    // biome-ignore lint/suspicious/noExplicitAny: any
-    callback: () => Promise<any>,
-  ) {
+    callback: () => Promise<T>,
+  ): Promise<T> {
     return callback();
   }
 }
 
 interface Lock {
-  request: (
+  request: <T>(
     name: string,
     options: { mode: 'exclusive' | 'shared' },
-    // biome-ignore lint/suspicious/noExplicitAny: blah
-    callback: () => Promise<any>,
-    // biome-ignore lint/suspicious/noExplicitAny: blah
-  ) => Promise<any>;
+    callback: () => Promise<T>,
+  ) => Promise<T>;
 }
 
 const lock: Lock =
@@ -119,7 +116,7 @@ const _refreshSession = async (
         });
         storage.set(response.body);
 
-        return response.body;
+        return toStoredSession(response.body);
       } catch (error) {
         if (!sessionExpired) {
           return session;
