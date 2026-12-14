@@ -7,7 +7,8 @@ import { previewableFileTypes } from '@/features/orgs/projects/storage/dataGrid/
 import FilePreviewDialog from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/FilePreviewDialog';
 import ViewFileButton from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/ViewFileButton';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { getFileUrlOrFallback } from './utils';
+import { downloadBlob } from '@/utils/downloadBlob';
+import { getFileSource } from './utils';
 
 export interface PreviewProps {
   fetchBlob: (
@@ -60,21 +61,20 @@ export default function DataGridPreviewCell({
     await execPromiseWithErrorToast(
       async () => {
         try {
-          const url = await getFileUrlOrFallback({
+          const source = await getFileSource({
             appClient,
             id,
             adminSecret: project!.config!.hasura.adminSecret,
             presignedUrlsEnabled,
           });
 
-          window.open(url, '_blank', 'noopener noreferrer');
-
-          // Clean up the object URL after a delay (e.g. 60 seconds) to ensure the browser has time to load it
-          if (url.startsWith('blob:')) {
-            setTimeout(() => {
-              URL.revokeObjectURL(url);
-            }, 60000);
+          if (source instanceof URL) {
+            window.open(source.href, '_blank', 'noopener noreferrer');
+            return 'open';
           }
+
+          downloadBlob(source, alt || id);
+          return 'download';
         } catch (err) {
           throw new Error(
             `Could not open file. ${err instanceof Error ? err.message : 'Unknown error'}`,
@@ -83,7 +83,10 @@ export default function DataGridPreviewCell({
       },
       {
         loadingMessage: 'Opening file...',
-        successMessage: 'File opened in a new tab.',
+        successMessage: (action) =>
+          action === 'download'
+            ? 'Download started.'
+            : 'File opened in a new tab.',
         errorMessage: 'Could not open file.',
       },
     );

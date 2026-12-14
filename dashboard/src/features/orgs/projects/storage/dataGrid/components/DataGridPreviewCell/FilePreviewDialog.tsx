@@ -11,7 +11,7 @@ import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { previewableImages } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/constants';
 import { cn } from '@/lib/utils';
-import { getFileUrlOrFallback } from './utils';
+import { getFileSource } from './utils';
 
 export interface FilePreviewDialogProps {
   open: boolean;
@@ -45,12 +45,15 @@ export default function FilePreviewDialog({
     queryKey: ['file-presigned-url', id],
     queryFn: async () => {
       try {
-        return await getFileUrlOrFallback({
+        const source = await getFileSource({
           appClient,
           id,
           adminSecret: project!.config!.hasura.adminSecret,
           presignedUrlsEnabled,
         });
+        return source instanceof URL
+          ? source.href
+          : URL.createObjectURL(source);
       } catch (err) {
         throw new Error(
           `Could not load preview. ${err instanceof Error ? err.message : 'Unknown error'}`,
