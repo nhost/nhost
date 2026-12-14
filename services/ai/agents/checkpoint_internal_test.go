@@ -2,16 +2,19 @@ package agents
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/gqlgo/gqlgenc/clientv2"
 	"github.com/nhost/nhost/services/ai/agents/mock"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	providermock "github.com/nhost/nhost/services/ai/agents/provider/mock"
 	"github.com/nhost/nhost/services/ai/agents/tool"
 	"github.com/nhost/nhost/services/ai/hasura"
+	"github.com/vektah/gqlparser/v2/gqlerror"
 	"go.uber.org/mock/gomock"
 )
 
@@ -271,5 +274,202 @@ func TestCheckpointApprovalResumesWithRecall(t *testing.T) {
 		if deptr(row.TurnID) != "same-turn" {
 			t.Fatal("turn changed on resume")
 		}
+	}
+}
+
+func TestCheckpointLoadFailures(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		loadErr error
+		summary string
+		stale   bool
+		wantLog string
+	}{
+		{name: "timeout", loadErr: context.DeadlineExceeded, wantLog: "context deadline exceeded"},
+		{
+			name: "metadata",
+			loadErr: &clientv2.ErrorResponse{GqlErrors: &gqlerror.List{{
+				Message: "private", Extensions: map[string]any{"code": "validation-failed"},
+			}}},
+			wantLog: "validation-failed",
+		},
+		{name: "bad summary", summary: `["private",42]`, wantLog: "UnmarshalTypeError"},
+		{name: "revision miss", summary: `["private"]`, stale: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			hc := mock.NewMockhasuraClient(gomock.NewController(t))
+			a := testAgent()
+			a.ContextConfig = []byte(`{"context_window":2048}`)
+
+			cp := &hasura.GetContextCheckpoint_AiAgentContextCheckpoint{
+				ThroughID:       "past",
+				ContextRevision: 2,
+				PolicyHash:      checkpointHash(a),
+				Summary:         []byte(tc.summary),
+			}
+			if tc.stale {
+				cp.ContextRevision = 1
+			}
+
+			hc.EXPECT().
+				GetContextCheckpoint(gomock.Any(), "session").
+				Return(checkpointResponse(2, cp), tc.loadErr)
+			hc.EXPECT().GetAgentMessages(gomock.Any(), hasura.AiAgentMessagesBoolExp{
+				SessionID: &hasura.UUIDComparisonExp{Eq: new("session")},
+			}, new(messagePageSize), hasura.OrderByAsc).Return(&hasura.GetAgentMessages{}, nil)
+
+			var logs strings.Builder
+
+			logger := slog.New(slog.NewTextHandler(&logs, nil)).With("component", "test")
+			svc := &Service{hasura: hc}
+
+			h, err := svc.loadMessages(t.Context(), logger, "session", a)
+			if err != nil || h.archive != nil || len(h.view.lines) != 0 ||
+				(h.revision == nil) != (tc.loadErr != nil) {
+				t.Fatalf("failed to replay: %+v %v", h, err)
+			}
+
+			if tc.wantLog == "" {
+				if logs.Len() != 0 {
+					t.Errorf("unexpected cache miss log: %s", logs.String())
+				}
+
+				return
+			}
+
+			for _, want := range []string{"session_id=session", "component=test", tc.wantLog} {
+				if !strings.Contains(logs.String(), want) ||
+					strings.Contains(logs.String(), "private") {
+					t.Errorf("invalid log: %s", logs.String())
+				}
+			}
+		})
+	}
+}
+
+func TestCheckpointSaveFailures(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name     string
+		failure  error
+		terminal string
+	}{
+		{"save error", nil, "done:"},
+		{"provider error", errProviderStreamUp, "error:internal error"},
+		{"canceled", context.Canceled, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ctrl := gomock.NewController(t)
+			hc := mock.NewMockhasuraClient(ctrl)
+			svc := &Service{hasura: hc}
+			h := configuredHistory(
+				t,
+				`{"context_window":2048}`,
+				messageRecord{
+					id:      "old",
+					Role:    provider.RoleUser,
+					Content: strings.Repeat("q", 7000),
+					cursor:  &messageCursor{},
+				},
+				messageRecord{Role: provider.RoleUser, Content: "latest"},
+			)
+			h.revision = new(hasura.BigInt(1))
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			p := providermock.NewMockProvider(ctrl)
+			p.EXPECT().
+				StreamResponse(gomock.Any(), gomock.Any()).
+				DoAndReturn(func(context.Context, provider.StreamRequest) <-chan provider.Event {
+					if errors.Is(tc.failure, context.Canceled) {
+						cancel()
+					}
+
+					if tc.failure != nil {
+						return eventChan(provider.NewErrorEvent(tc.failure))
+					}
+
+					return eventChan(
+						provider.NewContentDeltaEvent("answer"),
+						provider.NewCompleteEvent(provider.StopReasonEndTurn),
+					)
+				})
+
+			if tc.failure == nil {
+				captureMessages(hc, 1)
+				hc.EXPECT().
+					SaveContextCheckpoint(gomock.Any(), gomock.Any()).
+					Return(nil, context.DeadlineExceeded)
+			}
+
+			var logs strings.Builder
+
+			writer := &fakeWriter{}
+			svc.runAndPersist(
+				ctx,
+				slog.New(slog.NewTextHandler(&logs, nil)),
+				writer,
+				p,
+				tool.NewRegistry(),
+				h,
+				newTurn("session", testAgent(), nil),
+				nil,
+			)
+
+			if len(writer.events) == 0 ||
+				!strings.HasPrefix(writer.events[0], "context_compacted:") {
+				t.Fatalf("no compaction: %v", writer.events)
+			}
+
+			last := writer.events[len(writer.events)-1]
+			if errors.Is(tc.failure, context.Canceled) {
+				if !strings.HasPrefix(last, "context_usage:") {
+					t.Errorf("unexpected terminal event: %s", last)
+				}
+			} else if last != tc.terminal {
+				t.Errorf("terminal event: %s", last)
+			}
+
+			if tc.failure == nil &&
+				(!strings.Contains(logs.String(), "session_id=session") || !strings.Contains(logs.String(), "context deadline exceeded")) {
+				t.Errorf("save log: %s", logs.String())
+			}
+		})
+	}
+}
+
+func TestRecallArchiveFailure(t *testing.T) {
+	t.Parallel()
+	hc := mock.NewMockhasuraClient(gomock.NewController(t))
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByDesc).
+		Return(nil, &clientv2.ErrorResponse{NetworkError: &clientv2.HTTPError{Code: 503, Message: "private"}})
+
+	h := configuredHistory(t, `{"context_window":2048}`)
+	h.archive = &messageArchive{sessionID: "session", client: hc, through: &messageCursor{}}
+
+	var logs strings.Builder
+
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	registry := tool.NewRegistry()
+	h.registerRecall(t.Context(), registry, logger)
+
+	result := executeTool(
+		t.Context(),
+		provider.ToolCall{ID: "id", Name: recallName, Arguments: `{"query":"search"}`},
+		registry,
+		logger,
+	)
+	if result.status != statusFailed || result.Content != toolExecutionFailMsg ||
+		!strings.Contains(logs.String(), "session_id=session") ||
+		!strings.Contains(logs.String(), "Hasura HTTP 503") ||
+		strings.Contains(logs.String(), "private") {
+		t.Errorf("result=%+v logs=%s", result, logs.String())
 	}
 }
