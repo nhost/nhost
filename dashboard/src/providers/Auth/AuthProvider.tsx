@@ -19,10 +19,10 @@ import { useRemoveQueryParamsFromUrl } from '@/hooks/useRemoveQueryParamsFromUrl
 import { consumePKCEVerifier } from '@/lib/pkce';
 import { analytics } from '@/lib/segment';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
-import useDeleteReplacedSession from '@/providers/Auth/useDeleteReplacedSession';
 import { useNhostClient } from '@/providers/nhost/';
 import { getToastStyleProps } from '@/utils/constants/settings';
 import { AuthContext, type AuthContextType } from './AuthContext';
+import useDeleteReplacedSession from './useDeleteReplacedSession';
 
 const removableParams = [
   'code',
