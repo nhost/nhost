@@ -176,6 +176,138 @@ func assertTurnRows(t *testing.T, rows []*hasura.AiAgentMessagesInsertInput) {
 	}
 }
 
+func TestBudgetedApprovalResult(t *testing.T) {
+	t.Parallel()
+
+	const config = `{"context_window":2048,"tool_results":{"max_tokens":100}}`
+
+	ctrl := gomock.NewController(t)
+	hc := mock.NewMockhasuraClient(ctrl)
+	hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(
+		&hasura.GetAgentMessages{AiAgentMessages: pendingApprovalMessages(t, "tc-1")}, nil,
+	)
+	captured := captureMessages(hc, 1)
+	p := providermock.NewMockProvider(ctrl)
+	svc := handlerTestService(hc, &handlerLockRecorder{}, p)
+	agent := testAgent()
+	agent.ContextConfig = []byte(config)
+	c, rec := newHandlerContext("{}", handlerTestSessionID)
+	decisions := []toolDecision{{ToolCallID: "tc-1", Approved: true}}
+	logger := slog.New(slog.DiscardHandler)
+
+	history, pending, err := svc.loadPendingApprovals(
+		c,
+		logger,
+		handlerTestSessionID,
+		agent,
+		decisions,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var sent provider.Message
+	p.EXPECT().StreamResponse(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, req provider.StreamRequest) <-chan provider.Event {
+			if len(req.Messages) != 2 {
+				t.Fatalf("got %d messages, want call and approved result", len(req.Messages))
+			}
+
+			sent = req.Messages[1]
+
+			return eventChan(
+				provider.NewContentDeltaEvent("ok"),
+				provider.NewCompleteEvent(provider.StopReasonEndTurn),
+			)
+		},
+	)
+
+	content := strings.Repeat("x", 4000)
+	registry := tool.NewRegistry()
+	mustRegister(t, registry, &fakeTool{name: pending[0].Name, result: content})
+	setSSEHeaders(c)
+	svc.resumeAfterApproval(
+		c,
+		logger,
+		NewSSEWriter(c.Writer),
+		p,
+		registry,
+		history,
+		pending,
+		decisions,
+		newTurn(handlerTestSessionID, agent, nil),
+	)
+
+	assertSSE(t, rec, "tool_result", "done")
+
+	rows := *captured
+	if len(rows) != 2 || deptr(rows[0].Content) != content ||
+		!strings.Contains(rec.Body.String(), content) {
+		t.Fatal("expected the full approved result in history and SSE")
+	}
+
+	id := deptr(rows[0].ID)
+	if uuid.Validate(id) != nil || sent.ToolCallID != "tc-1" || len(sent.Content) != 300 ||
+		!strings.HasSuffix(sent.Content, id+"]") {
+		t.Errorf("expected a capped result referencing persisted ID %q, got %+v", id, sent)
+	}
+
+	replayed, err := convertHasuraMessages([]*hasura.GetAgentMessages_AiAgentMessages{
+		{
+			ID:         id,
+			Role:       provider.RoleTool,
+			Content:    content,
+			ToolCallID: rows[0].ToolCallID,
+			ToolName:   rows[0].ToolName,
+		},
+	})
+	if err != nil || len(replayed) != 1 || replayed[0].id != id || replayed[0].Content != content {
+		t.Fatalf("reload lost tool result identity or content: %v", err)
+	}
+}
+
+func TestHandleApproveToolsContextLimit(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	hc := mock.NewMockhasuraClient(ctrl)
+	agent := expectLoadAgent(hc)
+	agent.ContextConfig = []byte(`{"context_window":1024}`)
+	agent.Instructions = strings.Repeat("x", 3000)
+
+	hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(
+		&hasura.GetAgentMessages{AiAgentMessages: pendingApprovalMessages(t, "tc-1")}, nil,
+	)
+	svc := handlerTestService(hc, &handlerLockRecorder{}, providermock.NewMockProvider(ctrl))
+	c, rec := newHandlerContext(
+		`{"decisions":[{"tool_call_id":"tc-1","approved":false}]}`,
+		handlerTestSessionID,
+	)
+
+	hc.EXPECT().InsertAgentMessages(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, rows []*hasura.AiAgentMessagesInsertInput, _ ...any) (*hasura.InsertAgentMessages, error) {
+			if len(rows) != 1 || deptr(rows[0].Status) != statusDenied ||
+				deptr(rows[0].ToolCallID) != "tc-1" {
+				t.Fatal("decision was not saved on context overflow")
+			}
+
+			if strings.Contains(rec.Body.String(), "event: error") {
+				t.Fatal("sent the terminal error before saving the decision")
+			}
+
+			return &hasura.InsertAgentMessages{}, nil
+		},
+	)
+
+	svc.HandleApproveTools(c)
+
+	assertSSE(t, rec, "tool_denied", "error")
+
+	if !strings.HasSuffix(rec.Body.String(), "event: error\ndata: context budget exceeded\n\n") {
+		t.Errorf("unexpected terminal event: %s", rec.Body.String())
+	}
+}
+
 func TestTurnMetricsAfterApproval(t *testing.T) {
 	t.Parallel()
 

@@ -80,7 +80,9 @@ Set `ai.agents.context_config` (`contextConfig` in Hasura) to `{"context_window"
 }
 ```
 
-The service estimates the input before each model request, including instructions, tool definitions, and results. It starts with three bytes per token plus message overhead. If the provider reports more input tokens, the estimate can increase for the next request in the same loop. These estimates aren't billing data or an exact tokenizer count.
+The service estimates the input before each model request, including instructions, tool definitions, and results. It starts with three bytes per token plus message overhead. These estimates aren't billing data or an exact tokenizer count.
+
+If the provider reports more input tokens than the estimate, the service adjusts the next request in the same loop. For estimates below 1,024 tokens, it subtracts the difference from the input budget. For larger estimates, it divides the budget by the ratio of reported to estimated tokens, up to a factor of three.
 
 Use only the keys shown above. Enter whole numbers without decimal points.
 
@@ -91,7 +93,7 @@ Use only the keys shown above. Enter whole numbers without decimal points.
 | `tool_results.max_tokens` | 64 to 100,000,000 | Caps each tool result on every model request, even below budget. The default is 8,000 tokens. |
 | `tool_results.prune_after_turns` | 1 to 2,147,483,647 | Sets how many newer user messages make a result eligible for early pruning. The default is 3. Tool calls and approval requests don't start new turns. |
 
-Above 60% of the input budget, the service can shorten eligible results to 64 tokens. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID. PostgreSQL and SSE keep the full results.
+Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID. PostgreSQL and SSE keep the full results.
 
 If the service rejects the stored configuration, both `/messages` and `/approve-tools` return HTTP 400 `invalid context configuration` before streaming. Correct the settings or reset `context_config` to `{}`.
 

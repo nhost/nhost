@@ -48,8 +48,8 @@ func TestContextBudget(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if tc.limit != 0 && b.limit() != tc.limit {
-				t.Fatalf("limit = %d, want %d", b.limit(), tc.limit)
+			if b.limit != tc.limit {
+				t.Fatalf("limit = %d, want %d", b.limit, tc.limit)
 			}
 		})
 	}
@@ -121,6 +121,124 @@ func TestContextPrunesOnlyRequestCopy(t *testing.T) {
 			if !utf8.ValidString(result.Content) || len(result.Content) > 300 ||
 				!strings.Contains(result.Content, "reference") {
 				t.Fatal("missing bounded reference")
+			}
+		})
+	}
+}
+
+func TestContextPruningOrder(t *testing.T) {
+	t.Parallel()
+
+	const full = 1200
+	for _, tc := range []struct {
+		name, config   string
+		oldest, newest int
+	}{
+		{"pressure trims oldest eligible result", `{"context_window":1400,"tool_results":{"prune_after_turns":1}}`, 192, full},
+		{"recent results below hard limit", `{"context_window":1400}`, full, full},
+		{"hard limit trims oldest recent result", `{"context_window":1024,"reserve_tokens":324}`, 192, full},
+		{"caps relieve pressure before age pruning", `{"context_window":1400,"tool_results":{"max_tokens":200,"prune_after_turns":1}}`, 600, 600},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			content := strings.Repeat("x", full)
+
+			h := configuredHistory(t, tc.config)
+			for _, id := range []string{"old", "new"} {
+				call := provider.ToolCall{ID: id, Name: "fetch", Arguments: "{}"}
+				h.messages = append(
+					h.messages,
+					messageRecord{Role: provider.RoleUser, Content: "read"},
+					messageRecord{
+						Role:      provider.RoleAssistant,
+						ToolCalls: []provider.ToolCall{call},
+					},
+					messageRecord{
+						id:         "result-" + id,
+						Role:       provider.RoleTool,
+						ToolCallID: id,
+						ToolName:   call.Name,
+						Content:    content,
+					},
+				)
+			}
+
+			h.messages = append(h.messages, messageRecord{Role: provider.RoleUser, Content: "next"})
+
+			req, err := h.prepare("model", "", nil, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(req.Messages) != len(h.messages) {
+				t.Fatal("pruning changed the number of messages")
+			}
+
+			for i, want := range map[int]int{2: tc.oldest, 5: tc.newest} {
+				got, original := req.Messages[i], h.messages[i]
+				if original.Content != content || got.ToolCallID != original.ToolCallID {
+					t.Fatal("mutated history or changed tool pairing")
+				}
+
+				if len(got.Content) != want || (want == full && got.Content != content) ||
+					(want < full && !strings.HasSuffix(got.Content, original.id+"]")) {
+					t.Errorf(
+						"result %s: got %d bytes, want %d with original ID if shortened",
+						original.id,
+						len(got.Content),
+						want,
+					)
+				}
+			}
+		})
+	}
+}
+
+func TestContextCalibration(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name     string
+		estimate int
+		reported int64
+		want     int
+	}{
+		{"small sample adds overhead once", 46, 372, 175000 - 326},
+		{"large sample scales", 1024, 2048, 87500},
+		{"scale capped at three", 2000, 10000, 175000 / 3},
+		{"never expand the window", 2000, 1900, 175000},
+		{"overhead consumes entire budget", 46, 200000, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := configuredHistory(t, `{"context_window":200000,"reserve_tokens":25000}`)
+			h.budget.lastEstimate = tc.estimate
+			h.budget.observe(&provider.Usage{InputTokens: &tc.reported})
+
+			if h.budget.limit != tc.want {
+				t.Errorf("limit = %d, want %d", h.budget.limit, tc.want)
+			}
+
+			if tc.want == 0 {
+				if _, err := h.prepare(
+					"model",
+					"hello",
+					nil,
+					nil,
+				); !errors.Is(
+					err,
+					errContextLimit,
+				) {
+					t.Fatalf("zero remaining budget must not disable pruning: %v", err)
+				}
+			}
+
+			h.budget.observe(&provider.Usage{InputTokens: new(int64(h.budget.lastEstimate))})
+
+			if h.budget.limit != 175000 {
+				t.Errorf("previous adjustment leaked: %d", h.budget.limit)
 			}
 		})
 	}

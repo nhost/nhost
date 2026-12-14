@@ -38,11 +38,11 @@ type contextConfig struct {
 }
 
 type contextBudget struct {
-	inputLimit   int
+	baseLimit    int
+	limit        int
 	toolLimit    int
 	toolAge      int
 	lastEstimate int
-	scale        float64
 }
 
 func newBudget(raw []byte) (contextBudget, error) {
@@ -89,25 +89,40 @@ func newBudget(raw []byte) (contextBudget, error) {
 	}
 
 	return contextBudget{
-		inputLimit:   cfg.Window - reserve,
+		baseLimit:    cfg.Window - reserve,
+		limit:        cfg.Window - reserve,
 		toolLimit:    cfg.Tools.MaxTokens,
 		toolAge:      cfg.Tools.Age,
 		lastEstimate: 0,
-		scale:        1,
 	}, nil
 }
 
 // Only calibrate against the last actual request in this loop. Billed output,
 // reasoning and cache counters are not additive measures of replayable history.
 func (b *contextBudget) observe(usage *provider.Usage) {
-	if b.lastEstimate > 0 && usage != nil && usage.InputTokens != nil {
-		const maxScale = 3
+	const (
+		minScaleSample = 1024
+		maxScale       = 3
+	)
 
-		b.scale = min(maxScale, max(1, float64(*usage.InputTokens)/float64(b.lastEstimate)))
+	if b.lastEstimate == 0 || usage == nil || usage.InputTokens == nil {
+		return
+	}
+
+	reported := *usage.InputTokens
+	switch {
+	case reported <= int64(b.lastEstimate):
+		b.limit = b.baseLimit
+	case b.lastEstimate < minScaleSample:
+		// Fixed provider overhead can dominate a short prompt. Charge it once
+		// rather than multiplying the cost of the next batch of tool results.
+		overhead := reported - int64(b.lastEstimate)
+		b.limit = int(max(0, int64(b.baseLimit)-overhead))
+	default:
+		scale := min(maxScale, float64(reported)/float64(b.lastEstimate))
+		b.limit = int(float64(b.baseLimit) / scale)
 	}
 }
-
-func (b *contextBudget) limit() int { return int(float64(b.inputLimit) / b.scale) }
 
 func estimate(n int) int { return (n + bytesPerToken - 1) / bytesPerToken }
 
@@ -148,29 +163,29 @@ func prefix(text string, size int) string {
 func (b *contextBudget) prune(records []messageRecord, messages []provider.Message, total int) int {
 	const pressure = 0.6
 
-	limit := b.limit()
-
-	age := 0
-	for i := len(messages) - 1; i >= 0; i-- {
-		msg := &messages[i]
-		if msg.Role == provider.RoleUser {
-			age++
+	// Apply the per-result cap before deciding whether the history is under pressure.
+	newerTurns := 0
+	for i := range messages {
+		switch messages[i].Role {
+		case provider.RoleUser:
+			newerTurns++
+		case provider.RoleTool:
+			total -= trimResult(&messages[i], records[i].id, b.toolLimit)
 		}
-
-		if msg.Role != provider.RoleTool {
-			continue
-		}
-
-		capTokens := b.toolLimit
-		if age >= b.toolAge && total > int(pressure*float64(limit)) {
-			capTokens = minToolLimit
-		}
-
-		total -= trimResult(msg, records[i].id, capTokens)
 	}
 
+	// Walk oldest first. Once we reach recent results, only the hard limit applies.
 	for i := range messages {
-		if total <= limit {
+		if messages[i].Role == provider.RoleUser {
+			newerTurns--
+		}
+
+		target := b.limit
+		if newerTurns >= b.toolAge {
+			target = int(pressure * float64(b.limit))
+		}
+
+		if total <= target {
 			break
 		}
 
@@ -209,7 +224,7 @@ func (history *conversation) prepare(
 	req := buildStreamRequest(model, systemPrompt, messages, tools)
 
 	b := &history.budget
-	if b.inputLimit == 0 {
+	if b.baseLimit == 0 {
 		return req, nil
 	}
 
@@ -221,7 +236,7 @@ func (history *conversation) prepare(
 	records := slices.Concat(history.messages, generated)
 
 	b.lastEstimate = b.prune(records, messages, total)
-	if b.lastEstimate > b.limit() {
+	if b.lastEstimate > b.limit {
 		return provider.StreamRequest{}, errContextLimit
 	}
 
