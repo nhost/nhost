@@ -78,7 +78,10 @@ test('capture creating an Action and allowing a role to call it', async ({
   await form.getByRole('button', { name: 'Add Options Transform' }).click();
   const method = form.getByRole('radio', { name: 'PUT', exact: true });
   await method.check();
-  await method.evaluate((field) => field.scrollIntoView({ block: 'center' }));
+  const preview = form.getByText(WEBHOOK, { exact: true });
+  await expect(preview).toBeVisible();
+  await centerForCapture(method);
+  await expect(preview).toBeInViewport({ ratio: 1 });
   await captureScreen(page, `${IMAGES}/request-and-response-options.png`);
   await form.getByRole('button', { name: 'Add Payload Transform' }).click();
   await selectOption(form, 'Transform Type', 'application/json');

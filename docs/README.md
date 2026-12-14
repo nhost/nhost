@@ -126,16 +126,19 @@ runs save a trace in `dashboard/test-results/docs-screenshots/`.
 ### Checking the screenshot baselines
 
 CI runs `pnpm --dir dashboard capture:check` on an x86_64 Linux runner.
-Playwright waits up to five seconds for two consecutive frames to match
-before saving a screenshot. If a test fails, the check still compares the
-available captures and reports missing ones. It never updates the docs.
+Playwright retries the initial navigation if dashboard stylesheets fail to
+load. Before each screenshot, it checks the stylesheets again and waits up
+to five seconds for two consecutive frames to match. If a test fails, the
+check still compares the available captures and reports missing ones. It
+never updates the docs.
 
 The check ignores PNG metadata and compression. For each pixel, it takes
 the largest absolute difference across the red, green, blue, and alpha
-channels. It ignores differences of 2 or less and adds the rest. The check
-fails if the total exceeds 512 or any channel differs by more than 40 out
-of 255. Different dimensions, missing images, and unexpected captures also
-fail the check.
+channels. It ignores differences of 2 or less and adds the rest. The total
+must not exceed 512. To allow for antialiasing on icon edges, up to two
+pixels can differ by more than 40 out of 255. Those pixels still count
+toward the total, and no difference can exceed 64. Different dimensions,
+missing images, and unexpected captures also fail the check.
 
 CI logs the total and peak differences even for captures within the limits.
 To measure rendering noise before changing the limits, compare the logs for
