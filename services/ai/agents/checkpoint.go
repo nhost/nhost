@@ -164,7 +164,8 @@ func (s *Service) loadMessages(
 
 	source := &messageArchive{sessionID: sessionID, client: s.hasura, through: nil}
 	if budget.baseLimit > 0 {
-		history.view.lines, source.through = source.checkpoint(ctx, checkpointHash(agent))
+		source.loadCheckpoint(ctx, checkpointHash(agent), &history)
+
 		if source.through != nil {
 			history.archive = source
 		}
@@ -182,27 +183,36 @@ func (s *Service) loadMessages(
 	return history, nil
 }
 
-func (a *messageArchive) checkpoint(ctx context.Context, hash string) ([]string, *messageCursor) {
+func (a *messageArchive) loadCheckpoint(ctx context.Context, hash string, history *conversation) {
 	ctx, cancel := context.WithTimeout(ctx, checkpointTimeout)
 	defer cancel()
 
 	response, err := a.client.GetContextCheckpoint(ctx, a.sessionID)
 	if err != nil {
 		slog.WarnContext(ctx, "cannot load context checkpoint; replaying transcript")
-		return nil, nil
+		return
 	}
 
+	if response.AiAgentSession == nil {
+		return
+	}
+
+	// Retain the revision on a cache miss too: even the first save can race an edit.
+	history.revision = &response.AiAgentSession.ContextRevision
+
 	cp := response.AiAgentContextCheckpoint
-	if cp == nil || cp.PolicyHash != hash || cp.ThroughID == "" {
-		return nil, nil
+	if cp == nil || cp.ContextRevision != *history.revision || cp.PolicyHash != hash ||
+		cp.ThroughID == "" {
+		return
 	}
 
 	var lines []string
 	if err := json.Unmarshal(cp.Summary, &lines); err != nil {
-		return nil, nil
+		return
 	}
 
-	return lines, &messageCursor{at: cp.ThroughAt, seq: cp.ThroughSeq, turnID: nil}
+	history.view.lines = lines
+	a.through = &messageCursor{at: cp.ThroughAt, seq: cp.ThroughSeq, turnID: nil}
 }
 
 func (s *Service) saveCheckpoint(
@@ -212,7 +222,7 @@ func (s *Service) saveCheckpoint(
 ) error {
 	// A cut always precedes a retained user turn, never an in-flight tool group.
 	last := history.messages[history.view.cut-1]
-	if last.cursor == nil || len(history.view.lines) == 0 {
+	if history.revision == nil || last.cursor == nil || len(history.view.lines) == 0 {
 		return nil
 	}
 
@@ -222,13 +232,14 @@ func (s *Service) saveCheckpoint(
 	}
 
 	input := hasura.AiAgentContextCheckpointsInsertInput{
-		SessionID:  &turn.sessionID,
-		ThroughID:  &last.id,
-		ThroughAt:  &last.cursor.at,
-		ThroughSeq: &last.cursor.seq,
-		PolicyHash: new(checkpointHash(turn.agent)),
-		Summary:    summary,
-		UpdatedAt:  nil,
+		SessionID:       &turn.sessionID,
+		ContextRevision: history.revision,
+		ThroughID:       &last.id,
+		ThroughAt:       &last.cursor.at,
+		ThroughSeq:      &last.cursor.seq,
+		PolicyHash:      new(checkpointHash(turn.agent)),
+		Summary:         summary,
+		UpdatedAt:       nil,
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, checkpointTimeout)

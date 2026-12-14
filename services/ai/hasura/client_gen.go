@@ -308,14 +308,32 @@ func (t *InsertAgentMessages_InsertAiAgentMessages) GetReturning() []*InsertAgen
 	return t.Returning
 }
 
-type GetContextCheckpoint_AiAgentContextCheckpoint struct {
-	PolicyHash string         "json:\"policyHash\" graphql:\"policyHash\""
-	Summary    jsontext.Value "json:\"summary\" graphql:\"summary\""
-	ThroughAt  time.Time      "json:\"throughAt\" graphql:\"throughAt\""
-	ThroughID  string         "json:\"throughID\" graphql:\"throughID\""
-	ThroughSeq BigInt         "json:\"throughSeq\" graphql:\"throughSeq\""
+type GetContextCheckpoint_AiAgentSession struct {
+	ContextRevision BigInt "json:\"contextRevision\" graphql:\"contextRevision\""
 }
 
+func (t *GetContextCheckpoint_AiAgentSession) GetContextRevision() *BigInt {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentSession{}
+	}
+	return &t.ContextRevision
+}
+
+type GetContextCheckpoint_AiAgentContextCheckpoint struct {
+	ContextRevision BigInt         "json:\"contextRevision\" graphql:\"contextRevision\""
+	PolicyHash      string         "json:\"policyHash\" graphql:\"policyHash\""
+	Summary         jsontext.Value "json:\"summary\" graphql:\"summary\""
+	ThroughAt       time.Time      "json:\"throughAt\" graphql:\"throughAt\""
+	ThroughID       string         "json:\"throughID\" graphql:\"throughID\""
+	ThroughSeq      BigInt         "json:\"throughSeq\" graphql:\"throughSeq\""
+}
+
+func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetContextRevision() *BigInt {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
+	}
+	return &t.ContextRevision
+}
 func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetPolicyHash() string {
 	if t == nil {
 		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
@@ -425,9 +443,16 @@ func (t *InsertAgentMessages) GetInsertAiAgentMessages() *InsertAgentMessages_In
 }
 
 type GetContextCheckpoint struct {
+	AiAgentSession           *GetContextCheckpoint_AiAgentSession           "json:\"aiAgentSession,omitempty\" graphql:\"aiAgentSession\""
 	AiAgentContextCheckpoint *GetContextCheckpoint_AiAgentContextCheckpoint "json:\"aiAgentContextCheckpoint,omitempty\" graphql:\"aiAgentContextCheckpoint\""
 }
 
+func (t *GetContextCheckpoint) GetAiAgentSession() *GetContextCheckpoint_AiAgentSession {
+	if t == nil {
+		t = &GetContextCheckpoint{}
+	}
+	return t.AiAgentSession
+}
 func (t *GetContextCheckpoint) GetAiAgentContextCheckpoint() *GetContextCheckpoint_AiAgentContextCheckpoint {
 	if t == nil {
 		t = &GetContextCheckpoint{}
@@ -641,7 +666,11 @@ func (c *Client) InsertAgentMessages(ctx context.Context, objects []*AiAgentMess
 }
 
 const GetContextCheckpointDocument = `query GetContextCheckpoint ($sessionID: uuid!) {
+	aiAgentSession(id: $sessionID) {
+		contextRevision
+	}
 	aiAgentContextCheckpoint(sessionID: $sessionID) {
+		contextRevision
 		throughID
 		throughAt
 		throughSeq
@@ -669,7 +698,7 @@ func (c *Client) GetContextCheckpoint(ctx context.Context, sessionID string, int
 }
 
 const SaveContextCheckpointDocument = `mutation SaveContextCheckpoint ($checkpoint: aiAgentContextCheckpoints_insert_input!) {
-	insertAiAgentContextCheckpoint(object: $checkpoint, on_conflict: {constraint:agent_context_checkpoints_pkey,update_columns:[throughID,throughAt,throughSeq,policyHash,summary]}) {
+	insertAiAgentContextCheckpoint(object: $checkpoint, on_conflict: {constraint:agent_context_checkpoints_pkey,update_columns:[contextRevision,throughID,throughAt,throughSeq,policyHash,summary]}) {
 		sessionID
 	}
 }

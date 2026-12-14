@@ -15,6 +15,18 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
+func checkpointResponse(
+	revision hasura.BigInt,
+	cp *hasura.GetContextCheckpoint_AiAgentContextCheckpoint,
+) *hasura.GetContextCheckpoint {
+	return &hasura.GetContextCheckpoint{
+		AiAgentSession: &hasura.GetContextCheckpoint_AiAgentSession{
+			ContextRevision: revision,
+		},
+		AiAgentContextCheckpoint: cp,
+	}
+}
+
 func TestCheckpointRoundTrip(t *testing.T) {
 	t.Parallel()
 	hc := mock.NewMockhasuraClient(gomock.NewController(t))
@@ -41,7 +53,7 @@ func TestCheckpointRoundTrip(t *testing.T) {
 
 	hc.EXPECT().
 		GetContextCheckpoint(gomock.Any(), "session").
-		Return(&hasura.GetContextCheckpoint{}, nil)
+		Return(checkpointResponse(7, nil), nil)
 	hc.EXPECT().
 		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{old, tail}}, nil)
@@ -62,16 +74,18 @@ func TestCheckpointRoundTrip(t *testing.T) {
 		DoAndReturn(func(_ context.Context, input hasura.AiAgentContextCheckpointsInsertInput, _ ...any) (*hasura.SaveContextCheckpoint, error) {
 			if *input.SessionID != "session" || *input.ThroughID != old.ID ||
 				*input.ThroughSeq != 1 ||
+				input.ContextRevision == nil || *input.ContextRevision != 7 ||
 				*input.ThroughAt != timestamp {
 				t.Fatal("wrong checkpoint cursor")
 			}
 
 			checkpoint = hasura.GetContextCheckpoint_AiAgentContextCheckpoint{
-				PolicyHash: *input.PolicyHash,
-				Summary:    input.Summary,
-				ThroughAt:  *input.ThroughAt,
-				ThroughID:  *input.ThroughID,
-				ThroughSeq: *input.ThroughSeq,
+				PolicyHash:      *input.PolicyHash,
+				ContextRevision: *input.ContextRevision,
+				Summary:         input.Summary,
+				ThroughAt:       *input.ThroughAt,
+				ThroughID:       *input.ThroughID,
+				ThroughSeq:      *input.ThroughSeq,
 			}
 
 			return &hasura.SaveContextCheckpoint{}, nil
@@ -83,7 +97,7 @@ func TestCheckpointRoundTrip(t *testing.T) {
 
 	hc.EXPECT().
 		GetContextCheckpoint(gomock.Any(), "session").
-		Return(&hasura.GetContextCheckpoint{AiAgentContextCheckpoint: &checkpoint}, nil)
+		Return(checkpointResponse(7, &checkpoint), nil)
 	hc.EXPECT().
 		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
 		DoAndReturn(func(_ context.Context, where hasura.AiAgentMessagesBoolExp, _ *int64, _ hasura.OrderBy, _ ...any) (*hasura.GetAgentMessages, error) {
@@ -154,7 +168,7 @@ func TestCheckpointFallbackAndPagination(t *testing.T) {
 
 	hc.EXPECT().
 		GetContextCheckpoint(gomock.Any(), "session").
-		Return(&hasura.GetContextCheckpoint{AiAgentContextCheckpoint: stale}, nil)
+		Return(checkpointResponse(0, stale), nil)
 
 	rows := make([]*hasura.GetAgentMessages_AiAgentMessages, messagePageSize)
 	for i := range rows {
@@ -206,7 +220,7 @@ func TestCheckpointApprovalResumesWithRecall(t *testing.T) {
 	}
 	hc.EXPECT().
 		GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
-		Return(&hasura.GetContextCheckpoint{AiAgentContextCheckpoint: cp}, nil)
+		Return(checkpointResponse(0, cp), nil)
 
 	pending := &hasura.GetAgentMessages_AiAgentMessages{
 		ID:     "calls",
