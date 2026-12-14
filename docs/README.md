@@ -132,28 +132,31 @@ to five seconds for two consecutive frames to match. If a test fails, the
 check still compares the available captures and reports missing ones. It
 never updates the docs.
 
-The check ignores PNG metadata and compression. For each pixel, it takes
-the largest absolute difference across the red, green, blue, and alpha
-channels. It ignores differences of 2 or less and adds the rest. The total
-must not exceed 512. To allow for antialiasing on icon edges, up to two
-pixels can differ by more than 40 out of 255. Those pixels still count
-toward the total, and no difference can exceed 64. Different dimensions,
-missing images, and unexpected captures also fail the check.
+Playwright captures PNGs. The docs use lossless WebP images as baselines.
+The check compares decoded pixels and ignores metadata and compression.
+For each pixel, it takes the largest absolute difference across the red,
+green, blue, and alpha channels. It ignores differences of 2 or less and
+adds the rest. The total must not exceed 512. To allow for antialiasing
+on icon edges, up to two pixels can differ by more than 40 out of 255.
+Those pixels still count toward the total, and no difference can exceed
+64. Different dimensions, missing images, and unexpected captures also
+fail the check.
 
 CI logs the total and peak differences even for captures within the limits.
 To measure rendering noise before changing the limits, compare the logs for
 five runs of the same commit on separate reference runners. The job summary
 lists mismatches. Download `dashboard-doc-screenshot-differences` for the
-expected and actual PNGs and any Playwright failure traces. For images of
-the same size, `diff/` highlights pixels above the noise floor in pink.
+expected WebP images, actual PNGs, and any Playwright failure traces.
+For images of the same size, the PNGs in `diff/` highlight pixels above
+the noise floor in pink.
 
 To reproduce the check, use the screenshot dev shell on x86_64 Linux and
 build the images with `make -C dashboard dev-env-docs-screenshots-build`.
 Use `pnpm --dir dashboard capture:all` to refresh all baselines intentionally.
-Refresh commands skip a suite if its tests fail and leave matching baselines
-unchanged. On another platform, review the generated files from
-the CI artifact rather than using a different browser or font set to replace
-the baselines.
+Refresh commands encode only new or changed captures as lossless WebP.
+They leave matching files unchanged and skip a suite if its tests fail.
+On another platform, review the CI artifact rather than using a different
+browser or font set to replace the baselines.
 
 ### Adding screenshot captures
 
@@ -172,10 +175,13 @@ When pages share screenshots, write one capture under the page that supplies
 the steps, rather than duplicating it for each page. The React pages above
 supply the steps for the shared quickstart and tutorial images. Keep each
 capture independent of the other specs. Playwright discovers nested specs
-automatically. Register each section in `capture.sh` along with its expected
-output files. Keep live timestamps, generated IDs, and secrets out of the
-capture where possible. If a guide needs to show them, use example values
-for the screenshot without changing the live assertions.
+automatically. Register the expected `.png` paths in `capture.sh`. Link
+to the corresponding `.webp` files in the docs. For example, a capture
+named `cli/local-dashboard.png` becomes `/images/cli/local-dashboard.webp`.
+
+Keep live timestamps, generated IDs, and secrets out of the capture where
+possible. If a guide needs to show them, use example values for the
+screenshot without changing the live assertions.
 
 ## Generated Documentation
 

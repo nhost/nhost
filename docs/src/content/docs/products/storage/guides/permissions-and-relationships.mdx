@@ -20,7 +20,7 @@ The simplest pattern — users can upload, view, and delete only their own files
 
 Go to the **Storage** page in the dashboard and click **New Bucket** in the sidebar. Name it `personal` and click **Create**.
 
-![Create bucket](/images/tutorials/uploads/1.png)
+![Create bucket](/images/tutorials/uploads/1.webp)
 
 :::note
 Alternatively, you can create the bucket via a migration:
@@ -40,7 +40,7 @@ Open **Storage → Permissions** in the dashboard to reach the permission grid. 
 1. Select **With custom check** and add a rule: `bucket_id` equals `personal`.
 2. Under **Uploader identity**, enable the **Prefill `uploaded_by_user_id` with `X-Hasura-User-Id`** toggle — this automatically tags every upload with `uploaded_by_user_id = X-Hasura-User-Id`.
 
-![upload files permissions](/images/tutorials/uploads/2.png)
+![upload files permissions](/images/tutorials/uploads/2.webp)
 
 *Equivalent JSON:*
 
@@ -56,7 +56,7 @@ Open **Storage → Permissions** in the dashboard to reach the permission grid. 
    - `uploaded_by_user_id` equals `X-Hasura-User-Id`
    - `bucket_id` equals `personal`
 
-![download files permissions](/images/tutorials/uploads/3.png)
+![download files permissions](/images/tutorials/uploads/3.webp)
 
 *Equivalent JSON:*
 
@@ -77,7 +77,7 @@ Use the same two rules as Download:
 - `uploaded_by_user_id` equals `X-Hasura-User-Id`
 - `bucket_id` equals `personal`
 
-![delete files permissions](/images/tutorials/uploads/4.png)
+![delete files permissions](/images/tutorials/uploads/4.webp)
 
 *Equivalent JSON:*
 
@@ -212,7 +212,7 @@ CREATE TABLE public.community_files (
 
 On the **Database** page sidebar, click the **⋯** menu on each table and choose **Edit Relationships**. Under **Suggested Relationships**, every foreign key is listed — click **Add** and then **Create Relationship**. Do this for each table below so the relationships appear in the GraphQL API.
 
-![Suggested Relationships](/images/storage/suggested-relationships.png)
+![Suggested Relationships](/images/storage/suggested-relationships.webp)
 
 | From | Name | Type | To |
 |---|---|---|---|
@@ -238,7 +238,7 @@ One more relationship links each file to the user who uploaded it. In the **Data
 
 Click **Create Relationship**.
 
-![uploadedByUser relationship form](/images/storage/uploaded-by-user-relationship.png)
+![uploadedByUser relationship form](/images/storage/uploaded-by-user-relationship.webp)
 
 ### 3. Configure Permissions
 
@@ -246,7 +246,7 @@ Click **Create Relationship**.
 
 On the **Database** page, open the `communities` table and click **Permissions**. For the `user` role, configure **Select**: choose **Without any checks** and select all columns. All communities are visible so anyone can browse and join.
 
-![communities Select permission](/images/storage/permissions-communities-select.png)
+![communities Select permission](/images/storage/permissions-communities-select.webp)
 
 #### `public.community_members` (user role)
 
@@ -257,7 +257,7 @@ On the **Database** page, open `community_members` → **Permissions** for the `
 
 Choose **Without any checks** and select all columns. Anyone can see who's a member of any community.
 
-![community_members Select permission](/images/storage/permissions-community_members-select.png)
+![community_members Select permission](/images/storage/permissions-community_members-select.webp)
 
 </TabItem>
 <TabItem label="Insert">
@@ -266,7 +266,7 @@ Choose **Without any checks** and select all columns. Anyone can see who's a mem
 2. Under **Column presets**, set `user_id` to `X-Hasura-User-Id`.
 3. Allow columns `user_id` and `community_id`.
 
-![community_members Insert permission](/images/storage/permissions-community_members-insert.png)
+![community_members Insert permission](/images/storage/permissions-community_members-insert.webp)
 
 *Equivalent JSON:*
 
@@ -279,7 +279,7 @@ Choose **Without any checks** and select all columns. Anyone can see who's a mem
 
 Select **With custom check** and add a rule: `user_id` equals `X-Hasura-User-Id`. Users can only remove their own memberships.
 
-![community_members Delete permission](/images/storage/permissions-community_members-delete.png)
+![community_members Delete permission](/images/storage/permissions-community_members-delete.webp)
 
 *Equivalent JSON:*
 
@@ -303,7 +303,7 @@ Only members of the file's community can see it:
 2. Pick relationship `community`, then pick relationship `members`, then add condition: `user_id` equals `X-Hasura-User-Id`.
 3. Allow all columns.
 
-![community_files Select permission](/images/storage/permissions-community_files-select.png)
+![community_files Select permission](/images/storage/permissions-community_files-select.webp)
 
 *Equivalent JSON:*
 
@@ -318,7 +318,7 @@ Only members of the file's community can see it:
 2. Pick relationship `community` → `members`, then add condition: `user_id` equals `X-Hasura-User-Id`.
 3. Allow columns `file_id` and `community_id`.
 
-![community_files Insert permission](/images/storage/permissions-community_files-insert.png)
+![community_files Insert permission](/images/storage/permissions-community_files-insert.webp)
 
 *Equivalent JSON:*
 
@@ -334,7 +334,7 @@ Only the uploader of the underlying file can remove the association:
 1. Select **With custom check**.
 2. Pick relationship `file`, then add condition: `uploaded_by_user_id` equals `X-Hasura-User-Id`.
 
-![community_files Delete permission](/images/storage/permissions-community_files-delete.png)
+![community_files Delete permission](/images/storage/permissions-community_files-delete.webp)
 
 *Equivalent JSON:*
 
@@ -357,7 +357,7 @@ Click the **Upload** cell for the `user` role:
 1. Select **With custom check** and add a rule: `bucket_id` is in `default`, `personal`, `communities`.
 2. Under **Uploader identity**, enable the **Prefill `uploaded_by_user_id` with `X-Hasura-User-Id`** toggle.
 
-![storage.files Upload permission](/images/storage/permissions-storage_files-upload.png)
+![storage.files Upload permission](/images/storage/permissions-storage_files-upload.webp)
 
 *Equivalent JSON:*
 
@@ -377,7 +377,7 @@ Users can see their own files in `default`/`personal` buckets, plus any communit
    - `bucket_id` is in `default`, `personal`
 4. Add the second branch: pick relationship `community_files` → `community` → `members`, then add condition `user_id` equals `X-Hasura-User-Id`.
 
-![storage.files Download permission](/images/storage/permissions-storage_files-download.png)
+![storage.files Download permission](/images/storage/permissions-storage_files-download.webp)
 
 *Equivalent JSON:*
 
@@ -400,7 +400,7 @@ Users can see their own files in `default`/`personal` buckets, plus any communit
 
 Click the **Delete** cell for the `user` role. Select **With custom check** and add a rule: `uploaded_by_user_id` equals `X-Hasura-User-Id`.
 
-![storage.files Delete permission](/images/storage/permissions-storage_files-delete.png)
+![storage.files Delete permission](/images/storage/permissions-storage_files-delete.webp)
 
 *Equivalent JSON:*
 

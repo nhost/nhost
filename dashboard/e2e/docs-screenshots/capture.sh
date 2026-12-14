@@ -94,8 +94,8 @@ case "${1:-}" in
     *) usage ;;
 esac
 
-if ! python3 -c 'from PIL import Image, ImageChops'; then
-    echo "Run the capture inside nix develop .#dashboard-docs-screenshots for Pillow." >&2
+if ! python3 -c 'import sys; from PIL import features; sys.exit(not features.check("webp"))'; then
+    echo "Run the capture inside nix develop .#dashboard-docs-screenshots for Pillow with WebP support." >&2
     exit 1
 fi
 
@@ -190,26 +190,11 @@ if (( playwright_status != 0 )); then
 fi
 
 baseline_dir="$dashboard_dir/../docs/public/images"
+screenshot_args=(--refresh)
 if [[ "$mode" == --check ]]; then
-    bash "$capture_dir/verify-screenshots.sh" "$baseline_dir" "$DOCS_SCREENSHOT_DIR" "$report_dir" "${files[@]}"
+    screenshot_args=(--check "$report_dir")
+fi
+python3 "$capture_dir/screenshots.py" "${screenshot_args[@]}" "$baseline_dir" "$DOCS_SCREENSHOT_DIR" "${files[@]}"
+if (( playwright_status != 0 )); then
     exit "$playwright_status"
 fi
-
-for file in "${files[@]}"; do
-    if [[ ! -s "$DOCS_SCREENSHOT_DIR/$file" ]]; then
-        echo "Missing screenshot: $file" >&2
-        exit 1
-    fi
-done
-updated=0
-for file in "${files[@]}"; do
-    baseline="$baseline_dir/$file"
-    generated="$DOCS_SCREENSHOT_DIR/$file"
-    if [[ -s "$baseline" ]] && { cmp -s "$baseline" "$generated" ||
-        python3 "$capture_dir/compare-pngs.py" "$baseline" "$generated"; }; then
-        continue
-    fi
-    cp "$generated" "$baseline"
-    updated=$((updated + 1))
-done
-echo "Updated $updated of ${#files[@]} images in docs/public/images/"
