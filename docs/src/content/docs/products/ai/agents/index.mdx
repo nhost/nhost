@@ -78,7 +78,8 @@ in agent rows or application code. `OPENAI_API_KEY` and `OPENAI_ORG` configure o
 [auto-embeddings](/products/ai/auto-embeddings), and adapter SDK environment variables do not
 register or configure agent providers.
 
-For Chat Completions, the gateway must accept or ignore `stream_options.include_usage: true`.
+Starting with `nhost/ai:0.2.0`, the service sends `stream_options.include_usage: true` on Chat
+Completions requests. Your gateway must accept or ignore this option.
 If the provider omits usage, the service sends no [usage event](/products/ai/agents/sessions-and-streaming#context-and-usage-events).
 
 The service validates declarations at startup and refuses to start if any are invalid. An unset,

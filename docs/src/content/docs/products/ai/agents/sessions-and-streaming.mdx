@@ -78,6 +78,8 @@ that you display.
 
 ### Inspect a turn
 
+Turn IDs and execution metrics require `nhost/ai:0.2.0` or later.
+
 A user message, the model's replies, and the tool results share a `turnID`, even across approvals.
 To find a turn, add `turnID` to the message query above. Older messages can have a `null` turn ID.
 Grant the reporting role `select` permission on the columns it needs and keep the session row
@@ -231,6 +233,8 @@ data:
 ```
 
 ### Context and usage events
+
+The `context_compacted`, `context_usage`, and `usage` events require `nhost/ai:0.2.0` or later.
 
 With [context management](/products/ai/agents/context-management), each model request produces
 `context_usage` before the model runs. If the service compacts more messages, it sends

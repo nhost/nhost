@@ -17,7 +17,9 @@ instead.
 
 ## Enable context management
 
-[Deploy the AI service](/products/ai#deploy-the-current-service) with support for `contextConfig`.
+[Deploy the AI service](/products/ai#deploy-the-current-service) with `nhost/ai:0.2.0` or later.
+Version 0.1.0 doesn't support `contextConfig`.
+
 Choose a window that both your model and gateway support. As an agent administrator, run this
 mutation with the agent's UUID in `$id`:
 
@@ -230,8 +232,9 @@ for the raw SSE fields, event order, and cost reporting.
 
 ## Troubleshooting
 
-- **GraphQL doesn't recognize `contextConfig`.** Check that the AI service applied its migrations
-  and metadata and that the managing role has access to `context_config`.
+- **GraphQL doesn't recognize `contextConfig`.** First check that you're running `nhost/ai:0.2.0`
+  or later. Then check that the service applied its migrations and metadata and that the managing
+  role has access to `context_config`.
 - **HTTP 400 `invalid context configuration`.** The service rejected the stored settings before
   streaming a message or approval. The SDK throws a `FetchError` during iteration. Correct the
   settings or reset `contextConfig` to `{}`.
