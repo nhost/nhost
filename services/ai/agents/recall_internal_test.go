@@ -460,7 +460,7 @@ func TestRecallRegistration(t *testing.T) {
 			}
 
 			hc.EXPECT().
-				GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+				GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
 				Return(history, nil)
 			captureMessages(hc, inserts)
 

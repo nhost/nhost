@@ -16,7 +16,8 @@ import (
 )
 
 const (
-	messagePageSize   int64 = 64
+	replayPageSize    int64 = 512
+	archivePageSize   int64 = 64
 	checkpointTimeout       = 3 * time.Second
 )
 
@@ -56,47 +57,66 @@ func (c *messageCursor) beyond(direction hasura.OrderBy) *hasura.AiAgentMessages
 	return &edge
 }
 
+func (c *messageCursor) before(other *messageCursor) bool {
+	return c.at.Before(other.at) || c.at.Equal(other.at) && c.seq < other.seq
+}
+
 type messageArchive struct {
 	client    hasuraClient
 	sessionID string
 	through   *messageCursor
 }
 
-// The session predicate is mandatory on every page, even exact-ID lookups.
+// Archive queries stay at or before the checkpoint. Range lookups can
+// further restrict the scan to the rows after a known start message.
 func (a *messageArchive) scan(
 	ctx context.Context,
-	archived bool,
 	direction hasura.OrderBy,
 	ids []string,
+	after *messageCursor,
+) iter.Seq2[messageRecord, error] {
+	var where hasura.AiAgentMessagesBoolExp
+
+	where.Not = a.through.beyond(hasura.OrderByAsc)
+	if len(ids) > 0 {
+		var selected hasura.UUIDComparisonExp
+
+		selected.In = ids
+		where.ID = &selected
+	}
+
+	return a.pages(ctx, where, direction, after, archivePageSize)
+}
+
+func (a *messageArchive) replay(ctx context.Context) iter.Seq2[messageRecord, error] {
+	var where hasura.AiAgentMessagesBoolExp
+	return a.pages(ctx, where, hasura.OrderByAsc, a.through, replayPageSize)
+}
+
+// The session predicate is mandatory on every page, even exact-ID lookups.
+func (a *messageArchive) pages(
+	ctx context.Context,
+	filter hasura.AiAgentMessagesBoolExp,
+	direction hasura.OrderBy,
+	after *messageCursor,
+	limit int64,
 ) iter.Seq2[messageRecord, error] {
 	return func(yield func(messageRecord, error) bool) {
 		var (
-			empty             messageRecord
-			where             hasura.AiAgentMessagesBoolExp
-			session, selected hasura.UUIDComparisonExp
+			empty   messageRecord
+			session hasura.UUIDComparisonExp
 		)
 
 		session.Eq = &a.sessionID
+		where := filter
 
 		where.SessionID = &session
-		if len(ids) > 0 {
-			selected.In = ids
-			where.ID = &selected
-		}
-
-		if a.through != nil {
-			boundary := a.through.beyond(hasura.OrderByAsc)
-			if archived {
-				where.Not = boundary
-			} else {
-				where.And = []*hasura.AiAgentMessagesBoolExp{boundary}
-			}
-		} else if archived {
-			return
+		if after != nil {
+			where.And = []*hasura.AiAgentMessagesBoolExp{after.beyond(direction)}
 		}
 
 		for {
-			page, err := a.client.GetAgentMessages(ctx, where, new(messagePageSize), direction)
+			page, err := a.client.GetAgentMessages(ctx, where, &limit, direction)
 			if err != nil {
 				yield(empty, fmt.Errorf("load message page: %w", err))
 				return
@@ -116,7 +136,7 @@ func (a *messageArchive) scan(
 				}
 			}
 
-			if int64(len(rows)) < messagePageSize {
+			if int64(len(rows)) < limit {
 				return
 			}
 			// Advance over usage-only rows too, even if a whole page was skipped.
@@ -173,7 +193,7 @@ func (s *Service) loadMessages(
 		}
 	}
 
-	for record, err := range source.scan(ctx, false, hasura.OrderByAsc, nil) {
+	for record, err := range source.replay(ctx) {
 		if err != nil {
 			return conversation{}, err
 		}
