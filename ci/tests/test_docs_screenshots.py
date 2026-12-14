@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,7 +12,7 @@ from PIL import Image, PngImagePlugin
 from test_ci_contracts import REPO, WORKFLOWS, load, triggers
 
 CAPTURE_DIR = REPO / "dashboard/e2e/docs-screenshots"
-VERIFY = CAPTURE_DIR / "verify-screenshots.sh"
+SCREENSHOTS = CAPTURE_DIR / "screenshots.py"
 
 
 class DocsScreenshotWorkflowTests(unittest.TestCase):
@@ -19,7 +20,7 @@ class DocsScreenshotWorkflowTests(unittest.TestCase):
         workflow = load(WORKFLOWS / "nixops_checks.yaml")
         paths = triggers(workflow)["pull_request_target"]["paths"]
         matchers = workflow["jobs"]["detect-changes"]["with"]["patterns"].splitlines()
-        for name in ("capture.sh", "compare-pngs.py", "verify-screenshots.sh"):
+        for name in ("capture.sh", "screenshots.py"):
             with self.subTest(script=name):
                 path = (CAPTURE_DIR / name).relative_to(REPO).as_posix()
                 self.assertIn(path, paths)
@@ -52,7 +53,7 @@ class DocsCaptureTests(unittest.TestCase):
         root = Path(tmp.name)
         scripts = root / "dashboard/e2e/docs-screenshots"
         scripts.mkdir(parents=True)
-        for name in ("capture.sh", "compare-pngs.py", "verify-screenshots.sh"):
+        for name in ("capture.sh", "screenshots.py"):
             shutil.copyfile(CAPTURE_DIR / name, scripts / name)
         self.capture = scripts / "capture.sh"
         self.baseline = root / "docs/public/images/quickstarts/react"
@@ -118,10 +119,10 @@ class DocsCaptureTests(unittest.TestCase):
 
     def test_check_compares_available_images_after_playwright_failure(self):
         self.env["CAPTURE_PLAYWRIGHT_STATUS"] = "1"
-        baseline = self.baseline / "sql-editor.png"
-        Image.new("RGB", (2, 2), "red").save(baseline)
+        baseline = self.baseline / "sql-editor.webp"
+        Image.new("RGB", (2, 2), "red").save(baseline, lossless=True)
         before = baseline.read_bytes()
-        Image.new("RGB", (2, 2), "blue").save(self.generated / baseline.name)
+        Image.new("RGB", (2, 2), "blue").save(self.generated / "sql-editor.png")
 
         result = self.run_capture("quickstarts", "--check")
         self.assertEqual(result.returncode, 1, result.stderr)
@@ -134,8 +135,9 @@ class DocsCaptureTests(unittest.TestCase):
     def test_matching_images_do_not_hide_playwright_failure(self):
         self.env["CAPTURE_PLAYWRIGHT_STATUS"] = "1"
         for name in ("sql-editor.png", "permissions.png"):
-            Image.new("RGB", (2, 2), "red").save(self.baseline / name)
-            shutil.copyfile(self.baseline / name, self.generated / name)
+            image = Image.new("RGB", (2, 2), "red")
+            image.save(self.generated / name)
+            image.save((self.baseline / name).with_suffix(".webp"), lossless=True)
 
         result = self.run_capture("quickstarts", "--check")
         self.assertEqual(result.returncode, 1, result.stderr)
@@ -151,14 +153,16 @@ class DocsCaptureTests(unittest.TestCase):
         self.assertEqual(list(self.baseline.iterdir()), [])
 
     def test_refresh_preserves_matching_baseline_and_updates_changed_or_missing_images(self):
-        matched = self.baseline / "sql-editor.png"
-        changed = self.baseline / "permissions.png"
+        matched = self.baseline / "sql-editor.webp"
+        changed = self.baseline / "permissions.webp"
         for path in (matched, changed):
-            Image.new("RGB", (32, 32), (100, 100, 100)).save(path)
+            Image.new("RGB", (32, 32), (100, 100, 100)).save(path, lossless=True)
         before = matched.read_bytes()
-        Image.new("RGB", (32, 32), (102, 100, 100)).save(self.generated / matched.name)
-        Image.new("RGB", (32, 32), (141, 100, 100)).save(self.generated / changed.name)
-        self.assertNotEqual(before, (self.generated / matched.name).read_bytes())
+        Image.new("RGB", (32, 32), (102, 100, 100)).save(self.generated / "sql-editor.png")
+        capture = Image.new("RGBA", (32, 32), (141, 100, 100, 255))
+        capture.putpixel((0, 0), (111, 222, 33, 0))
+        capture.putpixel((1, 0), (55, 66, 77, 123))
+        capture.save(self.generated / "permissions.png")
 
         for remove_baseline in (False, True):
             with self.subTest(remove_baseline=remove_baseline):
@@ -168,7 +172,22 @@ class DocsCaptureTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("Updated 1 of 2 images", result.stdout)
                 self.assertEqual(matched.read_bytes(), before)
-                self.assertEqual(changed.read_bytes(), (self.generated / changed.name).read_bytes())
+                self.assertFalse((self.baseline / "permissions.png").exists())
+                with Image.open(changed, formats=["WEBP"]) as webp:
+                    self.assertEqual(webp.convert("RGBA").tobytes(), capture.tobytes())
+                check = self.run_capture("quickstarts", "--check")
+                self.assertEqual(check.returncode, 0, check.stderr)
+                self.assertIn("Verified 2 screenshots", check.stdout)
+
+    def test_incomplete_refresh_does_not_replace_an_earlier_baseline(self):
+        baseline = self.baseline / "sql-editor.webp"
+        Image.new("RGB", (2, 2), "red").save(baseline, lossless=True)
+        before = baseline.read_bytes()
+        Image.new("RGB", (2, 2), "blue").save(self.generated / "sql-editor.png")
+        result = self.run_capture("quickstarts")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Missing screenshot: quickstarts/react/permissions.png", result.stderr)
+        self.assertEqual(baseline.read_bytes(), before)
 
 
 class DocsScreenshotTests(unittest.TestCase):
@@ -184,7 +203,7 @@ class DocsScreenshotTests(unittest.TestCase):
 
     def compare(self, *files):
         return subprocess.run(
-            ["bash", VERIFY, self.baseline, self.generated, self.report, *files],
+            [sys.executable, SCREENSHOTS, "--check", self.report, self.baseline, self.generated, *files],
             env={**os.environ, "GITHUB_STEP_SUMMARY": str(self.summary)},
             capture_output=True,
             text=True,
@@ -192,21 +211,29 @@ class DocsScreenshotTests(unittest.TestCase):
         )
 
     def test_exact_match_does_not_create_difference_artifact(self):
-        baseline = self.baseline / "same.png"
-        Image.new("RGB", (2, 2), "red").save(baseline)
-        (self.generated / "same.png").write_bytes(baseline.read_bytes())
+        baseline = self.baseline / "same.webp"
+        Image.new("RGB", (2, 2), "red").save(baseline, lossless=True)
+        Image.new("RGB", (2, 2), "red").save(self.generated / "same.png")
         result = self.compare("same.png")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.report.exists())
 
-    def test_same_pixels_pass_with_different_png_encoding(self):
-        baseline = self.baseline / "same.png"
+    def test_mislabeled_png_is_not_a_webp_baseline(self):
+        image = Image.new("RGB", (4, 4), "red")
+        image.save(self.generated / "same.png")
+        shutil.copyfile(self.generated / "same.png", self.baseline / "same.webp")
+        result = self.compare("same.png")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Comparison failed: same.png", result.stderr)
+
+    def test_webp_matches_png_with_different_mode_and_metadata(self):
+        baseline = self.baseline / "same.webp"
         generated = self.generated / "same.png"
         image = Image.new("RGB", (4, 4), "red")
         metadata = PngImagePlugin.PngInfo()
         metadata.add_text("Comment", "Checked-in screenshot")
-        image.save(baseline, compress_level=0, pnginfo=metadata)
-        image.convert("RGBA").save(generated, compress_level=9)
+        image.save(baseline, lossless=True)
+        image.convert("RGBA").save(generated, compress_level=9, pnginfo=metadata)
 
         self.assertNotEqual(baseline.read_bytes(), generated.read_bytes())
         result = self.compare("same.png")
@@ -214,7 +241,7 @@ class DocsScreenshotTests(unittest.TestCase):
         self.assertFalse(self.report.exists())
 
     def test_ignores_widespread_differences_at_the_noise_floor(self):
-        Image.new("RGB", (32, 32), (100, 100, 100)).save(self.baseline / "noise.png")
+        Image.new("RGB", (32, 32), (100, 100, 100)).save(self.baseline / "noise.webp", lossless=True)
         Image.new("RGB", (32, 32), (102, 99, 100)).save(self.generated / "noise.png")
 
         result = self.compare("noise.png")
@@ -225,7 +252,7 @@ class DocsScreenshotTests(unittest.TestCase):
 
     def test_accepts_total_delta_of_512_with_a_peak_of_40(self):
         image = Image.new("RGBA", (16, 16), (100, 100, 100, 255))
-        image.save(self.baseline / "noise.png")
+        image.save(self.baseline / "noise.webp", lossless=True)
         for index in range(146):
             delta = 40 if index < 2 else 3
             image.putpixel(divmod(index, 16), (100 + delta, 100 - delta, 100, 255))
@@ -238,7 +265,7 @@ class DocsScreenshotTests(unittest.TestCase):
 
     def test_allows_only_two_moderate_outliers_within_the_total_budget(self):
         baseline = Image.new("RGBA", (16, 16), (100, 100, 100, 255))
-        baseline.save(self.baseline / "peak.png")
+        baseline.save(self.baseline / "peak.webp", lossless=True)
         for deltas, status in (
             ([55, 55], 0),
             ([64, 64] + [3] * 128, 0),  # Exactly 512 including the outliers.
@@ -257,7 +284,7 @@ class DocsScreenshotTests(unittest.TestCase):
 
     def test_rejects_total_delta_of_513_even_if_each_pixel_differs_by_3(self):
         image = Image.new("RGB", (32, 32), (100, 100, 100))
-        image.save(self.baseline / "noise.png")
+        image.save(self.baseline / "noise.webp", lossless=True)
         for index in range(171):
             image.putpixel(divmod(index, 32), (103, 100, 100))
         image.save(self.generated / "noise.png")
@@ -268,7 +295,7 @@ class DocsScreenshotTests(unittest.TestCase):
         self.assertIn("total=513/512, peak=3/64", result.stderr)
 
     def test_different_dimensions_fail_even_with_the_same_number_of_pixels(self):
-        Image.new("RGB", (2, 2), "red").save(self.baseline / "resized.png")
+        Image.new("RGB", (2, 2), "red").save(self.baseline / "resized.webp", lossless=True)
         Image.new("RGB", (4, 1), "red").save(self.generated / "resized.png")
 
         result = self.compare("resized.png")
@@ -278,14 +305,14 @@ class DocsScreenshotTests(unittest.TestCase):
         self.assertFalse((self.report / "diff/resized.png").exists())
 
     def test_reports_changed_missing_and_unexpected_images_without_updating_baseline(self):
-        baseline = self.baseline / "changed.png"
+        baseline = self.baseline / "changed.webp"
         generated = self.generated / "changed.png"
         image = Image.new("RGB", (2, 2), "red")
-        image.save(baseline)
+        image.save(baseline, lossless=True)
         image.putpixel((0, 0), (190, 0, 0))
         image.putpixel((1, 1), (253, 0, 0))
         image.save(generated)
-        image.save(self.baseline / "not captured.png")
+        image.save(self.baseline / "not captured.webp", lossless=True)
         image.save(self.generated / "not checked in.png")
         image.save(self.generated / "unexpected.png")
         before = baseline.read_bytes()
@@ -301,9 +328,9 @@ class DocsScreenshotTests(unittest.TestCase):
         ):
             self.assertIn(message, result.stderr)
         self.assertEqual(baseline.read_bytes(), before)
-        self.assertFalse((self.baseline / "not checked in.png").exists())
+        self.assertFalse((self.baseline / "not checked in.webp").exists())
         self.assertEqual((self.report / "actual/changed.png").read_bytes(), generated.read_bytes())
-        self.assertEqual((self.report / "expected/changed.png").read_bytes(), before)
+        self.assertEqual((self.report / "expected/changed.webp").read_bytes(), before)
         self.assertTrue((self.report / "actual/unexpected.png").is_file())
         self.assertIn("changed=1, total=65/512, peak=65/64, above-40=1/2", result.stderr)
         self.assertIn("bounds=(0, 0, 1, 1)", result.stderr)

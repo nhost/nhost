@@ -26,7 +26,7 @@ Storage supports four permission actions:
 
 In the dashboard, navigate to **Storage** and click **Permissions** at the bottom of the sidebar to see the permission grid. This grid shows every role and action at a glance -- full access, partial access, or no access. Click any cell to configure that role's permission for that action.
 
-![Permission grid](/images/storage/permissions_grid.png)
+![Permission grid](/images/storage/permissions_grid.webp)
 
 ### Permission options
 
@@ -36,7 +36,7 @@ Each action form has the following options:
 - **With custom check** -- use the [rule editor](/products/graphql/permissions/rule-editor) to restrict which files the role can access (e.g. only files in a specific bucket, or only files the user uploaded).
 - **Permission presets** -- pre-built rules for common patterns.
 
-![Download permission with bucket and uploader checks](/images/tutorials/uploads/3.png)
+![Download permission with bucket and uploader checks](/images/tutorials/uploads/3.webp)
 
 ### Upload and Replace options
 
@@ -44,7 +44,7 @@ The **Upload** and **Replace** forms have an additional toggle:
 
 - **Uploader identity** -- automatically sets `uploaded_by_user_id` to `X-Hasura-User-Id` when files are created or replaced. This ensures every file is tagged with the uploader's identity without relying on the client to send it.
 
-![Upload permission with the uploader identity toggle enabled](/images/tutorials/uploads/2.png)
+![Upload permission with the uploader identity toggle enabled](/images/tutorials/uploads/2.webp)
 
 ## Examples
 

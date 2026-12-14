@@ -54,7 +54,7 @@ Open **Database** in the [local dashboard](https://local.dashboard.local.nhost.r
 
 Leave **Nullable** unchecked for every column and click **Create**.
 
-![Create a New Table form for messages](/images/cli/create-table-messages.png)
+![Create a New Table form for messages](/images/cli/create-table-messages.webp)
 
 Check the SQL in the generated migration:
 
@@ -79,11 +79,11 @@ Metadata is used to track the state of the API, permissions, event triggers, rem
 
 In **Database** > **Table editor & Browser**, open the menu next to `messages` and choose **Edit Permissions**.
 
-![Roles and actions in the messages permissions grid](/images/cli/matrix-permissions.png)
+![Roles and actions in the messages permissions grid](/images/cli/matrix-permissions.webp)
 
 Click **Insert** for the `user` role. Select **With custom check** and set `author_id` to equal `X-Hasura-User-Id`. Allow inserts on the `text` column only. Under **Column presets**, set `author_id` to `X-Hasura-User-Id`, then click **Save**.
 
-![User insert permission with an author_id check and preset](/images/cli/insert-permissions.png)
+![User insert permission with an author_id check and preset](/images/cli/insert-permissions.webp)
 
 Check the metadata that records the insert permission:
 

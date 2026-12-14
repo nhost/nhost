@@ -30,7 +30,7 @@ To demonstrate how to configure Auto-Embeddings we will use an example project w
 
 Before we start, let's start by explaining the project. Our project contains a single table called `movies` with the following columns:
 
-![table](/images/ai/auto-embeddings/table.png)
+![table](/images/ai/auto-embeddings/table.webp)
 
 
 Our goal is going to be to generate embeddings using the data in the columns `name`, `genre` and `overview`.
@@ -54,7 +54,7 @@ ALTER TABLE public.movies ADD COLUMN embeddings vector(1536) NULL;
 
 For instance:
 
-![creating embeddings column](/images/ai/auto-embeddings/column.png)
+![creating embeddings column](/images/ai/auto-embeddings/column.webp)
 
 #### Detecting Changes
 
@@ -98,7 +98,7 @@ EXECUTE FUNCTION set_outdated_trigger();
 
 For instance:
 
-![outdated mechanism migration](/images/ai/auto-embeddings/outdated.png)
+![outdated mechanism migration](/images/ai/auto-embeddings/outdated.webp)
 
 Now, `graphite`'s query will be (more on this later):
 

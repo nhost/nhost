@@ -12,8 +12,7 @@ let
       ../.github
       ../build/makefiles
       ../dashboard/e2e/docs-screenshots/capture.sh
-      ../dashboard/e2e/docs-screenshots/compare-pngs.py
-      ../dashboard/e2e/docs-screenshots/verify-screenshots.sh
+      ../dashboard/e2e/docs-screenshots/screenshots.py
       ../nixops/lib/go/go.nix
       ../services/mcp/Makefile
       ../services/functions/Makefile

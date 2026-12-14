@@ -23,7 +23,7 @@ When you add a Remote Schema, its types and operations are merged with your exis
 
 ## Adding a Remote Schema
 
-![Add Remote Schema](/images/graphql/remote-schemas-create.png)
+![Add Remote Schema](/images/graphql/remote-schemas-create.webp)
 
 <Steps>
 
@@ -84,7 +84,7 @@ When enabled, headers from the client (like `Authorization`) are forwarded to th
 
 When merging schemas, naming conflicts can occur if the remote schema uses type or field names that already exist in your schema. Use GraphQL Customizations to add prefixes, suffixes, or namespaces to avoid conflicts.
 
-![GraphQL Customizations](/images/graphql/remote-schemas-customizations.png)
+![GraphQL Customizations](/images/graphql/remote-schemas-customizations.webp)
 
 ### Root Field Namespace
 
@@ -128,7 +128,7 @@ Once enabled, access to Remote Schemas is restricted for all roles (except `admi
 
 Navigate to **GraphQL** > **Settings** > **Access and tooling** and enable the **Remote Schema Permissions** toggle.
 
-![permission](/images/graphql/remote-schemas-settings-permissions.png)
+![permission](/images/graphql/remote-schemas-settings-permissions.webp)
 
   </TabItem>
   <TabItem label="toml">
@@ -155,13 +155,13 @@ Once enabled, you can configure permissions for each role:
 
    Click on the **...** menu for the Remote Schema, then select **Edit Permissions** to view the permissions table with all available roles.
 
-   ![Edit Permissions menu](/images/graphql/remote-schemas-permissions-edit.png)
+   ![Edit Permissions menu](/images/graphql/remote-schemas-permissions-edit.webp)
 
 3. **Edit permissions for a role**
 
    Click on the **Permission** cell for the role you want to configure.
 
-   ![Permissions matrix](/images/graphql/remote-schemas-permissions-cell.png)
+   ![Permissions matrix](/images/graphql/remote-schemas-permissions-cell.webp)
 
    You'll see a list of all available operations and types from the Remote Schema:
    - **Query operations**: Each query field has a checkbox to grant or deny access
@@ -170,7 +170,7 @@ Once enabled, you can configure permissions for each role:
 
    Check the boxes for the specific operations and types you want to allow for this role.
 
-   ![Permission roles configuration](/images/graphql/remote-schemas-permissions-roles.png)
+   ![Permission roles configuration](/images/graphql/remote-schemas-permissions-roles.webp)
 
 4. **Save permissions**
 
@@ -186,7 +186,7 @@ You can preset an argument's value per role with the `@preset` directive. The va
 
 Expand a field's row to reveal its arguments; each one has a preset input with an Insert-literal dropdown (the `{}` icon). The dropdown is gated by the argument's type and offers `null`, `""`, `true` / `false`, enum values, and your project's [permission variables](/products/graphql/permissions/permission-variables) (`X-Hasura-*`). You can also type the literal directly.
 
-![Argument preset dropdown](/images/graphql/remote-schemas-permissions-preset-dropdown.png)
+![Argument preset dropdown](/images/graphql/remote-schemas-permissions-preset-dropdown.webp)
 
 ## Relationships
 
