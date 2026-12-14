@@ -1001,17 +1001,26 @@ func TestStreamAndPersistDetachedFromRequestContext(t *testing.T) {
 				provider.NewCompleteEvent(provider.StopReasonEndTurn),
 			))
 
-			var capturedCtxErr error
+			var (
+				capturedCtxErr error
+				logs           bytes.Buffer
+			)
 
 			mockHasura := mock.NewMockhasuraClient(ctrl)
 			mockHasura.EXPECT().
 				InsertAgentMessages(gomock.Any(), gomock.Any()).
 				DoAndReturn(func(
 					ctx context.Context,
-					_ []*hasura.AiAgentMessagesInsertInput,
+					rows []*hasura.AiAgentMessagesInsertInput,
 					_ ...any,
 				) (*hasura.InsertAgentMessages, error) {
 					capturedCtxErr = ctx.Err()
+
+					if tc.cancelRequest &&
+						(len(rows) != 1 || deptr(rows[0].Status) != statusInterrupted) {
+						t.Errorf("expected one interrupted assistant row, got %+v", rows)
+					}
+
 					return &hasura.InsertAgentMessages{InsertAiAgentMessages: nil}, nil
 				})
 
@@ -1033,7 +1042,16 @@ func TestStreamAndPersistDetachedFromRequestContext(t *testing.T) {
 				ID: "agent-1", Instructions: "be helpful",
 			}
 
-			s.streamAndPersist(c, slog.Default(), p, nil, newTurn("sess-1", agent, nil))
+			logger := slog.New(slog.NewTextHandler(&logs, nil))
+			s.streamAndPersist(c, logger, p, nil, newTurn("sess-1", agent, nil))
+
+			if strings.Contains(logs.String(), "level=ERROR") {
+				t.Errorf("unexpected error log: %s", logs.String())
+			}
+
+			if tc.cancelRequest && strings.Contains(rec.Body.String(), "event: error") {
+				t.Errorf("sent an error to a disconnected client: %s", rec.Body.String())
+			}
 
 			if capturedCtxErr != nil {
 				t.Errorf(
@@ -1174,6 +1192,26 @@ func TestStreamAndPersistPersistsMidStreamContentOnLoopError(t *testing.T) {
 	}
 }
 
+func TestSendApprovalRequiredLogsWriteError(t *testing.T) {
+	t.Parallel()
+
+	var logs bytes.Buffer
+
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	writer := &failOnEventWriter{failEvent: "tool_approval_required"}
+	registry := tool.NewRegistry()
+	registry.SetRequiresApproval(testSearchToolName)
+	calls := []provider.ToolCall{{ID: "tc1", Name: testSearchToolName, Arguments: `{}`}}
+
+	svc := &Service{}
+	svc.sendApprovalRequired(t.Context(), writer, registry, calls, logger)
+
+	if !strings.Contains(logs.String(), "failed to send terminal event") ||
+		!strings.Contains(logs.String(), errEventWriteFailed.Error()) {
+		t.Errorf("expected approval write error in logs, got %s", logs.String())
+	}
+}
+
 func TestRunAndPersistLogsBothFailures(t *testing.T) {
 	t.Parallel()
 
@@ -1189,7 +1227,7 @@ func TestRunAndPersistLogsBothFailures(t *testing.T) {
 
 	var logs bytes.Buffer
 
-	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelError}))
 	writer := &fakeWriter{}
 	svc := &Service{hasura: hc}
 	svc.runAndPersist(t.Context(), logger, writer, p, tool.NewRegistry(), nil,
