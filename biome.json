@@ -10,7 +10,6 @@
       "!**/*.md",
       "!**/*.yaml",
       "!**/*.yml",
-      "!**/.vscode",
       "!packages/nhost-js/build",
       "!packages/stripe-graphql-js/dev",
       "!services/functions/example-*"

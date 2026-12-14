@@ -2,7 +2,16 @@
   "root": false,
   "extends": "//",
   "files": {
-    "includes": ["**", "!src/utils/__generated__/graphql.ts"]
+    // Keep the root Markdown and YAML exclusions here: includes replaces
+    // the inherited list. The dashboard's Nix check omits .vscode/.
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml",
+      "!.vscode",
+      "!src/utils/__generated__/graphql.ts"
+    ]
   },
   // Dashboard rules Biome has no built-in rule for, written as GritQL
   // plugins. Each file explains its rule.
