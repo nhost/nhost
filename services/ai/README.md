@@ -95,7 +95,8 @@ Set `ai.agents.context_config` (`contextConfig` in Hasura) to `{"context_window"
 {
   "context_window": 128000,
   "reserve_tokens": 16000,
-  "tool_results": {"max_tokens": 8000, "prune_after_turns": 3}
+  "tool_results": {"max_tokens": 8000, "prune_after_turns": 3},
+  "recall": {"enabled": true, "max_results": 5, "max_tokens": 8000}
 }
 ```
 
@@ -103,7 +104,7 @@ The service estimates the input before each model request, including instruction
 
 If the provider reports more input tokens than the estimate, the service adjusts the next request in the same loop. For estimates below 1,024 tokens, it subtracts the difference from the input budget. For larger estimates, it divides the budget by the ratio of reported to estimated tokens, up to a factor of three.
 
-Use only the keys shown above. Enter whole numbers without decimal points.
+Use only the keys shown above. Enter whole numbers without decimal points for numeric settings. The limits on `recall.max_results` and `recall.max_tokens` apply even when `recall.enabled` is `false`.
 
 | Setting | Range | Effect |
 | --- | --- | --- |
@@ -111,6 +112,9 @@ Use only the keys shown above. Enter whole numbers without decimal points.
 | `reserve_tokens` | 1 to `context_window` minus 1 | The service subtracts this from the window to get the input budget. The default is one eighth of the window. It doesn't set the provider's output limit. |
 | `tool_results.max_tokens` | 64 to 100,000,000 | Caps each tool result on every model request, even below budget. The default is 8,000 tokens. |
 | `tool_results.prune_after_turns` | 1 to 2,147,483,647 | Sets how many newer user messages make a result eligible for early pruning. The default is 3. Tool calls and approval requests don't start new turns. |
+| `recall.enabled` | `true` or `false` | Adds the `recall` tool when you set a context window. The default is `true`. |
+| `recall.max_results` | 1 to 20 | Limits the number of messages per page. The default is 5. |
+| `recall.max_tokens` | 64 to 16,000 | Caps each recall response. The default is 8,000 tokens. The service uses `tool_results.max_tokens` if it's lower. |
 
 Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID. PostgreSQL and SSE keep the full results.
 
@@ -120,7 +124,7 @@ The service shortens only tool results. If the input still exceeds the budget, t
 
 ### Session recall
 
-When you set a context window, the service adds a `recall` tool. The model can search the current session, including tool results from the current turn. It can also read a message by its UUID, which stays the same after the service saves it.
+When you set a context window, the service adds a `recall` tool by default. Set `recall.enabled` to `false` to disable it without turning off context management. The model can search only the current session, including tool results from the current turn. It can also read a message by its UUID, which stays the same after the service saves it.
 
 | Arguments | Result |
 | --- | --- |
@@ -130,7 +134,7 @@ When you set a context window, the service adds a `recall` tool. The model can s
 
 Use `page` (starting at 1) for more matches. To read part of a long result, expand a single UUID with `offset` (starting at 0) and `limit` in bytes. A clipped result includes the next offset. Recall excludes previous recall results and private provider state. As with other tools, the application receives the result over SSE.
 
-The defaults are `"recall":{"enabled":true,"max_results":5,"max_tokens":8000}`. Each response fits the smaller of the recall and tool result caps. Set `enabled` to `false` to disable recall. The tool can't select another session.
+After the next user message, the service caps each earlier recall result at 64 tokens in model requests, even below budget. This cap applies regardless of `tool_results.max_tokens` and `tool_results.prune_after_turns`. The ID in the truncation note identifies the recall result itself. The model can't expand that ID, so it must repeat the lookup. PostgreSQL and SSE keep the full result.
 
 ## Agent provider configuration
 
