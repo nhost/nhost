@@ -39,6 +39,8 @@ func tableAutoEmbeddingsConfiguration(ctx context.Context, cl *hasura.Client) er
 					"updated_at":  {CustomName: "updatedAt"},
 					"name":        {CustomName: "name"},
 					"model":       {CustomName: "model"},
+					"provider":    {CustomName: "provider"},
+					"dimensions":  {CustomName: "dimensions"},
 					"schema_name": {CustomName: "schemaName"},
 					"table_name":  {CustomName: "tableName"},
 					"column_name": {CustomName: "columnName"},
