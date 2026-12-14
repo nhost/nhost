@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"testing"
@@ -39,14 +40,14 @@ func TestCheckpointRoundTrip(t *testing.T) {
 	turn := newTurn("session", a, nil)
 	timestamp := time.Unix(100, 0)
 	old := &hasura.GetAgentMessages_AiAgentMessages{
-		ID:        "archived",
+		ID:        "af7b9bad-f17a-4b9e-822d-daf3454c5620",
 		Role:      "user",
 		Content:   "original " + strings.Repeat("q", 7000),
 		Seq:       1,
 		CreatedAt: timestamp,
 	}
 	tail := &hasura.GetAgentMessages_AiAgentMessages{
-		ID:        "recent",
+		ID:        "af7b9bad-f17a-4b9e-822d-daf3454c5621",
 		Role:      "user",
 		Content:   "latest",
 		Seq:       2,
@@ -58,7 +59,7 @@ func TestCheckpointRoundTrip(t *testing.T) {
 		GetContextCheckpoint(gomock.Any(), "session").
 		Return(checkpointResponse(7, nil), nil)
 	hc.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{old, tail}}, nil)
 
 	h, err := svc.loadMessages(t.Context(), slog.Default(), "session", a)
@@ -102,7 +103,7 @@ func TestCheckpointRoundTrip(t *testing.T) {
 		GetContextCheckpoint(gomock.Any(), "session").
 		Return(checkpointResponse(7, &checkpoint), nil)
 	hc.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
 		DoAndReturn(func(_ context.Context, where hasura.AiAgentMessagesBoolExp, _ *int64, _ hasura.OrderBy, _ ...any) (*hasura.GetAgentMessages, error) {
 			if *where.SessionID.Eq != "session" || *where.And[0].Or[1].Seq.Gt != 1 ||
 				*where.And[0].Or[1].CreatedAt.Eq != timestamp {
@@ -133,12 +134,12 @@ func TestCheckpointRoundTrip(t *testing.T) {
 		args      string
 		direction hasura.OrderBy
 	}{
-		{`{"expand":["archived"]}`, hasura.OrderByAsc},
+		{fmt.Sprintf(`{"expand":[%q]}`, old.ID), hasura.OrderByAsc},
 		{`{"query":"original"}`, hasura.OrderByDesc},
-		{`{"range":["archived","recent"]}`, hasura.OrderByAsc},
+		{fmt.Sprintf(`{"range":[%q,%q]}`, old.ID, tail.ID), hasura.OrderByAsc},
 	} {
 		hc.EXPECT().
-			GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), tc.direction).
+			GetAgentMessages(gomock.Any(), gomock.Any(), new(archivePageSize), tc.direction).
 			DoAndReturn(func(_ context.Context, where hasura.AiAgentMessagesBoolExp, _ *int64, _ hasura.OrderBy, _ ...any) (*hasura.GetAgentMessages, error) {
 				if *where.SessionID.Eq != "session" || *where.Not.Or[1].Seq.Gt != 1 {
 					t.Fatal("unscoped archive")
@@ -173,7 +174,7 @@ func TestCheckpointFallbackAndPagination(t *testing.T) {
 		GetContextCheckpoint(gomock.Any(), "session").
 		Return(checkpointResponse(0, stale), nil)
 
-	rows := make([]*hasura.GetAgentMessages_AiAgentMessages, messagePageSize)
+	rows := make([]*hasura.GetAgentMessages_AiAgentMessages, replayPageSize)
 	for i := range rows {
 		rows[i] = &hasura.GetAgentMessages_AiAgentMessages{
 			Role: provider.RoleAssistant,
@@ -182,12 +183,12 @@ func TestCheckpointFallbackAndPagination(t *testing.T) {
 	}
 
 	hc.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{AiAgentMessages: rows}, nil)
 	hc.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
 		DoAndReturn(func(_ context.Context, where hasura.AiAgentMessagesBoolExp, _ *int64, _ hasura.OrderBy, _ ...any) (*hasura.GetAgentMessages, error) {
-			if *where.And[0].Or[1].Seq.Gt != hasura.BigInt(messagePageSize) {
+			if *where.And[0].Or[1].Seq.Gt != hasura.BigInt(replayPageSize) {
 				t.Fatal("did not advance after accounting-only page")
 			}
 
@@ -217,7 +218,7 @@ func TestCheckpointApprovalResumesWithRecall(t *testing.T) {
 	hc.EXPECT().GetAgent(gomock.Any(), agent.ID).Return(&hasura.GetAgent{AiAgent: agent}, nil)
 	cp := &hasura.GetContextCheckpoint_AiAgentContextCheckpoint{
 		PolicyHash: checkpointHash(agent),
-		ThroughID:  "past",
+		ThroughID:  "af7b9bad-f17a-4b9e-822d-daf3454c5622",
 		ThroughSeq: 1,
 		Summary:    []byte(`["earlier turn"]`),
 	}
@@ -230,15 +231,15 @@ func TestCheckpointApprovalResumesWithRecall(t *testing.T) {
 		Role:   "assistant",
 		TurnID: new("same-turn"),
 		ToolCalls: []byte(
-			`[{"id":"a","name":"recall","arguments":"{\"expand\":[\"past\"]}","provider_metadata":"opaque"},{"id":"b","name":"web_search","arguments":"{}"}]`,
+			`[{"id":"a","name":"recall","arguments":"{\"expand\":[\"af7b9bad-f17a-4b9e-822d-daf3454c5622\"]}","provider_metadata":"opaque"},{"id":"b","name":"web_search","arguments":"{}"}]`,
 		),
 	}
 	hc.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{{ID: "new", Role: "user", Content: "check"}, pending}}, nil)
 	hc.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
-		Return(&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{{ID: "past", Role: "user", Content: "original " + strings.Repeat("q", 15000)}}}, nil)
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(archivePageSize), hasura.OrderByAsc).
+		Return(&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{{ID: "af7b9bad-f17a-4b9e-822d-daf3454c5622", Role: "user", Content: "original " + strings.Repeat("q", 15000)}}}, nil)
 	captured := captureMessages(hc, 1)
 	p := providermock.NewMockProvider(ctrl)
 	p.EXPECT().
@@ -305,7 +306,7 @@ func TestCheckpointLoadFailures(t *testing.T) {
 			a.ContextConfig = []byte(`{"context_window":2048}`)
 
 			cp := &hasura.GetContextCheckpoint_AiAgentContextCheckpoint{
-				ThroughID:       "past",
+				ThroughID:       "af7b9bad-f17a-4b9e-822d-daf3454c5622",
 				ContextRevision: 2,
 				PolicyHash:      checkpointHash(a),
 				Summary:         []byte(tc.summary),
@@ -319,7 +320,7 @@ func TestCheckpointLoadFailures(t *testing.T) {
 				Return(checkpointResponse(2, cp), tc.loadErr)
 			hc.EXPECT().GetAgentMessages(gomock.Any(), hasura.AiAgentMessagesBoolExp{
 				SessionID: &hasura.UUIDComparisonExp{Eq: new("session")},
-			}, new(messagePageSize), hasura.OrderByAsc).Return(&hasura.GetAgentMessages{}, nil)
+			}, new(replayPageSize), hasura.OrderByAsc).Return(&hasura.GetAgentMessages{}, nil)
 
 			var logs strings.Builder
 
@@ -471,5 +472,150 @@ func TestRecallArchiveFailure(t *testing.T) {
 		!strings.Contains(logs.String(), "Hasura HTTP 503") ||
 		strings.Contains(logs.String(), "private") {
 		t.Errorf("result=%+v logs=%s", result, logs.String())
+	}
+}
+
+func TestRecallCheckpointIDs(t *testing.T) {
+	t.Parallel()
+
+	const (
+		old    = "aa000000-0000-4000-8000-000000000001"
+		recent = "bb000000-0000-4000-8000-000000000002"
+		last   = "cc000000-0000-4000-8000-000000000003"
+	)
+
+	for _, tc := range []struct {
+		name, args string
+		lookup     bool
+		want       []string
+	}{
+		{"invalid ID", `{"expand":["call_123"]}`, false, nil},
+		{"tail only", fmt.Sprintf(`{"expand":["bad",%q]}`, strings.ToUpper(recent)), false, []string{recent}},
+		{"mixed IDs", fmt.Sprintf(`{"expand":[%q,"bad",%q,%q]}`, last, strings.ToUpper(old), old), true, []string{last, old}},
+		{"tail range", fmt.Sprintf(`{"range":[%q,%q]}`, recent, last), false, []string{recent, last}},
+		{"reversed range", fmt.Sprintf(`{"range":[%q,%q]}`, last, old), false, nil},
+		{"archive to tail", fmt.Sprintf(`{"range":[%q,%q]}`, old, last), true, []string{old, recent, last}},
+		{"single message", fmt.Sprintf(`{"range":[%q,%q]}`, old, old), true, []string{old}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			hc := mock.NewMockhasuraClient(gomock.NewController(t))
+			through := &messageCursor{seq: 1}
+
+			r := sessionRecall{
+				archive: &messageArchive{sessionID: "session", client: hc, through: through},
+				config:  recallConfig{MaxTokens: 1024, MaxResults: 5},
+				records: []messageRecord{
+					{id: recent, Role: provider.RoleUser, Content: "recent"},
+					{id: last, Role: provider.RoleUser, Content: "last"},
+				},
+			}
+			if tc.lookup {
+				hc.EXPECT().GetAgentMessages(gomock.Any(), hasura.AiAgentMessagesBoolExp{
+					SessionID: &hasura.UUIDComparisonExp{Eq: new("session")},
+					Not:       through.beyond(hasura.OrderByAsc),
+					ID:        &hasura.UUIDComparisonExp{In: []string{old}},
+				}, new(archivePageSize), hasura.OrderByAsc).Return(&hasura.GetAgentMessages{
+					AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{
+						{ID: old, Role: "user", Content: "old", Seq: 1},
+					},
+				}, nil)
+			}
+
+			got, err := r.Execute(t.Context(), tc.args, slog.Default())
+			if err != nil || len(tc.want) == 0 && got != "No matching session messages." ||
+				strings.Count(got, "[") != len(tc.want) {
+				t.Fatalf("unexpected result: %q, %v", got, err)
+			}
+
+			for _, id := range tc.want {
+				var ok bool
+
+				_, got, ok = strings.Cut(got, "["+id+" ")
+				if !ok {
+					t.Fatalf("missing or out-of-order ID %s", id)
+				}
+			}
+		})
+	}
+}
+
+func TestRecallArchivedRange(t *testing.T) {
+	t.Parallel()
+
+	hc := mock.NewMockhasuraClient(gomock.NewController(t))
+	through := &messageCursor{seq: 200}
+	r := sessionRecall{
+		archive: &messageArchive{sessionID: "session", client: hc, through: through},
+		config:  recallConfig{MaxTokens: 1024, MaxResults: 1},
+	}
+	first := &hasura.GetAgentMessages_AiAgentMessages{
+		ID:      "aa000000-0000-4000-8000-000000000001",
+		Seq:     10,
+		Role:    "user",
+		Content: "first",
+	}
+	last := &hasura.GetAgentMessages_AiAgentMessages{
+		ID:      "aa000000-0000-4000-8000-000000000002",
+		Seq:     100,
+		Role:    "user",
+		Content: "last",
+	}
+	lookup := hasura.AiAgentMessagesBoolExp{
+		SessionID: &hasura.UUIDComparisonExp{Eq: new("session")},
+		Not:       through.beyond(hasura.OrderByAsc),
+		ID:        &hasura.UUIDComparisonExp{In: []string{first.ID, last.ID}},
+	}
+	hc.EXPECT().
+		GetAgentMessages(gomock.Any(), lookup, new(archivePageSize), hasura.OrderByAsc).
+		Return(&hasura.GetAgentMessages{
+			AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{first, last},
+		}, nil)
+
+	// A full page would trigger a second fetch if recall kept scanning to the end.
+	rows := make([]*hasura.GetAgentMessages_AiAgentMessages, archivePageSize)
+	for i := range rows {
+		rows[i] = &hasura.GetAgentMessages_AiAgentMessages{
+			Seq:     first.Seq + hasura.BigInt(i) + 1,
+			Role:    "assistant",
+			Content: "next",
+		}
+	}
+
+	hc.EXPECT().GetAgentMessages(gomock.Any(), hasura.AiAgentMessagesBoolExp{
+		SessionID: lookup.SessionID, Not: cursorOf(last).beyond(hasura.OrderByAsc),
+		And: []*hasura.AiAgentMessagesBoolExp{cursorOf(first).beyond(hasura.OrderByAsc)},
+	}, new(archivePageSize), hasura.OrderByAsc).Return(&hasura.GetAgentMessages{AiAgentMessages: rows}, nil)
+
+	args := fmt.Sprintf(`{"range":[%q,%q]}`, first.ID, last.ID)
+
+	got, err := r.Execute(t.Context(), args, slog.Default())
+	if err != nil || !strings.Contains(got, "first\n[more: request next page]") ||
+		r.archive.through != through {
+		t.Fatalf("unexpected archive page: %q, %v", got, err)
+	}
+}
+
+func TestUnmanagedReplay(t *testing.T) {
+	t.Parallel()
+	hc := mock.NewMockhasuraClient(gomock.NewController(t))
+	svc := &Service{hasura: hc}
+
+	rows := make([]*hasura.GetAgentMessages_AiAgentMessages, 200)
+	for i := range rows {
+		rows[i] = &hasura.GetAgentMessages_AiAgentMessages{
+			Seq:     hasura.BigInt(i) + 1,
+			Role:    "user",
+			Content: "message",
+		}
+	}
+
+	hc.EXPECT().GetAgentMessages(gomock.Any(), hasura.AiAgentMessagesBoolExp{
+		SessionID: &hasura.UUIDComparisonExp{Eq: new("session")},
+	}, new(int64(512)), hasura.OrderByAsc).Return(&hasura.GetAgentMessages{AiAgentMessages: rows}, nil)
+
+	h, err := svc.loadMessages(t.Context(), slog.Default(), "session", testAgent())
+	if err != nil || len(h.messages) != len(rows) {
+		t.Fatalf("replayed %d messages: %v", len(h.messages), err)
 	}
 }

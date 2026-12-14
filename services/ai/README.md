@@ -143,7 +143,7 @@ data: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_t
 
 After compaction the service caches one summary per session in `ai.agent_context_checkpoints`. It stores the last covered message ID, timestamp, sequence, and a hash of the compiler version and agent settings. Keep this table private to the service. Its excerpts can include user messages.
 
-Later requests read the checkpoint and the messages after it. The service reads in pages of 64 rows. A cold start or a change to the context policy, model, instructions, or tools can require a full replay. A cache failure doesn't stop a turn. Deleting the session removes its checkpoint.
+Later requests read the checkpoint and the messages after it. The service reads up to 512 rows per page for replay and up to 64 per page for recall. A cold start or a change to the context policy, model, instructions, or tools can require a full replay. A cache failure doesn't stop a turn. Deleting the session removes its checkpoint.
 
 Editing, deleting, or backfilling messages clears the checkpoint and advances the session's transcript revision. Moving a message does this for both sessions. PostgreSQL discards any checkpoint that a turn tries to save from an older revision. Appending new messages leaves the revision unchanged.
 

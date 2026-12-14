@@ -5,17 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"iter"
 	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
-	"github.com/nhost/nhost/services/ai/hasura"
-
+	"github.com/google/uuid"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
+	"github.com/nhost/nhost/services/ai/hasura"
 )
 
 const (
@@ -123,7 +122,29 @@ func parseRecall(args string) (recallRequest, error) {
 		return recallRequest{}, errRecallInput
 	}
 
+	// Preserve input order, including equal endpoints in a single-message range.
+	unique := q.Expand[:0]
+	for _, id := range q.Expand {
+		id = canonicalMessageID(id)
+		if !slices.Contains(unique, id) {
+			unique = append(unique, id)
+		}
+	}
+
+	q.Expand = unique
+	for i, id := range q.Range {
+		q.Range[i] = canonicalMessageID(id)
+	}
+
 	return q, nil
+}
+
+func canonicalMessageID(id string) string {
+	if parsed, err := uuid.Parse(id); err == nil {
+		return parsed.String()
+	}
+
+	return id
 }
 
 func (q recallRequest) validMode() bool {
@@ -172,8 +193,17 @@ func (r *sessionRecall) expand(ctx context.Context, ids []string) ([]messageReco
 		}
 	}
 
-	if r.archive != nil && len(found) < len(ids) {
-		for m, err := range r.archive.scan(ctx, true, hasura.OrderByAsc, ids) {
+	// A single malformed UUID would fail Hasura's entire _in filter. Never
+	// send an empty filter either: that would request the whole archive.
+	var missing []string
+	for _, id := range ids {
+		if _, ok := found[id]; !ok && uuid.Validate(id) == nil && !slices.Contains(missing, id) {
+			missing = append(missing, id)
+		}
+	}
+
+	if r.archive != nil && len(missing) != 0 {
+		for m, err := range r.archive.scan(ctx, hasura.OrderByAsc, missing, nil) {
 			if err != nil {
 				return nil, err
 			}
@@ -192,39 +222,6 @@ func (r *sessionRecall) expand(ctx context.Context, ids []string) ([]messageReco
 	return records, nil
 }
 
-// Iterate in display order. Search visits the newest results first and stops
-// fetching pages as soon as the requested page and its lookahead are full.
-func (r *sessionRecall) ordered(ctx context.Context, search bool) iter.Seq2[messageRecord, error] {
-	return func(yield func(messageRecord, error) bool) {
-		direction := hasura.OrderByAsc
-		if search {
-			direction = hasura.OrderByDesc
-
-			for _, m := range slices.Backward(r.records) {
-				if !yield(m, nil) {
-					return
-				}
-			}
-		}
-
-		if r.archive != nil {
-			for m, err := range r.archive.scan(ctx, true, direction, nil) {
-				if !yield(m, err) {
-					return
-				}
-			}
-		}
-
-		if !search {
-			for _, m := range r.records {
-				if !yield(m, nil) {
-					return
-				}
-			}
-		}
-	}
-}
-
 type recallPage struct {
 	skip     int
 	count    int
@@ -232,11 +229,24 @@ type recallPage struct {
 	keywords []string
 }
 
-func (p *recallPage) take(m messageRecord) bool {
-	if len(p.records) > p.count {
-		return false
+func (p *recallPage) takeRecords(
+	ctx context.Context,
+	records []messageRecord,
+) ([]messageRecord, error) {
+	for _, m := range records {
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("recall canceled: %w", err)
+		}
+
+		if !p.take(m) {
+			break
+		}
 	}
 
+	return p.records, nil
+}
+
+func (p *recallPage) take(m messageRecord) bool {
 	text := recallText(m)
 	if text == "" || !matches(text, p.keywords) {
 		return true
@@ -269,45 +279,93 @@ func (r *sessionRecall) selectPage(
 			return nil, err
 		}
 
-		for _, m := range records {
-			if !page.take(m) {
-				break
-			}
-		}
-
-		return page.records, nil
+		return page.takeRecords(ctx, records)
 	}
 
-	started := q.Range == nil
-	for m, err := range r.ordered(ctx, q.Query != "") {
-		if err != nil {
-			return nil, err
-		}
+	if q.Range != nil {
+		return r.rangePage(ctx, q.Range, &page)
+	}
 
+	for _, m := range slices.Backward(r.records) {
 		if err := ctx.Err(); err != nil {
 			return nil, fmt.Errorf("recall canceled: %w", err)
 		}
 
-		if !started && m.id != q.Range[0] {
-			continue
-		}
-
-		started = true
-
-		if !page.take(m) && q.Range == nil {
-			return page.records, nil
-		}
-
-		if q.Range != nil && m.id == q.Range[1] {
+		if !page.take(m) {
 			return page.records, nil
 		}
 	}
 
-	if q.Range != nil {
-		return nil, nil
+	if r.archive != nil {
+		for m, err := range r.archive.scan(ctx, hasura.OrderByDesc, nil, nil) {
+			if err != nil {
+				return nil, err
+			}
+
+			if !page.take(m) {
+				break
+			}
+		}
 	}
 
 	return page.records, nil
+}
+
+func (r *sessionRecall) rangePage(
+	ctx context.Context,
+	ids []string,
+	page *recallPage,
+) ([]messageRecord, error) {
+	start := slices.IndexFunc(r.records, func(m messageRecord) bool { return m.id == ids[0] })
+
+	end := slices.IndexFunc(r.records, func(m messageRecord) bool { return m.id == ids[1] })
+	if start >= 0 {
+		if end < start {
+			return nil, nil
+		}
+
+		return page.takeRecords(ctx, r.records[start:end+1])
+	}
+
+	if r.archive == nil {
+		return nil, nil
+	}
+
+	// Validate both endpoints before paging so lookahead can stop the scan
+	// without accepting a missing or reversed end.
+	bounds, err := r.expand(ctx, ids)
+	if err != nil || len(bounds) != len(ids) {
+		return nil, err
+	}
+
+	// Narrow a local copy, not the checkpoint shared by other recall calls.
+	archive := *r.archive
+	if end < 0 {
+		archive.through = bounds[1].cursor
+	}
+
+	first := bounds[0]
+	if archive.through.before(first.cursor) {
+		return nil, nil
+	}
+
+	if !page.take(first) {
+		return page.records, nil
+	}
+
+	if first.cursor.before(archive.through) {
+		for m, err := range archive.scan(ctx, hasura.OrderByAsc, nil, first.cursor) {
+			if err != nil {
+				return nil, err
+			}
+
+			if !page.take(m) {
+				return page.records, nil
+			}
+		}
+	}
+
+	return page.takeRecords(ctx, r.records[:end+1])
 }
 
 func (r *sessionRecall) Execute(
