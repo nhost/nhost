@@ -2,7 +2,6 @@ package oauth2_test
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"testing"
 
@@ -97,14 +96,18 @@ func TestRevokeToken(t *testing.T) {
 			expectedErr: nil,
 		},
 		{
-			name: "success - delete fails but revoke still succeeds",
+			name: "error - token delete fails",
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				m := mock.NewMockDBClient(ctrl)
 				m.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), clientID).
 					Return(confidentialClient, nil)
 				m.EXPECT().DeleteOAuth2RefreshTokenByHashAndClientID(
-					gomock.Any(), gomock.Any(),
-				).Return(errors.New("db error")) //nolint:err113
+					gomock.Any(),
+					sql.DeleteOAuth2RefreshTokenByHashAndClientIDParams{
+						TokenHash: tokenHash,
+						ClientID:  clientID,
+					},
+				).Return(context.DeadlineExceeded)
 
 				return m
 			},
@@ -118,7 +121,10 @@ func TestRevokeToken(t *testing.T) {
 				ClientId:     new(clientID),
 				ClientSecret: new("secret"),
 			},
-			expectedErr: nil,
+			expectedErr: &oauth2.Error{
+				Err:         "server_error",
+				Description: "Internal server error",
+			},
 		},
 		{
 			name: "error - nil client_id",

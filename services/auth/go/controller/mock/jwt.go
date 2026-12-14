@@ -54,3 +54,56 @@ func (mr *MockCustomClaimerMockRecorder) GetClaims(ctx, userID any) *gomock.Call
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetClaims", reflect.TypeOf((*MockCustomClaimer)(nil).GetClaims), ctx, userID)
 }
+
+// MockOAuth2CustomClaimer is a mock of OAuth2CustomClaimer interface.
+type MockOAuth2CustomClaimer struct {
+	ctrl     *gomock.Controller
+	recorder *MockOAuth2CustomClaimerMockRecorder
+	isgomock struct{}
+}
+
+// MockOAuth2CustomClaimerMockRecorder is the mock recorder for MockOAuth2CustomClaimer.
+type MockOAuth2CustomClaimerMockRecorder struct {
+	mock *MockOAuth2CustomClaimer
+}
+
+// NewMockOAuth2CustomClaimer creates a new mock instance.
+func NewMockOAuth2CustomClaimer(ctrl *gomock.Controller) *MockOAuth2CustomClaimer {
+	mock := &MockOAuth2CustomClaimer{ctrl: ctrl}
+	mock.recorder = &MockOAuth2CustomClaimerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockOAuth2CustomClaimer) EXPECT() *MockOAuth2CustomClaimerMockRecorder {
+	return m.recorder
+}
+
+// GetClaims mocks base method.
+func (m *MockOAuth2CustomClaimer) GetClaims(ctx context.Context, userID, grantID string) (map[string]any, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetClaims", ctx, userID, grantID)
+	ret0, _ := ret[0].(map[string]any)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetClaims indicates an expected call of GetClaims.
+func (mr *MockOAuth2CustomClaimerMockRecorder) GetClaims(ctx, userID, grantID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetClaims", reflect.TypeOf((*MockOAuth2CustomClaimer)(nil).GetClaims), ctx, userID, grantID)
+}
+
+// GrantScoped mocks base method.
+func (m *MockOAuth2CustomClaimer) GrantScoped() bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GrantScoped")
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// GrantScoped indicates an expected call of GrantScoped.
+func (mr *MockOAuth2CustomClaimerMockRecorder) GrantScoped() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GrantScoped", reflect.TypeOf((*MockOAuth2CustomClaimer)(nil).GrantScoped))
+}

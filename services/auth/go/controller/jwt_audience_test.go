@@ -30,6 +30,7 @@ func newAudienceGetter(t *testing.T, audience string) *controller.JWTGetter {
 		jwtSecret,
 		time.Hour,
 		nil,
+		nil,
 		controller.ElevationConfig{Mode: "disabled"},
 		nil,
 		"hasura-auth",

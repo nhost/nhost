@@ -187,6 +187,7 @@ const (
 	flagTwitterConsumerKey                       = "twitter-consumer-key"
 	flagTwitterConsumerSecret                    = "twitter-consumer-secret"
 	flagDisableAutoSignup                        = "disable-auto-signup"
+	flagOAuth2ProviderAccessTokenCustomClaims    = "oauth2-provider-access-token-custom-claims" //nolint:gosec // Flag.
 	flagOAuth2ProviderEnabled                    = "oauth2-provider-enabled"
 	flagOAuth2ProviderLoginURL                   = "oauth2-provider-login-url"
 	flagOAuth2ProviderAccessTokenTTL             = "oauth2-provider-access-token-ttl"  //nolint:gosec
@@ -1350,6 +1351,13 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 				Category: "oauth2-provider",
 				Value:    900, //nolint:mnd
 				Sources:  cli.EnvVars("AUTH_OAUTH2_PROVIDER_ACCESS_TOKEN_TTL"),
+			},
+			&cli.StringFlag{ //nolint:exhaustruct
+				Name:     flagOAuth2ProviderAccessTokenCustomClaims,
+				Category: "oauth2-provider",
+				Usage:    "JSON array of OAuth2 access-token custom claim paths",
+				Sources:  cli.EnvVars("AUTH_OAUTH2_PROVIDER_ACCESS_TOKEN_CUSTOM_CLAIMS"),
+				Value:    "",
 			},
 			&cli.IntFlag{ //nolint: exhaustruct
 				Name:     flagOAuth2ProviderRefreshTokenTTL,

@@ -77,6 +77,7 @@ type Config struct {
 	SMSGenericBodyTemplate                   string        `json:"AUTH_SMS_GENERIC_BODY_TEMPLATE"`
 	ServerPrefix                             string        `json:"AUTH_SERVER_PREFIX"`
 	DisableAutoSignup                        bool          `json:"AUTH_DISABLE_AUTO_SIGNUP"`
+	OAuth2ProviderAccessTokenCustomClaims    string        `json:"AUTH_OAUTH2_PROVIDER_ACCESS_TOKEN_CUSTOM_CLAIMS"`
 	OAuth2ProviderEnabled                    bool          `json:"AUTH_OAUTH2_PROVIDER_ENABLED"`
 	OAuth2ProviderLoginURL                   string        `json:"AUTH_OAUTH2_PROVIDER_LOGIN_URL"`
 	OAuth2ProviderAccessTokenTTL             int           `json:"AUTH_OAUTH2_PROVIDER_ACCESS_TOKEN_TTL"`

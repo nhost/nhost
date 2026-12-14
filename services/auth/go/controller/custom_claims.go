@@ -18,6 +18,8 @@ import (
 	"k8s.io/client-go/util/jsonpath"
 )
 
+var errClaimsResponse = errors.New("malformed claims response")
+
 func mergeMaps(map1, map2 map[string]any) map[string]any {
 	result := make(map[string]any)
 
@@ -229,6 +231,32 @@ func NewCustomClaims(
 	defaults map[string]any,
 	requestInterceptor ...RequestInterceptor,
 ) (*CustomClaims, error) {
+	claims, jsonPaths, err := customClaimsSelection(rawClaims)
+	if err != nil {
+		return nil, err
+	}
+
+	var query string
+	if len(claims) > 0 {
+		query = fmt.Sprintf(
+			"query GetClaims($id: uuid!) { user(id:$id) %s }",
+			claimsMapToGraphql(claims),
+		)
+	}
+
+	return &CustomClaims{
+		graphqlQuery:       query,
+		jsonPaths:          jsonPaths,
+		httpclient:         httpclient,
+		graphqlURL:         graphqlURL,
+		requestInterceptor: requestInterceptor,
+		defaults:           defaults,
+	}, nil
+}
+
+func customClaimsSelection(
+	rawClaims map[string]string,
+) (map[string]any, map[string]jsonPath, error) {
 	claims := make(map[string]any)
 	jsonPaths := make(map[string]jsonPath)
 
@@ -269,7 +297,7 @@ func NewCustomClaims(
 
 		jpath := fmt.Sprintf("{ .%s }", strings.ReplaceAll(val, "[]", "[*]"))
 		if err := j.Parse(jpath); err != nil {
-			return nil, fmt.Errorf("failed to parse jsonpath for claim '%s': %w", name, err)
+			return nil, nil, fmt.Errorf("failed to parse jsonpath for claim '%s': %w", name, err)
 		}
 
 		jsonPaths[name] = jsonPath{
@@ -278,22 +306,7 @@ func NewCustomClaims(
 		}
 	}
 
-	var query string
-	if len(claims) > 0 {
-		query = fmt.Sprintf(
-			"query GetClaims($id: uuid!) { user(id:$id) %s }",
-			claimsMapToGraphql(claims),
-		)
-	}
-
-	return &CustomClaims{
-		graphqlQuery:       query,
-		jsonPaths:          jsonPaths,
-		httpclient:         httpclient,
-		graphqlURL:         graphqlURL,
-		requestInterceptor: requestInterceptor,
-		defaults:           defaults,
-	}, nil
+	return claims, jsonPaths, nil
 }
 
 func (c *CustomClaims) GraphQLQuery() string {
@@ -347,7 +360,7 @@ func (c *CustomClaims) ExtractClaims(data any) (map[string]any, error) {
 			got = c.getClaimsBackwardsCompatibility(data, strings.Split(j.path, "."))
 		} else {
 			v, err := j.jpath.FindResults(data)
-			if err != nil {
+			if err != nil || len(v) == 0 || (len(v[0]) == 0 && !j.IsArrary()) {
 				claims[name] = c.defaultOrNil(name)
 				continue
 			}
@@ -375,17 +388,27 @@ func (c *CustomClaims) ExtractClaims(data any) (map[string]any, error) {
 }
 
 func (c *CustomClaims) makeRequest(ctx context.Context, userID string) (map[string]any, error) {
+	return customClaimsRequest(ctx, c.httpclient, c.graphqlURL, c.graphqlQuery,
+		map[string]any{"id": userID}, false, c.requestInterceptor)
+}
+
+func customClaimsRequest(
+	ctx context.Context,
+	httpclient *http.Client,
+	graphqlURL, query string,
+	variables map[string]any,
+	rejectTrailing bool,
+	interceptors []RequestInterceptor,
+) (map[string]any, error) {
 	buf := new(bytes.Buffer)
 	if err := json.NewEncoder(buf).Encode(map[string]any{
-		"query": c.graphqlQuery,
-		"variables": map[string]any{
-			"id": userID,
-		},
+		"query":     query,
+		"variables": variables,
 	}); err != nil {
 		return nil, fmt.Errorf("failed to encode request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.graphqlURL, buf)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, graphqlURL, buf)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
@@ -393,11 +416,11 @@ func (c *CustomClaims) makeRequest(ctx context.Context, userID string) (map[stri
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 
-	for _, interceptor := range c.requestInterceptor {
+	for _, interceptor := range interceptors {
 		interceptor(req)
 	}
 
-	resp, err := c.httpclient.Do(req)
+	resp, err := httpclient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to make request: %w", err)
 	}
@@ -423,9 +446,22 @@ func (c *CustomClaims) makeRequest(ctx context.Context, userID string) (map[stri
 		)
 	}
 
+	return decodeCustomClaimsResponse(resp.Body, rejectTrailing)
+}
+
+func decodeCustomClaimsResponse(reader io.Reader, rejectTrailing bool) (map[string]any, error) {
 	var data map[string]any
-	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+
+	decoder := json.NewDecoder(reader)
+	if err := decoder.Decode(&data); err != nil {
 		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	if rejectTrailing {
+		var trailing any
+		if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+			return nil, fmt.Errorf("%w: unexpected trailing data", errClaimsResponse)
+		}
 	}
 
 	return data, nil

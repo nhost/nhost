@@ -41,6 +41,7 @@ func (p *Provider) RevokeToken(
 		},
 	); err != nil {
 		logger.ErrorContext(ctx, "error revoking OAuth2 token", logError(err))
+		return &Error{Err: "server_error", Description: "Internal server error"}
 	}
 
 	return nil

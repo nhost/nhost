@@ -134,5 +134,9 @@ func getConfig(cmd *cli.Command) (controller.Config, error) { //nolint:funlen
 		OAuth2ProviderCIMDAllowInsecureTransport: cmd.Bool(
 			flagOAuth2ProviderCIMDAllowInsecureTransport,
 		),
+
+		OAuth2ProviderAccessTokenCustomClaims: cmd.String(
+			flagOAuth2ProviderAccessTokenCustomClaims,
+		),
 	}, nil
 }

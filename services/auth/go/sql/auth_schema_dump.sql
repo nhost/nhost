@@ -147,7 +147,8 @@ CREATE TABLE auth.oauth2_auth_requests (
     done boolean DEFAULT false NOT NULL,
     auth_time timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    expires_at timestamp with time zone NOT NULL
+    expires_at timestamp with time zone NOT NULL,
+    grant_id uuid
 );
 
 
@@ -211,6 +212,27 @@ COMMENT ON TABLE auth.oauth2_clients IS 'Registered OAuth2 client applications f
 
 
 --
+-- Name: oauth2_grants; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.oauth2_grants (
+    id uuid NOT NULL,
+    client_id text NOT NULL,
+    user_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE auth.oauth2_grants OWNER TO postgres;
+
+--
+-- Name: TABLE oauth2_grants; Type: COMMENT; Schema: auth; Owner: postgres
+--
+
+COMMENT ON TABLE auth.oauth2_grants IS 'OAuth2 grants linking user consent to a client application.';
+
+
+--
 -- Name: oauth2_refresh_tokens; Type: TABLE; Schema: auth; Owner: postgres
 --
 
@@ -222,7 +244,8 @@ CREATE TABLE auth.oauth2_refresh_tokens (
     user_id uuid NOT NULL,
     scopes text[] DEFAULT '{}'::text[] NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    expires_at timestamp with time zone NOT NULL
+    expires_at timestamp with time zone NOT NULL,
+    grant_id uuid
 );
 
 
@@ -539,6 +562,22 @@ ALTER TABLE ONLY auth.oauth2_clients
 
 
 --
+-- Name: oauth2_grants oauth2_grants_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.oauth2_grants
+    ADD CONSTRAINT oauth2_grants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oauth2_refresh_tokens oauth2_refresh_tokens_grant_id_key; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.oauth2_refresh_tokens
+    ADD CONSTRAINT oauth2_refresh_tokens_grant_id_key UNIQUE (grant_id);
+
+
+--
 -- Name: oauth2_refresh_tokens oauth2_refresh_tokens_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
 --
 
@@ -713,6 +752,13 @@ CREATE INDEX oauth2_auth_requests_expires_at_idx ON auth.oauth2_auth_requests US
 
 
 --
+-- Name: oauth2_auth_requests_grant_id_idx; Type: INDEX; Schema: auth; Owner: postgres
+--
+
+CREATE INDEX oauth2_auth_requests_grant_id_idx ON auth.oauth2_auth_requests USING btree (grant_id);
+
+
+--
 -- Name: oauth2_auth_requests_user_id_idx; Type: INDEX; Schema: auth; Owner: postgres
 --
 
@@ -731,6 +777,20 @@ CREATE INDEX oauth2_authorization_codes_expires_at_idx ON auth.oauth2_authorizat
 --
 
 CREATE INDEX oauth2_clients_created_by_idx ON auth.oauth2_clients USING btree (created_by);
+
+
+--
+-- Name: oauth2_grants_client_id_idx; Type: INDEX; Schema: auth; Owner: postgres
+--
+
+CREATE INDEX oauth2_grants_client_id_idx ON auth.oauth2_grants USING btree (client_id);
+
+
+--
+-- Name: oauth2_grants_user_id_idx; Type: INDEX; Schema: auth; Owner: postgres
+--
+
+CREATE INDEX oauth2_grants_user_id_idx ON auth.oauth2_grants USING btree (user_id);
 
 
 --
@@ -955,6 +1015,38 @@ ALTER TABLE ONLY auth.user_roles
 
 ALTER TABLE ONLY auth.user_security_keys
     ADD CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES auth.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: oauth2_auth_requests oauth2_auth_requests_grant_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.oauth2_auth_requests
+    ADD CONSTRAINT oauth2_auth_requests_grant_id_fkey FOREIGN KEY (grant_id) REFERENCES auth.oauth2_grants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: oauth2_grants oauth2_grants_client_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.oauth2_grants
+    ADD CONSTRAINT oauth2_grants_client_id_fkey FOREIGN KEY (client_id) REFERENCES auth.oauth2_clients(client_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: oauth2_grants oauth2_grants_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.oauth2_grants
+    ADD CONSTRAINT oauth2_grants_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: oauth2_refresh_tokens oauth2_refresh_tokens_grant_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.oauth2_refresh_tokens
+    ADD CONSTRAINT oauth2_refresh_tokens_grant_id_fkey FOREIGN KEY (grant_id) REFERENCES auth.oauth2_grants(id) ON DELETE CASCADE;
 
 
 --

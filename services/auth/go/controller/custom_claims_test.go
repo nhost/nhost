@@ -14,6 +14,7 @@ func TestCustomClaims(t *testing.T) {
 	t.Parallel()
 
 	data := map[string]any{
+		"a": nil,
 		"m": map[string]any{
 			"k":  "v",
 			"l":  []any{"a", "b", "c"},
@@ -129,6 +130,20 @@ func TestCustomClaims(t *testing.T) {
 				"root":        "defaultRoot",
 				"nonexistent": "defaultNonExistent",
 			},
+		},
+		{
+			name:                 "null indexed scalar without default",
+			claims:               map[string]string{"key": "a[0]"},
+			expectedGraphql:      "query GetClaims($id: uuid!) { user(id:$id) {a } }",
+			expectedData:         map[string]any{"key": nil},
+			customClaimsDefaults: nil,
+		},
+		{
+			name:                 "null indexed scalar with default",
+			claims:               map[string]string{"key": "a[0]"},
+			expectedGraphql:      "query GetClaims($id: uuid!) { user(id:$id) {a } }",
+			expectedData:         map[string]any{"key": "fallback"},
+			customClaimsDefaults: map[string]any{"key": "fallback"},
 		},
 		{
 			name: "empty claim path",

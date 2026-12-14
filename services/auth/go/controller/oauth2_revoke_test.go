@@ -94,6 +94,33 @@ func TestOauth2Revoke(t *testing.T) {
 			},
 			expectedResponse: api.Oauth2Revoke200Response{},
 		},
+		{
+			name:   "token delete fails",
+			config: getConfigOAuth2Enabled,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+				mock.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), clientID).
+					Return(client, nil)
+				mock.EXPECT().DeleteOAuth2RefreshTokenByHashAndClientID(
+					gomock.Any(), gomock.Any(),
+				).Return(context.DeadlineExceeded)
+
+				return mock
+			},
+			request: api.Oauth2RevokeRequestObject{
+				Body: &api.OAuth2RevokeRequest{
+					Token:    "some-token",
+					ClientId: &clientID,
+				},
+			},
+			expectedResponse: controller.OAuth2ErrorResponse{
+				StatusCode: http.StatusInternalServerError,
+				Body: api.OAuth2ErrorResponse{
+					Error:            "server_error",
+					ErrorDescription: ptr("Internal server error"),
+				},
+			},
+		},
 	}
 
 	for _, tc := range cases {

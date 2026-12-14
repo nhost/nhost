@@ -551,6 +551,77 @@ func authTables() []metadata.TrackTable { //nolint: funlen,maintidx
 				},
 			},
 		},
+
+		{
+			Type:   "pg_track_table",
+			IsEnum: false,
+			Args: metadata.PgTrackTableArgs{
+				Source: hasuraDBName,
+				Table:  metadata.Table{Schema: "auth", Name: "oauth2_grants"},
+				Configuration: metadata.Configuration{
+					CustomName: "authOauth2Grants",
+					CustomRootFields: metadata.CustomRootFields{
+						Select:               "authOauth2Grants",
+						SelectByPk:           "authOauth2Grant",
+						SelectAggregate:      "authOauth2GrantsAggregate",
+						Insert:               "insertAuthOauth2Grants",
+						InsertOne:            "insertAuthOauth2Grant",
+						Update:               "updateAuthOauth2Grants",
+						UpdateByPk:           "updateAuthOauth2Grant",
+						Delete:               "deleteAuthOauth2Grants",
+						DeleteByPk:           "deleteAuthOauth2Grant",
+						AdditionalProperties: nil,
+					},
+					CustomColumnNames: map[string]string{
+						"id":         "id",
+						"client_id":  "clientId",
+						"user_id":    "userId",
+						"created_at": "createdAt",
+					},
+					AdditionalProperties: nil,
+				},
+				ObjectRelationships: []metadata.ObjectRelationshipConfig{
+					{
+						Name: "client",
+						Using: metadata.ObjectRelationshipConfigUsing{
+							ForeignKeyConstraintOn: "client_id",
+						},
+					},
+					{
+						Name: "user",
+						Using: metadata.ObjectRelationshipConfigUsing{
+							ForeignKeyConstraintOn: "user_id",
+						},
+					},
+				},
+				ArrayRelationships: []metadata.ArrayRelationshipConfig{
+					{
+						Name: "authRequests",
+						Using: metadata.ArrayRelationshipConfigUsing{
+							ForeignKeyConstraintOn: metadata.ForeignKeyConstraintOn{
+								Table: metadata.Table{
+									Schema: "auth",
+									Name:   "oauth2_auth_requests",
+								},
+								Columns: []string{"grant_id"},
+							},
+						},
+					},
+					{
+						Name: "refreshTokens",
+						Using: metadata.ArrayRelationshipConfigUsing{
+							ForeignKeyConstraintOn: metadata.ForeignKeyConstraintOn{
+								Table: metadata.Table{
+									Schema: "auth",
+									Name:   "oauth2_refresh_tokens",
+								},
+								Columns: []string{"grant_id"},
+							},
+						},
+					},
+				},
+			},
+		},
 		{ //nolint:exhaustruct
 			Type: "pg_track_table",
 			Args: metadata.PgTrackTableArgs{
@@ -584,6 +655,7 @@ func authTables() []metadata.TrackTable { //nolint: funlen,maintidx
 						"code_challenge_method": "codeChallengeMethod",
 						"resource":              "resource",
 						"user_id":               "userId",
+						"grant_id":              "grantId",
 						"done":                  "done",
 						"auth_time":             "authTime",
 						"created_at":            "createdAt",
@@ -591,6 +663,12 @@ func authTables() []metadata.TrackTable { //nolint: funlen,maintidx
 					},
 				},
 				ObjectRelationships: []metadata.ObjectRelationshipConfig{
+					{
+						Name: "grant",
+						Using: metadata.ObjectRelationshipConfigUsing{
+							ForeignKeyConstraintOn: "grant_id",
+						},
+					},
 					{
 						Name: "client",
 						Using: metadata.ObjectRelationshipConfigUsing{
@@ -698,12 +776,19 @@ func authTables() []metadata.TrackTable { //nolint: funlen,maintidx
 						"auth_request_id": "authRequestId",
 						"client_id":       "clientId",
 						"user_id":         "userId",
+						"grant_id":        "grantId",
 						"scopes":          "scopes",
 						"created_at":      "createdAt",
 						"expires_at":      "expiresAt",
 					},
 				},
 				ObjectRelationships: []metadata.ObjectRelationshipConfig{
+					{
+						Name: "grant",
+						Using: metadata.ObjectRelationshipConfigUsing{
+							ForeignKeyConstraintOn: "grant_id",
+						},
+					},
 					{
 						Name: "authRequest",
 						Using: metadata.ObjectRelationshipConfigUsing{

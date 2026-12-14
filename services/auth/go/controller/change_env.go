@@ -93,6 +93,27 @@ func (ctrl *Controller) PostChangeEnv(c *gin.Context) { //nolint:funlen,cyclop
 		}
 	}
 
+	oauth2Claimer, err := NewOAuth2CustomClaims(
+		ctrl.config.OAuth2ProviderAccessTokenCustomClaims,
+		&http.Client{}, //nolint:exhaustruct
+		ctrl.config.HasuraGraphqlURL,
+		CustomClaimerAddAdminSecret(ctrl.config.HasuraAdminSecret),
+	)
+	if err != nil {
+		c.JSON(
+			http.StatusBadRequest,
+			gin.H{"message": "invalid OAuth2 custom claims", "error": err.Error()},
+		)
+
+		return
+	}
+
+	if oauth2Claimer == nil {
+		ctrl.wf.jwtGetter.oauth2CustomClaimer = nil
+	} else {
+		ctrl.wf.jwtGetter.oauth2CustomClaimer = oauth2Claimer
+	}
+
 	if ctrl.config.BlockedEmailDomains != nil ||
 		ctrl.config.BlockedEmails != nil ||
 		ctrl.config.AllowedEmailDomains != nil ||

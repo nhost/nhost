@@ -189,6 +189,14 @@ func TestGetLoginRequest(t *testing.T) {
 	}
 }
 
+func matchesOAuth2Completion(
+	arg sql.CompleteOAuth2LoginAndInsertCodeParams,
+	requestID, userID uuid.UUID,
+) bool {
+	return arg.GrantID.Valid && arg.GrantID != sql.UUID(uuid.Nil) &&
+		arg.ID == sql.UUID(requestID) && arg.UserID == sql.UUID(userID)
+}
+
 func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 	t.Parallel()
 
@@ -208,6 +216,10 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 		Done:        false,
 	}
 
+	completionParams := gomock.Cond(func(arg sql.CompleteOAuth2LoginAndInsertCodeParams) bool {
+		return matchesOAuth2Completion(arg, requestID, userID)
+	})
+
 	cases := []struct {
 		name        string
 		db          func(ctrl *gomock.Controller) *mock.MockDBClient
@@ -221,8 +233,9 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 				m := mock.NewMockDBClient(ctrl)
 				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
 					Return(validAuthReq, nil)
-				m.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
-					Return(sql.AuthOauth2AuthorizationCode{}, nil)
+				m.EXPECT().
+					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
 
 				return m
 			},
@@ -278,8 +291,9 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 
 				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
 					Return(authReqWithState, nil)
-				m.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
-					Return(sql.AuthOauth2AuthorizationCode{}, nil)
+				m.EXPECT().
+					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
 
 				return m
 			},
@@ -327,8 +341,9 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 
 				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
 					Return(authReqEmptyState, nil)
-				m.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
-					Return(sql.AuthOauth2AuthorizationCode{}, nil)
+				m.EXPECT().
+					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
 
 				return m
 			},
@@ -366,8 +381,9 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 
 				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
 					Return(authReqInvalidState, nil)
-				m.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
-					Return(sql.AuthOauth2AuthorizationCode{}, nil)
+				m.EXPECT().
+					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
 
 				return m
 			},
@@ -405,8 +421,9 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 
 				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
 					Return(authReqWithParams, nil)
-				m.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
-					Return(sql.AuthOauth2AuthorizationCode{}, nil)
+				m.EXPECT().
+					CompleteOAuth2LoginAndInsertCode(gomock.Any(), completionParams).
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, nil)
 
 				return m
 			},
@@ -556,6 +573,24 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 			},
 		},
 		{
+			name: "error - completion lost a race",
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				m := mock.NewMockDBClient(ctrl)
+				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).Return(validAuthReq, nil)
+				m.EXPECT().
+					CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
+					Return(sql.CompleteOAuth2LoginAndInsertCodeRow{}, pgx.ErrNoRows)
+
+				return m
+			},
+			signer: mock.NewMockSigner,
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: "Authorization request already completed",
+			},
+			verifyResp: assertNoOAuth2LoginResponse,
+		},
+		{
 			name: "error - database error completing login",
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				m := mock.NewMockDBClient(ctrl)
@@ -563,7 +598,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 					Return(validAuthReq, nil)
 				m.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
 					Return(
-						sql.AuthOauth2AuthorizationCode{},
+						sql.CompleteOAuth2LoginAndInsertCodeRow{},
 						errors.New("db error"), //nolint:err113
 					)
 
@@ -612,5 +647,13 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 
 			tc.verifyResp(t, gotResp)
 		})
+	}
+}
+
+func assertNoOAuth2LoginResponse(t *testing.T, resp *api.OAuth2LoginCompleteResponse) {
+	t.Helper()
+
+	if resp != nil {
+		t.Errorf("expected nil response, got %v", resp)
 	}
 }
