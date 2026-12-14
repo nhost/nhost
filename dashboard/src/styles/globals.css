@@ -882,10 +882,23 @@ body {
 }
 
 .pro-feature-banner {
+  container: pro-feature-banner / inline-size;
   isolation: isolate;
   transition:
     border-color 500ms ease,
     box-shadow 500ms ease;
+}
+@container pro-feature-banner (min-width: 46rem) {
+  .pro-feature-banner-illustration {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 40%;
+    height: auto;
+    margin: 0;
+  }
+  .pro-feature-banner-copy {
+    width: 60%;
+  }
 }
 .pro-feature-banner::before {
   content: "";

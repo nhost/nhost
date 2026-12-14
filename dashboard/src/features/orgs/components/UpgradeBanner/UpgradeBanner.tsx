@@ -32,12 +32,12 @@ export default function UpgradeBanner({ section, icon }: UpgradeBannerProps) {
       <span aria-hidden="true" className="pro-banner-blob pro-banner-blob-b" />
       <div
         aria-hidden="true"
-        className="pointer-events-none mt-4 ml-6 h-20 w-32 text-primary sm:ml-8 lg:absolute lg:inset-y-0 lg:right-0 lg:m-0 lg:h-auto lg:w-1/2"
+        className="pro-feature-banner-illustration pointer-events-none mt-4 ml-6 h-20 w-32 text-primary sm:ml-8"
       >
         <ProIllustration className="h-full w-full opacity-90" icon={icon} />
       </div>
 
-      <div className="relative max-w-xl px-6 py-6 sm:px-8 sm:py-8">
+      <div className="pro-feature-banner-copy relative max-w-xl px-6 py-6 sm:px-8 sm:py-8">
         <h3 className="font-semibold text-2xl tracking-tight">
           Unlock this feature with Nhost Pro
         </h3>
