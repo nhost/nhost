@@ -85,7 +85,7 @@ The service estimates the input before each model request, including instruction
 
 If the provider reports more input tokens than the estimate, the service adjusts the next request in the same loop. For estimates below 1,024 tokens, it subtracts the difference from the input budget. For larger estimates, it divides the budget by the ratio of reported to estimated tokens, up to a factor of three.
 
-Use only the keys shown above. Enter whole numbers without decimal points for numeric settings. The limits on `recall.max_results` and `recall.max_tokens` apply even when `recall.enabled` is `false`.
+Use only the settings in the table. Enter token counts, turn counts, and result limits as whole numbers without decimal points. The two compaction ratios accept decimals. The limits on `recall.max_results` and `recall.max_tokens` apply even when `recall.enabled` is `false`.
 
 | Setting | Range | Effect |
 | --- | --- | --- |
@@ -93,19 +93,24 @@ Use only the keys shown above. Enter whole numbers without decimal points for nu
 | `reserve_tokens` | 1 to `context_window` minus 1 | The service subtracts this from the window to get the input budget. The default is one eighth of the window. It doesn't set the provider's output limit. |
 | `tool_results.max_tokens` | 64 to 100,000,000 | Caps each tool result on every model request, even below budget. The default is 8,000 tokens. |
 | `tool_results.prune_after_turns` | 1 to 2,147,483,647 | Sets how many newer user messages make a result eligible for early pruning. The default is 3. Tool calls and approval requests don't start new turns. |
+| `compaction.strategy` | `vcc` | Quotes excerpts from earlier turns. The default and only strategy is `vcc`. |
+| `compaction.trigger_ratio` | Greater than `target_ratio` and at most 1 | Starts compaction at this fraction of the input budget. The default is 0.85. |
+| `compaction.target_ratio` | Greater than 0 and below `trigger_ratio` | Sets the fraction of the input budget to aim for after compaction. The default is 0.35. |
+| `compaction.keep_recent_tokens` | 1 to 100,000,000 | Limits how many tokens of recent history to keep, without splitting the current turn. The default is 24,000. |
+| `compaction.max_summary_tokens` | 64 to 32,000 | Caps the quoted history. The default is 4,000 tokens. |
 | `recall.enabled` | `true` or `false` | Adds the `recall` tool when you set a context window. The default is `true`. |
 | `recall.max_results` | 1 to 20 | Limits the number of messages per page. The default is 5. |
 | `recall.max_tokens` | 64 to 16,000 | Caps each recall response. The default is 8,000 tokens. The service uses `tool_results.max_tokens` if it's lower. |
 
-Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID. PostgreSQL and SSE keep the full results.
+Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. At the trigger ratio, [automatic compaction](#automatic-compaction) replaces earlier turns with excerpts. If the input still exceeds the budget, the service shortens more results, oldest first, regardless of age. Each shortened result includes the message ID. PostgreSQL and SSE keep the full results.
 
 If the service rejects the stored configuration, both `/messages` and `/approve-tools` return HTTP 400 `invalid context configuration` before streaming. Correct the settings or reset `context_config` to `{}`.
 
-The service shortens only tool results. If the input still exceeds the budget, the stream returns `context budget exceeded` without calling the model. The user message stays in history. If the remaining history alone exceeds the budget, retrying in the same session won't help. Start a new session or increase `context_window` within the model's limit. If even a new session fails, shorten the instructions or remove unused tools.
+If the instructions, tool definitions, and current turn still don't fit, the stream returns `context budget exceeded` without calling the model. The user message stays in history. Try a shorter message in the same session. The service can now compact the oversized turn. If the error persists, shorten the instructions, remove unused tools, or increase `context_window` within the model's limit.
 
 ### Automatic compaction
 
-With a context window, the service compacts earlier turns without another model call. You can override these defaults inside `contextConfig`:
+With a context window, the service compacts earlier turns without another model call. You can override any of these defaults inside `contextConfig`. Omitted settings keep their defaults. For example, if you set only `target_ratio` under `compaction`, it must stay below 0.85, the default trigger ratio.
 
 ```json
 {
