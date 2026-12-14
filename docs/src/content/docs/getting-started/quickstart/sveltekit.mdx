@@ -18,7 +18,7 @@ Help me build a Svelte app on Nhost from scratch. Have me create a project at ht
 1. Run `npm create vite@latest my-svelte-app -- --template svelte --no-interactive`.
 2. Run `npm install @nhost/nhost-js`.
 3. Create `src/lib/nhost.js` with my project's subdomain and region.
-4. Update `src/App.svelte` to list the movies.
+4. Update `src/App.svelte` to list the movies in a table.
 5. Ask me for my project's AI service URL, then add the movies-assistant agent and an Ask box.
 6. Run `npm run dev`, open http://localhost:5173, and suggest next steps.
 
@@ -99,7 +99,7 @@ export const nhost = createClient({
 
 ### Query your data
 
-Update `src/App.svelte` to query the movies through GraphQL and list each movie:
+Update `src/App.svelte` to query the movies through GraphQL and list them in a table:
 
 <CodeCollapse>
 ```svelte title="src/App.svelte"
@@ -134,6 +134,15 @@ Update `src/App.svelte` to query the movies through GraphQL and list each movie:
     <p>Error: {error}</p>
   {/if}
   <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Director</th>
+        <th>Year</th>
+        <th>Genre</th>
+        <th>Rating</th>
+      </tr>
+    </thead>
     <tbody>
       {#each movies as m (m.id)}
         <tr>
@@ -147,6 +156,29 @@ Update `src/App.svelte` to query the movies through GraphQL and list each movie:
     </tbody>
   </table>
 </main>
+
+<style>
+  main {
+    padding: 2rem;
+    text-align: left;
+  }
+
+  h1 {
+    font-size: 2rem;
+    margin: 0 0 0.5rem;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid gray;
+    padding: 4px 12px;
+    text-align: left;
+  }
+</style>
 ```
 </CodeCollapse>
 
@@ -162,7 +194,7 @@ Go to <DashboardLink path="database/console/default">Database → SQL Console</D
 INSERT INTO ai.agents (name, instructions, provider, model, tools_config)
 VALUES (
   'movies-assistant',
-  'Answer questions about the movies. Read them through GraphQL first.',
+  'Answer questions about the movies. First read all of them with the GraphQL query { movies { title director release_year genre rating } }, then answer in plain text, without Markdown.',
   'nhost',
   'google/gemma-4-26b-a4b-it',
   '{"graphql": {}}'
@@ -259,6 +291,8 @@ Then update `src/App.svelte` to add a question box below the movies:
   let error = $state('')
   let question = $state(firstQuestion)
   let answer = $state('')
+  let thinking = $state(false)
+  let dots = $state('')
 
   onMount(async () => {
     try {
@@ -268,10 +302,18 @@ Then update `src/App.svelte` to add a question box below the movies:
     }
   })
 
+  // Cycle the dots while waiting for the agent
+  $effect(() => {
+    if (!thinking) return
+    const timer = setInterval(() => (dots = dots.length < 3 ? dots + '.' : ''), 300)
+    return () => clearInterval(timer)
+  })
+
   async function ask(e) {
     e.preventDefault()
-    answer = 'Thinking…'
+    thinking = true
     answer = await askAgent(question).catch((err) => err.message)
+    thinking = false
   }
 </script>
 
@@ -281,6 +323,15 @@ Then update `src/App.svelte` to add a question box below the movies:
     <p>Error: {error}</p>
   {/if}
   <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Director</th>
+        <th>Year</th>
+        <th>Genre</th>
+        <th>Rating</th>
+      </tr>
+    </thead>
     <tbody>
       {#each movies as m (m.id)}
         <tr>
@@ -295,10 +346,58 @@ Then update `src/App.svelte` to add a question box below the movies:
   </table>
   <form onsubmit={ask}>
     <input bind:value={question} />
-    <button>Ask</button>
+    <button disabled={thinking}>Ask</button>
   </form>
-  <p>{answer}</p>
+  <p>{thinking ? `Thinking${dots}` : answer}</p>
 </main>
+
+<style>
+  main {
+    padding: 2rem;
+    text-align: left;
+  }
+
+  h1 {
+    font-size: 2rem;
+    margin: 0 0 0.5rem;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid gray;
+    padding: 4px 12px;
+    text-align: left;
+  }
+
+  form {
+    display: flex;
+    gap: 8px;
+    margin: 1rem 0;
+  }
+
+  input,
+  button {
+    font: inherit;
+    padding: 4px 12px;
+  }
+
+  input {
+    width: 24rem;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  p {
+    max-width: 42rem;
+    white-space: pre-wrap;
+  }
+</style>
 ```
 </CodeCollapse>
 
@@ -316,12 +415,14 @@ If the app shows an error such as `field 'movies' not found`, check that **Track
 
 If you added the agent in step 4, press **Ask** on the prefilled question and see your agent's response under the question box. At this point, you should have a working agentic app on Nhost.
 
+If the answer is `forbidden`, check that the `public` role has **Select** on `agent_sessions`, not only **Insert**. If it's `404 page not found`, check that the AI service URL in `agent.js` doesn't end in `/v1`.
+
 ## Production requirements
 
 The quickstart leaves out a few things you'll need in production. Before you deploy:
 
 - The `public` role lets anyone read your data and ask your agent questions, which cost model tokens. To address this, add a sign-in and change the permissions to the `user` role, so only signed-in users have access. See [Auth](/products/auth) and [Permissions](/products/graphql/permissions).
-- The `public` role can also read agent sessions, so anyone who learns a session's ID can send messages to it. Scoping `ai.agent_sessions` to the `user` role fixes this too.
+- The `public` role can list every agent session and send messages to any of them, and the agent answers with that session's earlier conversation. Give `ai.agent_sessions` to the `user` role instead, with a row check that `user_id` equals `X-Hasura-User-Id`, and on **Insert**, preset `user_id` to `X-Hasura-User-Id`.
 - Instead of editing your production project in the Nhost Dashboard, track schema and permission changes in Git with the [Nhost CLI](/platform/cli/local-development) and [automate deployments from GitHub](/platform/cloud/deployments), so you have a history of changes and can roll back whenever you need to.
 - Add a [custom domain](/platform/cloud/custom-domains) when you're ready to go live.
 
@@ -335,7 +436,7 @@ The quickstart leaves out a few things you'll need in production. Before you dep
     Control which roles can read and change each table.
   </Card>
   <Card title="AI service" icon="sparkles" href="/products/ai">
-    Build more agents, use your own model provider, and add embeddings and vector search to your data.
+    Add embeddings and vector search to your data.
   </Card>
   <Card title="JavaScript SDK" icon="js" href="/reference/javascript/nhost-js/main">
     Everything else the SDK can do: auth, storage, functions, and GraphQL.

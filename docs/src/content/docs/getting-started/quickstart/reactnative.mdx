@@ -18,7 +18,7 @@ Help me build a React Native app on Nhost from scratch. Have me create a project
 1. Run `npx create-expo-app@latest --template blank-typescript -y my-reactnative-app`.
 2. Run `npm install @nhost/nhost-js`.
 3. Create `src/lib/nhost.js` with my project's subdomain and region, keeping the session in `MemoryStorage`.
-4. Update `App.tsx` to list the movies.
+4. Update `App.tsx` to list the movies in a table.
 5. Ask me for my project's AI service URL, then add the movies-assistant agent and an Ask box.
 6. Run `npx expo start`, open the app on my device or simulator, and suggest next steps.
 
@@ -101,21 +101,21 @@ export const nhost = createClient({
 
 ### Query your data
 
-Update `App.tsx` to query the movies through GraphQL and list each movie:
+Update `App.tsx` to query the movies through GraphQL and list them in a table:
 
 <CodeCollapse>
 ```tsx title="App.tsx"
 import { useEffect, useState } from 'react'
-import { Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { nhost } from './src/lib/nhost'
 
 async function getMovies() {
-  const resp = await nhost.graphql.request({
+  const resp = await nhost.graphql.request<{ movies: any[] }>({
     query: `query {
       movies { id title director release_year genre rating }
     }`,
   })
-  return resp.body.data.movies
+  return resp.body.data?.movies ?? []
 }
 
 export default function HomeScreen() {
@@ -129,16 +129,39 @@ export default function HomeScreen() {
   }, [])
 
   return (
-    <View style={{ padding: 24, marginTop: 48, gap: 12 }}>
+    <ScrollView contentContainerStyle={styles.page}>
+      <Text style={styles.heading}>Movies</Text>
       {error ? <Text>Error: {error}</Text> : null}
-      {movies.map((m) => (
-        <Text key={m.id}>
-          {m.title} ({m.release_year}), {m.director}, {m.rating}
-        </Text>
-      ))}
-    </View>
+      <View>
+        <View style={styles.row}>
+          {['Title', 'Director', 'Year', 'Genre', 'Rating'].map((name, i) => (
+            <Text key={name} style={[styles.cell, styles.head, i < 2 && styles.wide]}>
+              {name}
+            </Text>
+          ))}
+        </View>
+        {movies.map((m) => (
+          <View key={m.id} style={styles.row}>
+            {[m.title, m.director, m.release_year, m.genre, m.rating].map((value, i) => (
+              <Text key={i} style={[styles.cell, i < 2 && styles.wide]}>
+                {value}
+              </Text>
+            ))}
+          </View>
+        ))}
+      </View>
+    </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  page: { padding: 24, paddingTop: 72, gap: 12 },
+  heading: { fontSize: 24, fontWeight: 'bold' },
+  row: { flexDirection: 'row' },
+  cell: { flex: 1, borderWidth: StyleSheet.hairlineWidth, padding: 4, fontSize: 13 },
+  head: { fontWeight: 'bold' },
+  wide: { flex: 2 },
+})
 ```
 </CodeCollapse>
 
@@ -154,7 +177,7 @@ Go to <DashboardLink path="database/console/default">Database → SQL Console</D
 INSERT INTO ai.agents (name, instructions, provider, model, tools_config)
 VALUES (
   'movies-assistant',
-  'Answer questions about the movies. Read them through GraphQL first.',
+  'Answer questions about the movies. First read all of them with the GraphQL query { movies { title director release_year genre rating } }, then answer in plain text, without Markdown.',
   'nhost',
   'google/gemma-4-26b-a4b-it',
   '{"graphql": {}}'
@@ -232,17 +255,17 @@ Then update `App.tsx` to add a question box below the movies:
 <CodeCollapse>
 ```tsx title="App.tsx"
 import { useEffect, useState } from 'react'
-import { Button, Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { nhost } from './src/lib/nhost'
 import { askAgent } from './src/lib/agent'
 
 async function getMovies() {
-  const resp = await nhost.graphql.request({
+  const resp = await nhost.graphql.request<{ movies: any[] }>({
     query: `query {
       movies { id title director release_year genre rating }
     }`,
   })
-  return resp.body.data.movies
+  return resp.body.data?.movies ?? []
 }
 
 const firstQuestion = 'Which of these movies is most like Inception?'
@@ -252,6 +275,8 @@ export default function HomeScreen() {
   const [error, setError] = useState('')
   const [question, setQuestion] = useState(firstQuestion)
   const [answer, setAnswer] = useState('')
+  const [thinking, setThinking] = useState(false)
+  const [dots, setDots] = useState('')
 
   useEffect(() => {
     getMovies()
@@ -259,25 +284,66 @@ export default function HomeScreen() {
       .catch((err) => setError(err.message))
   }, [])
 
+  // Cycle the dots while waiting for the agent
+  useEffect(() => {
+    if (!thinking) return
+    const timer = setInterval(() => setDots((d) => (d.length < 3 ? d + '.' : '')), 300)
+    return () => clearInterval(timer)
+  }, [thinking])
+
   async function ask() {
-    setAnswer('Thinking…')
+    setThinking(true)
     setAnswer(await askAgent(question).catch((err) => err.message))
+    setThinking(false)
   }
 
   return (
-    <View style={{ padding: 24, marginTop: 48, gap: 12 }}>
+    <ScrollView contentContainerStyle={styles.page}>
+      <Text style={styles.heading}>Movies</Text>
       {error ? <Text>Error: {error}</Text> : null}
-      {movies.map((m) => (
-        <Text key={m.id}>
-          {m.title} ({m.release_year}), {m.director}, {m.rating}
-        </Text>
-      ))}
-      <TextInput value={question} onChangeText={setQuestion} />
-      <Button title="Ask" onPress={ask} />
-      <Text>{answer}</Text>
-    </View>
+      <View>
+        <View style={styles.row}>
+          {['Title', 'Director', 'Year', 'Genre', 'Rating'].map((name, i) => (
+            <Text key={name} style={[styles.cell, styles.head, i < 2 && styles.wide]}>
+              {name}
+            </Text>
+          ))}
+        </View>
+        {movies.map((m) => (
+          <View key={m.id} style={styles.row}>
+            {[m.title, m.director, m.release_year, m.genre, m.rating].map((value, i) => (
+              <Text key={i} style={[styles.cell, i < 2 && styles.wide]}>
+                {value}
+              </Text>
+            ))}
+          </View>
+        ))}
+      </View>
+      <TextInput style={styles.input} value={question} onChangeText={setQuestion} />
+      <Pressable
+        style={[styles.button, thinking && styles.disabled]}
+        onPress={ask}
+        disabled={thinking}
+      >
+        <Text style={styles.buttonText}>Ask</Text>
+      </Pressable>
+      <Text>{thinking ? `Thinking${dots}` : answer}</Text>
+    </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  page: { padding: 24, paddingTop: 72, gap: 12 },
+  heading: { fontSize: 24, fontWeight: 'bold' },
+  row: { flexDirection: 'row' },
+  cell: { flex: 1, borderWidth: StyleSheet.hairlineWidth, padding: 4, fontSize: 13 },
+  head: { fontWeight: 'bold' },
+  wide: { flex: 2 },
+  input: { borderWidth: 1, borderColor: '#999', borderRadius: 6, padding: 10, backgroundColor: '#f2f2f2' },
+  button: { backgroundColor: '#111', borderRadius: 6, padding: 12, alignItems: 'center' },
+  buttonText: { color: '#fff', fontWeight: 'bold' },
+  disabled: { opacity: 0.5 },
+})
 ```
 </CodeCollapse>
 
@@ -295,12 +361,14 @@ If the app shows an error such as `field 'movies' not found`, check that **Track
 
 If you added the agent in step 4, press **Ask** on the prefilled question and see your agent's response under the question box. At this point, you should have a working agentic app on Nhost.
 
+If the answer is `forbidden`, check that the `public` role has **Select** on `agent_sessions`, not only **Insert**. If it's `404 page not found`, check that the AI service URL in `agent.js` doesn't end in `/v1`.
+
 ## Production requirements
 
 The quickstart leaves out a few things you'll need in production. Before you deploy:
 
 - The `public` role lets anyone read your data and ask your agent questions, which cost model tokens. To address this, add a sign-in and change the permissions to the `user` role, so only signed-in users have access. See [Auth](/products/auth) and [Permissions](/products/graphql/permissions).
-- The `public` role can also read agent sessions, so anyone who learns a session's ID can send messages to it. Scoping `ai.agent_sessions` to the `user` role fixes this too.
+- The `public` role can list every agent session and send messages to any of them, and the agent answers with that session's earlier conversation. Give `ai.agent_sessions` to the `user` role instead, with a row check that `user_id` equals `X-Hasura-User-Id`, and on **Insert**, preset `user_id` to `X-Hasura-User-Id`.
 - Instead of editing your production project in the Nhost Dashboard, track schema and permission changes in Git with the [Nhost CLI](/platform/cli/local-development) and [automate deployments from GitHub](/platform/cloud/deployments), so you have a history of changes and can roll back whenever you need to.
 - Add a [custom domain](/platform/cloud/custom-domains) when you're ready to go live.
 
@@ -314,7 +382,7 @@ The quickstart leaves out a few things you'll need in production. Before you dep
     Control which roles can read and change each table.
   </Card>
   <Card title="AI service" icon="sparkles" href="/products/ai">
-    Build more agents, use your own model provider, and add embeddings and vector search to your data.
+    Add embeddings and vector search to your data.
   </Card>
   <Card title="JavaScript SDK" icon="js" href="/reference/javascript/nhost-js/main">
     Everything else the SDK can do: auth, storage, functions, and GraphQL.
