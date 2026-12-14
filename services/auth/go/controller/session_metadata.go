@@ -18,7 +18,7 @@ type sessionMetadata struct {
 }
 
 // sessionMetadataJSON returns the request's client IP and user agent as
-// {"session":{"ip":...,"userAgent":...}} for a new regular refresh token.
+// {"session":{"ip":...,"userAgent":...}} for a new regular or OAuth2 session.
 // Empty values are omitted, user agents with invalid UTF-8 or NUL bytes are
 // dropped and longer ones are capped at 1 KiB. It returns nil, stored as SQL
 // NULL, when ctx is not a request context or no value remains.

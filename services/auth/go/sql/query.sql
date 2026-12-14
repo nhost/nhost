@@ -906,9 +906,9 @@ WITH deleted_code AS (
     RETURNING auth_request_id
 )
 INSERT INTO auth.oauth2_refresh_tokens (
-    token_hash, auth_request_id, client_id, user_id, scopes, expires_at
+    token_hash, auth_request_id, client_id, user_id, scopes, expires_at, metadata
 )
-SELECT $2, dc.auth_request_id, $3, $4, $5, $6
+SELECT $2, dc.auth_request_id, $3, $4, $5, $6, sqlc.narg(metadata)::jsonb
 FROM deleted_code dc
 RETURNING *;
 

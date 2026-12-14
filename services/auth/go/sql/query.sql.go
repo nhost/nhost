@@ -57,11 +57,11 @@ WITH deleted_code AS (
     RETURNING auth_request_id
 )
 INSERT INTO auth.oauth2_refresh_tokens (
-    token_hash, auth_request_id, client_id, user_id, scopes, expires_at
+    token_hash, auth_request_id, client_id, user_id, scopes, expires_at, metadata
 )
-SELECT $2, dc.auth_request_id, $3, $4, $5, $6
+SELECT $2, dc.auth_request_id, $3, $4, $5, $6, $7::jsonb
 FROM deleted_code dc
-RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at
+RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, metadata
 `
 
 type ConsumeOAuth2CodeAndInsertRefreshTokenParams struct {
@@ -71,6 +71,7 @@ type ConsumeOAuth2CodeAndInsertRefreshTokenParams struct {
 	UserID    uuid.UUID
 	Scopes    []string
 	ExpiresAt pgtype.Timestamptz
+	Metadata  []byte
 }
 
 func (q *Queries) ConsumeOAuth2CodeAndInsertRefreshToken(ctx context.Context, arg ConsumeOAuth2CodeAndInsertRefreshTokenParams) (AuthOauth2RefreshToken, error) {
@@ -81,6 +82,7 @@ func (q *Queries) ConsumeOAuth2CodeAndInsertRefreshToken(ctx context.Context, ar
 		arg.UserID,
 		arg.Scopes,
 		arg.ExpiresAt,
+		arg.Metadata,
 	)
 	var i AuthOauth2RefreshToken
 	err := row.Scan(
@@ -92,6 +94,7 @@ func (q *Queries) ConsumeOAuth2CodeAndInsertRefreshToken(ctx context.Context, ar
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.Metadata,
 	)
 	return i, err
 }
@@ -390,7 +393,7 @@ func (q *Queries) GetOAuth2ClientByClientID(ctx context.Context, clientID string
 
 const getOAuth2RefreshTokenByHash = `-- name: GetOAuth2RefreshTokenByHash :one
 
-SELECT id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at FROM auth.oauth2_refresh_tokens
+SELECT id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, metadata FROM auth.oauth2_refresh_tokens
 WHERE token_hash = $1 AND expires_at > now()
 LIMIT 1
 `
@@ -410,6 +413,7 @@ func (q *Queries) GetOAuth2RefreshTokenByHash(ctx context.Context, tokenHash str
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.Metadata,
 	)
 	return i, err
 }
@@ -1687,7 +1691,7 @@ const updateOAuth2RefreshToken = `-- name: UpdateOAuth2RefreshToken :one
 UPDATE auth.oauth2_refresh_tokens
 SET token_hash = $2, expires_at = $3
 WHERE token_hash = $1
-RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at
+RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, metadata
 `
 
 type UpdateOAuth2RefreshTokenParams struct {
@@ -1708,6 +1712,7 @@ func (q *Queries) UpdateOAuth2RefreshToken(ctx context.Context, arg UpdateOAuth2
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.Metadata,
 	)
 	return i, err
 }

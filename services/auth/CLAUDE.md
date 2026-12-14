@@ -379,9 +379,14 @@ New regular sessions record the creating request's IP and user agent in `auth.re
 `NewSession`, `SignupAnonymousUser` and `SignupUserWithSession` already collect it.
 Any new flow that creates a regular session must store it too, using `sessionMetadataJSON`.
 
-- Missing or unusable values are left out, so the column can be `NULL`.
-- Use it for display only: the IP can be spoofed, and sign-ins made from a server record that server instead of the user's browser.
-- Personal access tokens store their own metadata, so filter sessions by `type = 'regular'`.
+OAuth2 sessions use the same format in `auth.oauth2_refresh_tokens.metadata`.
+Auth takes the IP and user agent from the `POST /oauth2/token` request with `grant_type=authorization_code`, not from the consent request.
+Rotating the refresh token preserves the original metadata, including `NULL` for older sessions.
+
+- Auth omits missing or unusable values and stores `NULL` if neither value is available.
+- Use the metadata for display only. Clients can spoof both values.
+- If a server signs in or exchanges the code, the metadata describes the server rather than the user's browser.
+- Personal access tokens store their own metadata, so filter `auth.refresh_tokens` by `type = 'regular'`.
 
 ## Security Best Practices
 
