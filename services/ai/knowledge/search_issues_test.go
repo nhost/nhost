@@ -10,6 +10,18 @@ package knowledge_test
 //
 // Embeddings are fixture vectors, so semantic rankings are set by each test;
 // what is under test is how the index chunks, matches and combines rankings.
+//
+// Not covered by a test: queries and documents are embedded the same way.
+// EmbeddingsGenerator takes only the input text and the model, so the index
+// cannot tell the provider whether an input is a search query or a passage.
+// Gemini embeddings take a task type for this (RETRIEVAL_QUERY and
+// RETRIEVAL_DOCUMENT), and many models served through OpenAI-compatible
+// servers expect a query or document prefix (e5, bge and nomic-embed each
+// define their own). Without it, semantic retrieval is noticeably worse on
+// those providers. OpenAI's text-embedding-3 models make no such distinction,
+// so the current OpenAI-only command is unaffected. A test needs the interface
+// to carry each input's purpose first, which is a change to the API rather than
+// an assertion about its behaviour.
 
 import (
 	"context"
