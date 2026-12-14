@@ -3,11 +3,11 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import type { PropsWithChildren } from 'react';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
+import { queryClient, renderHook, waitFor } from '@/tests/testUtils';
 import {
   type LogicalModelPermissionMutationType,
   useLogicalModelPermissionMutation,
-} from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation';
-import { queryClient, renderHook, waitFor } from '@/tests/testUtils';
+} from './index';
 import type { LogicalModelPermissionArgs } from './types';
 
 const API = 'https://local.hasura.local.nhost.run';

@@ -2,11 +2,10 @@
 // it, use a relative path (./...), not the @/ alias. Imports that leave the
 // folder use @/: Biome's noRestrictedImports already rejects ../.
 //
-// $dir is the importing file's folder below src/; $target_dir is the folder
-// of the imported module. The import is inside the file's folder when
-// $target_dir is $dir or one of its ancestors is, compared folder by folder
-// up to 8 levels. Files directly in src/ are skipped. @/ maps to src/ for
-// every alias whose folder can contain an importing file.
+// $dir is the importing file's folder below src/ and $target is the path
+// after @/. An exact match names the folder's index. Otherwise compare
+// the target's ancestors by whole path segments, covering files up to
+// eight subfolders deep. Files directly in src/ are skipped.
 //
 // JsModuleSource covers every static import and `export ... from`, whatever
 // its clauses; `import($source)` covers dynamic imports.
@@ -16,30 +15,34 @@ or {
   JsModuleSource() as $source,
   `import($source)`
 } where {
-  $source <: r"['\"]@/(.*)/[^/'\"]+['\"]"($target_dir),
   $filename <: r".*/src/(.*)/[^/]+"($dir),
   or {
-    $target_dir <: $dir,
-    and { $target_dir <: r"(.*)/[^/]+"($up1), $up1 <: $dir },
-    and { $target_dir <: r"(.*)/[^/]+/[^/]+"($up2), $up2 <: $dir },
-    and { $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+"($up3), $up3 <: $dir },
-    and { $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+"($up4), $up4 <: $dir },
     and {
-      $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+"($up5),
-      $up5 <: $dir
+      $source <: r"^['\"]@/([^'\"]+?)/*['\"]$"($target),
+      or {
+        and {
+          $target <: $dir,
+          register_diagnostic(span=$source, message="Import this folder's index with ./index.")
+        },
+        and {
+          or {
+            and { $target <: r"^(.+)/[^/]+$"($up1), $up1 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){2}$"($up2), $up2 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){3}$"($up3), $up3 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){4}$"($up4), $up4 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){5}$"($up5), $up5 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){6}$"($up6), $up6 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){7}$"($up7), $up7 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){8}$"($up8), $up8 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){9}$"($up9), $up9 <: $dir }
+          },
+          register_diagnostic(span=$source, message="This module is in the importing file's folder or one of its subfolders: import it with a relative path (./...) instead of @/.")
+        }
+      }
     },
     and {
-      $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+"($up6),
-      $up6 <: $dir
-    },
-    and {
-      $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+"($up7),
-      $up7 <: $dir
-    },
-    and {
-      $target_dir <: r"(.*)/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+/[^/]+"($up8),
-      $up8 <: $dir
+      $source <: r"^['\"]\./?['\"]$",
+      register_diagnostic(span=$source, message="Import this folder's index with ./index.")
     }
-  },
-  register_diagnostic(span=$source, message="This module is in the importing file's folder or one of its subfolders: import it with a relative path (./...) instead of @/.")
+  }
 }

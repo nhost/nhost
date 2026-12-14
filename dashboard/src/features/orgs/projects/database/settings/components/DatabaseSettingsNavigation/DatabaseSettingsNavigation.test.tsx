@@ -1,10 +1,10 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
 import { useMediaQuery } from '@/components/common/useMediaQuery';
-import { DatabaseSettingsNavigation } from '@/features/orgs/projects/database/settings/components/DatabaseSettingsNavigation';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import { DatabaseSettingsNavigation } from './index';
 
 vi.mock('next/router', () => ({ useRouter: vi.fn() }));
 vi.mock('@/components/common/useMediaQuery', () => ({

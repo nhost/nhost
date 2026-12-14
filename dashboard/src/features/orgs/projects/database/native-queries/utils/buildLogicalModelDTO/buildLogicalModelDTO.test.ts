@@ -1,5 +1,5 @@
-import type { LogicalModelFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildLogicalModelDTO';
-import { buildLogicalModelDTO } from '@/features/orgs/projects/database/native-queries/utils/buildLogicalModelDTO';
+import type { LogicalModelFormValues } from './index';
+import { buildLogicalModelDTO } from './index';
 
 const describedValues: LogicalModelFormValues = {
   name: 'invoice_summary',
