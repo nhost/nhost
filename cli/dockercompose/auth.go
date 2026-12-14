@@ -7,6 +7,8 @@ import (
 	"github.com/nhost/be/services/mimir/schema/appconfig"
 )
 
+const defaultJWTAudience = "https://local.nhost.run"
+
 func traefikHostMatch(name string) string {
 	return fmt.Sprintf(
 		"(HostRegexp(`^.+\\.%s\\.local\\.nhost\\.run$`) || Host(`local.%s.nhost.run`))", name, name,
@@ -58,6 +60,7 @@ func auth( //nolint:funlen
 		false,
 		"00000000-0000-0000-0000-000000000000",
 		"5181f67e2844e4b60d571fa346cac9c37fc00d1ff519212eae6cead138e639ba",
+		defaultJWTAudience,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get hasura env vars: %w", err)

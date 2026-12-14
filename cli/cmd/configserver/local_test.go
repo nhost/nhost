@@ -1,8 +1,14 @@
 package configserver_test
 
 import (
+	"encoding/json"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/pelletier/go-toml/v2"
+	"github.com/stretchr/testify/assert"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -329,5 +335,120 @@ func TestLocalUpdateSecrets(t *testing.T) {
 				t.Errorf("UpdateSecrets() mismatch (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestLocalExperimentalEngine(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	configFile, secretsFile := filepath.Join(dir, "nhost.toml"), filepath.Join(dir, ".secrets")
+
+	const ref = "{{ secrets.someSecret }}"
+
+	text := strings.Replace(rawConfig, "hasuraAdminSecret", ref, 1) + `
+[postgres.resources.storage]
+capacity = 1
+[experimental.engine]
+version = 'nightly'
+`
+	check := func(err error) {
+		t.Helper()
+
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	check(os.WriteFile(configFile, []byte(text), 0o600))
+	check(os.WriteFile(secretsFile, []byte(rawSecrets), 0o600))
+	local := configserver.NewLocal(configserver.ZeroUUID, configFile, secretsFile, nil)
+	apps, err := local.GetApps(configFile, secretsFile, nil)
+	check(err)
+
+	ctx := t.Context()
+	check(local.UpdateConfig(ctx, nil, apps[0], nil))
+
+	read := func() []byte {
+		t.Helper()
+
+		b, err := os.ReadFile(configFile)
+		check(err)
+
+		return b
+	}
+	verify := func(want map[string]any) {
+		t.Helper()
+
+		var got map[string]any
+		check(toml.Unmarshal(read(), &got))
+		assert.Equal(t, want, got)
+	}
+
+	var want map[string]any
+	check(toml.Unmarshal([]byte(text), &want))
+	verify(want)
+
+	resolver, err := graph.NewResolver(
+		graph.NewMapStoreFromData(apps),
+		nil,
+		configserver.Querier{},
+		[]graph.Plugin{local},
+	)
+	check(err)
+
+	var update model.ConfigConfigUpdateInput
+	check(
+		update.UnmarshalGQL(
+			map[string]any{
+				"hasura": map[string]any{"settings": map[string]any{"enableConsole": false}},
+			},
+		),
+	)
+	_, err = resolver.Mutation().UpdateConfig(ctx, configserver.ZeroUUID, update)
+	check(err)
+
+	hasura, ok := want["hasura"].(map[string]any)
+	if !ok {
+		t.Fatal("missing hasura fixture")
+	}
+
+	hasura["settings"] = map[string]any{"enableConsole": false}
+
+	verify(want)
+
+	before := read()
+
+	tests := []struct {
+		name, experimental string
+		invalid            bool
+	}{
+		{"both", `{"engine":{"version":"nightly"},"constellation":{"version":"0.8.1"}}`, true},
+		{"missing version", `{"engine":{}}`, true},
+		{"switch", `{"constellation":{"version":"0.8.1"}}`, false},
+		{"restore", `{"engine":{"version":"nightly"}}`, false},
+	}
+	for _, tt := range tests {
+		var payload map[string]any
+		check(toml.Unmarshal(before, &payload))
+		payload["experimental"] = json.RawMessage(tt.experimental)
+		b, err := json.Marshal(payload)
+		check(err)
+
+		_, err = resolver.Mutation().ReplaceConfigRawJSON(ctx, configserver.ZeroUUID, string(b))
+		if tt.invalid {
+			if err == nil || !strings.Contains(err.Error(), "failed to resolve config") {
+				t.Fatalf("%s: expected resolver rejection, got %v", tt.name, err)
+			}
+
+			assert.Equal(t, before, read(), tt.name)
+
+			continue
+		}
+
+		check(err)
+
+		var experimental map[string]any
+		check(json.Unmarshal([]byte(tt.experimental), &experimental))
+		want["experimental"] = experimental
+		verify(want)
 	}
 }

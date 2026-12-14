@@ -283,14 +283,14 @@ func (g *generator) renderStruct(b *strings.Builder, prefix string, st *ast.Stru
 		for _, fi := range fields {
 			typeCell, def := g.renderType(fi.value)
 
-			name := fi.name
-			if fi.optional {
-				name += "?"
-			}
-
 			fieldPath := fi.name
 			if prefix != "" {
 				fieldPath = prefix + "." + fi.name
+			}
+
+			name := fi.name
+			if fi.optional && !requiredPaths[fieldPath] {
+				name += "?"
 			}
 
 			desc := resolveDoc(fi.doc, fieldPath, fi.name)
@@ -666,6 +666,14 @@ func humanizeEnvVar(s string) string {
 	}
 
 	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// Mimir declares version optional for reads but enforces its presence with
+// _validateEngineVersionIsRequired when the engine block is set.
+//
+//nolint:gochecknoglobals // Immutable schema constraints not visible in field declarations.
+var requiredPaths = map[string]bool{
+	"Engine.version": true,
 }
 
 // TEMPORARY: the override maps below (defOverrides, envOverrides, pathOverrides,
