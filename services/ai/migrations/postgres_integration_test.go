@@ -267,47 +267,7 @@ SELECT content = 'legacy' AND NOT (to_jsonb(m) ? 'turn_id') FROM ai.agent_messag
 		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
 			t.Fatal(err)
 		}
-		executeAIMigrationSQL(t.Context(), t, database, `
- WITH agent AS (INSERT INTO ai.agents (name,provider,model) VALUES ('test','test','test') RETURNING id),
- session AS (INSERT INTO ai.agent_sessions(agent_id) SELECT id FROM agent RETURNING id)
- INSERT INTO ai.agent_messages(session_id, role, content) SELECT id, 'user', 'first' FROM session;`)
-		const save = `INSERT INTO ai.agent_context_checkpoints(session_id, through_id, through_at, through_seq, policy_hash, summary)
- SELECT session_id, id, created_at, seq, 'policy', '[]' FROM ai.agent_messages ORDER BY seq DESC LIMIT 1;`
-		assertCached := func(want bool) {
-			t.Helper()
-			var got bool
-			if err := database.QueryRowContext(t.Context(), `SELECT EXISTS (SELECT FROM ai.agent_context_checkpoints)`).
-				Scan(&got); err != nil ||
-				got != want {
-				t.Fatalf("cached = %t, want %t: %v", got, want, err)
-			}
-		}
-		executeAIMigrationSQL(t.Context(), t, database, save)
-		executeAIMigrationSQL(
-			t.Context(),
-			t,
-			database,
-			`INSERT INTO ai.agent_messages(session_id,role,content) SELECT id,'assistant','next' FROM ai.agent_sessions`,
-		)
-		assertCached(true)
-		executeAIMigrationSQL(
-			t.Context(),
-			t,
-			database,
-			`UPDATE ai.agent_messages SET content='edited' WHERE role='user'`,
-		)
-		assertCached(false)
-		executeAIMigrationSQL(t.Context(), t, database, save)
-		executeAIMigrationSQL(
-			t.Context(),
-			t,
-			database,
-			`INSERT INTO ai.agent_messages(session_id,created_at,role) SELECT id,'2001-01-01','user' FROM ai.agent_sessions`,
-		)
-		assertCached(false)
-		executeAIMigrationSQL(t.Context(), t, database, save)
-		executeAIMigrationSQL(t.Context(), t, database, `DELETE FROM ai.agent_sessions`)
-		assertCached(false)
+		checkCheckpointInvalidation(t, database)
 	})
 
 	t.Run("extension retention downs remain non-destructive", func(t *testing.T) {
@@ -339,6 +299,102 @@ SELECT content = 'legacy' AND NOT (to_jsonb(m) ? 'turn_id') FROM ai.agent_messag
 		executeAIMigrationSQL(t.Context(), t, database, string(firstRetentionDown))
 		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 	})
+}
+
+func checkCheckpointInvalidation(t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	ctx := t.Context()
+	exec := func(statement string, args ...any) {
+		t.Helper()
+		if _, err := db.ExecContext(ctx, statement, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	newSession := func() string {
+		t.Helper()
+		var id string
+		if err := db.QueryRowContext(ctx, `WITH a AS (
+  INSERT INTO ai.agents (name,provider,model) VALUES ('test','test','test') RETURNING id
+) INSERT INTO ai.agent_sessions(agent_id) SELECT id FROM a RETURNING id`).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		exec(`INSERT INTO ai.agent_messages(session_id, role, content)
+  VALUES ($1,'user','first'), ($1,'assistant','boundary')`, id)
+		return id
+	}
+	revision := func(id string) int64 {
+		t.Helper()
+		var rev int64
+		if err := db.QueryRowContext(ctx, `SELECT context_revision FROM ai.agent_sessions WHERE id=$1`, id).
+			Scan(&rev); err != nil {
+			t.Fatal(err)
+		}
+		return rev
+	}
+	save := func(id string, rev int64) {
+		t.Helper()
+		exec(
+			`INSERT INTO ai.agent_context_checkpoints(session_id,context_revision,through_id,through_at,through_seq,policy_hash,summary)
+  SELECT session_id,$2,id,created_at,seq,'policy','["excerpt"]' FROM ai.agent_messages
+  WHERE session_id=$1 ORDER BY created_at DESC,seq DESC LIMIT 1
+  ON CONFLICT (session_id) DO UPDATE SET context_revision=excluded.context_revision, summary=excluded.summary`,
+			id,
+			rev,
+		)
+	}
+	assertCached := func(id string, want bool) {
+		t.Helper()
+		var got bool
+		if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM ai.agent_context_checkpoints WHERE session_id=$1)`, id).
+			Scan(&got); err != nil ||
+			got != want {
+			t.Fatalf("session %s cached = %t, want %t: %v", id, got, want, err)
+		}
+	}
+
+	a, b := newSession(), newSession()
+	start := revision(a)
+	save(a, start)
+	exec(`INSERT INTO ai.agent_messages(session_id,role) VALUES ($1,'user'), ($1,'assistant')`, a)
+	assertCached(a, true)
+	if revision(a) != start {
+		t.Fatal("normal batch append changed the revision")
+	}
+
+	for _, change := range []string{
+		`UPDATE ai.agent_messages SET content='edited' WHERE session_id=$1 AND content='first'`,
+		`DELETE FROM ai.agent_messages WHERE session_id=$1 AND content='edited'`,
+		`INSERT INTO ai.agent_messages(session_id,created_at,role,content) VALUES ($1,'2001-01-01','user','backfill')`,
+	} {
+		before := revision(a)
+		exec(change, a)
+		assertCached(a, false)
+		save(a, before)
+		assertCached(a, false)
+		save(a, revision(a))
+		assertCached(a, true)
+	}
+
+	save(b, revision(b))
+	assertCached(b, true)
+	exec(
+		`UPDATE ai.agent_messages SET session_id=$2 WHERE session_id=$1 AND content='backfill'`,
+		a,
+		b,
+	)
+	assertCached(a, false)
+	assertCached(b, false)
+
+	// A first save must also fail if the transcript changed before a row existed.
+	before := revision(a)
+	exec(`UPDATE ai.agent_messages SET content='changed' WHERE session_id=$1`, a)
+	save(a, before)
+	assertCached(a, false)
+	save(a, revision(a))
+	assertCached(a, true)
+	exec(`DELETE FROM ai.agent_sessions WHERE id=$1`, a)
+	assertCached(a, false)
 }
 
 func openAIMigrationTestDatabase(t *testing.T) (*sql.DB, string) {

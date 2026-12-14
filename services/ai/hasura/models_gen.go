@@ -89,13 +89,14 @@ type StringComparisonExp struct {
 
 // columns and relationships of "ai.agent_context_checkpoints"
 type AiAgentContextCheckpoints struct {
-	PolicyHash string         `json:"policyHash"`
-	SessionID  string         `json:"sessionID"`
-	Summary    jsontext.Value `json:"summary"`
-	ThroughAt  time.Time      `json:"throughAt"`
-	ThroughID  string         `json:"throughID"`
-	ThroughSeq BigInt         `json:"throughSeq"`
-	UpdatedAt  time.Time      `json:"updatedAt"`
+	ContextRevision BigInt         `json:"contextRevision"`
+	PolicyHash      string         `json:"policyHash"`
+	SessionID       string         `json:"sessionID"`
+	Summary         jsontext.Value `json:"summary"`
+	ThroughAt       time.Time      `json:"throughAt"`
+	ThroughID       string         `json:"throughID"`
+	ThroughSeq      BigInt         `json:"throughSeq"`
+	UpdatedAt       time.Time      `json:"updatedAt"`
 }
 
 // aggregated selection of "ai.agent_context_checkpoints"
@@ -126,21 +127,23 @@ type AiAgentContextCheckpointsAppendInput struct {
 
 // aggregate avg on columns
 type AiAgentContextCheckpointsAvgFields struct {
-	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+	ThroughSeq      *float64 `json:"throughSeq,omitempty"`
 }
 
 // Boolean expression to filter rows from the table "ai.agent_context_checkpoints". All fields are combined with a logical 'AND'.
 type AiAgentContextCheckpointsBoolExp struct {
-	And        []*AiAgentContextCheckpointsBoolExp `json:"_and,omitempty"`
-	Not        *AiAgentContextCheckpointsBoolExp   `json:"_not,omitempty"`
-	Or         []*AiAgentContextCheckpointsBoolExp `json:"_or,omitempty"`
-	PolicyHash *StringComparisonExp                `json:"policyHash,omitempty"`
-	SessionID  *UUIDComparisonExp                  `json:"sessionID,omitempty"`
-	Summary    *JsonbComparisonExp                 `json:"summary,omitempty"`
-	ThroughAt  *TimestamptzComparisonExp           `json:"throughAt,omitempty"`
-	ThroughID  *UUIDComparisonExp                  `json:"throughID,omitempty"`
-	ThroughSeq *BigintComparisonExp                `json:"throughSeq,omitempty"`
-	UpdatedAt  *TimestamptzComparisonExp           `json:"updatedAt,omitempty"`
+	And             []*AiAgentContextCheckpointsBoolExp `json:"_and,omitempty"`
+	Not             *AiAgentContextCheckpointsBoolExp   `json:"_not,omitempty"`
+	Or              []*AiAgentContextCheckpointsBoolExp `json:"_or,omitempty"`
+	ContextRevision *BigintComparisonExp                `json:"contextRevision,omitempty"`
+	PolicyHash      *StringComparisonExp                `json:"policyHash,omitempty"`
+	SessionID       *UUIDComparisonExp                  `json:"sessionID,omitempty"`
+	Summary         *JsonbComparisonExp                 `json:"summary,omitempty"`
+	ThroughAt       *TimestamptzComparisonExp           `json:"throughAt,omitempty"`
+	ThroughID       *UUIDComparisonExp                  `json:"throughID,omitempty"`
+	ThroughSeq      *BigintComparisonExp                `json:"throughSeq,omitempty"`
+	UpdatedAt       *TimestamptzComparisonExp           `json:"updatedAt,omitempty"`
 }
 
 // delete the field or element with specified path (for JSON arrays, negative integers count from the end)
@@ -160,38 +163,42 @@ type AiAgentContextCheckpointsDeleteKeyInput struct {
 
 // input type for incrementing numeric columns in table "ai.agent_context_checkpoints"
 type AiAgentContextCheckpointsIncInput struct {
-	ThroughSeq *BigInt `json:"throughSeq,omitempty"`
+	ContextRevision *BigInt `json:"contextRevision,omitempty"`
+	ThroughSeq      *BigInt `json:"throughSeq,omitempty"`
 }
 
 // input type for inserting data into table "ai.agent_context_checkpoints"
 type AiAgentContextCheckpointsInsertInput struct {
-	PolicyHash *string        `json:"policyHash,omitempty"`
-	SessionID  *string        `json:"sessionID,omitempty"`
-	Summary    jsontext.Value `json:"summary,omitempty"`
-	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
-	ThroughID  *string        `json:"throughID,omitempty"`
-	ThroughSeq *BigInt        `json:"throughSeq,omitempty"`
-	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
+	ContextRevision *BigInt        `json:"contextRevision,omitempty"`
+	PolicyHash      *string        `json:"policyHash,omitempty"`
+	SessionID       *string        `json:"sessionID,omitempty"`
+	Summary         jsontext.Value `json:"summary,omitempty"`
+	ThroughAt       *time.Time     `json:"throughAt,omitempty"`
+	ThroughID       *string        `json:"throughID,omitempty"`
+	ThroughSeq      *BigInt        `json:"throughSeq,omitempty"`
+	UpdatedAt       *time.Time     `json:"updatedAt,omitempty"`
 }
 
 // aggregate max on columns
 type AiAgentContextCheckpointsMaxFields struct {
-	PolicyHash *string    `json:"policyHash,omitempty"`
-	SessionID  *string    `json:"sessionID,omitempty"`
-	ThroughAt  *time.Time `json:"throughAt,omitempty"`
-	ThroughID  *string    `json:"throughID,omitempty"`
-	ThroughSeq *BigInt    `json:"throughSeq,omitempty"`
-	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+	ContextRevision *BigInt    `json:"contextRevision,omitempty"`
+	PolicyHash      *string    `json:"policyHash,omitempty"`
+	SessionID       *string    `json:"sessionID,omitempty"`
+	ThroughAt       *time.Time `json:"throughAt,omitempty"`
+	ThroughID       *string    `json:"throughID,omitempty"`
+	ThroughSeq      *BigInt    `json:"throughSeq,omitempty"`
+	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
 }
 
 // aggregate min on columns
 type AiAgentContextCheckpointsMinFields struct {
-	PolicyHash *string    `json:"policyHash,omitempty"`
-	SessionID  *string    `json:"sessionID,omitempty"`
-	ThroughAt  *time.Time `json:"throughAt,omitempty"`
-	ThroughID  *string    `json:"throughID,omitempty"`
-	ThroughSeq *BigInt    `json:"throughSeq,omitempty"`
-	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+	ContextRevision *BigInt    `json:"contextRevision,omitempty"`
+	PolicyHash      *string    `json:"policyHash,omitempty"`
+	SessionID       *string    `json:"sessionID,omitempty"`
+	ThroughAt       *time.Time `json:"throughAt,omitempty"`
+	ThroughID       *string    `json:"throughID,omitempty"`
+	ThroughSeq      *BigInt    `json:"throughSeq,omitempty"`
+	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
 }
 
 // response of any mutation on the table "ai.agent_context_checkpoints"
@@ -211,13 +218,14 @@ type AiAgentContextCheckpointsOnConflict struct {
 
 // Ordering options when selecting data from "ai.agent_context_checkpoints".
 type AiAgentContextCheckpointsOrderBy struct {
-	PolicyHash *OrderBy `json:"policyHash,omitempty"`
-	SessionID  *OrderBy `json:"sessionID,omitempty"`
-	Summary    *OrderBy `json:"summary,omitempty"`
-	ThroughAt  *OrderBy `json:"throughAt,omitempty"`
-	ThroughID  *OrderBy `json:"throughID,omitempty"`
-	ThroughSeq *OrderBy `json:"throughSeq,omitempty"`
-	UpdatedAt  *OrderBy `json:"updatedAt,omitempty"`
+	ContextRevision *OrderBy `json:"contextRevision,omitempty"`
+	PolicyHash      *OrderBy `json:"policyHash,omitempty"`
+	SessionID       *OrderBy `json:"sessionID,omitempty"`
+	Summary         *OrderBy `json:"summary,omitempty"`
+	ThroughAt       *OrderBy `json:"throughAt,omitempty"`
+	ThroughID       *OrderBy `json:"throughID,omitempty"`
+	ThroughSeq      *OrderBy `json:"throughSeq,omitempty"`
+	UpdatedAt       *OrderBy `json:"updatedAt,omitempty"`
 }
 
 // primary key columns input for table: ai.agent_context_checkpoints
@@ -232,28 +240,32 @@ type AiAgentContextCheckpointsPrependInput struct {
 
 // input type for updating data in table "ai.agent_context_checkpoints"
 type AiAgentContextCheckpointsSetInput struct {
-	PolicyHash *string        `json:"policyHash,omitempty"`
-	SessionID  *string        `json:"sessionID,omitempty"`
-	Summary    jsontext.Value `json:"summary,omitempty"`
-	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
-	ThroughID  *string        `json:"throughID,omitempty"`
-	ThroughSeq *BigInt        `json:"throughSeq,omitempty"`
-	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
+	ContextRevision *BigInt        `json:"contextRevision,omitempty"`
+	PolicyHash      *string        `json:"policyHash,omitempty"`
+	SessionID       *string        `json:"sessionID,omitempty"`
+	Summary         jsontext.Value `json:"summary,omitempty"`
+	ThroughAt       *time.Time     `json:"throughAt,omitempty"`
+	ThroughID       *string        `json:"throughID,omitempty"`
+	ThroughSeq      *BigInt        `json:"throughSeq,omitempty"`
+	UpdatedAt       *time.Time     `json:"updatedAt,omitempty"`
 }
 
 // aggregate stddev on columns
 type AiAgentContextCheckpointsStddevFields struct {
-	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+	ThroughSeq      *float64 `json:"throughSeq,omitempty"`
 }
 
 // aggregate stddev_pop on columns
 type AiAgentContextCheckpointsStddevPopFields struct {
-	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+	ThroughSeq      *float64 `json:"throughSeq,omitempty"`
 }
 
 // aggregate stddev_samp on columns
 type AiAgentContextCheckpointsStddevSampFields struct {
-	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+	ThroughSeq      *float64 `json:"throughSeq,omitempty"`
 }
 
 // Streaming cursor of the table "aiAgentContextCheckpoints"
@@ -266,18 +278,20 @@ type AiAgentContextCheckpointsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type AiAgentContextCheckpointsStreamCursorValueInput struct {
-	PolicyHash *string        `json:"policyHash,omitempty"`
-	SessionID  *string        `json:"sessionID,omitempty"`
-	Summary    jsontext.Value `json:"summary,omitempty"`
-	ThroughAt  *time.Time     `json:"throughAt,omitempty"`
-	ThroughID  *string        `json:"throughID,omitempty"`
-	ThroughSeq *BigInt        `json:"throughSeq,omitempty"`
-	UpdatedAt  *time.Time     `json:"updatedAt,omitempty"`
+	ContextRevision *BigInt        `json:"contextRevision,omitempty"`
+	PolicyHash      *string        `json:"policyHash,omitempty"`
+	SessionID       *string        `json:"sessionID,omitempty"`
+	Summary         jsontext.Value `json:"summary,omitempty"`
+	ThroughAt       *time.Time     `json:"throughAt,omitempty"`
+	ThroughID       *string        `json:"throughID,omitempty"`
+	ThroughSeq      *BigInt        `json:"throughSeq,omitempty"`
+	UpdatedAt       *time.Time     `json:"updatedAt,omitempty"`
 }
 
 // aggregate sum on columns
 type AiAgentContextCheckpointsSumFields struct {
-	ThroughSeq *BigInt `json:"throughSeq,omitempty"`
+	ContextRevision *BigInt `json:"contextRevision,omitempty"`
+	ThroughSeq      *BigInt `json:"throughSeq,omitempty"`
 }
 
 type AiAgentContextCheckpointsUpdates struct {
@@ -301,17 +315,20 @@ type AiAgentContextCheckpointsUpdates struct {
 
 // aggregate var_pop on columns
 type AiAgentContextCheckpointsVarPopFields struct {
-	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+	ThroughSeq      *float64 `json:"throughSeq,omitempty"`
 }
 
 // aggregate var_samp on columns
 type AiAgentContextCheckpointsVarSampFields struct {
-	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+	ThroughSeq      *float64 `json:"throughSeq,omitempty"`
 }
 
 // aggregate variance on columns
 type AiAgentContextCheckpointsVarianceFields struct {
-	ThroughSeq *float64 `json:"throughSeq,omitempty"`
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+	ThroughSeq      *float64 `json:"throughSeq,omitempty"`
 }
 
 // columns and relationships of "ai.agent_messages"
@@ -989,6 +1006,7 @@ type AiAgentSessions struct {
 	AgentMessages []*AiAgentMessages `json:"agentMessages"`
 	// An aggregate relationship
 	AgentMessagesAggregate *AiAgentMessagesAggregate `json:"agentMessages_aggregate"`
+	ContextRevision        BigInt                    `json:"contextRevision"`
 	CreatedAt              time.Time                 `json:"createdAt"`
 	ID                     string                    `json:"id"`
 	UpdatedAt              time.Time                 `json:"updatedAt"`
@@ -1005,9 +1023,22 @@ type AiAgentSessionsAggregate struct {
 
 // aggregate fields of "ai.agent_sessions"
 type AiAgentSessionsAggregateFields struct {
-	Count int64                     `json:"count"`
-	Max   *AiAgentSessionsMaxFields `json:"max,omitempty"`
-	Min   *AiAgentSessionsMinFields `json:"min,omitempty"`
+	Avg        *AiAgentSessionsAvgFields        `json:"avg,omitempty"`
+	Count      int64                            `json:"count"`
+	Max        *AiAgentSessionsMaxFields        `json:"max,omitempty"`
+	Min        *AiAgentSessionsMinFields        `json:"min,omitempty"`
+	Stddev     *AiAgentSessionsStddevFields     `json:"stddev,omitempty"`
+	StddevPop  *AiAgentSessionsStddevPopFields  `json:"stddev_pop,omitempty"`
+	StddevSamp *AiAgentSessionsStddevSampFields `json:"stddev_samp,omitempty"`
+	Sum        *AiAgentSessionsSumFields        `json:"sum,omitempty"`
+	VarPop     *AiAgentSessionsVarPopFields     `json:"var_pop,omitempty"`
+	VarSamp    *AiAgentSessionsVarSampFields    `json:"var_samp,omitempty"`
+	Variance   *AiAgentSessionsVarianceFields   `json:"variance,omitempty"`
+}
+
+// aggregate avg on columns
+type AiAgentSessionsAvgFields struct {
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
 }
 
 // Boolean expression to filter rows from the table "ai.agent_sessions". All fields are combined with a logical 'AND'.
@@ -1019,6 +1050,7 @@ type AiAgentSessionsBoolExp struct {
 	AgentID                *UUIDComparisonExp               `json:"agentID,omitempty"`
 	AgentMessages          *AiAgentMessagesBoolExp          `json:"agentMessages,omitempty"`
 	AgentMessagesAggregate *AiAgentMessagesAggregateBoolExp `json:"agentMessages_aggregate,omitempty"`
+	ContextRevision        *BigintComparisonExp             `json:"contextRevision,omitempty"`
 	CreatedAt              *TimestamptzComparisonExp        `json:"createdAt,omitempty"`
 	ID                     *UUIDComparisonExp               `json:"id,omitempty"`
 	UpdatedAt              *TimestamptzComparisonExp        `json:"updatedAt,omitempty"`
@@ -1026,34 +1058,42 @@ type AiAgentSessionsBoolExp struct {
 	UserID                 *UUIDComparisonExp               `json:"userID,omitempty"`
 }
 
+// input type for incrementing numeric columns in table "ai.agent_sessions"
+type AiAgentSessionsIncInput struct {
+	ContextRevision *BigInt `json:"contextRevision,omitempty"`
+}
+
 // input type for inserting data into table "ai.agent_sessions"
 type AiAgentSessionsInsertInput struct {
-	Agent         *AiAgentsObjRelInsertInput        `json:"agent,omitempty"`
-	AgentID       *string                           `json:"agentID,omitempty"`
-	AgentMessages *AiAgentMessagesArrRelInsertInput `json:"agentMessages,omitempty"`
-	CreatedAt     *time.Time                        `json:"createdAt,omitempty"`
-	ID            *string                           `json:"id,omitempty"`
-	UpdatedAt     *time.Time                        `json:"updatedAt,omitempty"`
-	User          *UsersObjRelInsertInput           `json:"user,omitempty"`
-	UserID        *string                           `json:"userID,omitempty"`
+	Agent           *AiAgentsObjRelInsertInput        `json:"agent,omitempty"`
+	AgentID         *string                           `json:"agentID,omitempty"`
+	AgentMessages   *AiAgentMessagesArrRelInsertInput `json:"agentMessages,omitempty"`
+	ContextRevision *BigInt                           `json:"contextRevision,omitempty"`
+	CreatedAt       *time.Time                        `json:"createdAt,omitempty"`
+	ID              *string                           `json:"id,omitempty"`
+	UpdatedAt       *time.Time                        `json:"updatedAt,omitempty"`
+	User            *UsersObjRelInsertInput           `json:"user,omitempty"`
+	UserID          *string                           `json:"userID,omitempty"`
 }
 
 // aggregate max on columns
 type AiAgentSessionsMaxFields struct {
-	AgentID   *string    `json:"agentID,omitempty"`
-	CreatedAt *time.Time `json:"createdAt,omitempty"`
-	ID        *string    `json:"id,omitempty"`
-	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
-	UserID    *string    `json:"userID,omitempty"`
+	AgentID         *string    `json:"agentID,omitempty"`
+	ContextRevision *BigInt    `json:"contextRevision,omitempty"`
+	CreatedAt       *time.Time `json:"createdAt,omitempty"`
+	ID              *string    `json:"id,omitempty"`
+	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
+	UserID          *string    `json:"userID,omitempty"`
 }
 
 // aggregate min on columns
 type AiAgentSessionsMinFields struct {
-	AgentID   *string    `json:"agentID,omitempty"`
-	CreatedAt *time.Time `json:"createdAt,omitempty"`
-	ID        *string    `json:"id,omitempty"`
-	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
-	UserID    *string    `json:"userID,omitempty"`
+	AgentID         *string    `json:"agentID,omitempty"`
+	ContextRevision *BigInt    `json:"contextRevision,omitempty"`
+	CreatedAt       *time.Time `json:"createdAt,omitempty"`
+	ID              *string    `json:"id,omitempty"`
+	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
+	UserID          *string    `json:"userID,omitempty"`
 }
 
 // response of any mutation on the table "ai.agent_sessions"
@@ -1083,6 +1123,7 @@ type AiAgentSessionsOrderBy struct {
 	Agent                  *AiAgentsOrderBy                 `json:"agent,omitempty"`
 	AgentID                *OrderBy                         `json:"agentID,omitempty"`
 	AgentMessagesAggregate *AiAgentMessagesAggregateOrderBy `json:"agentMessages_aggregate,omitempty"`
+	ContextRevision        *OrderBy                         `json:"contextRevision,omitempty"`
 	CreatedAt              *OrderBy                         `json:"createdAt,omitempty"`
 	ID                     *OrderBy                         `json:"id,omitempty"`
 	UpdatedAt              *OrderBy                         `json:"updatedAt,omitempty"`
@@ -1097,11 +1138,27 @@ type AiAgentSessionsPkColumnsInput struct {
 
 // input type for updating data in table "ai.agent_sessions"
 type AiAgentSessionsSetInput struct {
-	AgentID   *string    `json:"agentID,omitempty"`
-	CreatedAt *time.Time `json:"createdAt,omitempty"`
-	ID        *string    `json:"id,omitempty"`
-	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
-	UserID    *string    `json:"userID,omitempty"`
+	AgentID         *string    `json:"agentID,omitempty"`
+	ContextRevision *BigInt    `json:"contextRevision,omitempty"`
+	CreatedAt       *time.Time `json:"createdAt,omitempty"`
+	ID              *string    `json:"id,omitempty"`
+	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
+	UserID          *string    `json:"userID,omitempty"`
+}
+
+// aggregate stddev on columns
+type AiAgentSessionsStddevFields struct {
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+}
+
+// aggregate stddev_pop on columns
+type AiAgentSessionsStddevPopFields struct {
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+}
+
+// aggregate stddev_samp on columns
+type AiAgentSessionsStddevSampFields struct {
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
 }
 
 // Streaming cursor of the table "aiAgentSessions"
@@ -1114,18 +1171,41 @@ type AiAgentSessionsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type AiAgentSessionsStreamCursorValueInput struct {
-	AgentID   *string    `json:"agentID,omitempty"`
-	CreatedAt *time.Time `json:"createdAt,omitempty"`
-	ID        *string    `json:"id,omitempty"`
-	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
-	UserID    *string    `json:"userID,omitempty"`
+	AgentID         *string    `json:"agentID,omitempty"`
+	ContextRevision *BigInt    `json:"contextRevision,omitempty"`
+	CreatedAt       *time.Time `json:"createdAt,omitempty"`
+	ID              *string    `json:"id,omitempty"`
+	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
+	UserID          *string    `json:"userID,omitempty"`
+}
+
+// aggregate sum on columns
+type AiAgentSessionsSumFields struct {
+	ContextRevision *BigInt `json:"contextRevision,omitempty"`
 }
 
 type AiAgentSessionsUpdates struct {
+	// increments the numeric columns with given value of the filtered values
+	Inc *AiAgentSessionsIncInput `json:"_inc,omitempty"`
 	// sets the columns of the filtered rows to the given values
 	Set *AiAgentSessionsSetInput `json:"_set,omitempty"`
 	// filter the rows which have to be updated
 	Where *AiAgentSessionsBoolExp `json:"where"`
+}
+
+// aggregate var_pop on columns
+type AiAgentSessionsVarPopFields struct {
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+}
+
+// aggregate var_samp on columns
+type AiAgentSessionsVarSampFields struct {
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
+}
+
+// aggregate variance on columns
+type AiAgentSessionsVarianceFields struct {
+	ContextRevision *float64 `json:"contextRevision,omitempty"`
 }
 
 // columns and relationships of "ai.agents"
@@ -5459,6 +5539,8 @@ type AiAgentContextCheckpointsSelectColumn string
 
 const (
 	// column name
+	AiAgentContextCheckpointsSelectColumnContextRevision AiAgentContextCheckpointsSelectColumn = "contextRevision"
+	// column name
 	AiAgentContextCheckpointsSelectColumnPolicyHash AiAgentContextCheckpointsSelectColumn = "policyHash"
 	// column name
 	AiAgentContextCheckpointsSelectColumnSessionID AiAgentContextCheckpointsSelectColumn = "sessionID"
@@ -5475,6 +5557,7 @@ const (
 )
 
 var AllAiAgentContextCheckpointsSelectColumn = []AiAgentContextCheckpointsSelectColumn{
+	AiAgentContextCheckpointsSelectColumnContextRevision,
 	AiAgentContextCheckpointsSelectColumnPolicyHash,
 	AiAgentContextCheckpointsSelectColumnSessionID,
 	AiAgentContextCheckpointsSelectColumnSummary,
@@ -5486,7 +5569,7 @@ var AllAiAgentContextCheckpointsSelectColumn = []AiAgentContextCheckpointsSelect
 
 func (e AiAgentContextCheckpointsSelectColumn) IsValid() bool {
 	switch e {
-	case AiAgentContextCheckpointsSelectColumnPolicyHash, AiAgentContextCheckpointsSelectColumnSessionID, AiAgentContextCheckpointsSelectColumnSummary, AiAgentContextCheckpointsSelectColumnThroughAt, AiAgentContextCheckpointsSelectColumnThroughID, AiAgentContextCheckpointsSelectColumnThroughSeq, AiAgentContextCheckpointsSelectColumnUpdatedAt:
+	case AiAgentContextCheckpointsSelectColumnContextRevision, AiAgentContextCheckpointsSelectColumnPolicyHash, AiAgentContextCheckpointsSelectColumnSessionID, AiAgentContextCheckpointsSelectColumnSummary, AiAgentContextCheckpointsSelectColumnThroughAt, AiAgentContextCheckpointsSelectColumnThroughID, AiAgentContextCheckpointsSelectColumnThroughSeq, AiAgentContextCheckpointsSelectColumnUpdatedAt:
 		return true
 	}
 	return false
@@ -5532,6 +5615,8 @@ type AiAgentContextCheckpointsUpdateColumn string
 
 const (
 	// column name
+	AiAgentContextCheckpointsUpdateColumnContextRevision AiAgentContextCheckpointsUpdateColumn = "contextRevision"
+	// column name
 	AiAgentContextCheckpointsUpdateColumnPolicyHash AiAgentContextCheckpointsUpdateColumn = "policyHash"
 	// column name
 	AiAgentContextCheckpointsUpdateColumnSessionID AiAgentContextCheckpointsUpdateColumn = "sessionID"
@@ -5548,6 +5633,7 @@ const (
 )
 
 var AllAiAgentContextCheckpointsUpdateColumn = []AiAgentContextCheckpointsUpdateColumn{
+	AiAgentContextCheckpointsUpdateColumnContextRevision,
 	AiAgentContextCheckpointsUpdateColumnPolicyHash,
 	AiAgentContextCheckpointsUpdateColumnSessionID,
 	AiAgentContextCheckpointsUpdateColumnSummary,
@@ -5559,7 +5645,7 @@ var AllAiAgentContextCheckpointsUpdateColumn = []AiAgentContextCheckpointsUpdate
 
 func (e AiAgentContextCheckpointsUpdateColumn) IsValid() bool {
 	switch e {
-	case AiAgentContextCheckpointsUpdateColumnPolicyHash, AiAgentContextCheckpointsUpdateColumnSessionID, AiAgentContextCheckpointsUpdateColumnSummary, AiAgentContextCheckpointsUpdateColumnThroughAt, AiAgentContextCheckpointsUpdateColumnThroughID, AiAgentContextCheckpointsUpdateColumnThroughSeq, AiAgentContextCheckpointsUpdateColumnUpdatedAt:
+	case AiAgentContextCheckpointsUpdateColumnContextRevision, AiAgentContextCheckpointsUpdateColumnPolicyHash, AiAgentContextCheckpointsUpdateColumnSessionID, AiAgentContextCheckpointsUpdateColumnSummary, AiAgentContextCheckpointsUpdateColumnThroughAt, AiAgentContextCheckpointsUpdateColumnThroughID, AiAgentContextCheckpointsUpdateColumnThroughSeq, AiAgentContextCheckpointsUpdateColumnUpdatedAt:
 		return true
 	}
 	return false
@@ -5974,6 +6060,8 @@ const (
 	// column name
 	AiAgentSessionsSelectColumnAgentID AiAgentSessionsSelectColumn = "agentID"
 	// column name
+	AiAgentSessionsSelectColumnContextRevision AiAgentSessionsSelectColumn = "contextRevision"
+	// column name
 	AiAgentSessionsSelectColumnCreatedAt AiAgentSessionsSelectColumn = "createdAt"
 	// column name
 	AiAgentSessionsSelectColumnID AiAgentSessionsSelectColumn = "id"
@@ -5985,6 +6073,7 @@ const (
 
 var AllAiAgentSessionsSelectColumn = []AiAgentSessionsSelectColumn{
 	AiAgentSessionsSelectColumnAgentID,
+	AiAgentSessionsSelectColumnContextRevision,
 	AiAgentSessionsSelectColumnCreatedAt,
 	AiAgentSessionsSelectColumnID,
 	AiAgentSessionsSelectColumnUpdatedAt,
@@ -5993,7 +6082,7 @@ var AllAiAgentSessionsSelectColumn = []AiAgentSessionsSelectColumn{
 
 func (e AiAgentSessionsSelectColumn) IsValid() bool {
 	switch e {
-	case AiAgentSessionsSelectColumnAgentID, AiAgentSessionsSelectColumnCreatedAt, AiAgentSessionsSelectColumnID, AiAgentSessionsSelectColumnUpdatedAt, AiAgentSessionsSelectColumnUserID:
+	case AiAgentSessionsSelectColumnAgentID, AiAgentSessionsSelectColumnContextRevision, AiAgentSessionsSelectColumnCreatedAt, AiAgentSessionsSelectColumnID, AiAgentSessionsSelectColumnUpdatedAt, AiAgentSessionsSelectColumnUserID:
 		return true
 	}
 	return false
@@ -6041,6 +6130,8 @@ const (
 	// column name
 	AiAgentSessionsUpdateColumnAgentID AiAgentSessionsUpdateColumn = "agentID"
 	// column name
+	AiAgentSessionsUpdateColumnContextRevision AiAgentSessionsUpdateColumn = "contextRevision"
+	// column name
 	AiAgentSessionsUpdateColumnCreatedAt AiAgentSessionsUpdateColumn = "createdAt"
 	// column name
 	AiAgentSessionsUpdateColumnID AiAgentSessionsUpdateColumn = "id"
@@ -6052,6 +6143,7 @@ const (
 
 var AllAiAgentSessionsUpdateColumn = []AiAgentSessionsUpdateColumn{
 	AiAgentSessionsUpdateColumnAgentID,
+	AiAgentSessionsUpdateColumnContextRevision,
 	AiAgentSessionsUpdateColumnCreatedAt,
 	AiAgentSessionsUpdateColumnID,
 	AiAgentSessionsUpdateColumnUpdatedAt,
@@ -6060,7 +6152,7 @@ var AllAiAgentSessionsUpdateColumn = []AiAgentSessionsUpdateColumn{
 
 func (e AiAgentSessionsUpdateColumn) IsValid() bool {
 	switch e {
-	case AiAgentSessionsUpdateColumnAgentID, AiAgentSessionsUpdateColumnCreatedAt, AiAgentSessionsUpdateColumnID, AiAgentSessionsUpdateColumnUpdatedAt, AiAgentSessionsUpdateColumnUserID:
+	case AiAgentSessionsUpdateColumnAgentID, AiAgentSessionsUpdateColumnContextRevision, AiAgentSessionsUpdateColumnCreatedAt, AiAgentSessionsUpdateColumnID, AiAgentSessionsUpdateColumnUpdatedAt, AiAgentSessionsUpdateColumnUserID:
 		return true
 	}
 	return false
