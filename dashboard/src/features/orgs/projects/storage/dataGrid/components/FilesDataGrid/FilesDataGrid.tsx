@@ -2,7 +2,6 @@
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import type { ChangeEvent } from 'react';
 import { useMemo } from 'react';
-import toast from 'react-hot-toast';
 import { ReadOnlyToggle } from '@/components/presentational/ReadOnlyToggle';
 import { Button } from '@/components/ui/v3/button';
 import { useUrlPagination } from '@/features/orgs/projects/common/hooks/useUrlPagination';
@@ -28,7 +27,7 @@ import { Order_By as OrderBy } from '@/generated/graphql';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { isNotEmptyValue } from '@/lib/utils';
 import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
-import { showLoadingToast, triggerToast } from '@/utils/toast';
+import { removeToast, showLoadingToast, triggerToast } from '@/utils/toast';
 
 export type StoredFile = Omit<Files, 'bucket'> & {
   preview: PreviewProps;
@@ -295,7 +294,7 @@ export default function FilesDataGrid({
         const fileMetadata = uploadResponse.body.processedFiles?.[0];
 
         if (toastId) {
-          toast.remove(toastId);
+          removeToast(toastId);
         }
 
         if (fileMetadata) {
@@ -311,7 +310,7 @@ export default function FilesDataGrid({
       }
     } catch (uploadError) {
       if (toastId) {
-        toast.remove(toastId);
+        removeToast(toastId);
       }
 
       triggerToast(
