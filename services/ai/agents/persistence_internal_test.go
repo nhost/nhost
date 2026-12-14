@@ -215,7 +215,7 @@ func TestBudgetedApprovalResult(t *testing.T) {
 	hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
 		Return(checkpointResponse(0, nil), nil)
 	hc.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
 		Return(
 			&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{
 				{ID: "old", Role: provider.RoleUser, Content: strings.Repeat("old", 2000)},
@@ -353,7 +353,7 @@ func TestHandleApproveToolsContextLimit(t *testing.T) {
 	hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
 		Return(checkpointResponse(0, nil), nil)
 	hc.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
+		GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
 		Return(
 			&hasura.GetAgentMessages{AiAgentMessages: pendingApprovalMessages(t, "tc-1")}, nil,
 		)
