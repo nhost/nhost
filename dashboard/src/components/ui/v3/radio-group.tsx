@@ -40,11 +40,11 @@ function RadioGroupItem({
 }
 
 // Children can react to the checked state with `group-data-[state=checked]:`.
-const RadioGroupCard = ({
+function RadioGroupCard({
   className,
   ref,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) => {
+}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) {
   return (
     <RadioGroupPrimitive.Item
       ref={ref}
@@ -55,6 +55,6 @@ const RadioGroupCard = ({
       {...props}
     />
   );
-};
+}
 
 export { RadioGroup, RadioGroupCard, RadioGroupItem };
