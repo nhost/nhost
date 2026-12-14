@@ -368,7 +368,11 @@ func (s *Service) runAndPersist(
 		writer,
 		logger,
 	)
-	if loopErr != nil {
+
+	clientCanceled := errors.Is(loopErr, context.Canceled) && errors.Is(ctx.Err(), context.Canceled)
+	if clientCanceled {
+		logger.InfoContext(ctx, "agent loop canceled by client")
+	} else if loopErr != nil {
 		logger.ErrorContext(ctx, "agent loop error", slog.String("error", loopErr.Error()))
 	}
 
@@ -385,6 +389,10 @@ func (s *Service) runAndPersist(
 
 			return
 		}
+	}
+
+	if clientCanceled {
+		return
 	}
 
 	if loopErr != nil {
@@ -449,8 +457,7 @@ func (s *Service) sendApprovalRequired(
 		return
 	}
 
-	_ = writer.WriteEvent("tool_approval_required", string(payload))
-	writer.Flush()
+	writeTerminalEvent(ctx, logger, writer, "tool_approval_required", string(payload))
 }
 
 func setSSEHeaders(c *gin.Context) {
