@@ -56,10 +56,12 @@ interface NavigationListSectionProps
 function SidebarTooltip({
   collapsed,
   label,
+  tag,
   children,
 }: {
   collapsed: boolean;
   label: string;
+  tag?: ReactNode;
   children: ReactNode;
 }) {
   // Always render the tooltip wrapper and only toggle its content. Swapping
@@ -72,8 +74,18 @@ function SidebarTooltip({
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       {collapsed && (
-        <TooltipContent side="right" sideOffset={8}>
+        <TooltipContent
+          aria-label={label}
+          className="flex items-center whitespace-nowrap"
+          side="right"
+          sideOffset={8}
+        >
           {label}
+          {tag && (
+            <div aria-hidden="true" className="flex shrink-0">
+              {tag}
+            </div>
+          )}
         </TooltipContent>
       )}
     </Tooltip>
@@ -93,7 +105,7 @@ function NavigationListItem({
 
   return (
     <li>
-      <SidebarTooltip collapsed={collapsed} label={label}>
+      <SidebarTooltip collapsed={collapsed} label={label} tag={tag}>
         <SidebarItem
           href={href}
           activePath={activePath}
@@ -120,7 +132,7 @@ function NavigationListItem({
           >
             {label}
           </span>
-          {!collapsed && tag}
+          {collapsed && tag ? <div className="sr-only">{tag}</div> : tag}
         </SidebarItem>
       </SidebarTooltip>
     </li>

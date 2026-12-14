@@ -6,7 +6,14 @@ import {
   NavigationListContext,
 } from '@/components/layout/NavigationList';
 import { mockRouter } from '@/tests/mocks';
-import { act, fireEvent, render, screen, within } from '@/tests/testUtils';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  TestUserEvent,
+  within,
+} from '@/tests/testUtils';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),
@@ -52,6 +59,7 @@ function renderNav() {
 }
 
 beforeEach(() => {
+  vi.mocked(mockRouter.prefetch).mockResolvedValue(undefined);
   setPath('/overview');
 });
 
@@ -121,7 +129,71 @@ describe('NavigationList.Item active state', () => {
   });
 });
 
+function renderTaggedItem(collapsed: boolean) {
+  return render(
+    <NavigationListContext.Provider value={{ collapsed }}>
+      <NavigationList ariaLabel="Test navigation">
+        <NavigationList.Section>
+          <NavigationList.Item
+            label="AI"
+            href="/ai"
+            icon={<SparklesIcon className="size-4" />}
+            tag={
+              <>
+                <div aria-hidden="true">Pro</div>
+                <span className="sr-only">{' (Pro feature)'}</span>
+              </>
+            }
+          />
+        </NavigationList.Section>
+      </NavigationList>
+    </NavigationListContext.Provider>,
+  );
+}
+
 describe('NavigationList', () => {
+  it('keeps the Pro badge visible inline when expanded', () => {
+    renderTaggedItem(false);
+
+    const link = screen.getByRole('link', { name: 'AI (Pro feature)' });
+    const badge = within(link).getByText('Pro');
+    expect(badge).toBeVisible();
+    expect(badge.closest('.sr-only')).toBeNull();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it.each(['pointer', 'keyboard'])(
+    'shows the collapsed badge in the tooltip on %s interaction without repeating the announcement',
+    async (interaction) => {
+      renderTaggedItem(true);
+      const user = new TestUserEvent();
+
+      const link = screen.getByRole('link', { name: 'AI (Pro feature)' });
+      expect(
+        within(link).getByText('Pro').closest('.sr-only'),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+      if (interaction === 'pointer') {
+        await user.pointer({ target: link });
+      } else {
+        await user.keyboard('[Tab]');
+        expect(link).toHaveFocus();
+      }
+
+      expect(
+        await screen.findByRole('tooltip', { name: 'AI' }),
+      ).toBeInTheDocument();
+      const tooltipBadge = screen.getByText('Pro', {
+        selector: '[data-slot="tooltip-content"] *',
+      });
+      expect(tooltipBadge).toBeVisible();
+      expect(tooltipBadge.closest('[aria-hidden="true"]')).toBeInTheDocument();
+      expect(link).toHaveAccessibleName('AI (Pro feature)');
+      expect(link).toHaveAccessibleDescription('AI');
+    },
+  );
+
   it('renders expanded sections, links, and active state', () => {
     renderNav();
 
