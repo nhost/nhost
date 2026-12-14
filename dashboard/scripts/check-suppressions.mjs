@@ -61,6 +61,10 @@ const ALLOWED_EXEMPTIONS = {
 // as surely as turning it off.
 const EXPECTED_OPTIONS = {
   'lint/complexity/noExcessiveCognitiveComplexity': undefined,
+  'lint/complexity/noExcessiveLinesPerFunction': {
+    maxLines: 50,
+    skipBlankLines: true,
+  },
 };
 
 function filesIn(dir, pattern) {
