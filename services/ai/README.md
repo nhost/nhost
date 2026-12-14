@@ -148,7 +148,7 @@ The ratios apply to the input budget after the output reserve. Once the estimate
 
 The model sees earlier user and assistant excerpts, tool names, outcomes, and original message IDs as quoted history, not system instructions. This view fits the smaller of the summary cap and one eighth of the input budget. The service can omit it when the current turn needs the space. The application still sees the original conversation.
 
-Before each model call, the stream sends `context_usage` with estimates, separate from the provider's `usage` event. A `context_compacted` event precedes it when the service replaces earlier turns. For example:
+Before each model call, the stream sends `context_usage` with estimates, separate from the provider's `usage` event. The stream sends `context_compacted` first only if the service compacts more messages for that call. Reusing a checkpoint alone sends `context_usage` without `context_compacted`. For example, a call that compacts 87 messages sends both events:
 
 ```text
 event: context_compacted
@@ -157,6 +157,8 @@ data: {"strategy":"vcc","estimated_tokens_before":103420,"estimated_tokens_after
 event: context_usage
 data: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_tokens":16000,"available_tokens":87880}
 ```
+
+`messages_compacted` counts the messages the service just folded into the summary. `messages_retained` counts the messages that remain outside it. With a checkpoint, both counts start after the checkpoint, and `estimated_tokens_before` includes the cached summary in place of the earlier messages. After a cache miss, the first compaction counts the entire prefix again. Don't add these counts across calls to get a session total.
 
 ### Context checkpoints
 
