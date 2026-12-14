@@ -127,6 +127,8 @@ func (v *contextView) extend(older []messageRecord, limit int) {
 	}
 	for _, msg := range slices.Backward(older) {
 		if !add(summaryLine(msg)) {
+			// Every line from the previous cut predates the omitted record.
+			v.lines = nil
 			if len(lines) == 0 {
 				add("[" + msg.id + " " + msg.Role + "] …\n")
 			}
