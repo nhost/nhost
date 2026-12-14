@@ -66,6 +66,10 @@ const EXPECTED_OPTIONS = {
     maxLines: 50,
     skipBlankLines: true,
   },
+  'lint/style/noExcessiveLinesPerFile': {
+    maxLines: 300,
+    skipBlankLines: true,
+  },
 };
 
 function filesIn(dir, pattern) {
