@@ -142,7 +142,59 @@ func TestContextEvents(t *testing.T) {
 func TestCompactionLimits(t *testing.T) {
 	t.Parallel()
 
-	for _, config := range []string{`{"strategy":"unknown"}`, `{"trigger_ratio":0.3,"target_ratio":0.4}`, `{"max_summary_tokens":-1}`, `{"keep_recent_tokens":-1}`} {
+	for _, tc := range []struct {
+		config string
+		want   compactionConfig
+	}{
+		{
+			`{"strategy":"vcc","trigger_ratio":0.85,"target_ratio":0.35,"keep_recent_tokens":24000,"max_summary_tokens":4000}`,
+			compactionConfig{Strategy: "vcc", Trigger: 0.85, Target: 0.35, Keep: 24000, Summary: 4000},
+		},
+		{
+			`{"trigger_ratio":0.9}`,
+			compactionConfig{Strategy: "vcc", Trigger: 0.9, Target: 0.35, Keep: 24000, Summary: 4000},
+		},
+		{
+			`{"target_ratio":0.5}`,
+			compactionConfig{Strategy: "vcc", Trigger: 0.85, Target: 0.5, Keep: 24000, Summary: 4000},
+		},
+		{
+			`{"trigger_ratio":1,"target_ratio":0.9,"keep_recent_tokens":1,"max_summary_tokens":64}`,
+			compactionConfig{Strategy: "vcc", Trigger: 1, Target: 0.9, Keep: 1, Summary: 64},
+		},
+		{
+			`{"keep_recent_tokens":100000000,"max_summary_tokens":32000}`,
+			compactionConfig{Strategy: "vcc", Trigger: 0.85, Target: 0.35, Keep: 100000000, Summary: 32000},
+		},
+	} {
+		t.Run(tc.config, func(t *testing.T) {
+			t.Parallel()
+
+			h := configuredHistory(t, `{"context_window":128000,"compaction":`+tc.config+`}`)
+			if diff := cmp.Diff(tc.want, h.budget.compaction); diff != "" {
+				t.Errorf("compaction settings (-want +got): %s", diff)
+			}
+		})
+	}
+
+	for _, config := range []string{
+		`{"strategy":"unknown"}`,
+		`{"typo":1}`,
+		`{"trigger_ratio":"0.9"}`,
+		`{"trigger_ratio":1.01}`,
+		`{"trigger_ratio":0.35}`,
+		`{"target_ratio":0}`,
+		`{"target_ratio":0.9}`,
+		`{"trigger_ratio":0.3,"target_ratio":0.4}`,
+		`{"trigger_ratio":0.5,"target_ratio":0.5}`,
+		`{"trigger_ratio":0.50000000000000001,"target_ratio":0.5}`,
+		`{"keep_recent_tokens":0}`,
+		`{"keep_recent_tokens":100000001}`,
+		`{"keep_recent_tokens":24000.0}`,
+		`{"max_summary_tokens":63}`,
+		`{"max_summary_tokens":32001}`,
+		`{"max_summary_tokens":4000.0}`,
+	} {
 		t.Run(config, func(t *testing.T) {
 			t.Parallel()
 
