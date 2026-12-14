@@ -9,7 +9,7 @@ import {
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { previewableImages } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/constants';
+import JsonFilePreview from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/JsonFilePreview';
 import { cn } from '@/lib/utils';
 import { getFileUrlOrFallback } from './utils';
 
@@ -36,10 +36,11 @@ export default function FilePreviewDialog({
 }: FilePreviewDialogProps) {
   const appClient = useAppClient();
   const { project } = useProject();
+  const isJson = mimeType?.startsWith('application/json');
 
   const {
     data: presignedUrl,
-    isLoading: loading,
+    isInitialLoading: loading,
     error,
   } = useQuery({
     queryKey: ['file-presigned-url', id],
@@ -57,7 +58,7 @@ export default function FilePreviewDialog({
         );
       }
     },
-    enabled: open,
+    enabled: open && !isJson,
     staleTime: Math.max(
       0,
       (downloadExpiration - PRESIGNED_URL_SAFETY_MARGIN_SECONDS) * 1000,
@@ -75,7 +76,6 @@ export default function FilePreviewDialog({
   const isVideo = mimeType?.startsWith('video');
   const isAudio = mimeType?.startsWith('audio');
   const isImage = mimeType?.startsWith('image');
-  const isJson = mimeType === 'application/json';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -135,17 +135,7 @@ export default function FilePreviewDialog({
             Your browser does not support the audio tag.
           </audio>
         )}
-        {presignedUrl &&
-          mimeType &&
-          !previewableImages.includes(mimeType) &&
-          !isVideo &&
-          !isAudio && (
-            <iframe
-              src={presignedUrl}
-              className="h-near-screen w-full"
-              title="File preview"
-            />
-          )}
+        {open && isJson && <JsonFilePreview id={id} />}
       </DialogContent>
     </Dialog>
   );
