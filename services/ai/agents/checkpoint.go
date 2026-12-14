@@ -22,7 +22,7 @@ const (
 // transaction can share it. The sequence alone is not the transcript order.
 type messageCursor struct {
 	at     time.Time
-	seq    int64
+	seq    hasura.BigInt
 	turnID *string
 }
 

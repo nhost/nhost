@@ -224,7 +224,7 @@ type GetAgentMessages_AiAgentMessages struct {
 	CreatedAt  time.Time      "json:\"createdAt\" graphql:\"createdAt\""
 	ID         string         "json:\"id\" graphql:\"id\""
 	Role       string         "json:\"role\" graphql:\"role\""
-	Seq        int64          "json:\"seq\" graphql:\"seq\""
+	Seq        BigInt         "json:\"seq\" graphql:\"seq\""
 	SessionID  string         "json:\"sessionID\" graphql:\"sessionID\""
 	Status     *string        "json:\"status,omitempty\" graphql:\"status\""
 	ToolCallID *string        "json:\"toolCallID,omitempty\" graphql:\"toolCallID\""
@@ -257,11 +257,11 @@ func (t *GetAgentMessages_AiAgentMessages) GetRole() string {
 	}
 	return t.Role
 }
-func (t *GetAgentMessages_AiAgentMessages) GetSeq() int64 {
+func (t *GetAgentMessages_AiAgentMessages) GetSeq() *BigInt {
 	if t == nil {
 		t = &GetAgentMessages_AiAgentMessages{}
 	}
-	return t.Seq
+	return &t.Seq
 }
 func (t *GetAgentMessages_AiAgentMessages) GetSessionID() string {
 	if t == nil {
@@ -327,7 +327,7 @@ type GetContextCheckpoint_AiAgentContextCheckpoint struct {
 	Summary    jsontext.Value "json:\"summary\" graphql:\"summary\""
 	ThroughAt  time.Time      "json:\"throughAt\" graphql:\"throughAt\""
 	ThroughID  string         "json:\"throughID\" graphql:\"throughID\""
-	ThroughSeq int64          "json:\"throughSeq\" graphql:\"throughSeq\""
+	ThroughSeq BigInt         "json:\"throughSeq\" graphql:\"throughSeq\""
 }
 
 func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetPolicyHash() string {
@@ -354,11 +354,11 @@ func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetThroughID() string {
 	}
 	return t.ThroughID
 }
-func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetThroughSeq() int64 {
+func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetThroughSeq() *BigInt {
 	if t == nil {
 		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
 	}
-	return t.ThroughSeq
+	return &t.ThroughSeq
 }
 
 type SaveContextCheckpoint_InsertAiAgentContextCheckpoint struct {
