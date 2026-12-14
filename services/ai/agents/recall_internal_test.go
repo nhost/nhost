@@ -191,7 +191,7 @@ func TestRecallRegistration(t *testing.T) {
 
 			if tc.config != `{}` {
 				hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
-					Return(&hasura.GetContextCheckpoint{}, nil)
+					Return(checkpointResponse(0, nil), nil)
 			}
 
 			hc.EXPECT().

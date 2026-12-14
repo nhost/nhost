@@ -75,7 +75,11 @@ mutation InsertAgentMessages($objects: [aiAgentMessages_insert_input!]!) {
 }
 
 query GetContextCheckpoint($sessionID: uuid!) {
+    aiAgentSession(id: $sessionID) {
+        contextRevision
+    }
     aiAgentContextCheckpoint(sessionID: $sessionID) {
+        contextRevision
         throughID
         throughAt
         throughSeq
@@ -87,7 +91,7 @@ query GetContextCheckpoint($sessionID: uuid!) {
 mutation SaveContextCheckpoint($checkpoint: aiAgentContextCheckpoints_insert_input!) {
     insertAiAgentContextCheckpoint(object: $checkpoint, on_conflict: {
         constraint: agent_context_checkpoints_pkey,
-        update_columns: [throughID, throughAt, throughSeq, policyHash, summary]
+        update_columns: [contextRevision, throughID, throughAt, throughSeq, policyHash, summary]
     }) {
         sessionID
     }

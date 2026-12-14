@@ -213,7 +213,7 @@ func TestBudgetedApprovalResult(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	hc := mock.NewMockhasuraClient(ctrl)
 	hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
-		Return(&hasura.GetContextCheckpoint{}, nil)
+		Return(checkpointResponse(0, nil), nil)
 	hc.EXPECT().
 		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
 		Return(
@@ -351,7 +351,7 @@ func TestHandleApproveToolsContextLimit(t *testing.T) {
 	agent.Instructions = strings.Repeat("x", 3000)
 
 	hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
-		Return(&hasura.GetContextCheckpoint{}, nil)
+		Return(checkpointResponse(0, nil), nil)
 	hc.EXPECT().
 		GetAgentMessages(gomock.Any(), gomock.Any(), new(messagePageSize), hasura.OrderByAsc).
 		Return(

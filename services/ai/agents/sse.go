@@ -242,6 +242,7 @@ func (s *Service) loadSessionAgent(
 }
 
 type conversation struct {
+	revision   *hasura.BigInt
 	archive    *messageArchive
 	view       contextView
 	recall     *sessionRecall
