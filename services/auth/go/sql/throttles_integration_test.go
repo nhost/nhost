@@ -134,7 +134,7 @@ func consumeThrottle(
 	ctx context.Context, pool *pgxpool.Pool, user uuid.UUID, key string,
 ) (bool, error) {
 	rows, err := sql.New(pool).ConsumeThrottle(ctx, sql.ConsumeThrottleParams{
-		ID:            user,
+		UserID:        user,
 		Key:           key,
 		StepSeconds:   throttleStep,
 		WindowSeconds: throttleWindow,
@@ -172,7 +172,10 @@ func storedThrottle(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, key string
 	var stored string
 	if err := pool.QueryRow(
 		t.Context(),
-		"SELECT coalesce(throttles ->> $2::text, '') FROM auth.users WHERE id = $1",
+		`SELECT coalesce(
+			(SELECT resets_at::text FROM auth.user_throttles WHERE user_id = $1 AND key = $2),
+			''
+		)`,
 		user,
 		key,
 	).Scan(&stored); err != nil {
@@ -190,11 +193,9 @@ func setSecondsAhead(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, seconds f
 	execThrottleSQL(
 		t,
 		pool,
-		`UPDATE auth.users
-		SET throttles = jsonb_set(
-			throttles, ARRAY[$2::text], to_jsonb(now() + make_interval(secs => $3::float8))
-		)
-		WHERE id = $1`,
+		`UPDATE auth.user_throttles
+		SET resets_at = now() + make_interval(secs => $3::float8)
+		WHERE user_id = $1 AND key = $2`,
 		user,
 		throttleKey,
 		seconds,
@@ -209,8 +210,8 @@ func assertSecondsAhead(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, want f
 	var got float64
 	if err := pool.QueryRow(
 		t.Context(),
-		`SELECT extract(epoch FROM (throttles ->> $2::text)::timestamptz - now())::float8
-		FROM auth.users WHERE id = $1`,
+		`SELECT extract(epoch FROM resets_at - now())::float8
+		FROM auth.user_throttles WHERE user_id = $1 AND key = $2`,
 		user,
 		throttleKey,
 	).Scan(&got); err != nil {
@@ -262,8 +263,8 @@ func TestConsumeThrottle(t *testing.T) {
 
 	// Clearing gives back the full budget for that key only.
 	if err := sql.New(pool).ClearThrottle(t.Context(), sql.ClearThrottleParams{
-		ID:  user,
-		Key: throttleKey,
+		UserID: user,
+		Key:    throttleKey,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -275,10 +276,24 @@ func TestConsumeThrottle(t *testing.T) {
 
 	assertBurst(t, pool, user)
 
-	// An unknown user is never granted an attempt.
+	// An unknown user is never granted an attempt: the foreign key rejects it.
 	granted, err := consumeThrottle(t.Context(), pool, uuid.New(), throttleKey)
-	if err != nil || granted {
-		t.Fatalf("unknown user attempt = (%t, %v), want (false, nil)", granted, err)
+	if err == nil || granted {
+		t.Fatalf("unknown user attempt = (%t, %v), want (false, error)", granted, err)
+	}
+
+	// Deleting the user removes their throttles.
+	execThrottleSQL(t, pool, "DELETE FROM auth.users WHERE id = $1", user)
+
+	var left int
+	if err := pool.QueryRow(
+		t.Context(), "SELECT count(*) FROM auth.user_throttles WHERE user_id = $1", user,
+	).Scan(&left); err != nil {
+		t.Fatal(err)
+	}
+
+	if left != 0 {
+		t.Fatalf("deleted user still has %d throttles", left)
 	}
 }
 

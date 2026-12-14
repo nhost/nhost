@@ -359,11 +359,13 @@ describe('mfa totp', () => {
 
     const throttleOf = async (userId: string): Promise<ThrottleState> => {
       const { rows } = await client.query<ThrottleState>(
-        `SELECT throttles ->> 'totp' AS until,
+        `SELECT t.resets_at::text AS until,
                 ceil(GREATEST(extract(epoch FROM
-                  (throttles ->> 'totp')::timestamptz - now()), 0) / $2)::int AS spent
-         FROM auth.users
-         WHERE id = $1`,
+                  t.resets_at - now()), 0) / $2)::int AS spent
+         FROM auth.users u
+         LEFT JOIN auth.user_throttles t
+           ON t.user_id = u.id AND t.key = 'totp'
+         WHERE u.id = $1`,
         [userId, TOTP_THROTTLE_STEP_SECONDS],
       );
 
@@ -375,12 +377,11 @@ describe('mfa totp', () => {
       return state;
     };
 
-    const usersWithThrottles = async () => {
+    const storedThrottles = async () => {
       const { rows } = await client.query(
-        `SELECT id, throttles
-         FROM auth.users
-         WHERE throttles <> '{}'
-         ORDER BY id`,
+        `SELECT user_id, key, resets_at
+         FROM auth.user_throttles
+         ORDER BY user_id, key`,
       );
 
       return rows;
@@ -524,26 +525,26 @@ describe('mfa totp', () => {
         const correct = () => authenticator.generate(user.secret);
 
         // Activating MFA spends no attempt.
-        expect(await usersWithThrottles()).toEqual([]);
+        expect(await storedThrottles()).toEqual([]);
 
         await expectTotpError(`mfaTotp:${uuidv4()}`, correct(), INVALID_TICKET);
-        expect(await usersWithThrottles()).toEqual([]);
+        expect(await storedThrottles()).toEqual([]);
 
         const expired = await getTicket(user);
         await expireTicket(user.id);
         await expectTotpError(expired, correct(), INVALID_TICKET);
-        expect(await usersWithThrottles()).toEqual([]);
+        expect(await storedThrottles()).toEqual([]);
 
         const live = await getTicket(user);
         await expectTotpError(live, wrongTotp(user.secret), INVALID_TOTP);
-        const recorded = await usersWithThrottles();
+        const recorded = await storedThrottles();
         expect(recorded).toHaveLength(1);
         expect((await throttleOf(user.id)).spent).toBe(1);
 
         await expireTicket(user.id);
         await expectTotpError(live, correct(), INVALID_TICKET);
         await expectTotpError(`mfaTotp:${uuidv4()}`, correct(), INVALID_TICKET);
-        expect(await usersWithThrottles()).toEqual(recorded);
+        expect(await storedThrottles()).toEqual(recorded);
       },
       TEST_TIMEOUT_MS,
     );

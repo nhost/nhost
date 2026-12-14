@@ -10,8 +10,8 @@ import (
 )
 
 // throttle limits how often a user can attempt one kind of check, across IP
-// addresses and Auth replicas. Its state is the key entry of auth.users.throttles:
-// the time at which the user has the full budget back.
+// addresses and Auth replicas. Its state is the user's auth.user_throttles row
+// for key: the time at which the user has the full budget back.
 type throttle struct {
 	key    string
 	step   time.Duration
@@ -33,7 +33,7 @@ func (wf *Workflows) consumeThrottle(
 	logger *slog.Logger,
 ) (bool, *APIError) {
 	rows, err := wf.db.ConsumeThrottle(ctx, sql.ConsumeThrottleParams{
-		ID:            userID,
+		UserID:        userID,
 		Key:           t.key,
 		StepSeconds:   t.step.Seconds(),
 		WindowSeconds: t.window.Seconds(),
@@ -58,8 +58,8 @@ func (wf *Workflows) clearThrottle(
 	logger *slog.Logger,
 ) {
 	if err := wf.db.ClearThrottle(ctx, sql.ClearThrottleParams{
-		ID:  userID,
-		Key: t.key,
+		UserID: userID,
+		Key:    t.key,
 	}); err != nil {
 		logger.ErrorContext(
 			ctx, "error clearing throttle", slog.String("throttle", t.key), logError(err),

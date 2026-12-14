@@ -51,7 +51,7 @@ func getUserSigninMfaTotp(userID uuid.UUID) sql.AuthUser {
 // at once, then one more every three minutes.
 func totpThrottleParams(userID uuid.UUID) sql.ConsumeThrottleParams {
 	return sql.ConsumeThrottleParams{
-		ID:            userID,
+		UserID:        userID,
 		Key:           "totp",
 		StepSeconds:   180,
 		WindowSeconds: 900,
@@ -60,7 +60,7 @@ func totpThrottleParams(userID uuid.UUID) sql.ConsumeThrottleParams {
 
 // clearTOTPThrottleParams gives the user back the full TOTP budget.
 func clearTOTPThrottleParams(userID uuid.UUID) sql.ClearThrottleParams {
-	return sql.ClearThrottleParams{ID: userID, Key: "totp"}
+	return sql.ClearThrottleParams{UserID: userID, Key: "totp"}
 }
 
 func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx

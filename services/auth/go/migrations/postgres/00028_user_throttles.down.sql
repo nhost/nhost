@@ -1,1 +1,1 @@
-ALTER TABLE auth.users DROP COLUMN throttles;
+DROP TABLE auth.user_throttles;

@@ -293,34 +293,37 @@ func TestPostgresMigrationUserThrottlesRollsBack(t *testing.T) {
 		}
 
 		assertAuthMigrationState(t, database, int(version))
-		assertThrottlesColumn(t, database, version == 28)
+		assertUserThrottlesTable(t, database, version == 28)
 
-		// Re-adding the NOT NULL column must also work with existing users.
-		if step == 0 {
+		// Rolling back must also work with a throttle recorded.
+		if step == 1 {
 			executeAuthMigrationSQL(
 				t,
 				database,
 				`INSERT INTO auth.users (id, locale) VALUES ('00000000-0000-0000-0000-000000000001', 'en')`,
 			)
+			executeAuthMigrationSQL(
+				t,
+				database,
+				`INSERT INTO auth.user_throttles (user_id, key, resets_at)
+				VALUES ('00000000-0000-0000-0000-000000000001', 'totp', now())`,
+			)
 		}
 	}
 }
 
-func assertThrottlesColumn(t *testing.T, database *sql.DB, want bool) {
+func assertUserThrottlesTable(t *testing.T, database *sql.DB, want bool) {
 	t.Helper()
 
 	var exists bool
 	if err := database.QueryRowContext(
 		t.Context(),
-		`SELECT EXISTS (
-			SELECT 1 FROM information_schema.columns
-			WHERE table_schema = 'auth' AND table_name = 'users' AND column_name = 'throttles'
-		)`,
+		`SELECT to_regclass('auth.user_throttles') IS NOT NULL`,
 	).Scan(&exists); err != nil {
 		t.Fatal(err)
 	}
 
 	if exists != want {
-		t.Fatalf("auth.users.throttles exists = %t, want %t", exists, want)
+		t.Fatalf("auth.user_throttles exists = %t, want %t", exists, want)
 	}
 }

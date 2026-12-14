@@ -797,20 +797,22 @@ SET totp_secret = $2
 WHERE id = $1;
 
 -- name: ConsumeThrottle :execrows
--- throttles[@key] is when the full budget for @key is back. Each attempt moves it
--- @step_seconds later; 0 rows means it would land more than @window_seconds ahead,
--- and the row is left unchanged. The UPDATE locks the user row, so concurrent
--- attempts on any replica are counted one at a time.
-UPDATE auth.users
-SET throttles = throttles || jsonb_build_object(@key::text,
-      GREATEST((throttles ->> @key::text)::timestamptz, now()) + make_interval(secs => @step_seconds))
-WHERE id = @id
-  AND GREATEST((throttles ->> @key::text)::timestamptz, now()) + make_interval(secs => @step_seconds)
+-- resets_at is when the user has the full budget for @key back. Each attempt moves
+-- it @step_seconds later; 0 rows means it would land more than @window_seconds
+-- ahead, and the row is left unchanged. Concurrent attempts on any replica conflict
+-- on the same row, so they are counted one at a time. The first attempt inserts the
+-- row without checking the window, so @step_seconds must not exceed
+-- @window_seconds. An unknown user fails the foreign key.
+INSERT INTO auth.user_throttles AS t (user_id, key, resets_at)
+VALUES (@user_id, @key, now() + make_interval(secs => @step_seconds))
+ON CONFLICT (user_id, key) DO UPDATE
+SET resets_at = GREATEST(t.resets_at, now()) + make_interval(secs => @step_seconds)
+WHERE GREATEST(t.resets_at, now()) + make_interval(secs => @step_seconds)
       <= now() + make_interval(secs => @window_seconds);
 
 -- name: ClearThrottle :exec
 -- Gives back the full budget for @key.
-UPDATE auth.users SET throttles = throttles - @key::text WHERE id = @id;
+DELETE FROM auth.user_throttles WHERE user_id = @user_id AND key = @key;
 
 -- name: UpdateUserActiveMFAType :exec
 UPDATE auth.users

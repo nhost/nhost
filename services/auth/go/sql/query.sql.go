@@ -13,17 +13,17 @@ import (
 )
 
 const clearThrottle = `-- name: ClearThrottle :exec
-UPDATE auth.users SET throttles = throttles - $1::text WHERE id = $2
+DELETE FROM auth.user_throttles WHERE user_id = $1 AND key = $2
 `
 
 type ClearThrottleParams struct {
-	Key string
-	ID  uuid.UUID
+	UserID uuid.UUID
+	Key    string
 }
 
 // Gives back the full budget for @key.
 func (q *Queries) ClearThrottle(ctx context.Context, arg ClearThrottleParams) error {
-	_, err := q.db.Exec(ctx, clearThrottle, arg.Key, arg.ID)
+	_, err := q.db.Exec(ctx, clearThrottle, arg.UserID, arg.Key)
 	return err
 }
 
@@ -138,30 +138,32 @@ func (q *Queries) ConsumePKCEAuthorizationCode(ctx context.Context, arg ConsumeP
 }
 
 const consumeThrottle = `-- name: ConsumeThrottle :execrows
-UPDATE auth.users
-SET throttles = throttles || jsonb_build_object($1::text,
-      GREATEST((throttles ->> $1::text)::timestamptz, now()) + make_interval(secs => $2))
-WHERE id = $3
-  AND GREATEST((throttles ->> $1::text)::timestamptz, now()) + make_interval(secs => $2)
+INSERT INTO auth.user_throttles AS t (user_id, key, resets_at)
+VALUES ($1, $2, now() + make_interval(secs => $3))
+ON CONFLICT (user_id, key) DO UPDATE
+SET resets_at = GREATEST(t.resets_at, now()) + make_interval(secs => $3)
+WHERE GREATEST(t.resets_at, now()) + make_interval(secs => $3)
       <= now() + make_interval(secs => $4)
 `
 
 type ConsumeThrottleParams struct {
+	UserID        uuid.UUID
 	Key           string
 	StepSeconds   float64
-	ID            uuid.UUID
 	WindowSeconds float64
 }
 
-// throttles[@key] is when the full budget for @key is back. Each attempt moves it
-// @step_seconds later; 0 rows means it would land more than @window_seconds ahead,
-// and the row is left unchanged. The UPDATE locks the user row, so concurrent
-// attempts on any replica are counted one at a time.
+// resets_at is when the user has the full budget for @key back. Each attempt moves
+// it @step_seconds later; 0 rows means it would land more than @window_seconds
+// ahead, and the row is left unchanged. Concurrent attempts on any replica conflict
+// on the same row, so they are counted one at a time. The first attempt inserts the
+// row without checking the window, so @step_seconds must not exceed
+// @window_seconds. An unknown user fails the foreign key.
 func (q *Queries) ConsumeThrottle(ctx context.Context, arg ConsumeThrottleParams) (int64, error) {
 	result, err := q.db.Exec(ctx, consumeThrottle,
+		arg.UserID,
 		arg.Key,
 		arg.StepSeconds,
-		arg.ID,
 		arg.WindowSeconds,
 	)
 	if err != nil {
@@ -524,7 +526,7 @@ func (q *Queries) GetSecurityKeys(ctx context.Context, userID uuid.UUID) ([]Auth
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles FROM auth.users
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
 WHERE id = $1 LIMIT 1
 `
 
@@ -560,13 +562,12 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (AuthUser, error) {
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
 
 const getUserByActiveTicket = `-- name: GetUserByActiveTicket :one
-SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles FROM auth.users
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
 WHERE ticket = $1 AND ticket_expires_at > now()
 LIMIT 1
 `
@@ -604,13 +605,12 @@ func (q *Queries) GetUserByActiveTicket(ctx context.Context, ticket pgtype.Text)
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles FROM auth.users
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
 WHERE email = $1 LIMIT 1
 `
 
@@ -646,13 +646,12 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email pgtype.Text) (AuthUs
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
 
 const getUserByPhoneNumber = `-- name: GetUserByPhoneNumber :one
-SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles FROM auth.users
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
 WHERE phone_number = $1
 LIMIT 1
 `
@@ -693,13 +692,12 @@ func (q *Queries) GetUserByPhoneNumber(ctx context.Context, phoneNumber pgtype.T
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
 
 const getUserByPhoneNumberOtherThanSelf = `-- name: GetUserByPhoneNumberOtherThanSelf :one
-SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options
 FROM auth.users
 WHERE
     id <> $1
@@ -747,7 +745,6 @@ func (q *Queries) GetUserByPhoneNumberOtherThanSelf(ctx context.Context, arg Get
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
@@ -759,7 +756,7 @@ WITH user_providers AS (
     AND provider_id = $2
     LIMIT 1
 )
-SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles FROM auth.users
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
 WHERE id = (SELECT user_id FROM user_providers) LIMIT 1
 `
 
@@ -800,7 +797,6 @@ func (q *Queries) GetUserByProviderID(ctx context.Context, arg GetUserByProvider
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
@@ -811,7 +807,7 @@ WITH refresh_token AS (
     WHERE refresh_token_hash = $1 AND type = $2 AND expires_at > now()
     LIMIT 1
 )
-SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles FROM auth.users
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
 WHERE id = (SELECT user_id FROM refresh_token) LIMIT 1
 `
 
@@ -852,14 +848,13 @@ func (q *Queries) GetUserByRefreshTokenHash(ctx context.Context, arg GetUserByRe
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
 
 const getUserByTicket = `-- name: GetUserByTicket :one
 WITH selected_user AS (
-    SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles FROM auth.users
+    SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
     WHERE ticket = $1  AND ticket_expires_at > now()
     LIMIT 1
     FOR UPDATE
@@ -867,7 +862,7 @@ WITH selected_user AS (
 UPDATE auth.users
 SET ticket = NULL, ticket_expires_at = now()
 WHERE id = (SELECT id FROM selected_user)
-RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles
+RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options
 `
 
 func (q *Queries) GetUserByTicket(ctx context.Context, dollar_1 pgtype.Text) (AuthUser, error) {
@@ -902,7 +897,6 @@ func (q *Queries) GetUserByTicket(ctx context.Context, dollar_1 pgtype.Text) (Au
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
@@ -938,7 +932,7 @@ func (q *Queries) GetUserRoles(ctx context.Context, userID uuid.UUID) ([]AuthUse
 }
 
 const getUsersWithUnencryptedTOTPSecret = `-- name: GetUsersWithUnencryptedTOTPSecret :many
-SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles FROM auth.users
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
 WHERE LENGTH(totp_secret) < 64
 `
 
@@ -980,7 +974,6 @@ func (q *Queries) GetUsersWithUnencryptedTOTPSecret(ctx context.Context) ([]Auth
 			&i.OtpAttempts,
 			&i.NewPhoneNumber,
 			&i.PendingSmsDeanonymizeOptions,
-			&i.Throttles,
 		); err != nil {
 			return nil, err
 		}
@@ -1173,7 +1166,7 @@ WITH inserted_user AS (
     ) VALUES (
     $1, $2, $3, $4, $5, $7, crypt($17, gen_salt('bf')), COALESCE($18, now()), $8, $9, $10, $11, $12, $13, $14, $15, $16
     )
-    RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles
+    RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options
 )
 INSERT INTO auth.user_roles (user_id, role)
     SELECT inserted_user.id, roles.role
@@ -1915,7 +1908,7 @@ const updateUserChangeEmail = `-- name: UpdateUserChangeEmail :one
 UPDATE auth.users
 SET (ticket, ticket_expires_at, new_email, email_verified) = ($2, $3, $4, true)
 WHERE id = $1
-RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles
+RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options
 `
 
 type UpdateUserChangeEmailParams struct {
@@ -1962,7 +1955,6 @@ func (q *Queries) UpdateUserChangeEmail(ctx context.Context, arg UpdateUserChang
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
@@ -2031,7 +2023,7 @@ const updateUserConfirmChangeEmail = `-- name: UpdateUserConfirmChangeEmail :one
 UPDATE auth.users
 SET (email, new_email) = (new_email, null)
 WHERE id = $1
-RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles
+RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options
 `
 
 func (q *Queries) UpdateUserConfirmChangeEmail(ctx context.Context, id uuid.UUID) (AuthUser, error) {
@@ -2066,7 +2058,6 @@ func (q *Queries) UpdateUserConfirmChangeEmail(ctx context.Context, id uuid.UUID
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }
@@ -2328,7 +2319,7 @@ const updateUserVerifyEmail = `-- name: UpdateUserVerifyEmail :one
 UPDATE auth.users
 SET email_verified = true
 WHERE id = $1
-RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options, throttles
+RETURNING id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options
 `
 
 func (q *Queries) UpdateUserVerifyEmail(ctx context.Context, id uuid.UUID) (AuthUser, error) {
@@ -2363,7 +2354,6 @@ func (q *Queries) UpdateUserVerifyEmail(ctx context.Context, id uuid.UUID) (Auth
 		&i.OtpAttempts,
 		&i.NewPhoneNumber,
 		&i.PendingSmsDeanonymizeOptions,
-		&i.Throttles,
 	)
 	return i, err
 }

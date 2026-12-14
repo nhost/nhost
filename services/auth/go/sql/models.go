@@ -156,7 +156,6 @@ type AuthUser struct {
 	OtpAttempts                  int16
 	NewPhoneNumber               pgtype.Text
 	PendingSmsDeanonymizeOptions []byte
-	Throttles                    []byte
 }
 
 // Active providers for a given user. Don't modify its structure as Hasura Auth relies on it to function properly.
@@ -188,4 +187,11 @@ type AuthUserSecurityKey struct {
 	Counter             int64
 	Transports          string
 	Nickname            pgtype.Text
+}
+
+// Per-user attempt throttles. resets_at is when the user has the full budget for key back. Don't modify its structure as Hasura Auth relies on it to function properly.
+type AuthUserThrottle struct {
+	UserID   uuid.UUID
+	Key      string
+	ResetsAt pgtype.Timestamptz
 }
