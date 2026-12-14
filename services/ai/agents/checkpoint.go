@@ -4,12 +4,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"iter"
 	"log/slog"
 	"strings"
 	"time"
 
+	"github.com/gqlgo/gqlgenc/clientv2"
 	"github.com/nhost/nhost/services/ai/hasura"
 )
 
@@ -164,7 +166,7 @@ func (s *Service) loadMessages(
 
 	source := &messageArchive{sessionID: sessionID, client: s.hasura, through: nil}
 	if budget.baseLimit > 0 {
-		source.loadCheckpoint(ctx, checkpointHash(agent), &history)
+		source.loadCheckpoint(ctx, logger, checkpointHash(agent), &history)
 
 		if source.through != nil {
 			history.archive = source
@@ -183,13 +185,25 @@ func (s *Service) loadMessages(
 	return history, nil
 }
 
-func (a *messageArchive) loadCheckpoint(ctx context.Context, hash string, history *conversation) {
+func (a *messageArchive) loadCheckpoint(
+	ctx context.Context,
+	logger *slog.Logger,
+	hash string,
+	history *conversation,
+) {
 	ctx, cancel := context.WithTimeout(ctx, checkpointTimeout)
 	defer cancel()
 
 	response, err := a.client.GetContextCheckpoint(ctx, a.sessionID)
 	if err != nil {
-		slog.WarnContext(ctx, "cannot load context checkpoint; replaying transcript")
+		logHistoryFailure(
+			ctx,
+			logger,
+			a.sessionID,
+			"cannot load context checkpoint; replaying transcript",
+			err,
+		)
+
 		return
 	}
 
@@ -208,6 +222,14 @@ func (a *messageArchive) loadCheckpoint(ctx context.Context, hash string, histor
 
 	var lines []string
 	if err := json.Unmarshal(cp.Summary, &lines); err != nil {
+		logHistoryFailure(
+			ctx,
+			logger,
+			a.sessionID,
+			"cannot decode context checkpoint; replaying transcript",
+			err,
+		)
+
 		return
 	}
 
@@ -220,9 +242,13 @@ func (s *Service) saveCheckpoint(
 	turn messageTurn,
 	history conversation,
 ) error {
+	if history.view.cut == 0 || history.revision == nil {
+		return nil
+	}
+
 	// A cut always precedes a retained user turn, never an in-flight tool group.
 	last := history.messages[history.view.cut-1]
-	if history.revision == nil || last.cursor == nil || len(history.view.lines) == 0 {
+	if last.cursor == nil || len(history.view.lines) == 0 {
 		return nil
 	}
 
@@ -250,4 +276,50 @@ func (s *Service) saveCheckpoint(
 	}
 
 	return nil
+}
+
+// gqlgenc errors can contain the entire response, including private excerpts
+// and tool state. Report the failure category, never the response body.
+func logHistoryFailure(
+	ctx context.Context,
+	logger *slog.Logger,
+	sessionID, operation string,
+	err error,
+) {
+	logger.WarnContext(
+		ctx,
+		operation,
+		slog.String("session_id", sessionID),
+		slog.String("error", historyFailure(err)),
+	)
+}
+
+func historyFailure(err error) string {
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return context.DeadlineExceeded.Error()
+	case errors.Is(err, context.Canceled):
+		return context.Canceled.Error()
+	}
+
+	if response, ok := errors.AsType[*clientv2.ErrorResponse](err); ok {
+		if response.NetworkError != nil {
+			return fmt.Sprintf("Hasura HTTP %d", response.NetworkError.Code)
+		}
+
+		if response.GqlErrors != nil && len(*response.GqlErrors) > 0 &&
+			(*response.GqlErrors)[0] != nil {
+			if code, ok := (*response.GqlErrors)[0].Extensions["code"].(string); ok {
+				return "Hasura GraphQL: " + code
+			}
+		}
+
+		return "Hasura GraphQL error"
+	}
+
+	for errors.Unwrap(err) != nil {
+		err = errors.Unwrap(err)
+	}
+
+	return fmt.Sprintf("%T", err)
 }
