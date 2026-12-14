@@ -14,7 +14,6 @@ import (
 	"github.com/gqlgo/gqlgenc/clientv2"
 	"github.com/nhost/nhost/services/ai/autoai"
 	"github.com/nhost/nhost/services/ai/hasura"
-	"github.com/nhost/nhost/services/ai/openai"
 	"github.com/urfave/cli/v2"
 )
 
@@ -24,8 +23,11 @@ const (
 	updateEvent = "UPDATE"
 )
 
-var errUnknownAutoEmbeddingsEventOperation = errors.New(
-	"unknown auto-embeddings event operation",
+var (
+	errUnknownAutoEmbeddingsEventOperation = errors.New(
+		"unknown auto-embeddings event operation",
+	)
+	errUnknownProvider = errors.New("embedding provider is not configured")
 )
 
 type loggerContextKey struct{}
@@ -41,6 +43,7 @@ type embeddingsGenerator interface {
 	EmbeddingsGenerate(
 		ctx context.Context,
 		input, embeddingsModel string,
+		dimensions *int64,
 	) ([]float64, error)
 }
 
@@ -65,7 +68,7 @@ type autoEmbeddingsSynchronizer interface {
 
 type webhookHandler struct {
 	autoAI     autoEmbeddingsSynchronizer
-	embeddings embeddingsGenerator
+	embeddings map[string]embeddingsGenerator
 	hasura     autoEmbeddingsConfigurationGetter
 }
 
@@ -93,15 +96,19 @@ type autoEmbeddingsConfigurationWebhookEvent struct {
 	} `json:"trigger"`
 }
 
+// generateEmbeddingsWebhookRequest is sent by the deployed search functions,
+// which embed the configuration's provider, model and dimensions when deployed.
 type generateEmbeddingsWebhookRequest struct {
-	Query string `json:"query"`
-	Model string `json:"model"`
+	Query      string `json:"query"`
+	Provider   string `json:"provider"`
+	Model      string `json:"model"`
+	Dimensions *int64 `json:"dimensions"`
 }
 
 func getRouter(
 	cCtx *cli.Context,
 	autoAI *autoai.AutoAI,
-	embeddings *openai.Client,
+	embeddings map[string]embeddingsGenerator,
 	hasuraClient *hasura.Client,
 	agentService agentHandlers,
 	logger *slog.Logger,
@@ -235,6 +242,8 @@ func (h *webhookHandler) resolveAutoEmbeddingsConfiguration(
 			Query:      nil,
 			Mutation:   nil,
 			LastRun:    nil,
+			Provider:   "",
+			Dimensions: nil,
 		}, true, nil
 	default:
 		return nil, false, fmt.Errorf(
@@ -252,10 +261,28 @@ func (h *webhookHandler) handleGenerateEmbeddings(c *gin.Context) {
 		return
 	}
 
-	embeddings, err := h.embeddings.EmbeddingsGenerate(
+	// Search functions deployed before providers existed send only the model.
+	provider := request.Provider
+	if provider == "" {
+		provider = embeddingProviderOpenAI
+	}
+
+	generator, ok := h.embeddings[provider]
+	if !ok {
+		webhookFail(
+			c,
+			http.StatusUnprocessableEntity,
+			fmt.Errorf("%w: %q", errUnknownProvider, provider),
+		)
+
+		return
+	}
+
+	embeddings, err := generator.EmbeddingsGenerate(
 		c.Request.Context(),
 		request.Query,
 		request.Model,
+		request.Dimensions,
 	)
 	if err != nil {
 		webhookFail(
