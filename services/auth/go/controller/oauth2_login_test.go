@@ -118,6 +118,8 @@ func TestOauth2LoginGet(t *testing.T) {
 				ClientId:    clientID,
 				RedirectUri: "https://example.com/callback",
 				Scopes:      scopes,
+				State:       new("test-state"),
+				Issuer:      "https://local.auth.nhost.run",
 			},
 		},
 	}
