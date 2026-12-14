@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { Buffer } from 'node:buffer';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { errors, expect } from '@playwright/test';
@@ -153,13 +154,27 @@ export async function captureScreen(
     throw new Error('The capture runner did not set a screenshot directory.');
   }
   await page.mouse.move(0, 0);
-  await page.screenshot({
-    path: path.join(directory, file),
-    animations: 'disabled',
-    style: showToasts
-      ? style
-      : `[data-rht-toaster] { visibility: hidden; } ${style}`,
-  });
+  let previous: Buffer = Buffer.alloc(0);
+  await expect
+    .poll(
+      async () => {
+        const current = await page.screenshot({
+          animations: 'disabled',
+          style: showToasts
+            ? style
+            : `[data-rht-toaster] { visibility: hidden; } ${style}`,
+        });
+        const stable = current.equals(previous);
+        previous = current;
+        return stable;
+      },
+      { message: `Wait for two identical frames of ${file}`, timeout: 5_000 },
+    )
+    .toBe(true);
+
+  const destination = path.join(directory, file);
+  await mkdir(path.dirname(destination), { recursive: true });
+  await writeFile(destination, previous);
 }
 
 export async function centerForCapture(target: Locator) {
