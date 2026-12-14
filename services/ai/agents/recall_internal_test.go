@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -151,19 +152,105 @@ func TestRecallDuringLoop(t *testing.T) {
 	}
 }
 
-func TestRecallOptOut(t *testing.T) {
+func TestRecallRegistration(t *testing.T) {
 	t.Parallel()
 
-	for _, config := range []string{`{}`, `{"context_window":4096,"recall":{"enabled":false}}`} {
-		t.Run(config, func(t *testing.T) {
-			t.Parallel()
-			h := configuredHistory(t, config)
-			r := tool.NewRegistry()
-			h.registerRecall(t.Context(), r, slog.Default())
+	const (
+		enabled  = `{"context_window":4096}`
+		disabled = `{"context_window":4096,"recall":{"enabled":false}}`
+	)
 
-			if r.Len() != 0 {
-				t.Fatal("recall enabled")
+	for _, tc := range []struct {
+		name, config string
+		resume, want bool
+	}{
+		{"no context window", `{}`, false, false},
+		{"fresh turn", enabled, false, true},
+		{"fresh turn opted out", disabled, false, false},
+		{"approval resume", enabled, true, true},
+		{"approval resume opted out", disabled, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			hc := mock.NewMockhasuraClient(ctrl)
+			expectLoadAgent(hc).ContextConfig = []byte(tc.config)
+
+			history := &hasura.GetAgentMessages{}
+			body := `{"message":"hello"}`
+			handle := (*Service).HandleStreamMessage
+			inserts := 2
+
+			if tc.resume {
+				history.AiAgentMessages = pendingApprovalMessages(t, "tc-1")
+				body = `{"decisions":[{"tool_call_id":"tc-1","approved":false}]}`
+				handle = (*Service).HandleApproveTools
+				inserts = 1
 			}
+
+			hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(history, nil)
+			captureMessages(hc, inserts)
+
+			p := providermock.NewMockProvider(ctrl)
+			p.EXPECT().StreamResponse(gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, req provider.StreamRequest) <-chan provider.Event {
+					got := slices.ContainsFunc(req.Tools, func(def provider.ToolDefinition) bool {
+						return def.Name == "recall"
+					})
+					if got != tc.want {
+						t.Errorf("recall advertised = %v, want %v", got, tc.want)
+					}
+
+					return eventChan(
+						provider.NewContentDeltaEvent("done"),
+						provider.NewCompleteEvent(provider.StopReasonEndTurn),
+					)
+				})
+
+			c, rec := newHandlerContext(body, handlerTestSessionID)
+			handle(handlerTestService(hc, &handlerLockRecorder{}, p), c)
+			assertSSE(t, rec, "done")
 		})
+	}
+}
+
+func TestRecallPrunesOnlyEarlierTurns(t *testing.T) {
+	t.Parallel()
+
+	content := strings.Repeat("x", 1200)
+
+	history := configuredHistory(t, `{"context_window":4096}`)
+	for _, id := range []string{"earlier", "current"} {
+		call := provider.ToolCall{ID: id, Name: "recall", Arguments: `{"query":"orders"}`}
+		history.messages = append(history.messages,
+			messageRecord{Role: provider.RoleUser, Content: "find orders"},
+			messageRecord{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{call}},
+			messageRecord{
+				id:         "result-" + id,
+				Role:       provider.RoleTool,
+				ToolName:   call.Name,
+				ToolCallID: id,
+				Content:    content,
+			},
+		)
+	}
+
+	req, err := history.prepare("model", "", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := req.Messages[2].Content; len(got) != 64*bytesPerToken ||
+		!strings.HasSuffix(got, "message result-earlier]") {
+		t.Errorf("expected a 64-token excerpt of the earlier recall result, got %q", got)
+	}
+
+	if req.Messages[5].Content != content {
+		t.Error("shortened recall output from the current turn")
+	}
+
+	if history.messages[2].Content != content || history.messages[5].Content != content {
+		t.Error("changed the original recall results")
 	}
 }

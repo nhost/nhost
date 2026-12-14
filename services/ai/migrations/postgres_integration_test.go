@@ -84,12 +84,20 @@ FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil |
 			t.Fatalf("legacy agent should keep full replay: %v", err)
 		}
 
-		executeAIMigrationSQL(
-			t.Context(),
-			t,
-			database,
-			`UPDATE ai.agents SET context_config = '{"context_window":128000}'`,
-		)
+		for _, valid := range []string{
+			`{"context_window":128000}`,
+			`{"context_window":4096,"recall":{"enabled":false}}`,
+			`{"context_window":4096,"recall":{"max_results":1,"max_tokens":64}}`,
+			`{"context_window":4096,"recall":{"enabled":true,"max_results":20,"max_tokens":16000}}`,
+		} {
+			if _, err := database.ExecContext(
+				t.Context(),
+				"UPDATE ai.agents SET context_config = $1",
+				valid,
+			); err != nil {
+				t.Fatalf("config %s: expected valid settings, got %v", valid, err)
+			}
+		}
 
 		for _, invalid := range []string{
 			`{"context_window":8192,"reserve_tokens":8192}`,
@@ -102,6 +110,14 @@ FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil |
 			`{"context_window":1024,"reserve_tokens":100.0}`,
 			`{"context_window":1024,"tool_results":{"max_tokens":128.0}}`,
 			`{"context_window":1024,"tool_results":{"prune_after_turns":3.0}}`,
+			`{"context_window":1024,"recall":{"typo":1}}`,
+			`{"context_window":1024,"recall":{"enabled":"false"}}`,
+			`{"context_window":1024,"recall":{"enabled":false,"max_results":0}}`,
+			`{"context_window":1024,"recall":{"max_results":21}}`,
+			`{"context_window":1024,"recall":{"max_results":5.0}}`,
+			`{"context_window":1024,"recall":{"max_tokens":63}}`,
+			`{"context_window":1024,"recall":{"max_tokens":16001}}`,
+			`{"context_window":1024,"recall":{"max_tokens":8000.0}}`,
 		} {
 			_, err := database.ExecContext(
 				t.Context(),
