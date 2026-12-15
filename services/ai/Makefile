@@ -1,6 +1,9 @@
 ROOT_DIR ?= $(abspath ../..)
 include $(ROOT_DIR)/build/makefiles/general.makefile
 
+# Match the release tag pattern before the first AI tag exists.
+export GIT_CLIFF__BUMP__INITIAL_TAG := $(TAG_NAME)@0.1.0
+
 DEMO_MOVIES_PATH=build/demo-movies
 DOCKER_DEV_ENV_PATH=build/dev/docker
 

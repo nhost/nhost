@@ -1,6 +1,9 @@
 {
   "root": false,
   "extends": "//",
+  "files": {
+    "includes": ["**", "!src/utils/__generated__/graphql.ts"]
+  },
   "linter": {
     "enabled": true,
     "rules": {
@@ -19,6 +22,19 @@
               "@nhost/nhost-js/session": {
                 "importNames": ["Session"],
                 "message": "`Session` from @nhost/nhost-js/session is deprecated; import `StoredSession` instead."
+              },
+              "vitest": {
+                "importNames": [
+                  "describe",
+                  "it",
+                  "test",
+                  "expect",
+                  "beforeEach",
+                  "afterEach",
+                  "beforeAll",
+                  "afterAll"
+                ],
+                "message": "Vitest globals are enabled; use them without importing."
               }
             },
             "patterns": [
@@ -72,20 +88,13 @@
         "noUnusedFunctionParameters": "off"
       },
       "nursery": {
-        "useSortedClasses": {
-          "level": "error",
-          "fix": "safe",
-          "options": {
-            "functions": ["clsx", "cva", "tw", "tw.*", "cn"]
-          }
-        }
+        "useTailwindSortedClasses": "off"
       },
       "performance": {
         "noAccumulatingSpread": "off"
       }
     },
     "includes": [
-      "!src/styles/graphiql.min.css",
       "!src/utils/hasura-api/generated/**",
       "!src/utils/__generated__/**",
       "!public/**",
@@ -103,6 +112,27 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/**/*.test.*", "src/**/*.spec.*"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noComponentHookFactories": "off"
+          },
+          "style": {
+            "useConsistentTestIt": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/**"],
+      "linter": {
+        "domains": {
+          "playwright": "none"
+        }
+      }
+    },
     {
       "includes": ["src/tests/testUtils.tsx"],
       "linter": {
@@ -140,5 +170,9 @@
         }
       }
     }
-  ]
+  ],
+  "tailwind": {
+    "mergeFunctions": ["clsx", "tw", "cn"],
+    "variantFunctions": ["cva"]
+  }
 }

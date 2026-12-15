@@ -456,30 +456,24 @@ CREATE TABLE public.users (
 		constraints[constraint.Name] = constraint
 	}
 
-	wants := []struct {
-		name             string
-		column           string
-		nullsNotDistinct bool
-	}{
-		{name: "users_email_key", column: "email", nullsNotDistinct: false},
-		{name: "users_username_key", column: "username", nullsNotDistinct: true},
+	wants := []introspection.UniqueConstraint{
+		{
+			Name:             "users_email_key",
+			Columns:          []string{"email"},
+			NullsNotDistinct: false,
+			SchemaOnly:       false,
+		},
+		{
+			Name:             "users_username_key",
+			Columns:          []string{"username"},
+			NullsNotDistinct: true,
+			SchemaOnly:       false,
+		},
 	}
 
 	for _, want := range wants {
-		got, ok := constraints[want.name]
-		if !ok {
-			t.Fatalf("missing unique constraint %q in %+v", want.name, users.UniqueConstraints)
-		}
-
-		if len(got.Columns) != 1 || got.Columns[0] != want.column {
-			t.Fatalf("%s columns = %v, want [%s]", want.name, got.Columns, want.column)
-		}
-
-		if got.NullsNotDistinct != want.nullsNotDistinct {
-			t.Fatalf(
-				"%s NullsNotDistinct = %v, want %v",
-				want.name, got.NullsNotDistinct, want.nullsNotDistinct,
-			)
+		if diff := cmp.Diff(want, constraints[want.Name]); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", want.Name, diff)
 		}
 	}
 }
@@ -615,7 +609,7 @@ func TestIntrospect_UniqueConstraintNullsNotDistinct(t *testing.T) {
 			switch {
 			case strings.Contains(sql, "type_aggregates"):
 				return columnRowsMock(t, ctrl, columns), nil
-			case strings.Contains(sql, "r.contype = 'u'"):
+			case strings.Contains(sql, "idx.indisunique"):
 				return uniqueConstraintRowsMock(t, ctrl, uniqueConstraints), nil
 			default:
 				return emptyRows(ctrl), nil
@@ -812,14 +806,15 @@ func uniqueConstraintRowsMock(
 func fillUniqueConstraintScan(t *testing.T, dest []any, row uniqueConstraintScan) {
 	t.Helper()
 
-	if len(dest) != 4 {
-		t.Fatalf("expected 4 scan destinations, got %d", len(dest))
+	if len(dest) != 5 {
+		t.Fatalf("expected 5 scan destinations, got %d", len(dest))
 	}
 
 	assignDest(t, dest[0], row.tableName)
 	assignDest(t, dest[1], row.constraintName)
 	assignDest(t, dest[2], row.columns)
 	assignDest(t, dest[3], row.nullsNotDistinct)
+	assignDest(t, dest[4], false)
 }
 
 func fillColumnScan(t *testing.T, dest []any, row columnScan) {

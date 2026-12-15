@@ -95,7 +95,7 @@ describe('useActionWithElevatedPermissions', () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          'Add a security key or set up an authenticator app before performing this action.',
+          'Add a passkey or set up an authenticator app before performing this action.',
         ),
       ).toBeInTheDocument(),
     );

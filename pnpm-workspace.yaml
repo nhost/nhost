@@ -121,6 +121,11 @@ overrides:
   "@vercel/cli-config>zod": "^4.6.6"
   "cross-spawn@>=7.0.0 <7.1.0": ">=7.1.0 <8.0.0"
   "glob@>=13.0.5 <=14.0.5": ">=14.0.6 <15.0.0"
+  # GHSA-c6wh-w8c3-cv3g: relay-operation-optimizer 6 pins relay-compiler 12.0.0,
+  # the only 12.x release that depends on glob 7. 12.0.1+ drop glob.
+  "@ardatan/relay-compiler@12.0.0": "12.0.3"
+  "css-what@>=3.0.0 <8.1.0": ">=8.1.0"
+  "dompurify@<3.5.0": ">=3.5.0 <4.0.0"
 
 minimumReleaseAgeExclude:
   - minimatch@11.0.4
@@ -181,6 +186,7 @@ minimumReleaseAgeExclude:
   - "cross-spawn@7.1.0"
 
 allowBuilds:
+  "@parcel/watcher": false
   esbuild: false
   msw: false
   unrs-resolver: false

@@ -56,6 +56,10 @@ export interface StackedBarMetricChartProps {
   minWidth?: number;
   maxBarSize?: number;
   legendItemAddon?: (key: string) => ReactNode;
+  // Optional controlled visibility. When omitted, the chart keeps the hidden
+  // series in internal state, which resets when it unmounts.
+  hiddenKeys?: string[];
+  onHiddenKeysChange?: (next: string[]) => void;
   onZoomRange?: (from: number, to: number) => void;
   onZoomOut?: VoidFunction;
   emptyLabel?: string;
@@ -172,6 +176,8 @@ function StackedBarChart({
   minWidth,
   maxBarSize,
   legendItemAddon,
+  hiddenKeys,
+  onHiddenKeysChange,
   onZoomRange,
   onZoomOut,
   ariaLabel,
@@ -187,7 +193,15 @@ function StackedBarChart({
     handleLegendItemClick,
     handleClick,
     handleDoubleClick,
-  } = useChartInteractions({ rows, keys, config, onZoomRange, onZoomOut });
+  } = useChartInteractions({
+    rows,
+    keys,
+    config,
+    hiddenKeys,
+    onHiddenKeysChange,
+    onZoomRange,
+    onZoomOut,
+  });
 
   // Recharts glides the tooltip from wherever it was last drawn, so it slid in
   // from the side each time the pointer entered the chart. The glide is turned

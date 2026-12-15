@@ -8,6 +8,14 @@ let
 
   fs = pkgs.lib.fileset;
 
+  cspCheck = fs.toSource {
+    root = ./.;
+    fileset = fs.unions [
+      ./csp-check.mjs
+      ./csp-check.test.mjs
+    ];
+  };
+
   templates = [
     { name = "nextjs"; }
     {
@@ -18,6 +26,23 @@ let
           echo "dist/index.html has an inline script, which the CSP blocks"
           exit 1
         fi
+      '';
+    }
+    {
+      name = "svelte";
+      # svelte-check covers .svelte files, which tsc cannot read.
+      typecheck = "pnpm check";
+    }
+    {
+      name = "vue";
+      typecheck = "pnpm exec vue-tsc --noEmit";
+      postCheck = ''
+        echo "➜ vue: csp-check test"
+        node --test ${cspCheck}/csp-check.test.mjs
+      '';
+      # vercel.json's CSP only runs scripts loaded from the site itself.
+      postBuild = ''
+        node ${cspCheck}/csp-check.mjs dist/index.html
       '';
     }
   ];
@@ -75,7 +100,16 @@ let
 
   src = fs.toSource {
     root = ../.;
-    fileset = fs.unions ([ ./biome.json ] ++ map (template: ./. + "/${template.name}") templates);
+    # templates/biome.json extends the root config, which reads the root
+    # .gitignore through its vcs settings.
+    fileset = fs.unions (
+      [
+        ../biome.json
+        ../.gitignore
+        ./biome.json
+      ]
+      ++ map (template: ./. + "/${template.name}") templates
+    );
   };
 
   nativeBuildInputs = with pkgs; [
@@ -94,6 +128,8 @@ let
     chmod +w -R src
     ${forEachTemplate (template: ''
       cp -r ${nodeModulesOf template}/node_modules src/templates/${template.name}/frontend/node_modules
+      # svelte-kit sync and Vite write their own files at the top of node_modules.
+      chmod u+w src/templates/${template.name}/frontend/node_modules
     '')}
   '';
 in
@@ -123,21 +159,18 @@ in
           (cd src && pnpm audit-ci --directory templates/${template.name}/frontend)
 
           # Linted with the shared templates/biome.json, so scaffolded copies
-          # ship without a linter. The second run lints a copy of the config
-          # inside frontend/, as the README suggests, which exercises the
-          # bare src/ override paths.
+          # ship without a linter.
           echo "➜ ${template.name}: lint"
           (cd src/templates && biome check ${template.name}/frontend)
-          cp src/templates/biome.json src/templates/${template.name}/frontend/
-          (cd src/templates/${template.name}/frontend && biome check . && rm biome.json)
 
           pushd src/templates/${template.name}/frontend
 
           echo "➜ ${template.name}: typecheck"
-          pnpm exec tsc --noEmit
+          ${template.typecheck or "pnpm exec tsc --noEmit"}
 
           echo "➜ ${template.name}: test"
           pnpm test
+          ${template.postCheck or ""}
 
           popd
         '')}

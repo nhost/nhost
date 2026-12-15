@@ -321,6 +321,51 @@ describe('AuthProvider', () => {
       expect(localStorage.getItem('nhost_last_signin_method')).toBe('github');
     });
 
+    it('deletes the replaced session when github is only being connected', async () => {
+      const deletedSessionIds: unknown[] = [];
+      server.use(
+        http.post(`${authUrl}/token/exchange`, () =>
+          HttpResponse.json({
+            session: {
+              ...mockSession,
+              refreshTokenId: '5f1c2d3e-4b5a-4c6d-8e7f-901a2b3c4d5e',
+            },
+          }),
+        ),
+        nhostGraphQLLink.mutation('DeleteUserSession', ({ variables }) => {
+          deletedSessionIds.push(variables.id);
+          return HttpResponse.json({
+            data: { deleteAuthRefreshToken: { id: variables.id } },
+          });
+        }),
+      );
+
+      renderGithubCallback(baseQuery, () => HttpResponse.json({}), {
+        alreadySignedIn: true,
+      });
+
+      await waitFor(() => {
+        expect(deletedSessionIds).toEqual([mockSession.refreshTokenId]);
+      });
+    });
+
+    it('deletes no session when signing in with github', async () => {
+      let deleteRequests = 0;
+      server.use(
+        nhostGraphQLLink.mutation('DeleteUserSession', () => {
+          deleteRequests += 1;
+          return HttpResponse.json({ data: { deleteAuthRefreshToken: null } });
+        }),
+      );
+
+      renderGithubCallback(baseQuery, () => HttpResponse.json({}));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('is-loading').textContent).toBe('false');
+      });
+      expect(deleteRequests).toBe(0);
+    });
+
     it('leaves the last sign-in method untouched when github is only being connected', async () => {
       renderGithubCallback(baseQuery, () => HttpResponse.json({}), {
         alreadySignedIn: true,

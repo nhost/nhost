@@ -32,6 +32,22 @@ code that actually consumes each field (`connector/sql/graphql/schema`,
 
 Constellation serves computed fields from metadata but does not implement the `*_add_computed_field`/`*_drop_computed_field` metadata operations. Author them in the existing Hasura engine; requests are proxied to it when `--hasura-upstream-url` is set. After a change, check the affected role's schema and a sample query: invalid definitions and grants are dropped on reload (see [inconsistencies](./inconsistencies.md)), and a polled `export_metadata` can show metadata before it is served.
 
+## PostgreSQL mutation sessions
+
+Constellation sets `hasura.user` at the start of each PostgreSQL GraphQL
+mutation transaction. Triggers and functions in that transaction can read it
+with `nullif(current_setting('hasura.user', true), '')::jsonb`.
+
+The JSON object contains the resolved `x-hasura-role` and lowercased session
+variable names. It excludes credentials and JWT role-selection claims. An
+admin-secret request without session headers yields `{"x-hasura-role":"admin"}`.
+The setting is transaction-local. Constellation does not set it for queries,
+subscriptions, or SQLite sources.
+
+This behavior needs no metadata configuration and does not change the GraphQL
+schema. When migrating, test mutations that depend on trigger authorization or
+audit attribution in addition to comparing schemas.
+
 ## How Constellation reads Hasura metadata
 
 Three input shapes, one effective support surface (they all funnel through the

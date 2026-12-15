@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 	"go.uber.org/mock/gomock"
 
 	csql "github.com/nhost/nhost/services/constellation/connector/sql"
@@ -18,6 +20,7 @@ import (
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 	"github.com/nhost/nhost/services/constellation/connector/sql/mock"
 	sqlsub "github.com/nhost/nhost/services/constellation/connector/sql/subscription"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
 
@@ -753,6 +756,87 @@ func TestConnector_Execute(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestConnector_ExecuteMutationSession(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, query string
+		wantSession bool
+	}{
+		{name: "query", query: `query { users { id } }`, wantSession: false},
+		{
+			name: "mutation", query: `mutation { delete_users(where: {}) { affected_rows } }`,
+			wantSession: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			driver := mock.NewMockDriver(gomock.NewController(t))
+			conn := newMutationSessionConnector(t, driver)
+
+			doc, err := parser.ParseQuery(&ast.Source{Input: tt.query})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := requestcontext.MutationSession{
+				Role: "admin", Variables: map[string]any{"x-hasura-user-id": "42"},
+			}
+			driver.EXPECT().ExecuteOperations(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+				func(ctx context.Context, _ []core.SQLOperation, _ *slog.Logger) (map[string]any, error) {
+					got, ok := requestcontext.MutationSessionFromContext(ctx)
+					if ok != tt.wantSession {
+						t.Fatalf("session present = %t, want %t", ok, tt.wantSession)
+					}
+
+					if ok {
+						if diff := cmp.Diff(want, got); diff != "" {
+							t.Errorf("mutation session (-want +got): %s", diff)
+						}
+					}
+
+					return map[string]any{}, nil
+				},
+			)
+
+			if _, err := conn.Execute(
+				t.Context(), doc.Operations[0], nil, nil, want.Role, want.Variables, slog.Default(),
+			); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func newMutationSessionConnector(t *testing.T, driver *mock.MockDriver) *csql.Connector {
+	t.Helper()
+
+	objects := introspection.NewObjects()
+	objects.Schemas["public"] = &introspection.Schema{Tables: map[string]*introspection.Table{
+		"users": {Name: "users", Columns: []introspection.Column{
+			{Name: "id", Type: "integer"},
+		}, PrimaryKeys: []string{"id"}},
+	}}
+
+	driver.EXPECT().Dialect().Return(dialect.NewPostgresDialect()).AnyTimes()
+	driver.EXPECT().Introspect(gomock.Any(), gomock.Any()).Return(objects, nil)
+
+	conn, err := csql.NewConnector(t.Context(), driver, &metadata.DatabaseMetadata{
+		Kind: "postgres",
+		Tables: []metadata.TableMetadata{
+			{Table: metadata.TableSource{Schema: "public", Name: "users"}},
+		},
+	}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return conn
 }
 
 func TestConnector_ValidateOperation(t *testing.T) {

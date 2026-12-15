@@ -28,6 +28,8 @@ type AiAutoEmbeddingsConfigurationFragment struct {
 	Query      *string    "json:\"query,omitempty\" graphql:\"query\""
 	Mutation   *string    "json:\"mutation,omitempty\" graphql:\"mutation\""
 	LastRun    *time.Time "json:\"lastRun,omitempty\" graphql:\"lastRun\""
+	Provider   string     "json:\"provider\" graphql:\"provider\""
+	Dimensions *int64     "json:\"dimensions,omitempty\" graphql:\"dimensions\""
 }
 
 func (t *AiAutoEmbeddingsConfigurationFragment) GetID() string {
@@ -83,6 +85,18 @@ func (t *AiAutoEmbeddingsConfigurationFragment) GetLastRun() *time.Time {
 		t = &AiAutoEmbeddingsConfigurationFragment{}
 	}
 	return t.LastRun
+}
+func (t *AiAutoEmbeddingsConfigurationFragment) GetProvider() string {
+	if t == nil {
+		t = &AiAutoEmbeddingsConfigurationFragment{}
+	}
+	return t.Provider
+}
+func (t *AiAutoEmbeddingsConfigurationFragment) GetDimensions() *int64 {
+	if t == nil {
+		t = &AiAutoEmbeddingsConfigurationFragment{}
+	}
+	return t.Dimensions
 }
 
 type GetAgent_AiAgent struct {
@@ -361,6 +375,8 @@ fragment AiAutoEmbeddingsConfigurationFragment on aiAutoEmbeddingsConfiguration 
 	query
 	mutation
 	lastRun
+	provider
+	dimensions
 }
 `
 
@@ -396,6 +412,8 @@ fragment AiAutoEmbeddingsConfigurationFragment on aiAutoEmbeddingsConfiguration 
 	query
 	mutation
 	lastRun
+	provider
+	dimensions
 }
 `
 

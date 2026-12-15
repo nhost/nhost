@@ -1,22 +1,22 @@
 { final }:
 let
-  version = "1.54.0";
+  version = "1.54.2";
   dist = {
     aarch64-darwin = {
       url = "https://github.com/nhost/nhost/releases/download/cli%40${version}/cli-${version}-darwin-arm64.tar.gz";
-      sha256 = "07bcgw45cx8im2n2ajxsxxbvclpcsqh1rqygja71xmy6iv1vy0r7";
+      sha256 = "0s0flm7xxg8m2bk5w1znhg6p1li9nm6jp48d71dah3s454smjsks";
     };
     x86_64-darwin = {
       url = "https://github.com/nhost/nhost/releases/download/cli%40${version}/cli-${version}-darwin-amd64.tar.gz";
-      sha256 = "16qvf2ix9rs0llnz8vx61hbn5awqhlqx9dphgfxb49hmff21s6p0";
+      sha256 = "14pfyhsjx53sfr2f4r14yg8l5hdib1xy2a4jd3yhvv368ibm0fnc";
     };
     aarch64-linux = {
       url = "https://github.com/nhost/nhost/releases/download/cli%40${version}/cli-${version}-linux-arm64.tar.gz";
-      sha256 = "109hkshq0v7c2g6s2kkhf0dp9vzvxfvnhvlfqjlsyc2f5aakvbwp";
+      sha256 = "0fn9w500jfrc9j320xw2szh56najfvkm3aizg0xlhal8qrhsfrcf";
     };
     x86_64-linux = {
       url = "https://github.com/nhost/nhost/releases/download/cli%40${version}/cli-${version}-linux-amd64.tar.gz";
-      sha256 = "0sfjr3aiq44jr3asps0lz1rs3px5zc92gjrhwbfyak8frl5v7hhd";
+      sha256 = "12ab723bzmqs933zd71rqcvgvd32j9hfm48gf8a5dd8mvbzh2jw9";
     };
   };
 
