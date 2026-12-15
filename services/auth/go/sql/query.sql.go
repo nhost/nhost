@@ -15,8 +15,8 @@ import (
 const completeOAuth2LoginAndInsertCode = `-- name: CompleteOAuth2LoginAndInsertCode :one
 WITH updated_request AS (
     UPDATE auth.oauth2_auth_requests
-    SET user_id = $3, done = true, auth_time = now()
-    WHERE id = $4 AND done = false
+    SET user_id = $3, scopes = $4, done = true, auth_time = now()
+    WHERE id = $5 AND done = false
     RETURNING id
 )
 INSERT INTO auth.oauth2_authorization_codes (code_hash, auth_request_id, expires_at)
@@ -29,6 +29,7 @@ type CompleteOAuth2LoginAndInsertCodeParams struct {
 	CodeHash  pgtype.Text
 	ExpiresAt pgtype.Timestamptz
 	UserID    pgtype.UUID
+	Scopes    []string
 	ID        pgtype.UUID
 }
 
@@ -37,6 +38,7 @@ func (q *Queries) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg Comp
 		arg.CodeHash,
 		arg.ExpiresAt,
 		arg.UserID,
+		arg.Scopes,
 		arg.ID,
 	)
 	var i AuthOauth2AuthorizationCode
