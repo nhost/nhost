@@ -18,11 +18,14 @@ let
       ./README.md
       ./sync_ci.py
       (pkgs.lib.fileset.fileFilter (f: f.hasExt "py") ./tests)
+      (pkgs.lib.fileset.fileFilter (f: f.name == "biome.json" || f.name == "biome.jsonc") ../.)
+      (pkgs.lib.fileset.fileFilter (f: f.name == "project.nix") ../.)
     ];
   };
 in
 pkgs.runCommand "check-ci"
   {
+    BIOME_VERSION = pkgs.nhost.biome.version;
     CI_FILES = sharedCI.files;
     SYNC_CI = "${sharedCI.sync}/bin/sync-ci";
     nativeBuildInputs = with pkgs; [
