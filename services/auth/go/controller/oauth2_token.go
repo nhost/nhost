@@ -80,7 +80,7 @@ func (ctrl *Controller) oauth2TokenAuthorizationCode(
 		return nil, apiErr
 	}
 
-	return ctrl.oauth2.IssueTokensFromCode(ctx, validated, logger)
+	return ctrl.oauth2.IssueTokensFromCode(ctx, validated, sessionMetadataJSON(ctx, logger), logger)
 }
 
 func (ctrl *Controller) oauth2TokenRefreshToken(
