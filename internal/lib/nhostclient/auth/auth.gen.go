@@ -1238,6 +1238,9 @@ type OAuth2LoginCompleteResponse struct {
 // OAuth2LoginRequest defines model for OAuth2LoginRequest.
 type OAuth2LoginRequest struct {
 	RequestId openapi_types.UUID `json:"requestId"`
+
+	// Scopes Scopes to grant. Omit to grant all requested scopes. When provided, must be a non-empty subset of the requested scopes, with each scope listed once. Granted scopes keep their original request order. Empty selections, duplicate scopes and scopes not requested return invalid-request. Null or non-string values return schema-validation-error.
+	Scopes *[]string `json:"scopes,omitempty"`
 }
 
 // OAuth2LoginResponse defines model for OAuth2LoginResponse.

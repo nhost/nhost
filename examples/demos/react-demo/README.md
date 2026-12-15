@@ -19,7 +19,7 @@ This demo application showcases how to use the Nhost SDK with React.
 - **Computed fields** — Current-user membership status (`is_member`) and join time (`my_joined_at`) are exposed as virtual columns on `communities`, backed by session-aware Postgres functions that read the current user from the request
 - **Serverless functions** — Testing interface for various function patterns (echo, error handling, JWT verification, CORS, SDK queries)
 - **OAuth2 client management** — Create, edit, and delete OAuth2 clients with redirect URIs, scopes, and secret management
-- **OAuth2 consent page** — Authorization consent flow for third-party applications
+- **OAuth2 consent page** — Authorization consent flow for third-party applications, with scope selection, denial, and a policy that limits what third-party clients can get
 
 ## Project Structure
 
@@ -82,7 +82,19 @@ The `LinkedAccounts` component on the profile page lets a signed-in user link an
 
 ### Consent Page (`/oauth2/consent`)
 
-Handles the OAuth2 authorization flow for third-party applications. Displays the requesting application name (derived from the redirect URI), requested scopes, and the current user's email. Users must sign in before they can authorize. Deny works without signing in: it sends the user back to the application with `error=access_denied`, the issuer as `iss`, and the application's original `state`.
+Handles the OAuth2 authorization flow for third-party applications. Displays the requesting application (by host for URL client IDs), its client ID and redirect URI, the requested permissions with their scope names, and the current user's email. Users must sign in before they can authorize.
+
+The user can clear permissions before approving, or deny the request. Permissions the policy below doesn't allow are listed separately as not available. Deny works without signing in: it sends the user back to the application with `error=access_denied`, the issuer as `iss`, and the application's original `state`.
+
+The page always approves with an explicit list of scopes, chosen by the policy in `/src/lib/oauth2/consentPolicy.ts`:
+
+- Clients listed in `VITE_OAUTH2_TRUSTED_CLIENT_IDS`, usually your own apps, can get every scope they request.
+- Every other client is a third party. This includes registered clients you haven't listed and apps that use a client ID metadata document (CIMD), which the demo backend enables. Third-party clients only get the scopes in `VITE_OAUTH2_THIRD_PARTY_SCOPES`, by default `openid`, `profile`, `email`, and `offline_access`, so they never get GraphQL access.
+- If `VITE_OAUTH2_ALLOWED_THIRD_PARTY_CLIENT_IDS` is set, the page denies third-party clients not in that list.
+
+When nothing is left to grant, the page only offers to deny the request. Clients you create in `/oauth2-providers` count as third parties until you add their client IDs to `VITE_OAUTH2_TRUSTED_CLIENT_IDS`. For the reasoning behind these rules, see [Limiting What CIMD Clients Can Access](https://docs.nhost.io/products/auth/oauth2-provider/cimd-clients#limiting-what-cimd-clients-can-access).
+
+The demo backend's MCP service (`examples/demos/backend/run-mcp.toml`) enforces the `user_mcp` role, so AI assistants that connect to it request `openid graphql:role:user_mcp`. They are third parties, so by default the page only grants `openid` and the MCP service rejects their requests. To use it, either add their client IDs to `VITE_OAUTH2_TRUSTED_CLIENT_IDS`, or set `VITE_OAUTH2_THIRD_PARTY_SCOPES` to `openid profile email offline_access graphql:role:user_mcp`. The second option lets third-party clients get the `user_mcp` role, but never `graphql`. See [Roles & permissions](https://docs.nhost.io/products/ai/mcp/permissions) for that role.
 
 ### Client Management (`/oauth2-providers`)
 
@@ -146,3 +158,9 @@ The application requires the following environment variables:
 - `VITE_NHOST_REGION` — Your Nhost region (e.g., "eu-central-1")
 - `VITE_NHOST_SUBDOMAIN` — Your Nhost subdomain
 - `VITE_ENV` — Environment (e.g., "development", "production")
+
+The OAuth2 consent page reads these optional variables, each a space-separated list:
+
+- `VITE_OAUTH2_TRUSTED_CLIENT_IDS` — Client IDs of the clients you trust, usually your own apps. They can get every scope they request. Registered clients not listed here are third parties.
+- `VITE_OAUTH2_ALLOWED_THIRD_PARTY_CLIENT_IDS` — Exact client IDs of the third-party clients to accept. Empty accepts any.
+- `VITE_OAUTH2_THIRD_PARTY_SCOPES` — Scopes third-party clients can get. Defaults to `openid profile email offline_access`. Setting it replaces the defaults, so list them again when you add a scope.

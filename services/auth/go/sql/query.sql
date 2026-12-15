@@ -872,7 +872,7 @@ LIMIT 1;
 -- name: CompleteOAuth2LoginAndInsertCode :one
 WITH updated_request AS (
     UPDATE auth.oauth2_auth_requests
-    SET user_id = sqlc.arg(user_id), done = true, auth_time = now()
+    SET user_id = sqlc.arg(user_id), scopes = sqlc.arg(scopes), done = true, auth_time = now()
     WHERE id = sqlc.arg(id) AND done = false
     RETURNING id
 )
