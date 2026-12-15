@@ -141,6 +141,40 @@ data: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_t
 
 `messages_compacted` counts the messages the service just folded into the summary. `messages_retained` counts the messages that remain outside it. With a checkpoint, both counts start after the checkpoint, and `estimated_tokens_before` includes the cached summary in place of the earlier messages. After a cache miss, the first compaction counts the entire prefix again. Don't add these counts across calls to get a session total.
 
+### Saved context estimates
+
+Each saved assistant row has the same pre-request estimate as its `context_usage` event.
+Read the latest assistant row, even if its estimate is missing:
+
+```graphql
+query LastContext($sessionID: uuid!) {
+  aiAgentMessages(
+    where: {sessionID: {_eq: $sessionID}, role: {_eq: "assistant"}}
+    order_by: [{createdAt: desc}, {seq: desc}]
+    limit: 1
+  ) {
+    contextWindow
+    estimatedInputTokens
+    reservedOutputTokens
+    availableTokens
+    contextCompaction
+  }
+}
+```
+
+The four token counts stay `NULL` for older rows and requests without context management.
+`contextCompaction` holds the public `context_compacted` payload only when that request
+compacted more messages. It never contains the excerpts. The estimate excludes the
+reply and doesn't predict the next request. Replace it with the next live estimate.
+
+Grant read access only to the necessary columns on the caller's own messages. The
+meter doesn't need access to agent settings, checkpoints, or provider usage.
+For session consumption, enable aggregates on those rows and query
+`aiAgentMessageAggregate` with the session ID, `role: {_eq: "assistant"}` and
+`turnID: {_is_null: false}`. Compare `count` with `count(columns: [totalTokens])`
+to see how many requests contributed to `sum { totalTokens }`. Count each metric
+separately because providers can omit individual fields.
+
 ### Context checkpoints
 
 After compaction the service caches one summary per session in `ai.agent_context_checkpoints`. It stores the last covered message ID, timestamp, sequence, and a hash of the compiler version and agent settings. Keep this table private to the service. Its excerpts can include user messages.

@@ -215,7 +215,7 @@ func TestRepeatedCompaction(t *testing.T) {
 			)
 
 			w := &fakeWriter{}
-			if _, err := h.nextRequest("model", "", nil, nil, w); err != nil {
+			if _, _, err := h.nextRequest("model", "", nil, nil, w); err != nil {
 				t.Fatal(err)
 			}
 
@@ -229,7 +229,7 @@ func TestRepeatedCompaction(t *testing.T) {
 				toolResult(call, strings.Repeat("x", 4600), statusCompleted, nil),
 			}
 
-			req, err := h.nextRequest("model", "", nil, generated, w)
+			req, _, err := h.nextRequest("model", "", nil, generated, w)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -282,7 +282,7 @@ func TestCalibratedContextEvents(t *testing.T) {
 
 			w := &fakeWriter{}
 
-			req, err := h.nextRequest("model", "", nil, nil, w)
+			req, _, err := h.nextRequest("model", "", nil, nil, w)
 			if err != nil {
 				t.Fatal(err)
 			}

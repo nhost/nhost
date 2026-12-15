@@ -37,8 +37,8 @@ func TestPostgresMigrationIntegration(t *testing.T) {
 		}
 
 		assertAISchemaExists(t, database)
-		assertAIMigrationState(t, database, 10)
-		assertAICatalogRows(t, database, 10)
+		assertAIMigrationState(t, database, 11)
+		assertAICatalogRows(t, database, 11)
 		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 		assertExactAIMigrationLockAvailable(t, database)
 	})
@@ -74,6 +74,8 @@ INSERT INTO ai.agent_messages (session_id, role, content) SELECT id, 'assistant'
 		var preserved bool
 		if err := database.QueryRowContext(t.Context(), `
 SELECT turn_id IS NULL AND input_tokens IS NULL AND cost_usd IS NULL AND status IS NULL
+  AND context_window IS NULL AND estimated_input_tokens IS NULL AND reserved_output_tokens IS NULL
+  AND available_tokens IS NULL AND context_compaction IS NULL
 FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil || !preserved {
 			t.Fatalf("legacy fields unknown = %v, error: %v", preserved, err)
 		}
@@ -153,7 +155,24 @@ FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil |
 		}
 
 		executeAIMigrationSQL(t.Context(), t, database, `
-UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost_usd = 0.000000123456789123`)
+UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost_usd = 0.000000123456789123,
+ context_window = 2048, estimated_input_tokens = 1792, reserved_output_tokens = 256,
+ available_tokens = 0, context_compaction = '{"strategy":"vcc"}'`)
+
+		for _, invalid := range []string{
+			"UPDATE ai.agent_messages SET role = 'tool'",
+			"UPDATE ai.agent_messages SET estimated_input_tokens = NULL",
+			"UPDATE ai.agent_messages SET available_tokens = 1",
+			"UPDATE ai.agent_messages SET context_compaction = '[]'",
+		} {
+			_, err := database.ExecContext(t.Context(), invalid)
+			if pgErr, ok := errors.AsType[*pq.Error](
+				err,
+			); !ok ||
+				pgErr.Code.Name() != "check_violation" {
+				t.Errorf("%s: expected check violation, got %v", invalid, err)
+			}
+		}
 
 		if err := pgmigrate.Migrate(
 			t.Context(),
@@ -167,7 +186,8 @@ UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost
 		}
 
 		if err := database.QueryRowContext(t.Context(), `
-SELECT content = 'legacy' AND NOT (to_jsonb(m) ? 'turn_id') FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
+SELECT content = 'legacy' AND NOT (to_jsonb(m) ?| ARRAY['turn_id', 'context_window', 'context_compaction'])
+FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
 			t.Fatalf("downgrade preserved history = %v, error: %v", preserved, err)
 		}
 	})

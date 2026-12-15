@@ -271,6 +271,12 @@ func TestCheckpointApprovalResumesWithRecall(t *testing.T) {
 		t.Fatal("private data or unexpected inserts")
 	}
 
+	assertSavedContext(t, rec.Body.String(), *captured...)
+
+	if (*captured)[2].ContextCompaction != nil {
+		t.Fatal("checkpoint reuse should not record a new compaction")
+	}
+
 	for _, row := range *captured {
 		if deptr(row.TurnID) != "same-turn" {
 			t.Fatal("turn changed on resume")
