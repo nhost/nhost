@@ -6,7 +6,7 @@
  */
 
 import type { Session as AuthSession } from '../auth';
-import { decodeUserSession, type StoredSession } from './session';
+import { type StoredSession, toStoredSession } from './session';
 import {
   LocalStorage,
   MemoryStorage,
@@ -47,14 +47,9 @@ export class SessionStorage {
    * @param value - The session to store
    */
   set(value: AuthSession): void {
-    const decodedToken = decodeUserSession(value.accessToken);
-    const decodedSession = {
-      ...value,
-      decodedToken: decodedToken,
-    };
-
-    this.storage.set(decodedSession);
-    this.notifySubscribers(decodedSession);
+    const session = toStoredSession(value);
+    this.storage.set(session);
+    this.notifySubscribers(session);
   }
 
   /**

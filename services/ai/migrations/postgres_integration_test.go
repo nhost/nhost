@@ -7,8 +7,10 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net/url"
 	"os"
 	"path"
@@ -36,10 +38,97 @@ func TestPostgresMigrationIntegration(t *testing.T) {
 		}
 
 		assertAISchemaExists(t, database)
-		assertAIMigrationState(t, database, 7)
-		assertAICatalogRows(t, database, 7)
+		assertAIMigrationState(t, database, 8)
+		assertAICatalogRows(t, database, 8)
 		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 		assertExactAIMigrationLockAvailable(t, database)
+	})
+
+	t.Run("auto embeddings provider backfill and defaults", func(t *testing.T) {
+		resetAISchema(t, database)
+		executeAIMigrationSQL(t.Context(), t, database, "CREATE SCHEMA ai")
+
+		if err := pgmigrate.Migrate(
+			t.Context(),
+			logger,
+			database,
+			realAIMigrationBundleThrough(t, 7),
+			"postgres",
+			"ai",
+		); err != nil {
+			t.Fatalf("pgmigrate.Migrate(through 7) error = %v", err)
+		}
+
+		executeAIMigrationSQL(t.Context(), t, database, `
+DROP SCHEMA IF EXISTS "Fixtures" CASCADE;
+CREATE SCHEMA "Fixtures";
+CREATE TABLE "Fixtures"."Sized" ("Emb" vector(768));
+CREATE TABLE "Fixtures".unsized (emb vector);
+CREATE TABLE "Fixtures".plain (emb text);
+INSERT INTO ai.auto_embeddings_configuration (name, schema_name, table_name, column_name, model)
+VALUES
+  ('sized', 'Fixtures', 'Sized', 'Emb', 'text-embedding-3-small'),
+  ('unsized', 'Fixtures', 'unsized', 'emb', 'text-embedding-3-large'),
+  ('plain', 'Fixtures', 'plain', 'emb', 'text-embedding-ada-002'),
+  ('missing', 'Fixtures', 'missing', 'emb', 'text-embedding-3-small');
+`)
+
+		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
+			t.Fatalf("ApplyPostgresMigration() error = %v", err)
+		}
+
+		assertAIMigrationState(t, database, 8)
+
+		// Inserts written before the provider column existed must keep working.
+		executeAIMigrationSQL(t.Context(), t, database, `
+INSERT INTO ai.auto_embeddings_configuration (name, schema_name, table_name, column_name)
+VALUES ('new', 'Fixtures', 'new', 'emb')
+`)
+
+		assertAutoEmbeddingsProviders(t, database, map[string]sql.NullInt64{
+			"sized":   {Int64: 768, Valid: true},
+			"unsized": {Int64: 0, Valid: false},
+			"plain":   {Int64: 0, Valid: false},
+			"missing": {Int64: 0, Valid: false},
+			"new":     {Int64: 0, Valid: false},
+		})
+
+		for _, statement := range []string{
+			"UPDATE ai.auto_embeddings_configuration SET provider = '' WHERE name = 'new'",
+			"UPDATE ai.auto_embeddings_configuration SET dimensions = 0 WHERE name = 'new'",
+		} {
+			var pqErr *pq.Error
+			if _, err := database.ExecContext(t.Context(), statement); !errors.As(err, &pqErr) ||
+				pqErr.Code != "23514" {
+				t.Errorf("%s: error = %v, want check violation", statement, err)
+			}
+		}
+
+		if err := pgmigrate.Migrate(
+			t.Context(),
+			logger,
+			database,
+			realAIMigrationBundleThrough(t, 7),
+			"postgres",
+			"ai",
+		); err != nil {
+			t.Fatalf("pgmigrate.Migrate(down to 7) error = %v", err)
+		}
+
+		assertAIMigrationState(t, database, 7)
+
+		var columns int
+		if err := database.QueryRowContext(t.Context(), `
+SELECT count(*) FROM information_schema.columns
+WHERE table_schema = 'ai' AND table_name = 'auto_embeddings_configuration'
+  AND column_name IN ('provider', 'dimensions')
+`).Scan(&columns); err != nil {
+			t.Fatalf("counting provider columns: %v", err)
+		}
+
+		if columns != 0 {
+			t.Errorf("provider columns after down = %d, want 0", columns)
+		}
 	})
 
 	t.Run("extension retention downs remain non-destructive", func(t *testing.T) {
@@ -272,6 +361,49 @@ func assertAICatalogRows(t *testing.T, database *sql.DB, want int) {
 
 	if count != want {
 		t.Fatalf("AI migration catalog rows = %d, want %d", count, want)
+	}
+}
+
+func assertAutoEmbeddingsProviders(
+	t *testing.T,
+	database *sql.DB,
+	want map[string]sql.NullInt64,
+) {
+	t.Helper()
+
+	rows, err := database.QueryContext(
+		t.Context(),
+		"SELECT name, provider, dimensions FROM ai.auto_embeddings_configuration",
+	)
+	if err != nil {
+		t.Fatalf("reading auto embeddings configurations: %v", err)
+	}
+	defer rows.Close()
+
+	got := make(map[string]sql.NullInt64)
+
+	for rows.Next() {
+		var (
+			name, provider string
+			dimensions     sql.NullInt64
+		)
+		if err := rows.Scan(&name, &provider, &dimensions); err != nil {
+			t.Fatalf("scanning auto embeddings configuration: %v", err)
+		}
+
+		if provider != "openai" {
+			t.Errorf("%s provider = %q, want openai", name, provider)
+		}
+
+		got[name] = dimensions
+	}
+
+	if err := rows.Err(); err != nil {
+		t.Fatalf("iterating auto embeddings configurations: %v", err)
+	}
+
+	if !maps.Equal(got, want) {
+		t.Errorf("dimensions = %v, want %v", got, want)
 	}
 }
 

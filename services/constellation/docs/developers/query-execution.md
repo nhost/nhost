@@ -181,12 +181,11 @@ When _any_ connector errored, the controller short-circuits before remote-relati
 
 ### SQL connector
 
-`connector/sql.Connector.Execute` (`connector/sql/query.go:16`) is a thin wrapper:
-
-```go
-operations, err := c.roots.BuildQuery(operation, fragments, variables, role, sessionVariables)
-results, err := c.driver.ExecuteOperations(ctx, operations, logger)
-```
+`connector/sql.Connector.Execute` calls `roots.BuildQuery` and passes the
+result to `Driver.ExecuteOperations`. Between these steps, it attaches the
+resolved role and variables as `requestcontext.MutationSession` for GraphQL
+mutations only. SQL mutation paths must enter through `Connector.Execute` or
+attach the resolved session before calling the driver directly.
 
 `roots.BuildQuery` lives in `connector/sql/graphql/queries/roots.go` and is the entry to the GraphQL→SQL translation layer (see the package godoc on `connector/sql/graphql/queries`). It dispatches each root field to the right builder (collection, by_pk, aggregate, insert, update, delete, function, …) and returns `core.SQLOperation` values that the driver executes through pgx or go-sqlite3.
 
@@ -241,9 +240,10 @@ The pipeline above is the query path verbatim.
 
 ### Mutations
 
-Same pipeline. Two differences worth noting:
+Mutations use the same pipeline with these differences:
 
 - Mutation execution against PostgreSQL uses a single transaction per `roots.BuildQuery` invocation; the driver wraps the entire operation list. See `connector/sql/postgres/postgres.go`.
+- Before executing the first statement, the PostgreSQL driver sets the transaction-local `hasura.user` from `requestcontext.MutationSession`. It includes the resolved role and lowercased `x-hasura-*` variables, omitting credentials and JWT role-selection claims. If setup fails, it rolls back without executing the mutation. The SQLite driver ignores this context value. See [PostgreSQL mutation sessions](../user/hasura-metadata-support.md#postgresql-mutation-sessions).
 - Sequential semantics — GraphQL requires same-document mutations to run in order — are enforced by the query builder, not the controller.
 
 ### Subscriptions

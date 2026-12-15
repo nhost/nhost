@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -118,14 +117,18 @@ func (d *Docker) HasuraWrapper( //nolint:funlen
 		_, _ = io.Copy(f, os.Stdin)
 	}()
 
-	if n, err := io.Copy(os.Stdout, f); err != nil {
-		var pathError *fs.PathError
-		switch {
-		case errors.As(err, &pathError) && n > 0 && pathError.Op == op:
-			return nil
-		default:
-			return fmt.Errorf("failed to copy pty output: %w", err)
-		}
+	_, copyErr := io.Copy(os.Stdout, f)
+	if copyErr != nil && !errors.Is(copyErr, syscall.EIO) {
+		// Close the PTY before waiting in case the command is still writing.
+		_ = f.Close()
+	}
+
+	if err := cmd.Wait(); err != nil {
+		return fmt.Errorf("hasura-cli failed: %w", err)
+	}
+
+	if copyErr != nil && !errors.Is(copyErr, syscall.EIO) {
+		return fmt.Errorf("failed to copy pty output: %w", copyErr)
 	}
 
 	return nil

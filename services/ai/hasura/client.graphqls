@@ -8,6 +8,8 @@ fragment AiAutoEmbeddingsConfigurationFragment on aiAutoEmbeddingsConfiguration 
     query
     mutation
     lastRun
+    provider
+    dimensions
 }
 
 query GetAiAutoEmbeddingsConfigurations(
