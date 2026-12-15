@@ -189,3 +189,10 @@ type AuthUserSecurityKey struct {
 	Transports          string
 	Nickname            pgtype.Text
 }
+
+// Per-user attempt throttles. resets_at is when the user has the full budget for key back. Don't modify its structure as Hasura Auth relies on it to function properly.
+type AuthUserThrottle struct {
+	UserID   uuid.UUID
+	Key      string
+	ResetsAt pgtype.Timestamptz
+}
