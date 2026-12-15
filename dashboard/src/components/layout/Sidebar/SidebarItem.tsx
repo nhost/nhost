@@ -18,7 +18,7 @@ interface SidebarItemProps
  * It works out whether it is active from the current route. A disabled item
  * renders as a non-interactive span.
  */
-const SidebarItem = ({
+function SidebarItem({
   activePath,
   exact = false,
   disabled = false,
@@ -27,7 +27,7 @@ const SidebarItem = ({
   children,
   ref,
   ...props
-}: SidebarItemProps & { ref?: Ref<HTMLElement> }) => {
+}: SidebarItemProps & { ref?: Ref<HTMLElement> }) {
   const router = useRouter();
   const active = isLinkActive(router, activePath ?? href, exact);
   // The dark-mode repeats are needed: `dark:text-sidebar-foreground` would
@@ -82,6 +82,6 @@ const SidebarItem = ({
       {children}
     </Link>
   );
-};
+}
 
 export default SidebarItem;

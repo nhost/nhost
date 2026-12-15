@@ -174,14 +174,38 @@ func cmpDBParams(
 }
 
 type testRequest[T, U any] struct {
-	name              string
-	config            func() *controller.Config
-	db                func(ctrl *gomock.Controller) controller.DBClient
-	jwtTokenFn        func() *jwt.Token
-	request           T
-	expectedResponse  U
-	expectedJWT       *jwt.Token
-	getControllerOpts []getControllerOptsFunc
+	name               string
+	config             func() *controller.Config
+	db                 func(ctrl *gomock.Controller) controller.DBClient
+	jwtTokenFn         func() *jwt.Token
+	request            T
+	expectedResponse   U
+	expectedJWT        *jwt.Token
+	getControllerOpts  []getControllerOptsFunc
+	sessionRequestPath string
+}
+
+const testSessionMetadata = `{"session":{"ip":"192.0.2.10","userAgent":"auth-controller-test/1.0"}}`
+
+func sessionRequestContext(ctx context.Context, method, path string) *gin.Context {
+	ginCtx, engine := gin.CreateTestContext(httptest.NewRecorder())
+	engine.ContextWithFallback = true
+	ginCtx.Request = httptest.NewRequestWithContext(ctx, method, path, nil)
+	ginCtx.Request.RemoteAddr = "192.0.2.10:54321"
+	ginCtx.Request.Header.Set("User-Agent", "auth-controller-test/1.0")
+
+	return ginCtx
+}
+
+func (tc testRequest[T, U]) sessionRequestContext(
+	ctx context.Context,
+	method string,
+) context.Context {
+	if tc.sessionRequestPath == "" {
+		return ctx
+	}
+
+	return sessionRequestContext(ctx, method, tc.sessionRequestPath)
 }
 
 type getControllerOpts struct {

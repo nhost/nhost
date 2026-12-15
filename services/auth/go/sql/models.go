@@ -61,6 +61,7 @@ type AuthOauth2RefreshToken struct {
 	Scopes        []string
 	CreatedAt     pgtype.Timestamptz
 	ExpiresAt     pgtype.Timestamptz
+	Metadata      []byte
 }
 
 type AuthPkceAuthorizationCode struct {

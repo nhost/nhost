@@ -47,14 +47,14 @@ export interface AlertProps
   iconPosition?: 'center' | 'top';
 }
 
-const Alert = ({
+function Alert({
   className,
   variant,
   iconPosition = 'center',
   children,
   ref,
   ...props
-}: AlertProps & { ref?: React.Ref<HTMLDivElement> }) => {
+}: AlertProps & { ref?: React.Ref<HTMLDivElement> }) {
   const { icon: Icon, color } = alertIcons[variant ?? 'default'];
 
   return (
@@ -75,36 +75,40 @@ const Alert = ({
       />
     </div>
   );
-};
+}
 
-const AlertTitle = ({
+function AlertTitle({
   className,
   ref,
   ...props
 }: React.HTMLAttributes<HTMLHeadingElement> & {
   ref?: React.Ref<HTMLParagraphElement>;
-}) => (
-  <h5
-    ref={ref}
-    className={cn('mb-1 font-medium leading-none tracking-tight', className)}
-    {...props}
-  >
-    {props.children}
-  </h5>
-);
+}) {
+  return (
+    <h5
+      ref={ref}
+      className={cn('mb-1 font-medium leading-none tracking-tight', className)}
+      {...props}
+    >
+      {props.children}
+    </h5>
+  );
+}
 
-const AlertDescription = ({
+function AlertDescription({
   className,
   ref,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement> & {
   ref?: React.Ref<HTMLParagraphElement>;
-}) => (
-  <div
-    ref={ref}
-    className={cn('text-sm [&_p]:leading-relaxed', className)}
-    {...props}
-  />
-);
+}) {
+  return (
+    <div
+      ref={ref}
+      className={cn('text-sm [&_p]:leading-relaxed', className)}
+      {...props}
+    />
+  );
+}
 
 export { Alert, AlertDescription, AlertTitle };

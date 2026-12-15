@@ -222,7 +222,8 @@ CREATE TABLE auth.oauth2_refresh_tokens (
     user_id uuid NOT NULL,
     scopes text[] DEFAULT '{}'::text[] NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    expires_at timestamp with time zone NOT NULL
+    expires_at timestamp with time zone NOT NULL,
+    metadata jsonb
 );
 
 
