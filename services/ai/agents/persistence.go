@@ -71,10 +71,16 @@ func (turn messageTurn) insertInput(msg messageRecord) (*hasura.AiAgentMessagesI
 			object.StopReason = &msg.stopReason
 		}
 
-		if msg.usage != nil {
-			if err := setUsage(object, msg.usage); err != nil {
-				return nil, err
-			}
+		if s := msg.snapshot; s != nil {
+			object.ContextWindow = &s.ContextWindow
+			object.EstimatedInputTokens = &s.EstimatedInputTokens
+			object.ReservedOutputTokens = &s.ReservedOutputTokens
+			object.AvailableTokens = &s.AvailableTokens
+			object.ContextCompaction = s.compaction
+		}
+
+		if err := setUsage(object, msg.usage); err != nil {
+			return nil, err
 		}
 	}
 
@@ -99,6 +105,10 @@ func (turn messageTurn) insertInput(msg messageRecord) (*hasura.AiAgentMessagesI
 }
 
 func setUsage(object *hasura.AiAgentMessagesInsertInput, usage *provider.Usage) error {
+	if usage == nil {
+		return nil
+	}
+
 	if usage.ResponseID != "" {
 		object.ProviderResponseID = &usage.ResponseID
 	}

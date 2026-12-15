@@ -2,6 +2,7 @@ package agents
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
@@ -30,12 +31,66 @@ func captureMessages(hc *mock.MockhasuraClient, times int) *[]*hasura.AiAgentMes
 	return &rows
 }
 
+func assertSavedContext(t *testing.T, body string, rows ...*hasura.AiAgentMessagesInsertInput) {
+	t.Helper()
+
+	for _, row := range rows {
+		if deptr(row.Role) != provider.RoleAssistant {
+			if row.ContextWindow != nil || row.EstimatedInputTokens != nil ||
+				row.ReservedOutputTokens != nil || row.AvailableTokens != nil || row.ContextCompaction != nil {
+				t.Fatal("non-assistant row has context metrics")
+			}
+
+			continue
+		}
+
+		before, data, ok := strings.Cut(body, "event: context_usage\ndata: ")
+		if !ok {
+			t.Fatal("missing context_usage")
+		}
+
+		var raw string
+
+		raw, body, _ = strings.Cut(data, "\n")
+
+		var want map[string]*int64
+		if err := json.Unmarshal([]byte(raw), &want); err != nil {
+			t.Fatal(err)
+		}
+
+		got := map[string]*int64{
+			"context_window":         row.ContextWindow,
+			"estimated_input_tokens": row.EstimatedInputTokens,
+			"reserved_output_tokens": row.ReservedOutputTokens,
+			"available_tokens":       row.AvailableTokens,
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("stream vs saved estimate (-want +got): %s", diff)
+		}
+
+		_, compaction, _ := strings.Cut(before, "event: context_compacted\ndata: ")
+
+		compaction, _, _ = strings.Cut(compaction, "\n")
+		if string(row.ContextCompaction) != compaction {
+			t.Fatalf("compaction = %s, want %s", row.ContextCompaction, compaction)
+		}
+	}
+
+	if strings.Contains(body, "event: context_usage") {
+		t.Fatal("more context events than saved requests")
+	}
+}
+
 func TestTurnMetricsAcrossIterations(t *testing.T) {
 	t.Parallel()
 
 	ctrl := gomock.NewController(t)
 	hc := mock.NewMockhasuraClient(ctrl)
-	expectLoadAgent(hc)
+	agent := expectLoadAgent(hc)
+	agent.ContextConfig = []byte(`{"context_window":4096,"recall":{"enabled":false}}`)
+
+	hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
+		Return(checkpointResponse(0, nil), nil)
 	hc.EXPECT().
 		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{}, nil)
@@ -98,6 +153,11 @@ func TestTurnMetricsAcrossIterations(t *testing.T) {
 	}
 
 	assertTurnRows(t, rows)
+	assertSavedContext(t, body, rows...)
+
+	if deptr(rows[1].EstimatedInputTokens) == deptr(rows[4].EstimatedInputTokens) {
+		t.Fatal("expected distinct snapshots before and after the tools")
+	}
 
 	got := rows[1]
 	if deptr(got.ProviderResponseID) != "private-id" || deptr(got.StopReason) != "tool_use" ||
@@ -321,6 +381,8 @@ func TestBudgetedApprovalResult(t *testing.T) {
 		t.Fatal("expected the full approved result in history and SSE")
 	}
 
+	assertSavedContext(t, rec.Body.String(), rows...)
+
 	id := deptr(rows[0].ID)
 	if uuid.Validate(id) != nil || sent.ToolCallID != "tc-1" || len(sent.Content) != 300 ||
 		!strings.HasSuffix(sent.Content, id+"]") {
@@ -441,7 +503,9 @@ func TestTurnMetricsAfterApproval(t *testing.T) {
 			}
 
 			if deptr(rows[0].Status) != "denied" || rows[0].DurationMs != nil ||
-				rows[1].OutputTokens != nil ||
+				rows[1].OutputTokens != nil || rows[1].ContextWindow != nil ||
+				rows[1].EstimatedInputTokens != nil || rows[1].ReservedOutputTokens != nil ||
+				rows[1].AvailableTokens != nil || rows[1].ContextCompaction != nil ||
 				strings.Contains(rec.Body.String(), "event: usage") {
 				t.Errorf("unexpected metrics: %+v", rows)
 			}
