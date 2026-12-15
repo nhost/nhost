@@ -290,7 +290,7 @@ body {
 
 /* Not while over a tab of the Variables and Headers bar: that's a click. */
 .playground-divider:is(:hover, :active):not(:has(button:hover))
-.playground-divider-line {
+  .playground-divider-line {
   opacity: 1;
 }
 
