@@ -12,6 +12,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearThrottle = `-- name: ClearThrottle :exec
+DELETE FROM auth.user_throttles WHERE user_id = $1 AND key = $2
+`
+
+type ClearThrottleParams struct {
+	UserID uuid.UUID
+	Key    string
+}
+
+// Gives back the full budget for @key.
+func (q *Queries) ClearThrottle(ctx context.Context, arg ClearThrottleParams) error {
+	_, err := q.db.Exec(ctx, clearThrottle, arg.UserID, arg.Key)
+	return err
+}
+
 const completeOAuth2LoginAndInsertCode = `-- name: CompleteOAuth2LoginAndInsertCode :one
 WITH updated_request AS (
     UPDATE auth.oauth2_auth_requests
@@ -125,6 +140,63 @@ func (q *Queries) ConsumePKCEAuthorizationCode(ctx context.Context, arg ConsumeP
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const consumeThrottle = `-- name: ConsumeThrottle :one
+WITH admitted AS (
+    INSERT INTO auth.user_throttles AS t (user_id, key, resets_at)
+    VALUES (
+        $3::uuid,
+        $4::text,
+        now() + make_interval(secs => $1::float8)
+    )
+    ON CONFLICT (user_id, key) DO UPDATE
+    SET resets_at = GREATEST(t.resets_at, now()) + make_interval(secs => $1::float8)
+    WHERE GREATEST(t.resets_at, now()) + make_interval(secs => $1::float8)
+          <= now() + make_interval(secs => $2::float8)
+    RETURNING 0 AS wait_seconds
+)
+SELECT COALESCE(
+    (SELECT wait_seconds FROM admitted),
+    (
+        SELECT GREATEST(1, CEIL(
+            EXTRACT(EPOCH FROM u.resets_at - clock_timestamp())
+            + $1::float8 - $2::float8
+        ))
+        FROM auth.user_throttles u
+        WHERE u.user_id = $3::uuid AND u.key = $4::text
+        FOR NO KEY UPDATE
+    ),
+    CEIL($1::float8)
+)::int AS retry_after_seconds
+`
+
+type ConsumeThrottleParams struct {
+	StepSeconds   float64
+	WindowSeconds float64
+	UserID        uuid.UUID
+	Key           string
+}
+
+// Returns 0 if the attempt is allowed, otherwise the seconds until the next
+// attempt (at least 1). Each allowed attempt advances resets_at by one step,
+// up to the window limit. Denied attempts leave the row unchanged.
+// Requires step_seconds <= window_seconds.
+//
+// FOR NO KEY UPDATE reads the latest row after concurrent updates, while
+// clock_timestamp() accounts for time spent waiting on the lock.
+// If a concurrent insert is invisible to the statement's snapshot,
+// fall back to a full step.
+func (q *Queries) ConsumeThrottle(ctx context.Context, arg ConsumeThrottleParams) (int32, error) {
+	row := q.db.QueryRow(ctx, consumeThrottle,
+		arg.StepSeconds,
+		arg.WindowSeconds,
+		arg.UserID,
+		arg.Key,
+	)
+	var retry_after_seconds int32
+	err := row.Scan(&retry_after_seconds)
+	return retry_after_seconds, err
 }
 
 const deleteExpiredOAuth2AuthRequests = `-- name: DeleteExpiredOAuth2AuthRequests :exec

@@ -309,3 +309,47 @@ func assertAuthSchemaMigrationsComment(t *testing.T, database *sql.DB, wantComme
 		t.Fatalf("auth.schema_migrations comment present = %t, want %t", comment.Valid, wantComment)
 	}
 }
+
+func TestPostgresMigrationUserThrottlesRollsBack(t *testing.T) {
+	t.Parallel()
+
+	database := openAuthMigrationTestDatabase(t)
+
+	executeAuthMigrationSQL(t, database, "CREATE SCHEMA auth")
+
+	for step, version := range []uint{28, 29, 28, 29} {
+		migrateAuthThrough(t, database, version)
+		assertUserThrottlesTable(t, database, version == 29)
+
+		// Rolling back must also work with a throttle recorded.
+		if step == 1 {
+			executeAuthMigrationSQL(
+				t,
+				database,
+				`INSERT INTO auth.users (id, locale) VALUES ('00000000-0000-0000-0000-000000000001', 'en')`,
+			)
+			executeAuthMigrationSQL(
+				t,
+				database,
+				`INSERT INTO auth.user_throttles (user_id, key, resets_at)
+				VALUES ('00000000-0000-0000-0000-000000000001', 'totp', now())`,
+			)
+		}
+	}
+}
+
+func assertUserThrottlesTable(t *testing.T, database *sql.DB, want bool) {
+	t.Helper()
+
+	var exists bool
+	if err := database.QueryRowContext(
+		t.Context(),
+		`SELECT to_regclass('auth.user_throttles') IS NOT NULL`,
+	).Scan(&exists); err != nil {
+		t.Fatal(err)
+	}
+
+	if exists != want {
+		t.Fatalf("auth.user_throttles exists = %t, want %t", exists, want)
+	}
+}
