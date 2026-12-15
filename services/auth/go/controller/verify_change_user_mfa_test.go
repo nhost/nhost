@@ -18,10 +18,10 @@ import (
 )
 
 // disableMfaAttempt expects the lookup of a user with TOTP active and one TOTP
-// attempt, granted when ConsumeThrottle returns one row, and nothing else, so
-// the throttle is never cleared and MFA is never disabled.
+// attempt, granted when retryAfterSeconds is 0, and nothing else, so the
+// throttle is never cleared and MFA is never disabled.
 func disableMfaAttempt(
-	userID uuid.UUID, rows int64,
+	userID uuid.UUID, retryAfterSeconds int32,
 ) func(*gomock.Controller) controller.DBClient {
 	return func(ctrl *gomock.Controller) controller.DBClient {
 		mock := mock.NewMockDBClient(ctrl)
@@ -38,7 +38,7 @@ func disableMfaAttempt(
 
 		mock.EXPECT().ConsumeThrottle(
 			gomock.Any(), totpThrottleParams(userID),
-		).Return(rows, nil)
+		).Return(retryAfterSeconds, nil)
 
 		return mock
 	}
@@ -213,7 +213,7 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 
 				mock.EXPECT().ConsumeThrottle(
 					gomock.Any(), totpThrottleParams(userID),
-				).Return(int64(1), nil)
+				).Return(int32(0), nil)
 
 				mock.EXPECT().ClearThrottle(
 					gomock.Any(), clearTOTPThrottleParams(userID),
@@ -264,7 +264,7 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 
 				mock.EXPECT().ConsumeThrottle(
 					gomock.Any(), totpThrottleParams(userID),
-				).Return(int64(1), nil)
+				).Return(int32(0), nil)
 
 				mock.EXPECT().ClearThrottle(
 					gomock.Any(), clearTOTPThrottleParams(userID),
@@ -339,7 +339,7 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 		{
 			name:       "disable - wrong code",
 			config:     getConfig,
-			db:         disableMfaAttempt(userID, 1),
+			db:         disableMfaAttempt(userID, 0),
 			jwtTokenFn: jwtTokenFn,
 			request: api.VerifyChangeUserMfaRequestObject{
 				Body: &api.VerifyChangeUserMfaJSONRequestBody{
@@ -364,7 +364,7 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 		{
 			name:       "disable - exhausted totp budget blocks a valid code",
 			config:     getConfig,
-			db:         disableMfaAttempt(userID, 0),
+			db:         disableMfaAttempt(userID, 42),
 			jwtTokenFn: jwtTokenFn,
 			request: api.VerifyChangeUserMfaRequestObject{
 				Body: &api.VerifyChangeUserMfaJSONRequestBody{
@@ -372,7 +372,7 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 					Code:          "373186",
 				},
 			},
-			expectedResponse: totpAttemptsExhausted(3 * time.Minute),
+			expectedResponse: totpAttemptsExhausted(42 * time.Second),
 			expectedJWT:      nil,
 			getControllerOpts: []getControllerOptsFunc{
 				withTotp(controller.NewTotp(

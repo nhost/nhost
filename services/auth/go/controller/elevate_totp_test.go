@@ -73,7 +73,7 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 
 				mock.EXPECT().ConsumeThrottle(
 					gomock.Any(), totpThrottleParams(userID),
-				).Return(int64(1), nil)
+				).Return(int32(0), nil)
 
 				mock.EXPECT().ClearThrottle(
 					gomock.Any(), clearTOTPThrottleParams(userID),
@@ -174,7 +174,7 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 
 				mock.EXPECT().ConsumeThrottle(
 					gomock.Any(), totpThrottleParams(userID),
-				).Return(int64(1), nil)
+				).Return(int32(0), nil)
 
 				return mock
 			},
@@ -206,7 +206,7 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 
 				mock.EXPECT().ConsumeThrottle(
 					gomock.Any(), totpThrottleParams(userID),
-				).Return(int64(0), nil)
+				).Return(int32(42), nil)
 
 				return mock
 			},
@@ -215,7 +215,7 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 					Otp: "373186",
 				},
 			},
-			expectedResponse:  totpAttemptsExhausted(3 * time.Minute),
+			expectedResponse:  totpAttemptsExhausted(42 * time.Second),
 			jwtTokenFn:        jwtTokenFn,
 			expectedJWT:       nil,
 			getControllerOpts: totpOpts,
@@ -469,7 +469,7 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 
 				mock.EXPECT().ConsumeThrottle(
 					gomock.Any(), totpThrottleParams(userID),
-				).Return(int64(1), nil)
+				).Return(int32(0), nil)
 
 				mock.EXPECT().ClearThrottle(
 					gomock.Any(), clearTOTPThrottleParams(userID),

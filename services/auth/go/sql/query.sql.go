@@ -139,39 +139,68 @@ func (q *Queries) ConsumePKCEAuthorizationCode(ctx context.Context, arg ConsumeP
 	return i, err
 }
 
-const consumeThrottle = `-- name: ConsumeThrottle :execrows
-INSERT INTO auth.user_throttles AS t (user_id, key, resets_at)
-VALUES ($1, $2, now() + make_interval(secs => $3))
-ON CONFLICT (user_id, key) DO UPDATE
-SET resets_at = GREATEST(t.resets_at, now()) + make_interval(secs => $3)
-WHERE GREATEST(t.resets_at, now()) + make_interval(secs => $3)
-      <= now() + make_interval(secs => $4)
+const consumeThrottle = `-- name: ConsumeThrottle :one
+WITH admitted AS (
+    INSERT INTO auth.user_throttles AS t (user_id, key, resets_at)
+    VALUES (
+        $3::uuid,
+        $4::text,
+        now() + make_interval(secs => $1::float8)
+    )
+    ON CONFLICT (user_id, key) DO UPDATE
+    SET resets_at = GREATEST(t.resets_at, now()) + make_interval(secs => $1::float8)
+    WHERE GREATEST(t.resets_at, now()) + make_interval(secs => $1::float8)
+          <= now() + make_interval(secs => $2::float8)
+    RETURNING 0 AS wait_seconds
+)
+SELECT COALESCE(
+    (SELECT wait_seconds FROM admitted),
+    (
+        SELECT GREATEST(1, CEIL(
+            EXTRACT(EPOCH FROM u.resets_at - clock_timestamp())
+            + $1::float8 - $2::float8
+        ))
+        FROM auth.user_throttles u
+        WHERE u.user_id = $3::uuid AND u.key = $4::text
+        FOR NO KEY UPDATE
+    ),
+    CEIL($1::float8)
+)::int AS retry_after_seconds
 `
 
 type ConsumeThrottleParams struct {
-	UserID        uuid.UUID
-	Key           string
 	StepSeconds   float64
 	WindowSeconds float64
+	UserID        uuid.UUID
+	Key           string
 }
 
-// resets_at is when the user has the full budget for @key back. Each attempt moves
-// it @step_seconds later; 0 rows means it would land more than @window_seconds
-// ahead, and the row is left unchanged. Concurrent attempts on any replica conflict
-// on the same row, so they are counted one at a time. The first attempt inserts the
-// row without checking the window, so @step_seconds must not exceed
-// @window_seconds. An unknown user fails the foreign key.
-func (q *Queries) ConsumeThrottle(ctx context.Context, arg ConsumeThrottleParams) (int64, error) {
-	result, err := q.db.Exec(ctx, consumeThrottle,
-		arg.UserID,
-		arg.Key,
+// Spends one attempt and returns 0, or refuses it and returns how many seconds
+// remain until one is allowed, at least 1. resets_at is when the user has the
+// full budget for @key back. Each attempt moves it @step_seconds later; an attempt
+// that would land it more than @window_seconds ahead is refused, and the row is
+// left unchanged. Concurrent attempts on any replica conflict on the same row, so
+// they are counted one at a time. The first attempt inserts the row without
+// checking the window, so @step_seconds must not exceed @window_seconds. An
+// unknown user fails the foreign key.
+//
+// A refused attempt computes the wait from the row it conflicted on. That read
+// must lock the row: a plain read uses the statement's snapshot, which predates
+// the attempts this one queued behind, and would return too short a wait. The
+// lock is free, since the refused upsert already holds it. The wait counts from
+// clock_timestamp() because now() also predates that queueing. A row inserted
+// after the snapshot is invisible even to the locking read; a full step is then
+// always long enough.
+func (q *Queries) ConsumeThrottle(ctx context.Context, arg ConsumeThrottleParams) (int32, error) {
+	row := q.db.QueryRow(ctx, consumeThrottle,
 		arg.StepSeconds,
 		arg.WindowSeconds,
+		arg.UserID,
+		arg.Key,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	var retry_after_seconds int32
+	err := row.Scan(&retry_after_seconds)
+	return retry_after_seconds, err
 }
 
 const deleteExpiredOAuth2AuthRequests = `-- name: DeleteExpiredOAuth2AuthRequests :exec

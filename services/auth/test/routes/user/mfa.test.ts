@@ -55,8 +55,11 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const TEST_TIMEOUT_MS = 60_000;
 
 // Each check moves the stored time this many seconds later. A refused check
-// sends it as Retry-After: one attempt is back within that long.
+// never sends a longer Retry-After: one attempt is back within that long.
 const TOTP_THROTTLE_STEP_SECONDS = 180;
+// How many seconds a test may itself take between spending an attempt and
+// reading the Retry-After that counts down from it.
+const RETRY_AFTER_SLACK_SECONDS = 30;
 
 const wrongTotp = (secret: string): string => {
   const now = Date.now();
@@ -89,20 +92,32 @@ const verifyTotp = (ticket: string, otp: string) =>
     .timeout(REQUEST_TIMEOUT_MS)
     .send({ ticket, otp });
 
-// Only a check refused by the throttle carries Retry-After.
+// Only a check refused by the throttle carries Retry-After: the whole seconds
+// left until an attempt is back.
 const expectErrorResponse = (response: Response, expected: ErrorBody) => {
-  expect({
-    status: response.status,
-    body: response.body,
-    retryAfter: response.headers['retry-after'],
-  }).toEqual({
+  expect({ status: response.status, body: response.body }).toEqual({
     status: expected.status,
     body: expected,
-    retryAfter:
-      expected === TOO_MANY_TOTP_ATTEMPTS
-        ? String(TOTP_THROTTLE_STEP_SECONDS)
-        : undefined,
   });
+
+  const retryAfter = response.headers['retry-after'];
+  if (expected !== TOO_MANY_TOTP_ATTEMPTS) {
+    expect(retryAfter).toBeUndefined();
+    return;
+  }
+
+  expect(retryAfter).toMatch(/^[1-9]\d*$/);
+  expect(Number(retryAfter)).toBeLessThanOrEqual(TOTP_THROTTLE_STEP_SECONDS);
+};
+
+// Expects a refused check whose Retry-After is about the given seconds, and
+// never more, so a client that waits that long gets an attempt.
+const expectRetryAfter = (response: Response, seconds: number) => {
+  expectErrorResponse(response, TOO_MANY_TOTP_ATTEMPTS);
+
+  const retryAfter = Number(response.headers['retry-after']);
+  expect(retryAfter).toBeLessThanOrEqual(seconds);
+  expect(retryAfter).toBeGreaterThan(seconds - RETRY_AFTER_SLACK_SECONDS);
 };
 
 const expectTotpError = async (
@@ -614,7 +629,7 @@ describe('mfa totp', () => {
     );
 
     it(
-      'sends a Retry-After that browsers can read and that is long enough, unless errors are concealed',
+      'sends a Retry-After that browsers can read and that counts down, unless errors are concealed',
       async () => {
         const user = await createTotpUser();
         const ticket = await getTicket(user);
@@ -625,7 +640,7 @@ describe('mfa totp', () => {
           'Origin',
           'https://app.example.com',
         );
-        expectErrorResponse(refused, TOO_MANY_TOTP_ATTEMPTS);
+        expectRetryAfter(refused, TOTP_THROTTLE_STEP_SECONDS);
         // Without this, a browser app on another origin can't read the header.
         expect(refused.headers['access-control-expose-headers']).toBe(
           'Retry-After',
@@ -638,10 +653,10 @@ describe('mfa totp', () => {
           await changeEnv({ AUTH_CONCEAL_ERRORS: false });
         }
 
-        // The last attempt was spent seconds ago, so a minute short of
-        // Retry-After is too early, and the full wait is enough.
+        // A minute short of the wait, the header says a minute, and after that
+        // minute the code is accepted.
         await passSeconds(user.id, TOTP_THROTTLE_STEP_SECONDS - 60);
-        await expectTotpError(ticket, correct(), TOO_MANY_TOTP_ATTEMPTS);
+        expectRetryAfter(await verifyTotp(ticket, correct()), 60);
 
         await passSeconds(user.id, 60);
         await expectTotpSession(user, ticket);

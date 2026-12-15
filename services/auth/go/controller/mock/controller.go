@@ -770,10 +770,10 @@ func (mr *MockDBClientMockRecorder) ConsumePKCEAuthorizationCode(ctx, arg any) *
 }
 
 // ConsumeThrottle mocks base method.
-func (m *MockDBClient) ConsumeThrottle(ctx context.Context, arg sql.ConsumeThrottleParams) (int64, error) {
+func (m *MockDBClient) ConsumeThrottle(ctx context.Context, arg sql.ConsumeThrottleParams) (int32, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ConsumeThrottle", ctx, arg)
-	ret0, _ := ret[0].(int64)
+	ret0, _ := ret[0].(int32)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

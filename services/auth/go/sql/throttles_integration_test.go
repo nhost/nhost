@@ -2,6 +2,7 @@ package sql_test
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/url"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nhost/nhost/services/auth/go/migrations"
 	"github.com/nhost/nhost/services/auth/go/sql"
@@ -130,17 +132,18 @@ func throttleUser(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 	return id
 }
 
+// consumeThrottle returns how many seconds the attempt was refused for, or 0
+// when it was granted.
 func consumeThrottle(
-	ctx context.Context, pool *pgxpool.Pool, user uuid.UUID, key string,
-) (bool, error) {
-	rows, err := sql.New(pool).ConsumeThrottle(ctx, sql.ConsumeThrottleParams{
-		UserID:        user,
-		Key:           key,
+	ctx context.Context, db sql.DBTX, user uuid.UUID, key string,
+) (int32, error) {
+	//nolint:wrapcheck // the callers report the error as it is.
+	return sql.New(db).ConsumeThrottle(ctx, sql.ConsumeThrottleParams{
 		StepSeconds:   throttleStep,
 		WindowSeconds: throttleWindow,
+		UserID:        user,
+		Key:           key,
 	})
-
-	return rows == 1, err //nolint:wrapcheck
 }
 
 func assertConsume(
@@ -148,9 +151,20 @@ func assertConsume(
 ) {
 	t.Helper()
 
-	got, err := consumeThrottle(t.Context(), pool, user, key)
-	if err != nil || got != want {
-		t.Fatalf("%s attempt = (%t, %v), want (%t, nil)", key, got, err, want)
+	wait, err := consumeThrottle(t.Context(), pool, user, key)
+	if err != nil || (wait == 0) != want {
+		t.Fatalf("%s attempt = (%d, %v), want granted = %t", key, wait, err, want)
+	}
+}
+
+// assertRefused expects an attempt on throttleKey to be refused for about want
+// seconds: never longer, since a client waiting that long must get an attempt.
+func assertRefused(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, want int32) {
+	t.Helper()
+
+	wait, err := consumeThrottle(t.Context(), pool, user, throttleKey)
+	if err != nil || wait < 1 || wait <= want-throttleSlack || wait > want {
+		t.Fatalf("%s attempt = (%d, %v), want refused for about %d", throttleKey, wait, err, want)
 	}
 }
 
@@ -234,9 +248,9 @@ func TestConsumeThrottle(t *testing.T) {
 	assertBurst(t, pool, user)
 	assertSecondsAhead(t, pool, user, throttleWindow)
 
-	// A denied attempt leaves the row unchanged.
+	// A denied attempt leaves the row unchanged, and one attempt is a step away.
 	exhausted := storedThrottle(t, pool, user, throttleKey)
-	assertConsume(t, pool, user, throttleKey, false)
+	assertRefused(t, pool, user, throttleStep)
 
 	if got := storedThrottle(t, pool, user, throttleKey); got != exhausted {
 		t.Fatalf("denied attempt changed %s to %s, want %s", throttleKey, got, exhausted)
@@ -250,12 +264,12 @@ func TestConsumeThrottle(t *testing.T) {
 		t.Fatalf("attempt on %q changed %q to %s", otherKey, throttleKey, got)
 	}
 
-	// Each step gives back one attempt.
+	// Each step gives back one attempt, and a refusal says how long is left.
 	setSecondsAhead(t, pool, user, throttleWindow-throttleStep+throttleSlack)
-	assertConsume(t, pool, user, throttleKey, false)
+	assertRefused(t, pool, user, throttleSlack)
 	setSecondsAhead(t, pool, user, throttleWindow-throttleStep-throttleSlack)
 	assertConsume(t, pool, user, throttleKey, true)
-	assertConsume(t, pool, user, throttleKey, false)
+	assertRefused(t, pool, user, throttleStep-throttleSlack)
 
 	// A time already past means the full budget is back.
 	setSecondsAhead(t, pool, user, -3600)
@@ -277,9 +291,8 @@ func TestConsumeThrottle(t *testing.T) {
 	assertBurst(t, pool, user)
 
 	// An unknown user is never granted an attempt: the foreign key rejects it.
-	granted, err := consumeThrottle(t.Context(), pool, uuid.New(), throttleKey)
-	if err == nil || granted {
-		t.Fatalf("unknown user attempt = (%t, %v), want (false, error)", granted, err)
+	if wait, err := consumeThrottle(t.Context(), pool, uuid.New(), throttleKey); err == nil {
+		t.Fatalf("unknown user attempt = (%d, nil), want an error", wait)
 	}
 
 	// Deleting the user removes their throttles.
@@ -317,10 +330,10 @@ func TestConsumeThrottleConcurrent(t *testing.T) {
 		wg.Go(func() {
 			<-start
 
-			ok, err := consumeThrottle(t.Context(), pool, user, throttleKey)
+			wait, err := consumeThrottle(t.Context(), pool, user, throttleKey)
 			if err != nil {
 				errs <- err
-			} else if ok {
+			} else if wait == 0 {
 				granted.Add(1)
 			}
 		})
@@ -339,4 +352,191 @@ func TestConsumeThrottleConcurrent(t *testing.T) {
 	}
 
 	assertSecondsAhead(t, pool, user, throttleWindow)
+}
+
+// throttleExecer is the part of a pool or a transaction that storeThrottle uses.
+type throttleExecer interface {
+	Exec(ctx context.Context, statement string, args ...any) (pgconn.CommandTag, error)
+}
+
+// storeThrottle stores, for throttleKey, a time the given number of seconds
+// after the database clock, or removes the row when secondsAhead is nil.
+func storeThrottle(t *testing.T, db throttleExecer, user uuid.UUID, secondsAhead *float64) {
+	t.Helper()
+
+	var err error
+	if secondsAhead == nil {
+		_, err = db.Exec(
+			t.Context(),
+			"DELETE FROM auth.user_throttles WHERE user_id = $1 AND key = $2",
+			user,
+			throttleKey,
+		)
+	} else {
+		_, err = db.Exec(
+			t.Context(),
+			`INSERT INTO auth.user_throttles (user_id, key, resets_at)
+			VALUES ($1, $2, now() + make_interval(secs => $3::float8))
+			ON CONFLICT (user_id, key) DO UPDATE SET resets_at = EXCLUDED.resets_at`,
+			user,
+			throttleKey,
+			*secondsAhead,
+		)
+	}
+
+	if err != nil {
+		t.Fatalf("storing throttle fixture: %v", err)
+	}
+}
+
+type throttleAttempt struct {
+	wait int32
+	err  error
+}
+
+// awaitQueued returns once the backend with the given process ID waits for a
+// lock, and fails the test if its attempt returns before that.
+func awaitQueued(
+	t *testing.T, pool *pgxpool.Pool, pid uint32, attempt <-chan throttleAttempt,
+) {
+	t.Helper()
+
+	const pollInterval = 10 * time.Millisecond
+
+	deadline := time.Now().Add(throttleTimeout)
+
+	for time.Now().Before(deadline) {
+		var queued bool
+		if err := pool.QueryRow(
+			t.Context(),
+			`SELECT coalesce(
+				(SELECT wait_event_type = 'Lock' FROM pg_stat_activity WHERE pid = $1),
+				false
+			)`,
+			int64(pid),
+		).Scan(&queued); err != nil {
+			t.Fatal(err)
+		}
+
+		if queued {
+			return
+		}
+
+		select {
+		case got := <-attempt:
+			t.Fatalf(
+				"attempt = (%d, %v) without waiting for the open transaction",
+				got.wait,
+				got.err,
+			)
+		case <-time.After(pollInterval):
+		}
+	}
+
+	t.Fatal("attempt never waited for the open transaction")
+}
+
+// TestConsumeThrottleQueued covers an attempt that waits for a transaction
+// holding the user's row, and so decides on a row its own snapshot doesn't show.
+func TestConsumeThrottleQueued(t *testing.T) {
+	t.Parallel()
+
+	// spent leaves no attempt for another left seconds.
+	const left = 60
+
+	const holdSeconds = 1
+
+	spent := float64(throttleWindow - throttleStep + left)
+
+	cases := []struct {
+		name string
+		// before and during are how many seconds ahead the stored time is before
+		// the open transaction and as that transaction leaves it; nil is no row.
+		before, during *float64
+		hold           time.Duration
+		// The attempt must return a wait within these bounds; 0 is granted.
+		wantMin, wantMax int32
+	}{
+		{
+			name:    "refusal deducts time spent waiting for the lock",
+			before:  new(float64(throttleStep)),
+			during:  &spent,
+			hold:    holdSeconds * time.Second,
+			wantMin: left - holdSeconds - throttleSlack,
+			wantMax: left - holdSeconds,
+		},
+		{
+			name:    "row first inserted meanwhile refuses for a full step",
+			before:  nil,
+			during:  &spent,
+			wantMin: throttleStep,
+			wantMax: throttleStep,
+		},
+		{
+			name:    "budget given back meanwhile grants",
+			before:  new(float64(throttleWindow)),
+			during:  nil,
+			wantMin: 0,
+			wantMax: 0,
+		},
+	}
+
+	pool := openThrottleDatabase(t)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			user := throttleUser(t, pool)
+			storeThrottle(t, pool, user, tc.before)
+
+			conn, err := pool.Acquire(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			t.Cleanup(conn.Release)
+
+			open, err := pool.Begin(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Runs before the release above, so a failed test doesn't leave the
+			// attempt waiting on a connection that is being released.
+			t.Cleanup(func() {
+				if err := open.Rollback(
+					context.WithoutCancel(t.Context()),
+				); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+					t.Errorf("rolling back the open transaction: %v", err)
+				}
+			})
+
+			storeThrottle(t, open, user, tc.during)
+
+			attempt := make(chan throttleAttempt, 1)
+
+			go func() {
+				wait, err := consumeThrottle(t.Context(), conn, user, throttleKey)
+				attempt <- throttleAttempt{wait: wait, err: err}
+			}()
+
+			awaitQueued(t, pool, conn.Conn().PgConn().PID(), attempt)
+			// Start the delay only once the attempt has fixed its now() value.
+			// A full second makes the difference visible even after rounding up.
+			time.Sleep(tc.hold)
+
+			if err := open.Commit(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+
+			got := <-attempt
+			if got.err != nil || got.wait < tc.wantMin || got.wait > tc.wantMax {
+				t.Fatalf(
+					"queued attempt = (%d, %v), want a wait from %d to %d",
+					got.wait, got.err, tc.wantMin, tc.wantMax,
+				)
+			}
+		})
+	}
 }
