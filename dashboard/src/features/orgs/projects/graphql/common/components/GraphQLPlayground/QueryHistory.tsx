@@ -132,8 +132,9 @@ function HistorySection({
         <Icon aria-hidden="true" className="size-3.5" />
         {title}
       </h2>
-      {/* A card like the fields in Docs. Row text sits 16px from its edge. */}
-      <ul className="flex flex-col rounded-md border bg-background p-2">
+      {/* An outlined list on the panel's own background: the dark fill is
+          for code. Row text sits 16px from its edge. */}
+      <ul className="flex flex-col rounded-md border p-2">
         {entries.map((entry) => (
           <HistoryRow
             key={`${entry.item.favorite ? 'starred' : 'recent'}-${entry.item.query}-${entry.item.variables}`}
