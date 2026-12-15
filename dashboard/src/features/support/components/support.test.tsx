@@ -1360,12 +1360,13 @@ describe('native dashboard support', () => {
   it('refreshes plan entitlements when the in-place upgrade dialog closes', async () => {
     organizationSeverities = ['low'];
     server.use(
-      nhostGraphQLLink.query('getOrganization', () =>
+      nhostGraphQLLink.query('getOrganization', ({ variables }) =>
         HttpResponse.json({
           data: {
-            organizations: [
-              { ...mockOrganization, name: 'Acme', slug: 'acme' },
-            ],
+            organizations:
+              variables.orgSlug === 'acme'
+                ? [{ ...mockOrganization, name: 'Acme', slug: 'acme' }]
+                : [],
           },
         }),
       ),
@@ -1386,10 +1387,13 @@ describe('native dashboard support', () => {
       ).getByRole('link', { name: 'See plans' }),
     );
     const upgrade = await screen.findByRole('dialog', {
-      name: 'Upgrade Organization Acme',
+      name: 'Upgrade your plan',
+    });
+    const cancel = await within(upgrade).findByRole('button', {
+      name: 'Cancel',
     });
     organizationSeverities = ['low', 'normal', 'high', 'urgent'];
-    await user.click(within(upgrade).getByRole('button', { name: 'Cancel' }));
+    await user.click(cancel);
     await waitFor(() =>
       expect(screen.getByRole('radio', { name: 'Normal' })).toBeEnabled(),
     );
