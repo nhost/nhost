@@ -2874,6 +2874,14 @@ requestId: string;
 
 - Format - uuid
 
+#### scopes?
+
+```ts
+scopes?: string[];
+```
+
+Scopes to grant. Omit to grant all requested scopes. When provided, must be a non-empty subset of the requested scopes, with each scope listed once. Granted scopes keep their original request order. Empty selections, duplicate scopes and scopes not requested return invalid-request. Null or non-string values return schema-validation-error.
+
 ---
 
 ## OAuth2LoginResponse
