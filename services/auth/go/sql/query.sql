@@ -797,22 +797,15 @@ SET totp_secret = $2
 WHERE id = $1;
 
 -- name: ConsumeThrottle :one
--- Spends one attempt and returns 0, or refuses it and returns how many seconds
--- remain until one is allowed, at least 1. resets_at is when the user has the
--- full budget for @key back. Each attempt moves it @step_seconds later; an attempt
--- that would land it more than @window_seconds ahead is refused, and the row is
--- left unchanged. Concurrent attempts on any replica conflict on the same row, so
--- they are counted one at a time. The first attempt inserts the row without
--- checking the window, so @step_seconds must not exceed @window_seconds. An
--- unknown user fails the foreign key.
+-- Returns 0 if the attempt is allowed, otherwise the seconds until the next
+-- attempt (at least 1). Each allowed attempt advances resets_at by one step,
+-- up to the window limit. Denied attempts leave the row unchanged.
+-- Requires step_seconds <= window_seconds.
 --
--- A refused attempt computes the wait from the row it conflicted on. That read
--- must lock the row: a plain read uses the statement's snapshot, which predates
--- the attempts this one queued behind, and would return too short a wait. The
--- lock is free, since the refused upsert already holds it. The wait counts from
--- clock_timestamp() because now() also predates that queueing. A row inserted
--- after the snapshot is invisible even to the locking read; a full step is then
--- always long enough.
+-- FOR NO KEY UPDATE reads the latest row after concurrent updates, while
+-- clock_timestamp() accounts for time spent waiting on the lock.
+-- If a concurrent insert is invisible to the statement's snapshot,
+-- fall back to a full step.
 WITH admitted AS (
     INSERT INTO auth.user_throttles AS t (user_id, key, resets_at)
     VALUES (
