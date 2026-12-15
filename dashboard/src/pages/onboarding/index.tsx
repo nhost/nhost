@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/v3/select';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { TextLink } from '@/components/ui/v3/text-link';
-import { PlanCard } from '@/features/orgs/components/billing/PlanCard';
+import { PlanCard } from '@/features/orgs/components/PlanCard';
 import { StripeEmbeddedForm } from '@/features/orgs/components/StripeEmbeddedForm';
 import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 import { planDescriptions } from '@/features/orgs/projects/common/utils/planDescriptions';

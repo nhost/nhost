@@ -25,7 +25,7 @@ import { RadioGroup } from '@/components/ui/v3/radio-group';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { FinishUpgradeOrganizationProcess } from '@/features/orgs/components/billing/FinishUpgradeOrganizationProcess';
 import { useCustomerPortal } from '@/features/orgs/components/billing/hooks/useCustomerPortal';
-import { PlanCard } from '@/features/orgs/components/billing/PlanCard';
+import { PlanCard } from '@/features/orgs/components/PlanCard';
 import { StripeEmbeddedForm } from '@/features/orgs/components/StripeEmbeddedForm';
 import { planDescriptions } from '@/features/orgs/projects/common/utils/planDescriptions';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
