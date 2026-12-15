@@ -153,7 +153,7 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 - Function components with TypeScript interfaces for props.
 - Take `ref` as a regular prop, not `forwardRef`; type Radix wrapper props as `React.ComponentProps<typeof Primitive.Root>`.
 - Avoid `React.FC`; prefer explicit prop types.
-- Arrow functions are allowed for components.
+- Write components as function declarations; Biome's `useReactFunctionComponentDefinition` enforces it.
 - Use Shadcn / `ui/v3` components.
 
 ### Naming
