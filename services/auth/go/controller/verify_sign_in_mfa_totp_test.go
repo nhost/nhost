@@ -58,6 +58,19 @@ func totpThrottleParams(userID uuid.UUID) sql.ConsumeThrottleParams {
 	}
 }
 
+// totpAttemptsExhausted is the response to a TOTP check refused by the
+// throttle. Auth always sends the throttle's step, three minutes, as retryAfter.
+func totpAttemptsExhausted(retryAfter time.Duration) controller.TooManyAttemptsResponse {
+	return controller.TooManyAttemptsResponse{
+		Body: controller.ErrorResponse{
+			Error:   "otp-too-many-attempts",
+			Message: "Too many TOTP attempts. Please try again later.",
+			Status:  429,
+		},
+		RetryAfter: retryAfter,
+	}
+}
+
 // clearTOTPThrottleParams gives the user back the full TOTP budget.
 func clearTOTPThrottleParams(userID uuid.UUID) sql.ClearThrottleParams {
 	return sql.ClearThrottleParams{UserID: userID, Key: "totp"}
@@ -244,15 +257,11 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		},
 
 		{
-			name:    "too many totp attempts block a valid code",
-			config:  getConfig,
-			db:      attempt(0, nil),
-			request: validCode,
-			expectedResponse: controller.ErrorResponse{
-				Error:   "otp-too-many-attempts",
-				Message: "Too many TOTP attempts. Please try again later.",
-				Status:  429,
-			},
+			name:              "too many totp attempts block a valid code",
+			config:            getConfig,
+			db:                attempt(0, nil),
+			request:           validCode,
+			expectedResponse:  totpAttemptsExhausted(3 * time.Minute),
 			jwtTokenFn:        nil,
 			expectedJWT:       nil,
 			getControllerOpts: totpOpts,

@@ -34,6 +34,12 @@ const INVALID_TICKET: ErrorBody = {
   error: 'invalid-ticket',
 };
 
+const CONCEALED_ERROR: ErrorBody = {
+  status: StatusCodes.BAD_REQUEST,
+  message: 'The request payload is incorrect',
+  error: 'invalid-request',
+};
+
 const TOO_MANY_TOTP_ATTEMPTS: ErrorBody = {
   status: StatusCodes.TOO_MANY_REQUESTS,
   message: 'Too many TOTP attempts. Please try again later.',
@@ -48,7 +54,8 @@ const WRONG_TOTP_MARGIN_STEPS = 3;
 const REQUEST_TIMEOUT_MS = 10_000;
 const TEST_TIMEOUT_MS = 60_000;
 
-// Each check moves the stored time this many seconds later.
+// Each check moves the stored time this many seconds later. A refused check
+// sends it as Retry-After: one attempt is back within that long.
 const TOTP_THROTTLE_STEP_SECONDS = 180;
 
 const wrongTotp = (secret: string): string => {
@@ -82,10 +89,19 @@ const verifyTotp = (ticket: string, otp: string) =>
     .timeout(REQUEST_TIMEOUT_MS)
     .send({ ticket, otp });
 
+// Only a check refused by the throttle carries Retry-After.
 const expectErrorResponse = (response: Response, expected: ErrorBody) => {
-  expect({ status: response.status, body: response.body }).toEqual({
+  expect({
+    status: response.status,
+    body: response.body,
+    retryAfter: response.headers['retry-after'],
+  }).toEqual({
     status: expected.status,
     body: expected,
+    retryAfter:
+      expected === TOO_MANY_TOTP_ATTEMPTS
+        ? String(TOTP_THROTTLE_STEP_SECONDS)
+        : undefined,
   });
 };
 
@@ -398,6 +414,18 @@ describe('mfa totp', () => {
       expect(rowCount).toBe(1);
     };
 
+    // Moves the stored time as if the given number of seconds had passed.
+    const passSeconds = async (userId: string, seconds: number) => {
+      const { rowCount } = await client.query(
+        `UPDATE auth.user_throttles
+         SET resets_at = resets_at - make_interval(secs => $2)
+         WHERE user_id = $1 AND key = 'totp'`,
+        [userId, seconds],
+      );
+
+      expect(rowCount).toBe(1);
+    };
+
     const exhaustWithWrongCodes = async (user: TotpUser, ticket: string) => {
       const before = (await throttleOf(user.id)).spent;
       for (let i = before; i < TOTP_ATTEMPT_LIMIT; i++) {
@@ -581,6 +609,42 @@ describe('mfa totp', () => {
           authenticator.generate(user.secret),
           TOO_MANY_TOTP_ATTEMPTS,
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      'sends a Retry-After that browsers can read and that is long enough, unless errors are concealed',
+      async () => {
+        const user = await createTotpUser();
+        const ticket = await getTicket(user);
+        await exhaustWithWrongCodes(user, ticket);
+        const correct = () => authenticator.generate(user.secret);
+
+        const refused = await verifyTotp(ticket, correct()).set(
+          'Origin',
+          'https://app.example.com',
+        );
+        expectErrorResponse(refused, TOO_MANY_TOTP_ATTEMPTS);
+        // Without this, a browser app on another origin can't read the header.
+        expect(refused.headers['access-control-expose-headers']).toBe(
+          'Retry-After',
+        );
+
+        await changeEnv({ AUTH_CONCEAL_ERRORS: true });
+        try {
+          await expectTotpError(ticket, correct(), CONCEALED_ERROR);
+        } finally {
+          await changeEnv({ AUTH_CONCEAL_ERRORS: false });
+        }
+
+        // The last attempt was spent seconds ago, so a minute short of
+        // Retry-After is too early, and the full wait is enough.
+        await passSeconds(user.id, TOTP_THROTTLE_STEP_SECONDS - 60);
+        await expectTotpError(ticket, correct(), TOO_MANY_TOTP_ATTEMPTS);
+
+        await passSeconds(user.id, 60);
+        await expectTotpSession(user, ticket);
       },
       TEST_TIMEOUT_MS,
     );

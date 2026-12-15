@@ -215,11 +215,7 @@ func TestElevateTotp(t *testing.T) { //nolint:maintidx
 					Otp: "373186",
 				},
 			},
-			expectedResponse: controller.ErrorResponse{
-				Error:   "otp-too-many-attempts",
-				Message: "Too many TOTP attempts. Please try again later.",
-				Status:  429,
-			},
+			expectedResponse:  totpAttemptsExhausted(3 * time.Minute),
 			jwtTokenFn:        jwtTokenFn,
 			expectedJWT:       nil,
 			getControllerOpts: totpOpts,

@@ -372,12 +372,8 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 					Code:          "373186",
 				},
 			},
-			expectedResponse: controller.ErrorResponse{
-				Error:   "otp-too-many-attempts",
-				Message: "Too many TOTP attempts. Please try again later.",
-				Status:  http.StatusTooManyRequests,
-			},
-			expectedJWT: nil,
+			expectedResponse: totpAttemptsExhausted(3 * time.Minute),
+			expectedJWT:      nil,
 			getControllerOpts: []getControllerOptsFunc{
 				withTotp(controller.NewTotp(
 					"auth-test",

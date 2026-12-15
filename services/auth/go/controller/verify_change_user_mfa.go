@@ -37,7 +37,7 @@ func (ctrl *Controller) postUserMfaDeactivate( //nolint:ireturn
 	if response := ctrl.validateTOTP(
 		ctx, user.ID, req.Body.Code, string(totpSecret), logger,
 	); response != nil {
-		return *response
+		return response
 	}
 
 	if err := ctrl.wf.db.UpdateUserActiveMFAType(

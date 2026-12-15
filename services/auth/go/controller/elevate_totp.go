@@ -42,7 +42,7 @@ func (ctrl *Controller) ElevateTotp( //nolint:ireturn
 	if response := ctrl.validateTOTP(
 		ctx, user.ID, request.Body.Otp, string(totpSecret), logger,
 	); response != nil {
-		return *response, nil
+		return response, nil
 	}
 
 	session, err := ctrl.wf.NewSession(

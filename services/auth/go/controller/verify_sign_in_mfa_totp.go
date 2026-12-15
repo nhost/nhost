@@ -42,7 +42,7 @@ func (ctrl *Controller) VerifySignInMfaTotp( //nolint:ireturn
 	if response := ctrl.validateTOTP(
 		ctx, user.ID, req.Body.Otp, string(totpSecret), logger,
 	); response != nil {
-		return *response, nil
+		return response, nil
 	}
 
 	user, apiErr = ctrl.wf.GetUserByTicket(ctx, req.Body.Ticket, logger)
