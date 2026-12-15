@@ -11,6 +11,5 @@ query getOrganizationPlans {
     featureBackupEnabled
     featureCustomDomainsEnabled
     featureMaxDbSize
-    highlights
   }
 }

@@ -46,15 +46,34 @@ const changeOrgPlanForm = z.object({
 });
 
 /**
- * Feature highlights for the contact only Enterprise card. Enterprise is not a
- * plan in the database, so its copy can't come from the backend like the
- * other plans' highlights do.
+ * Feature highlights shown on each plan card in the upgrade dialog.
+ * Purely presentational copy, keyed by plan name.
  */
-const ENTERPRISE_HIGHLIGHTS = [
-  'Everything in Team plus:',
-  'SLAs, dedicated technical account manager',
-  'Dedicated clusters (add-on)',
-];
+const PLAN_HIGHLIGHTS: Record<string, string[]> = {
+  Starter: [
+    '1 GB database, 1 GB storage',
+    '5 GB egress',
+    'Functions, realtime APIs',
+    'Community support',
+  ],
+  Pro: [
+    '10 GB database, 50 GB storage',
+    'Automated backups',
+    'Point in time recovery',
+    'Email support',
+  ],
+  Team: [
+    'SOC 2 Type II',
+    'Email support SLA',
+    'Advanced GraphQL features',
+    'HIPAA (coming soon)',
+  ],
+  Enterprise: [
+    'Everything in Team plus:',
+    'SLAs, dedicated technical account manager',
+    'Dedicated clusters (add-on)',
+  ],
+};
 
 /** Sentinel form value for the contact-only Enterprise tier (not a real plan id). */
 const ENTERPRISE_PLAN_VALUE = 'enterprise';
@@ -218,7 +237,7 @@ export default function SubscriptionPlan({
             price={plan.isFree ? 'Free' : `$${plan.price}`}
             isMonthly={!plan.isFree}
             description={planDescriptions[plan.name]}
-            highlights={plan.highlights}
+            highlights={PLAN_HIGHLIGHTS[plan.name]}
             isSelected={selectedPlanId === plan.id}
             isCurrent={org?.plan?.id === plan.id}
             disabled={
@@ -385,7 +404,7 @@ export default function SubscriptionPlan({
                               name="Enterprise"
                               price="Custom"
                               description={planDescriptions.Enterprise}
-                              highlights={ENTERPRISE_HIGHLIGHTS}
+                              highlights={PLAN_HIGHLIGHTS.Enterprise}
                               isSelected={isEnterpriseSelected}
                               isCurrent={isEnterpriseCurrent}
                               disabled={isEnterpriseCurrent}
