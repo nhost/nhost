@@ -796,6 +796,47 @@ UPDATE auth.users
 SET totp_secret = $2
 WHERE id = $1;
 
+-- name: ConsumeThrottle :one
+-- Returns 0 if the attempt is allowed, otherwise the seconds until the next
+-- attempt (at least 1). Each allowed attempt advances resets_at by one step,
+-- up to the window limit. Denied attempts leave the row unchanged.
+-- Requires step_seconds <= window_seconds.
+--
+-- FOR NO KEY UPDATE reads the latest row after concurrent updates, while
+-- clock_timestamp() accounts for time spent waiting on the lock.
+-- If a concurrent insert is invisible to the statement's snapshot,
+-- fall back to a full step.
+WITH admitted AS (
+    INSERT INTO auth.user_throttles AS t (user_id, key, resets_at)
+    VALUES (
+        @user_id::uuid,
+        @key::text,
+        now() + make_interval(secs => @step_seconds::float8)
+    )
+    ON CONFLICT (user_id, key) DO UPDATE
+    SET resets_at = GREATEST(t.resets_at, now()) + make_interval(secs => @step_seconds::float8)
+    WHERE GREATEST(t.resets_at, now()) + make_interval(secs => @step_seconds::float8)
+          <= now() + make_interval(secs => @window_seconds::float8)
+    RETURNING 0 AS wait_seconds
+)
+SELECT COALESCE(
+    (SELECT wait_seconds FROM admitted),
+    (
+        SELECT GREATEST(1, CEIL(
+            EXTRACT(EPOCH FROM u.resets_at - clock_timestamp())
+            + sqlc.arg(step_seconds)::float8 - sqlc.arg(window_seconds)::float8
+        ))
+        FROM auth.user_throttles u
+        WHERE u.user_id = @user_id::uuid AND u.key = @key::text
+        FOR NO KEY UPDATE
+    ),
+    CEIL(@step_seconds::float8)
+)::int AS retry_after_seconds;
+
+-- name: ClearThrottle :exec
+-- Gives back the full budget for @key.
+DELETE FROM auth.user_throttles WHERE user_id = @user_id AND key = @key;
+
 -- name: UpdateUserActiveMFAType :exec
 UPDATE auth.users
 SET active_mfa_type = $2
