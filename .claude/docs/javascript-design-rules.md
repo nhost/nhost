@@ -126,7 +126,8 @@ Every folder in `features/` is either a feature or the shared code of one scope:
 | Project | `features/orgs/projects/<feature>`: one per product, such as `database`, `storage`, `auth` | `features/orgs/projects/{common,hooks}` |
 
 - **One product, one folder, named like its URL segment** in kebab-case: the pages under `/orgs/[orgSlug]/projects/[appSubdomain]/auth` use `features/orgs/projects/auth`, including the product's settings (`auth/settings`). Features that several settings pages compose, such as `custom-domains` and `rate-limiting`, and the cards of the project Settings page (`general`, `resources`, `secrets`, `environment-variables`) keep a short descriptive name.
-- A feature imports only itself and shared code: the shared code in `src/` and the organization and project shared code. When two features need the same code, move it to the shared code of the lowest scope that contains both.
+- A feature imports only itself and shared code. When two features need the same code, move it to the shared code of the lowest scope that contains both.
+- Project code can import shared organization code, but organization pages, features, and shared modules must not import project code. A project page has an `[appSubdomain]` segment under `orgs/[orgSlug]/projects/`. The project list and `projects/new.tsx` belong to the organization: neither has a selected project. Both can use `useCurrentOrg`, but neither can import `useProject` or a region picker from `projects/common/`.
 - Shared feature code never imports a feature.
 - Inside a feature, code is grouped by kind: `components/`, `hooks/`, `utils/`, `types/`, `gql/`, `constants/`, and `layout/` for the feature's area frame and route tabs. A large feature splits into sub-features that repeat this structure, such as `database/backups` and `database/settings`.
 

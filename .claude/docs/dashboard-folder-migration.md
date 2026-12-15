@@ -9,7 +9,7 @@ Parts of `dashboard/src` don't match the structure in the "Folder structure" sec
 | `components/common/` | `components/presentational/` |
 | `hooks/useMediaQuery` | `components/common/useMediaQuery` |
 | `providers/Dialog` | `components/common/DialogProvider` |
-| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
+| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
 | `features/account/{sign-in,sign-up}` | `features/auth/` |
 | `features/orgs/{billing,members,settings,project-list}` | `features/orgs/components/{billing,members,general,projects}` |
 | `features/orgs/projects/auth` | `features/orgs/projects/{authentication,jwt,roles,permissions}` |
@@ -26,3 +26,13 @@ Parts of `dashboard/src` don't match the structure in the "Folder structure" sec
 | `components/common/UserAvatar` | `components/layout/AccountMenu/{UserAvatar.tsx,constants.ts}` |
 | `hooks/useIsPlatform` | `features/orgs/projects/common/hooks/useIsPlatform` |
 | `features/orgs/hooks/{useOrgs,useCurrentOrg}` | `features/orgs/projects/hooks/{useOrgs,useCurrentOrg}` |
+| `features/orgs/utils/planDescriptions` | `features/orgs/projects/common/utils/planDescriptions` |
+| `components/common/InfoTooltip` | `features/orgs/projects/common/components/InfoTooltip` |
+| Shared chart components, hooks, types and utilities in `src/` | `features/orgs/projects/common/metrics/` |
+| `features/orgs/projects/common/guards/` | `features/orgs/guards/{ProjectGuard,ProjectScope,ProjectStateGate,ServiceVersionGate,SettingsGuard}` |
+| `features/orgs/projects/hooks/` | `features/orgs/hooks/useRemoteApplicationGQLClient` |
+| Project database hooks | `features/orgs/hooks/{useDatabasePiTRSettings,useImportBackupSourceProjectList,useIsPiTREnabled,useIsPiTREnabledLazy,usePiTRBaseBackups,useRestoreApplicationDatabase,useRestoreApplicationDatabasePiTR,useUpdateDatabasePiTRConfig}` |
+| `features/orgs/projects/common/components/` | `features/orgs/components/common/TransferProjectDialog`, `features/orgs/components/UpgradeBanner`, `components/common/OpenTransferDialogButton` |
+| App-wide authentication and error handling | `features/orgs/guards/AuthGuard`, `features/orgs/utils/execPromiseWithErrorToast` |
+
+`AuthGuard` checks local project health before it shows the dashboard. The error toast can show project details and handle metadata conflicts. These two app-wide integrations sit under `features/orgs/` but do not belong to the organization scope. They still cannot import features.
