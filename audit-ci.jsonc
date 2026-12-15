@@ -64,7 +64,10 @@
     // has no fix and these callers predate the v9+ API. The advisory needs an
     // absolute `ignore` pattern under a root path containing braces; this
     // tooling only globs project and temp directories. Remove when the
-    // examples upgrade to Expo SDK 57 (React Native 0.86) or later.
+    // examples upgrade to Expo SDK 57 (React Native 0.86) or later. The bare
+    // `react-native>glob` path covers apps that depend on React Native
+    // directly, which `*>` does not match.
+    "GHSA-c6wh-w8c3-cv3g|react-native>glob",
     "GHSA-c6wh-w8c3-cv3g|*>react-native>glob",
     "GHSA-c6wh-w8c3-cv3g|*>@react-native/codegen>glob",
     "GHSA-c6wh-w8c3-cv3g|*>babel-plugin-istanbul>test-exclude>glob",
