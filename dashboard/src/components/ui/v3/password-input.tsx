@@ -12,13 +12,13 @@ import { cn } from '@/lib/utils';
 export interface PasswordInputProps
   extends Omit<InputProps, 'prefix' | 'type'> {}
 
-const PasswordInput = ({
+function PasswordInput({
   className,
   disabled,
   wrapperClassName,
   ref,
   ...props
-}: PasswordInputProps & { ref?: React.Ref<HTMLInputElement> }) => {
+}: PasswordInputProps & { ref?: React.Ref<HTMLInputElement> }) {
   const [showPassword, setShowPassword] = React.useState(false);
 
   return (
@@ -52,6 +52,6 @@ const PasswordInput = ({
       </InputGroupAddon>
     </InputGroup>
   );
-};
+}
 
 export { PasswordInput };

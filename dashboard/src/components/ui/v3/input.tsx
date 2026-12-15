@@ -9,14 +9,14 @@ export interface InputProps
   wrapperClassName?: string;
 }
 
-const Input = ({
+function Input({
   className,
   type,
   prefix,
   wrapperClassName,
   ref,
   ...props
-}: InputProps & { ref?: React.Ref<HTMLInputElement> }) => {
+}: InputProps & { ref?: React.Ref<HTMLInputElement> }) {
   return (
     <div className={cn('relative flex items-center', wrapperClassName)}>
       {prefix && (
@@ -38,6 +38,6 @@ const Input = ({
       />
     </div>
   );
-};
+}
 
 export { Input };

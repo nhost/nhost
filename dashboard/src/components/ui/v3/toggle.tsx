@@ -26,19 +26,21 @@ const toggleVariants = cva(
   },
 );
 
-const Toggle = ({
+function Toggle({
   className,
   variant,
   size,
   ref,
   ...props
 }: React.ComponentProps<typeof TogglePrimitive.Root> &
-  VariantProps<typeof toggleVariants>) => (
-  <TogglePrimitive.Root
-    ref={ref}
-    className={cn(toggleVariants({ variant, size, className }))}
-    {...props}
-  />
-);
+  VariantProps<typeof toggleVariants>) {
+  return (
+    <TogglePrimitive.Root
+      ref={ref}
+      className={cn(toggleVariants({ variant, size, className }))}
+      {...props}
+    />
+  );
+}
 
 export { Toggle, toggleVariants };
