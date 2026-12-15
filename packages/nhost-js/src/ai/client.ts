@@ -158,6 +158,7 @@ export const createAPIClient = (
     return new AgentSession({
       id,
       agentID: input.agentID,
+      graphqlClient,
       baseURL,
       enhancedFetch: (url, opts) => enhancedFetch(url, opts),
     });
@@ -190,6 +191,7 @@ export const createAPIClient = (
       id: raw.id,
       agentID: raw.agentID,
       userID: raw.userID ?? undefined,
+      graphqlClient,
       baseURL,
       enhancedFetch: (url, opts) => enhancedFetch(url, opts),
       history,
@@ -200,6 +202,7 @@ export const createAPIClient = (
     new AgentSession({
       id: sessionID,
       agentID,
+      graphqlClient,
       baseURL,
       enhancedFetch: (url, options) => enhancedFetch(url, options),
     });

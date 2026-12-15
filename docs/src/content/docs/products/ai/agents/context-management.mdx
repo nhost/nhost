@@ -230,6 +230,33 @@ in a `switch`, handle the three new cases. Both `sendMessage` and `resumeToolDec
 them. See [Context and usage events](/products/ai/agents/sessions-and-streaming#context-and-usage-events)
 for the raw SSE fields, event order, and cost reporting.
 
+## Restore a context meter
+
+When a user reopens a session, call `getContextUsage()` before starting the next stream.
+The AI service saves the same estimate it sent in `context_usage` on each assistant row,
+even when the provider doesn't report usage. This requires migration
+`000011_agent_context_metrics`, the matching Hasura metadata, and
+[read access to the snapshot columns](/products/ai/agents#optional-metric-permissions).
+
+```ts
+const session = nhost.ai.agentSession(sessionID);
+const last = await session.getContextUsage();
+if (last) {
+  const budget = last.contextWindow - last.reservedOutputTokens;
+  const used = budget - last.availableTokens;
+  console.log(`${used} of ${budget} input tokens used on the last saved request`);
+}
+```
+
+The snapshot uses the window and reserve from that request. It excludes the reply and
+doesn't predict how much input will fit next time. Replace it with the next live
+`context_usage` event. If the latest saved request has no snapshot, the SDK returns
+`null`. Don't substitute an older estimate or sum provider usage.
+
+To see which requests compacted messages, read the
+[saved steps](/products/ai/agents/sessions-and-streaming#saved-session-metrics).
+Reusing a checkpoint alone leaves `compaction` set to `null`.
+
 ## Troubleshooting
 
 - **GraphQL doesn't recognize `contextConfig`.** First check that you're running `nhost/ai:0.2.0`

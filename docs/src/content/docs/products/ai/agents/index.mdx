@@ -162,6 +162,27 @@ and [query only the messages and fields you display](/products/ai/agents/session
 The service persists messages through its internal connection. Do not grant application roles
 message write permissions.
 
+#### Optional metric permissions
+
+For [saved session metrics](/products/ai/agents/sessions-and-streaming#saved-session-metrics),
+grant `select` on `session_id` and `role`, plus the columns for each method you use. Keep the
+same [row filter](#restrict-access-by-user) as for message history.
+
+| Method | Additional columns on `ai.agent_messages` |
+| --- | --- |
+| `getContextUsage()` | `created_at`, `seq`, `context_window`, `estimated_input_tokens`, `reserved_output_tokens`, `available_tokens` |
+| `getUsageSummary()` | `turn_id`, `input_tokens`, `output_tokens`, `total_tokens`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens`, `cost_usd` |
+| `getTurnMetrics()` | All columns in both rows above, plus `id`, `context_compaction`, `provider`, `model`, `tool_name`, `status`, `stop_reason`, `duration_ms`, `time_to_first_token_ms` |
+
+Only `getUsageSummary()` requires **Allow aggregations** (`allow_aggregations: true`) on
+the message table. It queries `aiAgentMessageAggregate`. The other methods query
+`aiAgentMessages`. If you set a row limit, allow one more row than the requested page size
+so the SDK can detect the next page.
+
+None of these methods needs the message content, tool arguments, raw provider usage,
+agent settings, or checkpoint data. If a role shouldn't see costs or model names, use a
+custom GraphQL query that selects only the fields you need.
+
 ### Restrict access by user
 
 For user-owned agents and sessions, typical permission rules include:

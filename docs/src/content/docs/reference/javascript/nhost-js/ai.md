@@ -66,6 +66,12 @@ for a context meter. A separate `usage` event reports provider metrics when
 available, even without context management. A single turn can include several
 model requests, including after tool approval.
 
+Call `session.getContextUsage()` to restore the most recent saved estimate.
+Use `session.getUsageSummary()` for totals with reporting coverage and
+`session.getTurnMetrics()` for individual requests and tools. These opt-in
+[GraphQL reads](/products/ai/agents/sessions-and-streaming#saved-session-metrics)
+don't change the permissions required to resume a session.
+
 # Tool approval
 
 If any tool call requires approval, the service pauses the entire batch.
@@ -194,15 +200,16 @@ new AgentSession(params: object): AgentSession;
 
 ##### Parameters
 
-| Parameter              | Type                                                                                                                                                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `params`               | \{ `agentID?`: `string`; `baseURL`: `string`; `enhancedFetch`: [`FetchFunction`](./fetch#fetchfunction); `history?`: [`AgentHistoryMessage`](#agenthistorymessage)[]; `id`: `string`; `userID?`: `string`; \} |
-| `params.agentID?`      | `string`                                                                                                                                                                                                       |
-| `params.baseURL`       | `string`                                                                                                                                                                                                       |
-| `params.enhancedFetch` | [`FetchFunction`](./fetch#fetchfunction)                                                                                                                                                                      |
-| `params.history?`      | [`AgentHistoryMessage`](#agenthistorymessage)[]                                                                                                                                                                |
-| `params.id`            | `string`                                                                                                                                                                                                       |
-| `params.userID?`       | `string`                                                                                                                                                                                                       |
+| Parameter               | Type                                                                                                                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `params`                | \{ `agentID?`: `string`; `baseURL`: `string`; `enhancedFetch`: [`FetchFunction`](./fetch#fetchfunction); `graphqlClient?`: [`Client`](./graphql#client); `history?`: [`AgentHistoryMessage`](#agenthistorymessage)[]; `id`: `string`; `userID?`: `string`; \} |
+| `params.agentID?`       | `string`                                                                                                                                                                                                                                                        |
+| `params.baseURL`        | `string`                                                                                                                                                                                                                                                        |
+| `params.enhancedFetch`  | [`FetchFunction`](./fetch#fetchfunction)                                                                                                                                                                                                                       |
+| `params.graphqlClient?` | [`Client`](./graphql#client)                                                                                                                                                                                                                                   |
+| `params.history?`       | [`AgentHistoryMessage`](#agenthistorymessage)[]                                                                                                                                                                                                                 |
+| `params.id`             | `string`                                                                                                                                                                                                                                                        |
+| `params.userID?`        | `string`                                                                                                                                                                                                                                                        |
 
 ##### Returns
 
@@ -218,6 +225,64 @@ new AgentSession(params: object): AgentSession;
 | <a id="property-userid"></a> `userID?`   | `readonly` | `string`                                        | Hasura user id stored on the session row, when available.                                                                                                                                                        |
 
 ### Methods
+
+#### getContextUsage()
+
+```ts
+getContextUsage(options?: RequestInit): Promise<ContextUsageEvent | null>;
+```
+
+Read the last saved assistant request's pre-request estimate. Returns null
+when no request is visible or the latest one has no snapshot.
+
+##### Parameters
+
+| Parameter  | Type          |
+| ---------- | ------------- |
+| `options?` | `RequestInit` |
+
+##### Returns
+
+`Promise`&lt;[`ContextUsageEvent`](#contextusageevent) \| `null`&gt;
+
+#### getTurnMetrics()
+
+```ts
+getTurnMetrics(input?: TurnMetricsOptions, options?: RequestInit): Promise<TurnMetricsPage>;
+```
+
+Read saved model and tool steps newest first. A turn can span pages.
+Group steps by turnID, not by assistant message or approval request.
+
+##### Parameters
+
+| Parameter  | Type                                        |
+| ---------- | ------------------------------------------- |
+| `input?`   | [`TurnMetricsOptions`](#turnmetricsoptions) |
+| `options?` | `RequestInit`                               |
+
+##### Returns
+
+`Promise`&lt;[`TurnMetricsPage`](#turnmetricspage)&gt;
+
+#### getUsageSummary()
+
+```ts
+getUsageSummary(options?: RequestInit): Promise<SessionUsageSummary>;
+```
+
+Sum reported usage across visible saved requests, without reading message
+content. Requires aggregation permission on ai.agent_messages.
+
+##### Parameters
+
+| Parameter  | Type          |
+| ---------- | ------------- |
+| `options?` | `RequestInit` |
+
+##### Returns
+
+`Promise`&lt;[`SessionUsageSummary`](#sessionusagesummary)&gt;
 
 #### resumeToolDecisions()
 
@@ -721,6 +786,36 @@ type: "error";
 
 ---
 
+## MetricTotal
+
+A sum over just the requests that reported this field.
+
+### Type Parameters
+
+| Type Parameter                    | Default type |
+| --------------------------------- | ------------ |
+| <a id="type-parameter-t"></a> `T` | `number`     |
+
+### Properties
+
+#### reported
+
+```ts
+reported: number;
+```
+
+Compare with SessionUsageSummary.requests to identify partial sums.
+
+#### total
+
+```ts
+total: T | null;
+```
+
+Null if no request reported this metric. A reported zero counts.
+
+---
+
 ## NewAgentSessionInput
 
 Input for [Client.newAgentSession](#newagentsession).
@@ -750,6 +845,70 @@ sessionID: string;
 ```
 
 The existing session to resume.
+
+---
+
+## SessionUsageSummary
+
+Consumption across saved requests, not the current context size or a billing ledger.
+
+### Properties
+
+#### cacheReadTokens
+
+```ts
+cacheReadTokens: MetricTotal;
+```
+
+#### cacheWriteTokens
+
+```ts
+cacheWriteTokens: MetricTotal;
+```
+
+#### costUSD
+
+```ts
+costUSD: MetricTotal<string>;
+```
+
+#### inputTokens
+
+```ts
+inputTokens: MetricTotal;
+```
+
+#### outputTokens
+
+```ts
+outputTokens: MetricTotal;
+```
+
+#### reasoningTokens
+
+```ts
+reasoningTokens: MetricTotal;
+```
+
+#### requests
+
+```ts
+requests: number;
+```
+
+#### toolCalls
+
+```ts
+toolCalls: number;
+```
+
+Saved tool results, including denied and skipped calls.
+
+#### totalTokens
+
+```ts
+totalTokens: MetricTotal;
+```
 
 ---
 
@@ -995,6 +1154,158 @@ name: string;
 
 ```ts
 type: "tool_use_start";
+```
+
+---
+
+## TurnMetric
+
+One saved model request or tool result. Does not include message content.
+
+### Properties
+
+#### compaction
+
+```ts
+compaction: ContextCompactedEvent | null;
+```
+
+#### context
+
+```ts
+context: ContextUsageEvent | null;
+```
+
+#### createdAt
+
+```ts
+createdAt: string;
+```
+
+#### durationMs
+
+```ts
+durationMs: number | null;
+```
+
+#### id
+
+```ts
+id: string;
+```
+
+#### model
+
+```ts
+model: string | null;
+```
+
+#### provider
+
+```ts
+provider: string | null;
+```
+
+#### role
+
+```ts
+role: "assistant" | "tool";
+```
+
+#### status
+
+```ts
+status: string | null;
+```
+
+#### stopReason
+
+```ts
+stopReason: string | null;
+```
+
+#### timeToFirstTokenMs
+
+```ts
+timeToFirstTokenMs: number | null;
+```
+
+#### toolName
+
+```ts
+toolName: string | null;
+```
+
+#### turnID
+
+```ts
+turnID: string;
+```
+
+#### usage
+
+```ts
+usage: UsageEvent | null;
+```
+
+---
+
+## TurnMetricsCursor
+
+Position in the session's message order. Keep the sequence as a decimal string.
+
+### Properties
+
+#### createdAt
+
+```ts
+createdAt: string;
+```
+
+#### seq
+
+```ts
+seq: string;
+```
+
+---
+
+## TurnMetricsOptions
+
+### Properties
+
+#### before?
+
+```ts
+before?: TurnMetricsCursor;
+```
+
+Pass the previous page's nextCursor to load older steps.
+
+#### limit?
+
+```ts
+limit?: number;
+```
+
+Maximum number of steps, not turns. Defaults to 20, at most 100.
+
+---
+
+## TurnMetricsPage
+
+### Properties
+
+#### nextCursor
+
+```ts
+nextCursor: TurnMetricsCursor | null;
+```
+
+#### steps
+
+```ts
+steps: TurnMetric[];
 ```
 
 ---

@@ -194,7 +194,8 @@ function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-function mapContextUsage({
+/** @internal */
+export function mapContextUsage({
   context_window: contextWindow,
   estimated_input_tokens: estimatedInputTokens,
   reserved_output_tokens: reservedOutputTokens,
@@ -217,7 +218,8 @@ function mapContextUsage({
   };
 }
 
-function mapContextCompacted({
+/** @internal */
+export function mapContextCompacted({
   strategy,
   estimated_tokens_before: estimatedTokensBefore,
   estimated_tokens_after: estimatedTokensAfter,
@@ -255,7 +257,8 @@ const usageCounters = {
   reasoning_tokens: 'reasoningTokens',
 } as const;
 
-function mapUsage(parsed: Record<string, unknown>): UsageEvent | null {
+/** @internal */
+export function mapUsage(parsed: Record<string, unknown>): UsageEvent | null {
   const metrics: Omit<UsageEvent, 'type'> = {};
   for (const [wireName, field] of Object.entries(usageCounters)) {
     const value = parsed[wireName];

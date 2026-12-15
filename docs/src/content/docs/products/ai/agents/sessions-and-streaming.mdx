@@ -119,6 +119,49 @@ for the turn. The SDK's `session.history` doesn't include these metrics.
 - A failed or interrupted request can leave partial text or usage without text. If the service
   received neither, it might not save an assistant row. Missing metrics are `null`, not zero.
 
+### Saved session metrics
+
+Use the [JavaScript SDK](/reference/javascript/nhost-js/ai) to read metrics without loading
+the transcript. These methods run separate GraphQL queries. They don't change
+`session.history` or the permissions for `resumeSession`. Check the
+[metric permissions](/products/ai/agents#optional-metric-permissions) before calling them.
+For saved context estimates, use an AI service build with migration `000011_agent_context_metrics`
+and its Hasura metadata.
+
+```ts
+const session = nhost.ai.agentSession(sessionID);
+const summary = await session.getUsageSummary();
+const tokens = summary.totalTokens;
+if (tokens.total !== null) {
+  console.log(`${tokens.total} tokens from ${tokens.reported} of ${summary.requests} requests`);
+}
+
+const page = await session.getTurnMetrics({ limit: 20 });
+for (const step of page.steps) {
+  console.log(step.turnID, step.role, step.status, step.durationMs);
+}
+if (page.nextCursor) {
+  const older = await session.getTurnMetrics({ before: page.nextCursor });
+  console.log(older.steps);
+}
+```
+
+- **Session totals:** `getUsageSummary()` sums each metric across visible assistant rows
+  with a turn ID. The separate `toolCalls` count includes tool rows with a status of
+  `denied` or `skipped`. `reported` counts requests that supplied the field, even when
+  the value was zero. A `null` total means no request reported it. Don't add live reports
+  to these totals. The saved rows already include those requests.
+- **Costs:** `costUSD.total` is a decimal string or `null`. For clients that lack
+  `JSON.parse` source text support, enable `HASURA_GRAPHQL_STRINGIFY_NUMERIC_TYPES`
+  to avoid rounding decimal values. The SDK rejects token counts outside JavaScript's
+  safe integer range.
+- **Request details:** `getTurnMetrics()` returns up to 20 steps by default, newest first.
+  Set `limit` to an integer from 1 to 100. Group steps by `turnID` across pages. Each
+  step can include a saved context estimate, compaction event, and provider usage report
+  in `context`, `compaction`, and `usage`. Older rows without a turn ID don't appear.
+- **Context meter:** [Restore the last estimate](/products/ai/agents/context-management#restore-a-context-meter)
+  with `getContextUsage()`. This estimate describes one request, not session consumption.
+
 ### Delete a session
 
 ```graphql

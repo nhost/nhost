@@ -40,6 +40,12 @@
  * available, even without context management. A single turn can include several
  * model requests, including after tool approval.
  *
+ * Call `session.getContextUsage()` to restore the most recent saved estimate.
+ * Use `session.getUsageSummary()` for totals with reporting coverage and
+ * `session.getTurnMetrics()` for individual requests and tools. These opt-in
+ * [GraphQL reads](/products/ai/agents/sessions-and-streaming#saved-session-metrics)
+ * don't change the permissions required to resume a session.
+ *
  * ## Tool approval
  *
  * If any tool call requires approval, the service pauses the entire batch.
@@ -96,3 +102,11 @@ export type {
   UserHistoryMessage,
 } from './client';
 export { AgentSession, createAPIClient } from './client';
+export type {
+  MetricTotal,
+  SessionUsageSummary,
+  TurnMetric,
+  TurnMetricsCursor,
+  TurnMetricsOptions,
+  TurnMetricsPage,
+} from './metrics';
