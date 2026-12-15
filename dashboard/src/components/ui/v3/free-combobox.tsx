@@ -68,7 +68,7 @@ export interface FreeComboboxProps {
  * `footerSlot`. The `onChange` `meta.source` tells callers whether the
  * committed value was picked from the list (`'option'`) or typed (`'custom'`).
  */
-const FreeCombobox = function FreeComboboxComponent({
+function FreeCombobox({
   value,
   onChange,
   customValueLabel,
@@ -111,6 +111,6 @@ const FreeCombobox = function FreeComboboxComponent({
       footerSlot={footerSlot}
     />
   );
-};
+}
 
 export { FreeCombobox };
