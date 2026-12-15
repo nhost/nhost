@@ -1,6 +1,7 @@
 package controller_test
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -207,7 +208,8 @@ func TestSignInAnonymous(t *testing.T) { //nolint:maintidx
 		},
 
 		{
-			name: "with body",
+			name:               "with body",
+			sessionRequestPath: "/signin/anonymous",
 			config: func() *controller.Config {
 				cfg := getConfig()
 				cfg.AnonymousUsersEnabled = true
@@ -235,6 +237,7 @@ func TestSignInAnonymous(t *testing.T) { //nolint:maintidx
 						IsAnonymous:           true,
 						RefreshTokenHash:      pgtype.Text{},
 						RefreshTokenExpiresAt: sql.TimestampTz(time.Now().Add(30 * 24 * time.Hour)),
+						RefreshTokenMetadata:  []byte(testSessionMetadata),
 					}),
 				).Return(insertResponse, nil)
 
@@ -418,7 +421,14 @@ func TestSignInAnonymous(t *testing.T) { //nolint:maintidx
 			c, jwtGetter := getController(t, ctrl, tc.config, tc.db, tc.getControllerOpts...)
 
 			resp := assertRequest(
-				t.Context(), t, c.SignInAnonymous, tc.request, tc.expectedResponse,
+				tc.sessionRequestContext(
+					t.Context(),
+					http.MethodPost,
+				),
+				t,
+				c.SignInAnonymous,
+				tc.request,
+				tc.expectedResponse,
 			)
 
 			resp200, ok := resp.(api.SignInAnonymous200JSONResponse)
