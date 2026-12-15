@@ -57,23 +57,21 @@ describe('DatabaseSettingsNavigation', () => {
     ]);
   });
 
-  it('marks the Pro features for a free organization', () => {
+  it('shows no Pro tags for a free organization, the tabs show the upgrade banner instead', () => {
     mockOrgPlan({ isFree: true });
     render(<DatabaseSettingsNavigation />);
 
-    expect(screen.getAllByRole('link')).toHaveLength(6);
-    for (const name of [
-      'Capacity',
-      'Point-in-Time Recovery',
-      'Custom Domain',
-    ]) {
-      expect(
-        screen.getByRole('link', { name: `${name} (Pro feature)` }),
-      ).toBeInTheDocument();
-    }
-    for (const name of ['Postgres version', 'Access', 'Reset password']) {
-      expect(screen.getByRole('link', { name })).toBeInTheDocument();
-    }
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(
+      [
+        'Postgres version',
+        'Capacity',
+        'Point-in-Time Recovery',
+        'Access',
+        'Custom Domain',
+        'Reset password',
+      ],
+    );
+    expect(screen.queryByText(/Pro feature/)).not.toBeInTheDocument();
   });
 
   it('hides platform-only links and groups when self-hosted', () => {

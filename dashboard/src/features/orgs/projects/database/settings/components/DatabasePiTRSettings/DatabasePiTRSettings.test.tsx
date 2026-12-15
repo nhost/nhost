@@ -1,7 +1,7 @@
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
 import { DatabasePiTRSettings } from '@/features/orgs/projects/database/settings/components/DatabasePiTRSettings';
-import { mockMatchMediaValue } from '@/tests/mocks';
+import { mockMatchMediaValue, mockRouter } from '@/tests/mocks';
 import { getOrganizations } from '@/tests/msw/mocks/graphql/getOrganizationQuery';
 import { getProjectQuery } from '@/tests/msw/mocks/graphql/getProjectQuery';
 import { prefetchNewAppQuery } from '@/tests/msw/mocks/graphql/prefetchNewAppQuery';
@@ -16,6 +16,7 @@ Object.defineProperty(window, 'matchMedia', {
 function getCurrentOrg({ isFree }: { isFree: boolean }) {
   return {
     org: {
+      slug: 'xyz',
       plan: {
         isFree,
       },
@@ -95,7 +96,8 @@ describe('DatabasePiTRSettings', () => {
     mocks.useGetPostgresSettingsQuery.mockRestore();
   });
 
-  it('If the org is free the switch should not be available and the save button is disabled', async () => {
+  it('shows the upgrade link and add-on price instead of controls for a free org', async () => {
+    vi.mocked(mockRouter.prefetch).mockResolvedValue(undefined);
     server.use(getProjectQuery);
     server.use(prefetchNewAppQuery);
     mocks.useCurrentOrg.mockImplementation(() =>
@@ -108,13 +110,15 @@ describe('DatabasePiTRSettings', () => {
       mockUseGetPostgresSettingsQueryResponse({ retention: null }),
     );
     render(<DatabasePiTRSettings />);
-    const saveButton = await screen.findByRole('button', {
-      name: 'Save',
-    });
 
-    expect(saveButton).toBeDisabled();
-
+    expect(
+      await screen.findByRole('link', { name: 'Upgrade to Pro' }),
+    ).toHaveAttribute('href', '/orgs/xyz/billing?openUpgradeModal=true');
+    expect(screen.getByText('$100 per month.')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Save' }),
+    ).not.toBeInTheDocument();
   });
 
   it('the Save button is disabled until the switch in the header is not touched', async () => {

@@ -5,7 +5,6 @@ import {
   AreaSidebarNav,
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
-import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 
 export default function BackupsSidebar() {
@@ -24,15 +23,15 @@ export default function BackupsSidebar() {
       <AreaSidebarNav ariaLabel="Backups navigation">
         <AreaSidebarGroup label="Backups">
           <AreaSidebarLink href={backupsPath} exact>
-            <ProLabel>Scheduled backups</ProLabel>
+            Scheduled backups
           </AreaSidebarLink>
           <AreaSidebarLink href={`${backupsPath}/point-in-time`}>
-            <ProLabel>Point-in-Time</ProLabel>
+            Point-in-Time
           </AreaSidebarLink>
         </AreaSidebarGroup>
         <AreaSidebarGroup label="Transfer">
           <AreaSidebarLink href={`${backupsPath}/import`}>
-            <ProLabel>Import backup</ProLabel>
+            Import backup
           </AreaSidebarLink>
         </AreaSidebarGroup>
       </AreaSidebarNav>

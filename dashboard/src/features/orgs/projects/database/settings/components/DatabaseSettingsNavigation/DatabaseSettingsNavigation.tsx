@@ -5,7 +5,6 @@ import {
   AreaSidebarNav,
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
-import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 
@@ -31,7 +30,7 @@ export default function DatabaseSettingsNavigation() {
         </AreaSidebarGroup>
         <AreaSidebarGroup label="Storage">
           <AreaSidebarLink href={`${settingsPath}?tab=capacity`} exact shallow>
-            <ProLabel>Capacity</ProLabel>
+            Capacity
           </AreaSidebarLink>
           {isPlatform && (
             <AreaSidebarLink
@@ -39,7 +38,7 @@ export default function DatabaseSettingsNavigation() {
               exact
               shallow
             >
-              <ProLabel>Point-in-Time Recovery</ProLabel>
+              Point-in-Time Recovery
             </AreaSidebarLink>
           )}
         </AreaSidebarGroup>
@@ -58,7 +57,7 @@ export default function DatabaseSettingsNavigation() {
                 exact
                 shallow
               >
-                <ProLabel>Custom Domain</ProLabel>
+                Custom Domain
               </AreaSidebarLink>
             </AreaSidebarGroup>
             <AreaSidebarGroup label="Security">
