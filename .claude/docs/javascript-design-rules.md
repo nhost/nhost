@@ -120,7 +120,7 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 | `components/common/` | `components/presentational/` |
 | `hooks/useMediaQuery` | `components/common/useMediaQuery` |
 | `providers/Dialog` | `components/common/DialogProvider` |
-| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `UpgradeToProBanner`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
+| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
 | `features/account/{sign-in,sign-up}` | `features/auth/` |
 | `features/orgs/{billing,members,settings,project-list}` | `features/orgs/components/{billing,members,general,projects}` |
 | `features/orgs/projects/auth` | `features/orgs/projects/{authentication,jwt,roles,permissions}` |

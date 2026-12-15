@@ -1,6 +1,6 @@
+import { CodeIcon } from 'lucide-react';
 import { useRouter } from 'next/router';
 import type { ReactElement } from 'react';
-import { UpgradeToProBanner } from '@/components/common/UpgradeToProBanner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import {
   AreaSidebarGroup,
@@ -9,7 +9,9 @@ import {
   AreaSidebarRoot,
 } from '@/components/layout/AreaSidebar';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import {
   type SettingsTab,
   SettingsTabs,
@@ -41,13 +43,7 @@ function FunctionsCustomDomainSettings() {
   });
 
   if (shouldShowUpgrade) {
-    return (
-      <UpgradeToProBanner
-        section="settings-custom-domains"
-        title="To unlock Custom Domains, transfer this project to a Pro or Team organization."
-        description=""
-      />
-    );
+    return <UpgradeBanner section="settings-custom-domains" icon={CodeIcon} />;
   }
 
   if (error) {
@@ -116,7 +112,7 @@ function FunctionsSettingsSidebar() {
             shallow
             scroll={false}
           >
-            Custom Domain
+            <ProLabel>Custom Domain</ProLabel>
           </AreaSidebarLink>
           <AreaSidebarLink
             href={`${settingsPath}?tab=rate-limiting`}
