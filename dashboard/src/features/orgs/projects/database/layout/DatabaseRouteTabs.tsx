@@ -4,6 +4,7 @@ import {
   RouteTabSeparator,
   RouteTabs,
 } from '@/components/ui/v3/route-tabs';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useSettingsDisabled } from '@/hooks/useSettingsDisabled';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
@@ -42,7 +43,7 @@ export default function DatabaseRouteTabs() {
         href={`${projectPath}/database/backups`}
         disabled={!isPlatform}
       >
-        Backups
+        <ProLabel>Backups</ProLabel>
       </RouteTabLink>
       <RouteTabSeparator />
       <RouteTabLink

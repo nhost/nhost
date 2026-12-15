@@ -5,12 +5,12 @@ import { type ReactElement, useMemo } from 'react';
 import { useDialog } from '@/components/common/DialogProvider';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Pagination } from '@/components/common/Pagination';
-import { UpgradeToProBanner } from '@/components/common/UpgradeToProBanner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Container } from '@/components/layout/Container';
 import { Alert } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import { AutoEmbeddingsForm } from '@/features/orgs/projects/ai/AutoEmbeddingsForm';
@@ -108,11 +108,7 @@ export default function AutoEmbeddingsPage() {
         className="grid max-w-5xl grid-flow-row gap-6 bg-transparent pt-8 pb-8"
         rootClassName="bg-transparent"
       >
-        <UpgradeToProBanner
-          section="ai-auto-embeddings"
-          title="To unlock Auto-Embeddings, transfer this project to a Pro or Team organization."
-          description=""
-        />
+        <UpgradeBanner section="ai-auto-embeddings" icon={SparklesIcon} />
       </Container>
     );
   }

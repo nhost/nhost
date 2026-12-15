@@ -28,7 +28,7 @@ const TRANSITIONAL = {
     `${PROJECT}/common/hooks/useIsPlatform/`,
   ],
   orgShared: [
-    'src/components/common/(SelectOrg|SelectOrgAndProject|OpenTransferDialogButton|UpgradeToProBanner)/',
+    'src/components/common/(SelectOrg|SelectOrgAndProject|OpenTransferDialogButton)/',
     'src/components/analytics/',
     'src/components/layout/Header/OrganizationPlanBadge',
   ],
