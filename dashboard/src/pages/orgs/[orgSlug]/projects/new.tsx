@@ -18,7 +18,6 @@ import {
 } from '@/features/orgs/components/projects/RegionPicker';
 import { OrganizationScope } from '@/features/orgs/guards/OrganizationScope';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { getCreateProjectErrorMessage } from '@/features/orgs/utils/getCreateProjectErrorMessage';
 import {
   type GetOrganizationsQuery,
@@ -29,7 +28,6 @@ import {
 import { useSubmitState } from '@/hooks/useSubmitState';
 import { analytics } from '@/lib/segment';
 import { ApplicationStatus } from '@/types/application';
-import { getErrorMessage } from '@/utils/getErrorMessage';
 
 interface NewAppPageProps {
   regions: PrefetchNewAppRegionsFragment[];
@@ -91,6 +89,9 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const { submitState, setSubmitState } = useSubmitState();
   const [insertApp] = useInsertOrgApplicationMutation();
+  const [createdProjectUrl, setCreatedProjectUrl] = useState<string | null>(
+    null,
+  );
 
   const regionOptions: RegionOption[] = regions.map((region) => ({
     id: region.id,
@@ -112,6 +113,7 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
     selectedId: selectedRegionId,
     hoveredId,
     onSelect: (id: string) => {
+      setSubmitState({ error: null, loading: false });
       setLocating(false);
       setSelectedRegionId(id);
     },
@@ -140,42 +142,66 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
 
     const slug = slugify(name, { lower: true, strict: true });
 
-    await execPromiseWithErrorToast(
-      async () => {
-        const { data } = await insertApp({
-          variables: {
-            app: {
-              name,
-              slug,
-              organizationID: org.id,
-              regionId: selectedRegionId,
-            },
-          },
-        });
-        if (data?.insertApp?.subdomain) {
-          const { subdomain } = data.insertApp;
-          analytics.track('Project Created', {
-            projectName: name,
-            projectSlug: slug,
-            organizationId: org.id,
-            organizationName: org.name,
+    let subdomain: string;
+    try {
+      const { data } = await insertApp({
+        variables: {
+          app: {
+            name,
+            slug,
+            organizationID: org.id,
             regionId: selectedRegionId,
-            regionName: selectedRegion?.city,
-          });
-
-          // store the subdomain in session storage to indicate that the user has created a project
-          sessionStorage.setItem('newProjectSubdomain', subdomain);
-          await router.push(`/orgs/${org.slug}/projects/${subdomain}`);
-        }
-      },
-      {
-        loadingMessage: 'Creating the project...',
-        // The provisioning screen says when the project is ready.
-        errorMessage: getCreateProjectErrorMessage,
-        onError: () => {
-          setSubmitState({ error: null, loading: false });
+          },
         },
-      },
+      });
+      if (!data?.insertApp?.subdomain) {
+        throw new Error('Project creation returned no subdomain.');
+      }
+      subdomain = data.insertApp.subdomain;
+    } catch (error) {
+      const cause = error instanceof Error ? error : new Error();
+      setSubmitState({
+        error: new Error(getCreateProjectErrorMessage(cause), { cause }),
+        loading: false,
+      });
+      return;
+    }
+
+    const projectUrl = `/orgs/${org.slug}/projects/${subdomain}`;
+    try {
+      analytics.track('Project Created', {
+        projectName: name,
+        projectSlug: slug,
+        organizationId: org.id,
+        organizationName: org.name,
+        regionId: selectedRegionId,
+        regionName: selectedRegion?.city,
+      });
+      sessionStorage.setItem('newProjectSubdomain', subdomain);
+      if (await router.push(projectUrl)) {
+        return;
+      }
+    } catch (error) {
+      console.error('Could not open the newly created project.', error);
+    }
+
+    // The insert succeeded. Offer a link instead of allowing a second insert.
+    setCreatedProjectUrl(projectUrl);
+  }
+
+  if (createdProjectUrl) {
+    return (
+      <Container>
+        <Alert variant="warning">
+          <AlertTitle>Project created</AlertTitle>
+          <AlertDescription>
+            We couldn&apos;t open your project automatically.{' '}
+            <Link href={createdProjectUrl} className="underline">
+              Open project
+            </Link>
+          </AlertDescription>
+        </Alert>
+      </Container>
     );
   }
 
@@ -255,9 +281,7 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
           {submitState.error && (
             <Alert variant="destructive">
               <AlertTitle>Error</AlertTitle>
-              <AlertDescription>
-                {getErrorMessage(submitState.error, 'application')}
-              </AlertDescription>
+              <AlertDescription>{submitState.error.message}</AlertDescription>
             </Alert>
           )}
 

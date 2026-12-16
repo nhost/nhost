@@ -1,5 +1,6 @@
 import { HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { toast } from 'react-hot-toast';
 import { vi } from 'vitest';
 import NewProjectPage from '@/pages/orgs/[orgSlug]/projects/new';
 import {
@@ -78,6 +79,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  vi.mocked(mockRouter.push).mockResolvedValue(true);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
 
@@ -170,6 +172,7 @@ it('ignores a stale location after a manual pick but accepts a new request', asy
 
 it('disables Cancel and ignores pending location results during creation', async () => {
   const user = new TestUserEvent();
+  const loadingToast = vi.spyOn(toast, 'loading');
   const insert = createGraphqlMockResolver('insertOrgApplication', 'mutation');
   server.use(insert.handler);
   renderPage();
@@ -182,6 +185,10 @@ it('disables Cancel and ignores pending location results during creation', async
   await user.click(screen.getByRole('button', { name: 'Closest to me' }));
   await user.click(screen.getByRole('button', { name: 'Create project' }));
   await waitFor(() => expect(insert.handler.isUsed).toBe(true));
+  expect(loadingToast).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole('button', { name: 'Create project' }),
+  ).toHaveAttribute('data-loading', 'true');
 
   resolveVirginiaLocation();
   expect(frankfurt).toBeChecked();
@@ -245,8 +252,59 @@ it('allows a free org with only a paused project to create another project', asy
   ).toBeEnabled();
 });
 
-it('creates a project in the current paid org and opens it with the provisioning marker', async () => {
+async function submitProject() {
   const user = new TestUserEvent();
+  renderPage();
+  await user.type(
+    await screen.findByRole('textbox', { name: 'Project name' }),
+    'New project',
+  );
+  await user.click(screen.getByRole('radio', { name: /Frankfurt/ }));
+  await user.click(screen.getByRole('button', { name: 'Create project' }));
+}
+
+it('shows region errors inline and lets the user correct the selection', async () => {
+  server.use(
+    nhostGraphQLLink.mutation('insertOrgApplication', () =>
+      HttpResponse.json({
+        errors: [
+          { message: 'Selected region is not permitted in this organization' },
+        ],
+      }),
+    ),
+  );
+
+  await submitProject();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'The selected region is not available for this organization. Choose a different region.',
+  );
+  expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+  expect(mockRouter.push).not.toHaveBeenCalled();
+
+  const user = new TestUserEvent();
+  await user.click(screen.getByRole('radio', { name: /N. Virginia/ }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('stops loading when the insert returns no project', async () => {
+  server.use(
+    nhostGraphQLLink.mutation('insertOrgApplication', () =>
+      HttpResponse.json({ data: { insertApp: null } }),
+    ),
+  );
+
+  await submitProject();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'An error occurred while creating the project. Please try again.',
+  );
+  expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled();
+  expect(mockRouter.push).not.toHaveBeenCalled();
+});
+
+function mockSuccessfulInsert() {
   const insert = vi.fn();
   server.use(
     nhostGraphQLLink.mutation('insertOrgApplication', ({ variables }) => {
@@ -264,13 +322,32 @@ it('creates a project in the current paid org and opens it with the provisioning
       });
     }),
   );
-  renderPage();
-  await user.type(
-    await screen.findByRole('textbox', { name: 'Project name' }),
-    'New project',
+  return insert;
+}
+
+it('offers a link instead of another insert when navigation is cancelled', async () => {
+  vi.mocked(mockRouter.push).mockResolvedValueOnce(false);
+  const insert = mockSuccessfulInsert();
+
+  await submitProject();
+
+  expect(
+    await screen.findByRole('link', { name: 'Open project' }),
+  ).toHaveAttribute(
+    'href',
+    `/orgs/${mockOrganization.slug}/projects/new-subdomain`,
   );
-  await user.click(screen.getByRole('radio', { name: /Frankfurt/ }));
-  await user.click(screen.getByRole('button', { name: 'Create project' }));
+  expect(
+    screen.queryByRole('button', { name: 'Create project' }),
+  ).not.toBeInTheDocument();
+  expect(insert).toHaveBeenCalledOnce();
+});
+
+it('creates a project in the current paid org and opens it with the provisioning marker', async () => {
+  const successToast = vi.spyOn(toast, 'success');
+  const insert = mockSuccessfulInsert();
+
+  await submitProject();
 
   await waitFor(() => {
     expect(mockRouter.push).toHaveBeenCalledWith(
@@ -283,5 +360,6 @@ it('creates a project in the current paid org and opens it with the provisioning
     organizationID: mockOrganization.id,
     regionId: 'dd6f8e01-35a9-4ba6-8dc6-ed972f2db93c',
   });
+  expect(successToast).not.toHaveBeenCalled();
   expect(sessionStorage.getItem('newProjectSubdomain')).toBe('new-subdomain');
 });
