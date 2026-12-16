@@ -1274,6 +1274,10 @@ func (wf *Workflows) SignupUserWithouthSession(
 	}
 
 	if err := databaseWithoutSession(ticket, ticketExpiresAt, metadata, gravatarURL); err != nil {
+		if errors.Is(err, ErrRateLimitExceeded) {
+			return ErrRateLimitExceeded
+		}
+
 		return sqlErrIsDuplicatedEmail(ctx, err, logger)
 	}
 

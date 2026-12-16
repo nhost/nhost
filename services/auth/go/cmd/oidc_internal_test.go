@@ -9,19 +9,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/nhost/nhost/services/auth/go/providers"
 	"github.com/nhost/nhost/services/auth/go/sql"
 )
 
-type oidcRegistrationDB struct {
-	sql.DBTX
+type oidcRegistrationDB func(sql.RegisterOIDCProvidersParams) error
 
-	err error
-}
-
-func (db oidcRegistrationDB) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
-	return pgconn.CommandTag{}, db.err
+func (db oidcRegistrationDB) RegisterOIDCProviders(
+	_ context.Context, params sql.RegisterOIDCProvidersParams,
+) error {
+	return db(params)
 }
 
 func TestRegisterOIDCProvidersIssuerConflict(t *testing.T) {
@@ -61,7 +60,17 @@ func TestRegisterOIDCProvidersIssuerConflict(t *testing.T) {
 				ConstraintName: tt.constraint,
 				Detail:         detail,
 			}
-			db := sql.New(oidcRegistrationDB{DBTX: nil, err: pgErr})
+			db := oidcRegistrationDB(func(params sql.RegisterOIDCProvidersParams) error {
+				want := sql.RegisterOIDCProvidersParams{
+					ProviderIds: []string{"oidc:example"},
+					Issuers:     []string{"https://new.example"},
+				}
+				if diff := cmp.Diff(want, params); diff != "" {
+					t.Errorf("registration parameters (-want +got):\n%s", diff)
+				}
+
+				return pgErr
+			})
 
 			err := registerOIDCProviders(t.Context(), db, registry)
 			if errors.Is(err, errOIDCIssuerChanged) != tt.conflict {

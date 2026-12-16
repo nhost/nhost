@@ -1333,8 +1333,9 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 				Sources:  cli.EnvVars("AUTH_DISABLE_AUTO_SIGNUP"),
 			},
 			&cli.StringFlag{ //nolint: exhaustruct
-				Name:     flagOIDCProviders,
-				Usage:    "JSON object of custom OpenID Connect providers keyed by slug",
+				Name: flagOIDCProviders,
+				Usage: "JSON object of custom OpenID Connect providers keyed by slug. Browser ID tokens " +
+					"must target only clientId; audiences configures additional native ID-token audiences.",
 				Category: "providers",
 				Sources:  cli.EnvVars("AUTH_PROVIDER_OIDC"),
 			},

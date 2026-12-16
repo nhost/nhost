@@ -99,7 +99,7 @@ func TestSignInIdToken(t *testing.T) { //nolint:maintidx
 			expectedJWT: nil,
 			jwtTokenFn:  nil,
 		},
-		{ //nolint:dupl
+		{
 			name:   "signup - simple",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {

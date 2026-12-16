@@ -191,6 +191,7 @@ const (
 	PasswordInHibpDatabase          ErrorResponseError = "password-in-hibp-database"
 	PasswordTooShort                ErrorResponseError = "password-too-short"
 	ProviderAccountAlreadyLinked    ErrorResponseError = "provider-account-already-linked"
+	RateLimitExceeded               ErrorResponseError = "rate-limit-exceeded"
 	RedirectToNotAllowed            ErrorResponseError = "redirectTo-not-allowed"
 	RoleNotAllowed                  ErrorResponseError = "role-not-allowed"
 	SignupDisabled                  ErrorResponseError = "signup-disabled"
@@ -256,6 +257,8 @@ func (e ErrorResponseError) Valid() bool {
 	case PasswordTooShort:
 		return true
 	case ProviderAccountAlreadyLinked:
+		return true
+	case RateLimitExceeded:
 		return true
 	case RedirectToNotAllowed:
 		return true

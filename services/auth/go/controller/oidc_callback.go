@@ -123,6 +123,9 @@ func (ctrl *Controller) finishOIDC(
 	logger *slog.Logger,
 ) (string, *APIError) {
 	if params.Error != nil {
+		logger.WarnContext(ctx, "OIDC provider rejected authorization",
+			slog.String("provider_error", oidc.ProviderErrorCode(*params.Error)))
+
 		return "", ErrOauthProviderError
 	}
 
@@ -130,7 +133,7 @@ func (ctrl *Controller) finishOIDC(
 		return "", ErrInvalidRequest
 	}
 
-	profile, err := provider.Exchange(
+	profile, userInfo, err := provider.ExchangeIdentity(
 		ctx, deptr(params.Code), verifier, state.Nonce, responseIssuer,
 	)
 	if err != nil {
@@ -147,7 +150,7 @@ func (ctrl *Controller) finishOIDC(
 	}
 
 	location, apiErr := ctrl.signinProviderProviderCallbackSession(
-		ctx, customIdentity(provider), profile, &state.Intent, redirect, logger,
+		ctx, customIdentity(provider), profile, &state.Intent, redirect, userInfo, logger,
 	)
 	if apiErr != nil {
 		return "", apiErr

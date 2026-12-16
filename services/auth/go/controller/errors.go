@@ -49,6 +49,7 @@ var (
 	ErrForbiddenAnonymous              = &APIError{api.ForbiddenAnonymous}
 	ErrInternalServerError             = &APIError{api.InternalServerError}
 	ErrOIDCEmailRequired               = &APIError{api.OidcEmailRequired}
+	ErrRateLimitExceeded               = &APIError{api.RateLimitExceeded}
 	ErrInvalidEmailPassword            = &APIError{api.InvalidEmailPassword}
 	ErrPasswordTooShort                = &APIError{api.PasswordTooShort}
 	ErrPasswordInHibpDatabase          = &APIError{api.PasswordInHibpDatabase}
@@ -483,6 +484,7 @@ func isSensitive(err api.ErrorResponseError) bool {
 		api.InternalServerError,
 		api.InvalidRequest,
 		api.OidcEmailRequired,
+		api.RateLimitExceeded,
 		api.LocaleNotAllowed,
 		api.PasswordTooShort,
 		api.PasswordInHibpDatabase,
@@ -708,6 +710,12 @@ func (ctrl *Controller) getError( //nolint:gocyclo,cyclop,funlen,maintidx
 			Status:  http.StatusBadRequest,
 			Error:   err.t,
 			Message: "Too many incorrect attempts, please request a new OTP",
+		}
+	case api.RateLimitExceeded:
+		return ErrorResponse{
+			Status:  http.StatusTooManyRequests,
+			Error:   err.t,
+			Message: "Too many email requests",
 		}
 	case api.ProviderAccountAlreadyLinked:
 		return ErrorResponse{

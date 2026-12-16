@@ -142,6 +142,12 @@ For security, Nhost validates that the `redirectTo` URL matches either your clie
 
 To use your own domain for the OAuth callback URL instead of the default Nhost domain, refer to the [custom domains](/platform/cloud/custom-domains) documentation.
 
+## Custom OIDC providers
+
+For a provider configured in `AUTH_PROVIDER_OIDC`, use [`signInOidcURL()`](/reference/javascript/nhost-js/auth#signinoidcurl) or [`signUpOidcURL()`](/reference/javascript/nhost-js/auth#signupoidcurl) with its slug and a PKCE challenge. The browser flow accepts an ID token only if the configured `clientId` is its sole audience (`aud`). The `audiences` setting allows additional audiences for [native ID-token requests](/products/auth/providers/idtokens), not for browser sign-in.
+
+When a browser or native flow creates an account, Auth uses the `displayName` supplied by the app. If the app omits it, Auth uses the provider's `name` claim, or `User` if no name is available. Auth does not use the email address or internal identity key as a display name.
+
 ## Provider-Specific Setup
 
 Each OAuth provider requires specific configuration. Refer to the provider-specific guides for detailed setup instructions:

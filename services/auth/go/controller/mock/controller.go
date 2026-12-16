@@ -716,6 +716,21 @@ func (mr *MockDBClientUserProviderMockRecorder) InsertUserWithUserProviderAndRef
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserWithUserProviderAndRefreshToken", reflect.TypeOf((*MockDBClientUserProvider)(nil).InsertUserWithUserProviderAndRefreshToken), ctx, arg)
 }
 
+// InsertUserWithUserProviderChecked mocks base method.
+func (m *MockDBClientUserProvider) InsertUserWithUserProviderChecked(ctx context.Context, arg sql.InsertUserWithUserProviderParams, check func() error) (uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InsertUserWithUserProviderChecked", ctx, arg, check)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InsertUserWithUserProviderChecked indicates an expected call of InsertUserWithUserProviderChecked.
+func (mr *MockDBClientUserProviderMockRecorder) InsertUserWithUserProviderChecked(ctx, arg, check any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserWithUserProviderChecked", reflect.TypeOf((*MockDBClientUserProvider)(nil).InsertUserWithUserProviderChecked), ctx, arg, check)
+}
+
 // LinkUserProviderWithPKCECode mocks base method.
 func (m *MockDBClientUserProvider) LinkUserProviderWithPKCECode(ctx context.Context, arg sql.LinkUserProviderWithPKCECodeParams) (sql.AuthUserProvider, error) {
 	m.ctrl.T.Helper()
@@ -1431,6 +1446,21 @@ func (m *MockDBClient) InsertUserWithUserProviderAndRefreshToken(ctx context.Con
 func (mr *MockDBClientMockRecorder) InsertUserWithUserProviderAndRefreshToken(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserWithUserProviderAndRefreshToken", reflect.TypeOf((*MockDBClient)(nil).InsertUserWithUserProviderAndRefreshToken), ctx, arg)
+}
+
+// InsertUserWithUserProviderChecked mocks base method.
+func (m *MockDBClient) InsertUserWithUserProviderChecked(ctx context.Context, arg sql.InsertUserWithUserProviderParams, check func() error) (uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InsertUserWithUserProviderChecked", ctx, arg, check)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InsertUserWithUserProviderChecked indicates an expected call of InsertUserWithUserProviderChecked.
+func (mr *MockDBClientMockRecorder) InsertUserWithUserProviderChecked(ctx, arg, check any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserWithUserProviderChecked", reflect.TypeOf((*MockDBClient)(nil).InsertUserWithUserProviderChecked), ctx, arg, check)
 }
 
 // LinkUserProviderWithPKCECode mocks base method.

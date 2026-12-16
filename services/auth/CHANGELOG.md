@@ -1,3 +1,7 @@
+## Unreleased
+
+- Turnstile no longer requires a CAPTCHA token for Apple/Google ID-token signup (`POST /signup/idtoken`). Custom OIDC browser and ID-token signup are also exempt. Other signup methods keep their existing Turnstile checks.
+
 ## [auth@0.54.1] - 2026-12-14
 
 ### 🐛 Bug Fixes

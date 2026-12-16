@@ -3,13 +3,13 @@ package cmd
 import (
 	"context"
 	"log/slog"
-	"net/url"
 	"os"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/lmittmann/tint"
+	"github.com/nhost/nhost/services/auth/go/middleware"
 	"github.com/urfave/cli/v3"
 )
 
@@ -38,30 +38,17 @@ func getLogger(debug bool, formatTEXT bool) *slog.Logger {
 			Level:       logLevel,
 			TimeFormat:  time.StampMilli,
 			NoColor:     false,
-			ReplaceAttr: redactOIDCLogAttr,
+			ReplaceAttr: middleware.RedactProviderRequestURL,
 		})
 	} else {
 		handler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 			AddSource:   addSource,
 			Level:       logLevel,
-			ReplaceAttr: redactOIDCLogAttr,
+			ReplaceAttr: middleware.RedactProviderRequestURL,
 		})
 	}
 
 	return slog.New(handler)
-}
-
-func redactOIDCLogAttr(groups []string, attr slog.Attr) slog.Attr {
-	if len(groups) == 1 && groups[0] == "request" && attr.Key == "url" {
-		path, _, _ := strings.Cut(attr.Value.String(), "?")
-
-		decoded, err := url.PathUnescape(path)
-		if err == nil && strings.Contains(decoded, "/oidc/") {
-			return slog.String(attr.Key, path)
-		}
-	}
-
-	return attr
 }
 
 func isSecret(name string) bool {

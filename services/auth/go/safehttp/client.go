@@ -16,14 +16,17 @@ import (
 )
 
 const (
-	defaultTimeout      = 5 * time.Second
-	defaultBodyLimit    = 1 << 20
-	responseHeaderLimit = 10 << 20 // The net/http default used by CIMD.
+	defaultTimeout        = 5 * time.Second
+	defaultBodyLimit      = 1 << 20
+	maxIdleConnections    = 32
+	idleConnectionTimeout = 90 * time.Second
+	responseHeaderLimit   = 10 << 20 // The net/http default used by CIMD.
 )
 
 var (
-	errHTTPSRequired    = errors.New("HTTPS is required")
-	errBlockedAddress   = errors.New("resolved IP is a private or otherwise blocked address")
+	errHTTPSRequired = errors.New("HTTPS is required")
+	// ErrBlockedAddress indicates that the address policy rejected the destination.
+	ErrBlockedAddress   = errors.New("resolved IP is a private or otherwise blocked address")
 	errNoAddresses      = errors.New("DNS lookup returned no addresses")
 	errTooManyRedirects = errors.New("too many redirects")
 	errBodyTooLarge     = errors.New("response body exceeds maximum size")
@@ -64,6 +67,9 @@ func New(cfg Config) *http.Client {
 		// A proxy would resolve the destination outside the checked dial path.
 		Proxy: nil,
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			ctx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+
 			return dialChecked(
 				ctx,
 				network,
@@ -75,6 +81,8 @@ func New(cfg Config) *http.Client {
 		},
 		MaxResponseHeaderBytes: responseHeaderLimit,
 		TLSHandshakeTimeout:    timeout,
+		MaxIdleConns:           maxIdleConnections,
+		IdleConnTimeout:        idleConnectionTimeout,
 	}
 
 	return &http.Client{ //nolint:exhaustruct
@@ -129,15 +137,32 @@ func dialChecked(
 	}
 
 	if hasBlockedAddress(ips, blocked) {
-		return nil, errBlockedAddress
+		return nil, ErrBlockedAddress
 	}
 
-	conn, err := dial(ctx, network, net.JoinHostPort(ips[0].IP.String(), port))
-	if err != nil {
-		return nil, fmt.Errorf("dialing checked address: %w", err)
+	for i, ip := range ips {
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("dialing checked address: %w", err)
+		}
+
+		attemptCtx, cancel := ctx, func() {}
+		if deadline, ok := ctx.Deadline(); ok && i < len(ips)-1 {
+			budget := time.Until(deadline) / time.Duration(len(ips)-i)
+			attemptCtx, cancel = context.WithTimeout(ctx, budget)
+		}
+
+		var conn net.Conn
+
+		conn, err = dial(attemptCtx, network, net.JoinHostPort(ip.IP.String(), port))
+
+		cancel()
+
+		if err == nil {
+			return conn, nil
+		}
 	}
 
-	return conn, nil
+	return nil, fmt.Errorf("dialing checked address: %w", err)
 }
 
 func hasBlockedAddress(ips []net.IPAddr, blocked func(net.IP) bool) bool {

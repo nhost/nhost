@@ -1,8 +1,13 @@
 package cmd
 
 import (
+	"bytes"
 	"log/slog"
+	"strings"
 	"testing"
+
+	"github.com/lmittmann/tint"
+	"github.com/nhost/nhost/services/auth/go/middleware"
 )
 
 func TestRedactOIDCLogAttr(t *testing.T) {
@@ -30,12 +35,33 @@ func TestRedactOIDCLogAttr(t *testing.T) {
 		},
 		{
 			url:  "/signin/provider/google?state=example",
-			want: "/signin/provider/google?state=example",
+			want: "/signin/provider/google",
+		},
+		{
+			url:  "/v1/signup/provider/apple?connect=private",
+			want: "/v1/signup/provider/apple",
+		},
+		{
+			url:  "/v1/signin/provider/google/callback?code=private&state=private",
+			want: "/v1/signin/provider/google/callback",
+		},
+		{
+			url:  "/other?state=example",
+			want: "/other?state=example",
 		},
 	} {
-		attr := redactOIDCLogAttr([]string{"request"}, slog.String("url", tc.url))
-		if got := attr.Value.String(); got != tc.want {
-			t.Errorf("request URL = %q, want %q", got, tc.want)
+		var output bytes.Buffer
+		for _, handler := range []slog.Handler{
+			slog.NewJSONHandler(&output, &slog.HandlerOptions{ReplaceAttr: middleware.RedactProviderRequestURL}),
+			tint.NewHandler(&output, &tint.Options{ReplaceAttr: middleware.RedactProviderRequestURL}),
+		} {
+			output.Reset()
+			slog.New(handler).With(slog.Group("request", slog.String("url", tc.url))).Info("request completed")
+
+			if !strings.Contains(output.String(), tc.want) ||
+				(tc.want != tc.url && strings.Contains(output.String(), "?")) {
+				t.Errorf("wrong request URL in %s", output.String())
+			}
 		}
 	}
 

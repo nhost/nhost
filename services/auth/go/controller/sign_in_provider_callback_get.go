@@ -225,6 +225,7 @@ func (ctrl *Controller) signinProviderProviderCallbackSession(
 	profile oidc.Profile,
 	state *providers.State,
 	redirectTo *url.URL,
+	userInfo func(context.Context) (oidc.Profile, error),
 	logger *slog.Logger,
 ) (*url.URL, *APIError) {
 	if state.Connect != nil {
@@ -235,7 +236,7 @@ func (ctrl *Controller) signinProviderProviderCallbackSession(
 
 	if codeChallenge := deptr(state.CodeChallenge); codeChallenge != "" {
 		userID, apiErr := ctrl.providerResolveUser(
-			ctx, profile, provider, state, logger,
+			ctx, profile, provider, state, userInfo, logger,
 		)
 		if apiErr != nil {
 			return redirectTo, apiErr
@@ -301,7 +302,7 @@ func (ctrl *Controller) signinProviderProviderCallback(
 	}
 
 	redirectTo, apiErr = ctrl.signinProviderProviderCallbackSession(
-		ctx, builtinIdentity(req.Provider), profile, state, redirectTo, logger,
+		ctx, builtinIdentity(req.Provider), profile, state, redirectTo, nil, logger,
 	)
 	if apiErr != nil {
 		return redirectTo, apiErr

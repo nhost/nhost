@@ -40,9 +40,13 @@ func getOIDCRegistry(
 	return registry, nil
 }
 
+type oidcProviderRegistrar interface {
+	RegisterOIDCProviders(ctx context.Context, params sql.RegisterOIDCProvidersParams) error
+}
+
 func registerOIDCProviders(
 	ctx context.Context,
-	db *sql.Queries,
+	db oidcProviderRegistrar,
 	registry *providers.OIDCRegistry,
 ) error {
 	providers := registry.All()

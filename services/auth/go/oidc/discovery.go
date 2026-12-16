@@ -2,16 +2,19 @@ package oidc
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/nhost/nhost/services/auth/go/safehttp"
 	"golang.org/x/oauth2"
 	"golang.org/x/sync/semaphore"
 )
@@ -22,6 +25,30 @@ const (
 )
 
 var errDiscovery = errors.New("invalid OIDC discovery document")
+
+// Upstream errors can include the full request URL and credentials.
+func transportErrorCategory(err error) string {
+	var netErr net.Error
+
+	switch {
+	case errors.Is(err, safehttp.ErrBlockedAddress):
+		return "address blocked by policy"
+	case errors.As(err, &netErr) && netErr.Timeout():
+		return "request timed out"
+	case errors.Is(err, context.Canceled):
+		return "request canceled"
+	}
+
+	if _, ok := errors.AsType[*net.DNSError](err); ok {
+		return "DNS lookup failed"
+	}
+
+	if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
+		return "TLS certificate verification failed"
+	}
+
+	return "request failed"
+}
 
 type discoveryDocument struct {
 	Issuer                        string   `json:"issuer"`
@@ -173,7 +200,7 @@ func (p *CustomProvider) getJSON(
 	resp, err := p.client.Do(req)
 	if err != nil {
 		// The client error can contain credentials from the request URL.
-		return fmt.Errorf("%w: request failed", errDiscovery)
+		return fmt.Errorf("%w: %s", errDiscovery, transportErrorCategory(err))
 	}
 	defer resp.Body.Close()
 

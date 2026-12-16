@@ -5,10 +5,12 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -274,7 +276,7 @@ func TestOIDCTokenExchangeDiagnostics(t *testing.T) {
 		},
 		{
 			name: "transport failure", requestFails: true,
-			want: "OIDC token exchange failed: request failed",
+			want: "OIDC token exchange failed: DNS lookup failed",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -289,7 +291,7 @@ func TestOIDCTokenExchangeDiagnostics(t *testing.T) {
 					}
 
 					if tc.requestFails {
-						return nil, errOIDCFixtureTransport
+						return nil, &net.DNSError{Err: errOIDCFixtureTransport.Error(), Name: "fixture-secret"}
 					}
 
 					response := httptest.NewRecorder()
@@ -829,24 +831,31 @@ func TestOIDCDiscoveryTransportErrorOmitsCredentials(t *testing.T) {
 
 	const credential = "fixture-secret"
 
-	f := &oidcFixture{
-		issuer: "https://issuer.example",
-		client: &http.Client{Transport: oidcMetadataTransport(
-			func(*http.Request) (*http.Response, error) {
-				return nil, errOIDCFixtureTransport
-			},
-		)},
-	}
-	p := f.provider(t)
-	p.config.DiscoveryURL = "https://issuer.example/metadata?token=" + credential
+	for _, tc := range []struct {
+		cause error
+		want  string
+	}{
+		{&net.DNSError{Name: credential}, "DNS lookup failed"},
+		{&tls.CertificateVerificationError{Err: errOIDCFixtureTransport}, "TLS certificate verification failed"},
+		{context.DeadlineExceeded, "request timed out"},
+		{context.Canceled, "request canceled"},
+		{safehttp.ErrBlockedAddress, "address blocked by policy"},
+		{errOIDCFixtureTransport, "request failed"},
+	} {
+		f := &oidcFixture{
+			issuer: "https://issuer.example",
+			client: &http.Client{Transport: oidcMetadataTransport(
+				func(*http.Request) (*http.Response, error) { return nil, tc.cause },
+			)},
+		}
+		p := f.provider(t)
+		p.config.DiscoveryURL = "https://issuer.example/metadata?token=" + credential
 
-	_, err := p.AuthorizationURL(t.Context(), "state", fixtureNonce, oauth2.GenerateVerifier())
-	if !errors.Is(err, errDiscovery) {
-		t.Fatal("expected an OIDC discovery error")
-	}
-
-	if strings.Contains(err.Error(), credential) {
-		t.Fatal("discovery error contains credentials")
+		_, err := p.AuthorizationURL(t.Context(), "state", fixtureNonce, oauth2.GenerateVerifier())
+		if !errors.Is(err, errDiscovery) || !strings.Contains(err.Error(), tc.want) ||
+			strings.Contains(err.Error(), credential) {
+			t.Errorf("expected safe discovery category %q", tc.want)
+		}
 	}
 }
 

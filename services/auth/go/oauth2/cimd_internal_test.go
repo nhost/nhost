@@ -2,9 +2,14 @@ package oauth2
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
+
+	"github.com/nhost/nhost/services/auth/go/safehttp"
 )
 
 func TestIsLoopbackRedirectURI(t *testing.T) {
@@ -240,5 +245,38 @@ func TestMatchRedirectURI(t *testing.T) {
 				)
 			}
 		})
+	}
+}
+
+func TestCIMDProductionHTTPClient(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewTLSServer(http.NotFoundHandler())
+	t.Cleanup(server.Close)
+
+	client := NewProvider(nil, nil, nil, nil, Config{CIMDEnabled: true}, nil).httpClient
+	t.Cleanup(client.CloseIdleConnections)
+
+	if client.Timeout != CIMDFetchTimeout {
+		t.Errorf("timeout = %s, want %s", client.Timeout, CIMDFetchTimeout)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, server.URL, nil)
+	if err := client.CheckRedirect(req, make([]*http.Request, cimdMaxRedirects)); err != nil {
+		t.Errorf("allowed redirect rejected: %v", err)
+	}
+
+	if err := client.CheckRedirect(req, make([]*http.Request, cimdMaxRedirects+1)); err == nil {
+		t.Error("redirect above the limit was allowed")
+	}
+
+	// Exercise the installed transport directly, independently of ValidateCIMDURL.
+	resp, err := client.Get(server.URL)
+	if resp != nil {
+		defer resp.Body.Close()
+	}
+
+	if !errors.Is(err, safehttp.ErrBlockedAddress) {
+		t.Fatalf("local fixture must be rejected by the address policy, got %v", err)
 	}
 }

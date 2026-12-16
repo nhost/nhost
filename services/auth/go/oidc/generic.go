@@ -98,47 +98,64 @@ func (p *CustomProvider) oauthConfig(doc *discoveryDocument) (*oauth2.Config, er
 func (p *CustomProvider) Exchange(
 	ctx context.Context, code, verifier, nonce string, responseIssuer *string,
 ) (Profile, error) {
+	profile, userInfo, err := p.ExchangeIdentity(ctx, code, verifier, nonce, responseIssuer)
+	if err != nil || userInfo == nil {
+		return profile, err
+	}
+
+	return userInfo(ctx)
+}
+
+// ExchangeIdentity verifies the browser flow's ID token before retrieving
+// optional UserInfo. The returned function can supply a missing email for
+// signup and accepts claims only from the verified subject.
+func (p *CustomProvider) ExchangeIdentity(
+	ctx context.Context, code, verifier, nonce string, responseIssuer *string,
+) (Profile, func(context.Context) (Profile, error), error) {
 	doc, err := p.discover(ctx)
 	if err != nil {
-		return Profile{}, err
+		return Profile{}, nil, err
 	}
 
 	if (responseIssuer == nil && doc.IssuerInAuthorizationResponse) ||
 		(responseIssuer != nil && *responseIssuer != p.config.Issuer) {
-		return Profile{}, fmt.Errorf("%w: authorization response issuer mismatch", errTokenExchange)
+		return Profile{}, nil,
+			fmt.Errorf("%w: authorization response issuer mismatch", errTokenExchange)
 	}
 
 	config, err := p.oauthConfig(doc)
 	if err != nil {
-		return Profile{}, err
+		return Profile{}, nil, err
 	}
 
 	ctx = context.WithValue(ctx, oauth2.HTTPClient, p.client)
 
 	token, err := config.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
-		return Profile{}, tokenExchangeError(err)
+		return Profile{}, nil, tokenExchangeError(err)
 	}
 
 	raw, _ := token.Extra("id_token").(string)
 
 	profile, err := p.verify(ctx, doc, raw, nonce, []string{p.config.ClientID})
 	if err != nil {
-		return Profile{}, err
+		return Profile{}, nil, err
 	}
 
 	if profile.Email != "" || doc.UserInfoEndpoint == "" {
-		return profile, nil
+		return profile, nil, nil
 	}
 
-	return p.userInfoProfile(ctx, doc.UserInfoEndpoint, token, profile)
+	return profile, func(ctx context.Context) (Profile, error) {
+		return p.userInfoProfile(ctx, doc.UserInfoEndpoint, token, profile)
+	}, nil
 }
 
 func tokenExchangeError(err error) error {
 	// Never wrap the original error: bodies and request URLs may contain credentials.
 	retrieveErr, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {
-		return fmt.Errorf("%w: request failed", errTokenExchange)
+		return fmt.Errorf("%w: %s", errTokenExchange, transportErrorCategory(err))
 	}
 
 	status := 0
@@ -146,10 +163,7 @@ func tokenExchangeError(err error) error {
 		status = retrieveErr.Response.StatusCode
 	}
 
-	errorCode := retrieveErr.ErrorCode
-	if len(errorCode) > 128 || !validOAuthValue(errorCode) {
-		errorCode = "unknown"
-	}
+	errorCode := ProviderErrorCode(retrieveErr.ErrorCode)
 
 	return fmt.Errorf("%w: status %d, error %q", errTokenExchange, status, errorCode)
 }

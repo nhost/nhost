@@ -22,5 +22,7 @@ templates/vue/.secrets.example:private-key:4
 
 # Generated TLS fixture keys for the local Auth OIDC integration stack.
 services/auth/build/dev/docker/oidc/certs/auth.key:private-key:1
-services/auth/build/dev/docker/oidc/certs/ca.key:private-key:1
 services/auth/build/dev/docker/oidc/certs/dex.key:private-key:1
+
+# Retired fixture CA, only in the commit that originally introduced it.
+4c73d8eaf3c887761bed6a423cd1c95795c75153:services/auth/build/dev/docker/oidc/certs/ca.key:private-key:1

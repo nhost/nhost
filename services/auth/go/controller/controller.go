@@ -120,6 +120,9 @@ type DBClientUserProvider interface {
 	InsertUserWithUserProvider(
 		ctx context.Context, arg sql.InsertUserWithUserProviderParams,
 	) (uuid.UUID, error)
+	InsertUserWithUserProviderChecked(
+		ctx context.Context, arg sql.InsertUserWithUserProviderParams, check func() error,
+	) (uuid.UUID, error)
 	InsertUserWithUserProviderAndRefreshToken(
 		ctx context.Context, arg sql.InsertUserWithUserProviderAndRefreshTokenParams,
 	) (sql.InsertUserWithUserProviderAndRefreshTokenRow, error)

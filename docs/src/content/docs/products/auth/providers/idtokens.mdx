@@ -20,12 +20,14 @@ ID tokens serve as a secure proof that a user has already been authenticated by 
 ## Usage
 
 :::note
-To use ID tokens, you need to:
-1. Configure supported identity providers (currently [apple](/products/auth/providers/sign-in-apple) and [google](/products/auth/providers/sign-in-google))
+To use the built-in ID-token methods below, you need to:
+1. Configure [Apple](/products/auth/providers/sign-in-apple) or [Google](/products/auth/providers/sign-in-google).
 2. Set the `audience` field in the provider configuration to match the audience claim in the ID token
 
 Multiple audiences are supported—simply enter them separated by commas.
 :::
+
+For a [custom OIDC provider](/products/auth/providers/sign-in-provider#custom-oidc-providers), use `signInOidcIdToken()` or `signUpOidcIdToken()` with the configured provider slug. Auth accepts the provider’s `clientId` and any audiences listed in its `audiences` JSON array for native ID tokens. Every audience in the token must be trusted; if more than one is present, the token must also name an authorized party (`azp`) in that audience list.
 
 ### Sign in
 

@@ -12,6 +12,13 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import {
+  createAPIClient,
+  type Session as SDKSession,
+  type SignUpOidcParams,
+  type User,
+} from '@nhost/nhost-js/auth';
+import { FetchError } from '@nhost/nhost-js/fetch';
 
 // Trust the committed test CA for every request in this flow. The path is
 // resolved from the working directory (services/auth locally, the copied tree
@@ -45,6 +52,8 @@ export const oidcFetch = (
     ...init,
     tls: { ca: CA_CERT },
   } as RequestInit);
+
+const auth = createAPIClient(AUTH_OIDC_BASE_URL, [() => oidcFetch]);
 
 export interface Pkce {
   verifier: string;
@@ -201,13 +210,14 @@ const bindingCookie = (res: Response): string => {
 
 /** Begin a sign-in or signup browser flow and capture the host-bound cookie. */
 export const startBrowserFlow = async (
-  path: string,
-  query: Record<string, string>,
+  slug: string,
+  params: SignUpOidcParams,
+  flow: 'signin' | 'signup' = 'signin',
 ): Promise<StartResult> => {
-  const url = new URL(path, AUTH_OIDC_BASE_URL);
-  for (const [key, value] of Object.entries(query)) {
-    url.searchParams.set(key, value);
-  }
+  const url =
+    flow === 'signin'
+      ? auth.signInOidcURL(slug, params)
+      : auth.signUpOidcURL(slug, params);
 
   const res = await oidcFetch(url);
   if (res.status !== 302) {
@@ -229,45 +239,37 @@ export const startLinkFlow = async (
   accessToken: string,
   state: string,
 ): Promise<{ authorizeUrl: string; verifier: string }> => {
-  const url = new URL(`/link/oidc/${slug}`, AUTH_OIDC_BASE_URL);
   const { verifier, challenge } = generatePKCE();
-
-  const res = await oidcFetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ state, codeChallenge: challenge }),
-  });
-  if (res.status !== 200) {
-    throw new Error(
-      `OIDC link start failed (${res.status}): ${await res.text()}`,
-    );
-  }
-
-  const { redirectUrl } = (await res.json()) as { redirectUrl: string };
-  if (res.headers.has('set-cookie')) {
+  const { body, headers } = await auth.linkOidc(
+    slug,
+    { state, codeChallenge: challenge },
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  if (headers.has('set-cookie')) {
     throw new Error('The link start issued a browser binding cookie');
   }
 
-  return { authorizeUrl: redirectUrl, verifier };
+  return { authorizeUrl: body.redirectUrl, verifier };
 };
 
-export const completeLinkFlow = (
+export const completeLinkFlow = async (
   slug: string,
   accessToken: string,
   code: string,
   codeVerifier: string,
-): Promise<Response> =>
-  oidcFetch(new URL(`/link/oidc/${slug}/complete`, AUTH_OIDC_BASE_URL), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ code, codeVerifier }),
-  });
+): Promise<number> => {
+  try {
+    const { status } = await auth.completeLinkOidc(
+      slug,
+      { code, codeVerifier },
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    return status;
+  } catch (error) {
+    if (error instanceof FetchError) return error.status;
+    throw error;
+  }
+};
 
 export interface CallbackResult {
   status: number;
@@ -292,11 +294,7 @@ export const completeCallback = async (
   };
 };
 
-export interface Session {
-  accessToken: string;
-  refreshToken: string;
-  user: { id: string; email: string };
-}
+type Session = SDKSession & { user: User };
 
 /** Exchange an Nhost authorization code for a session on the HTTPS instance. */
 export const exchangeCode = async (
@@ -383,16 +381,14 @@ export const authenticateWithDexIdToken = async (
   flow: 'signin' | 'signup',
 ): Promise<Session> => {
   const token = await getDexIdToken(credentials);
-  const res = await postJson(`/${flow}/oidc/dex/idtoken`, token);
-  if (res.status !== 200) {
-    throw new Error(`OIDC ${flow} failed (${res.status}): ${await res.text()}`);
+  const { body } =
+    flow === 'signin'
+      ? await auth.signInOidcIdToken('dex', token)
+      : await auth.signUpOidcIdToken('dex', token);
+  if (!body.session?.user) {
+    throw new Error(`OIDC ${flow} did not return a user session`);
   }
-
-  const { session } = (await res.json()) as { session: Session | null };
-  if (!session) {
-    throw new Error(`OIDC ${flow} did not return a session`);
-  }
-  return session;
+  return { ...body.session, user: body.session.user };
 };
 
 /**
@@ -428,20 +424,22 @@ export const getEmailPasswordSession = async (
 export const signInWithDex = async (
   slug: string,
   credentials: DexCredentials,
-  options: { flow?: 'signin' | 'signup'; state?: string } = {},
+  {
+    flow = 'signin',
+    ...params
+  }: Omit<SignUpOidcParams, 'codeChallenge'> & {
+    flow?: 'signin' | 'signup';
+  } = {},
 ): Promise<{
   session: Session;
   authorizeUrl: string;
   callback: CallbackResult;
 }> => {
   const pkce = generatePKCE();
-  const query: Record<string, string> = { codeChallenge: pkce.challenge };
-  if (options.state) query['state'] = options.state;
-
-  const flow = options.flow ?? 'signin';
   const { authorizeUrl, cookie } = await startBrowserFlow(
-    `/${flow}/oidc/${slug}`,
-    query,
+    slug,
+    { ...params, codeChallenge: pkce.challenge },
+    flow,
   );
 
   const callbackUrl = await driveDexLogin(authorizeUrl, credentials);
@@ -490,5 +488,8 @@ export const waitForStack = async (timeoutMs: number): Promise<void> => {
     }
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
-  throw new Error(`OIDC stack not ready within ${timeoutMs}ms: ${lastError}`);
+  throw new Error(
+    `Dex discovery (${DEX_ISSUER}) or Auth health (${AUTH_OIDC_BASE_URL}) was unreachable after ${timeoutMs}ms: ${lastError}. ` +
+      'Start the stack with make dev-env-up and check that the host can reach the Compose bridge subnet (see CONTRIBUTING.md).',
+  );
 };

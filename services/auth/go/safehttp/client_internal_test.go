@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -240,7 +241,7 @@ func TestDialChecked(t *testing.T) {
 		address  string
 		ips      []net.IPAddr
 		dnsErr   error
-		wantDial string
+		wantDial []string
 		wantErr  error
 	}{
 		{
@@ -261,13 +262,13 @@ func TestDialChecked(t *testing.T) {
 				{IP: net.ParseIP("8.8.8.8")},
 				{IP: net.ParseIP("10.0.0.1")},
 			},
-			wantErr: errBlockedAddress,
+			wantErr: ErrBlockedAddress,
 		},
 		{
 			name:    "private IPv4 in IPv6 transition address",
 			address: "example.test:443",
 			ips:     []net.IPAddr{{IP: net.ParseIP("64:ff9b::a00:1")}},
-			wantErr: errBlockedAddress,
+			wantErr: ErrBlockedAddress,
 		},
 		{
 			name:    "dial uses the checked address and original port",
@@ -276,7 +277,7 @@ func TestDialChecked(t *testing.T) {
 				{IP: net.ParseIP("2606:4700:4700::1111")},
 				{IP: net.ParseIP("8.8.8.8")},
 			},
-			wantDial: "[2606:4700:4700::1111]:8443",
+			wantDial: []string{"[2606:4700:4700::1111]:8443", "8.8.8.8:8443"},
 			wantErr:  io.ErrClosedPipe,
 		},
 	}
@@ -310,13 +311,147 @@ func TestDialChecked(t *testing.T) {
 				t.Errorf("dial error = %v, want %v", err, tt.wantErr)
 			}
 
-			switch {
-			case tt.wantDial == "" && len(dialed) != 0:
-				t.Errorf("dial called with %v for an unsafe destination", dialed)
-			case tt.wantDial != "" && (len(dialed) != 1 || dialed[0] != tt.wantDial):
-				t.Errorf("dial called with %v, want [%q]", dialed, tt.wantDial)
+			if !slices.Equal(dialed, tt.wantDial) {
+				t.Errorf("dial called with %v, want %v", dialed, tt.wantDial)
 			}
 		})
+	}
+}
+
+func TestDialCheckedFallsBackToReachableAddress(t *testing.T) {
+	t.Parallel()
+
+	client, server := net.Pipe()
+	t.Cleanup(func() {
+		_ = client.Close()
+		_ = server.Close()
+	})
+
+	var dialed []string
+
+	conn, err := dialChecked(t.Context(), "tcp", "example.test:443",
+		func(context.Context, string) ([]net.IPAddr, error) {
+			return []net.IPAddr{{IP: net.ParseIP("8.8.8.8")}, {IP: net.ParseIP("1.1.1.1")}}, nil
+		},
+		func(_ context.Context, _, address string) (net.Conn, error) {
+			dialed = append(dialed, address)
+			if address == "1.1.1.1:443" {
+				return client, nil
+			}
+
+			return nil, io.ErrClosedPipe
+		},
+		isBlockedIP,
+	)
+	if err != nil || conn != client {
+		t.Fatalf("fallback returned %v, %v", conn, err)
+	}
+
+	if !slices.Equal(dialed, []string{"8.8.8.8:443", "1.1.1.1:443"}) {
+		t.Errorf("dial called with %v", dialed)
+	}
+}
+
+// A numeric host needs no DNS, and the invalid network prevents any socket
+// from being opened even if the private-address policy regresses.
+func TestNewPrivateAddressPolicy(t *testing.T) {
+	t.Parallel()
+
+	for _, host := range []string{"10.0.0.1", "fd00::1"} {
+		for _, allowPrivate := range []bool{false, true} {
+			client := New(Config{AllowPrivateIPs: allowPrivate})
+
+			transport, ok := client.Transport.(*boundedTransport)
+			if !ok {
+				t.Fatalf("unexpected client transport %T", client.Transport)
+			}
+
+			_, err := transport.DialContext(
+				t.Context(),
+				"invalid-network",
+				net.JoinHostPort(host, "443"),
+			)
+			if allowPrivate {
+				if _, ok := errors.AsType[net.UnknownNetworkError](err); !ok {
+					t.Errorf("allowed private address %s did not reach dialer: %v", host, err)
+				}
+			} else if !errors.Is(err, ErrBlockedAddress) {
+				t.Errorf("private address %s was not blocked by default: %v", host, err)
+			}
+		}
+	}
+}
+
+func newTLSFixtureClient(
+	t *testing.T,
+	cfg Config,
+	server *httptest.Server,
+) (*http.Client, *boundedTransport) {
+	t.Helper()
+
+	client := New(cfg)
+	t.Cleanup(client.CloseIdleConnections)
+
+	transport, ok := client.Transport.(*boundedTransport)
+	if !ok {
+		t.Fatalf("unexpected client transport %T", client.Transport)
+	}
+
+	fixture, ok := server.Client().Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("unexpected fixture transport %T", server.Client().Transport)
+	}
+
+	// All logical destinations connect to the same TLS fixture.
+	transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
+	}
+	transport.TLSClientConfig = fixture.TLSClientConfig.Clone()
+
+	return client, transport
+}
+
+func TestNewBoundsIdleConnections(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, r.RemoteAddr)
+	}))
+	t.Cleanup(server.Close)
+
+	client, transport := newTLSFixtureClient(t, Config{}, server)
+	if transport.IdleConnTimeout <= 0 {
+		t.Fatal("idle connections have no expiry")
+	}
+
+	peer := func(port int) string {
+		t.Helper()
+
+		resp, err := client.Get(fmt.Sprintf("https://127.0.0.1:%d", port))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return string(body)
+	}
+
+	first := peer(1)
+	if peer(1) != first {
+		t.Fatal("expected the first connection to be reused before filling the pool")
+	}
+
+	for port := 2; port <= maxIdleConnections+1; port++ {
+		peer(port)
+	}
+
+	if peer(1) == first {
+		t.Fatal("oldest idle connection was retained even after filling the global pool")
 	}
 }
 
@@ -334,6 +469,7 @@ func TestBoundedTransportResponse(t *testing.T) {
 		header        string
 		wantBody      string
 		wantReadError error
+		defaultLimit  bool
 	}{
 		{name: "below body limit", body: "short", wantBody: "short"},
 		{name: "at body limit", body: "12345678", wantBody: "12345678"},
@@ -342,6 +478,13 @@ func TestBoundedTransportResponse(t *testing.T) {
 			body:          "123456789",
 			wantBody:      "12345678",
 			wantReadError: errBodyTooLarge,
+		},
+		{
+			name:          "default limit",
+			body:          strings.Repeat("x", defaultBodyLimit+1),
+			wantBody:      strings.Repeat("x", defaultBodyLimit),
+			wantReadError: errBodyTooLarge,
+			defaultLimit:  true,
 		},
 		{name: "above header limit", header: strings.Repeat("a", headerLimit+1)},
 	}
@@ -361,17 +504,13 @@ func TestBoundedTransportResponse(t *testing.T) {
 			)
 			t.Cleanup(server.Close)
 
-			client := server.Client()
-
-			base, ok := client.Transport.(*http.Transport)
-			if !ok {
-				t.Fatalf("unexpected test transport %T", client.Transport)
+			cfg := Config{MaxResponseBodyBytes: bodyLimit}
+			if tt.defaultLimit {
+				cfg = Config{}
 			}
 
-			transport := base.Clone()
+			client, transport := newTLSFixtureClient(t, cfg, server)
 			transport.MaxResponseHeaderBytes = headerLimit
-			client.Transport = &boundedTransport{Transport: transport, bodyLimit: bodyLimit}
-			t.Cleanup(client.CloseIdleConnections)
 
 			resp, err := client.Get(server.URL)
 			if err != nil {
@@ -390,10 +529,10 @@ func TestBoundedTransportResponse(t *testing.T) {
 			body, err := io.ReadAll(resp.Body)
 			if !errors.Is(err, tt.wantReadError) || string(body) != tt.wantBody {
 				t.Errorf(
-					"reading body = %q, %v, want %q, %v",
-					body,
+					"reading body returned %d bytes, %v, want %d bytes, %v",
+					len(body),
 					err,
-					tt.wantBody,
+					len(tt.wantBody),
 					tt.wantReadError,
 				)
 			}
@@ -459,7 +598,7 @@ func TestBoundedTransportChecksRedirectDestination(t *testing.T) {
 		t.Fatal("redirect to loopback succeeded")
 	}
 
-	if !errors.Is(err, errBlockedAddress) {
-		t.Errorf("redirect error = %v, want %v", err, errBlockedAddress)
+	if !errors.Is(err, ErrBlockedAddress) {
+		t.Errorf("redirect error = %v, want %v", err, ErrBlockedAddress)
 	}
 }

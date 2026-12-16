@@ -90,7 +90,7 @@ func TestOIDCRequests(t *testing.T) {
 			)
 
 			router := gin.New()
-			router.Use(middleware.OIDCRequests("/v1"))
+			router.Use(middleware.OIDCRequests("/v1/"))
 			router.Handle(tt.method, tt.path, func(ctx *gin.Context) {
 				called = true
 

@@ -66,7 +66,7 @@ func (ctrl *Controller) SignUpOidc( //nolint:ireturn
 	}, nil
 }
 
-func (ctrl *Controller) startOIDC( //nolint:funlen // The redirect and its signed state are generated together.
+func (ctrl *Controller) startOIDC(
 	ctx context.Context,
 	slug string,
 	intent providers.State,
@@ -84,23 +84,32 @@ func (ctrl *Controller) startOIDC( //nolint:funlen // The redirect and its signe
 		return "", nil, apiErr
 	}
 
+	if deptr(intent.CodeChallenge) == "" {
+		return "", nil, ErrInvalidRequest
+	}
+
+	intent.Options.RedirectTo = new(redirect.String())
+
+	location, cookie, apiErr := ctrl.authorizeOIDC(ctx, slug, intent, logger)
+	if apiErr != nil && intent.Flow != oidcFlowLink {
+		return ctrl.sendRedirectError(redirect, apiErr).Headers.Location, nil, nil
+	}
+
+	return location, cookie, apiErr
+}
+
+func (ctrl *Controller) authorizeOIDC(
+	ctx context.Context, slug string, intent providers.State, logger *slog.Logger,
+) (string, *string, *APIError) {
+	requestCtx := oidcRequestContext(ctx)
+
 	p := ctrl.oidcProviders.Get(slug)
 	if p == nil {
-		if intent.Flow == oidcFlowLink {
-			return "", nil, ErrDisabledEndpoint
-		}
-
-		location := ctrl.sendRedirectError(redirect, ErrDisabledEndpoint).Headers.Location
-
-		return location, nil, nil
+		return "", nil, ErrDisabledEndpoint
 	}
 
 	if intent.Flow == providers.FlowSignup && ctrl.config.DisableSignup {
 		return "", nil, ErrSignupDisabled
-	}
-
-	if deptr(intent.CodeChallenge) == "" {
-		return "", nil, ErrInvalidRequest
 	}
 
 	verifier, nonce := oauth2.GenerateVerifier(), oauth2.GenerateVerifier()
@@ -108,13 +117,14 @@ func (ctrl *Controller) startOIDC( //nolint:funlen // The redirect and its signe
 
 	var link *oidcLinkState
 	if intent.Flow == oidcFlowLink {
-		link, expiresAt, apiErr = ctrl.prepareOIDCLink(ctx, verifier, expiresAt, logger)
+		var apiErr *APIError
+
+		link, apiErr = ctrl.prepareOIDCLink(ctx, verifier, logger)
 		if apiErr != nil {
 			return "", nil, apiErr
 		}
 	}
 
-	intent.Options.RedirectTo = new(redirect.String())
 	state := oidcBrowserState{
 		ProviderID:        p.ID(),
 		Issuer:            p.Issuer(),

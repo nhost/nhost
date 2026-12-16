@@ -62,7 +62,7 @@ func (ctrl *Controller) LinkOidc( //nolint:ireturn
 func (ctrl *Controller) CompleteLinkOidc( //nolint:ireturn
 	ctx context.Context, req api.CompleteLinkOidcRequestObject,
 ) (api.CompleteLinkOidcResponseObject, error) {
-	userID, _, apiErr := ctrl.oidcLinkUser(ctx)
+	userID, apiErr := ctrl.oidcLinkUser(ctx)
 	if apiErr != nil {
 		return ctrl.sendError(apiErr), nil
 	}
@@ -102,45 +102,36 @@ func (ctrl *Controller) CompleteLinkOidc( //nolint:ireturn
 }
 
 func (ctrl *Controller) prepareOIDCLink(
-	ctx context.Context, verifier string, expiresAt time.Time, logger *slog.Logger,
-) (*oidcLinkState, time.Time, *APIError) {
-	userID, sessionExpiry, apiErr := ctrl.oidcLinkUser(ctx)
+	ctx context.Context, verifier string, logger *slog.Logger,
+) (*oidcLinkState, *APIError) {
+	userID, apiErr := ctrl.oidcLinkUser(ctx)
 	if apiErr != nil {
-		return nil, time.Time{}, apiErr
+		return nil, apiErr
 	}
 
 	// Auth carries the upstream verifier in signed state. The application retains its own verifier.
 	encrypted, err := ctrl.encrypter.Encrypt([]byte(verifier))
 	if err != nil {
 		logger.ErrorContext(ctx, "failed to encrypt OIDC verifier", logError(err))
-		return nil, time.Time{}, ErrInternalServerError
+		return nil, ErrInternalServerError
 	}
 
-	if sessionExpiry.Before(expiresAt) {
-		expiresAt = sessionExpiry
-	}
-
-	return &oidcLinkState{UserID: userID, Verifier: string(encrypted)}, expiresAt, nil
+	return &oidcLinkState{UserID: userID, Verifier: string(encrypted)}, nil
 }
 
-func (ctrl *Controller) oidcLinkUser(ctx context.Context) (uuid.UUID, time.Time, *APIError) {
+func (ctrl *Controller) oidcLinkUser(ctx context.Context) (uuid.UUID, *APIError) {
 	token, ok := ctrl.wf.jwtGetter.FromContext(ctx)
 	if !ok {
-		return uuid.Nil, time.Time{}, ErrInvalidRequest
+		return uuid.Nil, ErrInvalidRequest
 	}
 
 	userID, err := ctrl.wf.jwtGetter.GetUserID(token)
 	if err != nil || userID == uuid.Nil ||
 		ctrl.wf.jwtGetter.GetCustomClaim(token, "x-hasura-user-id") != userID.String() {
-		return uuid.Nil, time.Time{}, ErrInvalidRequest
+		return uuid.Nil, ErrInvalidRequest
 	}
 
-	expiration, err := token.Claims.GetExpirationTime()
-	if err != nil || expiration == nil {
-		return uuid.Nil, time.Time{}, ErrInvalidRequest
-	}
-
-	return userID, expiration.Time, nil
+	return userID, nil
 }
 
 func (ctrl *Controller) oidcUpstreamVerifier(

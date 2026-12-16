@@ -72,13 +72,16 @@ func TestOIDCRegistryConfiguration(t *testing.T) {
 			valid:         false,
 			errorContains: "must be an object keyed by provider slug",
 		},
-		{name: "duplicate slug", config: `{"one":` + valid + `,"one":` + valid + "}", valid: false},
+		{
+			name: "duplicate slug", config: `{"one":` + valid + `,"one":` + valid + "}",
+			errorContains: "AUTH_PROVIDER_OIDC is not valid JSON or contains a duplicate member",
+		},
 		{name: "uppercase slug", config: `{"OIDC":` + valid + "}", valid: false},
 		{
 			name:          "secret in malformed slug",
 			config:        `{"sensitive-value/":` + valid + "}",
 			valid:         false,
-			errorContains: "invalid slug",
+			errorContains: "use 2–40 lowercase ASCII letters, digits or hyphens; start and end with a letter or digit",
 		},
 		{
 			name: "identify invalid provider",
@@ -129,7 +132,7 @@ func TestOIDCRegistryConfiguration(t *testing.T) {
 			name:          "trailing comma",
 			config:        `{"idp":` + strings.TrimSuffix(valid, "}") + ",}}",
 			valid:         false,
-			errorContains: "AUTH_PROVIDER_OIDC is not valid JSON or contains an unknown or mistyped field",
+			errorContains: "AUTH_PROVIDER_OIDC is not valid JSON or contains a duplicate member",
 		},
 		{
 			name:          "wrong value type",

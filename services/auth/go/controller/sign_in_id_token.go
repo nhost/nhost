@@ -155,12 +155,26 @@ func (ctrl *Controller) providerResolveUser(
 	profile oidc.Profile,
 	provider providerIdentity,
 	state *providers.State,
+	userInfo func(context.Context) (oidc.Profile, error),
 	logger *slog.Logger,
 ) (uuid.UUID, *APIError) {
 	user, userFound, providerFound, apiError := ctrl.lookupProviderUser(
 		ctx, profile.Email, provider, profile.ProviderUserID, logger,
 	)
-	if apiError != nil {
+	if errors.Is(apiError, ErrOIDCEmailRequired) && userInfo != nil {
+		enriched, err := userInfo(ctx)
+		if err != nil {
+			logger.WarnContext(ctx, "failed to get OIDC UserInfo for signup", logError(err))
+			return uuid.Nil, ErrOauthTokenExchangeFailed
+		}
+
+		if enriched.Email == "" {
+			return uuid.Nil, ErrOIDCEmailRequired
+		}
+
+		enriched.ProviderUserID = profile.ProviderUserID
+		profile = enriched
+	} else if apiError != nil {
 		return uuid.Nil, apiError
 	}
 
@@ -212,7 +226,7 @@ func (ctrl *Controller) providerSignUpResolveOnly( //nolint:funlen
 ) (uuid.UUID, *APIError) {
 	logger.InfoContext(ctx, "user doesn't exist, signing up (PKCE)")
 
-	options, apiError := ctrl.providerFlowSignUpValidateOptions(ctx, options, profile, logger)
+	options, apiError := ctrl.providerFlowSignUpValidateOptions(ctx, options, profile, provider, logger)
 	if apiError != nil {
 		return uuid.Nil, apiError
 	}

@@ -47,6 +47,16 @@ bun install
 bun test
 ```
 
+The Dex OIDC integration suite uses the same HTTPS issuer and callback URLs
+inside Compose and in the host-side Bun process. Run it on a Linux host with
+direct access to the Compose bridge subnet (`10.233.0.0/24`); the default
+Docker Desktop and rootless networks do not expose that subnet to the host.
+The tests use this branch's JS SDK, not a published release. Outside Nix,
+build the SDK in `packages/nhost-js` with `pnpm build` before installing the
+Auth test dependencies. With the stack running, run `bun test --env-file .env.example test/routes/oidc`
+from this directory. The suite trusts the fixture CA for its own requests;
+never install that CA in your system trust store.
+
 ### Formatting
 
 Format code before committing:

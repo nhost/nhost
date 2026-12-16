@@ -31,6 +31,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/controller"
 	"github.com/nhost/nhost/services/auth/go/controller/mock"
 	"github.com/nhost/nhost/services/auth/go/middleware"
+	"github.com/nhost/nhost/services/auth/go/middleware/ratelimit"
 	"github.com/nhost/nhost/services/auth/go/notifications"
 	"github.com/nhost/nhost/services/auth/go/oidc"
 	"github.com/nhost/nhost/services/auth/go/pkce"
@@ -61,11 +62,13 @@ type oidcGrant struct {
 }
 
 type oidcRouteFixture struct {
-	server        *httptest.Server
-	key           *ecdsa.PrivateKey
-	grants        sync.Map
-	emailVerified bool
-	omitEmail     bool
+	server              *httptest.Server
+	key                 *ecdsa.PrivateKey
+	grants              sync.Map
+	emailVerified       bool
+	omitEmail           bool
+	omitName            bool
+	userInfoUnavailable bool
 }
 
 func newOIDCRouteFixture(t *testing.T, emailVerified bool) *oidcRouteFixture {
@@ -91,15 +94,28 @@ func newOIDCRouteFixture(t *testing.T, emailVerified bool) *oidcRouteFixture {
 		w http.ResponseWriter, r *http.Request,
 	) {
 		issuer := oidcFixtureIssuer(r.Host, r.PathValue("slug"))
-		writeOIDCRouteJSON(t, w, map[string]any{
+
+		discovery := map[string]any{
 			"issuer":                                issuer,
 			"authorization_endpoint":                issuer + "authorize/",
 			"token_endpoint":                        issuer + "token/",
 			"jwks_uri":                              issuer + "jwks/",
 			"id_token_signing_alg_values_supported": []string{"ES256"},
 			"authorization_response_iss_parameter_supported": true,
-		})
+		}
+		if f.userInfoUnavailable {
+			discovery["userinfo_endpoint"] = issuer + "userinfo/"
+		}
+
+		writeOIDCRouteJSON(t, w, discovery)
 	})
+	mux.HandleFunc(
+		"GET /application/o/{slug}/userinfo/",
+		func(w http.ResponseWriter, _ *http.Request) {
+			t.Error("returning browser identity requested UserInfo")
+			w.WriteHeader(http.StatusServiceUnavailable)
+		},
+	)
 	mux.HandleFunc("GET /application/o/{slug}/jwks/", func(w http.ResponseWriter, _ *http.Request) {
 		writeOIDCRouteJSON(t, w, jwkset.JWKSMarshal{Keys: []jwkset.JWKMarshal{jwk.Marshal()}})
 	})
@@ -211,6 +227,10 @@ func (f *oidcRouteFixture) idToken(issuer, audience, nonce string) (string, erro
 		delete(claims, "email_verified")
 	}
 
+	if f.omitName {
+		delete(claims, "name")
+	}
+
 	token := jwt.NewWithClaims(jwt.SigningMethodES256, claims)
 	token.Header["kid"] = "test-key"
 
@@ -263,6 +283,16 @@ func (f *oidcRouteFixture) routerWithLogger(
 	}
 
 	router.Use(middleware.OIDCRequests(oidcFixturePrefix))
+	router.Use(ratelimit.RateLimit(
+		oidcFixturePrefix,
+		100, time.Minute,
+		1, time.Hour, false, true,
+		100, time.Hour,
+		100, time.Minute,
+		100, time.Minute,
+		100, time.Minute,
+		ratelimit.NewInMemoryStore(),
+	))
 	api.RegisterHandlersWithOptions(router, controller.NewStrictHandler(c), api.GinServerOptions{
 		BaseURL:      oidcFixturePrefix,
 		Middlewares:  []api.MiddlewareFunc{validator},
@@ -356,12 +386,15 @@ func TestOIDCBrowserStartLogsDiscoveryError(t *testing.T) {
 	handler, _ := fixture.routerWithLogger(t, registry, db, logger)
 	challenge := pkce.ComputeS256Challenge(oauth2.GenerateVerifier())
 
-	resp := oidcRouteRequest(t, handler, http.MethodGet,
-		"/v1/signin/oidc/authentik?codeChallenge="+challenge, nil,
-	)
-	if resp.Code != http.StatusBadRequest ||
-		!strings.Contains(resp.Body.String(), "oauth-provider-error") {
-		t.Fatalf("expected provider error, got HTTP %d", resp.Code)
+	for _, flow := range []string{"signin", "signup"} {
+		resp := oidcRouteRequest(t, handler, http.MethodGet,
+			"/v1/"+flow+"/oidc/authentik?codeChallenge="+challenge, nil,
+		)
+		assertOIDCErrorRedirect(t, resp, api.OauthProviderError, "Provider returned an error")
+
+		if resp.Header().Get("Set-Cookie") != "" {
+			t.Fatal("discovery error set an OIDC cookie")
+		}
 	}
 
 	if strings.Contains(logs.String(), oidcFixtureClientSecret) {
@@ -389,6 +422,48 @@ func TestOIDCBrowserStartLogsDiscoveryError(t *testing.T) {
 	}
 
 	t.Fatal("missing OIDC start warning")
+}
+
+func TestOIDCCallbackProviderError(t *testing.T) {
+	t.Parallel()
+
+	fixture := newOIDCRouteFixture(t, true)
+
+	var logs bytes.Buffer
+
+	logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{
+		ReplaceAttr: middleware.RedactProviderRequestURL,
+	}))
+	db := mock.NewMockDBClient(gomock.NewController(t))
+	handler, _ := fixture.routerWithLogger(t, fixture.registry(t, false), db, logger)
+	start := oidcRouteRequest(t, handler, http.MethodGet,
+		"/v1/signin/oidc/authentik?codeChallenge="+pkce.ComputeS256Challenge(oauth2.GenerateVerifier()), nil)
+	callback, cookie := startOIDCBrowser(t, fixture, start)
+
+	location, err := url.Parse(callback)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct{ code, want string }{
+		{"access_denied", "access_denied"},
+		{"unrecognized-sensitive-value", "unknown"},
+	} {
+		logs.Reset()
+
+		query := location.Query()
+		query.Set("error", tc.code)
+		location.RawQuery = query.Encode()
+		resp := oidcRouteRequest(t, handler, http.MethodGet, location.String(), nil, cookie)
+		assertOIDCErrorRedirect(t, resp, api.OauthProviderError, "Provider returned an error")
+
+		if !strings.Contains(logs.String(), `"provider_error":"`+tc.want+`"`) ||
+			strings.Contains(logs.String(), query.Get("state")) ||
+			strings.Contains(logs.String(), query.Get("code")) ||
+			strings.Contains(logs.String(), "unrecognized-sensitive-value") {
+			t.Fatal("missing or unsafe OIDC provider diagnostic")
+		}
+	}
 }
 
 func expectOIDCSession(db *mock.MockDBClient, userID uuid.UUID) {
@@ -425,6 +500,13 @@ func TestOIDCBrowserRoutes(t *testing.T) {
 			t.Parallel()
 
 			fixture := newOIDCRouteFixture(t, true)
+			if flow == "signin" {
+				fixture.omitEmail = true
+				fixture.userInfoUnavailable = true
+			} else {
+				fixture.omitName = true
+			}
+
 			registry := fixture.registry(t, false)
 			db := mock.NewMockDBClient(gomock.NewController(t))
 			handler, _ := fixture.router(t, registry, db)
@@ -554,7 +636,7 @@ func expectOIDCBrowserIdentity(
 			func(params sql.InsertUserWithUserProviderParams) bool {
 				return params.ProviderID == provider.ID() && params.ProviderUserID == subject &&
 					params.Issuer == sql.Text(provider.Issuer()) &&
-					params.Email == sql.Text(oidcFixtureEmail) && params.EmailVerified
+					params.Email == sql.Text(oidcFixtureEmail) && params.EmailVerified && params.DisplayName == "User"
 			},
 		)).DoAndReturn(func(_ context.Context, params sql.InsertUserWithUserProviderParams) (uuid.UUID, error) {
 			user.ID = params.ID
@@ -767,6 +849,26 @@ func oidcLinkStartRequest(
 	})
 }
 
+func newOIDCSessionToken(t *testing.T, signer *controller.JWTGetter, userID, sessionID uuid.UUID) string {
+	t.Helper()
+
+	accessToken, _, err := signer.GetToken(
+		t.Context(),
+		userID,
+		sessionID,
+		false,
+		[]string{"user"},
+		"user",
+		nil,
+		slog.New(slog.DiscardHandler),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return accessToken
+}
+
 func TestOIDCBrowserLink(t *testing.T) {
 	t.Parallel()
 
@@ -779,19 +881,8 @@ func TestOIDCBrowserLink(t *testing.T) {
 
 	userID := uuid.New()
 
-	accessToken, _, err := signer.GetToken(
-		t.Context(),
-		userID,
-		uuid.New(),
-		false,
-		[]string{"user"},
-		"user",
-		nil,
-		slog.New(slog.DiscardHandler),
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
+	sessionID := uuid.New()
+	accessToken := newOIDCSessionToken(t, signer, userID, sessionID)
 
 	verifier := oauth2.GenerateVerifier()
 	challenge := pkce.ComputeS256Challenge(verifier)
@@ -847,11 +938,13 @@ func TestOIDCBrowserLink(t *testing.T) {
 		ProviderUserID: sql.Text(provider.IdentityKey(oidcFixtureSubject)),
 	}).Return(sql.AuthUserProvider{}, nil)
 
+	refreshedToken := newOIDCSessionToken(t, signer, userID, sessionID)
+
 	complete := oidcLinkRequest(
 		t,
 		handler,
 		oidcLinkCompletionPath,
-		accessToken,
+		refreshedToken,
 		api.CompleteLinkOidcRequest{
 			Code: code, CodeVerifier: verifier,
 		},
@@ -894,8 +987,9 @@ func assertOIDCLinkState(t *testing.T, signer *controller.JWTGetter, location, a
 	}
 
 	stateExpiry, err := state.Claims.GetExpirationTime()
-	if err != nil || stateExpiry == nil || !stateExpiry.Equal(expiry.Time) {
-		t.Fatal("the link state must expire with the Auth session token")
+	if err != nil || stateExpiry == nil || !stateExpiry.After(expiry.Time) ||
+		time.Until(stateExpiry.Time) > 5*time.Minute || time.Until(stateExpiry.Time) < 4*time.Minute {
+		t.Fatal("expected a five-minute link window independent of the two-minute start token")
 	}
 }
 
@@ -1171,6 +1265,7 @@ func TestOIDCNativeRoutes(t *testing.T) {
 	t.Parallel()
 
 	fixture := newOIDCRouteFixture(t, true)
+	fixture.omitName = true
 	registry := fixture.registry(t, true)
 	db := mock.NewMockDBClient(gomock.NewController(t))
 	handler, _ := fixture.router(t, registry, db)
@@ -1242,11 +1337,12 @@ func TestOIDCNativeRoutes(t *testing.T) {
 
 	db.EXPECT().GetUserByOIDCIdentity(gomock.Any(), identity).Return(sql.AuthUser{}, pgx.ErrNoRows)
 
+	expectedName := "User"
 	matchSignup := gomock.Cond(
 		func(params sql.InsertUserWithUserProviderAndRefreshTokenParams) bool {
 			return params.ProviderID == "oidc:second" && params.ProviderUserID == subject &&
 				params.Issuer == identity.Issuer &&
-				params.Email == sql.Text(oidcFixtureEmail) && params.EmailVerified
+				params.Email == sql.Text(oidcFixtureEmail) && params.EmailVerified && params.DisplayName == expectedName
 		},
 	)
 	db.EXPECT().InsertUserWithUserProviderAndRefreshToken(gomock.Any(), matchSignup).Return(
@@ -1266,6 +1362,9 @@ func TestOIDCNativeRoutes(t *testing.T) {
 		)
 	}
 
+	expectedName = "Chosen Name"
+	body.Options = &api.SignUpOptions{DisplayName: &expectedName}
+
 	db.EXPECT().GetUserByOIDCIdentity(gomock.Any(), identity).Return(sql.AuthUser{}, pgx.ErrNoRows)
 	db.EXPECT().InsertUserWithUserProviderAndRefreshToken(gomock.Any(), matchSignup).Return(
 		sql.InsertUserWithUserProviderAndRefreshTokenRow{
@@ -1276,7 +1375,7 @@ func TestOIDCNativeRoutes(t *testing.T) {
 	assertOIDCSession(t, post("/v1/signup/oidc/second/idtoken", body), userID)
 }
 
-func TestOIDCBrowserSignupRequiresEmailVerification(t *testing.T) {
+func TestOIDCVerificationEmailRateLimit(t *testing.T) {
 	t.Parallel()
 
 	fixture := newOIDCRouteFixture(t, false)
@@ -1297,13 +1396,32 @@ func TestOIDCBrowserSignupRequiresEmailVerification(t *testing.T) {
 		ProviderID: p.ID(),
 		Issuer:     sql.Text(p.Issuer()),
 		Subject:    p.IdentityKey(oidcFixtureSubject),
-	}).Return(sql.AuthUser{}, pgx.ErrNoRows)
-	db.EXPECT().InsertUserWithUserProvider(gomock.Any(), gomock.Cond(
+	}).Return(sql.AuthUser{}, pgx.ErrNoRows).Times(4)
+
+	matchSignup := gomock.Cond(
 		func(params sql.InsertUserWithUserProviderParams) bool {
 			return params.Email == sql.Text(oidcFixtureEmail) && !params.EmailVerified &&
 				params.Ticket.Valid && params.Issuer == sql.Text(fixture.issuer(oidcPrimary))
 		},
-	)).Return(uuid.New(), nil)
+	)
+	checkedInsert := func(
+		_ context.Context, _ sql.InsertUserWithUserProviderParams, check func() error,
+	) (uuid.UUID, error) {
+		if err := check(); err != nil {
+			return uuid.Nil, err
+		}
+
+		return uuid.New(), nil
+	}
+	gomock.InOrder(
+		db.EXPECT().InsertUserWithUserProviderChecked(gomock.Any(), matchSignup, gomock.Any()).
+			Return(uuid.Nil, &pgconn.PgError{
+				Code: "23505", ConstraintName: "users_email_key",
+				Message: `duplicate key value violates unique constraint "users_email_key"`,
+			}),
+		db.EXPECT().InsertUserWithUserProviderChecked(gomock.Any(), matchSignup, gomock.Any()).
+			DoAndReturn(checkedInsert).Times(3),
+	)
 
 	challenge := pkce.ComputeS256Challenge(oauth2.GenerateVerifier())
 	emailer.EXPECT().SendEmail(
@@ -1316,12 +1434,21 @@ func TestOIDCBrowserSignupRequiresEmailVerification(t *testing.T) {
 		}),
 	).Return(nil)
 
-	start := oidcRouteRequest(t, handler, http.MethodGet,
-		"/v1/signup/oidc/authentik?codeChallenge="+challenge, nil,
-	)
-	callback, cookie := startOIDCBrowser(t, fixture, start)
+	browserSignup := func() *httptest.ResponseRecorder {
+		t.Helper()
 
-	response := oidcRouteRequest(t, handler, http.MethodGet, callback, nil, cookie)
+		start := oidcRouteRequest(t, handler, http.MethodGet,
+			"/v1/signup/oidc/authentik?codeChallenge="+challenge, nil,
+		)
+		callback, cookie := startOIDCBrowser(t, fixture, start)
+
+		return oidcRouteRequest(t, handler, http.MethodGet, callback, nil, cookie)
+	}
+
+	collision := browserSignup()
+	assertOIDCErrorRedirect(t, collision, api.UserAlreadyExists, "User already exists")
+
+	response := browserSignup()
 	if response.Code != http.StatusFound ||
 		response.Header().Get("Location") != getConfig().ClientURL.String() {
 		t.Fatalf(
@@ -1330,6 +1457,51 @@ func TestOIDCBrowserSignupRequiresEmailVerification(t *testing.T) {
 			response.Body,
 		)
 	}
+
+	response = browserSignup()
+	assertOIDCErrorRedirect(t, response, api.RateLimitExceeded, "Too many email requests")
+
+	nonce := oauth2.GenerateVerifier()
+	digest := sha256.Sum256([]byte(nonce))
+
+	token, err := fixture.idToken(
+		fixture.issuer(oidcPrimary),
+		"native-"+oidcPrimary,
+		hex.EncodeToString(digest[:]),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body := api.SignInOidcIdTokenRequest{IdToken: token, Nonce: &nonce, Options: nil}
+
+	response = oidcRouteRequest(
+		t,
+		handler,
+		http.MethodPost,
+		"/v1/signup/oidc/authentik/idtoken",
+		body,
+	)
+	if response.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected HTTP 429 for native signup, got %d: %s", response.Code, response.Body)
+	}
+
+	userID := uuid.New()
+	db.EXPECT().GetUserByOIDCIdentity(gomock.Any(), sql.GetUserByOIDCIdentityParams{
+		ProviderID: p.ID(),
+		Issuer:     sql.Text(p.Issuer()),
+		Subject:    p.IdentityKey(oidcFixtureSubject),
+	}).Return(getSigninUser(userID), nil)
+	expectOIDCSession(db, userID)
+
+	response = oidcRouteRequest(
+		t,
+		handler,
+		http.MethodPost,
+		"/v1/signin/oidc/authentik/idtoken",
+		body,
+	)
+	assertOIDCSession(t, response, userID)
 }
 
 // Strict DB expectations ensure no user, authorization code, or refresh token is
@@ -1374,7 +1546,12 @@ func TestOIDCNewIdentityRequiresEmail(t *testing.T) {
 				callback, cookie := startOIDCBrowser(t, fixture, start)
 				response := oidcRouteRequest(t, handler, http.MethodGet, callback, nil, cookie)
 
-				assertOIDCEmailRequiredRedirect(t, response)
+				assertOIDCErrorRedirect(
+					t,
+					response,
+					api.OidcEmailRequired,
+					"An email claim is required for a new OIDC identity",
+				)
 			})
 		}
 	}
@@ -1399,7 +1576,12 @@ func assertOIDCEmailRequiredResponse(t *testing.T, response *httptest.ResponseRe
 	}
 }
 
-func assertOIDCEmailRequiredRedirect(t *testing.T, response *httptest.ResponseRecorder) {
+func assertOIDCErrorRedirect(
+	t *testing.T,
+	response *httptest.ResponseRecorder,
+	code api.ErrorResponseError,
+	description string,
+) {
 	t.Helper()
 
 	redirect, err := url.Parse(response.Header().Get("Location"))
@@ -1409,11 +1591,12 @@ func assertOIDCEmailRequiredRedirect(t *testing.T, response *httptest.ResponseRe
 
 	query := redirect.Query()
 	if response.Code != http.StatusFound || redirect.Host != getConfig().ClientURL.Host ||
-		query.Get("error") != string(api.OidcEmailRequired) ||
-		query.Get("errorDescription") != "An email claim is required for a new OIDC identity" ||
+		query.Get("error") != string(code) ||
+		query.Get("errorDescription") != description ||
 		query.Has("code") || query.Has("refreshToken") || query.Has("accessToken") {
 		t.Fatalf(
-			"expected email-required redirect without a session, got HTTP %d: %s",
+			"expected %s redirect without a session, got HTTP %d: %s",
+			code,
 			response.Code,
 			redirect,
 		)

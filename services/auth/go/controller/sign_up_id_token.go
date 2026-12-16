@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/auth/go/api"
+	"github.com/nhost/nhost/services/auth/go/middleware/ratelimit"
 	"github.com/nhost/nhost/services/auth/go/oidc"
 	"github.com/nhost/nhost/services/auth/go/sql"
 	"github.com/oapi-codegen/runtime/types"
@@ -94,7 +95,7 @@ func (ctrl *Controller) providerSignUpFlow(
 }
 
 func (ctrl *Controller) providerFlowSignUpValidateOptions(
-	ctx context.Context, options *api.SignUpOptions, profile oidc.Profile, logger *slog.Logger,
+	ctx context.Context, options *api.SignUpOptions, profile oidc.Profile, provider providerIdentity, logger *slog.Logger,
 ) (*api.SignUpOptions, *APIError) {
 	if ctrl.config.DisableSignup {
 		logger.WarnContext(ctx, "signup disabled")
@@ -115,9 +116,13 @@ func (ctrl *Controller) providerFlowSignUpValidateOptions(
 		options.DisplayName = &profile.Name
 	}
 
-	options, err := ctrl.wf.ValidateSignUpOptions(
-		ctx, options, profile.ProviderUserID, logger,
-	)
+	defaultName := profile.ProviderUserID
+	if provider.issuer.Valid {
+		// Never use the persisted identity hash or an email as a public display name.
+		defaultName = "User"
+	}
+
+	options, err := ctrl.wf.ValidateSignUpOptions(ctx, options, defaultName, logger)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +139,7 @@ func (ctrl *Controller) providerFlowSignUp(
 ) (*api.Session, *APIError) {
 	logger.InfoContext(ctx, "user doesn't exist, signing up")
 
-	options, apiError := ctrl.providerFlowSignUpValidateOptions(ctx, options, profile, logger)
+	options, apiError := ctrl.providerFlowSignUpValidateOptions(ctx, options, profile, provider, logger)
 	if apiError != nil {
 		return nil, apiError
 	}
@@ -237,7 +242,7 @@ func (ctrl *Controller) providerFlowSignupWithoutSession(
 			email = sql.Text(profile.Email)
 		}
 
-		_, err := ctrl.wf.db.InsertUserWithUserProvider(ctx, sql.InsertUserWithUserProviderParams{
+		params := sql.InsertUserWithUserProviderParams{
 			ID:              uuid.New(),
 			Disabled:        ctrl.config.DisableNewUsers,
 			DisplayName:     deptr(options.DisplayName),
@@ -253,7 +258,23 @@ func (ctrl *Controller) providerFlowSignupWithoutSession(
 			ProviderID:      provider.id,
 			ProviderUserID:  profile.ProviderUserID,
 			Issuer:          provider.issuer,
-		})
+		}
+
+		var err error
+
+		if check := ratelimit.VerificationEmailCheck(ctx); check != nil &&
+			ticket.Valid && !ctrl.config.DisableNewUsers {
+			_, err = ctrl.wf.db.InsertUserWithUserProviderChecked(ctx, params, func() error {
+				if !check() {
+					return ErrRateLimitExceeded
+				}
+
+				return nil
+			})
+		} else {
+			_, err = ctrl.wf.db.InsertUserWithUserProvider(ctx, params)
+		}
+
 		if err != nil {
 			return fmt.Errorf("error inserting user: %w", err)
 		}

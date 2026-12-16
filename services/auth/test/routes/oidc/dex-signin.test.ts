@@ -79,9 +79,14 @@ describe('oidc/dex', () => {
     }
   });
 
-  it('signs in through Dex with PKCE and issues an Nhost session', async () => {
+  it('signs up through Dex with PKCE and preserves SDK signup options', async () => {
     const { session, authorizeUrl } = await signInWithDex('dex', ALICE, {
+      flow: 'signup',
       state: 'app-state-1',
+      displayName: 'Zoë 李',
+      allowedRoles: ['user', 'editor'],
+      defaultRole: 'editor',
+      metadata: { team: 'R&D', timezone: 'Europe/Warsaw' },
     });
 
     // Upstream PKCE and nonce are presented to the IdP.
@@ -97,6 +102,13 @@ describe('oidc/dex', () => {
     expect(session.accessToken).toBeTruthy();
     expect(session.refreshToken).toBeTruthy();
     expect(session.user.email).toBe(ALICE.login);
+    expect(session.user.displayName).toBe('Zoë 李');
+    expect(session.user.roles.slice().sort()).toEqual(['editor', 'user']);
+    expect(session.user.defaultRole).toBe('editor');
+    expect(session.user.metadata).toEqual({
+      team: 'R&D',
+      timezone: 'Europe/Warsaw',
+    });
 
     // The access token subject is the persisted Nhost user.
     const payload = JSON.parse(
@@ -131,12 +143,9 @@ describe('oidc/dex', () => {
 
   it('enforces PKCE on the Nhost code exchange and single use', async () => {
     const pkce = generatePKCE();
-    const { authorizeUrl, cookie } = await startBrowserFlow(
-      '/signin/oidc/dex',
-      {
-        codeChallenge: pkce.challenge,
-      },
-    );
+    const { authorizeUrl, cookie } = await startBrowserFlow('dex', {
+      codeChallenge: pkce.challenge,
+    });
     const callbackUrl = await driveDexLogin(authorizeUrl, ALICE);
     const callback = await completeCallback(callbackUrl, cookie);
     const code = callback.params?.get('code');
@@ -185,7 +194,7 @@ describe('oidc/dex', () => {
 
     expect((await oidcIdentities(client, base.user.id)).rows).toHaveLength(0);
     expect((await exchangeCode(code, verifier)).status).toBe(400);
-    expect((await completeLinkFlow('dex', '', code, verifier)).status).toBe(401);
+    expect(await completeLinkFlow('dex', '', code, verifier)).toBe(401);
 
     const wrongUser = await completeLinkFlow(
       'dex',
@@ -193,7 +202,7 @@ describe('oidc/dex', () => {
       code,
       verifier,
     );
-    expect(wrongUser.status).toBe(400);
+    expect(wrongUser).toBe(400);
     expect((await oidcIdentities(client, other.user.id)).rows).toHaveLength(0);
 
     const wrongVerifier = await completeLinkFlow(
@@ -202,13 +211,13 @@ describe('oidc/dex', () => {
       code,
       generatePKCE().verifier,
     );
-    expect(wrongVerifier.status).toBe(400);
+    expect(wrongVerifier).toBe(400);
 
     const attempts = await Promise.all([
       completeLinkFlow('dex', base.accessToken, code, verifier),
       completeLinkFlow('dex', base.accessToken, code, verifier),
     ]);
-    expect(attempts.map(({ status }) => status).sort()).toEqual([200, 400]);
+    expect(attempts.sort()).toEqual([200, 400]);
 
     // The Bob identity is attached to the existing user, bound to the issuer.
     const { rows } = await oidcIdentities(client, base.user.id);
@@ -249,12 +258,9 @@ describe('oidc/dex', () => {
     const existing = await getEmailPasswordSession(CAROL.login, PASSWORD);
 
     const pkce = generatePKCE();
-    const { authorizeUrl, cookie } = await startBrowserFlow(
-      '/signin/oidc/dex',
-      {
-        codeChallenge: pkce.challenge,
-      },
-    );
+    const { authorizeUrl, cookie } = await startBrowserFlow('dex', {
+      codeChallenge: pkce.challenge,
+    });
     const callbackUrl = await driveDexLogin(authorizeUrl, CAROL);
     const callback = await completeCallback(callbackUrl, cookie);
 
@@ -278,12 +284,9 @@ describe('oidc/dex', () => {
 
   it('rejects a tampered state at the callback with no session', async () => {
     const pkce = generatePKCE();
-    const { authorizeUrl, cookie } = await startBrowserFlow(
-      '/signin/oidc/dex',
-      {
-        codeChallenge: pkce.challenge,
-      },
-    );
+    const { authorizeUrl, cookie } = await startBrowserFlow('dex', {
+      codeChallenge: pkce.challenge,
+    });
     const callbackUrl = await driveDexLogin(authorizeUrl, ALICE);
 
     const tampered = new URL(callbackUrl);
@@ -295,16 +298,18 @@ describe('oidc/dex', () => {
     expect(body.error).toBe('invalid-state');
   });
 
-  it('rejects an issuer-mismatched provider before contacting the IdP', async () => {
+  it('redirects discovery failures to the app without starting authorization', async () => {
     const pkce = generatePKCE();
     const url = new URL('/signin/oidc/dexwrongissuer', AUTH_OIDC_BASE_URL);
     url.searchParams.set('codeChallenge', pkce.challenge);
 
     const res = await oidcFetch(url);
     // Discovery sees a different issuer than configured, so no flow can start.
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string };
-    expect(body.error).toBe('oauth-provider-error');
+    expect(res.status).toBe(302);
+    const location = new URL(res.headers.get('location') ?? '');
+    expect(location.origin).toBe(CLIENT_URL);
+    expect(location.searchParams.get('error')).toBe('oauth-provider-error');
+    expect(res.headers.has('set-cookie')).toBe(false);
   });
 
   it('redirects unknown providers to the disabled-endpoint error', async () => {

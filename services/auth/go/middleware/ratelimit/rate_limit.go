@@ -1,6 +1,7 @@
 package ratelimit
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
@@ -8,6 +9,26 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+type verificationEmailLimitKey struct{}
+
+type verificationEmailLimit struct {
+	window *SlidingWindow
+	key    string
+}
+
+// VerificationEmailCheck returns the deferred check for the verification email
+// budget on this request. Direct email endpoints check the limit in middleware.
+func VerificationEmailCheck(ctx context.Context) func() bool {
+	limit, ok := ctx.Value(verificationEmailLimitKey{}).(verificationEmailLimit)
+	if !ok {
+		return nil
+	}
+
+	return func() bool {
+		return limit.window.Allow(ctx, limit.key)
+	}
+}
 
 // endpints that send emails.
 func sendsEmail(path string, verifyEmailEnabled bool) bool {
@@ -66,7 +87,7 @@ func isOAuth2Server(path string) bool {
 		path == "/oauth2/introspect"
 }
 
-func RateLimit( //nolint:cyclop,funlen,cyclop,gocognit
+func RateLimit( //nolint:funlen
 	ignorePrefix string,
 	globalLimit int,
 	globalInterval time.Duration,
@@ -84,19 +105,16 @@ func RateLimit( //nolint:cyclop,funlen,cyclop,gocognit
 	oauth2ServerInterval time.Duration,
 	store Store,
 ) gin.HandlerFunc {
+	ignorePrefix = strings.TrimRight(ignorePrefix, "/")
+
 	perUserRL := NewSlidingWindow("user-global", globalLimit, globalInterval, store)
 
-	var (
-		globalEmailRL  *SlidingWindow
-		perUserEmailRL *SlidingWindow
-	)
-
+	emailBucket := "user-email"
 	if emailIsGlobal {
-		globalEmailRL = NewSlidingWindow("global-email", emailLimit, emailInterval, store)
-	} else {
-		perUserEmailRL = NewSlidingWindow("user-email", emailLimit, emailInterval, store)
+		emailBucket = "global-email"
 	}
 
+	emailRL := NewSlidingWindow(emailBucket, emailLimit, emailInterval, store)
 	globalSMSRL := NewSlidingWindow("user-sms", smsLimit, smsInterval, store)
 	perUserBruteForceRL := NewSlidingWindow(
 		"user-bruteforce", bruteForceLimit, bruteForceInterval, store,
@@ -115,16 +133,14 @@ func RateLimit( //nolint:cyclop,funlen,cyclop,gocognit
 
 		path := strings.TrimPrefix(ctx.Request.URL.Path, ignorePrefix)
 
-		if sendsEmail(path, emailVerifyEnabled) {
-			if globalEmailRL != nil && !globalEmailRL.Allow(ctx, "global") {
-				ctx.AbortWithStatus(http.StatusTooManyRequests)
-				return
-			}
+		emailKey := clientIP
+		if emailIsGlobal {
+			emailKey = "global"
+		}
 
-			if perUserEmailRL != nil && !perUserEmailRL.Allow(ctx, clientIP) {
-				ctx.AbortWithStatus(http.StatusTooManyRequests)
-				return
-			}
+		if sendsEmail(path, emailVerifyEnabled) && !emailRL.Allow(ctx, emailKey) {
+			ctx.AbortWithStatus(http.StatusTooManyRequests)
+			return
 		}
 
 		if sendsSMS(path) {
@@ -153,6 +169,15 @@ func RateLimit( //nolint:cyclop,funlen,cyclop,gocognit
 				ctx.AbortWithStatus(http.StatusTooManyRequests)
 				return
 			}
+		}
+
+		switch strings.TrimPrefix(ctx.FullPath(), ignorePrefix) {
+		case "/oidc/:provider/callback", "/signin/oidc/:provider/idtoken",
+			"/signup/oidc/:provider/idtoken":
+			limit := verificationEmailLimit{window: emailRL, key: emailKey}
+			ctx.Request = ctx.Request.WithContext(
+				context.WithValue(ctx.Request.Context(), verificationEmailLimitKey{}, limit),
+			)
 		}
 
 		ctx.Next()
