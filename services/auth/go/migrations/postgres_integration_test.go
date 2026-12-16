@@ -14,6 +14,7 @@ import (
 	"path"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/golang-migrate/migrate/v4/source"
 	"github.com/google/uuid"
@@ -104,29 +105,13 @@ func TestPostgresOIDCIssuerBinding(t *testing.T) {
 	database := openAuthMigrationTestDatabase(t)
 	executeAuthMigrationSQL(t, database, "CREATE SCHEMA auth")
 
-	logger := slog.New(slog.DiscardHandler)
-	run := func(bundle fs.FS) error {
-		return pgmigrate.Migrate(
-			t.Context(),
-			logger,
-			database,
-			bundle,
-			postgresMigrationPath,
-			schemaName,
-		)
-	}
-
-	previous := authMigrationBundleThrough(t, 28)
-	if err := run(previous); err != nil {
-		t.Fatal(err)
-	}
+	migrateAuthThrough(t, database, 29)
+	migrateAuthThrough(t, database, 30)
 
 	const issuer = "https://idp.example/application/o/test/"
 
-	userID, identity := seedV28Identity(t, database, issuer)
-	if err := run(postgresMigrations); err != nil {
-		t.Fatal(err)
-	}
+	userID, identity := seedProviderIdentity(t, database, issuer)
+	migrateAuthThrough(t, database, 31)
 
 	var databaseName string
 	if err := database.QueryRowContext(t.Context(), "SELECT current_database()").
@@ -153,23 +138,14 @@ func TestPostgresOIDCIssuerBinding(t *testing.T) {
 
 	queries := authsql.New(conn)
 
-	assertAuthMigrationState(t, database, 29)
 	params := assertOIDCRegistration(t, database, queries, issuer)
 	assertOIDCIdentityLookup(t, queries, userID, identity)
 	assertOIDCIdentityWrites(t, queries, userID, identity)
+	assertOIDCSignupWithSession(t, database, queries, identity)
 
-	for _, version := range []uint{28, 27} {
-		if err := run(authMigrationBundleThrough(t, version)); err != nil {
-			t.Fatalf("rollback to version %d: %v", version, err)
-		}
-
-		assertAuthMigrationState(t, database, int(version))
-
-		if err := run(postgresMigrations); err != nil {
-			t.Fatalf("re-upgrade from version %d: %v", version, err)
-		}
-
-		assertAuthMigrationState(t, database, 29)
+	for _, version := range []uint{30, 29} {
+		migrateAuthThrough(t, database, version)
+		migrateAuthThrough(t, database, 31)
 		assertOIDCIdentityLookup(t, queries, userID, identity)
 
 		if err := queries.RegisterOIDCProviders(t.Context(), params); err != nil {
@@ -218,7 +194,7 @@ func assertOIDCRegistration(
 	return params
 }
 
-func seedV28Identity(
+func seedProviderIdentity(
 	t *testing.T, database *sql.DB, issuer string,
 ) (uuid.UUID, authsql.GetUserByOIDCIdentityParams) {
 	t.Helper()
@@ -340,6 +316,58 @@ func assertOIDCIdentityWrites(
 	})
 	if err != nil || builtin.Issuer.Valid {
 		t.Fatalf("built-in identity did not retain a NULL issuer: %v", err)
+	}
+}
+
+// Exercise the generated signup query: main's refresh-token metadata and the
+// OIDC provider fields must bind to distinct parameters in the same statement.
+func assertOIDCSignupWithSession(
+	t *testing.T,
+	database *sql.DB,
+	queries *authsql.Queries,
+	identity authsql.GetUserByOIDCIdentityParams,
+) {
+	t.Helper()
+
+	const sessionMetadata = `{"client":"oidc-migration-test"}`
+
+	expiry := authsql.TimestampTz(time.Now().Add(time.Hour))
+	params := authsql.InsertUserWithUserProviderAndRefreshTokenParams{
+		ID:                    uuid.New(),
+		Locale:                "en",
+		DefaultRole:           "user",
+		Roles:                 []string{"user"},
+		TicketExpiresAt:       expiry,
+		RefreshTokenExpiresAt: expiry,
+		RefreshTokenMetadata:  []byte(sessionMetadata),
+		ProviderID:            identity.ProviderID,
+		Issuer:                identity.Issuer,
+		ProviderUserID:        "signup-subject",
+	}
+
+	row, err := queries.InsertUserWithUserProviderAndRefreshToken(t.Context(), params)
+	if err != nil {
+		t.Fatalf("creating issuer-bound signup with session: %v", err)
+	}
+
+	var matches bool
+
+	err = database.QueryRowContext(t.Context(), `
+		SELECT EXISTS (
+			SELECT FROM auth.refresh_tokens AS token
+			JOIN auth.user_providers AS identity USING (user_id)
+			JOIN auth.user_roles AS role USING (user_id)
+			WHERE token.id = $1 AND token.user_id = $2 AND token.metadata = $3::jsonb
+			  AND identity.provider_id = $4 AND identity.provider_user_id = $5
+			  AND identity.issuer = $6 AND role.role = 'user'
+		)`, row.RefreshTokenID, params.ID, sessionMetadata, params.ProviderID, params.ProviderUserID,
+		params.Issuer.String).Scan(&matches)
+	if err != nil || !matches {
+		t.Fatalf(
+			"signup did not persist token metadata, identity and role together: match=%t err=%v",
+			matches,
+			err,
+		)
 	}
 }
 

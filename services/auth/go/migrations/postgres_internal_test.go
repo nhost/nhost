@@ -28,7 +28,7 @@ func (*migrationDatabaseStub) Conn(context.Context) (*sql.Conn, error) {
 func TestPostgresMigrationBundle(t *testing.T) {
 	t.Parallel()
 
-	const wantTarget = 29
+	const wantTarget = 31
 
 	tests := []struct {
 		name string
@@ -63,7 +63,7 @@ func TestPostgresMigrationBundle(t *testing.T) {
 func TestPostgresMigrationBundleRejectsInvalidSourceFixtures(t *testing.T) {
 	t.Parallel()
 
-	const targetDownMigration = "00029_user_throttles.down.sql"
+	const targetDownMigration = "00031_oidc_identity_issuer.down.sql"
 
 	tests := []struct {
 		name      string
