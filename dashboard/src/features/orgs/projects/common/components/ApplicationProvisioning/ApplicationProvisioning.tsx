@@ -105,7 +105,8 @@ function TerminalLine({
       >
         {status === 'running' ? <TerminalSpinner /> : '✓'}
       </span>
-      <span className="min-w-0">
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true" className="min-w-0">
         {status === 'running' ? <TypedText text={text} /> : text}
       </span>
     </li>
@@ -275,6 +276,9 @@ export default function ApplicationProvisioning({
             {/* A faint glow on the text, like an old CRT screen. */}
             <div
               ref={scrollRef}
+              role="log"
+              aria-label="Provisioning progress"
+              aria-relevant="additions"
               className="h-96 overflow-y-auto p-4 [text-shadow:0_0_2px_currentColor]"
             >
               <p className="mb-3 font-mono text-sm text-zinc-400">
@@ -283,8 +287,6 @@ export default function ApplicationProvisioning({
               </p>
               <ol
                 ref={logRef}
-                role="log"
-                aria-label="Provisioning progress"
                 className="flex flex-col gap-2 font-mono text-sm"
               >
                 {visiblePhrases.map((phrase, index) => (

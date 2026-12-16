@@ -11,12 +11,12 @@ import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
 import { Label } from '@/components/ui/v3/label';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { OrganizationScope } from '@/features/orgs/guards/OrganizationScope';
 import {
   RegionCardGroups,
   RegionGlobe,
   type RegionOption,
-} from '@/features/orgs/projects/common/components/RegionPicker';
+} from '@/features/orgs/components/projects/RegionPicker';
+import { OrganizationScope } from '@/features/orgs/guards/OrganizationScope';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { getCreateProjectErrorMessage } from '@/features/orgs/utils/getCreateProjectErrorMessage';

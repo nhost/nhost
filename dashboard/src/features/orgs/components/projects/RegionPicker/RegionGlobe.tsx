@@ -598,6 +598,7 @@ export function RegionGlobe({
     };
   }, [locating, onLocatingChange]);
 
+  // Pins rotate out of the DOM, so only the stable region cards take focus.
   const pins = regions.flatMap((region) => {
     const pinLocation = getRegionLocation(region.city);
     if (!pinLocation || radius <= 0) {
@@ -612,7 +613,7 @@ export function RegionGlobe({
     if (depth <= 0.12) {
       return [];
     }
-    return [{ region, x: cx + x, y: cy + y, depth }];
+    return [{ region, x: cx + x, y: cy + y }];
   });
 
   return (
@@ -663,21 +664,18 @@ export function RegionGlobe({
         </Tooltip>
       </div>
 
-      <div role="radiogroup" aria-label="Region on the globe">
-        {pins.map(({ region, x, y, depth }) => {
+      <div aria-hidden="true">
+        {pins.map(({ region, x, y }) => {
           const isSelected = region.id === selectedId;
           const isHovered = region.id === hoveredId;
-          const onFront = depth > 0.12;
           return (
             <div key={region.id}>
-              {/* biome-ignore lint/a11y/useSemanticElements: custom radio option on the globe */}
               <button
                 type="button"
-                role="radio"
-                aria-checked={isSelected}
                 disabled={disabled || region.disabled}
                 aria-label={`${region.city}, ${region.country}`}
-                tabIndex={onFront ? 0 : -1}
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={(event) => {
                   if (!event.detail || !movedRef.current) {
                     onSelect(region.id);
@@ -691,11 +689,9 @@ export function RegionGlobe({
                   setPinHoverId(null);
                   onHover(null);
                 }}
-                style={{ left: x, top: y, opacity: onFront ? 1 : 0 }}
+                style={{ left: x, top: y }}
                 className={cn(
-                  'group absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition-opacity',
-                  'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  !onFront && 'pointer-events-none',
+                  'group absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full',
                   region.disabled
                     ? 'z-0 cursor-not-allowed'
                     : 'z-10 cursor-pointer',
@@ -720,9 +716,8 @@ export function RegionGlobe({
                   )}
                 />
               </button>
-              {onFront && (isHovered || isSelected) && (
+              {(isHovered || isSelected) && (
                 <span
-                  aria-hidden="true"
                   style={{ left: x, top: y - 16 }}
                   className={cn(
                     'pointer-events-none absolute flex -translate-x-1/2 -translate-y-full items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-1 text-xs shadow-md',

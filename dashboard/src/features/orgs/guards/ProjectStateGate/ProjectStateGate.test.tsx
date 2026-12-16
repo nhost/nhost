@@ -145,7 +145,7 @@ describe('ProjectStateGate', () => {
     expect(screen.queryByText('Application content')).not.toBeInTheDocument();
   });
 
-  it('should render the application in provisioning state', async () => {
+  it('waits for provisioning to finish before revealing a newly live project', async () => {
     mocks.useRouter.mockImplementation(() => getUseRouterObject());
     server.use(getProjectQuery);
     server.use(
@@ -156,6 +156,19 @@ describe('ProjectStateGate', () => {
       await screen.findByText('Application Provisioning'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Application content')).not.toBeInTheDocument();
+
+    server.use(getProjectStateQuery([{ stateId: ApplicationStatus.Live }]));
+    await queryClient.refetchQueries({ queryKey: ['projectWithState'] });
+
+    const finish = await screen.findByRole('button', {
+      name: 'Finish provisioning',
+    });
+    expect(screen.queryByText('Application content')).not.toBeInTheDocument();
+
+    const user = new TestUserEvent();
+    await user.click(finish);
+    expect(screen.getByText('Application content')).toBeVisible();
+    expect(finish).not.toBeInTheDocument();
   });
 
   it('clears the creation marker when the first status response is already live', async () => {
