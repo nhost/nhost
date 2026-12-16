@@ -102,7 +102,7 @@ func TestHasPendingApprovals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := hasPendingApprovals(tc.msgs); got != tc.want {
+			if got := hasPendingApprovals(asRecords(tc.msgs)); got != tc.want {
 				t.Errorf("hasPendingApprovals() = %v, want %v", got, tc.want)
 			}
 		})
@@ -402,8 +402,17 @@ func TestResumeAfterApprovalPersistsToolResultsOnLoopError(t *testing.T) {
 	}
 
 	s.resumeAfterApproval(
-		c, slog.Default(), w, p, agent, registry,
-		priorMessages, pendingCalls, decisions, sessionID,
+		c,
+		slog.Default(),
+		w,
+		p,
+		registry,
+		conversation{
+			messages: asRecords(priorMessages),
+		},
+		pendingCalls,
+		decisions,
+		newTurn(sessionID, agent, nil),
 	)
 
 	if len(captured) != len(pendingCalls) {
