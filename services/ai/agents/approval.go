@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
+	"github.com/nhost/nhost/services/ai/hasura"
 )
 
 var (
@@ -51,7 +52,7 @@ func (s *Service) HandleApproveTools(c *gin.Context) {
 		return
 	}
 
-	history, pendingCalls, err := s.loadPendingApprovals(c, logger, sessionID, req.Decisions)
+	history, pendingCalls, err := s.loadPendingApprovals(c, logger, sessionID, agent, req.Decisions)
 	if err != nil {
 		return
 	}
@@ -76,7 +77,7 @@ func (s *Service) HandleApproveTools(c *gin.Context) {
 		writer,
 		p,
 		registry,
-		history.messages,
+		history,
 		pendingCalls,
 		req.Decisions,
 		newTurn(sessionID, agent, history.lastTurnID),
@@ -108,9 +109,15 @@ func (s *Service) loadPendingApprovals(
 	c *gin.Context,
 	logger *slog.Logger,
 	sessionID string,
+	agent *hasura.GetAgent_AiAgent,
 	decisions []toolDecision,
 ) (conversation, []provider.ToolCall, error) {
-	history, err := s.loadMessages(c.Request.Context(), sessionID)
+	history, err := s.loadMessages(c.Request.Context(), logger, sessionID, agent)
+	if errors.Is(err, errContextConfig) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errContextConfig.Error()})
+		return conversation{}, nil, err
+	}
+
 	if err != nil {
 		logger.ErrorContext(
 			c.Request.Context(), "failed to load messages",
@@ -149,7 +156,7 @@ func (s *Service) resumeAfterApproval(
 	writer EventWriter,
 	p provider.Provider,
 	registry *tool.Registry,
-	messages []provider.Message,
+	history conversation,
 	pendingCalls []provider.ToolCall,
 	decisions []toolDecision,
 	turn messageTurn,
@@ -163,13 +170,14 @@ func (s *Service) resumeAfterApproval(
 		c, pendingCalls, decisionMap, registry, writer, logger,
 	)
 
+	history.messages = append(history.messages, toolResults...)
 	s.runAndPersist(
 		c.Request.Context(),
 		logger,
 		writer,
 		p,
 		registry,
-		withHistory(messages, toolResults),
+		history,
 		turn,
 		toolResults,
 	)

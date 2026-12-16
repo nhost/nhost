@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
 	"github.com/nhost/nhost/services/ai/hasura"
@@ -99,7 +100,12 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 		return
 	}
 
-	history, err := s.loadMessages(c.Request.Context(), sessionID)
+	history, err := s.loadMessages(c.Request.Context(), logger, sessionID, agent)
+	if errors.Is(err, errContextConfig) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errContextConfig.Error()})
+		return
+	}
+
 	if err != nil {
 		logger.ErrorContext(
 			c.Request.Context(), "failed to load messages",
@@ -115,13 +121,11 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 		return
 	}
 
-	userMsg := provider.Message{
-		Role:       provider.RoleUser,
-		Content:    message,
-		ToolCalls:  nil,
-		ToolCallID: "",
-		ToolName:   "",
-	}
+	var userMsg messageRecord
+
+	userMsg.id = uuid.NewString()
+	userMsg.Role = provider.RoleUser
+	userMsg.Content = message
 	history.messages = append(history.messages, userMsg)
 	turn := newTurn(sessionID, agent, nil)
 
@@ -131,7 +135,7 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 
 	setSSEHeaders(c)
 
-	s.streamAndPersist(c, logger, p, history.messages, turn)
+	s.streamAndPersist(c, logger, p, history, turn)
 }
 
 // persistUserMessageOrRespond persists the user's message before the agent loop
@@ -142,13 +146,9 @@ func (s *Service) persistUserMessageOrRespond(
 	c *gin.Context,
 	logger *slog.Logger,
 	turn messageTurn,
-	userMsg provider.Message,
+	userMsg messageRecord,
 ) bool {
-	var record messageRecord
-
-	record.Message = userMsg
-
-	err := s.persistMessages(c.Request.Context(), turn, []messageRecord{record})
+	err := s.persistMessages(c.Request.Context(), turn, []messageRecord{userMsg})
 	if err != nil {
 		logger.ErrorContext(
 			c.Request.Context(), "failed to persist user message",
@@ -242,14 +242,27 @@ func (s *Service) loadSessionAgent(
 }
 
 type conversation struct {
-	messages   []provider.Message
+	messages   []messageRecord
+	budget     contextBudget
 	lastTurnID *string
 }
 
 func (s *Service) loadMessages(
 	ctx context.Context,
+	logger *slog.Logger,
 	sessionID string,
+	agent *hasura.GetAgent_AiAgent,
 ) (conversation, error) {
+	budget, err := newBudget(agent.ContextConfig)
+	if err != nil {
+		logger.WarnContext(ctx, "invalid agent context configuration",
+			slog.String("agent_id", agent.ID), slog.String("session_id", sessionID),
+			slog.Any("error", err),
+		)
+
+		return conversation{}, err
+	}
+
 	where := &hasura.AiAgentMessagesBoolExp{ //nolint:exhaustruct
 		SessionID: &hasura.UUIDComparisonExp{ //nolint:exhaustruct
 			Eq: &sessionID,
@@ -273,13 +286,13 @@ func (s *Service) loadMessages(
 		lastTurnID = rows[len(rows)-1].TurnID
 	}
 
-	return conversation{messages: messages, lastTurnID: lastTurnID}, nil
+	return conversation{messages: messages, lastTurnID: lastTurnID, budget: budget}, nil
 }
 
 func convertHasuraMessages(
 	msgs []*hasura.GetAgentMessages_AiAgentMessages,
-) ([]provider.Message, error) {
-	messages := make([]provider.Message, 0, len(msgs))
+) ([]messageRecord, error) {
+	messages := make([]messageRecord, 0, len(msgs))
 
 	for _, m := range msgs {
 		msg := provider.Message{
@@ -309,7 +322,10 @@ func convertHasuraMessages(
 			msg.ToolName = *m.ToolName
 		}
 
-		messages = append(messages, msg)
+		var record messageRecord
+
+		record.id, record.Message = m.ID, msg
+		messages = append(messages, record)
 	}
 
 	return messages, nil
@@ -319,7 +335,7 @@ func (s *Service) streamAndPersist(
 	c *gin.Context,
 	logger *slog.Logger,
 	p provider.Provider,
-	messages []provider.Message,
+	history conversation,
 	turn messageTurn,
 ) {
 	registry, mcpMgr := s.buildToolRegistry(
@@ -338,7 +354,7 @@ func (s *Service) streamAndPersist(
 		NewSSEWriter(c.Writer),
 		p,
 		registry,
-		messages,
+		history,
 		turn,
 		nil,
 	)
@@ -352,18 +368,17 @@ func (s *Service) runAndPersist(
 	writer EventWriter,
 	p provider.Provider,
 	registry *tool.Registry,
-	messages []provider.Message,
+	history conversation,
 	turn messageTurn,
 	approved []messageRecord,
 ) {
 	persistCtx := context.WithoutCancel(ctx)
 
-	result, loopErr := RunAgentLoop(
+	result, loopErr := history.run(
 		ctx,
 		p,
 		turn.agent.Model,
 		turn.agent.Instructions,
-		messages,
 		registry,
 		writer,
 		logger,
@@ -396,7 +411,12 @@ func (s *Service) runAndPersist(
 	}
 
 	if loopErr != nil {
-		writeTerminalEvent(ctx, logger, writer, "error", "internal error")
+		reason := "internal error"
+		if errors.Is(loopErr, errContextLimit) {
+			reason = errContextLimit.Error()
+		}
+
+		writeTerminalEvent(ctx, logger, writer, "error", reason)
 
 		return
 	}
@@ -806,7 +826,7 @@ func handleLoadError(c *gin.Context, logger *slog.Logger, err error) {
 	}
 }
 
-func hasPendingApprovals(messages []provider.Message) bool {
+func hasPendingApprovals(messages []messageRecord) bool {
 	if len(messages) == 0 {
 		return false
 	}

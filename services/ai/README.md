@@ -87,6 +87,37 @@ data: {"input_tokens":1200,"output_tokens":85,"total_tokens":1285,"cache_read_to
 
 The service doesn't send execution metrics to the model or tools. The `usage` event excludes response IDs, provider-specific details and private continuation state.
 
+### Context budgets
+
+Set `ai.agents.context_config` (`contextConfig` in Hasura) to `{"context_window":128000}` to enable context management for an agent. The default, `{}`, keeps full replay. Set the window to match the model and gateway. For example:
+
+```json
+{
+  "context_window": 128000,
+  "reserve_tokens": 16000,
+  "tool_results": {"max_tokens": 8000, "prune_after_turns": 3}
+}
+```
+
+The service estimates the input before each model request, including instructions, tool definitions, and results. It starts with three bytes per token plus message overhead. These estimates aren't billing data or an exact tokenizer count.
+
+If the provider reports more input tokens than the estimate, the service adjusts the next request in the same loop. For estimates below 1,024 tokens, it subtracts the difference from the input budget. For larger estimates, it divides the budget by the ratio of reported to estimated tokens, up to a factor of three.
+
+Use only the keys shown above. Enter whole numbers without decimal points.
+
+| Setting | Range | Effect |
+| --- | --- | --- |
+| `context_window` | 1,024 to 100,000,000 | Sets the total window in tokens. |
+| `reserve_tokens` | 1 to `context_window` minus 1 | The service subtracts this from the window to get the input budget. The default is one eighth of the window. It doesn't set the provider's output limit. |
+| `tool_results.max_tokens` | 64 to 100,000,000 | Caps each tool result on every model request, even below budget. The default is 8,000 tokens. |
+| `tool_results.prune_after_turns` | 1 to 2,147,483,647 | Sets how many newer user messages make a result eligible for early pruning. The default is 3. Tool calls and approval requests don't start new turns. |
+
+Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID. PostgreSQL and SSE keep the full results.
+
+If the service rejects the stored configuration, both `/messages` and `/approve-tools` return HTTP 400 `invalid context configuration` before streaming. Correct the settings or reset `context_config` to `{}`.
+
+The service shortens only tool results. If the input still exceeds the budget, the stream returns `context budget exceeded` without calling the model. The user message stays in history. If the remaining history alone exceeds the budget, retrying in the same session won't help. Start a new session or increase `context_window` within the model's limit. If even a new session fails, shorten the instructions or remove unused tools.
+
 ## Agent provider configuration
 
 `AGENT_PROVIDERS` is a JSON array. Unset, empty, or whitespace-only values mean `[]`. Every declaration has a runtime instance `name`, an adapter `type`, and endpoint `configuration`:

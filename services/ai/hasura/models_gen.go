@@ -903,16 +903,17 @@ type AiAgentSessionsUpdates struct {
 
 // columns and relationships of "ai.agents"
 type AiAgents struct {
-	CreatedAt    time.Time      `json:"createdAt"`
-	Description  string         `json:"description"`
-	ID           string         `json:"id"`
-	Instructions string         `json:"instructions"`
-	Model        string         `json:"model"`
-	Name         string         `json:"name"`
-	Provider     string         `json:"provider"`
-	ToolsConfig  jsontext.Value `json:"toolsConfig"`
-	UpdatedAt    time.Time      `json:"updatedAt"`
-	UserID       *string        `json:"userID,omitempty"`
+	ContextConfig jsontext.Value `json:"contextConfig"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	Description   string         `json:"description"`
+	ID            string         `json:"id"`
+	Instructions  string         `json:"instructions"`
+	Model         string         `json:"model"`
+	Name          string         `json:"name"`
+	Provider      string         `json:"provider"`
+	ToolsConfig   jsontext.Value `json:"toolsConfig"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+	UserID        *string        `json:"userID,omitempty"`
 }
 
 // aggregated selection of "ai.agents"
@@ -930,53 +931,59 @@ type AiAgentsAggregateFields struct {
 
 // append existing jsonb value of filtered columns with new jsonb value
 type AiAgentsAppendInput struct {
-	ToolsConfig jsontext.Value `json:"toolsConfig,omitempty"`
+	ContextConfig jsontext.Value `json:"contextConfig,omitempty"`
+	ToolsConfig   jsontext.Value `json:"toolsConfig,omitempty"`
 }
 
 // Boolean expression to filter rows from the table "ai.agents". All fields are combined with a logical 'AND'.
 type AiAgentsBoolExp struct {
-	And          []*AiAgentsBoolExp        `json:"_and,omitempty"`
-	Not          *AiAgentsBoolExp          `json:"_not,omitempty"`
-	Or           []*AiAgentsBoolExp        `json:"_or,omitempty"`
-	CreatedAt    *TimestamptzComparisonExp `json:"createdAt,omitempty"`
-	Description  *StringComparisonExp      `json:"description,omitempty"`
-	ID           *UUIDComparisonExp        `json:"id,omitempty"`
-	Instructions *StringComparisonExp      `json:"instructions,omitempty"`
-	Model        *StringComparisonExp      `json:"model,omitempty"`
-	Name         *StringComparisonExp      `json:"name,omitempty"`
-	Provider     *StringComparisonExp      `json:"provider,omitempty"`
-	ToolsConfig  *JsonbComparisonExp       `json:"toolsConfig,omitempty"`
-	UpdatedAt    *TimestamptzComparisonExp `json:"updatedAt,omitempty"`
-	UserID       *UUIDComparisonExp        `json:"userID,omitempty"`
+	And           []*AiAgentsBoolExp        `json:"_and,omitempty"`
+	Not           *AiAgentsBoolExp          `json:"_not,omitempty"`
+	Or            []*AiAgentsBoolExp        `json:"_or,omitempty"`
+	ContextConfig *JsonbComparisonExp       `json:"contextConfig,omitempty"`
+	CreatedAt     *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	Description   *StringComparisonExp      `json:"description,omitempty"`
+	ID            *UUIDComparisonExp        `json:"id,omitempty"`
+	Instructions  *StringComparisonExp      `json:"instructions,omitempty"`
+	Model         *StringComparisonExp      `json:"model,omitempty"`
+	Name          *StringComparisonExp      `json:"name,omitempty"`
+	Provider      *StringComparisonExp      `json:"provider,omitempty"`
+	ToolsConfig   *JsonbComparisonExp       `json:"toolsConfig,omitempty"`
+	UpdatedAt     *TimestamptzComparisonExp `json:"updatedAt,omitempty"`
+	UserID        *UUIDComparisonExp        `json:"userID,omitempty"`
 }
 
 // delete the field or element with specified path (for JSON arrays, negative integers count from the end)
 type AiAgentsDeleteAtPathInput struct {
-	ToolsConfig []string `json:"toolsConfig,omitempty"`
+	ContextConfig []string `json:"contextConfig,omitempty"`
+	ToolsConfig   []string `json:"toolsConfig,omitempty"`
 }
 
 // delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
 type AiAgentsDeleteElemInput struct {
-	ToolsConfig *int64 `json:"toolsConfig,omitempty"`
+	ContextConfig *int64 `json:"contextConfig,omitempty"`
+	ToolsConfig   *int64 `json:"toolsConfig,omitempty"`
 }
 
 // delete key/value pair or string element. key/value pairs are matched based on their key value
 type AiAgentsDeleteKeyInput struct {
-	ToolsConfig *string `json:"toolsConfig,omitempty"`
+	ContextConfig *string `json:"contextConfig,omitempty"`
+	ToolsConfig   *string `json:"toolsConfig,omitempty"`
 }
 
 // input type for inserting data into table "ai.agents"
 type AiAgentsInsertInput struct {
-	CreatedAt    *time.Time     `json:"createdAt,omitempty"`
-	Description  *string        `json:"description,omitempty"`
-	ID           *string        `json:"id,omitempty"`
-	Instructions *string        `json:"instructions,omitempty"`
-	Model        *string        `json:"model,omitempty"`
-	Name         *string        `json:"name,omitempty"`
-	Provider     *string        `json:"provider,omitempty"`
-	ToolsConfig  jsontext.Value `json:"toolsConfig,omitempty"`
-	UpdatedAt    *time.Time     `json:"updatedAt,omitempty"`
-	UserID       *string        `json:"userID,omitempty"`
+	ContextConfig jsontext.Value `json:"contextConfig,omitempty"`
+	CreatedAt     *time.Time     `json:"createdAt,omitempty"`
+	Description   *string        `json:"description,omitempty"`
+	ID            *string        `json:"id,omitempty"`
+	Instructions  *string        `json:"instructions,omitempty"`
+	Model         *string        `json:"model,omitempty"`
+	Name          *string        `json:"name,omitempty"`
+	Provider      *string        `json:"provider,omitempty"`
+	ToolsConfig   jsontext.Value `json:"toolsConfig,omitempty"`
+	UpdatedAt     *time.Time     `json:"updatedAt,omitempty"`
+	UserID        *string        `json:"userID,omitempty"`
 }
 
 // aggregate max on columns
@@ -1029,16 +1036,17 @@ type AiAgentsOnConflict struct {
 
 // Ordering options when selecting data from "ai.agents".
 type AiAgentsOrderBy struct {
-	CreatedAt    *OrderBy `json:"createdAt,omitempty"`
-	Description  *OrderBy `json:"description,omitempty"`
-	ID           *OrderBy `json:"id,omitempty"`
-	Instructions *OrderBy `json:"instructions,omitempty"`
-	Model        *OrderBy `json:"model,omitempty"`
-	Name         *OrderBy `json:"name,omitempty"`
-	Provider     *OrderBy `json:"provider,omitempty"`
-	ToolsConfig  *OrderBy `json:"toolsConfig,omitempty"`
-	UpdatedAt    *OrderBy `json:"updatedAt,omitempty"`
-	UserID       *OrderBy `json:"userID,omitempty"`
+	ContextConfig *OrderBy `json:"contextConfig,omitempty"`
+	CreatedAt     *OrderBy `json:"createdAt,omitempty"`
+	Description   *OrderBy `json:"description,omitempty"`
+	ID            *OrderBy `json:"id,omitempty"`
+	Instructions  *OrderBy `json:"instructions,omitempty"`
+	Model         *OrderBy `json:"model,omitempty"`
+	Name          *OrderBy `json:"name,omitempty"`
+	Provider      *OrderBy `json:"provider,omitempty"`
+	ToolsConfig   *OrderBy `json:"toolsConfig,omitempty"`
+	UpdatedAt     *OrderBy `json:"updatedAt,omitempty"`
+	UserID        *OrderBy `json:"userID,omitempty"`
 }
 
 // primary key columns input for table: ai.agents
@@ -1048,21 +1056,23 @@ type AiAgentsPkColumnsInput struct {
 
 // prepend existing jsonb value of filtered columns with new jsonb value
 type AiAgentsPrependInput struct {
-	ToolsConfig jsontext.Value `json:"toolsConfig,omitempty"`
+	ContextConfig jsontext.Value `json:"contextConfig,omitempty"`
+	ToolsConfig   jsontext.Value `json:"toolsConfig,omitempty"`
 }
 
 // input type for updating data in table "ai.agents"
 type AiAgentsSetInput struct {
-	CreatedAt    *time.Time     `json:"createdAt,omitempty"`
-	Description  *string        `json:"description,omitempty"`
-	ID           *string        `json:"id,omitempty"`
-	Instructions *string        `json:"instructions,omitempty"`
-	Model        *string        `json:"model,omitempty"`
-	Name         *string        `json:"name,omitempty"`
-	Provider     *string        `json:"provider,omitempty"`
-	ToolsConfig  jsontext.Value `json:"toolsConfig,omitempty"`
-	UpdatedAt    *time.Time     `json:"updatedAt,omitempty"`
-	UserID       *string        `json:"userID,omitempty"`
+	ContextConfig jsontext.Value `json:"contextConfig,omitempty"`
+	CreatedAt     *time.Time     `json:"createdAt,omitempty"`
+	Description   *string        `json:"description,omitempty"`
+	ID            *string        `json:"id,omitempty"`
+	Instructions  *string        `json:"instructions,omitempty"`
+	Model         *string        `json:"model,omitempty"`
+	Name          *string        `json:"name,omitempty"`
+	Provider      *string        `json:"provider,omitempty"`
+	ToolsConfig   jsontext.Value `json:"toolsConfig,omitempty"`
+	UpdatedAt     *time.Time     `json:"updatedAt,omitempty"`
+	UserID        *string        `json:"userID,omitempty"`
 }
 
 // Streaming cursor of the table "aiAgents"
@@ -1075,16 +1085,17 @@ type AiAgentsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type AiAgentsStreamCursorValueInput struct {
-	CreatedAt    *time.Time     `json:"createdAt,omitempty"`
-	Description  *string        `json:"description,omitempty"`
-	ID           *string        `json:"id,omitempty"`
-	Instructions *string        `json:"instructions,omitempty"`
-	Model        *string        `json:"model,omitempty"`
-	Name         *string        `json:"name,omitempty"`
-	Provider     *string        `json:"provider,omitempty"`
-	ToolsConfig  jsontext.Value `json:"toolsConfig,omitempty"`
-	UpdatedAt    *time.Time     `json:"updatedAt,omitempty"`
-	UserID       *string        `json:"userID,omitempty"`
+	ContextConfig jsontext.Value `json:"contextConfig,omitempty"`
+	CreatedAt     *time.Time     `json:"createdAt,omitempty"`
+	Description   *string        `json:"description,omitempty"`
+	ID            *string        `json:"id,omitempty"`
+	Instructions  *string        `json:"instructions,omitempty"`
+	Model         *string        `json:"model,omitempty"`
+	Name          *string        `json:"name,omitempty"`
+	Provider      *string        `json:"provider,omitempty"`
+	ToolsConfig   jsontext.Value `json:"toolsConfig,omitempty"`
+	UpdatedAt     *time.Time     `json:"updatedAt,omitempty"`
+	UserID        *string        `json:"userID,omitempty"`
 }
 
 type AiAgentsUpdates struct {
@@ -5714,6 +5725,8 @@ type AiAgentsSelectColumn string
 
 const (
 	// column name
+	AiAgentsSelectColumnContextConfig AiAgentsSelectColumn = "contextConfig"
+	// column name
 	AiAgentsSelectColumnCreatedAt AiAgentsSelectColumn = "createdAt"
 	// column name
 	AiAgentsSelectColumnDescription AiAgentsSelectColumn = "description"
@@ -5736,6 +5749,7 @@ const (
 )
 
 var AllAiAgentsSelectColumn = []AiAgentsSelectColumn{
+	AiAgentsSelectColumnContextConfig,
 	AiAgentsSelectColumnCreatedAt,
 	AiAgentsSelectColumnDescription,
 	AiAgentsSelectColumnID,
@@ -5750,7 +5764,7 @@ var AllAiAgentsSelectColumn = []AiAgentsSelectColumn{
 
 func (e AiAgentsSelectColumn) IsValid() bool {
 	switch e {
-	case AiAgentsSelectColumnCreatedAt, AiAgentsSelectColumnDescription, AiAgentsSelectColumnID, AiAgentsSelectColumnInstructions, AiAgentsSelectColumnModel, AiAgentsSelectColumnName, AiAgentsSelectColumnProvider, AiAgentsSelectColumnToolsConfig, AiAgentsSelectColumnUpdatedAt, AiAgentsSelectColumnUserID:
+	case AiAgentsSelectColumnContextConfig, AiAgentsSelectColumnCreatedAt, AiAgentsSelectColumnDescription, AiAgentsSelectColumnID, AiAgentsSelectColumnInstructions, AiAgentsSelectColumnModel, AiAgentsSelectColumnName, AiAgentsSelectColumnProvider, AiAgentsSelectColumnToolsConfig, AiAgentsSelectColumnUpdatedAt, AiAgentsSelectColumnUserID:
 		return true
 	}
 	return false
@@ -5796,6 +5810,8 @@ type AiAgentsUpdateColumn string
 
 const (
 	// column name
+	AiAgentsUpdateColumnContextConfig AiAgentsUpdateColumn = "contextConfig"
+	// column name
 	AiAgentsUpdateColumnCreatedAt AiAgentsUpdateColumn = "createdAt"
 	// column name
 	AiAgentsUpdateColumnDescription AiAgentsUpdateColumn = "description"
@@ -5818,6 +5834,7 @@ const (
 )
 
 var AllAiAgentsUpdateColumn = []AiAgentsUpdateColumn{
+	AiAgentsUpdateColumnContextConfig,
 	AiAgentsUpdateColumnCreatedAt,
 	AiAgentsUpdateColumnDescription,
 	AiAgentsUpdateColumnID,
@@ -5832,7 +5849,7 @@ var AllAiAgentsUpdateColumn = []AiAgentsUpdateColumn{
 
 func (e AiAgentsUpdateColumn) IsValid() bool {
 	switch e {
-	case AiAgentsUpdateColumnCreatedAt, AiAgentsUpdateColumnDescription, AiAgentsUpdateColumnID, AiAgentsUpdateColumnInstructions, AiAgentsUpdateColumnModel, AiAgentsUpdateColumnName, AiAgentsUpdateColumnProvider, AiAgentsUpdateColumnToolsConfig, AiAgentsUpdateColumnUpdatedAt, AiAgentsUpdateColumnUserID:
+	case AiAgentsUpdateColumnContextConfig, AiAgentsUpdateColumnCreatedAt, AiAgentsUpdateColumnDescription, AiAgentsUpdateColumnID, AiAgentsUpdateColumnInstructions, AiAgentsUpdateColumnModel, AiAgentsUpdateColumnName, AiAgentsUpdateColumnProvider, AiAgentsUpdateColumnToolsConfig, AiAgentsUpdateColumnUpdatedAt, AiAgentsUpdateColumnUserID:
 		return true
 	}
 	return false
