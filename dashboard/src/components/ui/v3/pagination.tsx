@@ -14,27 +14,31 @@ function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
   );
 }
 
-const PaginationContent = ({
+function PaginationContent({
   className,
   ref,
   ...props
 }: React.ComponentPropsWithoutRef<'ul'> & {
   ref?: React.Ref<HTMLUListElement>;
-}) => (
-  <ul
-    ref={ref}
-    className={cn('flex flex-row items-center gap-1', className)}
-    {...props}
-  />
-);
+}) {
+  return (
+    <ul
+      ref={ref}
+      className={cn('flex flex-row items-center gap-1', className)}
+      {...props}
+    />
+  );
+}
 
-const PaginationItem = ({
+function PaginationItem({
   className,
   ref,
   ...props
 }: React.ComponentPropsWithoutRef<'li'> & {
   ref?: React.Ref<HTMLLIElement>;
-}) => <li ref={ref} className={className} {...props} />;
+}) {
+  return <li ref={ref} className={className} {...props} />;
+}
 
 type PaginationLinkProps = {
   isActive?: boolean;

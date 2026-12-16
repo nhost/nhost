@@ -12,7 +12,7 @@ const ToggleGroupContext = React.createContext<
   variant: 'default',
 });
 
-const ToggleGroup = ({
+function ToggleGroup({
   className,
   variant,
   size,
@@ -20,19 +20,21 @@ const ToggleGroup = ({
   ref,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
-  VariantProps<typeof toggleVariants>) => (
-  <ToggleGroupPrimitive.Root
-    ref={ref}
-    className={cn('flex items-center justify-center gap-1', className)}
-    {...props}
-  >
-    <ToggleGroupContext.Provider value={{ variant, size }}>
-      {children}
-    </ToggleGroupContext.Provider>
-  </ToggleGroupPrimitive.Root>
-);
+  VariantProps<typeof toggleVariants>) {
+  return (
+    <ToggleGroupPrimitive.Root
+      ref={ref}
+      className={cn('flex items-center justify-center gap-1', className)}
+      {...props}
+    >
+      <ToggleGroupContext.Provider value={{ variant, size }}>
+        {children}
+      </ToggleGroupContext.Provider>
+    </ToggleGroupPrimitive.Root>
+  );
+}
 
-const ToggleGroupItem = ({
+function ToggleGroupItem({
   className,
   children,
   variant,
@@ -40,7 +42,7 @@ const ToggleGroupItem = ({
   ref,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
-  VariantProps<typeof toggleVariants>) => {
+  VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext);
 
   return (
@@ -58,6 +60,6 @@ const ToggleGroupItem = ({
       {children}
     </ToggleGroupPrimitive.Item>
   );
-};
+}
 
 export { ToggleGroup, ToggleGroupItem };

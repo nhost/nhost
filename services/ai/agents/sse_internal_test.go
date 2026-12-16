@@ -92,7 +92,12 @@ func TestPersistUserMessageOrRespond(t *testing.T) {
 			c := gin.CreateTestContextOnly(rec, gin.New())
 			c.Request = httptest.NewRequest(http.MethodPost, "/", nil)
 
-			got := s.persistUserMessageOrRespond(c, slog.Default(), "sess1", userMsg)
+			got := s.persistUserMessageOrRespond(
+				c,
+				slog.Default(),
+				newTurn("sess1", testAgent(), nil),
+				messageRecord{Message: userMsg},
+			)
 			if got != tc.wantOK {
 				t.Fatalf("returned %v, want %v (status=%d)", got, tc.wantOK, rec.Code)
 			}
@@ -622,7 +627,13 @@ func TestOpenAICompatibleProviderFailureIsSafeForLogsAndSSE(t *testing.T) {
 			ToolName:   "",
 		},
 	}
-	service.streamAndPersist(c, logger, p, agent, messages, "session-id")
+	service.streamAndPersist(
+		c,
+		logger,
+		p,
+		conversation{messages: asRecords(messages)},
+		newTurn("session-id", agent, nil),
+	)
 
 	logs := logBuffer.String()
 	for _, marker := range []string{configuredURLMarker, configuredHeaderMarker} {
@@ -996,17 +1007,26 @@ func TestStreamAndPersistDetachedFromRequestContext(t *testing.T) {
 				provider.NewCompleteEvent(provider.StopReasonEndTurn),
 			))
 
-			var capturedCtxErr error
+			var (
+				capturedCtxErr error
+				logs           bytes.Buffer
+			)
 
 			mockHasura := mock.NewMockhasuraClient(ctrl)
 			mockHasura.EXPECT().
 				InsertAgentMessages(gomock.Any(), gomock.Any()).
 				DoAndReturn(func(
 					ctx context.Context,
-					_ []*hasura.AiAgentMessagesInsertInput,
+					rows []*hasura.AiAgentMessagesInsertInput,
 					_ ...any,
 				) (*hasura.InsertAgentMessages, error) {
 					capturedCtxErr = ctx.Err()
+
+					if tc.cancelRequest &&
+						(len(rows) != 1 || deptr(rows[0].Status) != statusInterrupted) {
+						t.Errorf("expected one interrupted assistant row, got %+v", rows)
+					}
+
 					return &hasura.InsertAgentMessages{InsertAiAgentMessages: nil}, nil
 				})
 
@@ -1028,7 +1048,16 @@ func TestStreamAndPersistDetachedFromRequestContext(t *testing.T) {
 				ID: "agent-1", Instructions: "be helpful",
 			}
 
-			s.streamAndPersist(c, slog.Default(), p, agent, nil, "sess-1")
+			logger := slog.New(slog.NewTextHandler(&logs, nil))
+			s.streamAndPersist(c, logger, p, conversation{}, newTurn("sess-1", agent, nil))
+
+			if strings.Contains(logs.String(), "level=ERROR") {
+				t.Errorf("unexpected error log: %s", logs.String())
+			}
+
+			if tc.cancelRequest && strings.Contains(rec.Body.String(), "event: error") {
+				t.Errorf("sent an error to a disconnected client: %s", rec.Body.String())
+			}
 
 			if capturedCtxErr != nil {
 				t.Errorf(
@@ -1095,7 +1124,7 @@ func TestStreamAndPersistPersistsPartialOnLoopError(t *testing.T) {
 		ID: "agent-1", Instructions: "be helpful",
 	}
 
-	s.streamAndPersist(c, slog.Default(), p, agent, nil, "sess-1")
+	s.streamAndPersist(c, slog.Default(), p, conversation{}, newTurn("sess-1", agent, nil))
 
 	if len(captured) == 0 {
 		t.Fatal(
@@ -1141,7 +1170,7 @@ func TestStreamAndPersistPersistsMidStreamContentOnLoopError(t *testing.T) {
 		Instructions: "be helpful",
 	}
 
-	s.streamAndPersist(c, slog.Default(), p, agent, nil, "sess-1")
+	s.streamAndPersist(c, slog.Default(), p, conversation{}, newTurn("sess-1", agent, nil))
 
 	if len(captured) != 1 {
 		t.Fatalf("expected 1 persisted partial message, got %d", len(captured))
@@ -1166,6 +1195,59 @@ func TestStreamAndPersistPersistsMidStreamContentOnLoopError(t *testing.T) {
 
 	if got := strings.Count(body, "event: error\n"); got != 1 {
 		t.Errorf("expected exactly 1 error SSE, got %d in %q", got, body)
+	}
+}
+
+func TestSendApprovalRequiredLogsWriteError(t *testing.T) {
+	t.Parallel()
+
+	var logs bytes.Buffer
+
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	writer := &failOnEventWriter{failEvent: "tool_approval_required"}
+	registry := tool.NewRegistry()
+	registry.SetRequiresApproval(testSearchToolName)
+	calls := []provider.ToolCall{{ID: "tc1", Name: testSearchToolName, Arguments: `{}`}}
+
+	svc := &Service{}
+	svc.sendApprovalRequired(t.Context(), writer, registry, calls, logger)
+
+	if !strings.Contains(logs.String(), "failed to send terminal event") ||
+		!strings.Contains(logs.String(), errEventWriteFailed.Error()) {
+		t.Errorf("expected approval write error in logs, got %s", logs.String())
+	}
+}
+
+func TestRunAndPersistLogsBothFailures(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	p := providermock.NewMockProvider(ctrl)
+	expectStreamResponses(p, eventChan(
+		provider.NewContentDeltaEvent("partial"),
+		provider.NewErrorEvent(errProviderStreamUp),
+	))
+
+	hc := mock.NewMockhasuraClient(ctrl)
+	hc.EXPECT().InsertAgentMessages(gomock.Any(), gomock.Any()).Return(nil, errTestInsertFailed)
+
+	var logs bytes.Buffer
+
+	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelError}))
+	writer := &fakeWriter{}
+	svc := &Service{hasura: hc}
+	svc.runAndPersist(t.Context(), logger, writer, p, tool.NewRegistry(), conversation{},
+		newTurn("sess-1", testAgent(), nil), nil)
+
+	for _, cause := range []error{errProviderStreamUp, errTestInsertFailed} {
+		if !strings.Contains(logs.String(), cause.Error()) {
+			t.Errorf("missing %q in logs: %s", cause, logs.String())
+		}
+	}
+
+	want := []string{"content_delta:partial", "error:failed to persist messages"}
+	if diff := cmp.Diff(want, writer.events); diff != "" {
+		t.Errorf("events (-want +got):\n%s", diff)
 	}
 }
 

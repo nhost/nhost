@@ -39,6 +39,58 @@ nhost [GLOBAL OPTIONS] [command [COMMAND OPTIONS]] [ARGUMENTS...]
 
 <div class="cli-command cli-l0">
 
+## cloud
+
+</div>
+
+<div class="cli-command cli-l1">
+
+### `nhost cloud graphql`
+
+<div class="cli-body">
+
+Inspect the Nhost Cloud GraphQL schema and send raw GraphQL requests.
+
+</div>
+
+</div>
+
+<div class="cli-command cli-l2">
+
+#### `nhost cloud graphql request`
+
+<div class="cli-body">
+
+Send a query or mutation to the Nhost Cloud API and print its data as JSON.
+
+| | |
+| --- | --- |
+| `--variables=""` | GraphQL variables as one JSON object. Default: `"{}"`. |
+
+</div>
+
+</div>
+
+<div class="cli-command cli-l2">
+
+#### `nhost cloud graphql schema`
+
+<div class="cli-body">
+
+Print a summary, or SDL for named query and mutation fields, from the bundled Cloud schema snapshot (offline, no login).
+
+| | |
+| --- | --- |
+| `--depth=""` | Print types through N reference levels (selected fields: 0; return and argument types: 1). Deeper types stay referenced but undefined. Used enums and custom scalars are always included. Use a large N for every needed type; requires at least one field name. Default: `1`. |
+
+</div>
+
+</div>
+
+---
+
+<div class="cli-command cli-l0">
+
 ## config
 
 </div>
@@ -269,7 +321,7 @@ Start local development environment.
 | `--apply-seeds` | Apply seeds. If the .nhost folder does not exist, seeds will be applied regardless of this flag. Env: `$NHOST_APPLY_SEEDS`. |
 | `--auth-port=""` | If specified, expose auth on this port. Not recommended. Default: `0`. |
 | `--ca-certificates=""` | Mounts and overrides path to CA certificates in the containers. Env: `$NHOST_CA_CERTIFICATES`. |
-| `--dashboard-version=""` | Dashboard version to use. Default: `"nhost/dashboard:3.14.0"`. Env: `$NHOST_DASHBOARD_VERSION`. |
+| `--dashboard-version=""` | Dashboard version to use. Default: `"nhost/dashboard:3.15.0"`. Env: `$NHOST_DASHBOARD_VERSION`. |
 | `--disable-tls` | Disable TLS. Env: `$NHOST_DISABLE_TLS`. |
 | `--down-on-error` | Skip confirmation. Env: `$NHOST_YES`. |
 | `--functions-port=""` | If specified, expose functions on this port. Not recommended. Default: `0`. |
@@ -302,7 +354,7 @@ Start local development environment connected to an Nhost Cloud project.
 | --- | --- |
 | `--apply-seeds` | Apply seeds. If the .nhost folder does not exist, seeds will be applied regardless of this flag. Env: `$NHOST_APPLY_SEEDS`. |
 | `--ca-certificates=""` | Mounts and overrides path to CA certificates in the containers. Env: `$NHOST_CA_CERTIFICATES`. |
-| `--dashboard-version=""` | Dashboard version to use. Default: `"nhost/dashboard:3.14.0"`. Env: `$NHOST_DASHBOARD_VERSION`. |
+| `--dashboard-version=""` | Dashboard version to use. Default: `"nhost/dashboard:3.15.0"`. Env: `$NHOST_DASHBOARD_VERSION`. |
 | `--disable-tls` | Disable TLS. Env: `$NHOST_DISABLE_TLS`. |
 | `--down-on-error` | Skip confirmation. Env: `$NHOST_YES`. |
 | `--hasura-console-port=""` | If specified, expose hasura console on this port. Not recommended. Default: `0`. |

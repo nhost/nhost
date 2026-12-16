@@ -8,6 +8,8 @@ fragment AiAutoEmbeddingsConfigurationFragment on aiAutoEmbeddingsConfiguration 
     query
     mutation
     lastRun
+    provider
+    dimensions
 }
 
 query GetAiAutoEmbeddingsConfigurations(
@@ -33,6 +35,7 @@ query GetAgent($id: uuid!) {
         provider
         model
         toolsConfig
+        contextConfig
         userID
         createdAt
         updatedAt
@@ -49,11 +52,14 @@ query GetAgentSession($id: uuid!) {
     }
 }
 
-query GetAgentMessages($where: aiAgentMessages_bool_exp) {
-    aiAgentMessages(where: $where, order_by: {createdAt: asc, seq: asc}) {
+query GetAgentMessages($where: aiAgentMessages_bool_exp!, $limit: Int, $direction: order_by!) {
+    aiAgentMessages(where: $where, limit: $limit, order_by: [{createdAt: $direction}, {seq: $direction}]) {
+        seq
         id
         sessionID
+        turnID
         role
+        status
         content
         toolCalls
         toolCallID
@@ -67,5 +73,28 @@ mutation InsertAgentMessages($objects: [aiAgentMessages_insert_input!]!) {
         returning {
             id
         }
+    }
+}
+
+query GetContextCheckpoint($sessionID: uuid!) {
+    aiAgentSession(id: $sessionID) {
+        contextRevision
+    }
+    aiAgentContextCheckpoint(sessionID: $sessionID) {
+        contextRevision
+        throughID
+        throughAt
+        throughSeq
+        policyHash
+        summary
+    }
+}
+
+mutation SaveContextCheckpoint($checkpoint: aiAgentContextCheckpoints_insert_input!) {
+    insertAiAgentContextCheckpoint(object: $checkpoint, on_conflict: {
+        constraint: agent_context_checkpoints_pkey,
+        update_columns: [contextRevision, throughID, throughAt, throughSeq, policyHash, summary]
+    }) {
+        sessionID
     }
 }

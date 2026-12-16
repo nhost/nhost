@@ -40,8 +40,8 @@ function resolveErrorMessage(
   return getInternalErrorMessage(error) || errorMessage;
 }
 
-export default async function execPromiseWithErrorToast(
-  call: () => Promise<unknown>,
+export default async function execPromiseWithErrorToast<T>(
+  call: () => Promise<T>,
   {
     loadingMessage,
     successMessage,
@@ -49,7 +49,7 @@ export default async function execPromiseWithErrorToast(
     onError,
   }: {
     loadingMessage: string;
-    successMessage?: string;
+    successMessage?: string | ((result: T) => string);
     errorMessage: string | ((error: Error) => string);
     onError?: (error: Error) => void;
   },
@@ -68,8 +68,12 @@ export default async function execPromiseWithErrorToast(
 
     toast.dismiss(loadingToastId);
 
-    if (successMessage) {
-      toast.success(successMessage, {
+    const message =
+      typeof successMessage === 'function'
+        ? successMessage(result)
+        : successMessage;
+    if (message) {
+      toast.success(message, {
         style: toastStyle.style,
         ...toastStyle.success,
       });

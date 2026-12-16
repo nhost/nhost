@@ -20,6 +20,21 @@ afterEach(() => {
   toast.remove();
 });
 
+it('returns the result without a success toast when no message is provided', async () => {
+  const success = vi.spyOn(toast, 'success');
+  try {
+    const result = await execPromiseWithErrorToast(async () => 'new-project', {
+      loadingMessage: 'Creating the project...',
+      errorMessage: 'Could not create the project.',
+    });
+
+    expect(result).toBe('new-project');
+    expect(success).not.toHaveBeenCalled();
+  } finally {
+    success.mockRestore();
+  }
+});
+
 it('shows the server-provided error message over the generic message', async () => {
   render(<div />);
 
