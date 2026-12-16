@@ -95,7 +95,8 @@ Set `ai.agents.context_config` (`contextConfig` in Hasura) to `{"context_window"
 {
   "context_window": 128000,
   "reserve_tokens": 16000,
-  "tool_results": {"max_tokens": 8000, "prune_after_turns": 3}
+  "tool_results": {"max_tokens": 8000, "prune_after_turns": 3},
+  "recall": {"enabled": true, "max_results": 5, "max_tokens": 8000}
 }
 ```
 
@@ -103,7 +104,7 @@ The service estimates the input before each model request, including instruction
 
 If the provider reports more input tokens than the estimate, the service adjusts the next request in the same loop. For estimates below 1,024 tokens, it subtracts the difference from the input budget. For larger estimates, it divides the budget by the ratio of reported to estimated tokens, up to a factor of three.
 
-Use only the keys shown above. Enter whole numbers without decimal points.
+Use only the keys shown above. Enter whole numbers without decimal points for numeric settings. The limits on `recall.max_results` and `recall.max_tokens` apply even when `recall.enabled` is `false`.
 
 | Setting | Range | Effect |
 | --- | --- | --- |
@@ -111,12 +112,40 @@ Use only the keys shown above. Enter whole numbers without decimal points.
 | `reserve_tokens` | 1 to `context_window` minus 1 | The service subtracts this from the window to get the input budget. The default is one eighth of the window. It doesn't set the provider's output limit. |
 | `tool_results.max_tokens` | 64 to 100,000,000 | Caps each tool result on every model request, even below budget. The default is 8,000 tokens. |
 | `tool_results.prune_after_turns` | 1 to 2,147,483,647 | Sets how many newer user messages make a result eligible for early pruning. The default is 3. Tool calls and approval requests don't start new turns. |
+| `recall.enabled` | `true` or `false` | Adds the `recall` tool when you set a context window. The default is `true`. |
+| `recall.max_results` | 1 to 20 | Limits the number of messages per page. The default is 5. |
+| `recall.max_tokens` | 64 to 16,000 | Caps each recall response. The default is 8,000 tokens. The service also caps each page at `tool_results.max_tokens` and a quarter of the initial input budget, with a minimum cap of 64 tokens. |
 
-Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID. PostgreSQL and SSE keep the full results.
+Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID unless the result comes from `recall`. PostgreSQL and SSE keep the full results.
 
 If the service rejects the stored configuration, both `/messages` and `/approve-tools` return HTTP 400 `invalid context configuration` before streaming. Correct the settings or reset `context_config` to `{}`.
 
 The service shortens only tool results. If the input still exceeds the budget, the stream returns `context budget exceeded` without calling the model. The user message stays in history. If the remaining history alone exceeds the budget, retrying in the same session won't help. Start a new session or increase `context_window` within the model's limit. If even a new session fails, shorten the instructions or remove unused tools.
+
+### Session recall
+
+When you set a context window, the service adds a `recall` tool by default. Set `recall.enabled` to `false` to disable it without turning off context management. The model can search only the current session, including tool results from the current turn. It can also read a message by its UUID, which stays the same after the service saves it.
+
+Choose one lookup per call. Reading a past search or database result doesn't run that tool again.
+
+| Arguments | Result |
+| --- | --- |
+| `{"query":"horror 2026","limit":3}` | Up to three messages containing either term. Messages with both terms come first. |
+| `{"recent":true,"limit":5}` | The latest five messages, newest first. Use this for follow-ups when you don't know the message IDs. |
+| `{"expand":["<message UUID>"]}` | Original text, including public tool arguments. Supply up to 20 IDs in the order you want to read them. |
+| `{"range":["<first UUID>","<last UUID>"]}` | Messages in chronological order, including both endpoints. |
+
+Use short, distinctive keywords in `query` (up to 256 bytes). Search splits the query at whitespace and ignores case. It matches parts of words and ranks messages by the number of distinct terms they contain, newest first for ties.
+
+For `query`, `recent`, and `range`, `limit` sets the number of messages per page. The service caps it at `recall.max_results` and may return fewer messages to fit the token budget. When you see `[more: request next page]`, repeat the call with the same limit and increase `page` by one. Pages start at 1.
+
+An excerpt that starts partway through a message shows its starting byte, for example `[from byte_offset: 900]`. To read from the beginning, pass the message ID to `expand` with `byte_offset` set to 0.
+
+To continue a clipped message, pass its ID and the next `byte_offset` to `expand`. For example, `{"expand":["<message UUID>"],"byte_offset":4000,"byte_limit":2000}` reads up to 2,000 bytes starting at byte 4,000. These fields work only with one ID. The default offset is 0. `expand` doesn't accept `offset` or `limit`.
+
+Recall excludes previous recall results and private provider state. The application receives the result over SSE. If the arguments are invalid, the tool returns guidance on how to correct the call.
+
+After the next user message, the service caps each earlier recall result at 64 tokens in model requests, even below budget. This cap applies regardless of `tool_results.max_tokens` and `tool_results.prune_after_turns`. The truncation note tells the model to repeat the lookup instead of showing an ID it can't expand. PostgreSQL and SSE keep the full result.
 
 ## Agent provider configuration
 

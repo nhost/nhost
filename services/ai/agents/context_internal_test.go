@@ -29,6 +29,13 @@ func TestContextBudget(t *testing.T) {
 		{`{"context_window":1024,"tool_results":{"max_tokens":-3}}`, 0, "max_tokens"},
 		{`{"context_window":1024,"tool_results":{"max_tokens":100000001}}`, 0, "max_tokens"},
 		{`{"context_window":1024,"tool_results":{"prune_after_turns":2147483648}}`, 0, "prune_after_turns"},
+		{`{"context_window":1024,"recall":{"enabled":false}}`, 896, ""},
+		{`{"context_window":1024,"recall":{"max_tokens":64,"max_results":1}}`, 896, ""},
+		{`{"context_window":1024,"recall":{"max_tokens":16000,"max_results":20}}`, 896, ""},
+		{`{"context_window":1024,"recall":{"max_tokens":63}}`, 0, "recall.max_tokens"},
+		{`{"context_window":1024,"recall":{"max_tokens":16001}}`, 0, "recall.max_tokens"},
+		{`{"context_window":1024,"recall":{"enabled":false,"max_results":0}}`, 0, "recall.max_results"},
+		{`{"context_window":1024,"recall":{"max_results":21}}`, 0, "recall.max_results"},
 		{`{"context_window":1024,"typo":1}`, 0, "typo"},
 	} {
 		t.Run(tc.config, func(t *testing.T) {
