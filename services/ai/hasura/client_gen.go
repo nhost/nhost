@@ -221,6 +221,7 @@ type GetAgentMessages_AiAgentMessages struct {
 	ToolCallID *string        "json:\"toolCallID,omitempty\" graphql:\"toolCallID\""
 	ToolCalls  jsontext.Value "json:\"toolCalls,omitempty\" graphql:\"toolCalls\""
 	ToolName   *string        "json:\"toolName,omitempty\" graphql:\"toolName\""
+	TurnID     *string        "json:\"turnID,omitempty\" graphql:\"turnID\""
 }
 
 func (t *GetAgentMessages_AiAgentMessages) GetContent() string {
@@ -270,6 +271,12 @@ func (t *GetAgentMessages_AiAgentMessages) GetToolName() *string {
 		t = &GetAgentMessages_AiAgentMessages{}
 	}
 	return t.ToolName
+}
+func (t *GetAgentMessages_AiAgentMessages) GetTurnID() *string {
+	if t == nil {
+		t = &GetAgentMessages_AiAgentMessages{}
+	}
+	return t.TurnID
 }
 
 type InsertAgentMessages_InsertAiAgentMessages_Returning struct {
@@ -499,6 +506,7 @@ const GetAgentMessagesDocument = `query GetAgentMessages ($where: aiAgentMessage
 	aiAgentMessages(where: $where, order_by: {createdAt:asc,seq:asc}) {
 		id
 		sessionID
+		turnID
 		role
 		content
 		toolCalls

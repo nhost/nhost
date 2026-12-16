@@ -49,6 +49,44 @@ POST /v1/agents/sessions/:sessionID/approve-tools
 
 Both routes remain registered when no providers are configured. An authorized, resolvable session whose selected provider is unavailable receives the secret-free HTTP 400 response `provider not available`.
 
+### Turn usage and tool execution
+
+Each user message starts a turn. In `ai.agent_messages`, the user message, assistant responses and tool results share a `turn_id` (`turnID` in Hasura), even when a tool needs approval. Older rows keep `NULL` values. If an approval predates the migration, the service assigns a turn ID when it resumes.
+
+Each assistant row records one model request, even if the model asks for several tools at once. It stores the configured `provider` and `model`, the provider response ID when available, `duration_ms` and `time_to_first_token_ms`. The first text or tool call event starts the output. Each tool result has its own row.
+
+Use `status` to distinguish a failed request from an interrupted stream. User rows leave `status` as `NULL`.
+
+If a request fails or the client cancels it, the service saves an assistant row only if it received text or usage metrics. For example, a rate limit error before the first chunk leaves no assistant row, so counting rows by `status` can miss failures. A failed request can also have usage in history even though the client never received a `usage` event.
+
+| `status` | Assistant row | Tool row |
+| --- | --- | --- |
+| `completed` | The stream finished with a stop reason. | The tool ran successfully. |
+| `failed` | The provider or stream returned an error. | The tool failed or the service couldn't find it. |
+| `interrupted` | The client canceled the request, the adapter finished without a stop reason or an error, or the service couldn't send the `usage` event. | The tool returned an error after request cancellation. |
+| `denied` | Not applicable | The user declined the call. |
+| `skipped` | Not applicable | The service didn't run the tool because it couldn't send an earlier tool result to the client. |
+
+A tool row has `duration_ms` only if execution started. Denied, skipped and unknown tools have no duration.
+
+When the loop reaches its 25-iteration limit, the last iteration's tools have already run. The client receives an `error` event, but the limit doesn't mark those tools as `skipped`.
+
+On assistant rows, `stop_reason` maps the provider's finish reason to `end_turn`, `tool_use`, `max_tokens` or `refusal`. If the adapter finishes without a stop reason or an error, `stop_reason` stays `NULL` and `status` is `interrupted` even if the client receives `done`. The OpenAI Responses adapter treats a stream that ends without a terminal event as an error. The client receives `error` instead of `done`, and any assistant row for that request has `status` set to `failed`.
+
+When a provider reports usage, the stream can include one `usage` event per model request, before tool execution, an approval pause or `done`. For example:
+
+```text
+event: usage
+data: {"input_tokens":1200,"output_tokens":85,"total_tokens":1285,"cache_read_tokens":800,"reasoning_tokens":5,"cost_usd":"0.004"}
+```
+
+- `input_tokens` includes cache reads and writes. `output_tokens` includes reasoning. Don't add `cache_read_tokens`, `cache_write_tokens` or `reasoning_tokens` again. `total_tokens` is the provider's reported total. The database also stores provider-specific token counts in `usage_details`.
+- Tool definitions contribute to input. Generating tool arguments contributes to output. When the model receives the results, they count toward the next request's input. Sum usage across assistant rows for consumption, not for context size.
+- The service stores reported costs as PostgreSQL `numeric` with `cost_source` set to `reported`. The event uses a decimal string. OpenAI and Anthropic adapters accept `usage.cost_usd` or `usage.cost` in USD. For `usage.cost`, the service assumes USD if the gateway omits `currency`. It never estimates prices.
+- Missing metrics stay `NULL` and don't appear in the event. An interrupted stream can lose the final usage report. The Gemini SDK can't distinguish zero from an absent counter, so the service treats zero as unknown for Gemini. If Gemini reports only thinking tokens as output, `output_tokens` equals `reasoning_tokens`. Message history isn't a billing ledger.
+
+The service doesn't send execution metrics to the model or tools. The `usage` event excludes response IDs, provider-specific details and private continuation state.
+
 ## Agent provider configuration
 
 `AGENT_PROVIDERS` is a JSON array. Unset, empty, or whitespace-only values mean `[]`. Every declaration has a runtime instance `name`, an adapter `type`, and endpoint `configuration`:
@@ -139,6 +177,8 @@ https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat
 ```
 
 For local Ollama, use `http://localhost:11434/v1` when the AI binary runs on the host or `http://host.docker.internal:11434/v1` from the development container. Headers may be omitted for a zero-auth endpoint. Compatibility covers the streamed Chat Completions subset used by agents: text deltas, function tool calls, finish reasons, cancellation, and multi-turn tool execution.
+
+Every Chat Completions request includes `"stream_options": {"include_usage": true}`. The target must accept or ignore this field. Usage can arrive in a final chunk with an empty `choices` array. If the target returns no usage, the token and cost columns stay `NULL` and the service sends no `usage` event.
 
 ## HTTP endpoints
 

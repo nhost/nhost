@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -98,7 +99,7 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 		return
 	}
 
-	messages, err := s.loadMessages(c.Request.Context(), sessionID)
+	history, err := s.loadMessages(c.Request.Context(), sessionID)
 	if err != nil {
 		logger.ErrorContext(
 			c.Request.Context(), "failed to load messages",
@@ -109,7 +110,7 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 		return
 	}
 
-	if hasPendingApprovals(messages) {
+	if hasPendingApprovals(history.messages) {
 		c.JSON(http.StatusConflict, gin.H{"error": "session has pending tool approvals"})
 		return
 	}
@@ -121,15 +122,16 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 		ToolCallID: "",
 		ToolName:   "",
 	}
-	messages = append(messages, userMsg)
+	history.messages = append(history.messages, userMsg)
+	turn := newTurn(sessionID, agent, nil)
 
-	if !s.persistUserMessageOrRespond(c, logger, sessionID, userMsg) {
+	if !s.persistUserMessageOrRespond(c, logger, turn, userMsg) {
 		return
 	}
 
 	setSSEHeaders(c)
 
-	s.streamAndPersist(c, logger, p, agent, messages, sessionID)
+	s.streamAndPersist(c, logger, p, history.messages, turn)
 }
 
 // persistUserMessageOrRespond persists the user's message before the agent loop
@@ -139,14 +141,18 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 func (s *Service) persistUserMessageOrRespond(
 	c *gin.Context,
 	logger *slog.Logger,
-	sessionID string,
+	turn messageTurn,
 	userMsg provider.Message,
 ) bool {
-	err := s.persistMessages(c.Request.Context(), sessionID, []provider.Message{userMsg})
+	var record messageRecord
+
+	record.Message = userMsg
+
+	err := s.persistMessages(c.Request.Context(), turn, []messageRecord{record})
 	if err != nil {
 		logger.ErrorContext(
 			c.Request.Context(), "failed to persist user message",
-			slog.String("session_id", sessionID), slog.String("error", err.Error()),
+			slog.String("session_id", turn.sessionID), slog.String("error", err.Error()),
 		)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to persist message"})
 
@@ -235,10 +241,15 @@ func (s *Service) loadSessionAgent(
 	return agentResp.AiAgent, nil
 }
 
+type conversation struct {
+	messages   []provider.Message
+	lastTurnID *string
+}
+
 func (s *Service) loadMessages(
 	ctx context.Context,
 	sessionID string,
-) ([]provider.Message, error) {
+) (conversation, error) {
 	where := &hasura.AiAgentMessagesBoolExp{ //nolint:exhaustruct
 		SessionID: &hasura.UUIDComparisonExp{ //nolint:exhaustruct
 			Eq: &sessionID,
@@ -247,10 +258,22 @@ func (s *Service) loadMessages(
 
 	msgsResp, err := s.hasura.GetAgentMessages(ctx, where)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load messages: %w", err)
+		return conversation{}, fmt.Errorf("failed to load messages: %w", err)
 	}
 
-	return convertHasuraMessages(msgsResp.AiAgentMessages)
+	rows := msgsResp.AiAgentMessages
+
+	messages, err := convertHasuraMessages(rows)
+	if err != nil {
+		return conversation{}, err
+	}
+
+	var lastTurnID *string
+	if len(rows) > 0 {
+		lastTurnID = rows[len(rows)-1].TurnID
+	}
+
+	return conversation{messages: messages, lastTurnID: lastTurnID}, nil
 }
 
 func convertHasuraMessages(
@@ -268,13 +291,14 @@ func convertHasuraMessages(
 		}
 
 		if len(m.ToolCalls) > 0 {
-			var toolCalls []provider.ToolCall
-
-			if err := json.Unmarshal(m.ToolCalls, &toolCalls); err != nil {
+			if err := json.Unmarshal(m.ToolCalls, &msg.ToolCalls); err != nil {
 				return nil, fmt.Errorf("failed to unmarshal tool calls: %w", err)
 			}
+		}
 
-			msg.ToolCalls = toolCalls
+		// Usage-only rows have no replayable content. Hasura can encode absent calls as null.
+		if msg.Role == provider.RoleAssistant && msg.Content == "" && len(msg.ToolCalls) == 0 {
+			continue
 		}
 
 		if m.ToolCallID != nil {
@@ -295,76 +319,84 @@ func (s *Service) streamAndPersist(
 	c *gin.Context,
 	logger *slog.Logger,
 	p provider.Provider,
-	agent *hasura.GetAgent_AiAgent,
 	messages []provider.Message,
-	sessionID string,
+	turn messageTurn,
 ) {
-	registry, mcpMgr := s.buildToolRegistry(c.Request.Context(), agent, logger, c.Request.Header)
+	registry, mcpMgr := s.buildToolRegistry(
+		c.Request.Context(),
+		turn.agent,
+		logger,
+		c.Request.Header,
+	)
 	if mcpMgr != nil {
 		defer mcpMgr.Close()
 	}
 
-	writer := NewSSEWriter(c.Writer)
-
-	// Detach the persistence context from the request: if the SSE client
-	// disconnects mid-turn, we still need to record assistant tokens and tool
-	// results that were already streamed to the wire, otherwise history is
-	// silently corrupted on the next request.
-	persistCtx := context.WithoutCancel(c.Request.Context())
-
-	result, err := RunAgentLoop(
+	s.runAndPersist(
 		c.Request.Context(),
+		logger,
+		NewSSEWriter(c.Writer),
 		p,
-		agent.Model,
-		agent.Instructions,
+		registry,
+		messages,
+		turn,
+		nil,
+	)
+}
+
+// Persist any approval results before the resumed loop's output, even on a
+// stream failure. A disconnect must not cause completed tools to run again.
+func (s *Service) runAndPersist(
+	ctx context.Context,
+	logger *slog.Logger,
+	writer EventWriter,
+	p provider.Provider,
+	registry *tool.Registry,
+	messages []provider.Message,
+	turn messageTurn,
+	approved []messageRecord,
+) {
+	persistCtx := context.WithoutCancel(ctx)
+
+	result, loopErr := RunAgentLoop(
+		ctx,
+		p,
+		turn.agent.Model,
+		turn.agent.Instructions,
 		messages,
 		registry,
 		writer,
 		logger,
 	)
-	if err != nil {
-		logger.ErrorContext(
-			c.Request.Context(),
-			"agent loop error",
-			slog.String("error", err.Error()),
-		)
 
-		if len(result.Messages) > 0 {
-			if perr := s.persistMessages(persistCtx, sessionID, result.Messages); perr != nil {
-				logger.ErrorContext(
-					persistCtx, "failed to persist partial messages",
-					slog.String("error", perr.Error()),
-				)
-			}
+	clientCanceled := errors.Is(loopErr, context.Canceled) && errors.Is(ctx.Err(), context.Canceled)
+	if clientCanceled {
+		logger.InfoContext(ctx, "agent loop canceled by client")
+	} else if loopErr != nil {
+		logger.ErrorContext(ctx, "agent loop error", slog.String("error", loopErr.Error()))
+	}
+
+	toPersist := slices.Concat(approved, result.Messages)
+	if len(toPersist) > 0 {
+		if err := s.persistMessages(persistCtx, turn, toPersist); err != nil {
+			logger.ErrorContext(
+				persistCtx,
+				"failed to persist messages",
+				slog.String("error", err.Error()),
+			)
+
+			writeTerminalEvent(persistCtx, logger, writer, "error", "failed to persist messages")
+
+			return
 		}
+	}
 
-		_ = writer.WriteEvent("error", "internal error")
-		writer.Flush()
-
+	if clientCanceled {
 		return
 	}
 
-	s.completeLoop(persistCtx, logger, writer, registry, result, result.Messages, sessionID)
-}
-
-func (s *Service) completeLoop(
-	persistCtx context.Context,
-	logger *slog.Logger,
-	writer EventWriter,
-	registry *tool.Registry,
-	result LoopResult,
-	messagesToPersist []provider.Message,
-	sessionID string,
-) {
-	if err := s.persistMessages(persistCtx, sessionID, messagesToPersist); err != nil {
-		logger.ErrorContext(
-			persistCtx,
-			"failed to persist messages",
-			slog.String("error", err.Error()),
-		)
-
-		_ = writer.WriteEvent("error", "failed to persist messages")
-		writer.Flush()
+	if loopErr != nil {
+		writeTerminalEvent(ctx, logger, writer, "error", "internal error")
 
 		return
 	}
@@ -374,8 +406,18 @@ func (s *Service) completeLoop(
 		return
 	}
 
-	_ = writer.WriteEvent("done", "")
-	writer.Flush()
+	writeTerminalEvent(ctx, logger, writer, "done", "")
+}
+
+func writeTerminalEvent(
+	ctx context.Context,
+	logger *slog.Logger,
+	writer EventWriter,
+	event, data string,
+) {
+	if err := writeEventAndFlush(writer, event, data); err != nil {
+		logger.ErrorContext(ctx, "failed to send terminal event", slog.Any("error", err))
+	}
 }
 
 func (s *Service) sendApprovalRequired(
@@ -410,14 +452,12 @@ func (s *Service) sendApprovalRequired(
 			slog.String("error", err.Error()),
 		)
 
-		_ = writer.WriteEvent("error", "internal error")
-		writer.Flush()
+		writeTerminalEvent(ctx, logger, writer, "error", "internal error")
 
 		return
 	}
 
-	_ = writer.WriteEvent("tool_approval_required", string(payload))
-	writer.Flush()
+	writeTerminalEvent(ctx, logger, writer, "tool_approval_required", string(payload))
 }
 
 func setSSEHeaders(c *gin.Context) {
@@ -728,47 +768,6 @@ func applyMCPApprovalConfig(
 			}
 		}
 	}
-}
-
-func (s *Service) persistMessages(
-	ctx context.Context,
-	sessionID string,
-	messages []provider.Message,
-) error {
-	objects := make([]*hasura.AiAgentMessagesInsertInput, 0, len(messages))
-
-	for _, msg := range messages {
-		object := &hasura.AiAgentMessagesInsertInput{ //nolint:exhaustruct
-			SessionID: &sessionID,
-			Role:      &msg.Role,
-			Content:   &msg.Content,
-		}
-
-		if len(msg.ToolCalls) > 0 {
-			b, err := json.Marshal(msg.ToolCalls)
-			if err != nil {
-				return fmt.Errorf("failed to marshal tool calls: %w", err)
-			}
-
-			object.ToolCalls = b
-		}
-
-		if msg.ToolCallID != "" {
-			object.ToolCallID = &msg.ToolCallID
-		}
-
-		if msg.ToolName != "" {
-			object.ToolName = &msg.ToolName
-		}
-
-		objects = append(objects, object)
-	}
-
-	if _, err := s.hasura.InsertAgentMessages(ctx, objects); err != nil {
-		return fmt.Errorf("failed to insert messages: %w", err)
-	}
-
-	return nil
 }
 
 func handleAuthError(c *gin.Context, logger *slog.Logger, err error) {

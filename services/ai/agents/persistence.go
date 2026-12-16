@@ -1,0 +1,127 @@
+package agents
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/nhost/nhost/services/ai/agents/provider"
+	"github.com/nhost/nhost/services/ai/hasura"
+)
+
+// One user message can span several model invocations and approval requests.
+// The turn ID stays fixed; each request snapshots the current agent settings.
+type messageTurn struct {
+	sessionID string
+	id        string
+	agent     *hasura.GetAgent_AiAgent
+}
+
+func newTurn(sessionID string, agent *hasura.GetAgent_AiAgent, resumeID *string) messageTurn {
+	// Pending approvals from before the migration have no turn ID.
+	if resumeID == nil {
+		resumeID = new(uuid.NewString())
+	}
+
+	return messageTurn{sessionID: sessionID, id: *resumeID, agent: agent}
+}
+
+func (s *Service) persistMessages(
+	ctx context.Context,
+	turn messageTurn,
+	messages []messageRecord,
+) error {
+	objects := make([]*hasura.AiAgentMessagesInsertInput, 0, len(messages))
+	for _, msg := range messages {
+		object, err := turn.insertInput(msg)
+		if err != nil {
+			return err
+		}
+
+		objects = append(objects, object)
+	}
+
+	if _, err := s.hasura.InsertAgentMessages(ctx, objects); err != nil {
+		return fmt.Errorf("failed to insert messages: %w", err)
+	}
+
+	return nil
+}
+
+func (turn messageTurn) insertInput(msg messageRecord) (*hasura.AiAgentMessagesInsertInput, error) {
+	object := &hasura.AiAgentMessagesInsertInput{ //nolint:exhaustruct
+		SessionID:          &turn.sessionID,
+		TurnID:             &turn.id,
+		Role:               &msg.Role,
+		Content:            &msg.Content,
+		DurationMs:         msg.durationMs,
+		TimeToFirstTokenMs: msg.firstTokenMs,
+	}
+	if msg.status != "" {
+		object.Status = &msg.status
+	}
+
+	if msg.Role == provider.RoleAssistant {
+		object.Provider = &turn.agent.Provider
+		object.Model = &turn.agent.Model
+
+		if msg.stopReason != "" {
+			object.StopReason = &msg.stopReason
+		}
+
+		if msg.usage != nil {
+			if err := setUsage(object, msg.usage); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	if len(msg.ToolCalls) > 0 {
+		b, err := json.Marshal(msg.ToolCalls)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal tool calls: %w", err)
+		}
+
+		object.ToolCalls = b
+	}
+
+	if msg.ToolCallID != "" {
+		object.ToolCallID = &msg.ToolCallID
+	}
+
+	if msg.ToolName != "" {
+		object.ToolName = &msg.ToolName
+	}
+
+	return object, nil
+}
+
+func setUsage(object *hasura.AiAgentMessagesInsertInput, usage *provider.Usage) error {
+	if usage.ResponseID != "" {
+		object.ProviderResponseID = &usage.ResponseID
+	}
+
+	object.InputTokens = usage.InputTokens
+	object.OutputTokens = usage.OutputTokens
+	object.TotalTokens = usage.TotalTokens
+	object.CacheReadTokens = usage.CacheReadTokens
+	object.CacheWriteTokens = usage.CacheWriteTokens
+	object.ReasoningTokens = usage.ReasoningTokens
+
+	if usage.CostUSD != nil {
+		object.CostUsd = usage.CostUSD
+		object.CostSource = new("reported")
+	}
+
+	if len(usage.Details) > 0 {
+		details, err := json.Marshal(usage.Details)
+		if err != nil {
+			return fmt.Errorf("marshal token breakdown: %w", err)
+		}
+
+		object.UsageDetails = details
+	}
+
+	return nil
+}
