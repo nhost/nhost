@@ -123,6 +123,22 @@ func createEvent(
 	return nil
 }
 
+func agentColumns() map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig {
+	return map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
+		"id":             {CustomName: "id"},
+		"created_at":     {CustomName: "createdAt"},
+		"updated_at":     {CustomName: "updatedAt"},
+		"user_id":        {CustomName: "userID"},
+		"name":           {CustomName: "name"},
+		"description":    {CustomName: "description"},
+		"instructions":   {CustomName: "instructions"},
+		"provider":       {CustomName: "provider"},
+		"model":          {CustomName: "model"},
+		"tools_config":   {CustomName: "toolsConfig"},
+		"context_config": {CustomName: "contextConfig"},
+	}
+}
+
 func tableAgents(ctx context.Context, cl *hasura.Client) error {
 	table := &hasura.TrackTableRequest{
 		Type: "pg_track_table",
@@ -147,18 +163,7 @@ func tableAgents(ctx context.Context, cl *hasura.Client) error {
 					Delete:          "deleteAiAgents",
 					DeleteByPk:      "deleteAiAgent",
 				},
-				ColumnConfig: map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
-					"id":           {CustomName: "id"},
-					"created_at":   {CustomName: "createdAt"},
-					"updated_at":   {CustomName: "updatedAt"},
-					"user_id":      {CustomName: "userID"},
-					"name":         {CustomName: "name"},
-					"description":  {CustomName: "description"},
-					"instructions": {CustomName: "instructions"},
-					"provider":     {CustomName: "provider"},
-					"model":        {CustomName: "model"},
-					"tools_config": {CustomName: "toolsConfig"},
-				},
+				ColumnConfig: agentColumns(),
 			},
 		},
 	}
@@ -195,11 +200,12 @@ func tableAgentSessions(ctx context.Context, cl *hasura.Client) error {
 					DeleteByPk:      "deleteAiAgentSession",
 				},
 				ColumnConfig: map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
-					"id":         {CustomName: "id"},
-					"created_at": {CustomName: "createdAt"},
-					"updated_at": {CustomName: "updatedAt"},
-					"agent_id":   {CustomName: "agentID"},
-					"user_id":    {CustomName: "userID"},
+					"context_revision": {CustomName: "contextRevision"},
+					"id":               {CustomName: "id"},
+					"created_at":       {CustomName: "createdAt"},
+					"updated_at":       {CustomName: "updatedAt"},
+					"agent_id":         {CustomName: "agentID"},
+					"user_id":          {CustomName: "userID"},
 				},
 			},
 		},
@@ -207,6 +213,51 @@ func tableAgentSessions(ctx context.Context, cl *hasura.Client) error {
 
 	if err := cl.TrackTable(ctx, table); err != nil {
 		return fmt.Errorf("failed to track agent_sessions table: %w", err)
+	}
+
+	return nil
+}
+
+func tableContextCheckpoints(ctx context.Context, cl *hasura.Client) error {
+	table := &hasura.TrackTableRequest{
+		Type: "pg_track_table",
+		Args: hasura.TrackTableRequestArgs{
+			Source: "default",
+			Table: hasura.TrackTableRequestArgsTable{
+				Schema: schemaName,
+				Name:   "agent_context_checkpoints",
+			},
+			Configuration: hasura.TrackTableRequestArgsConfiguration{
+				CustomName: "aiAgentContextCheckpoints",
+				CustomRootFields: hasura.TrackTableRequestArgsConfigurationCustomRootFields{
+					Select:          "aiAgentContextCheckpoints",
+					SelectByPk:      "aiAgentContextCheckpoint",
+					SelectAggregate: "aiAgentContextCheckpointAggregate",
+					SelectStream:    "aiAgentContextCheckpointStream",
+					Insert:          "insertAiAgentContextCheckpoints",
+					InsertOne:       "insertAiAgentContextCheckpoint",
+					Update:          "updateAiAgentContextCheckpoints",
+					UpdateByPk:      "updateAiAgentContextCheckpoint",
+					UpdateMany:      "updateManyAiAgentContextCheckpoints",
+					Delete:          "deleteAiAgentContextCheckpoints",
+					DeleteByPk:      "deleteAiAgentContextCheckpoint",
+				},
+				ColumnConfig: map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
+					"context_revision": {CustomName: "contextRevision"},
+					"session_id":       {CustomName: "sessionID"},
+					"through_id":       {CustomName: "throughID"},
+					"through_at":       {CustomName: "throughAt"},
+					"through_seq":      {CustomName: "throughSeq"},
+					"policy_hash":      {CustomName: "policyHash"},
+					"summary":          {CustomName: "summary"},
+					"updated_at":       {CustomName: "updatedAt"},
+				},
+			},
+		},
+	}
+
+	if err := cl.TrackTable(ctx, table); err != nil {
+		return fmt.Errorf("failed to track agent_context_checkpoints table: %w", err)
 	}
 
 	return nil
@@ -300,15 +351,37 @@ func tableAgentMessages(ctx context.Context, cl *hasura.Client) error {
 					DeleteByPk:      "deleteAiAgentMessage",
 				},
 				ColumnConfig: map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
-					"id":           {CustomName: "id"},
-					"seq":          {CustomName: "seq"},
-					"created_at":   {CustomName: "createdAt"},
-					"session_id":   {CustomName: "sessionID"},
-					"role":         {CustomName: "role"},
-					"content":      {CustomName: "content"},
-					"tool_calls":   {CustomName: "toolCalls"},
-					"tool_call_id": {CustomName: "toolCallID"},
-					"tool_name":    {CustomName: "toolName"},
+					"id":                     {CustomName: "id"},
+					"seq":                    {CustomName: "seq"},
+					"created_at":             {CustomName: "createdAt"},
+					"session_id":             {CustomName: "sessionID"},
+					"role":                   {CustomName: "role"},
+					"content":                {CustomName: "content"},
+					"tool_calls":             {CustomName: "toolCalls"},
+					"tool_call_id":           {CustomName: "toolCallID"},
+					"tool_name":              {CustomName: "toolName"},
+					"turn_id":                {CustomName: "turnID"},
+					"provider":               {CustomName: "provider"},
+					"model":                  {CustomName: "model"},
+					"provider_response_id":   {CustomName: "providerResponseID"},
+					"context_window":         {CustomName: "contextWindow"},
+					"estimated_input_tokens": {CustomName: "estimatedInputTokens"},
+					"reserved_output_tokens": {CustomName: "reservedOutputTokens"},
+					"available_tokens":       {CustomName: "availableTokens"},
+					"context_compaction":     {CustomName: "contextCompaction"},
+					"input_tokens":           {CustomName: "inputTokens"},
+					"output_tokens":          {CustomName: "outputTokens"},
+					"total_tokens":           {CustomName: "totalTokens"},
+					"cache_read_tokens":      {CustomName: "cacheReadTokens"},
+					"cache_write_tokens":     {CustomName: "cacheWriteTokens"},
+					"reasoning_tokens":       {CustomName: "reasoningTokens"},
+					"usage_details":          {CustomName: "usageDetails"},
+					"cost_usd":               {CustomName: "costUSD"},
+					"cost_source":            {CustomName: "costSource"},
+					"stop_reason":            {CustomName: "stopReason"},
+					"status":                 {CustomName: "status"},
+					"duration_ms":            {CustomName: "durationMs"},
+					"time_to_first_token_ms": {CustomName: "timeToFirstTokenMs"},
 				},
 			},
 		},
@@ -358,6 +431,7 @@ func ApplyHasuraMetadata(
 		{"agents table", func() error { return tableAgents(ctx, cl) }},
 		{"agent sessions table", func() error { return tableAgentSessions(ctx, cl) }},
 		{"agent messages table", func() error { return tableAgentMessages(ctx, cl) }},
+		{"context checkpoints table", func() error { return tableContextCheckpoints(ctx, cl) }},
 		{
 			"agent sessions relationships",
 			func() error { return agentSessionsRelationships(ctx, cl) },

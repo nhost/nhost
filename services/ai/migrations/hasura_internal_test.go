@@ -108,8 +108,8 @@ func TestApplyHasuraMetadataUsesAIPrefix(t *testing.T) {
 		}
 	}
 
-	if trackedTables != 4 {
-		t.Errorf("tracked table requests = %d, want 4", trackedTables)
+	if trackedTables != 5 {
+		t.Errorf("tracked table requests = %d, want 5", trackedTables)
 	}
 
 	if eventTriggers != 1 {
