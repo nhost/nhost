@@ -19,7 +19,7 @@ Help me build a React app on Nhost from scratch. Have me create a project at htt
 2. Run `npm install @nhost/nhost-js`.
 3. Create `src/lib/nhost.js` with my project's subdomain and region.
 4. Update `src/App.jsx` to list the movies in a table.
-5. Ask me for my project's AI service URL, then add the movies-assistant agent and an Ask box.
+5. Ask me for my project's AI service URL, then install `@nhost/nhost-js@ai-sdk`, set `aiUrl` in `src/lib/nhost.js`, and add the movies-assistant agent and an Ask box.
 6. Run `npm run dev`, open http://localhost:5173, and suggest next steps.
 
 Reference: https://docs.nhost.io/getting-started/quickstart/react.md
@@ -196,17 +196,34 @@ Note: leave row permissions on the default, **Without any checks**, for each.
 
 ### Wire up the agent
 
-Create a `src/lib/agent.js` file, replacing `<ai-service-url>` with your project's AI service URL:
+The agent runs through the AI client in the Nhost SDK, which is in preview. Install the preview build:
+
+```bash title="Terminal"
+npm install --save-exact @nhost/nhost-js@ai-sdk
+```
+
+Add your project's AI service URL to `src/lib/nhost.js`, replacing `<ai-service-url>`:
+
+```js title="src/lib/nhost.js"
+import { createClient } from '@nhost/nhost-js'
+
+// Your project's subdomain and region
+export const nhost = createClient({
+  subdomain: '<subdomain>',
+  region: '<region>',
+  // Your project's AI service URL, followed by /v1
+  aiUrl: '<ai-service-url>/v1',
+})
+```
+
+Then create a `src/lib/agent.js` file:
 
 <CodeCollapse>
 ```js title="src/lib/agent.js"
 import { nhost } from './nhost'
 
-// Your project's AI service URL
-const aiUrl = '<ai-service-url>'
-
-// Returns the agent's answer to a question
-export async function askAgent(question) {
+// Streams the agent's answer to a question into onText
+export async function askAgent(question, onText) {
   const agents = await nhost.graphql.request({
     query: `query {
       aiAgents(where: { name: { _eq: "movies-assistant" } }) { id }
@@ -215,29 +232,15 @@ export async function askAgent(question) {
   const agent = agents.body.data.aiAgents[0]
   if (!agent) throw new Error('The movies-assistant agent was not found')
 
-  const session = await nhost.graphql.request({
-    query: `mutation ($id: uuid!) {
-      insertAiAgentSession(object: { agentID: $id }) { id }
-    }`,
-    variables: { id: agent.id },
-  })
-  const sessionId = session.body.data.insertAiAgentSession.id
+  const session = await nhost.ai.newAgentSession({ agentID: agent.id })
 
-  const resp = await fetch(`${aiUrl}/v1/agents/sessions/${sessionId}/messages`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ message: question }),
-  })
-  if (!resp.ok) throw new Error(await resp.text())
-
-  // Read the streamed reply, keeping only the text after the last tool call
+  // Keep only the text after the last tool call
   let answer = ''
-  for (const event of (await resp.text()).split('\n\n')) {
-    const [name, ...lines] = event.split('\n')
-    const data = lines.map((line) => line.slice(6)).join('\n')
-    if (name === 'event: tool_call') answer = ''
-    if (name === 'event: content_delta') answer += data
-    if (name === 'event: error') throw new Error(data)
+  for await (const event of session.sendMessage(question)) {
+    if (event.type === 'tool_call') answer = ''
+    if (event.type === 'content_delta') answer += event.content
+    if (event.type === 'error') throw new Error(event.error)
+    onText(answer)
   }
   return answer
 }
@@ -288,8 +291,9 @@ export default function App() {
 
   async function ask(e) {
     e.preventDefault()
+    setAnswer('')
     setThinking(true)
-    setAnswer(await askAgent(question).catch((err) => err.message))
+    await askAgent(question, setAnswer).catch((err) => setAnswer(err.message))
     setThinking(false)
   }
 
@@ -333,7 +337,7 @@ export default function App() {
         </button>
       </form>
       <p style={{ maxWidth: '42rem', whiteSpace: 'pre-wrap' }}>
-        {thinking ? `Thinking${dots}` : answer}
+        {thinking && !answer ? `Thinking${dots}` : answer}
       </p>
     </main>
   )
@@ -351,11 +355,14 @@ npm run dev
 
 Go to `http://localhost:5173` and you should see a list of movies.
 
-If the app shows an error such as `field 'movies' not found`, check that **Track this** was turned on when you created the table, and that the `public` role has **Select** permission on `movies`. If the list stays empty without an error, check that the rows exist by running `SELECT count(*) FROM movies` in the <DashboardLink path="database/console/default">SQL Console</DashboardLink>.
+If you added the agent in step 4, press **Ask** on the prefilled question and watch the answer stream in under the question box. At this point, you have a working agentic app on Nhost.
 
-If you added the agent in step 4, press **Ask** on the prefilled question and see your agent's response under the question box. At this point, you should have a working agentic app on Nhost.
+**Troubleshooting**
 
-If the answer is `forbidden`, check that the `public` role has **Select** on `agent_sessions`, not only **Insert**. If it's `404 page not found`, check that the AI service URL in `agent.js` doesn't end in `/v1`.
+- **`field 'movies' not found`:** Check that **Track this** was turned on when you created the table, and that the `public` role has **Select** on `movies`.
+- **An empty table:** Check that the rows exist by running `SELECT count(*) FROM movies` in the <DashboardLink path="database/console/default">SQL Console</DashboardLink>.
+- **`forbidden` after pressing Ask:** Give the `public` role **Select** on `agent_sessions`, not only **Insert**.
+- **`404 page not found` after pressing Ask:** Make sure `aiUrl` in `nhost.js` ends in a single `/v1`.
 
 ## Production requirements
 
