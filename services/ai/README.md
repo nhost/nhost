@@ -114,9 +114,9 @@ Use only the keys shown above. Enter whole numbers without decimal points for nu
 | `tool_results.prune_after_turns` | 1 to 2,147,483,647 | Sets how many newer user messages make a result eligible for early pruning. The default is 3. Tool calls and approval requests don't start new turns. |
 | `recall.enabled` | `true` or `false` | Adds the `recall` tool when you set a context window. The default is `true`. |
 | `recall.max_results` | 1 to 20 | Limits the number of messages per page. The default is 5. |
-| `recall.max_tokens` | 64 to 16,000 | Caps each recall response. The default is 8,000 tokens. The service uses `tool_results.max_tokens` if it's lower. |
+| `recall.max_tokens` | 64 to 16,000 | Caps each recall response. The default is 8,000 tokens. The service also caps each page at `tool_results.max_tokens` and a quarter of the initial input budget, with a minimum cap of 64 tokens. |
 
-Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID. PostgreSQL and SSE keep the full results.
+Above 60% of the input budget, the service shortens eligible results to 64 tokens, oldest first. If the input still exceeds the budget, it shortens more results, oldest first, regardless of age. Each excerpt includes the message ID unless the result comes from `recall`. PostgreSQL and SSE keep the full results.
 
 If the service rejects the stored configuration, both `/messages` and `/approve-tools` return HTTP 400 `invalid context configuration` before streaming. Correct the settings or reset `context_config` to `{}`.
 
@@ -139,11 +139,13 @@ Use short, distinctive keywords in `query` (up to 256 bytes). Search splits the 
 
 For `query`, `recent`, and `range`, `limit` sets the number of messages per page. The service caps it at `recall.max_results` and may return fewer messages to fit the token budget. When you see `[more: request next page]`, repeat the call with the same limit and increase `page` by one. Pages start at 1.
 
+An excerpt that starts partway through a message shows its starting byte, for example `[from byte_offset: 900]`. To read from the beginning, pass the message ID to `expand` with `byte_offset` set to 0.
+
 To continue a clipped message, pass its ID and the next `byte_offset` to `expand`. For example, `{"expand":["<message UUID>"],"byte_offset":4000,"byte_limit":2000}` reads up to 2,000 bytes starting at byte 4,000. These fields work only with one ID. The default offset is 0. `expand` doesn't accept `offset` or `limit`.
 
 Recall excludes previous recall results and private provider state. The application receives the result over SSE. If the arguments are invalid, the tool returns guidance on how to correct the call.
 
-After the next user message, the service caps each earlier recall result at 64 tokens in model requests, even below budget. This cap applies regardless of `tool_results.max_tokens` and `tool_results.prune_after_turns`. The ID in the truncation note identifies the recall result itself. The model can't expand that ID, so it must repeat the lookup. PostgreSQL and SSE keep the full result.
+After the next user message, the service caps each earlier recall result at 64 tokens in model requests, even below budget. This cap applies regardless of `tool_results.max_tokens` and `tool_results.prune_after_turns`. The truncation note tells the model to repeat the lookup instead of showing an ID it can't expand. PostgreSQL and SSE keep the full result.
 
 ## Agent provider configuration
 
