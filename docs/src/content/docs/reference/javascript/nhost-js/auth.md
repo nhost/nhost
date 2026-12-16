@@ -1587,7 +1587,7 @@ signUpOidcIdToken(
 ```
 
 Summary: Sign Up with a custom OIDC ID token
-Register a new account using an ID token issued to an allowed audience of the configured provider. If the issuer and subject already identify a user, signup returns `user-already-exists` instead of a session. Returning users can use `POST /signin/oidc/{provider}/idtoken` without an email claim. A new identity requires an email claim in the ID token; request the email scope and configure the provider to include it. Without the claim, signup fails with `oidc-email-required`. Email alone never links an identity to an existing account.
+Register a new account using an ID token issued to an allowed audience of the configured provider. If the issuer and subject already identify a user, signup does not issue a session. Auth returns HTTP 409 (`user-already-exists`), or HTTP 400 (`invalid-request`) when `AUTH_CONCEAL_ERRORS` is enabled. Returning users can use `POST /signin/oidc/{provider}/idtoken` without an email claim. A new identity requires an email claim in the ID token; request the email scope and configure the provider to include it. Without the claim, signup fails with `oidc-email-required`. Email alone never links an identity to an existing account.
 
 This method may return different T based on the response code:
 
@@ -1616,7 +1616,7 @@ signUpOidcURL(
 ```
 
 Summary: Sign Up with a custom OIDC provider
-Register a new account through the configured OIDC provider using a PKCE challenge for the Auth code exchange. If the issuer and subject already identify a user, the callback redirects with `error=user-already-exists`. Returning users should use `GET /signin/oidc/{provider}` instead. A new identity requires an email claim in the ID token or UserInfo; request the email scope. Without the claim, signup fails with `oidc-email-required`. Email alone never links an identity to an existing account.
+Register a new account through the configured OIDC provider using a PKCE challenge for the Auth code exchange. If the issuer and subject already identify a user, the callback redirects without an authorization code. The redirect error is `user-already-exists`, or `invalid-request` when `AUTH_CONCEAL_ERRORS` is enabled. Returning users should use `GET /signin/oidc/{provider}` instead. A new identity requires an email claim in the ID token or UserInfo; request the email scope. Without the claim, signup fails with `oidc-email-required`. Email alone never links an identity to an existing account.
 
 As this method is a redirect, it returns a URL string instead of a Promise
 
