@@ -454,7 +454,14 @@ func TestRecallRegistration(t *testing.T) {
 				inserts = 1
 			}
 
-			hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(history, nil)
+			if tc.config != `{}` {
+				hc.EXPECT().GetContextCheckpoint(gomock.Any(), handlerTestSessionID).
+					Return(checkpointResponse(0, nil), nil)
+			}
+
+			hc.EXPECT().
+				GetAgentMessages(gomock.Any(), gomock.Any(), new(replayPageSize), hasura.OrderByAsc).
+				Return(history, nil)
 			captureMessages(hc, inserts)
 
 			p := providermock.NewMockProvider(ctrl)

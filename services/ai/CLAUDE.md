@@ -64,7 +64,7 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 
 ### Database
 
-Tables live in the `ai` schema. Auto-embeddings use `auto_embeddings_configuration`; agents use `agents`, `agent_sessions`, and `agent_messages`. Provider declarations are configuration-only and are never persisted. PostgreSQL requires `vector`, `http`, and `pg_jsonschema`.
+Tables live in the `ai` schema. Auto-embeddings use `auto_embeddings_configuration`; agents use `agents`, `agent_sessions`, `agent_messages`, and `agent_context_checkpoints`. Provider declarations are configuration-only and are never persisted. PostgreSQL requires `vector`, `http`, and `pg_jsonschema`.
 
 The down migrations for legacy versions 1 and 5 intentionally retain these database-global extensions. Their executable `DO` blocks and notices are frozen compatibility behavior, not placeholders for `DROP EXTENSION` statements.
 
@@ -85,6 +85,7 @@ Migration integration tests create and drop an isolated, cryptographically rando
 - Before passing per-request options such as `option.WithResponseInto` to a shared `openai-go` service, clone the service's `Options` slice. The SDK appends request options and can otherwise mutate shared slice storage during concurrent streams.
 - Keep usage and execution metrics on `agents.messageRecord`, outside replayable `provider.Message` values. Adapters report cumulative `provider.EventUsage` snapshots. Drain the stream after `EventComplete` because Chat Completions can send usage in a trailing chunk. Record usage once per assistant invocation and reuse the turn ID across tool approval requests.
 - Compile context before each model request, including after approvals. Keep the original `messageRecord` values and IDs for persistence. Prune only the request copy and keep each call with its results.
+- Keep context checkpoints private and disposable. Use the same `(created_at, seq)` order for replay, checkpoints, and recall. Scope every archive page to the authorized session. Save only with the session revision read before replay, even on a cache miss. Bump the compiler version in `checkpointHash` when changing the summary format.
 - Treat `provider.ToolCall.ProviderMetadata` as opaque adapter continuation state: persist and replay it with tool calls, but never expose or log it; build SSE payloads from explicit `{id, name, arguments}` projections and never marshal `provider.ToolCall` directly.
 - If a second adapter needs private continuation state, replace the tool-call carrier with a versioned, message-level provider-state envelope persisted separately from public SSE DTOs; do not add more adapter-specific state to `provider.ToolCall`.
 - Prefer table-driven parallel tests and `cmp.Diff`.

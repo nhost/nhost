@@ -148,7 +148,7 @@ The ratios apply to the input budget after the output reserve. Once the estimate
 
 The model sees earlier user and assistant excerpts, tool names, outcomes, and original message IDs as quoted history, not system instructions. This view fits the smaller of the summary cap and one eighth of the input budget. The service can omit it when the current turn needs the space. The application still sees the original conversation.
 
-Before each model call, the stream sends `context_usage` with estimates, separate from the provider's `usage` event. A `context_compacted` event precedes it when the service replaces earlier turns. For example:
+Before each model call, the stream sends `context_usage` with estimates, separate from the provider's `usage` event. The stream sends `context_compacted` first only if the service compacts more messages for that call. Reusing a checkpoint alone sends `context_usage` without `context_compacted`. For example, a call that compacts 87 messages sends both events:
 
 ```text
 event: context_compacted
@@ -157,6 +157,16 @@ data: {"strategy":"vcc","estimated_tokens_before":103420,"estimated_tokens_after
 event: context_usage
 data: {"context_window":128000,"estimated_input_tokens":24120,"reserved_output_tokens":16000,"available_tokens":87880}
 ```
+
+`messages_compacted` counts the messages the service just folded into the summary. `messages_retained` counts the messages that remain outside it. With a checkpoint, both counts start after the checkpoint, and `estimated_tokens_before` includes the cached summary in place of the earlier messages. After a cache miss, the first compaction counts the entire prefix again. Don't add these counts across calls to get a session total.
+
+### Context checkpoints
+
+After compaction the service caches one summary per session in `ai.agent_context_checkpoints`. It stores the last covered message ID, timestamp, sequence, and a hash of the compiler version and agent settings. Keep this table private to the service. Its excerpts can include user messages.
+
+Later requests read the checkpoint and the messages after it. The service reads up to 512 rows per page for replay and up to 64 per page for recall. A cold start or a change to the context policy, model, instructions, or tools can require a full replay. A cache failure doesn't stop a turn. Deleting the session removes its checkpoint.
+
+Editing, deleting, or backfilling messages clears the checkpoint and advances the session's transcript revision. Moving a message does this for both sessions. PostgreSQL discards any checkpoint that a turn tries to save from an older revision. Appending new messages leaves the revision unchanged.
 
 ### Session recall
 
