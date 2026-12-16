@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useBillingOrganizationCustomePortalLazyQuery } from '@/generated/graphql';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 interface UseCustomerPortalResult {
   openCustomerPortal: () => Promise<void>;
@@ -15,7 +15,7 @@ export default function useCustomerPortal(): UseCustomerPortalResult {
 
   const openCustomerPortal = useCallback(async (): Promise<void> => {
     const { id: organizationID } = org;
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         const { data: { billingOrganizationCustomePortal = null } = {} } =
           await fetchCustomerPortalLink({

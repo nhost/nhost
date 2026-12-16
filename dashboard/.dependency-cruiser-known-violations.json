@@ -937,23 +937,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/orgs/projects/secrets/settings/components/SecretsSettings/SecretsSettings.tsx",
-    "to": "src/features/orgs/projects/environmentVariables/settings/components/VariableGroup/index.ts",
-    "unresolvedTo": "@/features/orgs/projects/environmentVariables/settings/components/VariableGroup",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-cross-feature"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/orgs/projects/serverless-functions/components/FunctionLogsTab/FunctionLogsTab.tsx",
     "to": "src/features/orgs/projects/logs/components/LogsBody/index.ts",
     "unresolvedTo": "@/features/orgs/projects/logs/components/LogsBody",
@@ -1128,40 +1111,6 @@
     "from": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/AllColumnsHiddenMessage.tsx",
     "to": "src/features/orgs/projects/database/common/hooks/useTablePath/index.ts",
     "unresolvedTo": "@/features/orgs/projects/database/common/hooks/useTablePath",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-cross-feature"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/AllColumnsHiddenMessage.tsx",
-    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState/index.ts",
-    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-cross-feature"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/orgs/projects/storage/dataGrid/components/DataGrid/DataGrid.tsx",
-    "to": "src/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState/index.ts",
-    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -3694,23 +3643,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/orgs/hooks/useUpdateDatabasePiTRConfig/useUpdateDatabasePiTRConfig.ts",
-    "to": "src/features/orgs/projects/database/dataGrid/utils/postgresqlConstants/postgresqlConstants.ts",
-    "unresolvedTo": "@/features/orgs/projects/database/dataGrid/utils/postgresqlConstants/postgresqlConstants",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-feature-code-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/orgs/projects/common/components/ApplicationLive/ApplicationLive.tsx",
     "to": "src/features/orgs/projects/overview/components/OverviewDeployments/index.ts",
     "unresolvedTo": "@/features/orgs/projects/overview/components/OverviewDeployments",
@@ -4365,40 +4297,6 @@
     "from": "src/hooks/useTrackEvent/useTrackEvent.ts",
     "to": "src/features/orgs/projects/hooks/useProject/index.ts",
     "unresolvedTo": "@/features/orgs/projects/hooks/useProject",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-not-to-higher-layers"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/providers/Auth/AuthProvider.tsx",
-    "to": "src/features/auth/SignIn/utils/lastSignInMethod.ts",
-    "unresolvedTo": "@/features/auth/SignIn/utils/lastSignInMethod",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-not-to-higher-layers"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/providers/Auth/AuthProvider.tsx",
-    "to": "src/features/orgs/projects/git/common/utils/index.ts",
-    "unresolvedTo": "@/features/orgs/projects/git/common/utils",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

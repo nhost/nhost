@@ -46,8 +46,14 @@ function cruise(imports: Import[]): ICruiseResult {
   }
 }
 
-it('keeps project dependencies out of organization pages, features and shared code', () => {
-  const forbidden: Import[] = [
+it('enforces organization and project feature boundaries', () => {
+  const backups = `${project}/database/backups`;
+  const backupHook = `${backups}/hooks/useIsPiTREnabled/index`;
+  const pitrSettings = `${backups}/components/DatabasePiTRSettings`;
+  const sharedToast = 'utils/executeWithToast/index';
+  const projectToast = `${project}/common/utils/executeWithProjectToast/index`;
+  const organizationToProject: Import[] = [
+    [`${org}/utils/saveOrganization/index`, projectToast],
     [`${pages}/new`, `${regionPicker}/index`],
     [`${pages}/index`, `${projectScope}/index`],
     [`${pages}/new`, `${org}/components/TransferProject/index`],
@@ -61,8 +67,22 @@ it('keeps project dependencies out of organization pages, features and shared co
       `${org}/components/UpgradeBanner/index`,
     ],
     [`${useCurrentOrg}/index`, `${useProject}/index`],
+    [`${pages}/new`, backupHook],
   ];
+  const crossFeature: Import[] = [[`${project}/storage/Bucket`, backupHook]];
   const allowed: Import[] = [
+    [`${pages}/new`, sharedToast],
+    [`${project}/storage/Bucket`, projectToast],
+    [projectToast, sharedToast],
+    [
+      `${backups}/hooks/useDatabasePiTRSettings/useDatabasePiTRSettings`,
+      backupHook,
+    ],
+    [`${pages}/[appSubdomain]/database/settings`, `${pitrSettings}/index`],
+    [
+      `${pitrSettings}/DatabasePiTRSettings`,
+      `${backups}/hooks/useUpdateDatabasePiTRConfig/index`,
+    ],
     [`${pages}/new`, `${project}/hooks/useOrgs/index`],
     [`${pages}/index`, `${useCurrentOrg}/index`],
     [`${pages}/index`, `${org}/components/projects/ProjectsGrid/index`],
@@ -83,15 +103,14 @@ it('keeps project dependencies out of organization pages, features and shared co
     ['features/command-palette/Search', `${useProject}/index`],
   ];
 
-  const { modules, summary } = cruise([...forbidden, ...allowed]);
+  const imports = [...organizationToProject, ...crossFeature, ...allowed];
+  const { modules, summary } = cruise(imports);
   const edges = modules.flatMap((module) =>
     module.dependencies.map((dep) => `${module.source} -> ${dep.resolved}`),
   );
   const expectedEdge = ([from, to]: Import) =>
     `src/${from}.tsx -> src/${to}.tsx`;
-  expect(edges.sort()).toEqual(
-    [...forbidden, ...allowed].map(expectedEdge).sort(),
-  );
+  expect(edges.sort()).toEqual(imports.map(expectedEdge).sort());
   expect(
     summary.violations
       .map(
@@ -100,8 +119,13 @@ it('keeps project dependencies out of organization pages, features and shared co
       )
       .sort(),
   ).toEqual(
-    forbidden
-      .map((edge) => `error organization-not-to-project: ${expectedEdge(edge)}`)
-      .sort(),
+    [
+      ...organizationToProject.map(
+        (edge) => `error organization-not-to-project: ${expectedEdge(edge)}`,
+      ),
+      ...crossFeature.map(
+        (edge) => `error no-cross-feature: ${expectedEdge(edge)}`,
+      ),
+    ].sort(),
   );
 });

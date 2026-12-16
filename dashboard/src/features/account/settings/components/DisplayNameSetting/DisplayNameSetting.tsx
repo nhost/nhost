@@ -6,10 +6,10 @@ import { SettingsCardHeader } from '@/components/layout/SettingsCard';
 import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { Form } from '@/components/ui/v3/form';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useUpdateUserDisplayNameMutation } from '@/generated/graphql';
 import { useUserData } from '@/hooks/useUserData';
 import { useNhostClient } from '@/providers/nhost';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 const validationSchema = Yup.object({
   displayName: Yup.string()
@@ -38,7 +38,7 @@ export default function DisplayNameSetting() {
   });
 
   async function handleSubmit(formValues: DisplayNameSettingFormValues) {
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await updateUserDisplayName({
           variables: {

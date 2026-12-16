@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import { useCallback } from 'react';
 import { useDialog } from '@/components/common/DialogProvider';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { BaseNativeQueryForm } from '@/features/orgs/projects/database/native-queries/components/BaseNativeQueryForm';
 import { useGetLogicalModels } from '@/features/orgs/projects/database/native-queries/hooks/useGetLogicalModels';
 import { useNativeQueryMetadataMutation } from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation';
@@ -10,7 +11,6 @@ import {
   type NativeQueryFormValues,
 } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 import { nativeQueryToFormValues } from '@/features/orgs/projects/database/native-queries/utils/nativeQueryToFormValues';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { DialogFormProps } from '@/types/common';
 import type { NativeQueryItem } from '@/utils/hasura-api/generated/schemas';
 
@@ -41,7 +41,7 @@ export default function EditNativeQueryForm({
   );
 
   async function handleSubmit(nextValues: NativeQueryFormValues) {
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithProjectToast(
       () =>
         updateNativeQuery({
           ...buildNativeQueryDTO(nextValues, query),

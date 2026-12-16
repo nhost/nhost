@@ -15,11 +15,11 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { CreateEnvironmentVariableForm } from '@/features/orgs/projects/environmentVariables/settings/components/CreateEnvironmentVariableForm';
 import { EditEnvironmentVariableForm } from '@/features/orgs/projects/environmentVariables/settings/components/EditEnvironmentVariableForm';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useGetEnvironmentVariablesQuery,
   useUpdateConfigMutation,
@@ -85,7 +85,7 @@ export default function EnvironmentVariableSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfigPromise;
         await refetch();

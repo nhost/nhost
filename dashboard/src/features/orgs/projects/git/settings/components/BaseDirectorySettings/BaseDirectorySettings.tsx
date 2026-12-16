@@ -11,8 +11,8 @@ import {
 import { Alert } from '@/components/ui/v3/alert';
 import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { InlineCode } from '@/components/ui/v3/inline-code';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetOrganizationsDocument,
   useUpdateApplicationMutation,
@@ -66,7 +66,7 @@ export default function BaseDirectorySettings() {
       ],
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateAppMutation;
         form.reset(values);

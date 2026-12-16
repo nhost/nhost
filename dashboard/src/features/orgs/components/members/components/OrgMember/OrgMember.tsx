@@ -43,7 +43,6 @@ import { RoleBadge } from '@/features/orgs/components/members/components/RoleBad
 import { RoleSelector } from '@/features/orgs/components/members/components/RoleSelector';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   type GetOrganizationQuery,
   Organization_Members_Role_Enum,
@@ -53,6 +52,7 @@ import {
 import { useUserData } from '@/hooks/useUserData';
 import { cn } from '@/lib/utils';
 import { errorMessageIncludes } from '@/utils/databaseErrors';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 type Member = GetOrganizationQuery['organizations']['0']['members'][0];
 
@@ -103,7 +103,7 @@ export default function OrgMember({ member, isAdmin }: OrgMemberProps) {
   });
 
   const handleRemoveMemberFromOrg = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         const isRemovingSelf = user?.id === member.user.id;
         await deleteMember();
@@ -142,7 +142,7 @@ export default function OrgMember({ member, isAdmin }: OrgMemberProps) {
     const { role } = values;
     const { id: memberId } = member;
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await updateMember({
           variables: {

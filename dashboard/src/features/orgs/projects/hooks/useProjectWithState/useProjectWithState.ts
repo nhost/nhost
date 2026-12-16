@@ -8,7 +8,7 @@ import {
   type GetProjectStateQuery,
 } from '@/generated/graphql';
 import { isEmptyValue } from '@/lib/utils';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 import { useNhostClient } from '@/providers/nhost';
 
 export type ProjectWithState = GetProjectStateQuery['apps'][0];
@@ -29,16 +29,23 @@ export default function useProjectWithState(): UseProjectWithStateReturnType {
   } = useRouter();
   const nhost = useNhostClient();
   const isPlatform = useIsPlatform();
-  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const { isAuthenticated, isLoading: isAuthenticationLoading } =
+    useAuthentication();
 
   const shouldFetchProject = useMemo(
     () =>
       isPlatform &&
       isAuthenticated &&
-      !isAuthLoading &&
+      !isAuthenticationLoading &&
       !!appSubdomain &&
       isRouterReady,
-    [isPlatform, isAuthenticated, isAuthLoading, appSubdomain, isRouterReady],
+    [
+      isPlatform,
+      isAuthenticated,
+      isAuthenticationLoading,
+      appSubdomain,
+      isRouterReady,
+    ],
   );
 
   const { data, isLoading, refetch, error, isFetched } = useQuery({

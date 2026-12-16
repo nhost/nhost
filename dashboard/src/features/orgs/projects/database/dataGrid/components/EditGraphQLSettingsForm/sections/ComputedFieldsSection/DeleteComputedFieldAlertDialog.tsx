@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useComputedFieldMetadataMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useComputedFieldMetadataMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type {
   ComputedFieldItem,
   QualifiedTable,
@@ -40,7 +40,7 @@ export default function DeleteComputedFieldAlertDialog({
   const handleConfirm = async () => {
     setIsDeleting(true);
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       () =>
         deleteComputedField({
           args: { table, name: field.name, source },

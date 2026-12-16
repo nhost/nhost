@@ -12,7 +12,7 @@ import DeleteOrg from './DeleteOrg';
 
 const mocks = vi.hoisted(() => ({
   deleteOrgMutation: vi.fn(),
-  execPromiseWithErrorToast: vi.fn(),
+  executeWithToast: vi.fn(),
   push: vi.fn(),
   refetchOrgs: vi.fn(),
   useCurrentOrg: vi.fn(),
@@ -38,8 +38,8 @@ vi.mock('@/features/orgs/projects/hooks/useOrgs', () => ({
   useOrgs: mocks.useOrgs,
 }));
 
-vi.mock('@/features/orgs/utils/execPromiseWithErrorToast', () => ({
-  execPromiseWithErrorToast: mocks.execPromiseWithErrorToast,
+vi.mock('@/utils/executeWithToast', () => ({
+  executeWithToast: mocks.executeWithToast,
 }));
 
 vi.mock('@/generated/graphql', async (importOriginal) => {
@@ -136,7 +136,7 @@ describe('DeleteOrg', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.deleteOrgMutation.mockResolvedValue({});
-    mocks.execPromiseWithErrorToast.mockImplementation(
+    mocks.executeWithToast.mockImplementation(
       async (call: () => Promise<unknown>) => call(),
     );
     mocks.push.mockResolvedValue(true);
@@ -205,7 +205,7 @@ describe('DeleteOrg', () => {
           within(dialog).getByText('Typing the organization name is required'),
         ).toBeInTheDocument();
       });
-      expect(mocks.execPromiseWithErrorToast).not.toHaveBeenCalled();
+      expect(mocks.executeWithToast).not.toHaveBeenCalled();
       expect(mocks.deleteOrgMutation).not.toHaveBeenCalled();
     },
   );
@@ -266,7 +266,7 @@ describe('DeleteOrg', () => {
   });
 
   it('stays dismissable after a failed deletion', async () => {
-    mocks.execPromiseWithErrorToast.mockImplementation(
+    mocks.executeWithToast.mockImplementation(
       async (call: () => Promise<unknown>) => {
         try {
           return await call();

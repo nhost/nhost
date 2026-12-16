@@ -8,7 +8,7 @@ import {
   type Scalars,
   useGetOrganizationsQuery,
 } from '@/generated/graphql';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export type Org = GetOrganizationsQuery['organizations'][0];
 
@@ -30,7 +30,7 @@ export interface UseOrgsReturnType {
 export default function useOrgs(): UseOrgsReturnType {
   const router = useRouter();
   const isPlatform = useIsPlatform();
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuthentication();
 
   const shouldFetchOrg = isPlatform && isAuthenticated && !isLoading && user;
 

@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/v3/table';
 import { TextWithTooltip } from '@/features/orgs/projects/common/components/TextWithTooltip';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { ActionRelationshipDialog } from '@/features/orgs/projects/graphql/actions/components/ActionRelationshipDialog';
 import { DeleteActionRelationshipDialog } from '@/features/orgs/projects/graphql/actions/components/DeleteActionRelationshipDialog';
 import { useGetActions } from '@/features/orgs/projects/graphql/actions/hooks/useGetActions';
@@ -21,7 +22,6 @@ import {
   findOutputObjectType,
   getActionOutputTypeName,
 } from '@/features/orgs/projects/graphql/actions/utils/actionRelationships';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export interface EditActionRelationshipsFormProps {
   /**
@@ -94,7 +94,7 @@ export default function EditActionRelationshipsForm({
         )
       : [...relationships, relationship];
 
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithProjectToast(
       () =>
         persistRelationships(
           nextRelationships,
@@ -113,7 +113,7 @@ export default function EditActionRelationshipsForm({
   };
 
   const handleDeleteRelationship = async (relationshipName: string) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       () =>
         persistRelationships(
           relationships.filter((item) => item.name !== relationshipName),

@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Checkbox } from '@/components/ui/v3/checkbox';
 import { Label } from '@/components/ui/v3/label';
-import { useRestoreApplicationDatabase } from '@/features/orgs/hooks/useRestoreApplicationDatabase';
 import BackupScheduledInfo from '@/features/orgs/projects/database/backups/components/common/BackupScheduledInfo';
 import {
   BACKUP_OPERATION_COPY,
   type BackupOperation,
 } from '@/features/orgs/projects/database/backups/components/common/backup-operation';
+import { useRestoreApplicationDatabase } from '@/features/orgs/projects/database/backups/hooks/useRestoreApplicationDatabase';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { useTrackEvent } from '@/hooks/useTrackEvent';

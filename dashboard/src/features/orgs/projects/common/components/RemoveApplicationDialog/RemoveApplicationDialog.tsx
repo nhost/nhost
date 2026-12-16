@@ -16,9 +16,9 @@ import {
 import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { Form } from '@/components/ui/v3/form';
 import { InlineCode } from '@/components/ui/v3/inline-code';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetOrganizationsDocument,
   useBillingDeleteAppMutation,
@@ -159,7 +159,7 @@ export default function RemoveApplicationDialog({
         return;
       }
 
-      const deleted = await execPromiseWithErrorToast(
+      const deleted = await executeWithProjectToast(
         async () => {
           await deleteApplication({
             variables: {

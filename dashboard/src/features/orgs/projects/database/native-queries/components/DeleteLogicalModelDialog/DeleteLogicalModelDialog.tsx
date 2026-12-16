@@ -2,12 +2,12 @@ import { useRouter } from 'next/router';
 import { useMemo } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { DeleteMetadataObjectDialog } from '@/features/orgs/projects/database/common/components/DeleteMetadataObjectDialog';
 import { useGetLogicalModels } from '@/features/orgs/projects/database/native-queries/hooks/useGetLogicalModels';
 import { useGetNativeQueries } from '@/features/orgs/projects/database/native-queries/hooks/useGetNativeQueries';
 import { useLogicalModelMetadataMutation } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation';
 import { getLogicalModelDependents } from '@/features/orgs/projects/database/native-queries/utils/getLogicalModelDependents';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { LogicalModelItem } from '@/utils/hasura-api/generated/schemas';
 
 interface DeleteLogicalModelDialogProps {
@@ -43,7 +43,7 @@ export default function DeleteLogicalModelDialog({
     dependents.nativeQueries.length + dependents.logicalModels.length;
 
   async function handleConfirm(): Promise<boolean> {
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithProjectToast(
       async () => {
         await deleteLogicalModel({
           resourceVersion: resourceVersion!,

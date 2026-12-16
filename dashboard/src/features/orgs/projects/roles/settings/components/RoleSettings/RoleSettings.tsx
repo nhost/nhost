@@ -20,12 +20,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/v3/dropdown-menu';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { CreateRoleForm } from '@/features/orgs/projects/roles/settings/components/CreateRoleForm';
 import { EditRoleForm } from '@/features/orgs/projects/roles/settings/components/EditRoleForm';
 import { getUserRoles } from '@/features/orgs/projects/roles/settings/utils/getUserRoles';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useGetRolesPermissionsQuery,
   useUpdateConfigMutation,
@@ -99,7 +99,7 @@ export default function RoleSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfigPromise;
         await refetch();
@@ -115,7 +115,7 @@ export default function RoleSettings() {
   }
 
   async function handleDeleteRole({ name }: Role) {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfig({
           variables: {

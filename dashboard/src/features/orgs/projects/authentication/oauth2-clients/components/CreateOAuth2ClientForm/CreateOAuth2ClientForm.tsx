@@ -19,7 +19,7 @@ import { Separator } from '@/components/ui/v3/separator';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import ScopePicker from '@/features/orgs/projects/authentication/oauth2/ScopePicker';
 import { generateClientSecret } from '@/features/orgs/projects/authentication/oauth2/utils';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   GetOAuth2ClientsDocument,
   useInsertOAuth2ClientMutation,
@@ -105,7 +105,7 @@ export default function CreateOAuth2ClientForm({
       clientSecretHash = bcrypt.hashSync(pendingSecret, salt);
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await insertOAuth2Client({
           variables: {

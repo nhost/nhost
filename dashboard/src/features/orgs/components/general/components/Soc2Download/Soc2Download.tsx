@@ -6,9 +6,9 @@ import {
 } from '@/components/layout/SettingsCard';
 import { Button } from '@/components/ui/v3/button';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { Organization_Status_Enum } from '@/generated/graphql';
 import { useNhostClient } from '@/providers/nhost';
+import { executeWithToast } from '@/utils/executeWithToast';
 import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 
 export default function Soc2Download() {
@@ -27,7 +27,7 @@ export default function Soc2Download() {
 
     setDownloading(true);
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         const fileId = process.env.NEXT_PUBLIC_SOC2_REPORT_FILE_ID;
 

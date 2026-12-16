@@ -15,9 +15,9 @@ import { GuestGuard } from '@/features/auth/GuestGuard';
 import { LastUsedBadge } from '@/features/auth/SignIn/components/LastUsedBadge';
 import { SignInWithSecurityKey } from '@/features/auth/SignIn/SecurityKey';
 import { SignInWithGithub } from '@/features/auth/SignIn/SignInWithGithub';
-import { useLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
+import { useLastSignInMethod } from '@/providers/Authentication/lastSignInMethod';
 
 const lastUsedOutline = 'outline outline-2 outline-offset-2 outline-border';
 
@@ -35,7 +35,7 @@ function SignInOption({
 }
 
 export default function SigninPage() {
-  const { isSigningOut, clearIsSigningOut } = useAuth();
+  const { isSigningOut, clearIsSigningOut } = useAuthentication();
   const lastUsedBadgeId = useId();
   const lastSignInMethod = useLastSignInMethod();
   const isGithubLastUsed = lastSignInMethod === 'github';

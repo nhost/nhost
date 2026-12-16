@@ -11,7 +11,7 @@ import { FormTextarea } from '@/components/form/FormTextarea';
 import { Button } from '@/components/ui/v3/button';
 import { SelectItem } from '@/components/ui/v3/select';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   useInsertGraphiteAutoEmbeddingsConfigurationMutation,
   useUpdateGraphiteAutoEmbeddingsConfigurationMutation,
@@ -128,7 +128,7 @@ export default function AutoEmbeddingsForm({
   };
 
   const handleSubmit = async (values: AutoEmbeddingsFormValues) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await createOrUpdateAutoEmbeddings(values);
         onSubmit?.();

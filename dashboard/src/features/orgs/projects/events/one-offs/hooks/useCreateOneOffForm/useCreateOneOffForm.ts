@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { HEADER_TYPES } from '@/features/orgs/projects/events/common/components/HeadersFormSection';
 import {
   DEFAULT_NUM_RETRIES,
@@ -10,7 +11,6 @@ import {
 } from '@/features/orgs/projects/events/common/constants';
 import { useCreateOneOffMutation } from '@/features/orgs/projects/events/one-offs/hooks/useCreateOneOffMutation';
 import { buildOneOffDTO } from '@/features/orgs/projects/events/one-offs/utils/buildOneOffDTO';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { isJSONString } from '@/lib/utils';
 
 const validationSchema = z.object({
@@ -107,7 +107,7 @@ export default function useCreateOneOffForm() {
   }
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         const args = buildOneOffDTO(values);
         await createOneOff({ args });

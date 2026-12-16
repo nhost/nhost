@@ -11,8 +11,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/v3/dialog';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDropInconsistentMetadataMutation } from '@/features/orgs/projects/graphql/metadata/hooks/useDropInconsistentMetadataMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export default function DeleteInconsistentObjectsDialog() {
   const [open, setOpen] = useState(false);
@@ -20,7 +20,7 @@ export default function DeleteInconsistentObjectsDialog() {
     useDropInconsistentMetadataMutation();
 
   const handleDeleteInconsistentObjects = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await dropInconsistentMetadata();
         setOpen(false);

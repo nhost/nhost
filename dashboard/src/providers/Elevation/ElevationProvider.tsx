@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ElevateSessionDialog } from '@/components/common/ElevateSessionDialog';
 import { useHasuraClaims } from '@/hooks/useHasuraClaims';
 import { useUserData } from '@/hooks/useUserData';
-import useDeleteReplacedSession from '@/providers/Auth/useDeleteReplacedSession';
+import useDeleteReplacedSession from '@/providers/Authentication/useDeleteReplacedSession';
 import { useNhostClient } from '@/providers/nhost';
 import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';

@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { SelectOrgAndProject } from '@/components/common/SelectOrgAndProject';
 import { StandaloneLayout } from '@/components/layout/StandaloneLayout';
-import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 
 export default function SelectOrganizationAndProject() {
   return <SelectOrgAndProject />;
@@ -10,9 +9,5 @@ export default function SelectOrganizationAndProject() {
 SelectOrganizationAndProject.getLayout = function getLayout(
   page: ReactElement,
 ) {
-  return (
-    <StandaloneLayout title="Select a Project">
-      <AuthGuard>{page}</AuthGuard>
-    </StandaloneLayout>
-  );
+  return <StandaloneLayout title="Select a Project">{page}</StandaloneLayout>;
 };

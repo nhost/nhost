@@ -9,8 +9,8 @@ import {
 import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { FormField } from '@/components/ui/v3/form';
 import { Switch } from '@/components/ui/v3/switch';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useUpdateApplicationMutation } from '@/generated/graphql';
 
 interface AutomaticDeploysFormValues {
@@ -47,7 +47,7 @@ export default function AutomaticDeploysSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateAppMutation;
         form.reset(values);

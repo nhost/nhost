@@ -8,7 +8,7 @@ import {
 
 /**
  * Shows a success the screen doesn't show itself. An action that waits for a
- * request uses `execPromiseWithErrorToast` instead.
+ * request uses `executeWithToast` instead.
  */
 export default function showSuccessToast(
   message: ValueOrFunction<Renderable, Toast>,

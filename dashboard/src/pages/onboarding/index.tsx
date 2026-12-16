@@ -30,10 +30,8 @@ import { Spinner } from '@/components/ui/v3/spinner';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { PlanCard } from '@/features/orgs/components/PlanCard';
 import { StripeEmbeddedForm } from '@/features/orgs/components/StripeEmbeddedForm';
-import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 import { planDescriptions } from '@/features/orgs/projects/common/utils/planDescriptions';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useCreateOrganizationRequestMutation,
   useOrganizationMemberInviteAcceptMutation,
@@ -45,6 +43,7 @@ import { useUserData } from '@/hooks/useUserData';
 import { isNotEmptyValue } from '@/lib/utils';
 import { ORGANIZATION_TYPES } from '@/utils/constants/organizationTypes';
 import { errorMessageIncludes } from '@/utils/databaseErrors';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 const onboardingSchema = z.object({
   organizationName: z
@@ -115,7 +114,7 @@ export default function OnboardingPage() {
   const onSubmit = async (data: OnboardingFormData) => {
     sessionStorage.setItem('onboarding', 'true');
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         const redirectUrl = `${window.location.origin}/orgs/verify`;
 
@@ -147,7 +146,7 @@ export default function OnboardingPage() {
   };
 
   const handleAcceptInvite = async (invite: (typeof invites)[0]) => {
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await acceptInvite({
           variables: {
@@ -459,7 +458,7 @@ export default function OnboardingPage() {
 OnboardingPage.getLayout = function getLayout(page: ReactElement) {
   return (
     <StandaloneLayout title="Onboarding - Welcome to Nhost">
-      <AuthGuard>{page}</AuthGuard>
+      {page}
     </StandaloneLayout>
   );
 };

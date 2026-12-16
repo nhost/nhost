@@ -6,17 +6,16 @@ import { StandaloneLayout } from '@/components/layout/StandaloneLayout';
 import { CodeBlock } from '@/components/presentational/CodeBlock';
 import { LoadingScreen } from '@/components/presentational/LoadingScreen';
 import { ButtonWithLoading } from '@/components/ui/v3/button';
-import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useSSRLocalStorage } from '@/hooks/useSSRLocalStorage';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export default function IndexPage() {
   const { push } = useRouter();
   const isPlatform = useIsPlatform();
   const { orgs, loading: loadingOrgs, error, refetch } = useOrgs();
-  const { isAuthenticated, isLoading, isSigningOut } = useAuth();
+  const { isAuthenticated, isLoading, isSigningOut } = useAuthentication();
 
   const isUserLoggedIn = isAuthenticated && !isLoading && !isSigningOut;
   const [isRetrying, setIsRetrying] = useState(false);
@@ -122,9 +121,5 @@ export default function IndexPage() {
 }
 
 IndexPage.getLayout = function getLayout(page: ReactElement) {
-  return (
-    <StandaloneLayout title="Dashboard">
-      <AuthGuard>{page}</AuthGuard>
-    </StandaloneLayout>
-  );
+  return <StandaloneLayout title="Dashboard">{page}</StandaloneLayout>;
 };

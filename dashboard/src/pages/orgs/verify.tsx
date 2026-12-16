@@ -10,12 +10,12 @@ import type { PostOrganizationRequestMutation } from '@/generated/graphql';
 import { useGetOrganizationLazyQuery } from '@/generated/graphql';
 import { useUserData } from '@/hooks/useUserData';
 import { analytics } from '@/lib/segment';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export default function PostCheckout() {
   const router = useRouter();
   const isPlatform = useIsPlatform();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuthentication();
   const currentUser = useUserData();
   const [getOrganizations] = useGetOrganizationLazyQuery();
 

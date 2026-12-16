@@ -1,7 +1,7 @@
 import useGetSecurityKeys from '@/features/account/settings/hooks/useGetSecurityKeys';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useRemoveSecurityKeyMutation } from '@/generated/graphql';
 import { useElevation } from '@/providers/Elevation';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 function useRemoveSecurityKey() {
   const [removeSecurityKeyMutation] = useRemoveSecurityKeyMutation();
@@ -15,7 +15,7 @@ function useRemoveSecurityKey() {
       return;
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await removeSecurityKeyMutation({ variables: { id } });
         await refetchSecurityKeys();

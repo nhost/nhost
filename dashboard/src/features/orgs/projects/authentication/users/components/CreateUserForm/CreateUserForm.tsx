@@ -8,9 +8,9 @@ import { FormInput } from '@/components/form/FormInput';
 import { FormPasswordInput } from '@/components/form/FormPasswordInput';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { generateAppServiceUrl } from '@/features/orgs/projects/common/utils/generateAppServiceUrl';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { isNotEmptyValue } from '@/lib/utils';
 import type { DialogFormProps } from '@/types/common';
 
@@ -70,7 +70,7 @@ export default function CreateUserForm({
   async function handleCreateUser({ email, password }: CreateUserFormValues) {
     setCreateUserFormError(null);
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         if (isNotEmptyValue(project)) {
           const baseAuthUrl = generateAppServiceUrl(

@@ -38,7 +38,6 @@ import {
 import { Spinner } from '@/components/ui/v3/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/v3/toggle-group';
 import { SubscriptionPlan } from '@/features/orgs/components/billing/SubscriptionPlan';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useSupportAttachmentDraft } from '@/features/support/hooks/useSupportAttachmentDraft';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
@@ -65,6 +64,7 @@ import {
   SupportSeverities_Enum,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { executeWithToast } from '@/utils/executeWithToast';
 import { showErrorToast } from '@/utils/toast';
 import DraftAttachments from './DraftAttachments';
 import SeverityPlanHelp from './SeverityPlanHelp';
@@ -182,7 +182,7 @@ function NewTicketForm() {
     }
     setChangingOrganization(true);
     try {
-      const result = await execPromiseWithErrorToast(
+      const result = await executeWithToast(
         () => draft.action.mutateAsync({ type: 'clear' }),
         {
           loadingMessage: 'Discarding draft attachments…',
@@ -372,15 +372,11 @@ function NewTicketForm() {
               if (pendingOrganization) {
                 return;
               }
-              await execPromiseWithErrorToast(
-                () => create.mutateAsync(values),
-                {
-                  loadingMessage: 'Creating ticket…',
-                  successMessage: 'Ticket created',
-                  errorMessage:
-                    'Unable to create your ticket. Please try again.',
-                },
-              );
+              await executeWithToast(() => create.mutateAsync(values), {
+                loadingMessage: 'Creating ticket…',
+                successMessage: 'Ticket created',
+                errorMessage: 'Unable to create your ticket. Please try again.',
+              });
             }}
           >
             <section>
@@ -739,7 +735,7 @@ function NewTicketForm() {
                         organizationRequired={!selectedOrganization}
                         attachmentPickerInFooter
                         onDiscardInlineAttachment={async (id) => {
-                          const result = await execPromiseWithErrorToast(
+                          const result = await executeWithToast(
                             () =>
                               draft.action.mutateAsync({ type: 'discard', id }),
                             {
@@ -776,7 +772,7 @@ function NewTicketForm() {
                             draft.addFiles(files);
                             return;
                           }
-                          return execPromiseWithErrorToast(
+                          return executeWithToast(
                             () =>
                               draft.action.mutateAsync({
                                 type: 'upload',

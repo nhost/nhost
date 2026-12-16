@@ -40,7 +40,6 @@ import {
 import { RoleBadge } from '@/features/orgs/components/members/components/RoleBadge';
 import { RoleSelector } from '@/features/orgs/components/members/components/RoleSelector';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   type GetOrganizationInvitesQuery,
   Organization_Members_Role_Enum,
@@ -49,6 +48,7 @@ import {
   useUpdateOrganizationMemberInviteMutation,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 type Invite = GetOrganizationInvitesQuery['organizationMemberInvites'][0];
 
@@ -91,7 +91,7 @@ export default function OrgInvite({ invite, isAdmin }: InviteProps) {
   ) => {
     const { role } = values;
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await updateInvite({
           variables: {
@@ -120,7 +120,7 @@ export default function OrgInvite({ invite, isAdmin }: InviteProps) {
   const handleDeleteInvite = async () => {
     setDeleting(true);
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await deleteInvite({
           variables: {

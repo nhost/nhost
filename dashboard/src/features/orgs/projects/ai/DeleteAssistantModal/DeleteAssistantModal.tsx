@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/ui/v3/checkbox';
 import { Label } from '@/components/ui/v3/label';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import type { Assistant } from '@/features/orgs/projects/ai/assistants/types';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDeleteAssistantMutation } from '@/generated/graphite';
 
 export interface DeleteAssistantModalProps {
@@ -41,7 +41,7 @@ export default function DeleteAssistantModal({
     setLoadingRemove(true);
 
     try {
-      await execPromiseWithErrorToast(deleteAssistant, {
+      await executeWithProjectToast(deleteAssistant, {
         loadingMessage: 'Deleting the assistant...',
         successMessage: 'The Assistant has been deleted successfully.',
         errorMessage:

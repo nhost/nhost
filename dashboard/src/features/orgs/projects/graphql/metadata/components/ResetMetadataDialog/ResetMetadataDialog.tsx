@@ -13,8 +13,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/v3/dialog';
 import { Label } from '@/components/ui/v3/label';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useClearMetadataMutation } from '@/features/orgs/projects/graphql/metadata/hooks/useClearMetadataMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export default function ResetMetadataDialog() {
   const [open, setOpen] = useState(false);
@@ -22,7 +22,7 @@ export default function ResetMetadataDialog() {
   const { isPending, mutateAsync: clearMetadata } = useClearMetadataMutation();
 
   const handleResetMetadata = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await clearMetadata();
         setOpen(false);

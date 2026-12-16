@@ -1,11 +1,11 @@
 import { useApolloClient } from '@apollo/client';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/v3/button';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export default function AccountMenuSignOut() {
   const apolloClient = useApolloClient();
-  const { signout } = useAuth();
+  const { signout } = useAuthentication();
 
   async function handleSignOut() {
     await apolloClient.clearStore();

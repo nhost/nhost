@@ -1,3 +1,4 @@
+export { default as dismissToast } from './dismissToast';
 export { default as removeToast } from './removeToast';
 export { default as showErrorToast } from './showErrorToast';
 export { default as showLoadingToast } from './showLoadingToast';

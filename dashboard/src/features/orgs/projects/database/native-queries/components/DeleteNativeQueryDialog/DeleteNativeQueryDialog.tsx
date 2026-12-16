@@ -1,10 +1,10 @@
 import { useRouter } from 'next/router';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { DeleteMetadataObjectDialog } from '@/features/orgs/projects/database/common/components/DeleteMetadataObjectDialog';
 import { useGetNativeQueries } from '@/features/orgs/projects/database/native-queries/hooks/useGetNativeQueries';
 import { useNativeQueryMetadataMutation } from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { NativeQueryItem } from '@/utils/hasura-api/generated/schemas';
 
 function getNativeQueryDependents(
@@ -52,7 +52,7 @@ export default function DeleteNativeQueryDialog({
   );
 
   async function handleConfirm(): Promise<boolean> {
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithProjectToast(
       async () => {
         await deleteNativeQuery({
           resourceVersion: resourceVersion!,

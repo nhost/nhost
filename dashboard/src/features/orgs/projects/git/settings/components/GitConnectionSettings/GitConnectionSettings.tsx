@@ -15,9 +15,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/v3/alert-dialog';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useGitHubModal } from '@/features/orgs/projects/git/common/hooks/useGitHubModal';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useUpdateApplicationMutation } from '@/generated/graphql';
 
 export default function GitConnectionSettings() {
@@ -28,7 +28,7 @@ export default function GitConnectionSettings() {
   const { openGitHubModal } = useGitHubModal();
 
   async function handleDisconnect() {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateApp({
           variables: {

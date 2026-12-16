@@ -5,7 +5,7 @@ import { LoadingScreen } from '@/components/presentational/LoadingScreen';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 import { getConfigServerUrl, isPlatform as isPlatformFn } from '@/utils/env';
 
 const platFormOnlyPages = [
@@ -43,7 +43,7 @@ export default function ProjectGuard({ children }: PropsWithChildren) {
   const isPlatform = useIsPlatform();
 
   const { project, loading, error, projectNotFound } = useProject();
-  const { isAuthenticated, isLoading, isSigningOut } = useAuth();
+  const { isAuthenticated, isLoading, isSigningOut } = useAuthentication();
 
   const isUserLoggedIn = isAuthenticated && !isLoading && !isSigningOut;
 

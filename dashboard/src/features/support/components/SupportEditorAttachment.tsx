@@ -8,7 +8,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   isSupportImage,
@@ -21,6 +20,7 @@ import {
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
 import { downloadBlob } from '@/utils/downloadBlob';
+import { executeWithToast } from '@/utils/executeWithToast';
 import SupportAttachmentPreview from './SupportAttachmentPreview';
 import SupportImageViewer from './SupportImageViewer';
 
@@ -119,7 +119,7 @@ export default function SupportEditorAttachment({
     if (!file || download.isPending) {
       return;
     }
-    void execPromiseWithErrorToast(() => download.mutateAsync(), {
+    void executeWithToast(() => download.mutateAsync(), {
       loadingMessage: 'Downloading attachment…',
       successMessage: 'Attachment downloaded',
       errorMessage: 'Unable to download this attachment.',

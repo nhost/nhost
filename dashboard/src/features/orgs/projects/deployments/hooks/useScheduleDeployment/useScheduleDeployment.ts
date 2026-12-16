@@ -1,5 +1,5 @@
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetOrganizationsDocument,
   type UnifiedDeploymentRowFragment,
@@ -35,7 +35,7 @@ export default function useScheduleDeployment() {
     commit: DeploymentCommit,
     onScheduled?: VoidFunction,
   ) {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await insertPipelineRun({
           variables: {

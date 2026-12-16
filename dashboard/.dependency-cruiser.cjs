@@ -30,12 +30,6 @@ const TRANSITIONAL = {
     `${PROJECT}/common/components/InfoTooltip/`,
     `${PROJECT}/common/metrics/`,
   ],
-  // App-wide integrations, not organization code. The existing shared-feature
-  // rules still apply to them, including the ban on importing features.
-  appIntegrations: [
-    `${ORG}/guards/AuthGuard/`,
-    `${ORG}/utils/execPromiseWithErrorToast/`,
-  ],
   orgShared: [
     `${PROJECT}/hooks/(useOrgs|useCurrentOrg)/`,
     `${PROJECT}/common/utils/planDescriptions/`,
@@ -46,9 +40,6 @@ const TRANSITIONAL = {
   projectShared: [
     `${ORG}/guards/(ProjectGuard|ProjectScope|ProjectStateGate|ServiceVersionGate|SettingsGuard)/`,
     `${ORG}/hooks/useRemoteApplicationGQLClient/`,
-    `${ORG}/hooks/(useDatabasePiTRSettings|useImportBackupSourceProjectList|usePiTRBaseBackups)/`,
-    `${ORG}/hooks/(useIsPiTREnabled|useIsPiTREnabledLazy|useUpdateDatabasePiTRConfig)/`,
-    `${ORG}/hooks/(useRestoreApplicationDatabase|useRestoreApplicationDatabasePiTR)/`,
     `${ORG}/components/common/TransferProjectDialog/`,
     `${ORG}/components/UpgradeBanner/`,
     'src/components/common/OpenTransferDialogButton/',
@@ -205,7 +196,6 @@ module.exports = {
           TEST,
           '^src/pages/orgs/\\[orgSlug\\]/projects/\\[appSubdomain\\]/',
           ...anchored(TRANSITIONAL.projectShared),
-          ...anchored(TRANSITIONAL.appIntegrations),
           ...anchored(PROJECT_FEATURE_PATHS),
         ],
       },
@@ -247,12 +237,12 @@ module.exports = {
     {
       name: 'toasts-through-helpers',
       comment:
-        "Show a request with execPromiseWithErrorToast and any other toast with the helpers in src/utils/toast. Only those helpers, the app's <Toaster> and tests import react-hot-toast.",
+        "Show a request with executeWithToast or executeWithProjectToast and any other toast with the helpers in src/utils/toast. Only those helpers, the app's <Toaster> and tests import react-hot-toast.",
       severity: 'error',
       from: {
         pathNot: [
           '^src/utils/toast/',
-          '^src/features/orgs/utils/execPromiseWithErrorToast/',
+          '^src/utils/executeWithToast/',
           '^src/pages/_app\\.tsx$',
           TEST,
         ],

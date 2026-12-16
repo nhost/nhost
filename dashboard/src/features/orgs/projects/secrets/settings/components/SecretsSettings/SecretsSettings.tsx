@@ -18,11 +18,11 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { CreateSecretForm } from '@/features/orgs/projects/secrets/settings/components/CreateSecretForm';
 import { EditSecretForm } from '@/features/orgs/projects/secrets/settings/components/EditSecretForm';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useDeleteSecretMutation,
   useGetSecretsQuery,
@@ -67,7 +67,7 @@ export default function SecretsSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteSecretPromise;
         await refetch();

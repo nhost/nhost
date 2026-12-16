@@ -8,6 +8,7 @@ import { FeatureSidebar } from '@/components/layout/FeatureSidebar';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { BucketActions } from '@/features/orgs/projects/storage/components/BucketActions';
 import { CreateBucketForm } from '@/features/orgs/projects/storage/components/CreateBucketForm';
@@ -16,7 +17,6 @@ import { EditBucketForm } from '@/features/orgs/projects/storage/components/Edit
 import { StoragePermissionsButton } from '@/features/orgs/projects/storage/components/StoragePermissionsButton';
 import { useBuckets } from '@/features/orgs/projects/storage/hooks/useBuckets';
 import { useDeleteOrphanedFiles } from '@/features/orgs/projects/storage/hooks/useDeleteOrphanedFiles';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useDeleteBucketMutation } from '@/generated/graphql';
 import { cn, isNotEmptyValue } from '@/lib/utils';
 
@@ -131,7 +131,7 @@ function StorageSidebarContent({
       return;
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteBucket({
           variables: { id: bucketToDelete },

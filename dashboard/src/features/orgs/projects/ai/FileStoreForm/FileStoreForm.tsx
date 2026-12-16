@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/v3/multi-select';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import { InfoTooltip } from '@/features/orgs/projects/common/components/InfoTooltip';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   useInsertFileStoreMutation,
   useUpdateFileStoreMutation,
@@ -141,7 +141,7 @@ export default function FileStoreForm({
   const handleSubmit = async (
     values: DeepRequired<FileStoreFormValues> & { id: string },
   ) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await createOrUpdateFileStore(values);
         onSubmit?.();

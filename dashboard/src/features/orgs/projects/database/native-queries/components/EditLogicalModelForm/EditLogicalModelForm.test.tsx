@@ -53,10 +53,13 @@ vi.mock(
     }),
   }),
 );
-vi.mock('@/features/orgs/utils/execPromiseWithErrorToast', () => ({
-  execPromiseWithErrorToast: async (callback: () => Promise<unknown>) =>
-    callback(),
-}));
+vi.mock(
+  '@/features/orgs/projects/common/utils/executeWithProjectToast',
+  () => ({
+    executeWithProjectToast: async (callback: () => Promise<unknown>) =>
+      callback(),
+  }),
+);
 
 const describedModel: LogicalModelItem = {
   name: 'invoice_summary',

@@ -3,13 +3,13 @@ import { type PropsWithChildren, useEffect } from 'react';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { isEmptyValue } from '@/lib/utils';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 function OrganizationGuard({ children }: PropsWithChildren) {
   const { org, loading, error } = useCurrentOrg();
   const router = useRouter();
   const isPlatform = useIsPlatform();
-  const { isAuthenticated, isLoading, isSigningOut } = useAuth();
+  const { isAuthenticated, isLoading, isSigningOut } = useAuthentication();
 
   const isUserLoggedIn = isAuthenticated && !isLoading && !isSigningOut;
 

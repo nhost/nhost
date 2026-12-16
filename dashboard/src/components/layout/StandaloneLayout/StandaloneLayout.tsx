@@ -5,6 +5,7 @@ import {
 } from '@/components/layout/BaseLayout';
 import { Header } from '@/components/layout/Header';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
+import { DashboardAccess } from '@/page-layout/DashboardAccess';
 
 export type StandaloneLayoutProps = Omit<BaseLayoutProps, 'className'> & {
   hideHeaderNavigation?: boolean;
@@ -30,7 +31,7 @@ export default function StandaloneLayout({
           errorMessageProps={{ className: 'flex flex-col items-center' }}
           resetKeys={[router.asPath]}
         >
-          {children}
+          <DashboardAccess>{children}</DashboardAccess>
         </RetryableErrorBoundary>
       </main>
     </BaseLayout>

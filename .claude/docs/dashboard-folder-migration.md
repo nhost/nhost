@@ -31,8 +31,4 @@ Parts of `dashboard/src` don't match the structure in the "Folder structure" sec
 | Shared chart components, hooks, types and utilities in `src/` | `features/orgs/projects/common/metrics/` |
 | `features/orgs/projects/common/guards/` | `features/orgs/guards/{ProjectGuard,ProjectScope,ProjectStateGate,ServiceVersionGate,SettingsGuard}` |
 | `features/orgs/projects/hooks/` | `features/orgs/hooks/useRemoteApplicationGQLClient` |
-| Project database hooks | `features/orgs/hooks/{useDatabasePiTRSettings,useImportBackupSourceProjectList,useIsPiTREnabled,useIsPiTREnabledLazy,usePiTRBaseBackups,useRestoreApplicationDatabase,useRestoreApplicationDatabasePiTR,useUpdateDatabasePiTRConfig}` |
 | `features/orgs/projects/common/components/` | `features/orgs/components/common/TransferProjectDialog`, `features/orgs/components/UpgradeBanner`, `components/common/OpenTransferDialogButton` |
-| App-wide authentication and error handling | `features/orgs/guards/AuthGuard`, `features/orgs/utils/execPromiseWithErrorToast` |
-
-`AuthGuard` checks local project health before it shows the dashboard. The error toast can show project details and handle metadata conflicts. These two app-wide integrations sit under `features/orgs/` but do not belong to the organization scope. They still cannot import features.

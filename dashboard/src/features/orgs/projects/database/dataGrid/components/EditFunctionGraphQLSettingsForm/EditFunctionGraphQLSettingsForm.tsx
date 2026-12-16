@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/v3/badge';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Form } from '@/components/ui/v3/form';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { ConfirmTrackAsQueryDialog } from '@/features/orgs/projects/database/dataGrid/components/ConfirmTrackAsQueryDialog';
 import { TrackUntrackSection } from '@/features/orgs/projects/database/dataGrid/components/EditGraphQLSettingsForm/sections/TrackUntrackSection';
 import { useFunctionCustomizationQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useFunctionCustomizationQuery';
@@ -18,7 +19,6 @@ import { useFunctionQuery } from '@/features/orgs/projects/database/dataGrid/hoo
 import { useSetFunctionCustomizationMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useSetFunctionCustomizationMutation';
 import { useTrackFunctionWithTableToast } from '@/features/orgs/projects/database/dataGrid/hooks/useTrackFunctionWithTable';
 import { convertSnakeToCamelCase } from '@/features/orgs/projects/database/dataGrid/utils/convertSnakeToCamelCase';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { cn, isEmptyValue } from '@/lib/utils';
 
 const DIRTY_SOURCE_ID = 'edit-fn-gql-settings';
@@ -225,7 +225,7 @@ export default function EditFunctionGraphQLSettingsForm({
         },
       },
     });
-    await execPromiseWithErrorToast(() => promise, {
+    await executeWithProjectToast(() => promise, {
       loadingMessage: 'Updating function settings...',
       successMessage: 'Function settings updated successfully.',
       errorMessage: 'An error occurred while updating function settings.',

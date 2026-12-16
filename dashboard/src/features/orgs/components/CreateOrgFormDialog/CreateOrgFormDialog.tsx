@@ -42,7 +42,6 @@ import { StripeEmbeddedForm } from '@/features/orgs/components/StripeEmbeddedFor
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { planDescriptions } from '@/features/orgs/projects/common/utils/planDescriptions';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   type PrefetchNewAppPlansFragment,
   useCreateOrganizationRequestMutation,
@@ -53,6 +52,7 @@ import { analytics } from '@/lib/segment';
 import { cn } from '@/lib/utils';
 import { ORGANIZATION_TYPES } from '@/utils/constants/organizationTypes';
 import { errorMessageIncludes } from '@/utils/databaseErrors';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 const createOrgFormSchema = z.object({
   name: z.string().min(2),
@@ -294,7 +294,7 @@ export default function CreateOrgDialog({
     organizationType: string;
     plan: string;
   }) => {
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         const defaultRedirectUrl = `${window.location.origin}/orgs/verify`;
 

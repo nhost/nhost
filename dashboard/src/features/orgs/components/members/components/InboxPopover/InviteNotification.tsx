@@ -2,13 +2,13 @@ import { formatDistance } from 'date-fns';
 import { useRouter } from 'next/router';
 import { Button } from '@/components/ui/v3/button';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   type OrganizationMemberInvitesQuery,
   useDeleteOrganizationMemberInviteMutation,
   useOrganizationMemberInviteAcceptMutation,
 } from '@/generated/graphql';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
+import { executeWithToast } from '@/utils/executeWithToast';
 import NotificationCard from './NotificationCard';
 
 interface InviteNotificationProps {
@@ -34,7 +34,7 @@ export default function InviteNotification({
   });
 
   const handleAccept = () =>
-    execPromiseWithErrorToast(
+    executeWithToast(
       async () => {
         await acceptInvite({ variables: { inviteId: invite.id } });
         track('Organization Invite Accepted', {
@@ -56,7 +56,7 @@ export default function InviteNotification({
     );
 
   const handleIgnore = () =>
-    execPromiseWithErrorToast(
+    executeWithToast(
       async () => {
         await deleteInvite({ variables: { inviteId: invite.id } });
       },

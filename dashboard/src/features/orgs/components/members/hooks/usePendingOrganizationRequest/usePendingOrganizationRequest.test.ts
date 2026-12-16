@@ -11,7 +11,7 @@ vi.mock('next/router', () => ({
   useRouter: vi.fn(),
 }));
 
-// AuthProvider also gates session initialization on router readiness; keep the
+// AuthenticationProvider also gates session initialization on router readiness; keep the
 // user authenticated so it cannot mask a missing readiness guard in this hook.
 vi.mock('@/hooks/useUserData', () => ({
   useUserData: () => mockSession.user,

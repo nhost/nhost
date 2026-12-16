@@ -1,6 +1,7 @@
 import { useRouter } from 'next/router';
 import { ButtonWithLoading as Button } from '@/components/ui/v3/button';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useIsTrackedTable } from '@/features/orgs/projects/database/dataGrid/hooks/useIsTrackedTable';
 import { useSetTableTrackingMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useSetTableTrackingMutation';
 import { useTableType } from '@/features/orgs/projects/database/dataGrid/hooks/useTableType';
@@ -8,7 +9,6 @@ import {
   getCapitalizedTableLikeObjectTypeLabel,
   getTableLikeObjectTypeLabel,
 } from '@/features/orgs/projects/database/dataGrid/utils/getTableLikeObjectTypeLabel/getTableLikeObjectTypeLabel';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TrackTableButton() {
@@ -44,7 +44,7 @@ export default function TrackTableButton() {
     getCapitalizedTableLikeObjectTypeLabel(tableType);
 
   const handleTrack = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await setTableTracking({
           tracked: true,

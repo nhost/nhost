@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/v3/input';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { getAllPermissionVariables } from '@/features/orgs/projects/permissions/settings/utils/getAllPermissionVariables';
@@ -44,7 +45,6 @@ import {
 import { createPermissionsSchema } from '@/features/orgs/projects/remote-schemas/utils/createPermissionsSchema';
 import getBaseTypeName from '@/features/orgs/projects/remote-schemas/utils/getBaseTypeName';
 import parsePresetArgTreeFromSDL from '@/features/orgs/projects/remote-schemas/utils/parsePresetArgTreeFromSDL';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useGetRolesPermissionsQuery } from '@/generated/graphql';
 import { isEmptyValue } from '@/lib/utils';
 import type { DialogFormProps } from '@/types/common';
@@ -363,7 +363,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
     }
 
     if (permission) {
-      await execPromiseWithErrorToast(
+      await executeWithProjectToast(
         async () => {
           await updatePermission({
             role,
@@ -383,7 +383,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
         },
       );
     } else {
-      await execPromiseWithErrorToast(
+      await executeWithProjectToast(
         async () => {
           await addPermission({
             args: {
@@ -413,7 +413,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
       return;
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await removePermission({
           args: {

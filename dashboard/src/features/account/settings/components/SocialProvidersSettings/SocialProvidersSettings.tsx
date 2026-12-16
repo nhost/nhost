@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/v3/dialog';
 import { Label } from '@/components/ui/v3/label';
 import { AccountSettingsTile } from '@/features/account/settings/components/AccountSettingsTile';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useDeleteAuthUserProviderMutation,
   useGetAuthUserProvidersQuery,
@@ -22,6 +21,7 @@ import { useAccessToken } from '@/hooks/useAccessToken';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 function ConfirmUnlinkGithubModal({
   close,
@@ -36,7 +36,7 @@ function ConfirmUnlinkGithubModal({
   async function onClickConfirm() {
     setLoading(true);
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await onUnlink();
         close();

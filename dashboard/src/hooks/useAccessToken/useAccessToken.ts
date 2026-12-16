@@ -1,7 +1,7 @@
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 function useAccessToken() {
-  const { session } = useAuth();
+  const { session } = useAuthentication();
 
   return session?.accessToken;
 }

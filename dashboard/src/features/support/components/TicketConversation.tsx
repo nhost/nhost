@@ -18,7 +18,6 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/v3/tabs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportTicketAttachments } from '@/features/support/hooks/useSupportTicketAttachments';
 import {
@@ -36,6 +35,7 @@ import {
   type DashboardSupportEventsQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { executeWithToast } from '@/utils/executeWithToast';
 import { SupportError } from './SupportArea';
 import SupportMarkdown from './SupportMarkdown';
 import SupportMarkdownEditor from './SupportMarkdownEditor';
@@ -315,15 +315,12 @@ export default function TicketConversation({
                       ) {
                         return;
                       }
-                      await execPromiseWithErrorToast(
-                        () => reply.mutateAsync(body),
-                        {
-                          loadingMessage: 'Sending reply…',
-                          successMessage: 'Reply sent',
-                          errorMessage:
-                            'Unable to send your reply. Please try again.',
-                        },
-                      );
+                      await executeWithToast(() => reply.mutateAsync(body), {
+                        loadingMessage: 'Sending reply…',
+                        successMessage: 'Reply sent',
+                        errorMessage:
+                          'Unable to send your reply. Please try again.',
+                      });
                     }}
                   >
                     <SupportMarkdownEditor

@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDeleteActionMutation } from '@/features/orgs/projects/graphql/actions/hooks/useDeleteActionMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { ActionItem } from '@/utils/hasura-api/generated/schemas';
 
 interface DeleteActionDialogProps {
@@ -30,7 +30,7 @@ export default function DeleteActionDialog({
     useDeleteActionMutation();
 
   const handleDeleteDialogClick = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteAction({
           action: actionToDelete,

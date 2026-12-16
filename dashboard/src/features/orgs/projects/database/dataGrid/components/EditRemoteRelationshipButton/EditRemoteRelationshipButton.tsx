@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/v3/button';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { BaseRelationshipDialog } from '@/features/orgs/projects/database/dataGrid/components/BaseRelationshipDialog';
 import type { BaseRelationshipFormValues } from '@/features/orgs/projects/database/dataGrid/components/BaseRelationshipDialog/BaseRelationshipFormTypes';
 import { useCreateRemoteRelationshipMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useCreateRemoteRelationshipMutation';
@@ -9,7 +10,6 @@ import { isTableRelationshipFormValues } from '@/features/orgs/projects/database
 import parseRemoteRelationshipFormDefaultValues from '@/features/orgs/projects/database/dataGrid/utils/parseRemoteRelationshipFormDefaultValues/parseRemoteRelationshipFormDefaultValues';
 import { prepareRemoteSchemaRelationshipDTO } from '@/features/orgs/projects/database/dataGrid/utils/prepareRemoteSchemaRelationshipDTO';
 import { prepareRemoteSourceRelationshipDTO } from '@/features/orgs/projects/database/dataGrid/utils/prepareRemoteSourceRelationshipDTO';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { RemoteRelationshipDefinition } from '@/utils/hasura-api/generated/schemas';
 import { triggerToast } from '@/utils/toast';
 
@@ -59,7 +59,7 @@ export default function EditRemoteRelationshipButton({
       ? prepareRemoteSourceRelationshipDTO(values)
       : prepareRemoteSchemaRelationshipDTO(values);
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await createRemoteRelationship({
           resourceVersion,

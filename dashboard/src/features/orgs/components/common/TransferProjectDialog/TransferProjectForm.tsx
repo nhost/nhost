@@ -22,9 +22,9 @@ import {
   SelectValue,
 } from '@/components/ui/v3/select';
 import { useAppState } from '@/features/orgs/projects/common/hooks/useAppState';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { type Org, useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   Organization_Members_Role_Enum,
   useBillingTransferAppMutation,
@@ -96,7 +96,7 @@ function TransferProjectForm({
     if (organization === CREATE_NEW_ORG) {
       onCreateNewOrg();
     } else {
-      await execPromiseWithErrorToast(
+      await executeWithProjectToast(
         async () => {
           await transferProject({
             variables: {
