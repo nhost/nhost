@@ -39,7 +39,8 @@ scope_registry=$(pnpm config get @nhost:registry)
 tags=$(pnpm view "$package" dist-tags --json --registry="$registry")
 latest=$(node -p 'JSON.parse(process.argv[1]).latest' "$tags")
 [[ $latest =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || fail "Expected a stable latest version, got: $latest"
-version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))-$tag.g${commit:0:10}.$(date -u +%Y%m%d%H%M%S)"
+# The fixed-width timestamp sorts by time, and the t prefix sorts after older g<hash> builds.
+version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))-$tag.t$(date -u +%Y%m%d%H%M%S).g${commit:0:10}"
 
 pnpm build
 stage=$(mktemp -d)
