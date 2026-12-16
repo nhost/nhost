@@ -16,13 +16,13 @@ import {
   isSupportImage,
   type SupportAttachmentFile,
   type SupportAttachmentScope,
-  saveSupportAttachment,
 } from '@/features/support/utils/attachments';
 import {
   DashboardSupportInlineAttachmentDocument,
   type DashboardSupportInlineAttachmentQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { downloadBlob } from '@/utils/downloadBlob';
 
 interface SupportEditorAttachmentProps {
   id: string;
@@ -110,7 +110,7 @@ export default function SupportEditorAttachment({
         throw new Error('Attachment unavailable.');
       }
       const bytes = await downloadAttachment(file.id, requestRole);
-      saveSupportAttachment(bytes, filename);
+      downloadBlob(bytes, filename);
     },
   });
   function startDownload() {
