@@ -1,23 +1,18 @@
 import type { NhostClient } from '@nhost/nhost-js';
 
-export interface GetFileUrlOrFallbackOptions {
+export interface GetFileSourceOptions {
   appClient: NhostClient;
   id: string;
   adminSecret: string;
   presignedUrlsEnabled?: boolean;
 }
 
-/**
- * Retrieves the presigned URL for a storage file if enabled.
- * If presigned URLs are disabled or the fetch fails, downloads the file as a Blob
- * using the Hasura admin secret and returns a local Object URL.
- */
-export async function getFileUrlOrFallback({
+export async function getFileSource({
   appClient,
   id,
   adminSecret,
   presignedUrlsEnabled = true,
-}: GetFileUrlOrFallbackOptions): Promise<string> {
+}: GetFileSourceOptions): Promise<URL | Blob> {
   if (presignedUrlsEnabled) {
     try {
       const { body } = await appClient.storage.getFilePresignedURL(id, {
@@ -27,7 +22,10 @@ export async function getFileUrlOrFallback({
       });
 
       if (body?.url) {
-        return body.url;
+        const url = new URL(body.url);
+        if (url.protocol === 'https:' || url.protocol === 'http:') {
+          return url;
+        }
       }
     } catch {
       // Fall through to fallback path if fetching presigned URL fails
@@ -49,5 +47,5 @@ export async function getFileUrlOrFallback({
     throw new Error(`Storage returned status ${status}`);
   }
 
-  return URL.createObjectURL(blob);
+  return blob;
 }

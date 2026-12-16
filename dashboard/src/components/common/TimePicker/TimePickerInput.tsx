@@ -20,7 +20,7 @@ export interface TimePickerInputProps
   onLeftFocus?: () => void;
 }
 
-const TimePickerInput = ({
+function TimePickerInput({
   className,
   type = 'tel',
   value,
@@ -36,7 +36,7 @@ const TimePickerInput = ({
   onRightFocus,
   ref,
   ...props
-}: TimePickerInputProps & { ref?: React.Ref<HTMLInputElement> }) => {
+}: TimePickerInputProps & { ref?: React.Ref<HTMLInputElement> }) {
   const [flag, setFlag] = React.useState<boolean>(false);
   const [prevIntKey, setPrevIntKey] = React.useState<string>('0');
 
@@ -132,6 +132,6 @@ const TimePickerInput = ({
       {...props}
     />
   );
-};
+}
 
 export { TimePickerInput };

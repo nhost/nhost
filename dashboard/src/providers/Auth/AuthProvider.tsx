@@ -19,6 +19,7 @@ import { useRemoveQueryParamsFromUrl } from '@/hooks/useRemoveQueryParamsFromUrl
 import { consumePKCEVerifier } from '@/lib/pkce';
 import { analytics } from '@/lib/segment';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
+import useDeleteReplacedSession from '@/providers/Auth/useDeleteReplacedSession';
 import { useNhostClient } from '@/providers/nhost/';
 import { getToastStyleProps } from '@/utils/constants/settings';
 import { AuthContext, type AuthContextType } from './AuthContext';
@@ -36,6 +37,7 @@ const removableParams = [
 function AuthProvider({ children }: PropsWithChildren) {
   const nhost = useNhostClient();
   const [getAuthUserProviders] = useGetAuthUserProvidersLazyQuery();
+  const deleteReplacedSession = useDeleteReplacedSession();
   const { query, isReady: isRouterReady, push } = useRouter();
   const {
     code,
@@ -105,7 +107,8 @@ function AuthProvider({ children }: PropsWithChildren) {
         try {
           // Connecting GitHub from account or project settings runs the same
           // exchange, but only ever while already signed in.
-          const isSignIn = !nhost.getUserSession();
+          const previousSession = nhost.getUserSession();
+          const isSignIn = !previousSession;
 
           await nhost.auth.tokenExchange({
             code,
@@ -114,6 +117,7 @@ function AuthProvider({ children }: PropsWithChildren) {
           const exchangedSession = nhost.getUserSession();
           setSession(exchangedSession);
           removeQueryParamsFromUrl(...removableParams);
+          deleteReplacedSession(previousSession, exchangedSession);
 
           if (exchangedSession && signinProvider === 'github') {
             if (isSignIn) {

@@ -92,6 +92,7 @@ func collectAnthropicMessagesEvents(ch <-chan Event) collectedAnthropicMessagesE
 			}
 		case EventComplete:
 			result.stopReasons = append(result.stopReasons, event.StopReason)
+		case EventUsage:
 		case EventError:
 			result.err = event.Error
 		case EventToolUseStart, EventToolUseDelta:

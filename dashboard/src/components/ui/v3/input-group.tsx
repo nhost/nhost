@@ -146,12 +146,12 @@ function InputGroupText({ className, ...props }: React.ComponentProps<'span'>) {
   );
 }
 
-const InputGroupInput = ({
+function InputGroupInput({
   className,
   wrapperClassName,
   ref,
   ...props
-}: React.ComponentProps<typeof Input>) => {
+}: React.ComponentProps<typeof Input>) {
   return (
     <Input
       data-slot="input-group-control"
@@ -164,15 +164,15 @@ const InputGroupInput = ({
       {...props}
     />
   );
-};
+}
 
-const InputGroupTextarea = ({
+function InputGroupTextarea({
   className,
   ref,
   ...props
 }: React.ComponentProps<'textarea'> & {
   ref?: React.Ref<HTMLTextAreaElement>;
-}) => {
+}) {
   return (
     <Textarea
       data-slot="input-group-control"
@@ -184,7 +184,7 @@ const InputGroupTextarea = ({
       {...props}
     />
   );
-};
+}
 
 export {
   InputGroup,
