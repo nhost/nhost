@@ -576,7 +576,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 			)
 
 			gotResp, gotErr := provider.CompleteLogin(
-				context.Background(), requestID, userID, logger,
+				context.Background(), requestID, userID, nil, logger,
 			)
 
 			if diff := cmp.Diff(tc.expectedErr, gotErr); diff != "" {
@@ -644,6 +644,165 @@ func TestGetLoginRequestConsentDetails(t *testing.T) {
 			}
 			if diff := cmp.Diff(expected, response); diff != "" {
 				t.Errorf("response mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestCompleteLoginScopes(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name          string
+		requested     []string
+		selected      []string
+		granted       []string
+		completionErr error
+		expectedErr   *oauth2.Error
+	}{
+		{
+			name:      "omitted",
+			requested: []string{"openid", "profile"},
+			granted:   []string{"openid", "profile"},
+		},
+		{
+			name:      "equal",
+			requested: []string{"openid", "profile"},
+			selected:  []string{"openid", "profile"},
+			granted:   []string{"openid", "profile"},
+		},
+		{
+			name:      "subset",
+			requested: []string{"openid", "profile", "email"},
+			selected:  []string{"openid", "email"},
+			granted:   []string{"openid", "email"},
+		},
+		{
+			name:      "request order",
+			requested: []string{"openid", "graphql:role:user", "graphql:role:me"},
+			selected:  []string{"graphql:role:me", "graphql:role:user"},
+			granted:   []string{"graphql:role:user", "graphql:role:me"},
+		},
+		{
+			name:      "duplicate in request",
+			requested: []string{"openid", "openid", "email"},
+			selected:  []string{"openid"},
+			granted:   []string{"openid"},
+		},
+		{
+			name:      "empty selection",
+			requested: []string{"openid"},
+			selected:  []string{},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: "Scope selection must not be empty: []",
+			},
+		},
+		{
+			name:      "duplicate selection",
+			requested: []string{"openid"},
+			selected:  []string{"openid", "openid"},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: `Duplicate scope "openid"`,
+			},
+		},
+		{
+			name:      "not requested",
+			requested: []string{"openid"},
+			selected:  []string{"email"},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: `Scope "email" was not requested`,
+			},
+		},
+		{
+			name:      "unknown scope",
+			requested: []string{"openid"},
+			selected:  []string{"unknown"},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: `Scope "unknown" was not requested`,
+			},
+		},
+		{
+			name:      "empty scope",
+			requested: []string{"openid"},
+			selected:  []string{""},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: `Scope "" was not requested`,
+			},
+		},
+		{
+			name:          "completion race",
+			requested:     []string{"openid"},
+			selected:      []string{"openid"},
+			granted:       []string{"openid"},
+			completionErr: pgx.ErrNoRows,
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: "Authorization request already completed",
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			db := mock.NewMockDBClient(ctrl)
+			signer := mock.NewMockSigner(ctrl)
+			requestID, userID := uuid.New(), uuid.New()
+			db.EXPECT().
+				GetOAuth2AuthRequest(gomock.Any(), requestID).
+				Return(sql.AuthOauth2AuthRequest{
+					ID:          requestID,
+					Scopes:      tc.requested,
+					RedirectUri: "https://example.com/callback",
+					ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
+				}, nil)
+
+			if tc.granted != nil {
+				db.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
+					DoAndReturn(func(_ context.Context, params sql.CompleteOAuth2LoginAndInsertCodeParams) (sql.AuthOauth2AuthorizationCode, error) {
+						if diff := cmp.Diff(tc.granted, params.Scopes); diff != "" {
+							t.Errorf("scopes mismatch (-want +got):\n%s", diff)
+						}
+
+						if params.ID != sql.UUID(requestID) || params.UserID != sql.UUID(userID) ||
+							params.CodeHash.String == "" {
+							t.Errorf("unexpected completion parameters: %v", params)
+						}
+
+						return sql.AuthOauth2AuthorizationCode{}, tc.completionErr
+					})
+			}
+
+			if tc.expectedErr == nil {
+				signer.EXPECT().Issuer().Return("https://auth.example.com")
+			}
+
+			provider := oauth2.NewProvider(db, signer, nil, nil, oauth2.Config{}, nil)
+
+			resp, oauthErr := provider.CompleteLogin(
+				t.Context(),
+				requestID,
+				userID,
+				tc.selected,
+				slog.Default(),
+			)
+			if diff := cmp.Diff(tc.expectedErr, oauthErr); diff != "" {
+				t.Errorf("error mismatch (-want +got):\n%s", diff)
+			}
+
+			if tc.expectedErr != nil && resp != nil {
+				t.Errorf("expected no response, got %v", resp)
+			}
+
+			if tc.expectedErr == nil && (resp == nil || resp.RedirectUri == "") {
+				t.Fatal("expected redirect URI")
 			}
 		})
 	}
