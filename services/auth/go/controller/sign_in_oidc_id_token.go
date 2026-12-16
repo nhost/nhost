@@ -35,7 +35,6 @@ func (ctrl *Controller) SignUpOidcIdToken( //nolint:ireturn,revive
 func (ctrl *Controller) oidcIDTokenSession(
 	ctx context.Context, slug string, body *api.SignInOidcIdTokenRequest, signup bool,
 ) (*api.Session, *APIError) {
-	ctx = oidcRequestContext(ctx)
 	logger := oapimw.LoggerFromContext(ctx).With(slog.String("provider", slug))
 
 	p := ctrl.oidcProviders.Get(slug)
@@ -51,7 +50,7 @@ func (ctrl *Controller) oidcIDTokenSession(
 		return nil, ErrInvalidRequest
 	}
 
-	profile, err := p.VerifyNative(ctx, body.IdToken, deptr(body.Nonce))
+	profile, err := p.VerifyNative(oidcRequestContext(ctx), body.IdToken, deptr(body.Nonce))
 	if err != nil {
 		logger.WarnContext(ctx, "failed to verify native OIDC ID token", logError(err))
 		return nil, ErrInvalidRequest

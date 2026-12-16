@@ -79,6 +79,14 @@ Limits are grouped within a given category. For instance, with a limit of 10 per
 - `/signup/email-password` - If email verification enabled
 - `/user/deanonymize` - If email verification enabled
 
+These custom OIDC paths also count toward the email limit, but only when creating an account that requires a verification email:
+
+- `/oidc/{provider}/callback`
+- `/signin/oidc/{provider}/idtoken`
+- `/signup/oidc/{provider}/idtoken`
+
+Signing in to an existing account or linking an identity does not use the email limit.
+
 <sup>2</sup> Paths included:
 - `/elevate/otp/sms`
 - `/signin/passwordless/sms`

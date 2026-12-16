@@ -17,8 +17,10 @@ import (
 
 var (
 	errOIDCConfig = errors.New("AUTH_PROVIDER_OIDC must be an object keyed by provider slug")
-	errOIDCSlug   = errors.New("AUTH_PROVIDER_OIDC contains an invalid slug: use 2–40 lowercase ASCII " +
-		"letters, digits or hyphens; start and end with a letter or digit")
+	errOIDCSlug   = errors.New(
+		"AUTH_PROVIDER_OIDC contains an invalid slug: use 2–40 lowercase ASCII " +
+			"letters, digits or hyphens; start and end with a letter or digit",
+	)
 	errOIDCDecode = errors.New(
 		"AUTH_PROVIDER_OIDC is not valid JSON or contains a duplicate member",
 	)

@@ -226,7 +226,13 @@ func (ctrl *Controller) providerSignUpResolveOnly( //nolint:funlen
 ) (uuid.UUID, *APIError) {
 	logger.InfoContext(ctx, "user doesn't exist, signing up (PKCE)")
 
-	options, apiError := ctrl.providerFlowSignUpValidateOptions(ctx, options, profile, provider, logger)
+	options, apiError := ctrl.providerFlowSignUpValidateOptions(
+		ctx,
+		options,
+		profile,
+		provider,
+		logger,
+	)
 	if apiError != nil {
 		return uuid.Nil, apiError
 	}

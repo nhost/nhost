@@ -95,7 +95,11 @@ func (ctrl *Controller) providerSignUpFlow(
 }
 
 func (ctrl *Controller) providerFlowSignUpValidateOptions(
-	ctx context.Context, options *api.SignUpOptions, profile oidc.Profile, provider providerIdentity, logger *slog.Logger,
+	ctx context.Context,
+	options *api.SignUpOptions,
+	profile oidc.Profile,
+	provider providerIdentity,
+	logger *slog.Logger,
 ) (*api.SignUpOptions, *APIError) {
 	if ctrl.config.DisableSignup {
 		logger.WarnContext(ctx, "signup disabled")
@@ -139,7 +143,13 @@ func (ctrl *Controller) providerFlowSignUp(
 ) (*api.Session, *APIError) {
 	logger.InfoContext(ctx, "user doesn't exist, signing up")
 
-	options, apiError := ctrl.providerFlowSignUpValidateOptions(ctx, options, profile, provider, logger)
+	options, apiError := ctrl.providerFlowSignUpValidateOptions(
+		ctx,
+		options,
+		profile,
+		provider,
+		logger,
+	)
 	if apiError != nil {
 		return nil, apiError
 	}

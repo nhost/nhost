@@ -336,6 +336,9 @@ func oidcRouteRequest(
 	}
 
 	req := httptest.NewRequest(method, target, bytes.NewReader(data))
+	req.RemoteAddr = "192.0.2.10:54321"
+	req.Header.Set("User-Agent", "auth-controller-test/1.0")
+
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -436,8 +439,15 @@ func TestOIDCCallbackProviderError(t *testing.T) {
 	}))
 	db := mock.NewMockDBClient(gomock.NewController(t))
 	handler, _ := fixture.routerWithLogger(t, fixture.registry(t, false), db, logger)
-	start := oidcRouteRequest(t, handler, http.MethodGet,
-		"/v1/signin/oidc/authentik?codeChallenge="+pkce.ComputeS256Challenge(oauth2.GenerateVerifier()), nil)
+	start := oidcRouteRequest(
+		t,
+		handler,
+		http.MethodGet,
+		"/v1/signin/oidc/authentik?codeChallenge="+pkce.ComputeS256Challenge(
+			oauth2.GenerateVerifier(),
+		),
+		nil,
+	)
 	callback, cookie := startOIDCBrowser(t, fixture, start)
 
 	location, err := url.Parse(callback)
@@ -468,7 +478,11 @@ func TestOIDCCallbackProviderError(t *testing.T) {
 
 func expectOIDCSession(db *mock.MockDBClient, userID uuid.UUID) {
 	db.EXPECT().GetUserRoles(gomock.Any(), userID).Return(nil, nil)
-	db.EXPECT().InsertRefreshtoken(gomock.Any(), gomock.Any()).Return(uuid.New(), nil)
+	db.EXPECT().
+		InsertRefreshtoken(gomock.Any(), gomock.Cond(func(params sql.InsertRefreshtokenParams) bool {
+			return params.UserID == userID && string(params.Metadata) == testSessionMetadata
+		})).
+		Return(uuid.New(), nil)
 	db.EXPECT().UpdateUserLastSeen(gomock.Any(), userID).Return(sql.TimestampTz(time.Now()), nil)
 }
 
@@ -636,7 +650,9 @@ func expectOIDCBrowserIdentity(
 			func(params sql.InsertUserWithUserProviderParams) bool {
 				return params.ProviderID == provider.ID() && params.ProviderUserID == subject &&
 					params.Issuer == sql.Text(provider.Issuer()) &&
-					params.Email == sql.Text(oidcFixtureEmail) && params.EmailVerified && params.DisplayName == "User"
+					params.Email == sql.Text(
+						oidcFixtureEmail,
+					) && params.EmailVerified && params.DisplayName == "User"
 			},
 		)).DoAndReturn(func(_ context.Context, params sql.InsertUserWithUserProviderParams) (uuid.UUID, error) {
 			user.ID = params.ID
@@ -849,7 +865,11 @@ func oidcLinkStartRequest(
 	})
 }
 
-func newOIDCSessionToken(t *testing.T, signer *controller.JWTGetter, userID, sessionID uuid.UUID) string {
+func newOIDCSessionToken(
+	t *testing.T,
+	signer *controller.JWTGetter,
+	userID, sessionID uuid.UUID,
+) string {
 	t.Helper()
 
 	accessToken, _, err := signer.GetToken(
@@ -987,8 +1007,12 @@ func assertOIDCLinkState(t *testing.T, signer *controller.JWTGetter, location, a
 	}
 
 	stateExpiry, err := state.Claims.GetExpirationTime()
-	if err != nil || stateExpiry == nil || !stateExpiry.After(expiry.Time) ||
-		time.Until(stateExpiry.Time) > 5*time.Minute || time.Until(stateExpiry.Time) < 4*time.Minute {
+	if err != nil || stateExpiry == nil {
+		t.Fatalf("OIDC state expiry missing: %v", err)
+	}
+
+	remaining := time.Until(stateExpiry.Time)
+	if !stateExpiry.After(expiry.Time) || remaining > 5*time.Minute || remaining < 4*time.Minute {
 		t.Fatal("expected a five-minute link window independent of the two-minute start token")
 	}
 }
@@ -1341,8 +1365,10 @@ func TestOIDCNativeRoutes(t *testing.T) {
 	matchSignup := gomock.Cond(
 		func(params sql.InsertUserWithUserProviderAndRefreshTokenParams) bool {
 			return params.ProviderID == "oidc:second" && params.ProviderUserID == subject &&
-				params.Issuer == identity.Issuer &&
-				params.Email == sql.Text(oidcFixtureEmail) && params.EmailVerified && params.DisplayName == expectedName
+				params.Issuer == identity.Issuer && string(params.RefreshTokenMetadata) == testSessionMetadata &&
+				params.Email == sql.Text(
+					oidcFixtureEmail,
+				) && params.EmailVerified && params.DisplayName == expectedName
 		},
 	)
 	db.EXPECT().InsertUserWithUserProviderAndRefreshToken(gomock.Any(), matchSignup).Return(

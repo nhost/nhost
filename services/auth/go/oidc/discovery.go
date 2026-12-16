@@ -28,14 +28,25 @@ var errDiscovery = errors.New("invalid OIDC discovery document")
 
 // Upstream errors can include the full request URL and credentials.
 func transportErrorCategory(err error) string {
-	var netErr net.Error
-
-	switch {
-	case errors.Is(err, safehttp.ErrBlockedAddress):
+	if errors.Is(err, safehttp.ErrBlockedAddress) {
 		return "address blocked by policy"
-	case errors.As(err, &netErr) && netErr.Timeout():
-		return "request timed out"
-	case errors.Is(err, context.Canceled):
+	}
+
+	// url.Error can report false when a formatting wrapper hides the actual timeout.
+	for cause := err; cause != nil; {
+		netErr, ok := errors.AsType[net.Error](cause)
+		if !ok {
+			break
+		}
+
+		if netErr.Timeout() {
+			return "request timed out"
+		}
+
+		cause = errors.Unwrap(netErr)
+	}
+
+	if errors.Is(err, context.Canceled) {
 		return "request canceled"
 	}
 

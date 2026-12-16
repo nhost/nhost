@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -291,7 +292,10 @@ func TestOIDCTokenExchangeDiagnostics(t *testing.T) {
 					}
 
 					if tc.requestFails {
-						return nil, &net.DNSError{Err: errOIDCFixtureTransport.Error(), Name: "fixture-secret"}
+						return nil, &net.DNSError{
+							Err:  errOIDCFixtureTransport.Error(),
+							Name: "fixture-secret",
+						}
 					}
 
 					response := httptest.NewRecorder()
@@ -838,6 +842,8 @@ func TestOIDCDiscoveryTransportErrorOmitsCredentials(t *testing.T) {
 		{&net.DNSError{Name: credential}, "DNS lookup failed"},
 		{&tls.CertificateVerificationError{Err: errOIDCFixtureTransport}, "TLS certificate verification failed"},
 		{context.DeadlineExceeded, "request timed out"},
+		{fmt.Errorf("%s: %w", credential, os.ErrDeadlineExceeded), "request timed out"},
+		{errors.Join(errOIDCFixtureTransport, os.ErrDeadlineExceeded), "request timed out"},
 		{context.Canceled, "request canceled"},
 		{safehttp.ErrBlockedAddress, "address blocked by policy"},
 		{errOIDCFixtureTransport, "request failed"},

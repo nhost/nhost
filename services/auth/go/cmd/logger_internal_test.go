@@ -56,7 +56,9 @@ func TestRedactOIDCLogAttr(t *testing.T) {
 			tint.NewHandler(&output, &tint.Options{ReplaceAttr: middleware.RedactProviderRequestURL}),
 		} {
 			output.Reset()
-			slog.New(handler).With(slog.Group("request", slog.String("url", tc.url))).Info("request completed")
+			slog.New(handler).
+				With(slog.Group("request", slog.String("url", tc.url))).
+				Info("request completed")
 
 			if !strings.Contains(output.String(), tc.want) ||
 				(tc.want != tc.url && strings.Contains(output.String(), "?")) {
