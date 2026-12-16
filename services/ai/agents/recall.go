@@ -131,12 +131,10 @@ type recallRequest struct {
 }
 
 func parseRecall(args string) (recallRequest, error) {
-	// Accept older single-message calls and clients that group the search
-	// limit under options, but advertise only the flat, unambiguous fields.
+	// Some clients group the search limit under options.
 	var wire struct {
 		recallRequest
 
-		Offset  *int `json:"offset"`
 		Options *struct {
 			Limit *int `json:"limit"`
 		} `json:"options"`
@@ -148,8 +146,8 @@ func parseRecall(args string) (recallRequest, error) {
 
 	if !json.Valid([]byte(args)) || dec.Decode(&wire) != nil {
 		return recallRequest{}, recallInputError(
-			`use top-level fields like {"query":"invoice","limit":5}, {"recent":true}, ` +
-				`{"expand":["id"]} or {"range":["first","last"]}.`,
+			`use top-level {"query":"invoice"}, {"recent":true}, {"expand":["id"]} or {"range":["a","b"]}. ` +
+				`For expand, use byte_offset and byte_limit instead of offset and limit.`,
 		)
 	}
 
@@ -160,16 +158,6 @@ func parseRecall(args string) (recallRequest, error) {
 		}
 
 		q.Limit = wire.Options.Limit
-	}
-
-	if wire.Offset != nil || (len(q.Expand) == 1 && q.Limit != nil) {
-		if len(q.Expand) != 1 || q.ByteOffset != nil || q.ByteLimit != nil {
-			return recallRequest{}, recallInputError(
-				"use byte_offset and byte_limit only with one expand ID.",
-			)
-		}
-
-		q.ByteOffset, q.ByteLimit, q.Limit = wire.Offset, q.Limit, nil
 	}
 
 	if err := q.validate(); err != nil {
@@ -205,7 +193,9 @@ func (q recallRequest) validatePagination() error {
 	switch {
 	case q.Page < 1 || q.Page > maxPage:
 		return recallInputError("page must be between 1 and 1000000.")
-	case q.Limit != nil && (*q.Limit < 1 || q.Expand != nil):
+	case q.Limit != nil && q.Expand != nil:
+		return recallInputError("remove limit from expand. Use byte_limit only with a single ID.")
+	case q.Limit != nil && *q.Limit < 1:
 		return recallInputError("use a positive limit with query, recent or range.")
 	case (q.ByteOffset != nil || q.ByteLimit != nil) && len(q.Expand) != 1:
 		return recallInputError("byte_offset and byte_limit require exactly one expand ID.")

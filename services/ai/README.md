@@ -120,7 +120,7 @@ Use short, distinctive keywords in `query` (up to 256 bytes). Search splits the 
 
 For `query`, `recent`, and `range`, `limit` sets the number of messages per page. The service caps it at `recall.max_results` and may return fewer messages to fit the token budget. When you see `[more: request next page]`, repeat the call with the same limit and increase `page` by one. Pages start at 1.
 
-To continue a clipped message, pass its ID and the next `byte_offset` to `expand`. For example, `{"expand":["<message UUID>"],"byte_offset":4000,"byte_limit":2000}` reads up to 2,000 bytes starting at byte 4,000. These fields work only with one ID. The default offset is 0.
+To continue a clipped message, pass its ID and the next `byte_offset` to `expand`. For example, `{"expand":["<message UUID>"],"byte_offset":4000,"byte_limit":2000}` reads up to 2,000 bytes starting at byte 4,000. These fields work only with one ID. The default offset is 0. `expand` doesn't accept `offset` or `limit`.
 
 Recall excludes previous recall results and private provider state. The application receives the result over SSE. If the arguments are invalid, the tool returns guidance on how to correct the call.
 

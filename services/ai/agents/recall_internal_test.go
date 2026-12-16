@@ -53,11 +53,10 @@ func TestSessionRecall(t *testing.T) {
 		{"no recursion", `{"expand":["d"]}`, "No matching", false},
 		{"private", `{"query":"secret"}`, "No matching", false},
 		{"byte range", `{"expand":["c"],"byte_offset":15,"byte_limit":8}`, "🔑🔑\n[next byte_offset: 23]", false},
-		{"legacy byte range", `{"expand":["c"],"offset":15,"limit":8}`, "🔑🔑\n[next byte_offset: 23]", false},
 		{"mixed", `{"expand":["a"],"query":"a"}`, "", true},
 		{"scope", `{"query":"a","session_id":"other"}`, "", true},
 		{"short range", `{"range":["a"]}`, "", true},
-		{"negative", `{"expand":["c"],"offset":-1}`, "", true},
+		{"negative", `{"expand":["c"],"byte_offset":-1}`, "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -168,6 +167,13 @@ func TestRecallValidationFeedback(t *testing.T) {
 		{`{"query":"private","limit":0}`, "positive limit"},
 		{`{"query":"private","options":{"limit":1},"limit":2}`, "beside query"},
 		{`{"query":"private","byte_offset":0}`, "one expand ID"},
+		{`{"expand":["private"],"offset":4}`, "byte_offset and byte_limit instead of offset and limit"},
+		{`{"expand":["a"],"offset":4,"limit":8}`, "instead of offset and limit"},
+		{`{"expand":["a"],"offset":4,"byte_limit":8}`, "instead of offset and limit"},
+		{`{"expand":["a"],"limit":1}`, "remove limit from expand"},
+		{`{"expand":["a"],"byte_offset":4,"limit":1}`, "remove limit from expand"},
+		{`{"expand":["a"],"limit":2,"byte_limit":5}`, "remove limit from expand"},
+		{`{"expand":["a","b"],"limit":1}`, "remove limit from expand"},
 		{`{"expand":["a","b"],"byte_limit":1}`, "one expand ID"},
 		{`{"expand":["a"],"byte_limit":0}`, "byte_limit must be positive"},
 		{`{"expand":["a"],"byte_offset":-1}`, "starts at 0"},
