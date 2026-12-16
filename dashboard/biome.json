@@ -1,6 +1,9 @@
 {
   "root": false,
   "extends": "//",
+  "files": {
+    "includes": ["**", "!src/utils/__generated__/graphql.ts"]
+  },
   "linter": {
     "enabled": true,
     "rules": {
@@ -85,20 +88,17 @@
         "noUnusedFunctionParameters": "off"
       },
       "nursery": {
-        "useSortedClasses": {
+        "useReactFunctionComponentDefinition": {
           "level": "error",
-          "fix": "safe",
-          "options": {
-            "functions": ["clsx", "cva", "tw", "tw.*", "cn"]
-          }
-        }
+          "fix": "none"
+        },
+        "useTailwindSortedClasses": "off"
       },
       "performance": {
         "noAccumulatingSpread": "off"
       }
     },
     "includes": [
-      "!src/styles/graphiql.min.css",
       "!src/utils/hasura-api/generated/**",
       "!src/utils/__generated__/**",
       "!public/**",
@@ -120,9 +120,20 @@
       "includes": ["src/**/*.test.*", "src/**/*.spec.*"],
       "linter": {
         "rules": {
-          "nursery": {
+          "correctness": {
+            "noComponentHookFactories": "off"
+          },
+          "style": {
             "useConsistentTestIt": "error"
           }
+        }
+      }
+    },
+    {
+      "includes": ["src/**"],
+      "linter": {
+        "domains": {
+          "playwright": "none"
         }
       }
     },
@@ -163,5 +174,9 @@
         }
       }
     }
-  ]
+  ],
+  "tailwind": {
+    "mergeFunctions": ["clsx", "tw", "cn"],
+    "variantFunctions": ["cva"]
+  }
 }

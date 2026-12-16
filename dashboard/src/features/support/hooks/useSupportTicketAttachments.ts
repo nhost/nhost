@@ -6,7 +6,6 @@ import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   attachmentValidationError,
   type SupportAttachmentUploaded,
-  saveSupportAttachment,
 } from '@/features/support/utils/attachments';
 import {
   DashboardReserveSupportAttachmentDocument,
@@ -14,6 +13,7 @@ import {
   DashboardSupportAttachmentsDocument,
   type DashboardSupportAttachmentsQuery,
 } from '@/generated/graphql';
+import { downloadBlob } from '@/utils/downloadBlob';
 
 interface AttachmentUpload {
   id: number;
@@ -158,7 +158,7 @@ export function useSupportTicketAttachments(
   const download = useMutation({
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
       const blob = await downloadAttachment(id);
-      saveSupportAttachment(blob, name);
+      downloadBlob(blob, name);
     },
   });
   const uploading = upload.isPending;

@@ -1,7 +1,7 @@
 import { SparklesIcon } from 'lucide-react';
 import { NavLink } from '@/components/common/NavLink';
-import { useUpgradePlanLink } from '@/components/layout/AccountMenu/useUpgradePlanLink';
 import { PopoverClose } from '@/components/ui/v3/popover';
+import { useUpgradePlanLink } from '@/features/orgs/hooks/useUpgradePlanLink';
 
 export default function AccountMenuUpgrade() {
   const { isFreeOrganization, href } = useUpgradePlanLink();

@@ -80,16 +80,18 @@ const response = await nhost.auth.oauth2LoginGet({
   request_id: requestId,
 });
 
-// response.body contains:
+// response.body includes:
 // {
-//   requestId: "550e8400-...",
-//   clientId: "nhoa_a1b2c3d4e5f67890",
-//   redirectUri: "https://thirdparty.example.com/callback",
-//   scopes: ["openid", "profile", "email"]
+//   requestId: '550e8400-...',
+//   clientId: 'nhoa_a1b2c3d4e5f67890',
+//   redirectUri: 'https://thirdparty.example.com/callback',
+//   scopes: ['openid', 'profile', 'email'],
+//   issuer: 'https://auth.example.com',
+//   state: 'example-state', // present only if the app sent non-empty state
 // }
 ```
 
-Display this information to the user so they know which app is requesting access and what permissions it needs.
+Show the user which app is requesting access and which scopes it needs. Keep `redirectUri`, `issuer`, and the optional `state` from the response for the denial redirect.
 
 ### Submit the User's Approval
 
@@ -104,9 +106,42 @@ const consentResponse = await nhost.auth.oauth2LoginPost({
 window.location.href = consentResponse.body.redirectUri;
 ```
 
+### Let the User Choose Scopes
+
+By default, approval grants every requested scope. To let the user grant fewer scopes, pass an optional `scopes` array to `oauth2LoginPost`:
+
+```js
+const consentResponse = await nhost.auth.oauth2LoginPost({
+  requestId,
+  scopes: ['openid', 'email'],
+});
+window.location.href = consentResponse.body.redirectUri;
+```
+
+Select only scopes returned by `oauth2LoginGet`, and list each scope once. The selection must not be empty. Auth keeps the original request order, regardless of the array's order, so the first granted `graphql:role:...` scope remains the default role.
+
+An empty selection, a duplicate, or a scope that wasn't requested returns HTTP 400 `invalid-request`, with a message identifying the invalid value. `null` or non-string items return HTTP 400 `schema-validation-error`. These errors leave the request unchanged, so the user can correct the selection and try again.
+
+Without `openid`, Auth issues no ID token at code exchange or refresh. Without `offline_access`, Auth still issues refresh tokens; that scope is only removed from the granted list. Clients should read the token response's `scope` to learn what was granted.
+
+### Deny the Request
+
+If the user denies consent, don't call `oauth2LoginPost`. Use the callback URL returned by `oauth2LoginGet`, not a URL supplied to the consent page. Send `error=access_denied` and `iss` set to the returned `issuer`. Echo `state` unchanged if it was present in the response.
+
+```js
+const { redirectUri, issuer, state } = response.body;
+const callback = new URL(redirectUri);
+callback.searchParams.set('error', 'access_denied');
+callback.searchParams.set('iss', issuer);
+if (state !== undefined) {
+  callback.searchParams.set('state', state);
+}
+window.location.href = callback.toString();
+```
+
 ### React Example
 
-For a full working example of a consent page built with React and the Nhost SDK, see [`Consent.tsx`](https://github.com/nhost/nhost/tree/main/examples/demos/react-demo/src/pages/Consent.tsx) in the [react-demo](https://github.com/nhost/nhost/tree/main/examples/demos/react-demo) example.
+For a full working example of a consent page built with React and the Nhost SDK, see [`Consent.tsx`](https://github.com/nhost/nhost/tree/main/examples/demos/react-demo/src/pages/Consent.tsx) in the [react-demo](https://github.com/nhost/nhost/tree/main/examples/demos/react-demo) example. It lets the user choose scopes and deny the request, and limits third-party clients as described in [Limiting What CIMD Clients Can Access](/products/auth/oauth2-provider/cimd-clients#limiting-what-cimd-clients-can-access).
 
 ## Client Types
 

@@ -1,4 +1,5 @@
 import { yupResolver } from '@hookform/resolvers/yup';
+import { DatabaseIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -13,10 +14,10 @@ import {
 } from '@/components/layout/SettingsCard';
 import { Alert } from '@/components/ui/v3/alert';
 import { ButtonWithLoading } from '@/components/ui/v3/button';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { useAppState } from '@/features/orgs/projects/common/hooks/useAppState';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { DatabaseStorageCapacityWarning } from '@/features/orgs/projects/database/settings/components/DatabaseStorageCapacityWarning';
-import { UpgradeNotification } from '@/features/orgs/projects/database/settings/components/UpgradeNotification';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
@@ -155,27 +156,41 @@ export default function DatabaseStorageCapacity() {
 
   return (
     <FormProvider {...form}>
+      {isFreeProject && (
+        <div className="mb-6">
+          <UpgradeBanner
+            section="settings-database-capacity"
+            icon={DatabaseIcon}
+          />
+        </div>
+      )}
       <Form onSubmit={handleSubmit}>
         <SettingsCard>
           <SettingsCardHeader
             title="Storage capacity"
-            description="Specify the storage capacity for your PostgreSQL database."
+            description={
+              isFreeProject
+                ? 'The storage capacity of your PostgreSQL database.'
+                : 'Specify the storage capacity for your PostgreSQL database.'
+            }
           />
 
           <SettingsCardContent className="flex flex-col">
-            {isFreeProject && (
-              <UpgradeNotification description="To unlock more storage capacity, transfer this project to a Pro or Team organization." />
+            {isFreeProject ? (
+              <p className="text-sm">
+                Current capacity: <strong>{capacity} GB</strong>
+              </p>
+            ) : (
+              <div className="grid grid-flow-row lg:grid-cols-5">
+                <FormInput
+                  control={form.control}
+                  name="capacity"
+                  type="text"
+                  addonEnd="GB"
+                  containerClassName="lg:col-span-2"
+                />
+              </div>
             )}
-            <div className="grid grid-flow-row lg:grid-cols-5">
-              <FormInput
-                control={form.control}
-                name="capacity"
-                type="text"
-                disabled={isFreeProject}
-                addonEnd="GB"
-                containerClassName="lg:col-span-2"
-              />
-            </div>
             {shouldShowUpdateCapacityWarning && (
               <DatabaseStorageCapacityWarning
                 state={state}
@@ -210,16 +225,18 @@ export default function DatabaseStorageCapacity() {
             ) : null}
           </SettingsCardContent>
 
-          <SettingsCardFooter>
-            <ButtonWithLoading
-              type="submit"
-              disabled={submitDisabled}
-              loading={formState.isSubmitting}
-              className="w-full sm:w-auto"
-            >
-              Save
-            </ButtonWithLoading>
-          </SettingsCardFooter>
+          {!isFreeProject && (
+            <SettingsCardFooter>
+              <ButtonWithLoading
+                type="submit"
+                disabled={submitDisabled}
+                loading={formState.isSubmitting}
+                className="w-full sm:w-auto"
+              >
+                Save
+              </ButtonWithLoading>
+            </SettingsCardFooter>
+          )}
         </SettingsCard>
       </Form>
     </FormProvider>
