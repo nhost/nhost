@@ -1,13 +1,13 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-const StickyHeaderCardHeader = ({
+function StickyHeaderCardHeader({
   className,
   ref,
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & {
   ref?: React.Ref<HTMLDivElement>;
-}) => {
+}) {
   const sentinelRef = React.useRef<HTMLDivElement>(null);
   const headerRef = React.useRef<HTMLDivElement>(null);
   const [isStuck, setIsStuck] = React.useState(false);
@@ -71,7 +71,7 @@ const StickyHeaderCardHeader = ({
       />
     </>
   );
-};
+}
 StickyHeaderCardHeader.displayName = 'StickyHeaderCardHeader';
 
 export default StickyHeaderCardHeader;

@@ -97,9 +97,12 @@ func (p *Provider) ValidateCodeExchange(
 func (p *Provider) IssueTokensFromCode(
 	ctx context.Context,
 	validated *ValidatedCodeExchange,
+	metadata []byte,
 	logger *slog.Logger,
 ) (*api.OAuth2TokenResponse, *Error) {
-	return p.issueTokens(ctx, validated.CodeHash, validated.UserID, validated.AuthReq, logger)
+	return p.issueTokens(
+		ctx, validated.CodeHash, validated.UserID, validated.AuthReq, metadata, logger,
+	)
 }
 
 // ValidatedRefreshGrant holds the validated state of a refresh token grant,
@@ -246,6 +249,7 @@ func (p *Provider) issueTokens( //nolint:funlen
 	codeHash string,
 	userID uuid.UUID,
 	authReq sql.AuthOauth2AuthRequest,
+	metadata []byte,
 	logger *slog.Logger,
 ) (*api.OAuth2TokenResponse, *Error) {
 	accessTokenTTL := time.Duration(p.config.AccessTokenTTL) * time.Second
@@ -281,6 +285,7 @@ func (p *Provider) issueTokens( //nolint:funlen
 			UserID:    userID,
 			Scopes:    authReq.Scopes,
 			ExpiresAt: sql.TimestampTz(time.Now().Add(refreshTokenTTL)),
+			Metadata:  metadata,
 		},
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

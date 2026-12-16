@@ -93,7 +93,7 @@ export interface ComboboxProps {
   'aria-invalid'?: boolean;
 }
 
-const Combobox = function ComboboxComponent({
+function Combobox({
   value,
   onChange,
   onBlur,
@@ -238,6 +238,6 @@ const Combobox = function ComboboxComponent({
       </PopoverContent>
     </Popover>
   );
-};
+}
 
 export { Combobox };

@@ -116,10 +116,11 @@ body {
    none, so a second tab doesn't widen it), and the button only fades in.
    While faded out it can't be clicked: a touch screen has no hover to show
    it first, so a tap on a tab would close it instead of opening it.
+   The button's padding leaves a gap between the name and the close button.
    Selectors outrank GraphiQL's, which load later. */
 .graphiql-themed .graphiql-tabs .graphiql-tab .graphiql-tab-button {
   @apply font-sans text-sm;
-  padding-right: var(--px-24);
+  padding-right: 2rem;
 }
 
 .graphiql-themed .graphiql-tabs .graphiql-tab .graphiql-tab-close {
@@ -170,6 +171,15 @@ body {
   @apply h-11 gap-2 rounded-md border border-input bg-transparent px-3 py-0 transition-colors focus-within:border-primary md:h-9;
 }
 
+/* GraphiQL's own search field sits inside ours, with its own background,
+   border, padding and focus outline: ours draws all of them. */
+.graphiql-themed
+  .graphiql-doc-explorer-search-row-input
+  .graphiql-search-input {
+  @apply h-full gap-2 rounded-none border-0 bg-transparent p-0 font-sans;
+  outline: none;
+}
+
 .graphiql-themed .graphiql-doc-explorer-search-row-input svg {
   @apply size-4 text-muted-foreground;
 }
@@ -177,7 +187,7 @@ body {
 /* @tailwindcss/forms pads every text input and rings it on focus; the field's
    border shows focus instead. */
 .graphiql-themed .graphiql-doc-explorer-search-row-input [role="combobox"] {
-  @apply h-full p-0 font-sans text-base text-foreground placeholder:text-muted-foreground md:text-sm;
+  @apply h-full bg-transparent p-0 font-sans text-base text-foreground placeholder:text-muted-foreground md:text-sm;
   box-shadow: none;
 }
 
@@ -280,7 +290,7 @@ body {
 
 /* Not while over a tab of the Variables and Headers bar: that's a click. */
 .playground-divider:is(:hover, :active):not(:has(button:hover))
-.playground-divider-line {
+  .playground-divider-line {
   opacity: 1;
 }
 
@@ -879,4 +889,164 @@ body {
     hsl(var(--destructive-gradient-disabled-from)) 0%,
     hsl(var(--destructive-gradient-disabled-to)) 100%
   );
+}
+
+.pro-feature-banner {
+  container: pro-feature-banner / inline-size;
+  isolation: isolate;
+  transition:
+    border-color 500ms ease,
+    box-shadow 500ms ease;
+}
+@container pro-feature-banner (min-width: 46rem) {
+  .pro-feature-banner-illustration {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 40%;
+    height: auto;
+    margin: 0;
+  }
+  .pro-feature-banner-copy {
+    width: 60%;
+  }
+}
+.pro-feature-banner::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: 240%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 15%,
+    hsl(var(--primary) / 13%) 42%,
+    transparent 67%
+  );
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: pro-banner-light 14s ease-in-out infinite;
+}
+.pro-feature-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 8%);
+  animation: pro-banner-border 7s ease-in-out infinite alternate;
+}
+.pro-banner-blob {
+  position: absolute;
+  z-index: -1;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(42px);
+  opacity: 0.09;
+  background: hsl(var(--primary));
+  animation: pro-banner-blob 11s ease-in-out infinite alternate;
+}
+.pro-banner-blob-a {
+  top: -4rem;
+  right: 22%;
+}
+.pro-banner-blob-b {
+  right: -3rem;
+  bottom: -4rem;
+  opacity: 0.07;
+  animation-duration: 15s;
+  animation-direction: alternate-reverse;
+}
+.pro-orbit {
+  transform-box: view-box;
+  transform-origin: 120px 80px;
+}
+.pro-orbit-inner {
+  animation: pro-orbit-spin 32s linear infinite;
+}
+.pro-orbit-outer {
+  animation: pro-orbit-spin-reverse 48s linear infinite;
+}
+.pro-illustration-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pro-halo-breathe 8s ease-in-out infinite alternate;
+}
+.pro-illustration-icon {
+  animation: pro-icon-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes pro-banner-light {
+  0%,
+  8% {
+    transform: translateX(-75.8%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.7;
+  }
+  82% {
+    opacity: 0.7;
+  }
+  92%,
+  100% {
+    transform: translateX(75.8%);
+    opacity: 0;
+  }
+}
+@keyframes pro-banner-border {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+@keyframes pro-banner-blob {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  to {
+    transform: translate3d(-18px, 12px, 0) scale(1.12);
+  }
+}
+@keyframes pro-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pro-orbit-spin-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes pro-halo-breathe {
+  from {
+    opacity: 0.72;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+}
+@keyframes pro-icon-breathe {
+  from {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-feature-banner::before,
+  .pro-feature-banner::after,
+  .pro-banner-blob,
+  .pro-orbit,
+  .pro-illustration-halo,
+  .pro-illustration-icon {
+    animation: none !important;
+  }
 }
