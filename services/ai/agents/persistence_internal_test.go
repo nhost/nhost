@@ -176,15 +176,66 @@ func assertTurnRows(t *testing.T, rows []*hasura.AiAgentMessagesInsertInput) {
 	}
 }
 
+func assertCompactedApproval(t *testing.T, messages []provider.Message) {
+	t.Helper()
+
+	if len(messages) != 4 {
+		t.Fatalf("expected summary, user, call and result, got %+v", messages)
+	}
+
+	summary := messages[0]
+	if summary.Role != provider.RoleUser ||
+		!strings.Contains(summary.Content, `[denial tool "lookup"] "denied; result omitted"`) ||
+		!strings.Contains(summary.Content, `[legacy tool "lookup"] "result omitted"`) ||
+		strings.Contains(summary.Content, "private") {
+		t.Fatalf("unexpected summary of stored tool results: %s", summary.Content)
+	}
+
+	want := []provider.Message{
+		{Role: provider.RoleUser, Content: "continue"},
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
+			ID: "tc-1", Name: "lookup", Arguments: "{}",
+			ProviderMetadata: []byte(`{"state":"opaque"}`),
+		}}},
+	}
+	if diff := cmp.Diff(want, messages[1:3]); diff != "" {
+		t.Fatalf("resumed turn (-want +got): %s", diff)
+	}
+}
+
 func TestBudgetedApprovalResult(t *testing.T) {
 	t.Parallel()
 
-	const config = `{"context_window":2048,"tool_results":{"max_tokens":100}}`
+	const config = `{"context_window":2048,"tool_results":{"max_tokens":100},"recall":{"enabled":false}}`
 
 	ctrl := gomock.NewController(t)
 	hc := mock.NewMockhasuraClient(ctrl)
 	hc.EXPECT().GetAgentMessages(gomock.Any(), gomock.Any()).Return(
-		&hasura.GetAgentMessages{AiAgentMessages: pendingApprovalMessages(t, "tc-1")}, nil,
+		&hasura.GetAgentMessages{AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{
+			{ID: "old", Role: provider.RoleUser, Content: strings.Repeat("old", 2000)},
+			{
+				Role: provider.RoleAssistant,
+				ToolCalls: []byte(
+					`[{"id":"a","name":"lookup","arguments":"{}"},{"id":"b","name":"lookup","arguments":"{}"}]`,
+				),
+			},
+			{
+				ID: "denial", Role: provider.RoleTool, ToolName: new("lookup"),
+				ToolCallID: new("a"), Status: new(statusDenied), Content: "private denial",
+			},
+			{
+				ID: "legacy", Role: provider.RoleTool, ToolName: new("lookup"),
+				ToolCallID: new("b"), Content: "private result",
+			},
+			{ID: "current", Role: provider.RoleUser, Content: "continue"},
+			{
+				ID:   "pending",
+				Role: provider.RoleAssistant,
+				ToolCalls: []byte(
+					`[{"id":"tc-1","name":"lookup","arguments":"{}","provider_metadata":{"state":"opaque"}}]`,
+				),
+			},
+		}}, nil,
 	)
 	captured := captureMessages(hc, 1)
 	p := providermock.NewMockProvider(ctrl)
@@ -209,11 +260,8 @@ func TestBudgetedApprovalResult(t *testing.T) {
 	var sent provider.Message
 	p.EXPECT().StreamResponse(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, req provider.StreamRequest) <-chan provider.Event {
-			if len(req.Messages) != 2 {
-				t.Fatalf("got %d messages, want call and approved result", len(req.Messages))
-			}
-
-			sent = req.Messages[1]
+			assertCompactedApproval(t, req.Messages)
+			sent = req.Messages[3]
 
 			return eventChan(
 				provider.NewContentDeltaEvent("ok"),
@@ -240,8 +288,27 @@ func TestBudgetedApprovalResult(t *testing.T) {
 
 	assertSSE(t, rec, "tool_result", "done")
 
+	if _, err := registry.Get(recallName); err == nil {
+		t.Error("registered recall despite opt-out")
+	}
+
+	body := rec.Body.String()
+	if strings.Contains(body, "opaque") {
+		t.Error("SSE exposed continuation metadata")
+	}
+
+	for _, event := range []string{"tool_result", "context_compacted", "context_usage", "content_delta", "done"} {
+		var found bool
+
+		_, body, found = strings.Cut(body, "event: "+event+"\n")
+		if !found {
+			t.Fatalf("missing or out-of-order %s: %s", event, rec.Body.String())
+		}
+	}
+
 	rows := *captured
 	if len(rows) != 2 || deptr(rows[0].Content) != content ||
+		deptr(rows[0].ToolCallID) != "tc-1" || deptr(rows[1].Content) != "ok" ||
 		!strings.Contains(rec.Body.String(), content) {
 		t.Fatal("expected the full approved result in history and SSE")
 	}
