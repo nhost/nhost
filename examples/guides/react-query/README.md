@@ -25,7 +25,7 @@ npm install -D @tanstack/react-query-devtools
 Install GraphQL CodeGen:
 
 ```bash
-npm install -D @graphql-codegen/cli @graphql-codegen/typescript @graphql-codegen/typescript-operations @graphql-codegen/schema-ast
+npm install -D @graphql-codegen/add @graphql-codegen/cli @graphql-codegen/schema-ast @graphql-codegen/typescript @graphql-codegen/typescript-operations @graphql-codegen/typescript-react-query
 ```
 
 Set up `codegen.ts`:
@@ -49,6 +49,11 @@ const config: CodegenConfig = {
     "./src/lib/graphql/__generated__/graphql.ts": {
       documents: ["src/lib/graphql/**/*.graphql"],
       plugins: [
+        {
+          add: {
+            content: "import { useAuthenticatedFetcher } from '../queryHooks';",
+          },
+        },
         "typescript",
         "typescript-operations",
         "typescript-react-query",
@@ -66,7 +71,7 @@ const config: CodegenConfig = {
         exposeQueryKeys: true,
         exposeFetcher: true,
         fetcher: {
-          func: "../queryHooks#useAuthenticatedFetcher",
+          func: "useAuthenticatedFetcher",
           isReactHook: true,
         },
         useTypeImports: true,
@@ -84,6 +89,8 @@ const config: CodegenConfig = {
 
 export default config;
 ```
+
+The `add` plugin imports `useAuthenticatedFetcher` as a value so the generated hooks can call it at runtime with `useTypeImports` enabled. Run `pnpm generate` from the example directory to regenerate and format the TypeScript and GraphQL schema.
 
 ## Integration Guide
 
@@ -450,44 +457,4 @@ export default function Home(): JSX.Element {
     </div>
   );
 }
-```
-
-## Appendix: Known GraphQL CodeGen Issues
-
-When using GraphQL Code Generator with both `useTypeImports: true` and a custom fetcher that's a React hook, there's a known bug ([issue #824](https://github.com/dotansimha/graphql-code-generator-community/issues/824)) that causes incorrect import statements in the generated code.
-
-The problem occurs because when `useTypeImports` is enabled, the generator incorrectly adds the `type` keyword to the import statement for your custom fetcher function:
-
-```ts
-import type { useAuthenticatedFetcher } from "../queryHooks";
-```
-
-Since `useAuthenticatedFetcher` is a React hook that needs to be executed at runtime (not just used as a type), this causes TypeScript errors because the function can't be called when imported as a type.
-
-To fix this issue, you need to modify the generated file to remove the `type` keyword from the import statement. This can be done with a post-processing wrapper script (`codegen-wrapper.sh`):
-
-```bash
-#!/bin/bash
-# due to bug https://github.com/dotansimha/graphql-code-generator-community/issues/824
-
-# Exit immediately if a command exits with a non-zero status.
-set -e
-
-echo "Running GraphQL code generator..."
-# Run the original codegen command
-pnpm graphql-codegen --config codegen.ts
-
-# Path to the generated file
-GENERATED_FILE="src/lib/graphql/__generated__/graphql.ts"
-
-echo "Fixing import in $GENERATED_FILE..."
-if [ -f "$GENERATED_FILE" ]; then
-  sed -i -e 's/import type { useAuthenticatedFetcher }/import { useAuthenticatedFetcher }/g' "$GENERATED_FILE"
-  echo "Successfully removed \"type\" from useAuthenticatedFetcher import."
-else
-  echo "Error: Generated file not found at $GENERATED_FILE"
-  exit 1
-fi
-
-echo "All tasks completed successfully."
 ```

@@ -18,17 +18,6 @@
     "GHSA-g3hv-75wg-m249|*>eslint-plugin-import>minimatch",
     "GHSA-g3hv-75wg-m249|*>eslint-plugin-jsx-a11y>minimatch",
     "GHSA-g3hv-75wg-m249|*>eslint-plugin-react>minimatch",
-    // TypeDoc 0.28.20 needs Minimatch#matchOne (removed in v11). All three of
-    // its Minimatch constructors use the default optimization level 1, so the
-    // affected level-2 preprocessing cannot run. Remove when TypeDoc supports
-    // minimatch 11; keep this exception specific to its dependency path.
-    "GHSA-g3hv-75wg-m249|typedoc>minimatch",
-    "GHSA-g3hv-75wg-m249|*>typedoc>minimatch",
-    // GHSA-c859-jr93-m5j4 affects only minimatch.escape(), which TypeDoc never
-    // calls; it is blocked on the same minimatch 11 support. Remove with the
-    // exceptions above.
-    "GHSA-c859-jr93-m5j4|typedoc>minimatch",
-    "GHSA-c859-jr93-m5j4|*>typedoc>minimatch",
     // test-exclude 7 (jest 30) also never calls minimatch.escape(); every
     // release, including 8.x, requires minimatch 10, which has no fix. Remove
     // when test-exclude supports minimatch 11.

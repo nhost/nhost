@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  typedoc@0.28.20>minimatch: ^11.0.9
   graphql-config>minimatch: ^11.0.4
   '@typescript-eslint/typescript-estree>minimatch': ^11.0.4
   '@expo/cli>minimatch': ^11.0.4
@@ -98,6 +99,9 @@ overrides:
   dompurify@<3.5.0: '>=3.5.0 <4.0.0'
 
 packageExtensionsChecksum: sha256-gRFeykwiwMfEE6etcYx6N48XwVeKzxbqNveL7KTQgSQ=
+
+patchedDependencies:
+  typedoc@0.28.20: 0b07f1268b648f29351c06e1a156b41406658d10fd714a806072956b3d67615a
 
 importers:
 

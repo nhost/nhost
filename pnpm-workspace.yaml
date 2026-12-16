@@ -30,8 +30,10 @@ catalog:
   typescript: "5.9.3"
 
 overrides:
+  # Remove with the patch when TypeDoc supports minimatch 11.
+  "typedoc@0.28.20>minimatch": "^11.0.9"
   # GHSA-g3hv-75wg-m249: these callers use the named minimatch/Minimatch API.
-  # Keep legacy callable exports and TypeDoc's matchOne API on their own majors.
+  # Keep legacy callable exports on their own majors.
   "graphql-config>minimatch": "^11.0.4"
   "@typescript-eslint/typescript-estree>minimatch": "^11.0.4"
   "@expo/cli>minimatch": "^11.0.4"
@@ -126,6 +128,12 @@ overrides:
   "@ardatan/relay-compiler@12.0.0": "12.0.3"
   "css-what@>=3.0.0 <8.1.0": ">=8.1.0"
   "dompurify@<3.5.0": ">=3.5.0 <4.0.0"
+
+# Backport https://github.com/TypeStrong/typedoc/pull/3169 to the published bundle.
+patchedDependencies:
+  "typedoc@0.28.20": docs/patches/typedoc@0.28.20.patch
+# Nix and pnpm filters install subsets of the workspace.
+allowUnusedPatches: true
 
 minimumReleaseAgeExclude:
   - minimatch@11.0.4
