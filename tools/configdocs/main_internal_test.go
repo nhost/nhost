@@ -106,6 +106,19 @@ func TestGenerate(t *testing.T) {
 `,
 			want: "| [`auth`](#auth) |",
 		},
+		{
+			name: "inline code in field descriptions is literal but remains inside the table cell",
+			schema: "#Config: { auth: #Auth }\n#Auth: {\n" +
+				"// Use `https://<subdomain>.nhost.run` or ``a`b|{c}<d>``; not <tag> or {expr}.\n" +
+				"audience?: string\n}",
+			want: "Use `https://<subdomain>.nhost.run` or ``a`b\\|{c}<d>``; not &lt;tag&gt; or \\{expr\\}.",
+		},
+		{
+			name: "escaped and unmatched backticks do not protect prose",
+			schema: "#Config: { auth: #Auth }\n#Auth: {\n" +
+				"// Escaped \\`<a> and unmatched `<b>.\nname: string\n}",
+			want: "Escaped \\`&lt;a&gt; and unmatched `&lt;b&gt;.",
+		},
 	}
 
 	for _, tt := range tests {

@@ -2,10 +2,12 @@ package dockercompose //nolint:testpackage
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/be/services/mimir/model"
+	"github.com/nhost/nhost/cli/project"
 )
 
 func expectedAuth() *Service {
@@ -235,13 +237,67 @@ func expectedAuthWithOIDC() *Service {
 	return svc
 }
 
+func TestAuthOIDCImage(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name        string
+		version     string
+		wantBlocked bool
+	}{
+		{name: "schema default", wantBlocked: true},
+		{name: "explicit release", version: "0.54.1", wantBlocked: true},
+		{name: "architecture-specific release", version: "0.54.1-x86_64", wantBlocked: true},
+		{name: "published beta", version: "0.52.2-beta1-aarch64", wantBlocked: true},
+		{name: "custom build", version: "0.54.1-oidc-backport", wantBlocked: false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Start with the real schema default, just like a project without auth.version.
+			cfg, err := project.DefaultConfig()
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			cfg.Auth.Method.Oidc = configWithOIDC().Auth.Method.Oidc
+			if tc.version != "" {
+				cfg.Auth.Version = &tc.version
+			}
+
+			image := "nhost/auth:" + *cfg.Auth.Version
+
+			svc, err := auth(cfg, "dev", 443, true, "/tmp/nhost", 0)
+			if tc.wantBlocked {
+				if !errors.Is(err, errOIDCImageUnsupported) || svc != nil || !strings.Contains(err.Error(), image) ||
+					!strings.Contains(err.Error(), "auth.version") {
+					t.Fatalf("expected an auth.version error naming %s and no service; got error: %v", image, err)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if svc.Image != image || svc.Environment["AUTH_PROVIDER_OIDC"] == "" {
+				t.Errorf("expected %s with the OIDC registry configured", image)
+			}
+		})
+	}
+}
+
 func TestAuth(t *testing.T) {
 	t.Parallel()
 
 	const (
 		proxyURL      = "https://dev.example.com/v1"
 		httpsGuidance = ". Keep TLS enabled and omit --auth-port, or set AUTH_SERVER_URL in global.environment " +
-			"to the HTTPS URL of a TLS-terminating proxy. The URL must omit user info, query strings, and fragments"
+			"to the HTTPS URL of a TLS-terminating proxy. The URL must omit user info, query strings, and fragments, " +
+			"and any explicit port must be between 1 and 65535"
 	)
 
 	cases := []struct {
@@ -387,12 +443,39 @@ func TestAuth(t *testing.T) {
 			serverURL:  proxyURL,
 			expected: func() *Service {
 				svc := expectedAuthWithOIDC()
-				svc.Environment["AUTH_SERVER_URL"] = proxyURL
 				svc.Labels["traefik.http.routers.auth.tls"] = "false"
 
 				return svc
 			},
 			errorLocation: "",
+		},
+		{
+			name:      "OIDC with an explicit HTTPS proxy port",
+			cfg:       configWithOIDC,
+			useTLS:    true,
+			serverURL: "https://dev.example.com:8443/v1",
+			expected:  expectedAuthWithOIDC,
+		},
+		{
+			name:      "OIDC with the highest HTTPS proxy port",
+			cfg:       configWithOIDC,
+			useTLS:    true,
+			serverURL: "https://dev.example.com:65535/v1",
+			expected:  expectedAuthWithOIDC,
+		},
+		{
+			name:          "OIDC with an out-of-range HTTPS proxy port",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			serverURL:     "https://dev.example.com:65536/v1",
+			errorLocation: ` (got "https://dev.example.com:65536")`,
+		},
+		{
+			name:          "OIDC with a zero HTTPS proxy port",
+			cfg:           configWithOIDC,
+			useTLS:        true,
+			serverURL:     "https://dev.example.com:0/v1",
+			errorLocation: ` (got "https://dev.example.com:0")`,
 		},
 		{
 			name:          "OIDC with an HTTP URL override",
@@ -455,7 +538,12 @@ func TestAuth(t *testing.T) {
 				t.Fatalf("auth() error = %v", err)
 			}
 
-			if diff := cmp.Diff(tc.expected(), got); diff != "" {
+			want := tc.expected()
+			if tc.serverURL != "" {
+				want.Environment["AUTH_SERVER_URL"] = tc.serverURL
+			}
+
+			if diff := cmp.Diff(want, got); diff != "" {
 				t.Error(diff)
 			}
 		})

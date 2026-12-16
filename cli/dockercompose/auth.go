@@ -4,12 +4,22 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
+	"strconv"
 
 	"github.com/nhost/be/services/mimir/model"
 	"github.com/nhost/be/services/mimir/schema/appconfig"
 )
 
-var errOIDCRequiresHTTPS = errors.New("auth.method.oidc requires HTTPS on the local Auth URL")
+const lastKnownAuthReleaseWithoutOIDC = "0.54.1"
+
+var (
+	errOIDCRequiresHTTPS    = errors.New("auth.method.oidc requires HTTPS on the local Auth URL")
+	errOIDCImageUnsupported = errors.New("auth.method.oidc is not supported by the selected Auth image")
+
+	// Match release, beta and architecture tags published for nhost/auth, not custom builds.
+	authReleaseTag = regexp.MustCompile(`^v?([0-9]+\.[0-9]+\.[0-9]+)(-beta[0-9]+)?(-(x86_64|aarch64))?$`)
+)
 
 func traefikHostMatch(name string) string {
 	return fmt.Sprintf(
@@ -38,11 +48,21 @@ func authIngress(version string, useTLS bool) Ingress {
 	return ingress
 }
 
+func validCallbackPort(port string) bool {
+	if port == "" {
+		return true // HTTPS uses its default port.
+	}
+
+	number, err := strconv.ParseUint(port, 10, 16)
+
+	return err == nil && number != 0
+}
+
 func validateOIDCCallbackBase(serverURL string) error {
 	callbackBase, err := url.Parse(serverURL)
 	if err == nil && callbackBase.Scheme == schemeHTTPS && callbackBase.Hostname() != "" &&
 		callbackBase.User == nil && !callbackBase.ForceQuery && callbackBase.RawQuery == "" &&
-		callbackBase.Fragment == "" {
+		callbackBase.Fragment == "" && validCallbackPort(callbackBase.Port()) {
 		return nil
 	}
 
@@ -54,7 +74,8 @@ func validateOIDCCallbackBase(serverURL string) error {
 
 	return fmt.Errorf(
 		"%w%s. Keep TLS enabled and omit --auth-port, or set AUTH_SERVER_URL in global.environment "+
-			"to the HTTPS URL of a TLS-terminating proxy. The URL must omit user info, query strings, and fragments",
+			"to the HTTPS URL of a TLS-terminating proxy. The URL must omit user info, query strings, and fragments, "+
+			"and any explicit port must be between 1 and 65535",
 		errOIDCRequiresHTTPS,
 		location,
 	)
@@ -102,15 +123,23 @@ func auth( //nolint:funlen
 		env[v.Name] = v.Value
 	}
 
+	version := *cfg.Auth.Version
+
 	// Auth requires HTTPS for OIDC callbacks. Check the final AUTH_SERVER_URL
 	// after global.environment overrides so the CLI can report how to fix it.
 	if len(cfg.GetAuth().GetMethod().GetOidc()) > 0 {
 		if err := validateOIDCCallbackBase(env["AUTH_SERVER_URL"]); err != nil {
 			return nil, err
 		}
-	}
 
-	version := *cfg.Auth.Version
+		if release := authReleaseTag.FindStringSubmatch(version); release != nil &&
+			appconfig.CompareVersions(release[1], lastKnownAuthReleaseWithoutOIDC) <= 0 {
+			return nil, fmt.Errorf(
+				"%w: nhost/auth:%s; set auth.version to a build that supports custom OIDC providers",
+				errOIDCImageUnsupported, version,
+			)
+		}
+	}
 
 	return &Service{
 		Image: "nhost/auth:" + version,

@@ -585,16 +585,43 @@ func formatExpr(expr ast.Expr) string {
 	return strings.TrimSpace(string(b))
 }
 
-func oneLine(s string) string {
-	s = strings.ReplaceAll(s, "\n", " ")
-	s = strings.ReplaceAll(s, "|", "\\|")
-	// Escape characters MDX would otherwise treat as JSX/expressions.
-	s = strings.ReplaceAll(s, "<", "&lt;")
-	s = strings.ReplaceAll(s, ">", "&gt;")
-	s = strings.ReplaceAll(s, "{", "\\{")
-	s = strings.ReplaceAll(s, "}", "\\}")
+var backtickRuns = regexp.MustCompile("`+")
 
-	return strings.TrimSpace(strings.Join(strings.Fields(s), " "))
+func oneLine(s string) string {
+	// A pipe separates table cells even inside a code span.
+	s = strings.ReplaceAll(strings.Join(strings.Fields(s), " "), "|", "\\|")
+
+	var out strings.Builder
+
+	escapeProse := strings.NewReplacer("<", "&lt;", ">", "&gt;", "{", "\\{", "}", "\\}")
+	proseStart := 0
+
+	runs := backtickRuns.FindAllStringIndex(s, -1)
+	for i := 0; i < len(runs); i++ {
+		open := runs[i][0]
+		// An odd number of preceding backslashes escapes the first backtick.
+		prefix := s[proseStart:open]
+		if (len(prefix)-len(strings.TrimRight(prefix, "\\")))%2 != 0 {
+			open++
+		}
+
+		// Code spans close only on a backtick run of the same length.
+		for j := i + 1; j < len(runs); j++ {
+			closing := runs[j]
+			if closing[1]-closing[0] == runs[i][1]-open {
+				out.WriteString(escapeProse.Replace(s[proseStart:open]))
+				out.WriteString(s[open:closing[1]])
+				proseStart = closing[1]
+				i = j
+
+				break
+			}
+		}
+	}
+
+	out.WriteString(escapeProse.Replace(s[proseStart:]))
+
+	return out.String()
 }
 
 // cell formats a value for a markdown table cell, escaping MDX-sensitive
