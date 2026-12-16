@@ -27,7 +27,7 @@ import (
 
 //nolint:paralleltest // These integration cases intentionally replace the shared AI schema serially.
 func TestPostgresMigrationIntegration(t *testing.T) {
-	const latestVersion = 11
+	const latestVersion = 12
 
 	database, dsn := openAIMigrationTestDatabase(t)
 	logger := slog.New(slog.DiscardHandler)
@@ -164,6 +164,8 @@ INSERT INTO ai.agent_messages (session_id, role, content) SELECT id, 'assistant'
 		var preserved bool
 		if err := database.QueryRowContext(t.Context(), `
 SELECT turn_id IS NULL AND input_tokens IS NULL AND cost_usd IS NULL AND status IS NULL
+  AND context_window IS NULL AND estimated_input_tokens IS NULL AND reserved_output_tokens IS NULL
+  AND available_tokens IS NULL AND context_compaction IS NULL
 FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil || !preserved {
 			t.Fatalf("legacy fields unknown = %v, error: %v", preserved, err)
 		}
@@ -244,6 +246,7 @@ FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil |
 
 		executeAIMigrationSQL(t.Context(), t, database, `
 UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost_usd = 0.000000123456789123`)
+		checkContextSnapshots(t, database)
 
 		if err := pgmigrate.Migrate(
 			t.Context(),
@@ -257,16 +260,19 @@ UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost
 		}
 
 		if err := database.QueryRowContext(t.Context(), `
-SELECT content = 'legacy' AND NOT (to_jsonb(m) ? 'turn_id') FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
+SELECT content = 'legacy' AND NOT (to_jsonb(m) ?| ARRAY['turn_id', 'context_window', 'context_compaction'])
+FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
 			t.Fatalf("downgrade preserved history = %v, error: %v", preserved, err)
 		}
 	})
 
 	t.Run("context checkpoints follow the source transcript", func(t *testing.T) {
 		resetAISchema(t, database)
+
 		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
 			t.Fatal(err)
 		}
+
 		checkCheckpointInvalidation(t, database)
 	})
 
@@ -301,35 +307,95 @@ SELECT content = 'legacy' AND NOT (to_jsonb(m) ? 'turn_id') FROM ai.agent_messag
 	})
 }
 
+func checkContextSnapshots(t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	const (
+		update = `UPDATE ai.agent_messages SET role = $1, context_window = $2,
+ reserved_output_tokens = $3, estimated_input_tokens = $4, available_tokens = $5, context_compaction = $6`
+		compacted = `{"strategy":"vcc"}`
+	)
+
+	tests := []struct {
+		name  string
+		args  []any
+		valid bool
+	}{
+		{"no compaction", []any{"assistant", 4096, 512, 1000, 2584, nil}, true},
+		{"minimum window and maximum reserve", []any{"assistant", 1024, 1023, 0, 1, nil}, true},
+		{
+			"maximum window and minimum reserve",
+			[]any{"assistant", 100_000_000, 1, 0, 99_999_999, nil},
+			true,
+		},
+		{"clamp negative availability", []any{"assistant", 2048, 256, 1793, 0, nil}, true},
+		{"compacted at capacity", []any{"assistant", 2048, 256, 1792, 0, compacted}, true},
+		{"window too small", []any{"assistant", 1023, 1, 0, 1022, nil}, false},
+		{"window too large", []any{"assistant", 100_000_001, 1, 0, 100_000_000, nil}, false},
+		{"zero reserve", []any{"assistant", 1024, 0, 0, 1024, nil}, false},
+		{"reserve fills window", []any{"assistant", 1024, 1024, 0, 0, nil}, false},
+		{"negative estimate", []any{"assistant", 1024, 1, -1, 1024, nil}, false},
+		{"tool message", []any{"tool", 2048, 256, 1792, 0, compacted}, false},
+		{"missing estimate", []any{"assistant", 2048, 256, nil, 0, compacted}, false},
+		{"wrong availability", []any{"assistant", 2048, 256, 1792, 1, compacted}, false},
+		{"non-object compaction", []any{"assistant", 2048, 256, 1792, 0, `[]`}, false},
+		{"compaction without counts", []any{"assistant", nil, nil, nil, nil, compacted}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := db.ExecContext(t.Context(), update, tt.args...)
+			if tt.valid {
+				if err != nil {
+					t.Fatalf("expected valid snapshot, got %v", err)
+				}
+
+				return
+			}
+
+			pgErr, ok := errors.AsType[*pq.Error](err)
+			if !ok || pgErr.Code.Name() != "check_violation" ||
+				pgErr.Constraint != "agent_messages_context_snapshot" {
+				t.Errorf("expected agent_messages_context_snapshot check violation, got %v", err)
+			}
+		})
+	}
+}
+
 func checkCheckpointInvalidation(t *testing.T, db *sql.DB) {
 	t.Helper()
 
 	ctx := t.Context()
 	exec := func(statement string, args ...any) {
 		t.Helper()
+
 		if _, err := db.ExecContext(ctx, statement, args...); err != nil {
 			t.Fatal(err)
 		}
 	}
 	newSession := func() string {
 		t.Helper()
+
 		var id string
 		if err := db.QueryRowContext(ctx, `WITH a AS (
   INSERT INTO ai.agents (name,provider,model) VALUES ('test','test','test') RETURNING id
 ) INSERT INTO ai.agent_sessions(agent_id) SELECT id FROM a RETURNING id`).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
+
 		exec(`INSERT INTO ai.agent_messages(session_id, role, content)
   VALUES ($1,'user','first'), ($1,'assistant','boundary')`, id)
+
 		return id
 	}
 	revision := func(id string) int64 {
 		t.Helper()
+
 		var rev int64
 		if err := db.QueryRowContext(ctx, `SELECT context_revision FROM ai.agent_sessions WHERE id=$1`, id).
 			Scan(&rev); err != nil {
 			t.Fatal(err)
 		}
+
 		return rev
 	}
 	save := func(id string, rev int64) {
@@ -345,6 +411,7 @@ func checkCheckpointInvalidation(t *testing.T, db *sql.DB) {
 	}
 	assertCached := func(id string, want bool) {
 		t.Helper()
+
 		var got bool
 		if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM ai.agent_context_checkpoints WHERE session_id=$1)`, id).
 			Scan(&got); err != nil ||
@@ -358,6 +425,7 @@ func checkCheckpointInvalidation(t *testing.T, db *sql.DB) {
 	save(a, start)
 	exec(`INSERT INTO ai.agent_messages(session_id,role) VALUES ($1,'user'), ($1,'assistant')`, a)
 	assertCached(a, true)
+
 	if revision(a) != start {
 		t.Fatal("normal batch append changed the revision")
 	}

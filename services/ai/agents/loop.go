@@ -54,6 +54,7 @@ type execution struct {
 	firstTokenMs *int64
 	stopReason   string
 	usage        *provider.Usage
+	snapshot     *contextSnapshot
 }
 
 func asRecords(messages []provider.Message) []messageRecord {
@@ -108,7 +109,7 @@ func (history *conversation) run(
 ) (LoopResult, error) {
 	var newMessages []messageRecord
 
-	toolDefs := tools.Definitions()
+	defs := tools.Definitions()
 	maxIterReached := true
 
 	for iteration := range maxIterations {
@@ -118,12 +119,13 @@ func (history *conversation) run(
 			slog.Int("messages", len(history.messages)+len(newMessages)),
 		)
 
-		request, err := history.nextRequest(model, systemPrompt, toolDefs, newMessages, writer)
+		req, snapshot, err := history.nextRequest(model, systemPrompt, defs, newMessages, writer)
 		if err != nil {
 			return LoopResult{Messages: newMessages, PendingCalls: nil}, err
 		}
 
-		result, err := runModel(ctx, p, request, writer)
+		result, err := runModel(ctx, p, req, writer)
+		result.snapshot = snapshot
 		history.budget.observe(result.usage)
 
 		if err != nil {
@@ -389,6 +391,7 @@ func toolResult(tc provider.ToolCall, content, status string, durationMs *int64)
 		firstTokenMs: nil,
 		stopReason:   "",
 		usage:        nil,
+		snapshot:     nil,
 	}
 
 	return messageRecord{id: uuid.NewString(), cursor: nil, Message: msg, execution: metrics}

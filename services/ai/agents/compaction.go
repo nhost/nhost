@@ -212,12 +212,22 @@ func (b *contextBudget) scaled(n int) int {
 	return n + (b.baseLimit - b.limit)
 }
 
+// The same pre-request estimate goes to the stream and the assistant row.
+// Compaction has its own event and never contains the private checkpoint.
+type contextSnapshot struct {
+	ContextWindow        int64 `json:"context_window"`
+	EstimatedInputTokens int64 `json:"estimated_input_tokens"`
+	ReservedOutputTokens int64 `json:"reserved_output_tokens"`
+	AvailableTokens      int64 `json:"available_tokens"`
+	compaction           []byte
+}
+
 func (history *conversation) nextRequest(
 	model, systemPrompt string,
 	defs []provider.ToolDefinition,
 	generated []messageRecord,
 	writer EventWriter,
-) (provider.StreamRequest, error) {
+) (provider.StreamRequest, *contextSnapshot, error) {
 	started, oldCut := time.Now(), history.view.cut
 	if history.budget.baseLimit > 0 && len(generated) == 0 {
 		// Tool registry iteration order varies. Keep the provider prefix cacheable.
@@ -228,55 +238,54 @@ func (history *conversation) nextRequest(
 	}
 
 	req, err := history.prepare(model, systemPrompt, defs, generated)
-	if err != nil {
-		return provider.StreamRequest{}, err
+	if err != nil || history.budget.baseLimit == 0 {
+		return req, nil, err
 	}
 
-	return req, history.report(writer, oldCut, len(history.messages)+len(generated), started)
+	snapshot, err := history.report(writer, oldCut, len(history.messages)+len(generated), started)
+
+	return req, snapshot, err
 }
 
 func (history *conversation) report(
 	writer EventWriter,
 	oldCut, count int,
 	started time.Time,
-) error {
+) (*contextSnapshot, error) {
 	b := &history.budget
-	if b.baseLimit == 0 {
-		return nil
+	input := b.scaled(b.lastEstimate)
+	snapshot := &contextSnapshot{
+		ContextWindow:        int64(b.baseLimit + b.reserve),
+		EstimatedInputTokens: int64(input),
+		ReservedOutputTokens: int64(b.reserve),
+		AvailableTokens:      int64(max(0, b.baseLimit-input)),
+		compaction:           nil,
 	}
 
-	input := b.scaled(b.lastEstimate)
 	if history.view.cut > oldCut {
-		data := map[string]any{
+		data, err := json.Marshal(map[string]any{
 			"strategy":                strategyVCC,
 			"estimated_tokens_before": b.scaled(b.before),
 			"estimated_tokens_after":  input,
 			"messages_compacted":      history.view.cut - oldCut,
 			"messages_retained":       count - history.view.cut,
 			"duration_ms":             time.Since(started).Milliseconds(),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("marshal context compaction: %w", err)
 		}
-		if err := writeContextEvent(writer, "context_compacted", data); err != nil {
-			return err
+
+		if err := writeEventAndFlush(writer, "context_compacted", string(data)); err != nil {
+			return nil, err
 		}
+
+		snapshot.compaction = data
 	}
 
-	return writeContextEvent(
-		writer,
-		"context_usage",
-		map[string]any{
-			"context_window":         b.baseLimit + b.reserve,
-			"estimated_input_tokens": input,
-			"reserved_output_tokens": b.reserve,
-			"available_tokens":       max(0, b.baseLimit-input),
-		},
-	)
-}
-
-func writeContextEvent(writer EventWriter, name string, values map[string]any) error {
-	payload, err := json.Marshal(values)
+	payload, err := json.Marshal(snapshot)
 	if err != nil {
-		return fmt.Errorf("marshal context event: %w", err)
+		return nil, fmt.Errorf("marshal context usage: %w", err)
 	}
 
-	return writeEventAndFlush(writer, name, string(payload))
+	return snapshot, writeEventAndFlush(writer, "context_usage", string(payload))
 }
