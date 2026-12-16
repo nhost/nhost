@@ -151,10 +151,15 @@ if (page.nextCursor) {
   `denied` or `skipped`. `reported` counts requests that supplied the field, even when
   the value was zero. A `null` total means no request reported it. Don't add live reports
   to these totals. The saved rows already include those requests.
-- **Costs:** `costUSD.total` is a decimal string or `null`. For clients that lack
-  `JSON.parse` source text support, enable `HASURA_GRAPHQL_STRINGIFY_NUMERIC_TYPES`
-  to avoid rounding decimal values. The SDK rejects token counts outside JavaScript's
-  safe integer range.
+- **Costs:** `costUSD.total` is a decimal string or `null`. If Hasura sends a JSON number
+  and your runtime doesn't pass `context.source` to the `JSON.parse` reviver, JavaScript
+  can round the cost before the SDK converts it to a string. The SDK rejects token counts
+  outside JavaScript's safe integer range.
+  To preserve exact decimals on those runtimes, you can set
+  [`stringifyNumericTypes`](/reference/configuration#hasurasettings) under `[hasura.settings]`
+  in `nhost.toml` (`HASURA_GRAPHQL_STRINGIFY_NUMERIC_TYPES` for self-hosted Hasura).
+  **Check all GraphQL clients first.** This setting makes Hasura return `bigint`, `numeric`,
+  `decimal`, and `double precision` values as strings across the entire API, not just for AI queries.
 - **Request details:** `getTurnMetrics()` returns up to 20 steps by default, newest first.
   Set `limit` to an integer from 1 to 100. Group steps by `turnID` across pages. Each
   step can include a saved context estimate, compaction event, and provider usage report

@@ -275,7 +275,7 @@ During review, ask:
 ### packages/nhost-js (client SDK)
 
 - Builds to ESM, CJS, and UMD. Public API is consumed by browsers and Node — design accordingly (no Node-only APIs in exported modules).
-- Maintain the existing module shape: `auth`, `storage`, `graphql`, `functions` helpers.
+- Maintain the existing module shape: `ai`, `auth`, `storage`, `graphql`, and `functions` helpers.
 - Type definitions ship with the package; treat them as part of the public contract.
 
 ### services/functions (local dev runtime)
