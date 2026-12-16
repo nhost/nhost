@@ -5,13 +5,13 @@ import { Container } from '@/components/layout/Container';
 import { HighlightedText } from '@/components/presentational/HighlightedText';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { TextLink } from '@/components/ui/v3/text-link';
-import useLocalHasuraHealth from './useLocalHasuraHealth';
+import useLocalBackendConnectivity from './useLocalBackendConnectivity';
 
 export default function LocalDashboardGuard({ children }: PropsWithChildren) {
   const router = useRouter();
   const isLocalProject =
     router.query.orgSlug === 'local' && router.query.appSubdomain === 'local';
-  const { isSuccess, failureCount } = useLocalHasuraHealth();
+  const { isSuccess, failureCount } = useLocalBackendConnectivity();
 
   useEffect(() => {
     if (router.isReady && !isLocalProject) {

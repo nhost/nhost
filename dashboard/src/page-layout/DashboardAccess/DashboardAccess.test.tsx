@@ -7,11 +7,11 @@ import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
 import { queryClient, render, screen } from '@/tests/testUtils';
 import DashboardAccess from './DashboardAccess';
 
-const checkHealth = vi.fn(() => HttpResponse.json({ version: 'v2' }));
+const checkConnectivity = vi.fn(() => HttpResponse.json({ version: 'v2' }));
 const server = setupServer(
   tokenQuery,
   getOrganizations,
-  http.get('*/v1/version', checkHealth),
+  http.get('*/v1/version', checkConnectivity),
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -22,11 +22,11 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-it('renders a signed-in platform page without probing local Hasura', async () => {
+it('renders a signed-in platform page without probing the local backend', async () => {
   vi.stubEnv('NEXT_PUBLIC_NHOST_PLATFORM', 'true');
   render(<DashboardAccess>Hosted page</DashboardAccess>);
   expect(await screen.findByText('Hosted page')).toBeVisible();
-  expect(checkHealth).not.toHaveBeenCalled();
+  expect(checkConnectivity).not.toHaveBeenCalled();
   expect(mockRouter.push).not.toHaveBeenCalled();
 });
 
