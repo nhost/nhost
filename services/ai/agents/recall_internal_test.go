@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -50,9 +51,18 @@ func TestSessionRecall(t *testing.T) {
 		{"expand", `{"expand":["b"]}`, `fetch {"query":"orders"}`, false},
 		{"range", `{"range":["a","c"],"page":2}`, "[b assistant", false},
 		{"other session", `{"expand":["other"]}`, "No matching", false},
-		{"no recursion", `{"expand":["d"]}`, "No matching", false},
+		{"no recursion", `{"expand":["d"]}`, "Repeat the original lookup", false},
+		{"hidden range", `{"range":["d","d"]}`, "Repeat the original lookup", false},
+		{"mixed IDs", `{"expand":["d","a"]}`, "Find Stripe", false},
+		{"past mixed range", `{"range":["c","d"],"page":2}`, "No matching", false},
 		{"private", `{"query":"secret"}`, "No matching", false},
 		{"byte range", `{"expand":["c"],"byte_offset":15,"byte_limit":8}`, "🔑🔑\n[next byte_offset: 23]", false},
+		{
+			"align to next rune",
+			`{"expand":["c"],"byte_offset":16,"byte_limit":4}`,
+			"[from byte_offset: 19]\n🔑\n[next byte_offset: 23]",
+			false,
+		},
 		{"mixed", `{"expand":["a"],"query":"a"}`, "", true},
 		{"scope", `{"query":"a","session_id":"other"}`, "", true},
 		{"short range", `{"range":["a"]}`, "", true},
@@ -141,7 +151,8 @@ func TestRecallClippedPartialMatch(t *testing.T) {
 
 	got, err := r.Execute(t.Context(), `{"query":"absent horror+","limit":15}`, slog.Default())
 	if err != nil || len(got) > 192 || !utf8.ValidString(got) ||
-		!strings.Contains(got, "Horror+") || !strings.Contains(got, "[next byte_offset:") ||
+		!strings.Contains(got, "[from byte_offset: 900]\nHorror+") ||
+		!strings.Contains(got, "[next byte_offset:") ||
 		!strings.HasSuffix(got, "[more: request next page]") {
 		t.Fatalf("expected a bounded excerpt around the partial match, got %q, %v", got, err)
 	}
@@ -234,6 +245,97 @@ func TestRecallDefinition(t *testing.T) {
 
 	if _, exists := fields["offset"]; exists {
 		t.Error("legacy offset should not be advertised")
+	}
+}
+
+func TestRecallPageBudget(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		config string
+		want   int
+	}{
+		{`{"context_window":1024,"reserve_tokens":1000}`, 64},
+		{`{"context_window":4096}`, 896},
+		{`{"context_window":4096,"tool_results":{"max_tokens":128}}`, 128},
+		{`{"context_window":4096,"recall":{"max_tokens":256}}`, 256},
+		{`{"context_window":128000}`, 8000},
+	} {
+		t.Run(tc.config, func(t *testing.T) {
+			t.Parallel()
+
+			h := configuredHistory(t, tc.config)
+			h.registerRecall(t.Context(), tool.NewRegistry(), slog.Default())
+
+			if got := h.recall.config.MaxTokens; got != tc.want {
+				t.Errorf("recall page cap = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRecallContinuationInModelRequest(t *testing.T) {
+	t.Parallel()
+
+	const (
+		id     = "00000000-0000-4000-8000-000000000001"
+		expand = `{"expand":["` + id + `"],"byte_offset":20000}`
+	)
+
+	for _, tc := range []struct {
+		window   int
+		args     string
+		wantMore bool
+	}{
+		{1024, expand, false},
+		{4096, `{"query":"invoice","limit":1}`, true},
+		{8192, expand, false},
+	} {
+		t.Run(strconv.Itoa(tc.window), func(t *testing.T) {
+			t.Parallel()
+
+			source := "invoice " + strings.Repeat("x", 60000)
+			fetch := provider.ToolCall{ID: "f", Name: "fetch", Arguments: "{}"}
+			h := configuredHistory(
+				t,
+				fmt.Sprintf(`{"context_window":%d}`, tc.window),
+				messageRecord{Role: "user", Content: "read the invoice"},
+				messageRecord{Role: "assistant", ToolCalls: []provider.ToolCall{fetch}},
+				messageRecord{
+					id:         id,
+					Role:       "tool",
+					ToolName:   fetch.Name,
+					ToolCallID: fetch.ID,
+					Content:    source,
+				},
+			)
+			registry := tool.NewRegistry()
+			h.registerRecall(t.Context(), registry, slog.Default())
+
+			call := provider.ToolCall{ID: "r", Name: "recall", Arguments: tc.args}
+			turn := []messageRecord{
+				{Role: "assistant", ToolCalls: []provider.ToolCall{call}},
+				executeTool(t.Context(), call, registry, slog.Default()),
+			}
+
+			req, err := h.prepare("model", "Read the original.", registry.Definitions(), turn)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			got := req.Messages[len(req.Messages)-1].Content
+			if got != turn[1].Content || !strings.Contains(got, "[next byte_offset:") {
+				t.Fatalf(
+					"lost byte continuation in the model request (%d of %d bytes)",
+					len(got),
+					len(turn[1].Content),
+				)
+			}
+
+			if strings.HasSuffix(got, "[more: request next page]") != tc.wantMore {
+				t.Errorf("expected next page hint: %v", tc.wantMore)
+			}
+		})
 	}
 }
 
@@ -405,7 +507,7 @@ func TestRecallPrunesOnlyEarlierTurns(t *testing.T) {
 	}
 
 	if got := req.Messages[2].Content; len(got) != 64*bytesPerToken ||
-		!strings.HasSuffix(got, "message result-earlier]") {
+		!strings.HasSuffix(got, "[Truncated recall result. Repeat the original lookup.]") {
 		t.Errorf("expected a 64-token excerpt of the earlier recall result, got %q", got)
 	}
 

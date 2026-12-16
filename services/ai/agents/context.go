@@ -221,7 +221,12 @@ func trimResult(msg *provider.Message, id string, limit int) int {
 	}
 
 	before := messageTokens(*msg)
+
 	note := "\n[Truncated tool result; message " + id + "]"
+	if msg.ToolName == recallName {
+		note = "\n[Truncated recall result. Repeat the original lookup.]"
+	}
+
 	msg.Content = prefix(msg.Content, limit*bytesPerToken-len(note)) + note
 
 	return before - messageTokens(*msg)

@@ -52,7 +52,12 @@ func (history *conversation) registerRecall(
 		return
 	}
 
-	cfg.MaxTokens = min(cfg.MaxTokens, history.budget.toolLimit)
+	// Leave room for the tool definitions, instructions and history even in
+	// small windows. Keep the cap stable so later pages skip the same count.
+	const pageDivisor = 4
+
+	pageLimit := max(minToolLimit, history.budget.baseLimit/pageDivisor)
+	cfg.MaxTokens = min(cfg.MaxTokens, history.budget.toolLimit, pageLimit)
 	history.recall = &sessionRecall{config: cfg, records: history.messages}
 	registerOrLog(ctx, logger, registry, history.recall)
 }
@@ -208,9 +213,13 @@ func (q recallRequest) validatePagination() error {
 	return nil
 }
 
+func isRecallResult(record messageRecord) bool {
+	return record.Role == provider.RoleTool && record.ToolName == recallName
+}
+
 // Do not marshal a message or tool call here: continuation data is private.
 func recallText(record messageRecord) string {
-	if record.Role == provider.RoleTool && record.ToolName == recallName {
+	if isRecallResult(record) {
 		return ""
 	}
 
@@ -283,6 +292,11 @@ func (r *sessionRecall) Execute(ctx context.Context, args string, _ *slog.Logger
 	}
 
 	if len(page) == 0 {
+		if q.Page == 1 && (q.Expand != nil || q.Range != nil) &&
+			slices.ContainsFunc(records, isRecallResult) {
+			return "Recall can't read earlier recall results. Repeat the original lookup.", nil
+		}
+
 		return "No matching session messages.", nil
 	}
 
@@ -417,9 +431,6 @@ func (q recallRequest) excerpt(
 	header := fmt.Sprintf("[%s %s %s]\n", m.id, m.Role, prefix(m.ToolName, toolNameBytes))
 
 	n := size - len(header) - footerBytes
-	if q.ByteLimit != nil {
-		n = min(n, *q.ByteLimit)
-	}
 
 	offset := 0
 	if q.ByteOffset != nil {
@@ -434,6 +445,16 @@ func (q recallRequest) excerpt(
 
 	for offset < len(text) && !utf8.RuneStart(text[offset]) {
 		offset++
+	}
+
+	if offset > 0 {
+		marker := fmt.Sprintf("[from byte_offset: %d]\n", offset)
+		header += marker
+		n -= len(marker)
+	}
+
+	if q.ByteLimit != nil {
+		n = min(n, *q.ByteLimit)
 	}
 
 	chunk := prefix(text[offset:], n)
