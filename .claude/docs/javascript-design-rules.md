@@ -62,6 +62,10 @@ Lives in `dashboard/`. Stack: React 19, TypeScript, Next.js (file-system routing
   checks so pages that only require sign-in never fetch project data.
   Keep project-specific error handling in the caller of a generic toast helper.
   Keep code that changes together in one place.
+- **Preserve shared contracts.** Before making a prop or parameter optional,
+  widening a type, or adding a flag, check which guarantees callers rely on.
+  Make exceptions explicit or compose behavior at the call site. A toast helper
+  can allow `null` to skip a success message while still requiring the field.
 - **Tie effects to their scope.** Start work only when its inputs are ready.
   Stop timers and subscriptions when their scope changes or unmounts.
   Cancel or ignore late responses so a previous project's data can't replace
@@ -259,6 +263,7 @@ independent timers. After the owner unmounts, verify that polling stops.
 During review, ask:
 
 - Which existing owner could handle this change? What would justify another one?
+- Does an exception for one caller weaken a guarantee for everyone else?
 - What dependencies or requests does this add for pages that don't need the feature?
 - What work continues after navigation, and which test would catch a stale update?
 
