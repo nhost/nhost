@@ -1,6 +1,12 @@
 import { LocateFixed } from 'lucide-react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
@@ -113,14 +119,21 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
+interface RegionGlobeProps extends RegionSelectorProps {
+  locating: boolean;
+  onLocatingChange: (locating: boolean) => void;
+}
+
 export function RegionGlobe({
   regions,
+  locating,
+  onLocatingChange,
   disabled,
   selectedId,
   hoveredId,
   onSelect,
   onHover,
-}: RegionSelectorProps) {
+}: RegionGlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const starsRef = useRef<HTMLCanvasElement>(null);
@@ -132,7 +145,6 @@ export function RegionGlobe({
   const [draggedSelection, setDraggedSelection] = useState<string | null>(null);
   const [interacted, setInteracted] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [locating, setLocating] = useState(false);
   // Throw: after a drag the globe keeps rolling and slows down by itself.
   const velocityRef = useRef({ lon: 0, lat: 0, time: 0 });
   const spinFrameRef = useRef(0);
@@ -193,6 +205,7 @@ export function RegionGlobe({
     }
     // Hovering a card stops a roll and turns to that card's city.
     cancelAnimationFrame(spinFrameRef.current);
+    setSpinning(false);
     const from = rotRef.current;
     const start = performance.now();
     const diff = location
@@ -523,39 +536,54 @@ export function RegionGlobe({
     spinFrameRef.current = requestAnimationFrame(roll);
   }
 
-  // Asks the browser where the user is (it shows its own permission prompt)
-  // and picks the nearest available region. The position never leaves the
-  // browser: it is only compared with the region cities here.
-  function selectClosest() {
+  // Compare the position locally against the latest available regions.
+  const selectClosest = useEffectEvent(({ coords }: GeolocationPosition) => {
+    const here = { lat: coords.latitude, lon: coords.longitude };
+    let closest: { id: string; distance: number } | null = null;
+    for (const region of regions) {
+      const where = getRegionLocation(region.city);
+      if (region.disabled || !where) {
+        continue;
+      }
+      const distance = distanceBetween(here, where);
+      if (!closest || distance < closest.distance) {
+        closest = { id: region.id, distance };
+      }
+    }
+    if (closest) {
+      onSelect(closest.id);
+    }
+  });
+
+  useEffect(() => {
+    if (!locating) {
+      return undefined;
+    }
     if (!navigator.geolocation) {
+      onLocatingChange(false);
       toast.error(
         "This browser can't share your location. Pick a region instead.",
         getToastStyleProps(),
       );
-      return;
+      return undefined;
     }
-    setLocating(true);
+
+    // getCurrentPosition cannot be aborted. Ignore callbacks after a manual
+    // pick, form submission, or unmount.
+    let cancelled = false;
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        const here = { lat: coords.latitude, lon: coords.longitude };
-        let closest: { id: string; distance: number } | null = null;
-        for (const region of regions) {
-          const where = getRegionLocation(region.city);
-          if (region.disabled || !where) {
-            continue;
-          }
-          const distance = distanceBetween(here, where);
-          if (!closest || distance < closest.distance) {
-            closest = { id: region.id, distance };
-          }
+      (position) => {
+        if (cancelled) {
+          return;
         }
-        if (closest) {
-          onSelect(closest.id);
-        }
+        onLocatingChange(false);
+        selectClosest(position);
       },
       (error) => {
-        setLocating(false);
+        if (cancelled) {
+          return;
+        }
+        onLocatingChange(false);
         toast.error(
           error.code === error.PERMISSION_DENIED
             ? 'Location access is off. Pick a region instead.'
@@ -565,7 +593,10 @@ export function RegionGlobe({
       },
       { timeout: 10000, maximumAge: 10 * 60 * 1000 },
     );
-  }
+    return () => {
+      cancelled = true;
+    };
+  }, [locating, onLocatingChange]);
 
   const pins = regions.flatMap((region) => {
     const pinLocation = getRegionLocation(region.city);
@@ -623,7 +654,7 @@ export function RegionGlobe({
               aria-label="Closest to me"
               disabled={disabled || locating}
               onPointerDown={(event) => event.stopPropagation()}
-              onClick={selectClosest}
+              onClick={() => onLocatingChange(true)}
             >
               {locating ? <Spinner className="size-4" /> : <LocateFixed />}
             </Button>

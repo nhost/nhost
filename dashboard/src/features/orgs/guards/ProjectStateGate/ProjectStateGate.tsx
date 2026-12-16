@@ -1,5 +1,11 @@
 import { useRouter } from 'next/router';
-import { type PropsWithChildren, useMemo, useRef, useState } from 'react';
+import {
+  type PropsWithChildren,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Alert } from '@/components/ui/v3/alert';
 import { ApplicationProvisioning } from '@/features/orgs/projects/common/components/ApplicationProvisioning';
 import { ApplicationUnknown } from '@/features/orgs/projects/common/components/ApplicationUnknown';
@@ -19,6 +25,18 @@ function ProjectStateGate({ children }: PropsWithChildren) {
   const { state } = useAppState();
 
   usePollWhileTransitioning();
+
+  useEffect(() => {
+    // The first status poll can already be Live, skipping Provisioning.
+    if (
+      (state === ApplicationStatus.Provisioning ||
+        state === ApplicationStatus.Live) &&
+      appSubdomain &&
+      sessionStorage.getItem('newProjectSubdomain') === appSubdomain
+    ) {
+      sessionStorage.removeItem('newProjectSubdomain');
+    }
+  }, [appSubdomain, state]);
 
   const isOnOverviewPage = route === '/orgs/[orgSlug]/projects/[appSubdomain]';
 
@@ -51,7 +69,6 @@ function ProjectStateGate({ children }: PropsWithChildren) {
       }
       case ApplicationStatus.Provisioning: {
         showedProvisioning.current = true;
-        sessionStorage.removeItem('newProjectSubdomain');
         return <ApplicationProvisioning />;
       }
       case ApplicationStatus.Errored:

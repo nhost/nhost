@@ -57,15 +57,15 @@ function FreeProjectLimit({
             Your {org.plan.name} project limit is reached
           </h1>
           <p className="text-muted-foreground">
-            {org.plan.name} includes one project, and{' '}
+            You can have one live project at a time on the {org.plan.name} plan.
+            Pause or delete{' '}
             <Link
               href={`/orgs/${org.slug}/projects/${liveProject.subdomain}`}
               className="font-medium text-foreground underline-offset-4 hover:underline"
             >
               {liveProject.name}
             </Link>{' '}
-            already uses that spot. Upgrade this organization to create another
-            project.
+            to create another, or upgrade to run both at once.
           </p>
         </div>
         <Button asChild>
@@ -87,6 +87,7 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
   const [name, setName] = useState('');
   // Nothing picked up front: the user chooses where their project runs.
   const [selectedRegionId, setSelectedRegionId] = useState('');
+  const [locating, setLocating] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const { submitState, setSubmitState } = useSubmitState();
   const [insertApp] = useInsertOrgApplicationMutation();
@@ -110,7 +111,10 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
     regions: regionOptions,
     selectedId: selectedRegionId,
     hoveredId,
-    onSelect: setSelectedRegionId,
+    onSelect: (id: string) => {
+      setLocating(false);
+      setSelectedRegionId(id);
+    },
     onHover: setHoveredId,
     disabled: submitState.loading,
   };
@@ -118,6 +122,7 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
+    setLocating(false);
     setSubmitState({ error: null, loading: true });
 
     if (name.length < 1 || name.length > 32) {
@@ -239,7 +244,11 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
               </div>
             </div>
             <div className="hidden items-center lg:flex [@media(pointer:coarse)]:hidden">
-              <RegionGlobe {...pickerProps} />
+              <RegionGlobe
+                {...pickerProps}
+                locating={locating}
+                onLocatingChange={setLocating}
+              />
             </div>
           </div>
 
@@ -257,6 +266,7 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
               <Button
                 type="button"
                 variant="outline"
+                disabled={submitState.loading}
                 onClick={() => router.push(`/orgs/${org.slug}/projects`)}
               >
                 Cancel
@@ -278,23 +288,21 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
 }
 
 export default function NewProjectPage() {
-  const { currentOrg, orgs, loading: loadingOrgs } = useOrgs();
+  const { currentOrg: org, loading: loadingOrgs, refreshing } = useOrgs();
   const { data, loading: loadingPlans, error } = usePrefetchNewAppQuery();
 
   if (error) {
     throw error;
   }
 
-  if (loadingOrgs || loadingPlans || !data) {
+  if (loadingOrgs || (!org && refreshing) || loadingPlans || !data) {
     return (
       // Centered in the page, not stuck at the top under the header.
       <Spinner size="medium" wrapperClassName="h-full gap-2">
-        Loading regions...
+        {org ? 'Loading regions...' : 'Loading organization...'}
       </Spinner>
     );
   }
-
-  const org = currentOrg || orgs[0];
 
   if (!org) {
     return (
@@ -302,8 +310,8 @@ export default function NewProjectPage() {
         <div className="mx-auto my-64 max-w-3xl text-center">
           <h1 className="font-semibold text-6xl">Organization error</h1>
           <p className="mt-2 text-sm">
-            There is no organization. You must create an organization before
-            creating a project.
+            Could not find this organization. Check the URL or select another
+            organization.
           </p>
         </div>
       </Container>

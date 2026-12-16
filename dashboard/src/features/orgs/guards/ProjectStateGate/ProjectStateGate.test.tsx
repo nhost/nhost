@@ -1,6 +1,7 @@
 import { setupServer } from 'msw/node';
 import { useEffect, useState } from 'react';
 import { vi } from 'vitest';
+import type { ApplicationProvisioningProps } from '@/features/orgs/projects/common/components/ApplicationProvisioning/ApplicationProvisioning';
 import {
   getProjectQuery,
   getProjectStateQuery,
@@ -33,7 +34,17 @@ vi.mock('@/features/orgs/projects/common/hooks/useAppPausedReason', () => ({
 vi.mock(
   '@/features/orgs/projects/common/components/ApplicationProvisioning',
   () => ({
-    ApplicationProvisioning: () => <div>Application Provisioning</div>,
+    ApplicationProvisioning: ({
+      ready,
+      onFinished,
+    }: ApplicationProvisioningProps) =>
+      ready ? (
+        <button type="button" onClick={onFinished}>
+          Finish provisioning
+        </button>
+      ) : (
+        <div>Application Provisioning</div>
+      ),
   }),
 );
 
@@ -119,6 +130,7 @@ describe('ProjectStateGate', () => {
   });
 
   afterEach(() => {
+    sessionStorage.removeItem('newProjectSubdomain');
     queryClient.clear();
     mocks.useRouter.mockRestore();
     mocks.push.mockRestore();
@@ -144,6 +156,22 @@ describe('ProjectStateGate', () => {
       await screen.findByText('Application Provisioning'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Application content')).not.toBeInTheDocument();
+  });
+
+  it('clears the creation marker when the first status response is already live', async () => {
+    mocks.useRouter.mockImplementation(() => getUseRouterObject());
+    sessionStorage.setItem('newProjectSubdomain', 'test-project');
+    server.use(
+      getProjectQuery,
+      getProjectStateQuery([{ stateId: ApplicationStatus.Live }]),
+    );
+
+    render(<TestComponent />);
+
+    expect(
+      await screen.findByRole('button', { name: 'Finish provisioning' }),
+    ).toBeVisible();
+    expect(sessionStorage.getItem('newProjectSubdomain')).toBeNull();
   });
 
   it('should render the application in pausing state with overlay', async () => {
@@ -241,7 +269,8 @@ describe('ProjectStateGate', () => {
     expect(screen.queryByText('Application Unknown')).not.toBeInTheDocument();
   });
 
-  it('should render the application when the state is live', async () => {
+  it('renders a live project without clearing the marker for another project', async () => {
+    sessionStorage.setItem('newProjectSubdomain', 'another-project');
     mocks.useRouter.mockImplementation(() => getUseRouterObject());
     server.use(getProjectQuery);
     server.use(getProjectStateQuery([{ stateId: ApplicationStatus.Live }]));
@@ -250,6 +279,9 @@ describe('ProjectStateGate', () => {
     expect(await screen.findByText('Application content')).toBeInTheDocument();
 
     expect(screen.queryByText('Application Unknown')).not.toBeInTheDocument();
+    expect(sessionStorage.getItem('newProjectSubdomain')).toBe(
+      'another-project',
+    );
   });
 
   it('should render the application when the state is migrating', async () => {
