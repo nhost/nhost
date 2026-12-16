@@ -90,7 +90,7 @@ func TestGetAgentMessagesOrdersByMonotonicSequence(t *testing.T) {
 	t.Parallel()
 
 	doc := removeWhitespace(hasura.GetAgentMessagesDocument)
-	want := "aiAgentMessages(where:$where,order_by:{createdAt:asc,seq:asc})"
+	want := "aiAgentMessages(where:$where,limit:$limit,order_by:[{createdAt:$direction},{seq:$direction}])"
 
 	if !strings.Contains(doc, want) {
 		t.Fatalf("GetAgentMessagesDocument order_by = %q, want %q", doc, want)

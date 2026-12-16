@@ -27,6 +27,8 @@ import (
 
 //nolint:paralleltest // These integration cases intentionally replace the shared AI schema serially.
 func TestPostgresMigrationIntegration(t *testing.T) {
+	const latestVersion = 12
+
 	database, dsn := openAIMigrationTestDatabase(t)
 	logger := slog.New(slog.DiscardHandler)
 
@@ -38,8 +40,8 @@ func TestPostgresMigrationIntegration(t *testing.T) {
 		}
 
 		assertAISchemaExists(t, database)
-		assertAIMigrationState(t, database, 8)
-		assertAICatalogRows(t, database, 8)
+		assertAIMigrationState(t, database, latestVersion)
+		assertAICatalogRows(t, database, latestVersion)
 		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 		assertExactAIMigrationLockAvailable(t, database)
 	})
@@ -77,7 +79,7 @@ VALUES
 			t.Fatalf("ApplyPostgresMigration() error = %v", err)
 		}
 
-		assertAIMigrationState(t, database, 8)
+		assertAIMigrationState(t, database, latestVersion)
 
 		// Inserts written before the provider column existed must keep working.
 		executeAIMigrationSQL(t.Context(), t, database, `
@@ -131,6 +133,149 @@ WHERE table_schema = 'ai' AND table_name = 'auto_embeddings_configuration'
 		}
 	})
 
+	t.Run("message metrics preserve existing history", func(t *testing.T) {
+		resetAISchema(t, database)
+		executeAIMigrationSQL(t.Context(), t, database, "CREATE SCHEMA ai")
+
+		throughEight := realAIMigrationBundleThrough(t, 8)
+		if err := pgmigrate.Migrate(
+			t.Context(),
+			logger,
+			database,
+			throughEight,
+			"postgres",
+			"ai",
+		); err != nil {
+			t.Fatalf("apply through version 8: %v", err)
+		}
+
+		executeAIMigrationSQL(t.Context(), t, database, `
+WITH agent AS (
+  INSERT INTO ai.agents (name, provider, model) VALUES ('old', 'test', 'old') RETURNING id
+), session AS (
+  INSERT INTO ai.agent_sessions (agent_id) SELECT id FROM agent RETURNING id
+)
+INSERT INTO ai.agent_messages (session_id, role, content) SELECT id, 'assistant', 'legacy' FROM session`)
+
+		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
+			t.Fatalf("upgrade messages: %v", err)
+		}
+
+		var preserved bool
+		if err := database.QueryRowContext(t.Context(), `
+SELECT turn_id IS NULL AND input_tokens IS NULL AND cost_usd IS NULL AND status IS NULL
+  AND context_window IS NULL AND estimated_input_tokens IS NULL AND reserved_output_tokens IS NULL
+  AND available_tokens IS NULL AND context_compaction IS NULL
+FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil || !preserved {
+			t.Fatalf("legacy fields unknown = %v, error: %v", preserved, err)
+		}
+
+		if err := database.QueryRowContext(t.Context(), `SELECT context_config = '{}' FROM ai.agents`).
+			Scan(&preserved); err != nil ||
+			!preserved {
+			t.Fatalf("legacy agent should keep full replay: %v", err)
+		}
+
+		for _, valid := range []string{
+			`{"context_window":128000}`,
+			`{"context_window":128000,"compaction":{"strategy":"vcc","trigger_ratio":0.85,"target_ratio":0.35,"keep_recent_tokens":24000,"max_summary_tokens":4000}}`,
+			`{"context_window":128000,"compaction":{"trigger_ratio":0.9}}`,
+			`{"context_window":128000,"compaction":{"target_ratio":0.5}}`,
+			`{"context_window":128000,"compaction":{"trigger_ratio":1,"target_ratio":0.9,"keep_recent_tokens":1,"max_summary_tokens":64}}`,
+			`{"context_window":128000,"compaction":{"keep_recent_tokens":100000000,"max_summary_tokens":32000}}`,
+			`{"context_window":4096,"recall":{"enabled":false}}`,
+			`{"context_window":4096,"recall":{"max_results":1,"max_tokens":64}}`,
+			`{"context_window":4096,"recall":{"enabled":true,"max_results":20,"max_tokens":16000}}`,
+		} {
+			if _, err := database.ExecContext(
+				t.Context(),
+				"UPDATE ai.agents SET context_config = $1",
+				valid,
+			); err != nil {
+				t.Fatalf("config %s: expected valid settings, got %v", valid, err)
+			}
+		}
+
+		for _, invalid := range []string{
+			`{"context_window":8192,"reserve_tokens":8192}`,
+			`{"context_window":128000,"compaction":{"strategy":"unknown"}}`,
+			`{"context_window":128000,"compaction":{"typo":1}}`,
+			`{"context_window":128000,"compaction":{"trigger_ratio":"0.9"}}`,
+			`{"context_window":128000,"compaction":{"trigger_ratio":1.01}}`,
+			`{"context_window":128000,"compaction":{"trigger_ratio":0.35}}`,
+			`{"context_window":128000,"compaction":{"target_ratio":0}}`,
+			`{"context_window":128000,"compaction":{"target_ratio":0.9}}`,
+			`{"context_window":128000,"compaction":{"trigger_ratio":0.3,"target_ratio":0.4}}`,
+			`{"context_window":128000,"compaction":{"trigger_ratio":0.5,"target_ratio":0.5}}`,
+			`{"context_window":128000,"compaction":{"trigger_ratio":0.50000000000000001,"target_ratio":0.5}}`,
+			`{"context_window":128000,"compaction":{"keep_recent_tokens":0}}`,
+			`{"context_window":128000,"compaction":{"keep_recent_tokens":100000001}}`,
+			`{"context_window":128000,"compaction":{"keep_recent_tokens":24000.0}}`,
+			`{"context_window":128000,"compaction":{"max_summary_tokens":63}}`,
+			`{"context_window":128000,"compaction":{"max_summary_tokens":32001}}`,
+			`{"context_window":128000,"compaction":{"max_summary_tokens":4000.0}}`,
+			`{"context_window":1024,"reserve_tokens":0}`,
+			`{"context_window":1024,"typo":1}`,
+			`{"context_window":1024,"Reserve_Tokens":2048}`,
+			`{"context_window":1024,"tool_results":{"max_tokens":100000001}}`,
+			`{"context_window":1024,"tool_results":{"prune_after_turns":2147483648}}`,
+			`{"context_window":128000.0}`,
+			`{"context_window":1024,"reserve_tokens":100.0}`,
+			`{"context_window":1024,"tool_results":{"max_tokens":128.0}}`,
+			`{"context_window":1024,"tool_results":{"prune_after_turns":3.0}}`,
+			`{"context_window":1024,"recall":{"typo":1}}`,
+			`{"context_window":1024,"recall":{"enabled":"false"}}`,
+			`{"context_window":1024,"recall":{"enabled":false,"max_results":0}}`,
+			`{"context_window":1024,"recall":{"max_results":21}}`,
+			`{"context_window":1024,"recall":{"max_results":5.0}}`,
+			`{"context_window":1024,"recall":{"max_tokens":63}}`,
+			`{"context_window":1024,"recall":{"max_tokens":16001}}`,
+			`{"context_window":1024,"recall":{"max_tokens":8000.0}}`,
+		} {
+			_, err := database.ExecContext(
+				t.Context(),
+				"UPDATE ai.agents SET context_config = $1",
+				invalid,
+			)
+
+			pgErr, ok := errors.AsType[*pq.Error](err)
+			if !ok || pgErr.Code.Name() != "check_violation" {
+				t.Errorf("config %s: expected check violation, got %v", invalid, err)
+			}
+		}
+
+		executeAIMigrationSQL(t.Context(), t, database, `
+UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost_usd = 0.000000123456789123`)
+		checkContextSnapshots(t, database)
+
+		if err := pgmigrate.Migrate(
+			t.Context(),
+			logger,
+			database,
+			throughEight,
+			"postgres",
+			"ai",
+		); err != nil {
+			t.Fatalf("downgrade messages: %v", err)
+		}
+
+		if err := database.QueryRowContext(t.Context(), `
+SELECT content = 'legacy' AND NOT (to_jsonb(m) ?| ARRAY['turn_id', 'context_window', 'context_compaction'])
+FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
+			t.Fatalf("downgrade preserved history = %v, error: %v", preserved, err)
+		}
+	})
+
+	t.Run("context checkpoints follow the source transcript", func(t *testing.T) {
+		resetAISchema(t, database)
+
+		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
+			t.Fatal(err)
+		}
+
+		checkCheckpointInvalidation(t, database)
+	})
+
 	t.Run("extension retention downs remain non-destructive", func(t *testing.T) {
 		resetAISchema(t, database)
 
@@ -160,6 +305,164 @@ WHERE table_schema = 'ai' AND table_name = 'auto_embeddings_configuration'
 		executeAIMigrationSQL(t.Context(), t, database, string(firstRetentionDown))
 		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 	})
+}
+
+func checkContextSnapshots(t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	const (
+		update = `UPDATE ai.agent_messages SET role = $1, context_window = $2,
+ reserved_output_tokens = $3, estimated_input_tokens = $4, available_tokens = $5, context_compaction = $6`
+		compacted = `{"strategy":"vcc"}`
+	)
+
+	tests := []struct {
+		name  string
+		args  []any
+		valid bool
+	}{
+		{"no compaction", []any{"assistant", 4096, 512, 1000, 2584, nil}, true},
+		{"minimum window and maximum reserve", []any{"assistant", 1024, 1023, 0, 1, nil}, true},
+		{
+			"maximum window and minimum reserve",
+			[]any{"assistant", 100_000_000, 1, 0, 99_999_999, nil},
+			true,
+		},
+		{"clamp negative availability", []any{"assistant", 2048, 256, 1793, 0, nil}, true},
+		{"compacted at capacity", []any{"assistant", 2048, 256, 1792, 0, compacted}, true},
+		{"window too small", []any{"assistant", 1023, 1, 0, 1022, nil}, false},
+		{"window too large", []any{"assistant", 100_000_001, 1, 0, 100_000_000, nil}, false},
+		{"zero reserve", []any{"assistant", 1024, 0, 0, 1024, nil}, false},
+		{"reserve fills window", []any{"assistant", 1024, 1024, 0, 0, nil}, false},
+		{"negative estimate", []any{"assistant", 1024, 1, -1, 1024, nil}, false},
+		{"tool message", []any{"tool", 2048, 256, 1792, 0, compacted}, false},
+		{"missing estimate", []any{"assistant", 2048, 256, nil, 0, compacted}, false},
+		{"wrong availability", []any{"assistant", 2048, 256, 1792, 1, compacted}, false},
+		{"non-object compaction", []any{"assistant", 2048, 256, 1792, 0, `[]`}, false},
+		{"compaction without counts", []any{"assistant", nil, nil, nil, nil, compacted}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := db.ExecContext(t.Context(), update, tt.args...)
+			if tt.valid {
+				if err != nil {
+					t.Fatalf("expected valid snapshot, got %v", err)
+				}
+
+				return
+			}
+
+			pgErr, ok := errors.AsType[*pq.Error](err)
+			if !ok || pgErr.Code.Name() != "check_violation" ||
+				pgErr.Constraint != "agent_messages_context_snapshot" {
+				t.Errorf("expected agent_messages_context_snapshot check violation, got %v", err)
+			}
+		})
+	}
+}
+
+func checkCheckpointInvalidation(t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	ctx := t.Context()
+	exec := func(statement string, args ...any) {
+		t.Helper()
+
+		if _, err := db.ExecContext(ctx, statement, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	newSession := func() string {
+		t.Helper()
+
+		var id string
+		if err := db.QueryRowContext(ctx, `WITH a AS (
+  INSERT INTO ai.agents (name,provider,model) VALUES ('test','test','test') RETURNING id
+) INSERT INTO ai.agent_sessions(agent_id) SELECT id FROM a RETURNING id`).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+
+		exec(`INSERT INTO ai.agent_messages(session_id, role, content)
+  VALUES ($1,'user','first'), ($1,'assistant','boundary')`, id)
+
+		return id
+	}
+	revision := func(id string) int64 {
+		t.Helper()
+
+		var rev int64
+		if err := db.QueryRowContext(ctx, `SELECT context_revision FROM ai.agent_sessions WHERE id=$1`, id).
+			Scan(&rev); err != nil {
+			t.Fatal(err)
+		}
+
+		return rev
+	}
+	save := func(id string, rev int64) {
+		t.Helper()
+		exec(
+			`INSERT INTO ai.agent_context_checkpoints(session_id,context_revision,through_id,through_at,through_seq,policy_hash,summary)
+  SELECT session_id,$2,id,created_at,seq,'policy','["excerpt"]' FROM ai.agent_messages
+  WHERE session_id=$1 ORDER BY created_at DESC,seq DESC LIMIT 1
+  ON CONFLICT (session_id) DO UPDATE SET context_revision=excluded.context_revision, summary=excluded.summary`,
+			id,
+			rev,
+		)
+	}
+	assertCached := func(id string, want bool) {
+		t.Helper()
+
+		var got bool
+		if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM ai.agent_context_checkpoints WHERE session_id=$1)`, id).
+			Scan(&got); err != nil ||
+			got != want {
+			t.Fatalf("session %s cached = %t, want %t: %v", id, got, want, err)
+		}
+	}
+
+	a, b := newSession(), newSession()
+	start := revision(a)
+	save(a, start)
+	exec(`INSERT INTO ai.agent_messages(session_id,role) VALUES ($1,'user'), ($1,'assistant')`, a)
+	assertCached(a, true)
+
+	if revision(a) != start {
+		t.Fatal("normal batch append changed the revision")
+	}
+
+	for _, change := range []string{
+		`UPDATE ai.agent_messages SET content='edited' WHERE session_id=$1 AND content='first'`,
+		`DELETE FROM ai.agent_messages WHERE session_id=$1 AND content='edited'`,
+		`INSERT INTO ai.agent_messages(session_id,created_at,role,content) VALUES ($1,'2001-01-01','user','backfill')`,
+	} {
+		before := revision(a)
+		exec(change, a)
+		assertCached(a, false)
+		save(a, before)
+		assertCached(a, false)
+		save(a, revision(a))
+		assertCached(a, true)
+	}
+
+	save(b, revision(b))
+	assertCached(b, true)
+	exec(
+		`UPDATE ai.agent_messages SET session_id=$2 WHERE session_id=$1 AND content='backfill'`,
+		a,
+		b,
+	)
+	assertCached(a, false)
+	assertCached(b, false)
+
+	// A first save must also fail if the transcript changed before a row existed.
+	before := revision(a)
+	exec(`UPDATE ai.agent_messages SET content='changed' WHERE session_id=$1`, a)
+	save(a, before)
+	assertCached(a, false)
+	save(a, revision(a))
+	assertCached(a, true)
+	exec(`DELETE FROM ai.agent_sessions WHERE id=$1`, a)
+	assertCached(a, false)
 }
 
 func openAIMigrationTestDatabase(t *testing.T) (*sql.DB, string) {
