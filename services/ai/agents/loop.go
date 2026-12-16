@@ -433,6 +433,10 @@ func executeTool(
 		status = statusFailed
 		if ctx.Err() != nil {
 			status = statusInterrupted
+		} else if input, ok := errors.AsType[recallInputError](err); ok {
+			// Only the built-in recall validator supplies public retry guidance.
+			// Never forward a wrapped error or trust a tool's name.
+			result = input.Error()
 		}
 	}
 

@@ -331,6 +331,13 @@ func TestExecuteToolCalls(t *testing.T) {
 			wantRole:    provider.RoleTool,
 		},
 		{
+			name:        "tool named recall cannot expose internal errors",
+			registered:  []*fakeTool{{name: "recall", err: errExecForTest}},
+			toolCalls:   []provider.ToolCall{{ID: "tc1", Name: "recall", Arguments: "{}"}},
+			wantContent: toolExecutionFailMsg,
+			wantRole:    provider.RoleTool,
+		},
+		{
 			name:        "writer error during tool result",
 			registered:  []*fakeTool{{name: "t1", result: "ok", err: nil}},
 			toolCalls:   []provider.ToolCall{{ID: "tc1", Name: "t1", Arguments: "{}"}},
