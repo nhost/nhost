@@ -52,7 +52,8 @@ func TestSessionRecall(t *testing.T) {
 		{"other session", `{"expand":["other"]}`, "No matching", false},
 		{"no recursion", `{"expand":["d"]}`, "No matching", false},
 		{"private", `{"query":"secret"}`, "No matching", false},
-		{"byte range", `{"expand":["c"],"offset":15,"limit":8}`, "🔑🔑\n[next offset: 23]", false},
+		{"byte range", `{"expand":["c"],"byte_offset":15,"byte_limit":8}`, "🔑🔑\n[next byte_offset: 23]", false},
+		{"legacy byte range", `{"expand":["c"],"offset":15,"limit":8}`, "🔑🔑\n[next byte_offset: 23]", false},
 		{"mixed", `{"expand":["a"],"query":"a"}`, "", true},
 		{"scope", `{"query":"a","session_id":"other"}`, "", true},
 		{"short range", `{"range":["a"]}`, "", true},
@@ -71,6 +72,162 @@ func TestSessionRecall(t *testing.T) {
 				t.Errorf("recall: %q, %v", got, err)
 			}
 		})
+	}
+}
+
+func TestRecallPages(t *testing.T) {
+	t.Parallel()
+
+	r := sessionRecall{
+		config: recallConfig{MaxTokens: 256, MaxResults: 2},
+		records: []messageRecord{
+			{id: "a", Role: "user", Content: "Best horror movies"},
+			{id: "b", Role: "assistant", Content: "Horror 2026"},
+			{id: "c", Role: "tool", ToolName: "fetch", Content: "Horror movies"},
+			{id: "d", Role: "assistant", Content: "Horror horror"},
+			{id: "e", Role: "user", Content: "Loved that one, anything similar?"},
+			{
+				id:        "f",
+				Role:      "assistant",
+				ToolCalls: []provider.ToolCall{{Name: "recall", Arguments: "private"}},
+			},
+			{id: "g", Role: "tool", ToolName: "recall", Content: "private"},
+		},
+	}
+
+	const (
+		a    = "[a user ]\nBest horror movies\n"
+		b    = "[b assistant ]\nHorror 2026\n"
+		c    = "[c tool fetch]\nHorror movies\n"
+		d    = "[d assistant ]\nHorror horror\n"
+		e    = "[e user ]\nLoved that one, anything similar?\n"
+		more = "[more: request next page]"
+	)
+
+	for _, tc := range []struct{ name, args, want string }{
+		{"rank then recency", `{"query":"best horror movies 2026 ranked list","limit":15}`, a + c + more},
+		{"nested search limit", `{"query":"best horror movies 2026 ranked list","options":{"limit":15}}`, a + c + more},
+		{"next score bucket", `{"query":"best horror movies 2026 ranked list","limit":15,"page":2}`, b + d},
+		{"distinct terms", `{"query":"BEST best 2026"}`, b + a},
+		{"one result", `{"query":"horror","limit":1,"page":2}`, c + more},
+		{"recent skips recall", `{"recent":true}`, e + d + more},
+		{"recent next page", `{"recent":true,"limit":2,"page":2}`, c + b + more},
+		{"recent last page", `{"recent":true,"limit":1,"page":5}`, a},
+		{"range is chronological", `{"range":["b","d"],"limit":1,"page":3}`, d},
+		{"expand keeps order", `{"expand":["c","a"]}`, c + a},
+		{"past last page", `{"query":"horror","limit":1,"page":5}`, "No matching session messages."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := r.Execute(t.Context(), tc.args, slog.Default())
+			if err != nil || got != tc.want {
+				t.Errorf("recall = %q, %v; want %q", got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestRecallClippedPartialMatch(t *testing.T) {
+	t.Parallel()
+
+	padding := strings.Repeat("K", 300)
+	r := sessionRecall{
+		config: recallConfig{MaxTokens: 64, MaxResults: 5},
+		records: []messageRecord{
+			{id: "older", Role: "user", Content: "horror+"},
+			{id: "newer", Role: "tool", Content: padding + "Horror+" + strings.Repeat("🔑", 300)},
+		},
+	}
+
+	got, err := r.Execute(t.Context(), `{"query":"absent horror+","limit":15}`, slog.Default())
+	if err != nil || len(got) > 192 || !utf8.ValidString(got) ||
+		!strings.Contains(got, "Horror+") || !strings.Contains(got, "[next byte_offset:") ||
+		!strings.HasSuffix(got, "[more: request next page]") {
+		t.Fatalf("expected a bounded excerpt around the partial match, got %q, %v", got, err)
+	}
+
+	got, err = r.Execute(
+		t.Context(),
+		`{"query":"absent horror+","limit":15,"page":2}`,
+		slog.Default(),
+	)
+	if err != nil || !strings.Contains(got, "[older user ]") {
+		t.Fatalf("token cap skipped a match: %q, %v", got, err)
+	}
+}
+
+func TestRecallValidationFeedback(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ args, hint string }{
+		{`{"query":"private","session_id":"private"}`, "top-level"},
+		{`{"query":{"range":["a","b"]}}`, "top-level"},
+		{`{"query":"private","recent":true}`, "exactly one"},
+		{`{"recent":false}`, "exactly one"},
+		{`{"query":"private","limit":0}`, "positive limit"},
+		{`{"query":"private","options":{"limit":1},"limit":2}`, "beside query"},
+		{`{"query":"private","byte_offset":0}`, "one expand ID"},
+		{`{"expand":["a","b"],"byte_limit":1}`, "one expand ID"},
+		{`{"expand":["a"],"byte_limit":0}`, "byte_limit must be positive"},
+		{`{"expand":["a"],"byte_offset":-1}`, "starts at 0"},
+		{`{"range":["private"]}`, "two message IDs"},
+		{`{"recent":true,"page":0}`, "page must be"},
+	} {
+		t.Run(tc.args, func(t *testing.T) {
+			t.Parallel()
+
+			registry := tool.NewRegistry()
+			mustRegister(t, registry, &sessionRecall{})
+
+			call := provider.ToolCall{ID: "r1", Name: "recall", Arguments: tc.args}
+			writer := &fakeWriter{}
+
+			rows, err := executeToolCalls(
+				t.Context(),
+				[]provider.ToolCall{call},
+				registry,
+				writer,
+				slog.Default(),
+			)
+			if err != nil || len(rows) != 1 || rows[0].status != statusFailed {
+				t.Fatalf("expected a failed tool result, got %+v, %v", rows, err)
+			}
+
+			if got := rows[0].Content; !strings.Contains(got, tc.hint) ||
+				strings.Contains(got, "private") {
+				t.Fatalf("expected safe retry guidance, got %q", got)
+			}
+
+			if len(writer.events) != 1 || !strings.Contains(writer.events[0], tc.hint) ||
+				strings.Contains(writer.events[0], "private") {
+				t.Fatalf("unexpected SSE feedback: %v", writer.events)
+			}
+		})
+	}
+}
+
+func TestRecallDefinition(t *testing.T) {
+	t.Parallel()
+
+	def := (&sessionRecall{}).Definition()
+
+	fields, ok := def.Parameters["properties"].(map[string]any)
+	if !ok {
+		t.Fatal("missing recall properties")
+	}
+
+	for _, key := range []string{"query", "recent", "range", "expand", "limit", "page", "byte_offset", "byte_limit"} {
+		field, _ := fields[key].(map[string]any)
+
+		description, _ := field["description"].(string)
+		if description == "" {
+			t.Errorf("missing description for %s", key)
+		}
+	}
+
+	if _, exists := fields["offset"]; exists {
+		t.Error("legacy offset should not be advertised")
 	}
 }
 
@@ -113,7 +270,7 @@ func TestRecallDuringLoop(t *testing.T) {
 				call = &provider.ToolCall{
 					ID:        "recall-1",
 					Name:      "recall",
-					Arguments: fmt.Sprintf(`{"expand":["%s"],"offset":4000}`, ref),
+					Arguments: fmt.Sprintf(`{"expand":["%s"],"byte_offset":4000}`, ref),
 				}
 			case 3:
 				if !strings.Contains(last.Content, "last word") {
@@ -156,7 +313,7 @@ func TestRecallRegistration(t *testing.T) {
 	t.Parallel()
 
 	const (
-		enabled  = `{"context_window":4096}`
+		enabled  = `{"context_window":1024}`
 		disabled = `{"context_window":4096,"recall":{"enabled":false}}`
 	)
 

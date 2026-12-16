@@ -126,13 +126,22 @@ The service shortens only tool results. If the input still exceeds the budget, t
 
 When you set a context window, the service adds a `recall` tool by default. Set `recall.enabled` to `false` to disable it without turning off context management. The model can search only the current session, including tool results from the current turn. It can also read a message by its UUID, which stays the same after the service saves it.
 
+Choose one lookup per call. Reading a past search or database result doesn't run that tool again.
+
 | Arguments | Result |
 | --- | --- |
-| `{"query":"payment failed"}` | Messages containing both words, newest first. Search ignores case. |
-| `{"expand":["<message UUID>"]}` | Original text, including public tool arguments. |
+| `{"query":"horror 2026","limit":3}` | Up to three messages containing either term. Messages with both terms come first. |
+| `{"recent":true,"limit":5}` | The latest five messages, newest first. Use this for follow-ups when you don't know the message IDs. |
+| `{"expand":["<message UUID>"]}` | Original text, including public tool arguments. Supply up to 20 IDs in the order you want to read them. |
 | `{"range":["<first UUID>","<last UUID>"]}` | Messages in chronological order, including both endpoints. |
 
-Use `page` (starting at 1) for more matches. To read part of a long result, expand a single UUID with `offset` (starting at 0) and `limit` in bytes. A clipped result includes the next offset. Recall excludes previous recall results and private provider state. As with other tools, the application receives the result over SSE.
+Use short, distinctive keywords in `query` (up to 256 bytes). Search splits the query at whitespace and ignores case. It matches parts of words and ranks messages by the number of distinct terms they contain, newest first for ties.
+
+For `query`, `recent`, and `range`, `limit` sets the number of messages per page. The service caps it at `recall.max_results` and may return fewer messages to fit the token budget. When you see `[more: request next page]`, repeat the call with the same limit and increase `page` by one. Pages start at 1.
+
+To continue a clipped message, pass its ID and the next `byte_offset` to `expand`. For example, `{"expand":["<message UUID>"],"byte_offset":4000,"byte_limit":2000}` reads up to 2,000 bytes starting at byte 4,000. These fields work only with one ID. The default offset is 0.
+
+Recall excludes previous recall results and private provider state. The application receives the result over SSE. If the arguments are invalid, the tool returns guidance on how to correct the call.
 
 After the next user message, the service caps each earlier recall result at 64 tokens in model requests, even below budget. This cap applies regardless of `tool_results.max_tokens` and `tool_results.prune_after_turns`. The ID in the truncation note identifies the recall result itself. The model can't expand that ID, so it must repeat the lookup. PostgreSQL and SSE keep the full result.
 
