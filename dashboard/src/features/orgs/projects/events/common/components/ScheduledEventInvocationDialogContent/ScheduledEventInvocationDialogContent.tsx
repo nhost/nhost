@@ -14,7 +14,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/v3/tabs';
-import { VariableGroup } from '@/features/orgs/projects/environmentVariables/settings/components/VariableGroup';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import { HttpStatusText } from '@/features/orgs/projects/events/common/components/HttpStatusText';
 import type { InvocationLogEntry } from '@/utils/hasura-api/generated/schemas';
 

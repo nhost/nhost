@@ -111,7 +111,11 @@ async function getTokens(jwt: string) {
   return { tokenResp, clientId, clientSecret };
 }
 
-function rotateToken(refreshToken: string, clientId: string, clientSecret: string) {
+function rotateToken(
+  refreshToken: string,
+  clientId: string,
+  clientSecret: string,
+) {
   return nhost.auth.oauth2Token(
     {
       grant_type: 'refresh_token',
@@ -119,7 +123,12 @@ function rotateToken(refreshToken: string, clientId: string, clientSecret: strin
       client_id: clientId,
       client_secret: clientSecret,
     },
-    { headers: { 'X-Forwarded-For': '192.0.2.4', 'User-Agent': 'oauth2-refresh/1.0' } },
+    {
+      headers: {
+        'X-Forwarded-For': '192.0.2.4',
+        'User-Agent': 'oauth2-refresh/1.0',
+      },
+    },
   );
 }
 
@@ -151,7 +160,12 @@ describe('token-lifecycle', () => {
 
     const { body: signInResp } = await nhost.auth.signInEmailPassword(
       { email: DEMO_EMAIL, password: DEMO_PASSWORD },
-      { headers: { 'X-Forwarded-For': '192.0.2.1', 'User-Agent': 'oauth2-signin/1.0' } },
+      {
+        headers: {
+          'X-Forwarded-For': '192.0.2.1',
+          'User-Agent': 'oauth2-signin/1.0',
+        },
+      },
     );
     jwt = signInResp.session!.accessToken;
 
@@ -224,12 +238,17 @@ describe('token-lifecycle', () => {
     const { tokenResp, clientId, clientSecret } = await getTokens(jwt);
     const oldRefreshToken = tokenResp.refresh_token!;
     const initialClaims = jose.decodeJwt(tokenResp.access_token);
-    const sessionQuery = 'SELECT metadata FROM auth.oauth2_refresh_tokens WHERE id = $1';
+    const sessionQuery =
+      'SELECT metadata FROM auth.oauth2_refresh_tokens WHERE id = $1';
     const expectedRows = [{ metadata: { session: exchangeSession } }];
     const initial = await db.query(sessionQuery, [initialClaims.sid]);
     expect(initial.rows).toEqual(expectedRows);
 
-    const { body: refreshResp } = await rotateToken(oldRefreshToken, clientId, clientSecret);
+    const { body: refreshResp } = await rotateToken(
+      oldRefreshToken,
+      clientId,
+      clientSecret,
+    );
 
     expect(refreshResp).toEqual({
       access_token: expect.any(String),
@@ -261,7 +280,9 @@ describe('token-lifecycle', () => {
     expect(oldIntrospection).toEqual({
       active: false,
     });
-    await expect(rotateToken(oldRefreshToken, clientId, clientSecret)).rejects.toMatchObject({
+    await expect(
+      rotateToken(oldRefreshToken, clientId, clientSecret),
+    ).rejects.toMatchObject({
       status: 400,
       body: { error: 'invalid_grant' },
     });
@@ -270,9 +291,16 @@ describe('token-lifecycle', () => {
   it('should leave legacy session metadata NULL on rotation', async () => {
     const { tokenResp, clientId, clientSecret } = await getTokens(jwt);
     const { sid } = jose.decodeJwt(tokenResp.access_token);
-    await db.query('UPDATE auth.oauth2_refresh_tokens SET metadata = NULL WHERE id = $1', [sid]);
+    await db.query(
+      'UPDATE auth.oauth2_refresh_tokens SET metadata = NULL WHERE id = $1',
+      [sid],
+    );
 
-    const { body } = await rotateToken(tokenResp.refresh_token!, clientId, clientSecret);
+    const { body } = await rotateToken(
+      tokenResp.refresh_token!,
+      clientId,
+      clientSecret,
+    );
     expect(jose.decodeJwt(body.access_token).sid).toBe(sid);
     const rotated = await db.query(
       'SELECT id FROM auth.oauth2_refresh_tokens WHERE id = $1 AND metadata IS NULL',

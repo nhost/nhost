@@ -4,7 +4,7 @@ import { githubDark, githubLight } from '@uiw/codemirror-theme-github';
 import CodeMirror from '@uiw/react-codemirror';
 import CopyToClipboardButton from '@/components/presentational/CopyToClipboardButton/CopyToClipboardButton';
 import { TableCell, TableRow } from '@/components/ui/v3/table';
-import { VariableGroup } from '@/features/orgs/projects/environmentVariables/settings/components/VariableGroup';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import { describeCronSchedule } from '@/features/orgs/projects/events/common/components/CronScheduleInput/cron-schedule';
 import ScheduleFields from '@/features/orgs/projects/events/common/components/ScheduleFields';
 import { codeMirrorAppBackground } from '@/lib/codeMirrorAppTheme';

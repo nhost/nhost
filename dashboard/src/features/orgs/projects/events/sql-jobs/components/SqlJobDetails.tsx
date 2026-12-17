@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/v3/table';
 import { Tabs, TabsContent } from '@/components/ui/v3/tabs';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { VariableGroup } from '@/features/orgs/projects/environmentVariables/settings/components/VariableGroup';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import { describeCronSchedule } from '@/features/orgs/projects/events/common/components/CronScheduleInput/cron-schedule';
 import ScheduleFields from '@/features/orgs/projects/events/common/components/ScheduleFields';
 import CronJobPaneHeader from '@/features/orgs/projects/events/cron-jobs/components/CronJobPaneHeader';

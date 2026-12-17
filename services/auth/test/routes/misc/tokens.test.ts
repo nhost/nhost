@@ -60,7 +60,8 @@ describe('token', () => {
       .send()
       .expect(StatusCodes.OK);
 
-    const sessionQuery = 'SELECT type, metadata FROM auth.refresh_tokens WHERE id = $1;';
+    const sessionQuery =
+      'SELECT type, metadata FROM auth.refresh_tokens WHERE id = $1;';
     const sessionID = body.session.refreshTokenId;
     const initial = await client.query(sessionQuery, [sessionID]);
     expect(initial.rows).toEqual([
