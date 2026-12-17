@@ -1,4 +1,9 @@
-import { NavigationList } from '@/components/layout/NavigationList';
+import { useContext } from 'react';
+import {
+  NavigationList,
+  NavigationListContext,
+} from '@/components/layout/NavigationList';
+import { NavigationSearch } from '@/features/command-palette/CommandPaletteProvider';
 import OrganizationNavigation from './OrganizationNavigation';
 import ProjectNavigation from './ProjectNavigation';
 import { useCurrentRoute } from './useCurrentRoute';
@@ -8,15 +13,22 @@ import { useCurrentRoute } from './useCurrentRoute';
  * frame it: `AppLayout` docks it in a `DashboardSidebar`, the header opens it
  * in a `DashboardNavigationSheet` on small screens.
  */
-export default function DashboardNavigation() {
+export default function DashboardNavigation({
+  onSearch,
+}: {
+  onSearch?: VoidFunction;
+} = {}) {
+  const { collapsed } = useContext(NavigationListContext);
   const { isProjectRoute } = useCurrentRoute();
 
   return (
     <NavigationList
+      className="[&_section:first-of-type]:mt-1"
       ariaLabel={
         isProjectRoute ? 'Project navigation' : 'Organization navigation'
       }
     >
+      <NavigationSearch collapsed={collapsed} onSelect={onSearch} />
       {isProjectRoute ? <ProjectNavigation /> : <OrganizationNavigation />}
     </NavigationList>
   );
