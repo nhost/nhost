@@ -8,7 +8,7 @@ head:
 sidebar:
   label: Sign in with Apple
 ---
-import { Card, CardGroup, CodeCollapse } from '@components';
+import { Card, CardGroup } from '@components';
 
 
 This tutorial extends the authentication system built in the previous parts by adding Sign in with Apple functionality. You'll learn how to configure Apple Sign In in the Nhost dashboard, implement the native iOS integration, and handle the authentication flow in your React Native application.
@@ -153,7 +153,6 @@ Make sure the `bundleIdentifier` matches the App ID you configured in the Apple 
 
 Create a reusable component for Apple Sign In functionality following the ReactNativeDemo approach:
 
-<CodeCollapse>
 ```tsx title="app/components/AppleSignInButton.tsx"
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
@@ -273,7 +272,6 @@ const styles = StyleSheet.create({
   },
 });
 ```
-</CodeCollapse>
 
 
 
