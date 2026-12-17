@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import {
@@ -161,6 +162,7 @@ interface StackedBarChartProps
   height: number;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function StackedBarChart({
   chart: { keys, rows: dataRows, config },
   valueFormatter,

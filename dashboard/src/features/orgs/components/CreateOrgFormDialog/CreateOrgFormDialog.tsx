@@ -70,6 +70,7 @@ interface CreateOrgFormProps {
   isStarterDisabled?: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function CreateOrgForm({
   plans,
   onSubmit,
@@ -236,6 +237,7 @@ function isPropSet<T>(prop: T): prop is Exclude<T, undefined | null> {
   return prop !== undefined;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function CreateOrgDialog({
   hideNewOrgButton,
   isOpen,

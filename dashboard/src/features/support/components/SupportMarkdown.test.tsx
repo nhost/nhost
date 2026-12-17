@@ -1,8 +1,6 @@
 import { FormProvider, useForm } from 'react-hook-form';
 import { vi } from 'vitest';
 import { Form } from '@/components/form/Form';
-import SupportMarkdown from '@/features/support/components/SupportMarkdown';
-import SupportMarkdownEditor from '@/features/support/components/SupportMarkdownEditor';
 import type { SupportAttachmentUploaded } from '@/features/support/utils/attachments';
 import {
   editorValue,
@@ -17,6 +15,8 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import SupportMarkdown from './SupportMarkdown';
+import SupportMarkdownEditor from './SupportMarkdownEditor';
 
 interface EditorValues {
   description: string;

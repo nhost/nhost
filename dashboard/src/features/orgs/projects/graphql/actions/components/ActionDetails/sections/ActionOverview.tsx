@@ -2,7 +2,6 @@ import { SlidersHorizontal, Webhook } from 'lucide-react';
 import CopyToClipboardButton from '@/components/presentational/CopyToClipboardButton/CopyToClipboardButton';
 import { TruncatedText } from '@/features/orgs/projects/common/components/TruncatedText';
 import { HeadersTable } from '@/features/orgs/projects/events/common/components/HeadersTable';
-import CollapsibleSection from '@/features/orgs/projects/graphql/actions/components/ActionDetails/sections/CollapsibleSection';
 import { GraphQLSdlEditor } from '@/features/orgs/projects/graphql/actions/components/GraphQLSdlEditor';
 import { composeActionDefinitionSdl } from '@/features/orgs/projects/graphql/actions/utils/composeActionDefinitionSdl';
 import { composeTypesSdl } from '@/features/orgs/projects/graphql/actions/utils/composeTypesSdl';
@@ -16,12 +15,15 @@ import type {
   ActionItem,
   CustomTypes,
 } from '@/utils/hasura-api/generated/schemas';
+import CollapsibleSection from './CollapsibleSection';
 
 export interface ActionOverviewProps {
   action: ActionItem;
   customTypes: CustomTypes;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ActionOverview({
   action,
   customTypes,

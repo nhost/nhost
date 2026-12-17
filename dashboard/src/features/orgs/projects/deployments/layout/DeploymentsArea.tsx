@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { AreaLayout } from '@/features/orgs/projects/common/layout/AreaLayout';
-import DeploymentsRouteTabs from '@/features/orgs/projects/deployments/layout/DeploymentsRouteTabs';
+import DeploymentsRouteTabs from './DeploymentsRouteTabs';
 
 /**
  * Route tabs above the project-state gate, so a paused project's Deployments

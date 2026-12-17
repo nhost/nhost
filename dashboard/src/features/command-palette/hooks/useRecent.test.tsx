@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import { useRecent } from '@/features/command-palette/hooks/useRecent';
 import { act, renderHook } from '@/tests/testUtils';
+import { useRecent } from './useRecent';
 
 const makeEntry = (overrides: {
   nodeId: string;

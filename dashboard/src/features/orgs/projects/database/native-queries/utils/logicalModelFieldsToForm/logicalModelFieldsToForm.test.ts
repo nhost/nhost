@@ -1,5 +1,5 @@
-import { logicalModelFieldsToForm } from '@/features/orgs/projects/database/native-queries/utils/logicalModelFieldsToForm';
 import type { LogicalModelField } from '@/utils/hasura-api/generated/schemas';
+import { logicalModelFieldsToForm } from './index';
 
 describe('logicalModelFieldsToForm', () => {
   it('restores field descriptions as stable form strings', () => {

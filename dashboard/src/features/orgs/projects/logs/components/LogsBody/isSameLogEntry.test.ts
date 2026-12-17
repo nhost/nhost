@@ -1,5 +1,5 @@
-import { isSameLogEntry } from '@/features/orgs/projects/logs/components/LogsBody/isSameLogEntry';
-import type { LogEntry } from '@/features/orgs/projects/logs/components/LogsBody/types';
+import { isSameLogEntry } from './isSameLogEntry';
+import type { LogEntry } from './types';
 
 const entry = (overrides: Partial<LogEntry> = {}): LogEntry => ({
   timestamp: '2026-05-01T00:00:00Z',

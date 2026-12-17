@@ -2,10 +2,6 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
 import { vi } from 'vitest';
-import NewTicket from '@/features/support/components/NewTicket';
-import { SupportArea } from '@/features/support/components/SupportArea';
-import TicketDetail from '@/features/support/components/TicketDetail';
-import TicketList from '@/features/support/components/TicketList';
 import {
   type DashboardSupportEventsQuery,
   type DashboardSupportTicketQuery,
@@ -32,6 +28,10 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import NewTicket from './NewTicket';
+import { SupportArea } from './SupportArea';
+import TicketDetail from './TicketDetail';
+import TicketList from './TicketList';
 
 const mocks = vi.hoisted(() => ({ useRouter: vi.fn() }));
 vi.mock('next/router', () => ({ useRouter: mocks.useRouter }));

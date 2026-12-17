@@ -4,7 +4,6 @@ import * as TOML from '@iarna/toml';
 import { vscodeDark, vscodeLight } from '@uiw/codemirror-theme-vscode';
 import CodeMirror, { EditorView } from '@uiw/react-codemirror';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
 import { SettingsDocsLink } from '@/components/layout/SettingsCard';
@@ -27,13 +26,14 @@ import {
   codeMirrorConsoleBackground,
 } from '@/lib/codeMirrorAppTheme';
 import { useThemePreference } from '@/providers/Theme';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 
 const removeTOMLIndentation = (tomlStr: string) => {
   const trimmedLines = tomlStr.split('\n').map((line) => line.trimStart());
   return trimmedLines.join('\n');
 };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TOMLEditor() {
   const { resolvedTheme } = useThemePreference();
   const isPlatform = useIsPlatform();
@@ -100,16 +100,13 @@ export default function TOMLEditor() {
     try {
       jsonEditedConfig = TOML.parse(tomlCode);
     } catch (error) {
-      const toastStyle = getToastStyleProps();
-      const { line, col } = error;
+      // @iarna/toml's parse error carries the position of the problem.
+      const { line, col } = error as { line?: number; col?: number };
       let message = `An error occurred while parsing the TOML file. Please check the syntax.`;
       if (line !== undefined && col !== undefined) {
         message = `An error occurred while parsing the TOML file. Please check the syntax at line ${line}, column ${col}.`;
       }
-      toast.error(message, {
-        style: toastStyle.style,
-        ...toastStyle.error,
-      });
+      showErrorToast(message);
       setIsSaving(false);
       return;
     }

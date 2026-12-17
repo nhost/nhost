@@ -30,7 +30,7 @@ describe('segment', () => {
   });
 
   it('loads Segment in production on Nhost Cloud', async () => {
-    const { isAnalyticsEnabled, loadAnalytics } = await import('@/lib/segment');
+    const { isAnalyticsEnabled, loadAnalytics } = await import('./segment');
 
     loadAnalytics();
 
@@ -48,9 +48,7 @@ describe('segment', () => {
     async ({ platform, devOrStaging }) => {
       env.platform = platform;
       env.devOrStaging = devOrStaging;
-      const { isAnalyticsEnabled, loadAnalytics } = await import(
-        '@/lib/segment'
-      );
+      const { isAnalyticsEnabled, loadAnalytics } = await import('./segment');
 
       loadAnalytics();
 
@@ -62,14 +60,14 @@ describe('segment', () => {
   );
 
   it('does not load Segment when imported, so nothing runs before consent', async () => {
-    await import('@/lib/segment');
+    await import('./segment');
 
     expect(mocks.staticLoad).not.toHaveBeenCalled();
     expect(mocks.load).not.toHaveBeenCalled();
   });
 
   it('loads Segment once', async () => {
-    const { loadAnalytics } = await import('@/lib/segment');
+    const { loadAnalytics } = await import('./segment');
 
     loadAnalytics();
     loadAnalytics();
@@ -78,7 +76,7 @@ describe('segment', () => {
   });
 
   it('only resets Segment if it was loaded', async () => {
-    const { loadAnalytics, resetAnalytics } = await import('@/lib/segment');
+    const { loadAnalytics, resetAnalytics } = await import('./segment');
 
     resetAnalytics();
     expect(mocks.instanceReset).not.toHaveBeenCalled();
@@ -93,7 +91,7 @@ describe('segment', () => {
     'settles without calling the %s buffered reset when Segment has no instance',
     async (state) => {
       const { analytics, loadAnalytics, resetAnalytics } = await import(
-        '@/lib/segment'
+        './segment'
       );
       analytics.instance = undefined;
       mocks.reset.mockImplementationOnce(() =>
@@ -111,7 +109,7 @@ describe('segment', () => {
   );
 
   it('returns no anonymous ID without waiting when Segment is not loaded', async () => {
-    const { getAnonId } = await import('@/lib/segment');
+    const { getAnonId } = await import('./segment');
 
     await expect(getAnonId()).resolves.toBeUndefined();
     expect(mocks.user).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import fetchTableSchema from '@/features/orgs/projects/database/common/hooks/useTableSchemaQuery/fetchTableSchema';
+import fetchTableSchema from './fetchTableSchema';
 
 const fetchMock = vi.fn();
 
