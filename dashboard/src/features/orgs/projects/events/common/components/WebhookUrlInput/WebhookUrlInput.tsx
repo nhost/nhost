@@ -13,7 +13,7 @@ import {
   type InputSuggestion,
   InputWithSuggestions,
 } from '@/components/ui/v3/input-with-suggestions';
-import { useGetNhostFunctions } from '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions';
+import { useGetNhostFunctions } from '@/features/orgs/projects/hooks/useGetNhostFunctions';
 
 const FUNCTIONS_URL_TEMPLATE = '{{NHOST_FUNCTIONS_URL}}';
 

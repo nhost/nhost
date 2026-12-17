@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { POSTGRES_EXTENSIONS_QUERY_KEY } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { POSTGRES_EXTENSIONS_QUERY_KEY } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
 import {
   executeSqlJobChange,
   fetchSqlJobRows,

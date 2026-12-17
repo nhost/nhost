@@ -1,5 +1,5 @@
 import type { AdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
-import { normalizeQueryError } from '@/features/orgs/projects/database/dataGrid/utils/normalizeQueryError';
+import { normalizeQueryError } from '@/features/orgs/projects/common/utils/normalizeQueryError';
 import type { SqlJobChange } from '@/features/orgs/projects/events/sql-jobs/types';
 import { getHasuraMigrationsApiUrl } from '@/utils/env';
 

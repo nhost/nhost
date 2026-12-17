@@ -14,13 +14,13 @@ import {
 import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { InlineCode } from '@/components/ui/v3/inline-code';
 import { TextLink } from '@/components/ui/v3/text-link';
+import { ExtensionSQLEditor } from '@/features/orgs/projects/common/extensions/components/ExtensionSQLEditor';
+import { CASCADE_UNINSTALL_EXTENSIONS } from '@/features/orgs/projects/common/extensions/constants';
+import type { PostgresExtension } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { useSetExtensionInstalledMutation } from '@/features/orgs/projects/common/extensions/hooks/useSetExtensionInstalledMutation';
+import { getExtensionDisplayName } from '@/features/orgs/projects/common/extensions/utils/getExtensionDisplayName';
+import { getUninstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getUninstallExtensionSQL';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { ExtensionSQLEditor } from '@/features/orgs/projects/database/extensions/components/ExtensionSQLEditor';
-import { CASCADE_UNINSTALL_EXTENSIONS } from '@/features/orgs/projects/database/extensions/constants';
-import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
-import { useSetExtensionInstalledMutation } from '@/features/orgs/projects/database/extensions/hooks/useSetExtensionInstalledMutation';
-import { getExtensionDisplayName } from '@/features/orgs/projects/database/extensions/utils/getExtensionDisplayName';
-import { getUninstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getUninstallExtensionSQL';
 
 export interface UninstallExtensionDialogProps {
   extension: PostgresExtension;

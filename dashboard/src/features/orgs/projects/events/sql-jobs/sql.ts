@@ -1,7 +1,7 @@
 import { format } from 'node-pg-format';
-import { getInstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getInstallExtensionSQL';
-import { getUninstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getUninstallExtensionSQL';
-import { withPostgresRole } from '@/features/orgs/projects/database/extensions/utils/withPostgresRole';
+import { getInstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getInstallExtensionSQL';
+import { getUninstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getUninstallExtensionSQL';
+import { withPostgresRole } from '@/features/orgs/projects/common/extensions/utils/withPostgresRole';
 import type {
   SqlJob,
   SqlJobChange,

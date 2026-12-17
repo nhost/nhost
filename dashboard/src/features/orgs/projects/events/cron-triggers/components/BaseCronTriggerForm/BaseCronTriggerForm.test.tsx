@@ -27,14 +27,11 @@ const mocks = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock(
-  '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions',
-  () => ({
-    __esModule: true,
-    default: mocks.useGetNhostFunctions,
-    useGetNhostFunctions: mocks.useGetNhostFunctions,
-  }),
-);
+vi.mock('@/features/orgs/projects/hooks/useGetNhostFunctions', () => ({
+  __esModule: true,
+  default: mocks.useGetNhostFunctions,
+  useGetNhostFunctions: mocks.useGetNhostFunctions,
+}));
 
 async function openForm(isEditing = false) {
   const user = new TestUserEvent();

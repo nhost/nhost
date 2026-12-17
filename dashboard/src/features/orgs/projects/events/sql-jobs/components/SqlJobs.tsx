@@ -34,10 +34,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { InstallExtensionDialog } from '@/features/orgs/projects/database/extensions/components/InstallExtensionDialog';
-import { PreloadExtensionDialog } from '@/features/orgs/projects/database/extensions/components/PreloadExtensionDialog';
-import { usePostgresExtensionsQuery } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
-import { usePreloadedLibrariesQuery } from '@/features/orgs/projects/database/extensions/hooks/usePreloadedLibrariesQuery';
+import { InstallExtensionDialog } from '@/features/orgs/projects/common/extensions/components/InstallExtensionDialog';
+import { PreloadExtensionDialog } from '@/features/orgs/projects/common/extensions/components/PreloadExtensionDialog';
+import { usePostgresExtensionsQuery } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { usePreloadedLibrariesQuery } from '@/features/orgs/projects/common/extensions/hooks/usePreloadedLibrariesQuery';
 import { describeCronSchedule } from '@/features/orgs/projects/events/common/components/CronScheduleInput/cron-schedule';
 import CronJobListItem from '@/features/orgs/projects/events/cron-jobs/components/CronJobListItem';
 import {
