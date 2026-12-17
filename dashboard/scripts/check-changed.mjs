@@ -128,8 +128,15 @@ function projectChecks() {
 }
 
 function tests(files, staticPassed) {
-  const code = files.filter((file) => CODE.test(file));
-  if (code.length === 0) {
+  const code = new Set(files.filter((file) => CODE.test(file)));
+  // The fixture runs depcruise by path, so Vitest can't infer this dependency.
+  if (
+    files.includes('.dependency-cruiser.cjs') ||
+    files.includes('.dependency-cruiser-known-violations.json')
+  ) {
+    code.add('src/tests/config/dependency-cruiser.test.ts');
+  }
+  if (code.size === 0) {
     return [
       'Vitest',
       'skipped, no changed JavaScript or TypeScript file to test',

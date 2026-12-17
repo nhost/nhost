@@ -201,7 +201,7 @@ Spell out domain concepts in new directory, module, component, hook, type, and v
 
 ### Errors (dashboard-specific)
 
-- For loading, success, and error notifications, call `executeWithToast` from `@/utils/executeWithToast` with a promise callback and `{ loadingMessage, successMessage, errorMessage }`. You can also pass `onError` in the options.
+- `executeWithToast` from `@/utils/executeWithToast` takes a promise callback and `{ loadingMessage, successMessage, errorMessage }`. It shows a loading toast while the request runs, then a success or error toast. If `errorMessage` is a string, the helper uses it only when the error provides no message. If `errorMessage` is a function, its return value determines the displayed message. The optional `onError` callback runs before the helper shows the error toast.
 - For operations on the selected project, use `executeWithProjectToast` from `@/features/orgs/projects/common/utils/executeWithProjectToast` with the same arguments. It adds the project ID to error details and offers to fetch fresh metadata after a version conflict. Organization pages, including project creation, use `executeWithToast`.
 - When the screen shows the outcome itself, as a form with inline errors or the sign-in page does, toast only what it doesn't show, with `showSuccessToast` or `showErrorToast` from `@/utils/toast`.
 - A message not tied to a request, such as a clipboard confirmation, uses `triggerToast` from `@/utils/toast`, or `showErrorToast` for an error such as a parse error.
