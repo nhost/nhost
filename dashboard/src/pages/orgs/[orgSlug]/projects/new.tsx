@@ -223,7 +223,6 @@ export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
           className="flex flex-col gap-6 rounded-lg border p-6"
         >
           <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] [@media(pointer:coarse)]:grid-cols-1">
-            {/* Left: name and region cards */}
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="name">Project name</Label>
