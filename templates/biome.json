@@ -62,6 +62,19 @@
       }
     },
     {
+      "includes": ["react-native/frontend/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": { "skip": ["Label"] }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "nextjs/frontend/src/components/RefreshOnSessionChange.tsx",
         "react/frontend/src/app/account/useAvatarSrc.ts",
