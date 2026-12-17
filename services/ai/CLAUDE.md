@@ -6,7 +6,7 @@ This file provides project-specific guidance for the Nhost AI service.
 
 The service is written in Go and provides two features:
 
-- **Auto-embeddings** — generates OpenAI embeddings for database rows, keeps vector columns synchronized, and deploys permission-aware search functions.
+- **Auto-embeddings** — generates embeddings for database rows with each configuration's `provider` (`openai` by default, `gemini`, or any other name for an OpenAI-compatible server; providers are declared in `EMBEDDING_PROVIDERS`), keeps vector columns synchronized, and deploys permission-aware search functions.
 - **Multi-provider agents** — streams agent responses through explicitly configured OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapter instances and supports GraphQL, MCP, web search, and web fetch tools.
 
 ## Build and development commands
@@ -50,7 +50,8 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 - `agents/tool/` — GraphQL, MCP, web search, and web fetch tools.
 - `autoai/` — auto-embeddings configuration and database functionality.
 - `autoai/embeddings/` — background embedding synchronization.
-- `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`.
+- `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`. `NewCompatible` points the same client at an OpenAI-compatible server and sends `dimensions` for any model.
+- `gemini/` — narrow Gemini embedding client built on `google.golang.org/genai`, pinned to the production Gemini API endpoint and backend regardless of SDK environment variables.
 - `hasura/` — generated GraphQL client plus metadata helpers.
 - `migrations/` — PostgreSQL migrations and Hasura table, relationship, and event-trigger setup.
 
@@ -58,12 +59,12 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 
 1. Gin serves health/version routes, agent SSE routes, and auto-embeddings webhooks.
 2. Hasura event triggers notify the service when auto-embeddings configuration changes.
-3. The background synchronization process fetches pending rows through Hasura, generates vectors through the OpenAI SDK, and writes results through the configured mutation.
+3. The background synchronization process fetches pending rows through Hasura, generates vectors through the generator registered for the configuration's `provider`, and writes results through the configured mutation.
 4. Agent routes load agent/session/message data through Hasura and stream provider events to clients.
 
 ### Database
 
-Tables live in the `ai` schema. Auto-embeddings use `auto_embeddings_configuration`; agents use `agents`, `agent_sessions`, and `agent_messages`. Provider declarations are configuration-only and are never persisted. PostgreSQL requires `vector`, `http`, and `pg_jsonschema`.
+Tables live in the `ai` schema. Auto-embeddings use `auto_embeddings_configuration`; agents use `agents`, `agent_sessions`, `agent_messages`, and `agent_context_checkpoints`. Provider declarations are configuration-only and are never persisted. PostgreSQL requires `vector`, `http`, and `pg_jsonschema`.
 
 The down migrations for legacy versions 1 and 5 intentionally retain these database-global extensions. Their executable `DO` blocks and notices are frozen compatibility behavior, not placeholders for `DROP EXTENSION` statements.
 
@@ -82,6 +83,10 @@ Migration integration tests create and drop an isolated, cryptographically rando
 - Agent adapters must use only declared endpoints and headers, refuse redirects, pin OpenAI and Anthropic retry counts explicitly, and sanitize SDK errors. Do not permit SDK ambient credentials, endpoints, backends, projects, locations, or ADC behavior to affect requests.
 - Build every Google instance from a fresh explicit client config. Preserve the private sentinel-removal transport, clone requests and headers before scrubbing the generated key, and never mutate `http.DefaultTransport`.
 - Before passing per-request options such as `option.WithResponseInto` to a shared `openai-go` service, clone the service's `Options` slice. The SDK appends request options and can otherwise mutate shared slice storage during concurrent streams.
+- Keep usage and execution metrics on `agents.messageRecord`, outside replayable `provider.Message` values. Adapters report cumulative `provider.EventUsage` snapshots. Drain the stream after `EventComplete` because Chat Completions can send usage in a trailing chunk. Record usage once per assistant invocation and reuse the turn ID across tool approval requests.
+- Compile context before each model request, including after approvals. Keep the original `messageRecord` values and IDs for persistence. Prune only the request copy and keep each call with its results.
+- Save the public context estimate and any compaction event on the assistant record for that model request, separately from provider usage. Never derive them from current settings or replay them to the model.
+- Keep context checkpoints private and disposable. Use the same `(created_at, seq)` order for replay, checkpoints, and recall. Scope every archive page to the authorized session. Save only with the session revision read before replay, even on a cache miss. Bump the compiler version in `checkpointHash` when changing the summary format.
 - Treat `provider.ToolCall.ProviderMetadata` as opaque adapter continuation state: persist and replay it with tool calls, but never expose or log it; build SSE payloads from explicit `{id, name, arguments}` projections and never marshal `provider.ToolCall` directly.
 - If a second adapter needs private continuation state, replace the tool-call carrier with a versioned, message-level provider-state envelope persisted separately from public SSE DTOs; do not add more adapter-specific state to `provider.ToolCall`.
 - Prefer table-driven parallel tests and `cmp.Diff`.
