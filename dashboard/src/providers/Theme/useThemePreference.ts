@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import ThemePreferenceContext from '@/providers/Theme/ThemeContext';
+import ThemePreferenceContext from './ThemeContext';
 
 /**
  * Returns the current theme preference, the resolved theme, and a function to

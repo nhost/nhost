@@ -2,8 +2,8 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Loader2 } from 'lucide-react';
 import type * as React from 'react';
-import { controlHeight } from '@/components/ui/v3/control';
 import { cn } from '@/lib/utils';
+import { controlHeight } from './control';
 
 // Light icons: these few lucide icons draw only about 65% of their box,
 // while most icons (pencil, trash, play...) fill it. Inside a button they

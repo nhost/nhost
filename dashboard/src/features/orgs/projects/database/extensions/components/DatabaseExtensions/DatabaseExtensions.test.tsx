@@ -6,7 +6,6 @@ import type { PostgresExtension } from '@/features/orgs/projects/common/extensio
 import { buildExtensionMigration } from '@/features/orgs/projects/common/extensions/hooks/useSetExtensionInstalledMutation';
 import { getInstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getInstallExtensionSQL';
 import { getUninstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getUninstallExtensionSQL';
-import { DatabaseExtensions } from '@/features/orgs/projects/database/extensions/components/DatabaseExtensions';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import {
@@ -20,6 +19,7 @@ import {
   within,
 } from '@/tests/testUtils';
 import { ApplicationStatus } from '@/types/application';
+import { DatabaseExtensions } from './index';
 
 const HASURA_URL = 'https://local.hasura.local.nhost.run';
 const MIGRATIONS_URL = `${HASURA_URL}/apis/migrate`;

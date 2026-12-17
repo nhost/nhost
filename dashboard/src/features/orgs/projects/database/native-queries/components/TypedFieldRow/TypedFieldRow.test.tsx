@@ -1,5 +1,5 @@
-import { TypedFieldRow } from '@/features/orgs/projects/database/native-queries/components/TypedFieldRow';
 import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
+import { TypedFieldRow } from './index';
 
 describe('TypedFieldRow', () => {
   it.each([

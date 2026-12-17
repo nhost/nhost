@@ -46,6 +46,7 @@ interface PersonalAccessToken {
   createdAt: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function PATSettings() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [tokenCreated, setTokenCreated] = useState(false);

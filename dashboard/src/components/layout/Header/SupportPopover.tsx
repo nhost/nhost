@@ -1,7 +1,6 @@
 import { SiDiscord as DiscordIcon } from '@icons-pack/react-simple-icons';
 import { CircleHelpIcon, ExternalLinkIcon } from 'lucide-react';
 import Link from 'next/link';
-import SupportLinks from '@/components/layout/Header/SupportLinks';
 import { Button } from '@/components/ui/v3/button';
 import {
   Popover,
@@ -10,6 +9,7 @@ import {
 } from '@/components/ui/v3/popover';
 import { Separator } from '@/components/ui/v3/separator';
 import { getDashboardVersion } from '@/utils/env';
+import SupportLinks from './SupportLinks';
 
 const DISCORD_URL = 'https://discord.com/invite/9V7Qb2U';
 

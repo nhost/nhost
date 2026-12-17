@@ -8,6 +8,7 @@ export interface MultipartEditorProps {
   name: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function MultipartEditor({ name }: MultipartEditorProps) {
   const { register, setValue, watch } = useFormContext();
   const { fields, append, remove } = useFieldArray({ name });

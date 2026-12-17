@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/v3/badge';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
-import useAvailableScopes from '@/features/orgs/projects/authentication/oauth2/useAvailableScopes';
 import { useGetRemoteAppRolesQuery } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import useAvailableScopes from './useAvailableScopes';
 
 interface ScopePickerProps {
   selected: Set<string>;
@@ -13,6 +13,7 @@ interface ScopePickerProps {
 
 const GRAPHQL_ROLE_PREFIX = 'graphql:role:';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ScopePicker({
   selected,
   onChange,

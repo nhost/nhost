@@ -37,34 +37,10 @@ interface PlaygroundLayoutProps {
   onHeaderChange: (headers: Record<string, unknown>) => void;
 }
 
-/**
- * The playground's panes: the query on the left, and on the right the
- * response, history and docs as tabs. Must be inside `GraphiQLProvider`.
- */
-export default function PlaygroundLayout({
-  request,
-  onSelectionChange,
-  onHeaderChange,
-}: PlaygroundLayoutProps) {
-  useDocExplorerSync();
-  useClearStaleResponses(request.selection);
-
-  const [tab, setTab] = useState<PlaygroundPanelTab>('response');
-  // Below `lg` only one pane fits: the query, or the response pane on its
-  // Response, History or Docs tab. Wider screens show both and ignore this.
-  const [showQuery, setShowQuery] = useState(true);
-  const containerRef = useRef<HTMLDivElement>(null);
-  useEditorFont(containerRef);
-  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
-    null,
-  );
+function usePlaygroundTheme() {
   const { resolvedTheme } = useThemePreference();
   const monaco = useMonaco((state) => state.monaco);
   const editorTheme = useGraphiQL((state) => state.editorTheme);
-  const panes = useSplitPanes({
-    storageKey: 'playgroundSplit',
-    minPaneWidth: MIN_PANE_WIDTH,
-  });
 
   // GraphiQL follows the dashboard's theme: its styles through `data-theme` on
   // the container below, and the Monaco editors, which share one global theme,
@@ -73,6 +49,35 @@ export default function PlaygroundLayout({
   useEffect(() => {
     monaco?.editor.setTheme(editorTheme[resolvedTheme]);
   }, [editorTheme, monaco, resolvedTheme]);
+
+  return resolvedTheme;
+}
+
+function useHeaderEditor(
+  onHeaderChange: PlaygroundLayoutProps['onHeaderChange'],
+) {
+  const handleEditHeaders = useMemo(
+    () =>
+      debounce((headers: string) => {
+        try {
+          onHeaderChange(tryParseJSONC(headers) ?? {});
+        } catch {
+          // Not valid yet (e.g. while typing): keep the last valid headers.
+        }
+      }, 200),
+    [onHeaderChange],
+  );
+
+  useEffect(() => () => handleEditHeaders.cancel(), [handleEditHeaders]);
+
+  return handleEditHeaders;
+}
+
+function usePlaygroundPanels() {
+  const [tab, setTab] = useState<PlaygroundPanelTab>('response');
+  // Below `lg` only one pane fits: the query, or the response pane on its
+  // Response, History or Docs tab. Wider screens show both and ignore this.
+  const [showQuery, setShowQuery] = useState(true);
 
   function showPanel(nextTab: PlaygroundPanelTab) {
     setTab(nextTab);
@@ -88,19 +93,86 @@ export default function PlaygroundLayout({
 
   useOnRun(showResponse);
 
-  const handleEditHeaders = useMemo(
-    () =>
-      debounce((headers: string) => {
-        try {
-          onHeaderChange(tryParseJSONC(headers) ?? {});
-        } catch {
-          // Not valid yet (e.g. while typing): keep the last valid headers.
-        }
-      }, 200),
-    [onHeaderChange],
-  );
+  return { tab, setTab, showQuery, setShowQuery, showPanel, showResponse };
+}
 
-  useEffect(() => () => handleEditHeaders.cancel(), [handleEditHeaders]);
+interface EditorPanesProps
+  extends Pick<PlaygroundLayoutProps, 'request' | 'onHeaderChange'> {
+  panels: ReturnType<typeof usePlaygroundPanels>;
+}
+
+function EditorPanes({ request, onHeaderChange, panels }: EditorPanesProps) {
+  const { showPanel, showQuery, showResponse, tab, setTab, setShowQuery } =
+    panels;
+  const handleEditHeaders = useHeaderEditor(onHeaderChange);
+  const panes = useSplitPanes({
+    storageKey: 'playgroundSplit',
+    minPaneWidth: MIN_PANE_WIDTH,
+  });
+
+  return (
+    <div className="flex min-h-0 flex-1 px-4 pt-2 pb-4">
+      <div
+        ref={panes.firstRef}
+        style={panes.firstStyle}
+        className={cn(
+          'max-lg:!flex-[1_1_100%] min-w-0 lg:min-w-80',
+          !showQuery && 'max-lg:hidden',
+        )}
+      >
+        <QueryPane
+          request={request}
+          onEditHeaders={handleEditHeaders}
+          onOpenDocs={() => showPanel('docs')}
+          onRun={showResponse}
+        />
+      </div>
+
+      <div
+        {...panes.dividerProps}
+        aria-hidden="true"
+        className="playground-divider playground-divider-x hidden w-4 shrink-0 cursor-col-resize lg:block"
+      >
+        <DividerGrip />
+      </div>
+
+      <div
+        ref={panes.secondRef}
+        style={panes.secondStyle}
+        className={cn(
+          'max-lg:!flex-[1_1_100%] min-w-0 lg:min-w-80',
+          showQuery && 'max-lg:hidden',
+        )}
+      >
+        <ResponsePane
+          tab={tab}
+          onTabChange={setTab}
+          onOpenQuery={() => setShowQuery(true)}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The playground's panes: the query on the left, and on the right the
+ * response, history and docs as tabs. Must be inside `GraphiQLProvider`.
+ */
+export default function PlaygroundLayout({
+  request,
+  onSelectionChange,
+  onHeaderChange,
+}: PlaygroundLayoutProps) {
+  useDocExplorerSync();
+  useClearStaleResponses(request.selection);
+
+  const panels = usePlaygroundPanels();
+  const resolvedTheme = usePlaygroundTheme();
+  const containerRef = useRef<HTMLDivElement>(null);
+  useEditorFont(containerRef);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
+    null,
+  );
 
   return (
     <Tooltip.Provider>
@@ -116,56 +188,22 @@ export default function PlaygroundLayout({
           <PlaygroundHeader onSelectionChange={onSelectionChange} />
 
           <MobilePlaygroundBar
-            showQuery={showQuery}
-            tab={tab}
-            onShowQuery={() => setShowQuery(true)}
-            onShowPanel={showPanel}
+            showQuery={panels.showQuery}
+            tab={panels.tab}
+            onShowQuery={() => panels.setShowQuery(true)}
+            onShowPanel={panels.showPanel}
           />
 
           <SessionTabs />
 
           {/* Below `lg` the shown pane takes the whole width, over the sizes
               the divider sets inline. */}
-          <div className="flex min-h-0 flex-1 px-4 pt-2 pb-4">
-            <div
-              ref={panes.firstRef}
-              style={panes.firstStyle}
-              className={cn(
-                'max-lg:!flex-[1_1_100%] min-w-0 lg:min-w-80',
-                !showQuery && 'max-lg:hidden',
-              )}
-            >
-              <QueryPane
-                request={request}
-                onEditHeaders={handleEditHeaders}
-                onOpenDocs={() => showPanel('docs')}
-                onRun={showResponse}
-              />
-            </div>
 
-            <div
-              {...panes.dividerProps}
-              aria-hidden="true"
-              className="playground-divider playground-divider-x hidden w-4 shrink-0 cursor-col-resize lg:block"
-            >
-              <DividerGrip />
-            </div>
-
-            <div
-              ref={panes.secondRef}
-              style={panes.secondStyle}
-              className={cn(
-                'max-lg:!flex-[1_1_100%] min-w-0 lg:min-w-80',
-                showQuery && 'max-lg:hidden',
-              )}
-            >
-              <ResponsePane
-                tab={tab}
-                onTabChange={setTab}
-                onOpenQuery={() => setShowQuery(true)}
-              />
-            </div>
-          </div>
+          <EditorPanes
+            panels={panels}
+            request={request}
+            onHeaderChange={onHeaderChange}
+          />
         </div>
       </PortalProvider>
     </Tooltip.Provider>

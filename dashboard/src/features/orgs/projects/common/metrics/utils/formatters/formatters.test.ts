@@ -9,7 +9,7 @@ import {
   formatTimestampTick,
   formatterForKind,
   formatWholePercent,
-} from '@/features/orgs/projects/common/metrics/utils/formatters';
+} from './index';
 
 describe('formatterForKind', () => {
   it('maps each value-formatter kind to its formatter', () => {

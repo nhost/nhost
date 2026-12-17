@@ -9,13 +9,9 @@ import {
   useState,
 } from 'react';
 import { mergeRefs } from 'react-merge-refs';
-import { Input, type InputProps } from '@/components/ui/v3/input';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/v3/input-group';
 import { cn } from '@/lib/utils';
+import { Input, type InputProps } from './input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from './input-group';
 
 export interface InputSuggestion {
   /**
@@ -69,6 +65,7 @@ export interface InputWithSuggestionsProps
  * list opens on focus, typing, or click, and closes when focus leaves the
  * component. The suggestion options are intentionally not in the tab order.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function InputWithSuggestions({
   value,
   onChange,
@@ -129,6 +126,7 @@ function InputWithSuggestions({
     inputRef.current?.focus();
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (disabled) {
       return;

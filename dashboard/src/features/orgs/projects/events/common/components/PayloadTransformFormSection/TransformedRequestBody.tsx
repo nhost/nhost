@@ -12,6 +12,7 @@ import {
 } from '@/features/orgs/projects/events/common/utils/buildTestWebhookTransformDTO';
 import type { TestWebhookTransformArgs } from '@/utils/hasura-api/generated/schemas';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TransformedRequestBody() {
   const form = useFormContext();
   const values = form.watch() as WebhookTransformFormValues;

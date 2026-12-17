@@ -27,7 +27,7 @@ const validationSchema = Yup.object({
 
 export type EmailSettingFormValues = Yup.InferType<typeof validationSchema>;
 
-export default function EmailSetting() {
+function useEmailChange() {
   const nhost = useNhostClient();
   const user = useUserData();
   // The new email waiting to be confirmed. Set when the form is submitted,
@@ -80,6 +80,84 @@ export default function EmailSetting() {
     }
   }
 
+  return {
+    form,
+    currentEmail: user?.email,
+    pendingEmail,
+    setPendingEmail,
+    sending,
+    handleSubmit,
+    handleConfirm,
+  };
+}
+
+interface ConfirmEmailChangeProps {
+  currentEmail?: string | null;
+  pendingEmail: string | null;
+  onClose: () => void;
+  onConfirm: () => void;
+}
+
+function ConfirmEmailChange({
+  currentEmail,
+  pendingEmail,
+  onClose,
+  onConfirm,
+}: ConfirmEmailChangeProps) {
+  return (
+    <AlertDialog
+      open={pendingEmail !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+    >
+      <AlertDialogContent className="z-[9999] p-12 text-foreground">
+        <AlertDialogHeader className="text-left">
+          <AlertDialogTitle className="text-xl">
+            Change your email?
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            We&apos;ll send a link to the new address. Your email only changes
+            when you click it.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="max-w-full break-all rounded-md border bg-muted px-2.5 py-1 text-muted-foreground line-through">
+            {currentEmail}
+          </span>
+          <ArrowRight
+            aria-hidden
+            className="h-4 w-4 shrink-0 text-muted-foreground"
+          />
+          <span className="max-w-full break-all rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 font-medium text-primary">
+            {pendingEmail}
+          </span>
+        </div>
+
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <Button type="button" onClick={onConfirm}>
+            Send link
+          </Button>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+export default function EmailSetting() {
+  const {
+    form,
+    currentEmail,
+    pendingEmail,
+    setPendingEmail,
+    sending,
+    handleSubmit,
+    handleConfirm,
+  } = useEmailChange();
   return (
     <Form {...form}>
       <AccountSettingsCard asChild>
@@ -110,46 +188,12 @@ export default function EmailSetting() {
         </form>
       </AccountSettingsCard>
 
-      <AlertDialog
-        open={pendingEmail !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingEmail(null);
-          }
-        }}
-      >
-        <AlertDialogContent className="z-[9999] p-12 text-foreground">
-          <AlertDialogHeader className="text-left">
-            <AlertDialogTitle className="text-xl">
-              Change your email?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              We&apos;ll send a link to the new address. Your email only changes
-              when you click it.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="max-w-full break-all rounded-md border bg-muted px-2.5 py-1 text-muted-foreground line-through">
-              {user?.email}
-            </span>
-            <ArrowRight
-              aria-hidden
-              className="h-4 w-4 shrink-0 text-muted-foreground"
-            />
-            <span className="max-w-full break-all rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 font-medium text-primary">
-              {pendingEmail}
-            </span>
-          </div>
-
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button type="button" onClick={handleConfirm}>
-              Send link
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmEmailChange
+        currentEmail={currentEmail}
+        pendingEmail={pendingEmail}
+        onClose={() => setPendingEmail(null)}
+        onConfirm={handleConfirm}
+      />
     </Form>
   );
 }

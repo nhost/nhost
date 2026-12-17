@@ -1,4 +1,4 @@
-import { getGraphQLIdentifierSchema } from '@/features/orgs/projects/common/utils/getGraphQLIdentifierSchema';
+import { getGraphQLIdentifierSchema } from './index';
 
 const schema = getGraphQLIdentifierSchema('Field name');
 
