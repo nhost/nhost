@@ -76,11 +76,21 @@ function FreeProjectLimit({
   );
 }
 
+<<<<<<< HEAD
 /**
  * New project in the current organization: a name and a region. There's no
  * organization picker, a project is always created where the user is.
  */
 export function NewProjectPageContent({ regions, org }: NewAppPageProps) {
+=======
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
+export function NewProjectPageContent({
+  regions,
+  orgs,
+  preSelectedOrg,
+  preSelectedRegion,
+}: NewAppPageProps) {
+>>>>>>> origin/main
   const router = useRouter();
   const [name, setName] = useState('');
   // Nothing picked up front: the user chooses where their project runs.

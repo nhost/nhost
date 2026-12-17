@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { AreaLayout } from '@/features/orgs/projects/common/layout/AreaLayout';
-import GraphQLRouteTabs from '@/features/orgs/projects/graphql/layout/GraphQLRouteTabs';
+import GraphQLRouteTabs from './GraphQLRouteTabs';
 
 /**
  * Route tabs above the project-state gate, so a paused project's GraphQL

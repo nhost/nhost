@@ -1,6 +1,6 @@
 import { Upload } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
-import ImportMetadataDialog from '@/features/orgs/projects/graphql/metadata/components/ImportExportMetadataCard/sections/ImportMetadataSection/ImportMetadataDialog';
+import ImportMetadataDialog from './ImportMetadataDialog';
 
 export default function ImportMetadataSection() {
   return (

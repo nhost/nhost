@@ -38,6 +38,7 @@ const smtpValidationSchema = yup
 
 export type MetricsSmtpFormValues = yup.InferType<typeof smtpValidationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function MetricsSMTPSettings() {
   const { openDialog } = useDialog();
   const isPlatform = useIsPlatform();

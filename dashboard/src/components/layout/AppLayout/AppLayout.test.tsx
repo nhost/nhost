@@ -2,7 +2,6 @@ import { HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import AppLayout from '@/components/layout/AppLayout/AppLayout';
 import {
   type GetOrganizationQuery,
   type GetOrganizationQueryVariables,
@@ -18,6 +17,7 @@ import {
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
 import { queryClient, render, screen } from '@/tests/testUtils';
+import AppLayout from './AppLayout';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

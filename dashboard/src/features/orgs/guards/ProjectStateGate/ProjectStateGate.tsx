@@ -40,11 +40,15 @@ function ProjectStateGate({ children }: PropsWithChildren) {
 
   const isOnOverviewPage = route === '/orgs/[orgSlug]/projects/[appSubdomain]';
 
+<<<<<<< HEAD
   // Once provisioning was on screen, it stays a moment after the project goes
   // live so the terminal can print its last line before the project opens.
   const showedProvisioning = useRef(false);
   const [provisioningFinished, setProvisioningFinished] = useState(false);
 
+=======
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+>>>>>>> origin/main
   const projectPageContent = useMemo(() => {
     if (!appSubdomain || state === undefined) {
       return children;

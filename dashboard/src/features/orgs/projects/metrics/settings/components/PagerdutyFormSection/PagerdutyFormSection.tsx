@@ -18,6 +18,7 @@ import {
 import type { ContactPointsFormValues } from '@/features/orgs/projects/metrics/settings/components/ContactPointsSettings/ContactPointsSettingsTypes';
 import { EventSeverity } from './PagerdutyFormSectionTypes';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function PagerdutyFormSection() {
   const { setValue, control } = useFormContext<ContactPointsFormValues>();
   const formValues = useWatch<ContactPointsFormValues>();

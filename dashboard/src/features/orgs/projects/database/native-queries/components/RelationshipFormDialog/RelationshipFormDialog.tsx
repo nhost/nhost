@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { type Ref, useImperativeHandle, useRef, useState } from 'react';
@@ -119,6 +120,7 @@ interface RelationshipFormProps {
   onClose: () => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function RelationshipForm({
   ref,
   query,

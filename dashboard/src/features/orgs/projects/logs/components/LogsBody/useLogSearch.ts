@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import type { SearchRange } from '@/features/orgs/projects/logs/components/LogsBody/highlightLog';
-import type { LogEntry } from '@/features/orgs/projects/logs/components/LogsBody/types';
+import type { SearchRange } from './highlightLog';
+import type { LogEntry } from './types';
 
 export interface SearchMatch {
   rowIndex: number;
@@ -28,6 +28,7 @@ export interface UseLogSearchResult {
   clear: () => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useLogSearch(data: LogEntry[]): UseLogSearchResult {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState(false);

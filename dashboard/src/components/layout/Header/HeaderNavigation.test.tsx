@@ -1,7 +1,6 @@
 import { HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
-import HeaderNavigation from '@/components/layout/Header/HeaderNavigation';
 import {
   type GetOrganizationsQuery,
   type GetOrganizationsQueryVariables,
@@ -21,6 +20,7 @@ import {
   screen,
   TestUserEvent,
 } from '@/tests/testUtils';
+import HeaderNavigation from './HeaderNavigation';
 
 const mocks = vi.hoisted(() => ({ useRouter: vi.fn() }));
 

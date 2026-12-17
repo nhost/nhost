@@ -1,4 +1,4 @@
-import { padRowsToTimeDomain } from '@/features/orgs/projects/common/metrics/utils/padRowsToTimeDomain';
+import { padRowsToTimeDomain } from './index';
 
 const rows = [
   { timestamp: 30, a: 1 },

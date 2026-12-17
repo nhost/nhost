@@ -1,6 +1,6 @@
 import { ApolloError } from '@apollo/client';
 import { GraphQLError } from 'graphql';
-import { getUnpauseErrorMessage } from '@/features/orgs/utils/getUnpauseErrorMessage';
+import { getUnpauseErrorMessage } from './index';
 
 function apolloError(message: string, extensions?: Record<string, unknown>) {
   return new ApolloError({
