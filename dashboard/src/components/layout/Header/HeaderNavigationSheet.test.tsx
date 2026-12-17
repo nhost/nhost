@@ -1,4 +1,3 @@
-import HeaderNavigationSheet from '@/components/layout/Header/HeaderNavigationSheet';
 import { openCreateOrgDialog } from '@/features/orgs/components/CreateOrgFormDialog/createOrgDialogStore';
 import {
   mockScrollIntoViewAndPointerCapture,
@@ -7,6 +6,7 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import HeaderNavigationSheet from './HeaderNavigationSheet';
 
 const push = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({

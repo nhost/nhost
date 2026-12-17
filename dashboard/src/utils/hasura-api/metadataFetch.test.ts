@@ -4,7 +4,7 @@ import {
   saveMetadataErrorHandler,
   saveMetadataHandler,
 } from '@/tests/msw/mocks/rest/saveMetadata';
-import type { MetadataOperation } from '@/utils/hasura-api/generated/schemas';
+import type { MetadataOperation } from './generated/schemas';
 import { writeMetadata } from './metadataFetch';
 
 const appUrl = 'https://local.hasura.local.nhost.run';

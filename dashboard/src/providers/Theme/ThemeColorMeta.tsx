@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import useThemePreference from '@/providers/Theme/useThemePreference';
+import useThemePreference from './useThemePreference';
 
 function ThemeColorMeta() {
   const { resolvedTheme, isLoaded } = useThemePreference();

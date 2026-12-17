@@ -2,7 +2,7 @@ import { gql } from '@apollo/client/core';
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { createApolloClient } from '@/providers/Apollo/createApolloClient';
+import { createApolloClient } from './createApolloClient';
 
 const GRAPHQL_URL = 'https://test-project.nhost.run/v1/graphql';
 

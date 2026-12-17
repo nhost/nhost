@@ -1,6 +1,6 @@
-import { CreateLogicalModelForm } from '@/features/orgs/projects/database/native-queries/components/CreateLogicalModelForm';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
+import { CreateLogicalModelForm } from './index';
 
 const mocks = vi.hoisted(() => ({
   models: [] as Array<{ name: string }>,

@@ -1,6 +1,5 @@
 import type { Row } from '@tanstack/react-table';
 import { useState } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Badge } from '@/components/ui/v3/badge';
 import { ButtonWithLoading as Button } from '@/components/ui/v3/button';
@@ -16,6 +15,7 @@ import type { FileUploadButtonProps } from '@/features/orgs/projects/storage/dat
 import { FileUploadButton } from '@/features/orgs/projects/storage/dataGrid/components/FileUploadButton';
 import type { Files } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 
 export interface FilesDataGridControlsProps {
@@ -27,6 +27,7 @@ export interface FilesDataGridControlsProps {
   className?: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FilesDataGridControls({
   className,
   paginationProps,
@@ -92,7 +93,7 @@ export default function FilesDataGridControls({
         await refetchData();
       }
     } catch (error) {
-      triggerToast(error.message || 'Unknown error occurred');
+      triggerToast(getCaughtErrorMessage(error, 'Unknown error occurred'));
     } finally {
       setDeleteLoading(false);
     }
@@ -147,7 +148,7 @@ export default function FilesDataGridControls({
         <div className="flex w-full flex-grow justify-end gap-3">
           <div className="flex flex-shrink-0 gap-3">
             <DataGridPagination
-              className={twMerge('col-span-6', paginationClassName)}
+              className={cn('col-span-6', paginationClassName)}
               {...restPaginationProps}
             />
             <DataGridFiltersPopover
@@ -157,7 +158,7 @@ export default function FilesDataGridControls({
             <StorageMaintenanceButton />
             <DataGridTableViewConfigurationPopover />
             <FileUploadButton
-              className={twMerge(
+              className={cn(
                 'col-span-6 self-stretch font-medium',
                 fileUploadClassName,
               )}

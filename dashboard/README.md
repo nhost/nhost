@@ -135,30 +135,11 @@ Severity choices come from the selected organization's `plan.supportAllowedSever
 
 The dashboard's existing Nix package and CI checks include these routes, generated types, and tests; no separate support service or frontend deployment is needed.
 
-## Biome Linting Rules
+## Linting
 
-This project uses [Biome](https://biomejs.dev/) for linting. The rules are configured in `biome.jsonc`.
+This project uses [Biome](https://biomejs.dev/) for linting and formatting, configured in `biome.jsonc`. Run `pnpm lint` to check the project.
 
-| Name                          | Level | Description                                                                                           |
-| ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------- |
-| `useLiteralKeys`              | off   | Disabled to allow computed property access where appropriate.                                         |
-| `noBannedTypes`               | off   | Disabled to allow usage of types like `{}` and `object` where needed.                                 |
-| `useOptionalChain`            | error | Enforces optional chain wherever possible. For example: `user?.name` instead of `user && user.name`.  |
-| `noNonNullAssertion`          | off   | Disabled to allow non-null assertions (`!`) where appropriate.                                        |
-| `useThrowOnlyError`           | error | Enforces throwing only `Error` objects.                                                               |
-| `noUselessElse`               | error | Disallows unnecessary `else` blocks after `return` statements.                                        |
-| `noParameterAssign`           | error | Disallows reassigning function parameters.                                                            |
-| `useBlockStatements`          | error | Enforces curly braces for all control flow statements.                                                |
-| `noExtraNonNullAssertion`     | off   | Disabled to allow extra non-null assertions where needed.                                             |
-| `noConsole`                   | error | Disallows `console` usage except for `console.error`, `warn`, and `info`.                             |
-| `noExplicitAny`               | error | Disallows explicit `any` type usage.                                                                  |
-| `noInnerDeclarations`         | error | Disallows function or variable declarations in blocks.                                                |
-| `noUnusedImports`             | error | Reports unused imports with auto-fix enabled.                                                         |
-| `noUnusedVariables`           | off   | Disabled (handled by TypeScript compiler).                                                            |
-| `noUnusedFunctionParameters`  | off   | Disabled (handled by TypeScript compiler).                                                            |
-| `noImportCycles`              | error | Prevents circular dependency errors.                                                                  |
-| `noShadow`                    | error | Disallows variable declarations that shadow variables declared in outer scopes.                       |
-| `noAccumulatingSpread`        | off   | Remove this rule once we have time to refactor the code that causes the warning.                      |
+## Tests
 
 ### Unit Tests
 

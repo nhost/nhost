@@ -2,10 +2,9 @@ import type { DialogProps } from '@radix-ui/react-dialog';
 import { Command as CommandPrimitive, useCommandState } from 'cmdk';
 import { PlusIcon, Search } from 'lucide-react';
 import type * as React from 'react';
-
-import { controlHeight, controlText } from '@/components/ui/v3/control';
-import { Dialog, DialogContent } from '@/components/ui/v3/dialog';
 import { cn } from '@/lib/utils';
+import { controlHeight, controlText } from './control';
+import { Dialog, DialogContent } from './dialog';
 
 function Command({
   className,

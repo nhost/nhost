@@ -49,6 +49,7 @@ export interface ActionDTO {
   customTypesArgs: CustomTypes;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function buildActionDTO({
   formValues,
   existingCustomTypes,

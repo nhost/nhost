@@ -2,10 +2,6 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
 import { vi } from 'vitest';
-import NewTicket from '@/features/support/components/NewTicket';
-import { SupportArea } from '@/features/support/components/SupportArea';
-import TicketDetail from '@/features/support/components/TicketDetail';
-import TicketList from '@/features/support/components/TicketList';
 import {
   type DashboardSupportEventsQuery,
   type DashboardSupportTicketQuery,
@@ -32,6 +28,10 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import NewTicket from './NewTicket';
+import { SupportArea } from './SupportArea';
+import TicketDetail from './TicketDetail';
+import TicketList from './TicketList';
 
 const mocks = vi.hoisted(() => ({ useRouter: vi.fn() }));
 vi.mock('next/router', () => ({ useRouter: mocks.useRouter }));
@@ -1360,12 +1360,13 @@ describe('native dashboard support', () => {
   it('refreshes plan entitlements when the in-place upgrade dialog closes', async () => {
     organizationSeverities = ['low'];
     server.use(
-      nhostGraphQLLink.query('getOrganization', () =>
+      nhostGraphQLLink.query('getOrganization', ({ variables }) =>
         HttpResponse.json({
           data: {
-            organizations: [
-              { ...mockOrganization, name: 'Acme', slug: 'acme' },
-            ],
+            organizations:
+              variables.orgSlug === 'acme'
+                ? [{ ...mockOrganization, name: 'Acme', slug: 'acme' }]
+                : [],
           },
         }),
       ),
@@ -1386,10 +1387,13 @@ describe('native dashboard support', () => {
       ).getByRole('link', { name: 'See plans' }),
     );
     const upgrade = await screen.findByRole('dialog', {
-      name: 'Upgrade Organization Acme',
+      name: 'Upgrade your plan',
+    });
+    const cancel = await within(upgrade).findByRole('button', {
+      name: 'Cancel',
     });
     organizationSeverities = ['low', 'normal', 'high', 'urgent'];
-    await user.click(within(upgrade).getByRole('button', { name: 'Cancel' }));
+    await user.click(cancel);
     await waitFor(() =>
       expect(screen.getByRole('radio', { name: 'Normal' })).toBeEnabled(),
     );

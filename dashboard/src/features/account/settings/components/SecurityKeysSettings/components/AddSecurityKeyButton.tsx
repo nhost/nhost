@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/v3/dialog';
-import SecurityKeyForm from '@/features/account/settings/components/SecurityKeysSettings/components/NewSecurityKeyForm';
+import SecurityKeyForm from './NewSecurityKeyForm';
 
 function AddSecurityKeyButton() {
   const [open, setOpen] = useState(false);

@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, UserMinus, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/router';
@@ -30,15 +31,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import {
-  SupportBreadcrumb,
-  SupportError,
-} from '@/features/support/components/SupportArea';
-import {
-  TicketSeverity,
-  TicketStatus,
-} from '@/features/support/components/TicketBadges';
-import TicketConversation from '@/features/support/components/TicketConversation';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportSubscription } from '@/features/support/hooks/useSupportSubscription';
 import type { SupportTicketAttachment } from '@/features/support/hooks/useSupportTicketAttachments';
@@ -61,6 +53,9 @@ import {
   type SupportTickets_Set_Input,
 } from '@/generated/graphql';
 import { copy } from '@/utils/copy';
+import { SupportBreadcrumb, SupportError } from './SupportArea';
+import { TicketSeverity, TicketStatus } from './TicketBadges';
+import TicketConversation from './TicketConversation';
 
 function sameIds(a: { id: unknown }[], b: { id: unknown }[]) {
   const ids = new Set(a.map((item) => item.id));
@@ -95,6 +90,8 @@ function CopyableIdentifier({ label, value }: CopyableIdentifierProps) {
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TicketDetail() {
   const router = useRouter();
   const ticketId =

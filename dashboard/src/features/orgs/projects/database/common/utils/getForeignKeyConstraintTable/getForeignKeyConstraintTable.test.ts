@@ -1,4 +1,4 @@
-import { getForeignKeyConstraintTable } from '@/features/orgs/projects/database/common/utils/getForeignKeyConstraintTable';
+import { getForeignKeyConstraintTable } from './index';
 
 describe('getForeignKeyConstraintTable', () => {
   it('reads the table of a constraint on another table', () => {

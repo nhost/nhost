@@ -1,6 +1,6 @@
-import type { LogicalModelMutationArgs } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation/types';
 import { metadataOperation } from '@/utils/hasura-api/metadataFetch';
 import type { MetadataOperationOptions } from '@/utils/hasura-api/types';
+import type { LogicalModelMutationArgs } from './types';
 
 export interface CreateLogicalModelVariables {
   resourceVersion: number;
