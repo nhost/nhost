@@ -7,15 +7,12 @@ import {
   TableRow,
 } from '@/components/ui/v3/table';
 import {
-  TicketSeverity,
-  TicketStatus,
-} from '@/features/support/components/TicketBadges';
-import {
   EVENTS_LIMIT,
   supportDate,
   supportLabel,
 } from '@/features/support/utils/tickets';
 import type { DashboardSupportEventsQuery } from '@/generated/graphql';
+import { TicketSeverity, TicketStatus } from './TicketBadges';
 
 function renderChangeValue(kind: string, value: string | null | undefined) {
   if (!value) {

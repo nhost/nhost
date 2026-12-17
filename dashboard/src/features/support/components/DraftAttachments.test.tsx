@@ -2,7 +2,6 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
 import { vi } from 'vitest';
-import NewTicket from '@/features/support/components/NewTicket';
 import { useSupportAttachmentDraft } from '@/features/support/hooks/useSupportAttachmentDraft';
 import { SUPPORT_ATTACHMENT_BUCKET } from '@/features/support/utils/attachments';
 import type {
@@ -30,6 +29,7 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import NewTicket from './NewTicket';
 
 type Draft = NonNullable<
   DashboardSupportAttachmentDraftQuery['supportAttachmentDraft']

@@ -19,20 +19,9 @@ const mocks = vi.hoisted(() => ({
   useReplaceMetadataMutation: vi.fn(),
 }));
 
-vi.mock('react-hot-toast', async () => {
-  // biome-ignore lint/suspicious/noExplicitAny: test file
-  const actualToast = await vi.importActual<any>('react-hot-toast');
-  return {
-    ...actualToast,
-    toast: {
-      ...actualToast.toast,
-      error: mocks.toastError,
-    },
-  };
-});
-
-vi.mock('@/utils/constants/settings', () => ({
-  getToastStyleProps: vi.fn(() => ({})),
+vi.mock('@/utils/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/toast')>()),
+  showErrorToast: mocks.toastError,
 }));
 
 vi.mock(
@@ -93,7 +82,6 @@ describe('ImportMetadataSection', () => {
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith(
         'The selected file does not contain valid JSON.',
-        expect.anything(),
       );
     });
 
@@ -114,7 +102,6 @@ describe('ImportMetadataSection', () => {
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith(
         'Failed to parse metadata.',
-        expect.anything(),
       );
     });
 
@@ -148,7 +135,6 @@ describe('ImportMetadataSection', () => {
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith(
         'Failed to read the selected file.',
-        expect.anything(),
       );
     });
 

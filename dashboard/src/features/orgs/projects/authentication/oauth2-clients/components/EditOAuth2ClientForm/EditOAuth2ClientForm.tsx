@@ -44,6 +44,7 @@ const validationSchema = z.object({
 
 type EditOAuth2ClientFormValues = z.infer<typeof validationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditOAuth2ClientForm({
   client: oauth2Client,
   onSubmit,

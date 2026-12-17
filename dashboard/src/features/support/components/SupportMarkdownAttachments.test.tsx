@@ -2,7 +2,6 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
 import { vi } from 'vitest';
-import SupportMarkdown from '@/features/support/components/SupportMarkdown';
 import { mockSession } from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import {
@@ -13,6 +12,7 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import SupportMarkdown from './SupportMarkdown';
 
 const id = '41261576-2d59-4c12-bc6e-e573bdba3af1';
 const ticketId = '7d442aba-6e61-4854-b354-0d5ec8d198d8';

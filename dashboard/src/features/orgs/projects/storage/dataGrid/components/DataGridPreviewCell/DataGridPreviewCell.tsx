@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import toast from 'react-hot-toast';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { previewableFileTypes } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/constants';
-import FilePreviewDialog from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/FilePreviewDialog';
-import ViewFileButton from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/ViewFileButton';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { downloadBlob } from '@/utils/downloadBlob';
+import { showErrorToast } from '@/utils/toast';
+import { previewableFileTypes } from './constants';
+import FilePreviewDialog from './FilePreviewDialog';
 import { getFileSource } from './utils';
+import ViewFileButton from './ViewFileButton';
 
 export interface PreviewProps {
   fetchBlob: (
@@ -28,6 +28,7 @@ export type DataGridPreviewCellProps = PreviewProps & {
   presignedUrlsEnabled?: boolean;
 };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataGridPreviewCell({
   fetchBlob,
   blob,
@@ -49,7 +50,7 @@ export default function DataGridPreviewCell({
 
   async function handleOpenPreview() {
     if (!mimeType) {
-      toast.error('File preview unavailable: unknown file type.');
+      showErrorToast('File preview unavailable: unknown file type.');
       return;
     }
 

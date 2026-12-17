@@ -17,9 +17,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { SupportError } from '@/features/support/components/SupportArea';
-import SupportAttachmentPreview from '@/features/support/components/SupportAttachmentPreview';
-import SupportImageViewer from '@/features/support/components/SupportImageViewer';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import type {
   SupportTicketAttachment,
@@ -30,6 +27,9 @@ import {
   type SupportAttachmentFile,
   type SupportAttachmentScope,
 } from '@/features/support/utils/attachments';
+import { SupportError } from './SupportArea';
+import SupportAttachmentPreview from './SupportAttachmentPreview';
+import SupportImageViewer from './SupportImageViewer';
 
 interface TicketAttachmentsProps {
   controller: SupportTicketAttachmentsController;
@@ -38,6 +38,7 @@ interface TicketAttachmentsProps {
   onInsert?: (file: SupportAttachmentFile) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TicketAttachments({
   controller,
   closed,

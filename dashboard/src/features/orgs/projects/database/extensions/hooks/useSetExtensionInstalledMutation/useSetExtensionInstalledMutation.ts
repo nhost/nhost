@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'react-hot-toast';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { POSTGRES_FUNCTIONS_QUERY_KEY } from '@/features/orgs/projects/database/dataGrid/hooks/usePostgresFunctionsQuery';
@@ -9,8 +8,8 @@ import { getExtensionDisplayName } from '@/features/orgs/projects/database/exten
 import { getInstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getInstallExtensionSQL';
 import { getUninstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getUninstallExtensionSQL';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { getToastStyleProps } from '@/utils/constants/settings';
 import { getHasuraMigrationsApiUrl } from '@/utils/env';
+import { showSuccessToast } from '@/utils/toast';
 
 interface ExtensionChange {
   name: string;
@@ -80,11 +79,8 @@ export default function useSetExtensionInstalledMutation(dataSource: string) {
       }
     },
     onSuccess: (_data, { name, installed }) => {
-      const toastStyle = getToastStyleProps();
-
-      toast.success(
+      showSuccessToast(
         `${getExtensionDisplayName(name)} has been ${installed ? 'installed' : 'uninstalled'}.`,
-        { style: toastStyle.style, ...toastStyle.success },
       );
     },
     // Also after errors: a slow install can time out after Postgres committed.

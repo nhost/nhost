@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { Search } from 'lucide-react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
@@ -16,12 +17,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
-import CommandRow from '@/features/command-palette/components/CommandRow';
-import { Kbd } from '@/features/command-palette/components/Kbd';
 import { useAnimatedHeight } from '@/features/command-palette/hooks/useAnimatedHeight';
 import { isContainer } from '@/features/command-palette/lib/machine';
 import type { CommandNode, ScoredNode } from '@/features/command-palette/types';
 import { cn } from '@/lib/utils';
+import CommandRow from './CommandRow';
+import { Kbd } from './Kbd';
 
 interface CommandPaletteSection {
   id: string;
@@ -190,6 +191,8 @@ function CommandPaletteItems({
   ));
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function CommandPalette(props: CommandPaletteProps) {
   const {
     open,
@@ -338,6 +341,7 @@ export function CommandPalette(props: CommandPaletteProps) {
 
   const handleInputKeyDownCapture = (
     event: KeyboardEvent<HTMLInputElement>,
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   ) => {
     const input = event.currentTarget;
 

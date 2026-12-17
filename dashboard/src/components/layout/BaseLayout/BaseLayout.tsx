@@ -1,7 +1,7 @@
 import type { NextSeoProps } from 'next-seo';
 import { NextSeo } from 'next-seo';
 import type { ComponentPropsWithoutRef } from 'react';
-import { twMerge } from 'tailwind-merge';
+import { cn } from '@/lib/utils';
 
 export interface BaseLayoutProps extends ComponentPropsWithoutRef<'div'> {
   /**
@@ -23,7 +23,7 @@ export default function BaseLayout({
   ...props
 }: BaseLayoutProps) {
   return (
-    <div className={twMerge('box', className)} {...props}>
+    <div className={cn('box', className)} {...props}>
       <NextSeo title={title} {...seoProps} />
 
       {children}

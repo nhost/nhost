@@ -6,6 +6,7 @@ import {
 } from '@/features/support/utils/tickets';
 import { cn } from '@/lib/utils';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function StatusIcon({ status }: { status: string }) {
   switch (status) {
     case 'closed':

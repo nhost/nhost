@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { Bold, Code, Italic, Link, Paperclip } from 'lucide-react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import {
@@ -21,9 +22,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import SupportAttachmentEditor, {
-  type SupportEditorHandle,
-} from '@/features/support/components/SupportAttachmentEditor';
 import {
   attachmentValidationError,
   SUPPORT_ATTACHMENT_TOKEN_PATTERN,
@@ -32,6 +30,9 @@ import {
   type SupportAttachmentUploaded,
   supportAttachmentMarkdown,
 } from '@/features/support/utils/attachments';
+import SupportAttachmentEditor, {
+  type SupportEditorHandle,
+} from './SupportAttachmentEditor';
 
 export type RemoveSupportAttachmentTokens = (target: {
   id?: string;
@@ -63,6 +64,7 @@ interface SupportMarkdownEditorProps<T extends FieldValues> {
   ) => ReactNode;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SupportMarkdownEditor<T extends FieldValues>({
   control,
   name,
@@ -97,6 +99,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
     <FormField
       control={control}
       name={name}
+      // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
       render={({ field }) => {
         const value = typeof field.value === 'string' ? field.value : '';
         function formatSelection(before: string, after = before) {
@@ -166,6 +169,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
             view.dispatch({ changes, userEvent: 'support.removeAttachment' });
           }
         };
+        // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
         async function uploadDroppedFiles(
           files: File[],
           position?: number | null,
