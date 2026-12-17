@@ -94,7 +94,6 @@ function AuthenticationProvider({
         return;
       }
       setIsLoading(true);
-      setIsSigningOut(false);
       if (code && typeof code === 'string') {
         const codeVerifier =
           typeof pkceId === 'string' ? consumePKCEVerifier(pkceId) : null;
@@ -206,18 +205,19 @@ function AuthenticationProvider({
       signout: async () => {
         setSession(null);
         setIsSigningOut(true);
-        nhost.auth.signOut({
-          refreshToken: session!.refreshToken,
-        });
-        clearGitHubToken();
+        try {
+          nhost.auth.signOut({
+            refreshToken: session!.refreshToken,
+          });
+          clearGitHubToken();
 
-        await push('/signin');
+          await push('/signin');
+        } finally {
+          setIsSigningOut(false);
+        }
       },
       updateSession(newSession) {
         setSession(newSession);
-      },
-      clearIsSigningOut() {
-        setIsSigningOut(false);
       },
     }),
     [session, isLoading, isSigningOut, nhost.auth.signOut, push],

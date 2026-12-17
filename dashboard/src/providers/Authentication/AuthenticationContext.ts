@@ -9,7 +9,6 @@ export interface AuthenticationContextType {
   signout: () => Promise<void>;
   isSigningOut: boolean;
   updateSession: (newSession: StoredSession | null) => void;
-  clearIsSigningOut: () => void;
 }
 
 export const AuthenticationContext = createContext<AuthenticationContextType>({
@@ -20,5 +19,4 @@ export const AuthenticationContext = createContext<AuthenticationContextType>({
   isSigningOut: false,
   signout: async () => {},
   updateSession: () => {},
-  clearIsSigningOut: () => {},
 });

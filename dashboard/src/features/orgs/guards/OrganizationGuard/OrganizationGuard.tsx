@@ -9,9 +9,9 @@ function OrganizationGuard({ children }: PropsWithChildren) {
   const { org, loading, error } = useCurrentOrg();
   const router = useRouter();
   const isPlatform = useIsPlatform();
-  const { isAuthenticated, isLoading, isSigningOut } = useAuthentication();
+  const { isAuthenticated, isLoading } = useAuthentication();
 
-  const isUserLoggedIn = isAuthenticated && !isLoading && !isSigningOut;
+  const isUserLoggedIn = isAuthenticated && !isLoading;
 
   const orgNotFound = isPlatform && isEmptyValue(org) && !loading;
 

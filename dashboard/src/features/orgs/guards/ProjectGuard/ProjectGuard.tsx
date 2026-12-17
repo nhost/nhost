@@ -43,9 +43,9 @@ export default function ProjectGuard({ children }: PropsWithChildren) {
   const isPlatform = useIsPlatform();
 
   const { project, loading, error, projectNotFound } = useProject();
-  const { isAuthenticated, isLoading, isSigningOut } = useAuthentication();
+  const { isAuthenticated, isLoading } = useAuthentication();
 
-  const isUserLoggedIn = isAuthenticated && !isLoading && !isSigningOut;
+  const isUserLoggedIn = isAuthenticated && !isLoading;
 
   useEffect(() => {
     if (

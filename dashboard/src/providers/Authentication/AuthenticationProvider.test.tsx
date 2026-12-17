@@ -18,11 +18,20 @@ import { getGitHubCallbackRedirect } from '@/features/orgs/projects/git/common/u
 import { NhostProvider } from '@/providers/nhost';
 import { mockMatchMediaValue, mockRouter, mockSession } from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
-import { render, screen, waitFor } from '@/tests/testUtils';
+import {
+  act,
+  Providers,
+  render,
+  renderHook,
+  screen,
+  TestUserEvent,
+  waitFor,
+} from '@/tests/testUtils';
 import { DummySessionStorage } from '@/utils/nhost';
 import { AuthenticationContext } from './AuthenticationContext';
 import AuthenticationProvider from './AuthenticationProvider';
 import * as githubTokens from './githubTokens';
+import { useAuthentication } from './useAuthentication';
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -84,13 +93,6 @@ function ContextConsumer() {
         data-testid="update-btn"
       >
         Update Session
-      </button>
-      <button
-        type="button"
-        onClick={() => ctx?.clearIsSigningOut()}
-        data-testid="clear-signout-btn"
-      >
-        Clear Signout
       </button>
     </div>
   );
@@ -423,23 +425,47 @@ describe('AuthenticationProvider', () => {
   });
 
   describe('AuthenticationContext Methods', () => {
-    it('signout updates state, calls nhost.auth.signOut and redirects', async () => {
+    it.each([
+      { outcome: 'completes', redirected: true },
+      { outcome: 'is cancelled', redirected: false },
+    ])('ends sign-out when the redirect $outcome', async ({ redirected }) => {
+      const user = new TestUserEvent();
+      const navigation = Promise.withResolvers<boolean>();
+      vi.mocked(mockRouter.push).mockReturnValueOnce(navigation.promise);
       render(<ContextConsumer />);
 
       await waitFor(() => {
-        expect(screen.getByTestId('is-authenticated').textContent).toBe('true');
-      });
-
-      screen.getByTestId('signout-btn').click();
-
-      await waitFor(() => {
-        expect(screen.getByTestId('is-authenticated').textContent).toBe(
-          'false',
+        expect(screen.getByTestId('is-authenticated')).toHaveTextContent(
+          'true',
         );
-        expect(screen.getByTestId('is-signing-out').textContent).toBe('true');
-        expect(githubTokens.clearGitHubToken).toHaveBeenCalled();
-        expect(mockRouter.push).toHaveBeenCalledWith('/signin');
       });
+
+      await user.click(screen.getByRole('button', { name: 'Sign Out' }));
+
+      expect(screen.getByTestId('is-authenticated')).toHaveTextContent('false');
+      expect(screen.getByTestId('is-signing-out')).toHaveTextContent('true');
+      expect(githubTokens.clearGitHubToken).toHaveBeenCalled();
+      expect(mockRouter.push).toHaveBeenCalledWith('/signin');
+
+      navigation.resolve(redirected);
+      await waitFor(() => {
+        expect(screen.getByTestId('is-signing-out')).toHaveTextContent('false');
+      });
+      expect(screen.getByTestId('is-authenticated')).toHaveTextContent('false');
+    });
+
+    it('ends sign-out even if the redirect rejects', async () => {
+      const error = new Error('Navigation failed');
+      vi.mocked(mockRouter.push).mockRejectedValueOnce(error);
+      const { result } = renderHook(useAuthentication, { wrapper: Providers });
+      await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+
+      await act(async () => {
+        await expect(result.current.signout()).rejects.toBe(error);
+      });
+
+      expect(result.current.isSigningOut).toBe(false);
+      expect(result.current.isAuthenticated).toBe(false);
     });
 
     it('updateSession correctly updates the context session', async () => {
@@ -478,22 +504,6 @@ describe('AuthenticationProvider', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('is-authenticated').textContent).toBe('true');
-      });
-    });
-
-    it('clearIsSigningOut sets isSigningOut to false', async () => {
-      render(<ContextConsumer />);
-
-      screen.getByTestId('signout-btn').click();
-
-      await waitFor(() => {
-        expect(screen.getByTestId('is-signing-out').textContent).toBe('true');
-      });
-
-      screen.getByTestId('clear-signout-btn').click();
-
-      await waitFor(() => {
-        expect(screen.getByTestId('is-signing-out').textContent).toBe('false');
       });
     });
   });

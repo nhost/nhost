@@ -37,7 +37,6 @@ describe('SupportHub', () => {
           isSigningOut: false,
           signout: vi.fn(async () => {}),
           updateSession: vi.fn(),
-          clearIsSigningOut: vi.fn(),
         }}
       >
         {getSupportHubLayout(<SupportHub />)}

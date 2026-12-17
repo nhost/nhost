@@ -245,7 +245,6 @@ it('keeps the header and sidebar visible while auth loads, but hides page conten
         isSigningOut: false,
         signout: vi.fn(async () => {}),
         updateSession: vi.fn(),
-        clearIsSigningOut: vi.fn(),
       }}
     >
       <AppLayout>

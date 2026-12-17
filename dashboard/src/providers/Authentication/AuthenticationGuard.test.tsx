@@ -18,7 +18,6 @@ function guard(state: Partial<AuthenticationContextType>) {
         isAuthenticated: false,
         signout: vi.fn(),
         updateSession: vi.fn(),
-        clearIsSigningOut: vi.fn(),
         ...state,
       }}
     >
@@ -46,4 +45,8 @@ it('hides content during sign-out without duplicating the provider redirect', ()
   rerender(guard({ isSigningOut: true }));
   expect(screen.queryByText('Private content')).not.toBeInTheDocument();
   expect(mockRouter.push).not.toHaveBeenCalled();
+
+  rerender(guard({ isSigningOut: false }));
+  expect(screen.queryByText('Private content')).not.toBeInTheDocument();
+  expect(mockRouter.push).toHaveBeenCalledExactlyOnceWith('/signin');
 });

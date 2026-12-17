@@ -15,9 +15,9 @@ export default function IndexPage() {
   const { push } = useRouter();
   const isPlatform = useIsPlatform();
   const { orgs, loading: loadingOrgs, error, refetch } = useOrgs();
-  const { isAuthenticated, isLoading, isSigningOut } = useAuthentication();
+  const { isAuthenticated, isLoading } = useAuthentication();
 
-  const isUserLoggedIn = isAuthenticated && !isLoading && !isSigningOut;
+  const isUserLoggedIn = isAuthenticated && !isLoading;
   const [isRetrying, setIsRetrying] = useState(false);
 
   const [lastSlug] = useSSRLocalStorage('slug', null);

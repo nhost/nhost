@@ -1,11 +1,6 @@
 import { Mail } from 'lucide-react';
 import NextLink from 'next/link';
-import {
-  type PropsWithChildren,
-  type ReactElement,
-  useEffect,
-  useId,
-} from 'react';
+import { type PropsWithChildren, type ReactElement, useId } from 'react';
 import { SignInRightColumn } from '@/components/auth/SignInRightColumn';
 import { AuthFlowLayout } from '@/components/layout/AuthFlowLayout';
 import { Button } from '@/components/ui/v3/button';
@@ -16,7 +11,6 @@ import { LastUsedBadge } from '@/features/auth/SignIn/components/LastUsedBadge';
 import { SignInWithSecurityKey } from '@/features/auth/SignIn/SecurityKey';
 import { SignInWithGithub } from '@/features/auth/SignIn/SignInWithGithub';
 import { cn } from '@/lib/utils';
-import { useAuthentication } from '@/providers/Authentication';
 import { useLastSignInMethod } from '@/providers/Authentication/lastSignInMethod';
 
 const lastUsedOutline = 'outline outline-2 outline-offset-2 outline-border';
@@ -35,19 +29,11 @@ function SignInOption({
 }
 
 export default function SigninPage() {
-  const { isSigningOut, clearIsSigningOut } = useAuthentication();
   const lastUsedBadgeId = useId();
   const lastSignInMethod = useLastSignInMethod();
   const isGithubLastUsed = lastSignInMethod === 'github';
   const isSecurityKeyLastUsed = lastSignInMethod === 'security-key';
   const isEmailLastUsed = lastSignInMethod === 'email';
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: onmounted
-  useEffect(() => {
-    if (isSigningOut) {
-      clearIsSigningOut();
-    }
-  }, []);
 
   return (
     <div className="grid gap-12">

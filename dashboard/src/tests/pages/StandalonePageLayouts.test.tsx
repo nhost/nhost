@@ -49,7 +49,6 @@ it.each([
         isSigningOut: false,
         signout: vi.fn(),
         updateSession: vi.fn(),
-        clearIsSigningOut: vi.fn(),
       }}
     >
       {Page.getLayout(<h1>Protected content</h1>)}
