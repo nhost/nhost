@@ -1,8 +1,8 @@
 import { createContext, type ReactNode, useContext } from 'react';
-import { CommandPalette } from '@/features/command-palette/components/CommandPalette';
-import CommandPaletteIconTrigger from '@/features/command-palette/components/CommandPaletteIconTrigger';
-import CommandPaletteTrigger from '@/features/command-palette/components/CommandPaletteTrigger';
-import { useCommandPalette } from '@/features/command-palette/hooks/useCommandPalette';
+import { CommandPalette } from './components/CommandPalette';
+import CommandPaletteIconTrigger from './components/CommandPaletteIconTrigger';
+import CommandPaletteTrigger from './components/CommandPaletteTrigger';
+import { useCommandPalette } from './hooks/useCommandPalette';
 
 const OpenPaletteContext = createContext<VoidFunction | null>(null);
 
