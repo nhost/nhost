@@ -77,11 +77,6 @@ function CreateOrgForm({
   isStarterDisabled,
 }: CreateOrgFormProps) {
   const { orgs } = useOrgs();
-  // Enterprise is contact only and has its own row, so any Enterprise plan
-  // coming back from the API (e.g. staging test plans) is left out here.
-  const orderablePlans = plans.filter(
-    (plan) => !plan.name.toLowerCase().startsWith('enterprise'),
-  );
 
   const hasStarterOrg = orgs.some(
     (org) => org.plan.name === 'Starter' || org.plan.isFree,
@@ -152,7 +147,7 @@ function CreateOrgForm({
                   value={field.value}
                   className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-3"
                 >
-                  {orderablePlans.map((plan) => {
+                  {plans.map((plan) => {
                     const isStarterPlan =
                       plan.name === 'Starter' || plan.isFree;
                     const isDisabled =

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { formatDistance } from 'date-fns';
 import { useRouter } from 'next/router';
 import type { ReactElement } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Container } from '@/components/layout/Container';
@@ -87,16 +87,6 @@ export default function OnboardingPage() {
       plan: '',
     },
   });
-
-  // Enterprise is contact only and has its own row, so any Enterprise plan
-  // coming back from the API (e.g. staging test plans) is left out here.
-  const orderablePlans = useMemo(
-    () =>
-      (plansData?.plans ?? []).filter(
-        (plan) => !plan.name.toLowerCase().startsWith('enterprise'),
-      ),
-    [plansData],
-  );
 
   const selectedPlan = form.watch('plan');
   const selectedPlanData = plansData?.plans?.find(
@@ -382,7 +372,7 @@ export default function OnboardingPage() {
                         value={field.value}
                         className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-3"
                       >
-                        {orderablePlans.map((plan) => (
+                        {plansData?.plans?.map((plan) => (
                           <FormItem key={plan.id}>
                             <PlanCard
                               compact

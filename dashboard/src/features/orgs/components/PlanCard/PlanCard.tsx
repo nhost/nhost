@@ -85,6 +85,7 @@ export default function PlanCard({
   ...props
 }: PlanCardProps) {
   const isSelectable = value !== undefined;
+  const isIdle = !isCurrent && !isSelected && !disabled;
 
   const cardClassName = cn(
     'relative flex border font-normal leading-normal transition-all duration-200',
@@ -94,13 +95,11 @@ export default function PlanCard({
     isSelectable && 'cursor-pointer',
     isSelectable &&
       'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
-    isCurrent && 'cursor-not-allowed bg-muted/30',
+    isCurrent && 'bg-muted/30',
+    isSelectable && (isCurrent || disabled) && 'cursor-not-allowed',
     !isCurrent && isSelected && 'border-primary bg-primary/[0.03]',
-    !isCurrent && !isSelected && disabled && 'cursor-not-allowed',
-    !isCurrent &&
-      !isSelected &&
-      !disabled &&
-      'bg-muted/10 hover:border-primary/50 hover:bg-muted/20',
+    isIdle && 'bg-muted/10',
+    isSelectable && isIdle && 'hover:border-primary/50 hover:bg-muted/20',
     // Compact cards sit inside a tinted container, so they keep a solid
     // background in every state to stand out from it.
     compact && 'bg-background hover:bg-background',
