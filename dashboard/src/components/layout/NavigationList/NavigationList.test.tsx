@@ -1,10 +1,6 @@
 import { CogIcon, DatabaseIcon, HomeIcon, SparklesIcon } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import {
-  NavigationList,
-  NavigationListContext,
-} from '@/components/layout/NavigationList';
 import { mockRouter } from '@/tests/mocks';
 import {
   act,
@@ -14,6 +10,7 @@ import {
   TestUserEvent,
   within,
 } from '@/tests/testUtils';
+import { NavigationList, NavigationListContext } from './index';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

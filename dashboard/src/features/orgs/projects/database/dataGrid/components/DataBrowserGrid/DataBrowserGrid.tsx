@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { useQueryClient } from '@tanstack/react-query';
 import type { CellContext, Row } from '@tanstack/react-table';
 import { Copy, Database, Edit, KeyRound, Trash2 } from 'lucide-react';
@@ -50,6 +51,7 @@ import { DataGridBooleanCell } from '@/features/orgs/projects/storage/dataGrid/c
 import { DataGridNumericCell } from '@/features/orgs/projects/storage/dataGrid/components/DataGridNumericCell';
 import { DataGridTextCell } from '@/features/orgs/projects/storage/dataGrid/components/DataGridTextCell';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 import { useDataGridQueryParams } from './DataGridQueryParamsProvider';
 import GeneratedColumnIndicator from './GeneratedColumnIndicator';
@@ -104,6 +106,7 @@ export function extractColumnMetadata(
   return metadata;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function createDataGridColumn(
   column: NormalizedQueryDataRow,
   isEditable: boolean = true,
@@ -208,6 +211,8 @@ export function createDataGridColumn(
   return defaultColumnConfiguration;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataBrowserGrid(props: DataBrowserGridProps) {
   const dataGridRef = useRef<HTMLDivElement | null>(null);
 
@@ -384,7 +389,9 @@ export default function DataBrowserGrid(props: DataBrowserGridProps) {
                 queryKey: [currentTablePath],
               });
             } catch (err) {
-              triggerToast(err.message || 'Unknown error occurred');
+              triggerToast(
+                getCaughtErrorMessage(err, 'Unknown error occurred'),
+              );
             }
           },
         },

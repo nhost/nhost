@@ -2,7 +2,7 @@ import type {
   BillingUsageRangePreset,
   BillingUsageReportType,
   BillingUsageTimeRange,
-} from '@/features/orgs/components/billing/BillingUsage/types';
+} from './types';
 
 export const BILLING_USAGE_HISTORY_DAYS = 95;
 

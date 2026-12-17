@@ -1,7 +1,6 @@
 import type * as React from 'react';
-
-import { controlHeight, controlText } from '@/components/ui/v3/control';
 import { cn } from '@/lib/utils';
+import { controlHeight, controlText } from './control';
 
 export interface InputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'> {

@@ -2,15 +2,11 @@ import { Home } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { type ComponentPropsWithoutRef, useEffect } from 'react';
-import { twMerge } from 'tailwind-merge';
 
 import { useMediaQuery } from '@/components/common/useMediaQuery';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { DashboardNavigationSheet } from '@/components/layout/DashboardNavigation';
 import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
-import HeaderNavigationSheet from '@/components/layout/Header/HeaderNavigationSheet';
-import MobileAccountMenu from '@/components/layout/Header/MobileAccountMenu';
-import SupportPopover from '@/components/layout/Header/SupportPopover';
 import { Logo } from '@/components/presentational/Logo';
 import { Button } from '@/components/ui/v3/button';
 import { CreateOrgFormDialog } from '@/features/orgs/components/CreateOrgFormDialog';
@@ -25,13 +21,18 @@ import {
 } from '@/features/orgs/components/members/components/InboxPopover';
 import { useUpgradePlanLink } from '@/features/orgs/hooks/useUpgradePlanLink';
 import { PlatformOnly } from '@/features/orgs/projects/common/components/PlatformOnly';
+import { cn } from '@/lib/utils';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
 import HeaderNavigation from './HeaderNavigation';
+import HeaderNavigationSheet from './HeaderNavigationSheet';
+import MobileAccountMenu from './MobileAccountMenu';
+import SupportPopover from './SupportPopover';
 
 export type HeaderProps = ComponentPropsWithoutRef<'header'> & {
   hideNavigation?: boolean;
 };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function Header({
   className,
   hideNavigation = false,
@@ -60,14 +61,14 @@ export default function Header({
 
   return (
     <header
-      className={twMerge(
+      className={cn(
         'relative z-40 flex h-14 w-full transform-gpu items-center gap-2 border-b px-4',
         className,
       )}
       {...props}
     >
       <div
-        className={twMerge(
+        className={cn(
           'flex min-w-0 items-center gap-2',
           !isDesktop && 'flex-1',
         )}

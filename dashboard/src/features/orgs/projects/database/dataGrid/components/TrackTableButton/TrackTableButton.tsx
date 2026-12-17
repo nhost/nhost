@@ -10,6 +10,7 @@ import {
 } from '@/features/orgs/projects/database/dataGrid/utils/getTableLikeObjectTypeLabel/getTableLikeObjectTypeLabel';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TrackTableButton() {
   const { query } = useRouter();
   const { dataSourceSlug, tableSlug, schemaSlug } = query;

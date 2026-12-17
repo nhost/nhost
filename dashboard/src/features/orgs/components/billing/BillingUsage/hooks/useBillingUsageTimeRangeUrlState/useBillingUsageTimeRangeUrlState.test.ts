@@ -1,7 +1,7 @@
 import type { ParsedUrlQuery } from 'node:querystring';
 import { DEFAULT_BILLING_USAGE_TIME_RANGE } from '@/features/orgs/components/billing/BillingUsage/constants';
-import { useBillingUsageTimeRangeUrlState } from '@/features/orgs/components/billing/BillingUsage/hooks/useBillingUsageTimeRangeUrlState';
 import { renderHook } from '@/tests/testUtils';
+import { useBillingUsageTimeRangeUrlState } from './index';
 
 const mocks = vi.hoisted(() => ({
   useRouter: vi.fn(),

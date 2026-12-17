@@ -1,6 +1,5 @@
 import { ChartLine, Cookie, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import toast from 'react-hot-toast';
 import {
   useCookieConsent,
   withdrawCookieConsent,
@@ -14,7 +13,7 @@ import { Button } from '@/components/ui/v3/button';
 import { RadioGroup, RadioGroupCard } from '@/components/ui/v3/radio-group';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showSuccessToast } from '@/utils/toast';
 
 type CookieChoice = 'all' | 'essential';
 
@@ -66,10 +65,7 @@ export default function CookieSettings() {
 
     setConsent(choice === 'all');
     setSelectedChoice(undefined);
-    toast.success(
-      'Your cookie preferences have been saved.',
-      getToastStyleProps(),
-    );
+    showSuccessToast('Your cookie preferences have been saved.');
   };
 
   return (

@@ -1,8 +1,8 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import DatabaseRouteTabs from '@/features/orgs/projects/database/layout/DatabaseRouteTabs';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import DatabaseRouteTabs from './DatabaseRouteTabs';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

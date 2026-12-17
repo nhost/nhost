@@ -3,10 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import type {
-  LogicalModelMutationType,
-  LogicalModelMutationVariables,
-} from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation/types';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import type { MetadataOperation200 } from '@/utils/hasura-api/generated/schemas/metadataOperation200';
 import type { SuccessResponse } from '@/utils/hasura-api/generated/schemas/successResponse';
@@ -16,6 +12,10 @@ import deleteLogicalModel from './deleteLogicalModel';
 import deleteLogicalModelMigration from './deleteLogicalModelMigration';
 import editLogicalModel from './editLogicalModel';
 import editLogicalModelMigration from './editLogicalModelMigration';
+import type {
+  LogicalModelMutationType,
+  LogicalModelMutationVariables,
+} from './types';
 
 export type LogicalModelMutationResponse =
   | SuccessResponse
@@ -45,6 +45,7 @@ export interface UseLogicalModelMetadataMutationOptions<
  * - `delete` — untracks the model. The migration variant records a rollback
  *              that re-tracks it with its original definition and permissions.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useLogicalModelMetadataMutation<
   T extends LogicalModelMutationType,
 >({ type, mutationOptions }: UseLogicalModelMetadataMutationOptions<T>) {
@@ -58,6 +59,7 @@ export default function useLogicalModelMetadataMutation<
     unknown,
     LogicalModelMutationVariables<T>
   >(
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     async (variables) => {
       if (!adminApi) {
         throw new Error('Project metadata connection is unavailable.');

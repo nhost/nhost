@@ -20,13 +20,14 @@ export interface TimePickerInputProps
   onLeftFocus?: () => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function TimePickerInput({
   className,
   type = 'tel',
   value,
   id,
   name,
-  date = new Date(new Date().setHours(0, 0, 0, 0)),
+  date: dateProp,
   setDate,
   onChange,
   onKeyDown,
@@ -37,6 +38,12 @@ function TimePickerInput({
   ref,
   ...props
 }: TimePickerInputProps & { ref?: React.Ref<HTMLInputElement> }) {
+  // Without a date, start from midnight today, fixed for this instance so
+  // the memoized value below doesn't recompute on every render.
+  const date = React.useMemo(
+    () => dateProp ?? new Date(new Date().setHours(0, 0, 0, 0)),
+    [dateProp],
+  );
   const [flag, setFlag] = React.useState<boolean>(false);
   const [prevIntKey, setPrevIntKey] = React.useState<string>('0');
 
@@ -73,6 +80,7 @@ function TimePickerInput({
     return !flag ? `0${key}` : calculatedValue.slice(1, 2) + key;
   };
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Tab') {
       return;

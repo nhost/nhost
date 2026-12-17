@@ -1,7 +1,6 @@
 import { HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { useState } from 'react';
-import CreateOrgFormDialog from '@/features/orgs/components/CreateOrgFormDialog/CreateOrgFormDialog';
 import { useOrganizationNewRequestsQuery } from '@/generated/graphql';
 import { mockMatchMediaValue, mockRouter } from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
@@ -14,6 +13,7 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import CreateOrgFormDialog from './CreateOrgFormDialog';
 
 vi.mock('next/router', () => ({
   useRouter: () => mockRouter,

@@ -1,10 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-  NO_TRANSITION_CSS,
-  NO_TRANSITION_STYLE_ID,
-} from '@/providers/Theme/utils';
 import { THEME_STORAGE_KEY } from '@/utils/constants/common';
+import { NO_TRANSITION_CSS, NO_TRANSITION_STYLE_ID } from './utils';
 
 // public/ is not bundled, so the script duplicates these values.
 const themeInitScript = readFileSync(

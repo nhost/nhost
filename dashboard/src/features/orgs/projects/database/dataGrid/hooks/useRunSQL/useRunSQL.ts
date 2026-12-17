@@ -1,17 +1,19 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { useCallback, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useDatabaseQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useDatabaseQuery';
 import { POSTGRES_FUNCTIONS_QUERY_KEY } from '@/features/orgs/projects/database/dataGrid/hooks/usePostgresFunctionsQuery';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { getToastStyleProps } from '@/utils/constants/settings';
 import { getHasuraMigrationsApiUrl } from '@/utils/env';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { parseIdentifiersFromSQL } from '@/utils/sql';
+import { showErrorToast } from '@/utils/toast';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useRunSQL(
   sqlCode: string,
   track: boolean,
@@ -42,8 +44,6 @@ export default function useRunSQL(
   const appUrl = adminApi!.appUrl;
 
   const adminSecret = adminApi!.adminSecret;
-
-  const toastStyle = getToastStyleProps();
 
   const createMigration = async (
     inputSQL: string,
@@ -93,10 +93,7 @@ export default function useRunSQL(
         error: null,
       };
     } catch (createMigrationError) {
-      toast.error('An error happened when calling the migration API', {
-        style: toastStyle.style,
-        ...toastStyle.error,
-      });
+      showErrorToast('An error happened when calling the migration API');
 
       return {
         error: createMigrationError,
@@ -177,7 +174,7 @@ export default function useRunSQL(
         result_type: 'error',
         columns: [],
         rows: [],
-        error: error.message || 'Unknown error',
+        error: getCaughtErrorMessage(error, 'Unknown error'),
       };
     }
   };
@@ -208,6 +205,7 @@ export default function useRunSQL(
     return responses;
   };
 
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const updateMetadata = async (inputSQL: string) => {
     const entities = parseIdentifiersFromSQL(inputSQL);
     if (entities.length === 0) {
@@ -293,10 +291,7 @@ export default function useRunSQL(
         },
       );
     } catch {
-      toast.error('An error happened when calling the metadata API', {
-        style: toastStyle.style,
-        ...toastStyle.error,
-      });
+      showErrorToast('An error happened when calling the metadata API');
     }
   };
 

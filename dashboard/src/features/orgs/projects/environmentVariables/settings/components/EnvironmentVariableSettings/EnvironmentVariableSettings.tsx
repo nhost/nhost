@@ -33,6 +33,7 @@ export interface EnvironmentVariableSettingsFormValues {
   environmentVariables: EnvironmentVariable[];
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EnvironmentVariableSettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();

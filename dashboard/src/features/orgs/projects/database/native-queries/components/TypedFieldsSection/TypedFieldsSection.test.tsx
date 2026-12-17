@@ -1,5 +1,5 @@
-import { TypedFieldsSection } from '@/features/orgs/projects/database/native-queries/components/TypedFieldsSection';
 import { render, screen, TestUserEvent, within } from '@/tests/testUtils';
+import { TypedFieldsSection } from './index';
 
 describe('TypedFieldsSection', () => {
   it('renders the field headers, local overflow, error, and bottom Add action', async () => {

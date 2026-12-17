@@ -1,6 +1,6 @@
 import { Box, Building2 } from 'lucide-react';
-import { getProjectHint } from '@/features/command-palette/lib/hints';
 import type { CommandNode, PaletteOrg } from '@/features/command-palette/types';
+import { getProjectHint } from './hints';
 
 const iconClassName = 'h-4 w-4';
 
@@ -24,6 +24,7 @@ const cloneForScope = (node: CommandNode, scope: CloneScope): CommandNode => ({
 const findChildren = (tree: CommandNode, id: string): CommandNode[] =>
   tree.children?.find((child) => child.id === id)?.children ?? [];
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export const buildOrgProjectNodes = (
   orgs: PaletteOrg[],
   tree: CommandNode,

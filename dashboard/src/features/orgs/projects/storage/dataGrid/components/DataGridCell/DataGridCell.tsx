@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { flexRender } from '@tanstack/react-table';
 import { Copy } from 'lucide-react';
 import type {
@@ -25,6 +26,7 @@ import {
 } from '@/features/orgs/projects/storage/dataGrid/components/DataGrid';
 import { cn, isNotEmptyValue } from '@/lib/utils';
 import { copy } from '@/utils/copy';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 import DataGridCellProvider from './DataGridCellProvider';
 import useDataGridCell from './useDataGridCell';
@@ -70,6 +72,7 @@ export interface DataGridCellProps<
    */
   cell: DataBrowserGridCell<TData, unknown>;
 }
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function DataGridCellContent<
   TData extends UnknownDataGridRow = UnknownDataGridRow,
 >({ cell }: PropsWithChildren<DataGridCellProps<TData>>) {
@@ -193,7 +196,9 @@ function DataGridCellContent<
       setTemporaryValue(data.original[id.toString()] as DataGridCellValue);
       setOptimisticValue(data.original[id.toString()] as DataGridCellValue);
     } catch (error) {
-      triggerToast(`Error: ${error.message || 'Unknown error occurred.'}`);
+      triggerToast(
+        `Error: ${getCaughtErrorMessage(error, 'Unknown error occurred.')}`,
+      );
 
       // Resetting values
       setTemporaryValue(latestOptimisticValue);
@@ -245,6 +250,7 @@ function DataGridCellContent<
     });
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   async function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!isEditable) {
       return;

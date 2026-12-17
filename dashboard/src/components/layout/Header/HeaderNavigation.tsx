@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import OrganizationsCombobox from '@/components/layout/Header/OrganizationsCombobox';
-import ProjectsComboBox from '@/components/layout/Header/ProjectsComboBox';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import OrganizationsCombobox from './OrganizationsCombobox';
+import ProjectsComboBox from './ProjectsComboBox';
 
 export default function HeaderNavigation() {
   const isPlatform = useIsPlatform();

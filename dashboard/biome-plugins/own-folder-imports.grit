@@ -1,0 +1,58 @@
+// Imports of a module in the importing file's own folder, or a subfolder of
+// it, use a relative path (./...), not the @/ alias. Imports that leave the
+// folder use @/: Biome's noRestrictedImports already rejects ../.
+//
+// $dir and $target are relative to the same tree: src/ for @/ imports,
+// or e2e/ for @/e2e/ imports. An exact match names the folder's index.
+// Otherwise compare the target's ancestors by whole path segments, covering
+// files up to eight subfolders deep. Files directly in src/ or e2e/ are skipped.
+//
+// JsModuleSource covers every static import and `export ... from`, whatever
+// its clauses; `import($source)` covers dynamic imports.
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  $filename <: r"^(?:(?:.*/)?dashboard/)?(src|e2e)/([^/]+(?:/[^/]+)*)/[^/]+$"($tree, $dir),
+  or {
+    and {
+      or {
+        and {
+          $tree <: "src",
+          not { $source <: r"^['\"]@/e2e/[^'\"]*['\"]$" },
+          $source <: r"^['\"]@/([^'\"]+?)/*['\"]$"($target)
+        },
+        and {
+          $tree <: "e2e",
+          $source <: r"^['\"]@/e2e/([^'\"]+?)/*['\"]$"($target)
+        }
+      },
+      or {
+        and {
+          $target <: $dir,
+          register_diagnostic(span=$source, message="Import this folder's index with ./index.")
+        },
+        and {
+          or {
+            and { $target <: r"^(.+)/[^/]+$"($up1), $up1 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){2}$"($up2), $up2 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){3}$"($up3), $up3 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){4}$"($up4), $up4 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){5}$"($up5), $up5 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){6}$"($up6), $up6 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){7}$"($up7), $up7 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){8}$"($up8), $up8 <: $dir },
+            and { $target <: r"^(.+)(?:/[^/]+){9}$"($up9), $up9 <: $dir }
+          },
+          register_diagnostic(span=$source, message="This module is in the importing file's folder or one of its subfolders: import it with a relative path (./...) instead of @/.")
+        }
+      }
+    },
+    and {
+      $source <: r"^['\"]\./?['\"]$",
+      register_diagnostic(span=$source, message="Import this folder's index with ./index.")
+    }
+  }
+}

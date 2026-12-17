@@ -1,4 +1,4 @@
-import { executeMigration } from '@/utils/hasura-api/migrationFetch';
+import { executeMigration } from './migrationFetch';
 
 const originalEnv = { ...process.env };
 const fetchMock = vi.fn();
