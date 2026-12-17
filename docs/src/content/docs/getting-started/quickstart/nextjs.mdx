@@ -19,7 +19,7 @@ Help me build a Next.js app on Nhost from scratch. Have me create a project at h
 2. Run `npm install @nhost/nhost-js`.
 3. Create `src/lib/nhost.js` with my project's subdomain and region.
 4. Update `src/app/page.js` to list the movies.
-5. Ask me for my project's AI service URL, then install `@nhost/nhost-js@ai-sdk`, set `aiUrl` in `src/lib/nhost.js`, and add the movies-assistant agent and an Ask box.
+5. Have me create the movies-assistant agent and its permissions, then ask me for my project's AI service URL. Install `@nhost/nhost-js@ai-sdk`, set `aiUrl` in `src/lib/nhost.js`, and add an Ask box.
 6. Run `npm run dev`, open http://localhost:3000, and suggest next steps.
 
 Reference: https://docs.nhost.io/getting-started/quickstart/nextjs.md
@@ -90,7 +90,6 @@ Create a `src/lib/nhost.js` file, replacing `<subdomain>` and `<region>` with th
 ```js title="src/lib/nhost.js"
 import { createClient } from '@nhost/nhost-js'
 
-// Your project's subdomain and region
 export const nhost = createClient({
   subdomain: '<subdomain>',
   region: '<region>',
@@ -165,6 +164,10 @@ export default function Home() {
 
 In this step, you'll set up an agent that reads the `movies` table and answers questions about your movies.
 
+:::note
+While we test this quickstart, the agent runs on version `0.2.0-beta02` of the AI service: a Run service with the `nhost/ai:0.2.0-beta02` image. Once testing is done, the quickstart will move to the `ai-sdk` dist tag.
+:::
+
 ### Create the agent
 
 Go to <DashboardLink path="database/console/default">Database → SQL Console</DashboardLink> and run the following SQL to create the agent:
@@ -175,7 +178,7 @@ VALUES (
   'movies-assistant',
   'Answer questions about the movies. First read all of them with the GraphQL query { movies { title director release_year genre rating } }, then answer in plain text, without Markdown.',
   'nhost',
-  'google/gemma-4-26b-a4b-it',
+  'deepseek-ai/deepseek-v4.1-flash-1017',
   '{"graphql": {}}'
 );
 ```
@@ -209,11 +212,9 @@ Add your project's AI service URL to `src/lib/nhost.js`, replacing `<ai-service-
 ```js title="src/lib/nhost.js"
 import { createClient } from '@nhost/nhost-js'
 
-// Your project's subdomain and region
 export const nhost = createClient({
   subdomain: '<subdomain>',
   region: '<region>',
-  // Your project's AI service URL, followed by /v1
   aiUrl: '<ai-service-url>/v1',
 })
 ```
@@ -224,7 +225,6 @@ Then create a `src/lib/agent.js` file:
 ```js title="src/lib/agent.js"
 import { nhost } from './nhost'
 
-// Streams the agent's answer to a question into onText
 export async function askAgent(question, onText) {
   const agents = await nhost.graphql.request({
     query: `query {
@@ -236,13 +236,16 @@ export async function askAgent(question, onText) {
 
   const session = await nhost.ai.newAgentSession({ agentID: agent.id })
 
-  // Keep only the text after the last tool call
+  let text = ''
   let answer = ''
   for await (const event of session.sendMessage(question)) {
     if (event.type === 'tool_call') answer = ''
-    if (event.type === 'content_delta') answer += event.content
     if (event.type === 'error') throw new Error(event.error)
-    onText(answer)
+    if (event.type === 'content_delta') {
+      text += event.content
+      answer += event.content
+      onText(text)
+    }
   }
   return answer
 }
@@ -297,7 +300,7 @@ export default function Home() {
     e.preventDefault()
     setAnswer('')
     setThinking(true)
-    await askAgent(question, setAnswer).catch((err) => setAnswer(err.message))
+    setAnswer(await askAgent(question, setAnswer).catch((err) => err.message))
     setThinking(false)
   }
 
@@ -341,7 +344,7 @@ export default function Home() {
         </button>
       </form>
       <p style={{ maxWidth: '42rem', whiteSpace: 'pre-wrap' }}>
-        {thinking && !answer ? `Thinking${dots}` : answer}
+        {thinking ? `Thinking${dots}\n${answer}` : answer}
       </p>
     </main>
   )
