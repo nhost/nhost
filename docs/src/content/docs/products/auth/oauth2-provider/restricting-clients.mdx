@@ -1,0 +1,255 @@
+---
+title: Restricting OAuth2 Clients
+description: Control which apps can connect to your project through OAuth2, and limit what they can access.
+keywords: ["oauth2", "MCP", "CIMD", "pre-registered clients", "Claude", "ChatGPT", "Claude Code", "enforce-role", "custom claims"]
+head:
+  - tag: title
+    content: "Allow Only Pre-Registered OAuth2 Clients | Nhost Docs"
+sidebar:
+  label: Restricting Clients
+---
+import { Icon, Steps } from '@astrojs/starlight/components';
+
+With [CIMD](/products/auth/oauth2-provider/cimd-clients) enabled, any application can register itself with your project. The application's client ID is a URL, and the metadata document at that URL sets the client's scopes. Without a scope list in that document, the client gets the default scopes, including [`graphql`](/products/auth/oauth2-provider/tokens-and-scopes#the-graphql-scope) for all of the user's roles.
+
+## Allow only pre-registered clients
+
+Steps 1 to 4 limit your project to the clients you create. For the [Backend MCP Server](/products/ai/mcp), steps 5 and 6 also confine those clients to a dedicated GraphQL role that sees only the user's data.
+
+### 1. Disable CIMD
+
+Keep the OAuth2 provider enabled, but turn off **Client ID Metadata Document** under <a href="https://app.nhost.io/orgs/_/projects/_/auth/settings?tab=oauth2-provider" target="_blank" rel="noopener noreferrer"><strong>Auth → Settings → OAuth2 Provider</strong><span class="not-content" style="display:inline-block;vertical-align:-0.2em;margin-left:.1em"><Icon name="external" /></span></a>, or update your `nhost.toml`:
+
+```toml title="nhost.toml"
+[auth.oauth2Provider.clientIdMetadataDocument]
+enabled = false
+```
+
+Apply the configuration to your running project before continuing.
+
+### 2. Clean up existing clients
+
+Disabling CIMD stops metadata discovery, but **does not block clients already stored in the database**. Auth still looks them up by client ID, including URL-based IDs.
+
+In the GraphQL editor, use the admin role to inspect clients with type `client_id_metadata_document`:
+
+```graphql
+query ListCIMDClients {
+  authOauth2Clients(
+    where: { type: { _eq: "client_id_metadata_document" } }
+  ) {
+    clientId
+    redirectUris
+    scopes
+  }
+}
+```
+
+Then delete those clients:
+
+```graphql
+mutation DeleteCIMDClients {
+  deleteAuthOauth2Clients(
+    where: { type: { _eq: "client_id_metadata_document" } }
+  ) {
+    affected_rows
+  }
+}
+```
+
+To keep an application that connected through CIMD, you can create a registered client for it, as shown in step 4.
+
+Pre-registered clients need the same cleanup. Delete any that are no longer needed, and remove plain `graphql` from the rest so they can't use all of the user's roles.
+
+:::caution
+Deleting or narrowing a client does not end its access right away:
+
+- Issued access tokens stay valid until they expire.
+- Deleting a client removes its authorization requests and refresh tokens.
+- Narrowing a client's scopes keeps its authorization requests and refresh tokens, with the original scopes.
+
+To revoke these grants, run the mutation below for each narrowed client. Users of that client must sign in again once their access tokens expire.
+
+```graphql
+mutation RevokeClientGrants {
+  deleteAuthOauth2AuthRequests(where: { clientId: { _eq: "<client-id>" } }) {
+    affected_rows
+  }
+  deleteAuthOauth2RefreshTokens(where: { clientId: { _eq: "<client-id>" } }) {
+    affected_rows
+  }
+}
+```
+:::
+
+### 3. Review permissions for managing clients
+
+By default, only the admin role manages `auth.oauth2_clients`. If you [extended access to other roles](/products/auth/oauth2-provider/managing-clients#permissions), make sure to limit what those roles can insert and update:
+
+- Remove insert permissions from roles that should not register clients.
+- Restrict update permissions so users cannot change a client's ID, redirect URIs, type, or allowed scopes.
+
+:::note
+Requests made with the admin secret bypass these permissions, so any serverless function or backend that uses it to create or update clients should be callable only by trusted users.
+:::
+
+### 4. Create clients with explicit scopes and redirect URIs
+
+Create one client for each application, such as Claude or ChatGPT, in <a href="https://app.nhost.io/orgs/_/projects/_/auth/oauth2-clients" target="_blank" rel="noopener noreferrer"><strong>Auth → OAuth2 Clients</strong><span class="not-content" style="display:inline-block;vertical-align:-0.2em;margin-left:.1em"><Icon name="external" /></span></a> or with the [client management API](/products/auth/oauth2-provider/managing-clients). Users then connect the application to your MCP server by entering your MCP URL and the client's ID.
+
+The [client examples](#client-examples) list the redirect URIs and client type for each application. Public clients have no secret and must use PKCE, and confidential clients authenticate with a secret. Public client IDs are not secrets and do not prove which application is using them, so client registration does not replace user consent or [GraphQL permissions](/products/graphql/permissions).
+
+Give each client the exact redirect URIs its application uses and only the scopes it needs. For an MCP server, choose the scopes based on whether it calls the GraphQL API on the user's behalf.
+
+#### With GraphQL access
+
+Create a dedicated role such as `user_mcp`, grant it the required GraphQL permissions, and add it to the users' allowed roles. Use this scope list for each client:
+
+```json
+{
+  "scopes": ["openid", "offline_access", "graphql:role:user_mcp"]
+}
+```
+
+Replace `user_mcp` with your role throughout this guide. Do not leave scopes at their defaults, and do not include plain `graphql`, which allows all of the user's roles and implicitly permits any `graphql:role:<role>` scope.
+
+#### Without GraphQL access
+
+If your MCP server never sends the user's access token to the GraphQL API, the client needs no GraphQL scopes. Use this scope list instead:
+
+```json
+{
+  "scopes": ["openid", "offline_access"]
+}
+```
+
+Tokens issued without a `graphql` or `graphql:role:<role>` scope carry no Hasura claims, so there is no role to enforce or limit. Steps 5 and 6 don't apply, so you're all set.
+
+### 5. Enforce the matching MCP role
+
+Set the Backend MCP Server's flag or environment variable to the same role:
+
+```bash
+--enforce-role=user_mcp
+# or
+MCP_ENFORCE_ROLE=user_mcp
+```
+
+With this setting, the server advertises `openid` and `graphql:role:user_mcp`. The client's allowed scopes must include **every scope the server advertises**, as well as any additional scopes the application requests.
+
+Without role enforcement, the server advertises plain `graphql`. A client restricted to `graphql:role:user_mcp` cannot request that scope, so authorization fails. Set the enforced role rather than adding `graphql` back to the client. See [MCP roles and permissions](/products/ai/mcp/permissions).
+
+### 6. Limit the role to each user's data
+
+The role's [GraphQL permissions](/products/graphql/permissions) decide which rows a client can read or change. A common pattern is to keep membership data in your own table, link it to `auth.users` with a relationship, and expose it as a [custom claim](/products/graphql/permissions/permission-variables) that the role's permissions check. The same pattern works for organizations, teams, workspaces, or any other way your project groups data.
+
+For example, to let a client see only the projects the user belongs to:
+
+<Steps>
+
+1. **Create a membership table**
+
+   Create the table in the `public` schema, with a foreign key to `auth.users`:
+
+   ```sql
+   CREATE TABLE public.project_members (
+     user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+     project_id uuid NOT NULL REFERENCES public.projects (id) ON DELETE CASCADE,
+     PRIMARY KEY (user_id, project_id)
+   );
+   ```
+
+2. **Add a relationship**
+
+   Track the table, then add an array relationship named `projectMembers` from `auth.users` to `public.project_members`, using the `user_id` foreign key.
+
+3. **Add a custom claim**
+
+   Add a claim that reads the user's project IDs through that relationship:
+
+   ```toml title="nhost.toml"
+   [[auth.session.accessToken.customClaims]]
+   key = 'project-ids'
+   value = 'projectMembers[*].project_id'
+   ```
+
+   Access tokens then carry `x-hasura-project-ids`, for example `"{\"<project-a>\",\"<project-b>\"}"`, or `"{}"` for a user without projects. To add the claim in the dashboard instead, see [permission variables](/products/graphql/permissions/permission-variables).
+
+4. **Check the claim in permissions**
+
+   In the `user_mcp` role's permissions on `public.projects`, allow only those projects:
+
+   ```json
+   { "id": { "_in": "X-Hasura-Project-Ids" } }
+   ```
+
+   Tables that belong to a project use the same check on their foreign key, for example `{ "project_id": { "_in": "X-Hasura-Project-Ids" } }`.
+
+</Steps>
+
+OAuth2 access tokens with a GraphQL scope carry the same custom claims as the user's sessions, so a client restricted to `graphql:role:user_mcp` sees only the user's projects. Claims are computed when a token is issued: a membership change applies to the client's next access token, at most one access-token lifetime later.
+
+## Client examples
+
+Each example shows the client type, redirect URIs, and scopes to register for one application, and how to set up the client in that application. The scopes follow the [With GraphQL access](#with-graphql-access) list from step 4. If your MCP server doesn't use GraphQL, leave out `graphql:role:user_mcp`.
+
+### Claude
+
+Create a **public client** with no secret and this redirect URI:
+
+```json
+{
+  "redirectUris": ["https://claude.ai/api/mcp/auth_callback"],
+  "scopes": ["openid", "offline_access", "graphql:role:user_mcp"]
+}
+```
+
+In Claude, add a custom connector with your MCP URL and the generated client ID, and leave the client secret blank. See [Connecting Claude](/products/ai/mcp/clients/claude) for how to add the connector and check the connection.
+
+### ChatGPT
+
+Create a **confidential client** with a secret and this redirect URI:
+
+```json
+{
+  "redirectUris": ["https://chatgpt.com/connector_platform_oauth_redirect"],
+  "scopes": ["openid", "profile", "email", "phone", "offline_access", "graphql:role:user_mcp"]
+}
+```
+
+Besides the scopes the MCP server advertises, ChatGPT requests identity scopes from Nhost Auth's OpenID configuration, such as `email`. Allow `profile`, `email`, and `phone` alongside the scopes from step 4 to avoid `invalid_scope` errors. These identity scopes do not change the GraphQL role restriction: keep `graphql:role:user_mcp`, not plain `graphql`.
+
+In ChatGPT, open **Plugins**, select **Add custom MCP server**, and set up OAuth with a predefined client: your MCP URL, the generated client ID, and the plaintext client secret. If you create the client through GraphQL, store only the bcrypt hash in Nhost. See [creating a confidential client](/products/auth/oauth2-provider/managing-clients#creating-a-confidential-client). If ChatGPT shows a redirect URI other than the one above, register that exact URI on the client.
+
+### Claude Code
+
+Create a **public client** with no secret and a loopback callback URL, for example:
+
+```json
+{
+  "redirectUris": ["http://localhost:8765/callback"],
+  "scopes": ["openid", "offline_access", "graphql:role:user_mcp"]
+}
+```
+
+Pass the generated client ID and the matching callback port, and no client secret:
+
+```bash
+claude mcp add --transport http \
+  --client-id <id> --callback-port 8765 \
+  my-app https://mcp.acme.com
+```
+
+Replace `https://mcp.acme.com` with your deployed MCP URL.
+
+Nhost ignores the port when matching loopback redirect URIs, but the scheme, host, and path must match. **`localhost` and `127.0.0.1` are different hosts**: registering one does not allow the other, so register the exact callback URL Claude Code uses. See [Claude Code's OAuth credential setup](https://code.claude.com/docs/en/mcp#use-pre-configured-oauth-credentials).
+
+## Verify the restriction
+
+- Confirm that a registered client can complete authorization with its configured callback and role scope.
+- Try a URL-based client ID after deleting its CIMD record. Authorization should fail with `401` and `invalid_client`.
+- Confirm that a role-restricted client cannot request plain `graphql` or an unlisted role scope.
+- Confirm that, as role `user_mcp`, a user who belongs to one project sees only that project's rows.
+- Confirm that the MCP discovery document at `/.well-known/oauth-protected-resource` advertises the role scope you configured.
+
+If authorization reports `invalid_scope`, compare the scopes the application requests with the client's allowed scopes and the MCP server's advertised scopes.
