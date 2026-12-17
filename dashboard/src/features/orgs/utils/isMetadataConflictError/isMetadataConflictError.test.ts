@@ -1,4 +1,4 @@
-import isMetadataConflictError from '@/features/orgs/utils/isMetadataConflictError/isMetadataConflictError';
+import isMetadataConflictError from './isMetadataConflictError';
 
 describe('isMetadataConflictError', () => {
   it('matches a metadata resource version conflict', () => {

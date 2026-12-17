@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactElement, Ref } from 'react';
-import { getNodeText } from '@/components/presentational/CodeBlock/getNodeText';
 import { CopyToClipboardButton } from '@/components/presentational/CopyToClipboardButton';
 import { cn } from '@/lib/utils';
+import { getNodeText } from './getNodeText';
 
 export interface CodeBlockPropsBase {
   filename?: string;

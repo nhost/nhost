@@ -11,7 +11,7 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 ### Tooling
 
 - **Package manager:** `pnpm` 12.3.4. Never `npm` or `yarn` — `settings.json` denies them.
-- **Linter/formatter:** **Biome** (config in root `biome.json` and `dashboard/biome.json`). Single quotes, space indentation, import sorting.
+- **Linter/formatter:** **Biome** (config in root `biome.json` and `dashboard/biome.jsonc`). Single quotes, space indentation, import sorting. Biome skips Markdown and YAML, and `files.includes` limits each project to the files its Nix check sees, so `biome check` gives the same result locally and in CI. When a project gains files its Nix check doesn't copy in, exclude them there too. When you turn a dashboard rule off, or decide not to enable one, set it to `"off"` in `dashboard/biome.jsonc` with a comment that says why.
 - **Monorepo orchestration:** **Turbo** (`turbo.json`). Run tasks via `turbo run <task>`.
 - **Node ≥ 22** required.
 
@@ -24,7 +24,6 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 - Use optional chaining (`?.`) and nullish coalescing (`??`).
 - Use `unknown` instead of `any` when type is unknown. No `any` unless absolutely necessary.
 - Strict mode is on; respect it.
-- Use `VoidFunction` for callback types that return nothing.
 
 ### Control flow
 
@@ -33,7 +32,7 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 ### Errors
 
 - `try/catch` with explicit error types.
-- Use `console.error` for logging errors (Biome allows `console.error`; warns on other console methods).
+- Use `console.error` for logging errors. In the dashboard, Biome's `noConsole` allows only `console.error`, `console.warn`, and `console.info`.
 
 ### Comments
 
@@ -46,6 +45,51 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 ## Dashboard (React / Next.js)
 
 Lives in `dashboard/`. Stack: React 19, TypeScript, Next.js (file-system routing), TanStack Query, Apollo Client, Tailwind CSS, Shadcn/Radix components.
+
+### Design principles
+
+- **Trace the existing behavior first.** Before adding a query, hook, or effect,
+  find who reads the data, who writes it, and what triggers a refresh.
+  Check which consumers can mount together. Extend the existing mechanism
+  when it already serves the same purpose.
+- **Give shared state one owner per scope.** For example, the header and
+  overview should read the same project status and share one refresh policy.
+  Derive what each view needs instead of copying query results into local state
+  and keeping them in sync with effects.
+- **Compose independent responsibilities.** Keep code that changes together in
+  one place. Split work when its dependencies or lifetime differ. For example,
+  separate sign-in from project access so pages that only require sign-in
+  never fetch project data. Before adding code to keep two parts in sync,
+  check whether moving the state or changing when work starts and stops
+  would make that code unnecessary.
+- **Preserve shared contracts.** Before making a prop or parameter optional,
+  widening a type, or adding a flag, check which guarantees callers rely on.
+  Make exceptions explicit or compose behavior at the call site. A toast helper
+  can allow `null` to skip a success message while still requiring the field.
+- **Tie effects to their scope.** Start work only when its inputs are ready.
+  Stop timers and subscriptions when their scope changes or unmounts.
+  Cancel or ignore late responses so a previous project's data can't replace
+  the current project's data.
+- **Check the cost of another consumer.** Calling the same hook twice shares
+  code, not necessarily a polling loop. Share refresh work across views of the
+  same data. Subscribe only to the values a view uses so unrelated changes
+  don't trigger extra renders.
+
+### Mandatory post-change checks
+
+After every change in `dashboard/`, before reporting work as complete, run from `dashboard/`, inside its dev shell (`nix develop .#dashboard`, which provides Biome):
+
+```bash
+pnpm check:changed
+```
+
+It checks what changed in `dashboard/` against `main`, uncommitted and untracked files included. On a stacked branch, `pnpm check:changed --base=<parent branch>` checks only the branch's own changes.
+
+1. Biome on the changed files. It applies formatting, import sorting and safe fixes itself, so commit the files it rewrites, and fails on any finding left, warnings included.
+2. `tsc`, dependency-cruiser and the suppression guard on the whole project, since a change can break code it doesn't touch.
+3. Vitest on the tests related to the changed files, once the steps above pass.
+
+Treat every failure as a blocker: fix the code and run the command again until it passes. Never make it pass by adding a suppression comment, loosening `biome.jsonc` or regenerating a baseline. `pnpm test` stays the full suite that CI runs.
 
 ### Folder structure
 
@@ -103,7 +147,7 @@ Start low and move code up only when a second user needs it.
 
 #### Enforcement
 
-dependency-cruiser checks the import rules above with `pnpm lint:deps`, which `pnpm test` runs. The config is `dashboard/.dependency-cruiser.cjs`; its `TRANSITIONAL` entries give the code in the migration table below its target role, so the rules apply as if that code had already moved. `dashboard/.dependency-cruiser-known-violations.json` lists the violations that existed when the rules were introduced: CI ignores those and fails on any new one.
+dependency-cruiser checks the import rules above with `pnpm lint:deps`, which `pnpm check:changed` and `pnpm test` run. The config is `dashboard/.dependency-cruiser.cjs`; its `TRANSITIONAL` entries give the code in the migration list its target role, so the rules apply as if that code had already moved. `dashboard/.dependency-cruiser-known-violations.json` lists the violations that existed when the rules were introduced: CI ignores those and fails on any new one.
 
 - Never add a violation to that file. Fix the import, or move the code to where the rules allow it.
 - After removing a listed violation, run `pnpm lint:deps:baseline`, which only removes entries.
@@ -111,49 +155,31 @@ dependency-cruiser checks the import rules above with `pnpm lint:deps`, which `p
 
 #### Migration in progress
 
-Parts of `src/` don't match this structure yet. Each row goes away when its move lands, together with its `TRANSITIONAL` entry in the dependency-cruiser config if it has one; until then, add new code to the current location, not the target.
+Parts of `src/` don't match this structure yet, and new code goes to their current location, not the target. Before adding code to a folder, check whether `.claude/docs/dashboard-folder-migration.md` lists it.
 
-| Target | Current location |
+### Size and complexity
+
+Biome limits how large and complex dashboard code may get. Each limit is Biome's default:
+
+| Biome rule | Limit |
 |---|---|
-| `page-layout/` | `components/layout/{AppLayout,StandaloneLayout,AuthFlowLayout,BaseLayout,Header,AccountMenu,DashboardNavigation}` |
-| `components/ui/v3/settings-card.tsx` | `components/layout/SettingsCard` |
-| `components/common/` | `components/presentational/` |
-| `hooks/useMediaQuery` | `components/common/useMediaQuery` |
-| `providers/Dialog` | `components/common/DialogProvider` |
-| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
-| `features/account/{sign-in,sign-up}` | `features/auth/` |
-| `features/orgs/{billing,members,settings,project-list}` | `features/orgs/components/{billing,members,general,projects}` |
-| `features/orgs/projects/auth` | `features/orgs/projects/{authentication,jwt,roles,permissions}` |
-| `features/orgs/projects/functions` | `features/orgs/projects/serverless-functions`, `features/serverless-functions` |
-| `features/orgs/projects/run` | `features/orgs/projects/{run,services}` |
-| `features/orgs/projects/graphql` | `features/orgs/projects/{graphql,hasura,remote-schemas}` |
-| `features/orgs/projects/deployments` | `features/orgs/projects/{deployments,git}` |
-| `features/orgs/projects/environment-variables` | `features/orgs/projects/environmentVariables` |
-| `features/orgs/projects/general` | `features/orgs/components/TransferProject` |
-| `features/orgs/components` | `components/layout/Header/OrganizationPlanBadge` |
-| `providers/Elevation` | `components/common/ElevateSessionDialog` |
-| The `getLayout` of `pages/account` | `features/account/settings/components/AccountSettingsLayout` |
-| `page-layout/SupportLayout` | `getSupportLayout` and `getSupportHubLayout` (with `SupportArea` and `SupportHubLayout`) in `features/support/components/SupportArea.tsx`; `SupportError` and `SupportBreadcrumb` get their own folders in `features/support/components` |
-| `components/common/UserAvatar` | `components/layout/AccountMenu/{UserAvatar.tsx,constants.ts}` |
-| `hooks/useIsPlatform` | `features/orgs/projects/common/hooks/useIsPlatform` |
-| `features/orgs/hooks/{useOrgs,useCurrentOrg}` | `features/orgs/projects/hooks/{useOrgs,useCurrentOrg}` |
+| `noExcessiveCognitiveComplexity` | 15 |
+| `noExcessiveLinesPerFunction` | 50 lines, blank lines and comments not counted; test code (`*.test.*`, `*.spec.*`, `src/tests/`, `e2e/`) is exempt |
+| `noExcessiveLinesPerFile` | 300 lines, blank lines and comments not counted; test code and CSS are exempt |
 
-### Imports
+When code goes over a limit, split it:
 
-- Use **absolute imports via `@/`** for imports outside the current directory (configured in `tsconfig.json`). Example: `import Button from '@/components/ui/v3/button';`.
-- **Sibling imports may use `./...`**. Example: `import ConditionRow from './ConditionRow';`. Preserve existing sibling imports when making unrelated changes.
-- **No parent-directory imports** (`../...`) — Biome enforces this.
-- Group imports: React → external libraries → absolute imports → absolute type imports → sibling imports.
-- Type-only imports use `import type { Foo } from '@/types'`.
-- Imports from `@testing-library/react*` are restricted — use `@/tests/testUtils`.
+- Move logic that doesn't need React into a pure function in `utils/`, with a unit test.
+- Move state and effects into a custom hook in `hooks/`.
+- Move part of the JSX into a subcomponent.
+- Return early instead of nesting conditions, and use a lookup object instead of a long `if` or `switch` chain.
+
+Code that broke a limit when its rule was introduced carries a `biome-ignore` comment. Never add one for these rules; split the code instead. `pnpm lint:suppressions`, part of `pnpm check:changed` and `pnpm test`, fails when the number of these comments goes up. It also fails on a `biome-ignore` that names only `lint` or a rule group, such as `lint/complexity`, on a `biome-ignore-all` or `biome-ignore-start` for one of these rules, which would also cover code added later, and on a Biome config change that turns one of these rules off or changes its limit. When you change a suppressed function, refactor it if you reasonably can and delete the comment, then run `pnpm lint:suppressions:update` to lower the count in `dashboard/biome-suppressions.json`. The check fails until you do, so the freed count can't be used for a new suppression.
 
 ### Components
 
-- `.tsx` for React components.
-- Function components with TypeScript interfaces for props.
+- Declare component props as a named TypeScript `interface` rather than an inline object type.
 - Take `ref` as a regular prop, not `forwardRef`; type Radix wrapper props as `React.ComponentProps<typeof Primitive.Root>`.
-- Avoid `React.FC`; prefer explicit prop types.
-- Write components as function declarations; Biome's `useReactFunctionComponentDefinition` enforces it.
 - Use Shadcn / `ui/v3` components.
 
 ### Naming
@@ -167,32 +193,34 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 
 ### Styling
 
-- Tailwind CSS with `tailwind-merge` and `clsx`.
-- Use `cn()` from `@/lib/utils` for class merging: `className={cn('base-class', variant && 'variant-class', { 'bg-red-500': isError }, className)}`.
+- Tailwind CSS. Combine class names with `cn()` from `@/lib/utils`, which merges conflicting Tailwind classes so a caller's `className` wins: `className={cn('base-class', variant && 'variant-class', { 'bg-red-500': isError }, className)}`. dependency-cruiser's `class-names-through-cn` rule keeps `clsx` and `tailwind-merge` imports in `cn`.
 - Component variants use `class-variance-authority` (see `button.tsx`).
 
 ### Errors (dashboard-specific)
 
-- Toast notifications for user-facing errors via `react-hot-toast`.
+- An action that waits for a request shows its loading, success, and error toasts through `execPromiseWithErrorToast` from `@/features/orgs/utils/execPromiseWithErrorToast`, with `{ loadingMessage, successMessage, errorMessage }`. Its error toast shows the API's message; don't write your own `try`/`catch` with toasts.
+- When the screen shows the outcome itself, as a form with inline errors or the sign-in page does, toast only what it doesn't show, with `showSuccessToast` or `showErrorToast` from `@/utils/toast`.
+- A message not tied to a request, such as a clipboard confirmation, uses `triggerToast` from `@/utils/toast`, or `showErrorToast` for an error such as a parse error.
+- The app's `<Toaster>` sets the toast style, so don't pass one. dependency-cruiser's `toasts-through-helpers` rule keeps `react-hot-toast` imports in these helpers.
+- `tsc` types a caught value as `unknown`. Get its message with `getCaughtErrorMessage(error, fallback)` from `@/utils/getCaughtErrorMessage`.
 - Component-level error handling via `react-error-boundary`.
-- For mutations / async operations that should show loading/success/error toasts, use `execPromiseWithErrorToast` from `@/features/orgs/utils/execPromiseWithErrorToast` with `{ loadingMessage, successMessage, errorMessage }`.
 
 ### Forms
 
 - `react-hook-form` for forms.
-- `zod` or `yup` for validation, via `@hookform/resolvers`.
+- `zod` for validation, via `@hookform/resolvers`. yup is being removed: dependency-cruiser's `no-yup` rule rejects new imports of it, and its known violations list the files that still use it.
 
 ### State
 
-- **Server state:** TanStack Query (React Query). For mutations, use `isPending`, not the deprecated `isLoading`.
-- **UI state:** local `useState` / `useReducer`.
+- **Server data:** pick the client by the API you call:
+  - The platform API: the Apollo hooks generated into `@/generated/graphql`, with two exceptions that use TanStack Query around `nhost.graphql.request`:
+    - Support requests, as each needs its own `user` or `support` role; see `src/features/support/CLAUDE.md`.
+    - Project data the whole app shares (`useProject`, `useProjectWithState`, `useGetNhostFunctions`): other code refreshes it by its query key, such as `['project', subdomain]`, and `useProjectWithState` polls the project's state.
+  - A project's GraphQL API, including the AI schema in `@/generated/graphite`: the generated Apollo hooks with `client: useRemoteApplicationGQLClient()`.
+  - A project's Hasura metadata, SQL, and migrations APIs: TanStack Query hooks around their fetchers, such as `metadataOperation` and `writeMetadata`, invalidating the affected queries after a write.
+- **Mutation status:** with TanStack Query, use `isPending`, not the deprecated `isLoading`.
 - **Table data:** `useTableSchemaQuery` if you only need columns / FK relations; `useTableQuery` only when you also need row data.
-
-### GraphQL
-
-- Import generated dashboard GraphQL from `@/generated/graphql`; import generated Graphite from `@/generated/graphite`. Do not import generated files via `@/utils/__generated__/*`.
-- `graphql-request` for simple queries; `@apollo/client` for complex cases.
-- MSW handlers in `src/tests/msw/mocks/`.
+- **Hasura metadata:** send metadata writes with `writeMetadata` from `@/utils/hasura-api/metadataFetch` unless the hook already switches to a `*Migration.ts` sibling for local projects; locally it also saves the change to `nhost/metadata`. Reads, reloads, and event and scheduled-event runs use `metadataOperation`.
 
 ### Navigation
 
@@ -201,36 +229,44 @@ A page's `getLayout` composes a shell from `components/layout/` with guards and 
 - Organization pages: `<AppLayout><OrganizationScope>{page}</OrganizationScope></AppLayout>`.
 - Project pages: `<AppLayout><ProjectScope><ProjectStateGate>{page}</ProjectStateGate></ProjectScope></AppLayout>`. `ProjectScope` does not include the project-state gate, so every project page adds `ProjectStateGate` itself. Navigation that must stay usable while the project is paused goes between `ProjectScope` and `ProjectStateGate`. `ProjectScope` clears the TanStack Query cache and the project configuration in the Apollo cache when the user switches projects or leaves project pages (`useClearQueryCacheOnProjectChange`), so keep it the direct child of `AppLayout`; `ProjectStateGate` may remount on section navigation without clearing it.
 - Project settings pages: `<AppLayout><ProjectScope><ProjectStateGate><SettingsGuard><SettingsArea>{page}</SettingsArea></SettingsGuard></ProjectStateGate></ProjectScope></AppLayout>`.
+- Sections with route tabs (Database, GraphQL, …) use their area component from `features/orgs/projects/<area>/layout/<Area>Area.tsx` inside `ProjectScope`. Each area passes its route tabs to the shared `AreaLayout` (`features/orgs/projects/common/layout/AreaLayout`; new tabbed areas do the same), which composes `ProjectStateGate` below the tabs, keeping navigation available while the project is paused; do not add a second gate to these pages. Their settings pages wrap the settings content in `SettingsGuard` and `SettingsArea`.
 - Pages outside an organization: `<StandaloneLayout><AuthGuard>{page}</AuthGuard></StandaloneLayout>`.
 
-When adding a new feature page, check whether it needs to be registered in each of these:
+When creating a new feature page, check whether it needs to be added to:
 
 - The `runningProjectPages` list in `features/orgs/guards/ProjectStateGate/projectStatePages.ts` (and `sidebarSkeletonPages` if the page has a sidebar), which `ProjectStateGate` reads via `requiresRunningProject()` / `hasSidebarSkeleton()` to show the project-state screen. They only take effect on pages that compose `ProjectStateGate`.
 - `components/layout/DashboardNavigation/ProjectNavigation.tsx` or `components/layout/DashboardNavigation/OrganizationNavigation.tsx` for visible sidebar entries.
+- The area's `features/orgs/projects/<area>/layout/<Area>RouteTabs.tsx` for its route tabs.
 - `features/command-palette/catalog.tsx` (page names, routes, palette gates via `isHiddenFromPalette`, URL helpers) and `features/command-palette/tree.tsx` (search keywords, ids, hierarchy) so the command palette finds it. A page's palette `gate` only hides it in the command palette; it does not control sidebar entries or direct page access.
 
 ### Testing
 
-- **Runner:** Vitest. Globals (`describe`, `it`, `expect`, `beforeEach`, etc.) are provided — do not import them. Biome's `noRestrictedImports` rejects these imports; importing `vi` and Vitest types is fine.
-- **Test functions:** use `it`, not `test`, both at the top level and inside `describe`. Biome's `useConsistentTestIt` enforces this in `src/**/*.test.*` and `src/**/*.spec.*`; Playwright tests in `e2e/` keep `test` from `@playwright/test`.
-- **Component testing:** React Testing Library. Use `render()` and `screen` from `@/tests/testUtils`.
+- **Stack:** Vitest and React Testing Library through `@/tests/testUtils`; Playwright in `e2e/`. Biome enforces the imports and `it` over `test`.
 - **Interactions:** use `TestUserEvent` from `@/tests/testUtils` (user-event). Use `fireEvent` only when user events can't express the test.
-- **API mocking:** MSW (Mock Service Worker). Mock responses, not components. Mocking hooks like `useRouter` is acceptable.
+- **API mocking:** MSW (Mock Service Worker), with handlers in `src/tests/msw/mocks/`. Mock responses, not components. Mocking hooks like `useRouter` is acceptable.
 - **Async assertions:** `waitFor()`.
 - **Next.js router:** mock with `vi.mock('next/router', ...)`.
-- **Test file naming:** `*.test.tsx` or `*.spec.tsx` alongside source files.
+- Route-entry tests for files under `src/pages/` belong under `src/tests/pages/` because the default Next.js page extensions treat colocated test files as routes.
 - Reference example: `src/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckEditor.test.tsx` (MSW setup, `TestWrapper` with `react-hook-form`, grouping by `describe`, async assertions with `waitFor`).
 
-### Tool usage
+### Testing and review
 
-- **Prefer the LSP tool** for TypeScript/TSX symbol lookups (references, definitions, hover/type info, rename impact). The LSP understands aliased imports, re-exports through barrels, and dynamic imports; grep does not.
-- Use grep only for non-semantic searches: file globs, text in comments/strings, config files, GraphQL/SQL.
+Test what must stay true for users and consumers, not which hooks run.
+Cover the transitions that put that behavior at risk, such as a project switch
+with a request in flight or a failed refresh followed by recovery.
 
-### Commit messages
+For example, if two views must share one poll per interval, mount the second
+view halfway through an interval. Count requests with MSW across several
+intervals and check that both views update. A shared initial request can hide
+independent timers. After the owner unmounts, verify that polling stops.
 
-`TYPE(dashboard): SUMMARY` where `TYPE` is `feat`, `fix`, or `chore`.
+During review, ask:
 
-Examples: `feat(dashboard): add user profile settings page`, `fix(dashboard): resolve authentication redirect loop`.
+- What would break if we removed the new logic? Could an existing owner or a
+  simpler design prevent that failure?
+- Does an exception for one caller weaken a guarantee for everyone else?
+- What dependencies or requests does this add for pages that don't need the feature?
+- What work continues after navigation, and which test would catch a stale update?
 
 ---
 

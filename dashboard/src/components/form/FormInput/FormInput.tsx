@@ -78,6 +78,7 @@ interface FormInputProps<
   onBlur?: FocusEventHandler<HTMLInputElement>;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function FormInput<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
@@ -111,6 +112,7 @@ function FormInput<
     <FormField
       control={control}
       name={name}
+      // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
       render={({ field, fieldState }) => {
         const baseFieldProps = isNotEmptyValue(transform)
           ? getTransformedFieldProps(field, transform)

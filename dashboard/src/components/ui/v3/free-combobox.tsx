@@ -1,6 +1,6 @@
 import { type ReactNode, type Ref, useState } from 'react';
-import { Combobox, type ComboboxOption } from '@/components/ui/v3/combobox';
-import { CommandCreateItem } from '@/components/ui/v3/command';
+import { Combobox, type ComboboxOption } from './combobox';
+import { CommandCreateItem } from './command';
 
 export type { ComboboxOption };
 

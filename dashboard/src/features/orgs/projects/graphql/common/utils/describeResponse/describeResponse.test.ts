@@ -4,7 +4,7 @@ import {
   formatDuration,
   formatSize,
   isOwnedResponseShown,
-} from '@/features/orgs/projects/graphql/common/utils/describeResponse';
+} from './index';
 
 function response(overrides: Partial<TransportResponse>): TransportResponse {
   return {

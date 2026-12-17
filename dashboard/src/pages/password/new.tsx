@@ -2,7 +2,6 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { type ReactElement, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { toast } from 'react-hot-toast';
 import * as Yup from 'yup';
 import { SignInRightColumn } from '@/components/auth/SignInRightColumn';
 import { NavLink } from '@/components/common/NavLink';
@@ -14,7 +13,7 @@ import { GuestGuard } from '@/features/auth/GuestGuard';
 import { isTurnstileEnabled } from '@/features/auth/utils/turnstile';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 
 const validationSchema = Yup.object({
   email: Yup.string().label('Email').email().required(),
@@ -30,6 +29,7 @@ const validationSchema = Yup.object({
 
 export type NewPasswordFormValues = Yup.InferType<typeof validationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function NewPasswordPage() {
   const nhost = useNhostClient();
   const [isSent, setIsSent] = useState(false);
@@ -71,9 +71,8 @@ export default function NewPasswordPage() {
       );
       setIsSent(true);
     } catch {
-      toast.error(
+      showErrorToast(
         'An error occurred while resetting password. Please try again.',
-        getToastStyleProps(),
       );
     }
   }

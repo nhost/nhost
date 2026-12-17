@@ -3,7 +3,7 @@ import {
   composeRequestHeaders,
   type GraphQLPlaygroundSelection,
   withRequestHeaders,
-} from '@/features/orgs/projects/graphql/common/utils/composeRequestHeaders';
+} from './index';
 
 const adminSecret = 'admin-secret';
 const selection: GraphQLPlaygroundSelection = {

@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import CodeMirror, {
   Decoration,
   type DecorationSet,
@@ -21,7 +22,6 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import SupportEditorAttachment from '@/features/support/components/SupportEditorAttachment';
 import {
   SUPPORT_ATTACHMENT_TOKEN_PATTERN,
   type SupportAttachmentScope,
@@ -29,6 +29,7 @@ import {
 } from '@/features/support/utils/attachments';
 import { codeMirrorAppBackground } from '@/lib/codeMirrorAppTheme';
 import { cn } from '@/lib/utils';
+import SupportEditorAttachment from './SupportEditorAttachment';
 
 export interface SupportEditorHandle {
   readonly view: EditorView | undefined;
@@ -100,6 +101,7 @@ const basicSetup = {
   syntaxHighlighting: false,
 };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function SupportAttachmentEditor({
   ref,
   value,
@@ -151,6 +153,7 @@ function SupportAttachmentEditor({
     [],
   );
 
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const decorations = useMemo(() => {
     class AttachmentWidget extends WidgetType {
       constructor(readonly token: AttachmentToken) {
@@ -244,6 +247,7 @@ function SupportAttachmentEditor({
     });
   }, [refresh, uploadPrefix]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   function getAttachmentDrop(x: number, y: number) {
     const source = draggedAttachment.current;
     const view = editor.current?.view;
@@ -437,6 +441,7 @@ function SupportAttachmentEditor({
         dropCaret.current?.setAttribute('hidden', '');
         draggedAttachment.current = null;
       }}
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
       onDragOverCapture={(event) => {
         if (event.dataTransfer.types.includes(ATTACHMENT_DRAG_TYPE)) {
           event.preventDefault();

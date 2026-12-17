@@ -1,8 +1,8 @@
 import { type DocumentNode, print } from 'graphql';
 import { createClient } from 'graphql-ws';
 import { useEffect, useRef } from 'react';
-import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useNhostClient } from '@/providers/nhost';
+import { useSupportSession } from './useSupportSession';
 
 interface SupportSubscriptionOptions<TData> {
   document: DocumentNode;
@@ -29,6 +29,7 @@ function retryWait(retries: number) {
 // closes it at token expiry. graphql-ws ends a subscription on its first
 // `error` message, which Constellation sends when a poll fails, so the hook
 // subscribes again with the same backoff.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useSupportSubscription<TData>({
   document,
   variables,

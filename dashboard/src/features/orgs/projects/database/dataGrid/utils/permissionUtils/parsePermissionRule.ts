@@ -1,9 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { HasuraOperator } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
-import type {
-  GroupNode,
-  RuleNode,
-} from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils/types';
+import type { GroupNode, RuleNode } from './types';
 
 // _is_null is intentionally excluded here — it requires special handling to
 // normalize boolean values to strings for the UI (see the _is_null branch below).
@@ -39,6 +36,8 @@ const HASURA_OPERATORS: ReadonlySet<string> = new Set<HasuraOperator>([
   '_has_keys_all',
 ]);
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function parsePermissionRule(
   permissionRule: Record<string, unknown>,
   columnPrefix?: string,

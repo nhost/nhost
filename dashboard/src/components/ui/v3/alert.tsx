@@ -14,8 +14,7 @@ const alertVariants = cva('relative w-full rounded-lg border p-4', {
   variants: {
     variant: {
       default: 'bg-background text-foreground',
-      destructive:
-        'border-destructive/50 text-destructive dark:border-destructive',
+      destructive: 'border-destructive/30 bg-destructive/10 text-foreground',
       warning: 'border-warning/30 bg-warning/10 text-foreground',
       success: 'border-emerald-500/30 bg-emerald-500/10 text-foreground',
     },

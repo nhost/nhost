@@ -1,5 +1,4 @@
 import { useFormContext } from 'react-hook-form';
-import { useCustomCheckMode } from '@/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckModeProvider';
 import {
   isConditionNode,
   isExistsNode,
@@ -7,6 +6,7 @@ import {
   isRelationshipNode,
   type RuleNode,
 } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils';
+import { useCustomCheckMode } from './CustomCheckModeProvider';
 
 export interface FilterErrorsSummaryProps {
   name: string;
@@ -43,6 +43,7 @@ function nodeHeader(node: unknown): string {
   return '';
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function collect(
   errors: unknown,
   tree: unknown,
