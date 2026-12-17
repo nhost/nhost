@@ -222,7 +222,8 @@ CREATE TABLE auth.oauth2_refresh_tokens (
     user_id uuid NOT NULL,
     scopes text[] DEFAULT '{}'::text[] NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    expires_at timestamp with time zone NOT NULL
+    expires_at timestamp with time zone NOT NULL,
+    metadata jsonb
 );
 
 
@@ -461,6 +462,26 @@ COMMENT ON TABLE auth.user_security_keys IS 'User webauthn security keys. Don''t
 
 
 --
+-- Name: user_throttles; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.user_throttles (
+    user_id uuid NOT NULL,
+    key text NOT NULL,
+    resets_at timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE auth.user_throttles OWNER TO postgres;
+
+--
+-- Name: TABLE user_throttles; Type: COMMENT; Schema: auth; Owner: postgres
+--
+
+COMMENT ON TABLE auth.user_throttles IS 'Per-user attempt throttles. resets_at is when the user has the full budget for key back. Don''t modify its structure as Hasura Auth relies on it to function properly.';
+
+
+--
 -- Name: users; Type: TABLE; Schema: auth; Owner: postgres
 --
 
@@ -672,6 +693,14 @@ ALTER TABLE ONLY auth.user_security_keys
 
 ALTER TABLE ONLY auth.user_security_keys
     ADD CONSTRAINT user_security_keys_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: user_throttles user_throttles_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.user_throttles
+    ADD CONSTRAINT user_throttles_pkey PRIMARY KEY (user_id, key);
 
 
 --
@@ -955,6 +984,14 @@ ALTER TABLE ONLY auth.user_roles
 
 ALTER TABLE ONLY auth.user_security_keys
     ADD CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES auth.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: user_throttles fk_user_throttles_user; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.user_throttles
+    ADD CONSTRAINT fk_user_throttles_user FOREIGN KEY (user_id) REFERENCES auth.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
 
 --

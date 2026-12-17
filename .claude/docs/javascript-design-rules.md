@@ -47,6 +47,34 @@ The document has three sections: **Repo-wide rules** apply everywhere; **Dashboa
 
 Lives in `dashboard/`. Stack: React 19, TypeScript, Next.js (file-system routing), TanStack Query, Apollo Client, Tailwind CSS, Shadcn/Radix components.
 
+### Design principles
+
+- **Trace the existing behavior first.** Before adding a query, hook, or effect,
+  find who reads the data, who writes it, and what triggers a refresh.
+  Check which consumers can mount together. Extend the existing mechanism
+  when it already serves the same purpose.
+- **Give shared state one owner per scope.** For example, the header and
+  overview should read the same project status and share one refresh policy.
+  Derive what each view needs instead of copying query results into local state
+  and keeping them in sync with effects.
+- **Compose independent responsibilities.** Split behavior when its dependencies
+  or lifetime differ. For example, compose authentication and project access
+  checks so pages that only require sign-in never fetch project data.
+  Keep project-specific error handling in the caller of a generic toast helper.
+  Keep code that changes together in one place.
+- **Preserve shared contracts.** Before making a prop or parameter optional,
+  widening a type, or adding a flag, check which guarantees callers rely on.
+  Make exceptions explicit or compose behavior at the call site. A toast helper
+  can allow `null` to skip a success message while still requiring the field.
+- **Tie effects to their scope.** Start work only when its inputs are ready.
+  Stop timers and subscriptions when their scope changes or unmounts.
+  Cancel or ignore late responses so a previous project's data can't replace
+  the current project's data.
+- **Check the cost of another consumer.** Calling the same hook twice shares
+  code, not necessarily a polling loop. Share refresh work across views of the
+  same data. Subscribe only to the values a view uses so unrelated changes
+  don't trigger extra renders.
+
 ### Folder structure
 
 `dashboard/src` has four layers. Imports point down this list, never up:
@@ -120,7 +148,7 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 | `components/common/` | `components/presentational/` |
 | `hooks/useMediaQuery` | `components/common/useMediaQuery` |
 | `providers/Dialog` | `components/common/DialogProvider` |
-| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `UpgradeToProBanner`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
+| The features that use them | Product components in `components/common/` (`SelectOrg`, `SelectOrgAndProject`, `OpenTransferDialogButton`, `PermissionsGrid`, `PermissionsGridLayout`, `PermissionSettingsSection`, `RoleActionSwitcher`, `ApplyLocalSettingsDialog`), `components/analytics/`, `components/auth/` |
 | `features/account/{sign-in,sign-up}` | `features/auth/` |
 | `features/orgs/{billing,members,settings,project-list}` | `features/orgs/components/{billing,members,general,projects}` |
 | `features/orgs/projects/auth` | `features/orgs/projects/{authentication,jwt,roles,permissions}` |
@@ -153,7 +181,7 @@ Parts of `src/` don't match this structure yet. Each row goes away when its move
 - Function components with TypeScript interfaces for props.
 - Take `ref` as a regular prop, not `forwardRef`; type Radix wrapper props as `React.ComponentProps<typeof Primitive.Root>`.
 - Avoid `React.FC`; prefer explicit prop types.
-- Arrow functions are allowed for components.
+- Write components as function declarations; Biome's `useReactFunctionComponentDefinition` enforces it.
 - Use Shadcn / `ui/v3` components.
 
 ### Naming
@@ -220,6 +248,24 @@ When adding a new feature page, check whether it needs to be registered in each 
 - **Next.js router:** mock with `vi.mock('next/router', ...)`.
 - **Test file naming:** `*.test.tsx` or `*.spec.tsx` alongside source files.
 - Reference example: `src/features/orgs/projects/database/dataGrid/components/CustomCheckEditor/CustomCheckEditor.test.tsx` (MSW setup, `TestWrapper` with `react-hook-form`, grouping by `describe`, async assertions with `waitFor`).
+
+### Testing and review
+
+Test what must stay true for users and consumers, not which hooks run.
+Cover the transitions that put that behavior at risk, such as a project switch
+with a request in flight or a failed refresh followed by recovery.
+
+For example, if two views must share one poll per interval, mount the second
+view halfway through an interval. Count requests with MSW across several
+intervals and check that both views update. A shared initial request can hide
+independent timers. After the owner unmounts, verify that polling stops.
+
+During review, ask:
+
+- Which existing owner could handle this change? What would justify another one?
+- Does an exception for one caller weaken a guarantee for everyone else?
+- What dependencies or requests does this add for pages that don't need the feature?
+- What work continues after navigation, and which test would catch a stale update?
 
 ### Tool usage
 

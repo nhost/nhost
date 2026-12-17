@@ -16,7 +16,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
-import { CommandRow } from '@/features/command-palette/components/CommandRow';
+import CommandRow from '@/features/command-palette/components/CommandRow';
 import { Kbd } from '@/features/command-palette/components/Kbd';
 import { useAnimatedHeight } from '@/features/command-palette/hooks/useAnimatedHeight';
 import { isContainer } from '@/features/command-palette/lib/machine';
@@ -170,12 +170,12 @@ interface CommandPaletteItemsProps {
   selectedValue: string;
 }
 
-const CommandPaletteItems = ({
+function CommandPaletteItems({
   sections,
   onSelectNode,
   selectedValue,
-}: CommandPaletteItemsProps) =>
-  sections.map((section, index) => (
+}: CommandPaletteItemsProps) {
+  return sections.map((section, index) => (
     <CommandGroup heading={section.title} key={section.id}>
       {section.items.map((item) => (
         <CommandRow
@@ -188,8 +188,9 @@ const CommandPaletteItems = ({
       {index < sections.length - 1 && <CommandSeparator />}
     </CommandGroup>
   ));
+}
 
-export const CommandPalette = (props: CommandPaletteProps) => {
+export function CommandPalette(props: CommandPaletteProps) {
   const {
     open,
     onOpenChange,
@@ -515,4 +516,4 @@ export const CommandPalette = (props: CommandPaletteProps) => {
       </DialogContent>
     </Dialog>
   );
-};
+}

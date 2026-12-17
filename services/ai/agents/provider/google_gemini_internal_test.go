@@ -89,6 +89,7 @@ func collectGoogleGeminiEvents(ch <-chan Event) collectedGoogleGeminiEvents {
 			result.content += event.Content
 		case EventComplete:
 			result.stopReasons = append(result.stopReasons, event.StopReason)
+		case EventUsage:
 		case EventError:
 			result.err = event.Error
 		case EventToolUseStart, EventToolUseDelta, EventToolUseDone:

@@ -59,6 +59,7 @@ func TestAccessTokenClaimsAtBothGrants(
 							ClientID: clientID, Scopes: []string{"profile"},
 						},
 					},
+					nil,
 					slog.Default(),
 				)
 				if oauthErr != nil || resp == nil || resp.AccessToken != "signed-access" {

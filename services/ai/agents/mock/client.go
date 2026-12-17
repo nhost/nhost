@@ -107,9 +107,9 @@ func (mr *MockhasuraClientMockRecorder) GetAgent(ctx, id any, interceptors ...an
 }
 
 // GetAgentMessages mocks base method.
-func (m *MockhasuraClient) GetAgentMessages(ctx context.Context, where *hasura.AiAgentMessagesBoolExp, interceptors ...clientv2.RequestInterceptor) (*hasura.GetAgentMessages, error) {
+func (m *MockhasuraClient) GetAgentMessages(ctx context.Context, where hasura.AiAgentMessagesBoolExp, limit *int64, direction hasura.OrderBy, interceptors ...clientv2.RequestInterceptor) (*hasura.GetAgentMessages, error) {
 	m.ctrl.T.Helper()
-	varargs := []any{ctx, where}
+	varargs := []any{ctx, where, limit, direction}
 	for _, a := range interceptors {
 		varargs = append(varargs, a)
 	}
@@ -120,9 +120,9 @@ func (m *MockhasuraClient) GetAgentMessages(ctx context.Context, where *hasura.A
 }
 
 // GetAgentMessages indicates an expected call of GetAgentMessages.
-func (mr *MockhasuraClientMockRecorder) GetAgentMessages(ctx, where any, interceptors ...any) *gomock.Call {
+func (mr *MockhasuraClientMockRecorder) GetAgentMessages(ctx, where, limit, direction any, interceptors ...any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	varargs := append([]any{ctx, where}, interceptors...)
+	varargs := append([]any{ctx, where, limit, direction}, interceptors...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAgentMessages", reflect.TypeOf((*MockhasuraClient)(nil).GetAgentMessages), varargs...)
 }
 
@@ -146,6 +146,26 @@ func (mr *MockhasuraClientMockRecorder) GetAgentSession(ctx, id any, interceptor
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAgentSession", reflect.TypeOf((*MockhasuraClient)(nil).GetAgentSession), varargs...)
 }
 
+// GetContextCheckpoint mocks base method.
+func (m *MockhasuraClient) GetContextCheckpoint(ctx context.Context, sessionID string, interceptors ...clientv2.RequestInterceptor) (*hasura.GetContextCheckpoint, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, sessionID}
+	for _, a := range interceptors {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetContextCheckpoint", varargs...)
+	ret0, _ := ret[0].(*hasura.GetContextCheckpoint)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetContextCheckpoint indicates an expected call of GetContextCheckpoint.
+func (mr *MockhasuraClientMockRecorder) GetContextCheckpoint(ctx, sessionID any, interceptors ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, sessionID}, interceptors...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetContextCheckpoint", reflect.TypeOf((*MockhasuraClient)(nil).GetContextCheckpoint), varargs...)
+}
+
 // InsertAgentMessages mocks base method.
 func (m *MockhasuraClient) InsertAgentMessages(ctx context.Context, objects []*hasura.AiAgentMessagesInsertInput, interceptors ...clientv2.RequestInterceptor) (*hasura.InsertAgentMessages, error) {
 	m.ctrl.T.Helper()
@@ -164,4 +184,24 @@ func (mr *MockhasuraClientMockRecorder) InsertAgentMessages(ctx, objects any, in
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, objects}, interceptors...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertAgentMessages", reflect.TypeOf((*MockhasuraClient)(nil).InsertAgentMessages), varargs...)
+}
+
+// SaveContextCheckpoint mocks base method.
+func (m *MockhasuraClient) SaveContextCheckpoint(ctx context.Context, checkpoint hasura.AiAgentContextCheckpointsInsertInput, interceptors ...clientv2.RequestInterceptor) (*hasura.SaveContextCheckpoint, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, checkpoint}
+	for _, a := range interceptors {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SaveContextCheckpoint", varargs...)
+	ret0, _ := ret[0].(*hasura.SaveContextCheckpoint)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SaveContextCheckpoint indicates an expected call of SaveContextCheckpoint.
+func (mr *MockhasuraClientMockRecorder) SaveContextCheckpoint(ctx, checkpoint any, interceptors ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, checkpoint}, interceptors...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveContextCheckpoint", reflect.TypeOf((*MockhasuraClient)(nil).SaveContextCheckpoint), varargs...)
 }
