@@ -1,6 +1,5 @@
 import { useApolloClient } from '@apollo/client';
-import { formatDistanceToNow } from 'date-fns';
-import { LogOut, Monitor, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/common/Pagination';
 import { VariableGroup } from '@/components/common/VariableGroup';
@@ -17,66 +16,29 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/v3/alert-dialog';
-import { Badge } from '@/components/ui/v3/badge';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { TableCell, TableRow } from '@/components/ui/v3/table';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/v3/tooltip';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetUserSessionsDocument,
+  type GetUserSessionsQuery,
   useDeleteOtherUserSessionsMutation,
   useDeleteUserSessionMutation,
   useGetUserSessionsQuery,
 } from '@/generated/graphql';
 import { useAuth } from '@/providers/Auth';
+import SessionRow from './SessionRow';
 
 const SESSIONS_PER_PAGE = 20;
 
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
-
-interface RelativeTimeProps {
-  label: string;
-  value: string;
-}
-
-function RelativeTime({ label, value }: RelativeTimeProps) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span>
-          {label} {formatDistanceToNow(new Date(value), { addSuffix: true })}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{formatDateTime(value)}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-export default function SessionsSettings() {
+function useSessionActions() {
   const apolloClient = useApolloClient();
   const { session, signout } = useAuth();
-  const [page, setPage] = useState(1);
+
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteOthers, setConfirmDeleteOthers] = useState(false);
   const [isDeletingOthers, setIsDeletingOthers] = useState(false);
-  const { data, loading, error } = useGetUserSessionsQuery({
-    fetchPolicy: 'cache-and-network',
-  });
-
-  if (error) {
-    throw error;
-  }
 
   const [deleteSession] = useDeleteUserSessionMutation({
     refetchQueries: [GetUserSessionsDocument],
@@ -88,23 +50,6 @@ export default function SessionsSettings() {
   });
 
   const currentSessionId = session?.refreshTokenId;
-  const now = new Date();
-  // This browser first, then the most recent sign in.
-  const sessions = [...(data?.sessions ?? [])]
-    .filter(({ expiresAt }) => new Date(expiresAt) > now)
-    .sort((a, b) => {
-      if (a.id === currentSessionId) {
-        return -1;
-      }
-      if (b.id === currentSessionId) {
-        return 1;
-      }
-      return 0;
-    });
-
-  const otherSessionCount = sessions.filter(
-    ({ id }) => id !== currentSessionId,
-  ).length;
 
   async function handleSignOut() {
     await apolloClient.clearStore();
@@ -149,6 +94,26 @@ export default function SessionsSettings() {
     }
   }
 
+  return {
+    currentSessionId,
+    handleSignOut,
+    handleDeleteSession,
+    deletingId,
+    handleDeleteOtherSessions,
+    confirmDeleteOthers,
+    setConfirmDeleteOthers,
+    isDeletingOthers,
+  };
+}
+
+interface SessionsTableProps {
+  sessions: GetUserSessionsQuery['sessions'];
+  actions: ReturnType<typeof useSessionActions>;
+}
+
+function SessionsTable({ sessions, actions }: SessionsTableProps) {
+  const [page, setPage] = useState(1);
+
   const totalPages = Math.max(
     1,
     Math.ceil(sessions.length / SESSIONS_PER_PAGE),
@@ -161,6 +126,135 @@ export default function SessionsSettings() {
   );
 
   return (
+    <SettingsCardContent className="mt-2">
+      <VariableGroup>
+        {pageSessions.map(({ id, createdAt, expiresAt }) => {
+          const isCurrent = id === actions.currentSessionId;
+          return (
+            <SessionRow
+              key={id}
+              createdAt={createdAt}
+              expiresAt={expiresAt}
+              isCurrent={isCurrent}
+              loading={actions.deletingId === id}
+              disabled={actions.deletingId !== null}
+              onAction={
+                isCurrent
+                  ? actions.handleSignOut
+                  : () => actions.handleDeleteSession(id)
+              }
+            />
+          );
+        })}
+      </VariableGroup>
+
+      {totalPages > 1 && (
+        <Pagination
+          className="mt-4"
+          totalNrOfPages={totalPages}
+          currentPageNumber={currentPage}
+          elementsPerPage={SESSIONS_PER_PAGE}
+          totalNrOfElements={sessions.length}
+          itemsLabel="sessions"
+          onPrevPageClick={() => setPage(currentPage - 1)}
+          onNextPageClick={() => setPage(currentPage + 1)}
+          onPageChange={setPage}
+        />
+      )}
+    </SettingsCardContent>
+  );
+}
+
+interface DeleteOtherSessionsProps {
+  otherSessionCount: number;
+  actions: ReturnType<typeof useSessionActions>;
+}
+
+function DeleteOtherSessionsDialog({
+  otherSessionCount,
+  actions,
+}: DeleteOtherSessionsProps) {
+  const {
+    confirmDeleteOthers,
+    setConfirmDeleteOthers,
+    isDeletingOthers,
+    handleDeleteOtherSessions,
+  } = actions;
+  return (
+    <AlertDialog
+      open={confirmDeleteOthers}
+      onOpenChange={(open) => {
+        if (!isDeletingOthers) {
+          setConfirmDeleteOthers(open);
+        }
+      }}
+    >
+      <AlertDialogContent className="p-12">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-xl">
+            Delete other sessions
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {otherSessionCount === 1
+              ? 'The session of the other browser or device where you are signed in will be deleted.'
+              : `The sessions of the ${otherSessionCount} other browsers and devices where you are signed in will be deleted.`}{' '}
+            You stay signed in here.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="mt-6">
+          <AlertDialogCancel disabled={isDeletingOthers}>
+            Cancel
+          </AlertDialogCancel>
+          <ButtonWithLoading
+            type="button"
+            variant="destructive"
+            loading={isDeletingOthers}
+            onClick={handleDeleteOtherSessions}
+          >
+            Delete
+          </ButtonWithLoading>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function useActiveSessions(currentSessionId?: string | null) {
+  const { data, loading, error } = useGetUserSessionsQuery({
+    fetchPolicy: 'cache-and-network',
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  const now = new Date();
+  // This browser first, then the most recent sign in.
+  const sessions = [...(data?.sessions ?? [])]
+    .filter(({ expiresAt }) => new Date(expiresAt) > now)
+    .sort((a, b) => {
+      if (a.id === currentSessionId) {
+        return -1;
+      }
+      if (b.id === currentSessionId) {
+        return 1;
+      }
+      return 0;
+    });
+
+  const otherSessionCount = sessions.filter(
+    ({ id }) => id !== currentSessionId,
+  ).length;
+
+  return { sessions, otherSessionCount, loading: !data && loading };
+}
+
+export default function SessionsSettings() {
+  const actions = useSessionActions();
+  const { sessions, otherSessionCount, loading } = useActiveSessions(
+    actions.currentSessionId,
+  );
+  return (
     <AccountSettingsCard>
       <SettingsCardHeader
         className="sm:items-start"
@@ -171,7 +265,7 @@ export default function SessionsSettings() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setConfirmDeleteOthers(true)}
+              onClick={() => actions.setConfirmDeleteOthers(true)}
             >
               <Trash2 className="mr-2 h-4 w-4" />
               Delete other sessions
@@ -180,138 +274,20 @@ export default function SessionsSettings() {
         }
       />
 
-      {!data && loading ? (
+      {loading ? (
         <SettingsCardContent className="mt-2">
           <Spinner />
         </SettingsCardContent>
       ) : (
         sessions.length > 0 && (
-          <SettingsCardContent className="mt-2">
-            <VariableGroup>
-              {pageSessions.map(({ id, createdAt, expiresAt }) => {
-                const isCurrent = id === currentSessionId;
-
-                return (
-                  <TableRow key={id}>
-                    <TableCell>
-                      <span className="flex min-w-0 items-center gap-3">
-                        <Monitor className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <span className="truncate font-medium">
-                          {isCurrent ? 'This browser' : 'Other session'}
-                        </span>
-                        {isCurrent && (
-                          <Badge
-                            variant="outline"
-                            className="border-success/40 text-success"
-                          >
-                            Current
-                          </Badge>
-                        )}
-                      </span>
-                    </TableCell>
-                    <TableCell className="truncate text-muted-foreground">
-                      <RelativeTime label="Signed in" value={createdAt} />
-                    </TableCell>
-                    <TableCell className="hidden truncate text-muted-foreground sm:table-cell">
-                      <RelativeTime label="Expires" value={expiresAt} />
-                    </TableCell>
-                    <TableCell className="w-16">
-                      <div className="flex justify-end">
-                        {isCurrent ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="subtle"
-                                aria-label="Sign out"
-                                onClick={handleSignOut}
-                                className="hover:text-destructive dark:hover:text-destructive"
-                              >
-                                <LogOut className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Sign out</TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <ButtonWithLoading
-                                type="button"
-                                variant="subtle"
-                                aria-label="Delete session"
-                                loading={deletingId === id}
-                                disabled={deletingId !== null}
-                                onClick={() => handleDeleteSession(id)}
-                                loaderClassName="mr-0 h-4 w-4"
-                                className="hover:text-destructive dark:hover:text-destructive"
-                              >
-                                {deletingId !== id && (
-                                  <Trash2 className="h-4 w-4" />
-                                )}
-                              </ButtonWithLoading>
-                            </TooltipTrigger>
-                            <TooltipContent>Delete</TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </VariableGroup>
-
-            {totalPages > 1 && (
-              <Pagination
-                className="mt-4"
-                totalNrOfPages={totalPages}
-                currentPageNumber={currentPage}
-                elementsPerPage={SESSIONS_PER_PAGE}
-                totalNrOfElements={sessions.length}
-                itemsLabel="sessions"
-                onPrevPageClick={() => setPage(currentPage - 1)}
-                onNextPageClick={() => setPage(currentPage + 1)}
-                onPageChange={setPage}
-              />
-            )}
-          </SettingsCardContent>
+          <SessionsTable sessions={sessions} actions={actions} />
         )
       )}
 
-      <AlertDialog
-        open={confirmDeleteOthers}
-        onOpenChange={(open) => {
-          if (!isDeletingOthers) {
-            setConfirmDeleteOthers(open);
-          }
-        }}
-      >
-        <AlertDialogContent className="p-12">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl">
-              Delete other sessions
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {otherSessionCount === 1
-                ? 'The session of the other browser or device where you are signed in will be deleted.'
-                : `The sessions of the ${otherSessionCount} other browsers and devices where you are signed in will be deleted.`}{' '}
-              You stay signed in here.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="mt-6">
-            <AlertDialogCancel disabled={isDeletingOthers}>
-              Cancel
-            </AlertDialogCancel>
-            <ButtonWithLoading
-              type="button"
-              variant="destructive"
-              loading={isDeletingOthers}
-              onClick={handleDeleteOtherSessions}
-            >
-              Delete
-            </ButtonWithLoading>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteOtherSessionsDialog
+        otherSessionCount={otherSessionCount}
+        actions={actions}
+      />
     </AccountSettingsCard>
   );
 }

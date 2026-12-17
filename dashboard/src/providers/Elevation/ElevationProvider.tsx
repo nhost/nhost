@@ -10,18 +10,10 @@ import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
 import { ElevationContext } from './ElevationContext';
 
-function ElevationProvider({ children }: PropsWithChildren) {
-  const nhost = useNhostClient();
-  const user = useUserData();
-  const claims = useHasuraClaims();
-  const deleteReplacedSession = useDeleteReplacedSession();
+function useElevationDialog() {
   const [methods, setMethods] = useState<ElevationMethod[]>([]);
   const [open, setOpen] = useState(false);
   const pendingRequest = useRef<((elevated: boolean) => void) | null>(null);
-
-  const isElevated = Boolean(
-    user && claims?.['x-hasura-auth-elevated'] === user.id,
-  );
 
   const settle = useCallback((elevated: boolean) => {
     setOpen(false);
@@ -31,7 +23,32 @@ function ElevationProvider({ children }: PropsWithChildren) {
     resolve?.(elevated);
   }, []);
 
-  const requestElevation = useCallback(async () => {
+  const prompt = useCallback((available: ElevationMethod[]) => {
+    setMethods(available);
+    setOpen(true);
+    return new Promise<boolean>((resolve) => {
+      // A double click can start a second request before the dialog opens;
+      // only the latest one goes on, so the earlier one is cancelled.
+      pendingRequest.current?.(false);
+      pendingRequest.current = resolve;
+    });
+  }, []);
+  return { open, methods, settle, prompt };
+}
+
+function useRequestElevation(
+  prompt: (methods: ElevationMethod[]) => Promise<boolean>,
+) {
+  const nhost = useNhostClient();
+  const user = useUserData();
+  const claims = useHasuraClaims();
+  const deleteReplacedSession = useDeleteReplacedSession();
+
+  const isElevated = Boolean(
+    user && claims?.['x-hasura-auth-elevated'] === user.id,
+  );
+
+  return useCallback(async () => {
     if (isElevated) {
       return true;
     }
@@ -51,16 +68,8 @@ function ElevationProvider({ children }: PropsWithChildren) {
       }
 
       const previousSession = nhost.getUserSession();
-      setMethods(body.methods);
-      setOpen(true);
 
-      const elevated = await new Promise<boolean>((resolve) => {
-        // A double click can start a second request before the dialog opens;
-        // only the latest one goes on, so the earlier one is cancelled.
-        pendingRequest.current?.(false);
-        pendingRequest.current = resolve;
-      });
-
+      const elevated = await prompt(body.methods);
       if (elevated) {
         deleteReplacedSession(previousSession, nhost.getUserSession());
       }
@@ -75,8 +84,12 @@ function ElevationProvider({ children }: PropsWithChildren) {
       );
       return false;
     }
-  }, [isElevated, nhost, deleteReplacedSession]);
+  }, [isElevated, nhost, deleteReplacedSession, prompt]);
+}
 
+function ElevationProvider({ children }: PropsWithChildren) {
+  const { open, methods, settle, prompt } = useElevationDialog();
+  const requestElevation = useRequestElevation(prompt);
   const value = useMemo(() => ({ requestElevation }), [requestElevation]);
 
   return (
