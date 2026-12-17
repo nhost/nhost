@@ -1,30 +1,3 @@
-import { CheckIcon, XIcon } from 'lucide-react';
-import type { DefaultToastOptions } from 'react-hot-toast';
-
-export function getToastBackgroundColor() {
-  return 'hsl(var(--error-toast-bg))';
-}
-
-/**
- * Common styles for `toast.promise` notifications in the settings page.
- *  @see {@link https://react-hot-toast.com/docs/toast}
- */
-export const getToastStyleProps: () => DefaultToastOptions = () => ({
-  style: {
-    minWidth: '400px',
-    backgroundColor: getToastBackgroundColor(),
-    color: '#fff',
-  },
-  success: {
-    duration: 5000,
-    icon: <CheckIcon className="h-4 w-4" />,
-  },
-  error: {
-    duration: 5000,
-    icon: <XIcon className="h-4 w-4" />,
-  },
-});
-
 /**
  * Default Gravatar for newly signed up users.
  * @see {@link https://en.gravatar.com/site/implement/images/}

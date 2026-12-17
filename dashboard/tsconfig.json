@@ -18,7 +18,6 @@
     "jsx": "react-jsx",
     "noImplicitAny": false,
     "baseUrl": "./src",
-    "useUnknownInCatchVariables": false,
     "types": ["@types/ace", "vitest/globals"],
     "paths": {
       "@/*": ["./*"],

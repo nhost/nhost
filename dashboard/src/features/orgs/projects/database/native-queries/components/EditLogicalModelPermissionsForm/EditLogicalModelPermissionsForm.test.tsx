@@ -2,7 +2,6 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { act } from 'react';
 import { toast } from 'react-hot-toast';
-import { EditLogicalModelPermissionsForm } from '@/features/orgs/projects/database/native-queries/components/EditLogicalModelPermissionsForm';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import permissionVariablesQuery from '@/tests/msw/mocks/graphql/permissionVariablesQuery';
 import {
@@ -15,6 +14,7 @@ import {
   within,
 } from '@/tests/testUtils';
 import type { LogicalModelItem } from '@/utils/hasura-api/generated/schemas';
+import { EditLogicalModelPermissionsForm } from './index';
 
 const API = 'https://local.hasura.local.nhost.run';
 const project = {

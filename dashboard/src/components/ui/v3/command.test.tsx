@@ -1,12 +1,12 @@
 import { vi } from 'vitest';
+import { render, screen, TestUserEvent } from '@/tests/testUtils';
 import {
   Command,
   CommandCreateItem,
   CommandEmpty,
   CommandInput,
   CommandList,
-} from '@/components/ui/v3/command';
-import { render, screen, TestUserEvent } from '@/tests/testUtils';
+} from './command';
 
 /**
  * `CommandCreateItem` is a repo-local addition to the shadcn-generated

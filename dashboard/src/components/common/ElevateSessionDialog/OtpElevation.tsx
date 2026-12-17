@@ -1,13 +1,13 @@
 import type { ElevationMethod } from '@nhost/nhost-js/auth';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { getElevationErrorMessage } from '@/components/common/ElevateSessionDialog/getElevationErrorMessage';
 import { MfaOtpForm } from '@/components/common/MfaOtpForm';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useInterval } from '@/hooks/useInterval';
 import { useNhostClient } from '@/providers/nhost';
+import { getElevationErrorMessage } from './getElevationErrorMessage';
 
 type OtpMethod = Exclude<ElevationMethod, 'webauthn'>;
 
@@ -18,6 +18,7 @@ interface Props {
   onElevated: () => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function OtpElevation({ method, onElevated }: Props) {
   const nhost = useNhostClient();
   const [resendCooldown, setResendCooldown] = useState(0);

@@ -1,11 +1,11 @@
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
-import { getElevationErrorMessage } from '@/components/common/ElevateSessionDialog/getElevationErrorMessage';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useUserData } from '@/hooks/useUserData';
 import { useNhostClient } from '@/providers/nhost';
+import { getElevationErrorMessage } from './getElevationErrorMessage';
 
 interface Props {
   onElevated: () => void;

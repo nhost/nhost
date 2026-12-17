@@ -1,4 +1,4 @@
-import { isQueryActive, isRouteActive } from '@/lib/route-navigation';
+import { isQueryActive, isRouteActive } from './route-navigation';
 
 describe('isRouteActive', () => {
   // Non-exact links match a page scope: the path (equal or segment-boundary

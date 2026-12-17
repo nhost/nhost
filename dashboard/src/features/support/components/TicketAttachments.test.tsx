@@ -4,8 +4,6 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import { vi } from 'vitest';
 import { Form } from '@/components/form/Form';
-import SupportMarkdownEditor from '@/features/support/components/SupportMarkdownEditor';
-import TicketAttachments from '@/features/support/components/TicketAttachments';
 import { useSupportTicketAttachments } from '@/features/support/hooks/useSupportTicketAttachments';
 import { SUPPORT_ATTACHMENT_BUCKET } from '@/features/support/utils/attachments';
 import type { DashboardSupportAttachmentsQuery } from '@/generated/graphql';
@@ -22,6 +20,8 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import SupportMarkdownEditor from './SupportMarkdownEditor';
+import TicketAttachments from './TicketAttachments';
 
 type Attachment = NonNullable<
   DashboardSupportAttachmentsQuery['supportTicket']

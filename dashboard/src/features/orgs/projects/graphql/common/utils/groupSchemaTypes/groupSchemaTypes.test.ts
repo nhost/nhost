@@ -1,8 +1,5 @@
 import { buildSchema } from 'graphql';
-import {
-  groupSchemaTypes,
-  isTableType,
-} from '@/features/orgs/projects/graphql/common/utils/groupSchemaTypes';
+import { groupSchemaTypes, isTableType } from './index';
 
 const schema = buildSchema(`
   type buckets { id: String! }

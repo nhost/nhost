@@ -1,1 +1,1 @@
-export { default as ServiceVersionGate } from '@/features/orgs/guards/ServiceVersionGate/ServiceVersionGate';
+export { default as ServiceVersionGate } from './ServiceVersionGate';

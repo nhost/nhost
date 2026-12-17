@@ -3,10 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import type {
-  NativeQueryMutationType,
-  NativeQueryMutationVariables,
-} from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation/types';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import type { MetadataOperation200 } from '@/utils/hasura-api/generated/schemas/metadataOperation200';
 import type { SuccessResponse } from '@/utils/hasura-api/generated/schemas/successResponse';
@@ -16,6 +12,10 @@ import deleteNativeQuery from './deleteNativeQuery';
 import deleteNativeQueryMigration from './deleteNativeQueryMigration';
 import editNativeQuery from './editNativeQuery';
 import editNativeQueryMigration from './editNativeQueryMigration';
+import type {
+  NativeQueryMutationType,
+  NativeQueryMutationVariables,
+} from './types';
 
 export type NativeQueryMutationResponse =
   | SuccessResponse
@@ -44,6 +44,7 @@ interface UseNativeQueryMetadataMutationOptions<
  * - `delete` — untracks the query. The migration variant records a rollback
  *              that re-tracks it with its original definition.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useNativeQueryMetadataMutation<
   T extends NativeQueryMutationType,
 >({ type, mutationOptions }: UseNativeQueryMetadataMutationOptions<T>) {
@@ -57,6 +58,7 @@ export default function useNativeQueryMetadataMutation<
     unknown,
     NativeQueryMutationVariables<T>
   >(
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     async (variables) => {
       if (!adminApi) {
         throw new Error('Project metadata connection is unavailable.');

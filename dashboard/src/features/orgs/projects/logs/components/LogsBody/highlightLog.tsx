@@ -47,6 +47,7 @@ function execAt(
   return matcher.exec(text);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function matchAt(text: string, i: number): Match | null {
   const prev = i > 0 ? text[i - 1] : undefined;
   if (!isWordBoundary(prev)) {

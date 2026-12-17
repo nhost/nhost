@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { PaletteGate } from '@/features/command-palette/catalog';
+import type { PaletteGate } from './catalog';
 
 export type NodeKind = 'page' | 'group' | 'setting' | 'org' | 'project' | 'doc';
 

@@ -4,8 +4,8 @@ import { VariableGroup } from '@/components/common/VariableGroup';
 import { SettingsCardContent } from '@/components/layout/SettingsCard';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { TableCell, TableRow } from '@/components/ui/v3/table';
-import RemoveSecurityKeyButton from '@/features/account/settings/components/SecurityKeysSettings/components/RemoveSecurityKeyButton';
 import useGetSecurityKeys from '@/features/account/settings/hooks/useGetSecurityKeys';
+import RemoveSecurityKeyButton from './RemoveSecurityKeyButton';
 
 interface SecurityKeyProps {
   id: string;

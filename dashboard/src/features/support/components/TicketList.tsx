@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { SiDiscord, SiGithub } from '@icons-pack/react-simple-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -36,14 +37,6 @@ import {
   TableRow,
 } from '@/components/ui/v3/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/v3/tabs';
-import {
-  SupportBreadcrumb,
-  SupportError,
-} from '@/features/support/components/SupportArea';
-import {
-  TicketSeverity,
-  TicketStatus,
-} from '@/features/support/components/TicketBadges';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportSubscription } from '@/features/support/hooks/useSupportSubscription';
 import {
@@ -62,6 +55,8 @@ import {
   type DashboardSupportTicketsQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { SupportBreadcrumb, SupportError } from './SupportArea';
+import { TicketSeverity, TicketStatus } from './TicketBadges';
 
 const SUGGESTION_LIMIT = 8;
 const PLACE_SUGGESTION_LIMIT = 3;
@@ -92,6 +87,8 @@ function ticketSuggestions(
   return [...places, ...tickets].slice(0, SUGGESTION_LIMIT);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TicketList() {
   const router = useRouter();
   const { user, isAgent, queryKey, request } = useSupportSession();
@@ -468,6 +465,7 @@ export default function TicketList() {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {/** biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
             {rows.slice(0, pageSize).map((ticket) => {
               const replies = ticket.comments_aggregate?.aggregate?.count ?? 0;
               const attention = needsAttention.includes(ticket.status);
