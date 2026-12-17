@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'react-hot-toast';
 import { Progress } from '@/components/ui/v3/progress';
 import { InfoCard } from '@/features/orgs/projects/common/components/InfoCard';
 import { useCheckProvisioning } from '@/features/orgs/projects/common/hooks/useCheckProvisioning';
@@ -8,7 +7,7 @@ import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { useInterval } from '@/hooks/useInterval';
 import { cn } from '@/lib/utils';
 import { getFlagEmoji } from '@/utils/getFlagEmoji';
-import { getToastStyleProps } from '@/utils/toast';
+import { getToastStyleProps, showSuccessToast } from '@/utils/toast';
 
 // Something to read while the project is set up. They follow the rough order
 // of the real work but are written to entertain, not to report progress.
@@ -210,7 +209,7 @@ function useFinish(
 
     const timeout = window.setTimeout(() => {
       const toastStyle = getToastStyleProps();
-      toast.success('Your project is ready.', {
+      showSuccessToast('Your project is ready.', {
         style: toastStyle.style,
         ...toastStyle.success,
       });

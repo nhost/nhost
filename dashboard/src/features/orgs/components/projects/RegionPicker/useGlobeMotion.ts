@@ -53,11 +53,22 @@ function useMotionState() {
   };
 }
 type Motion = ReturnType<typeof useMotionState>;
-function useTurn(
+function getTarget(
   { regions, hoveredId, selectedId }: RegionSelectorProps,
-  radius: number,
-  motion: Motion,
+  pinHoverId: string | null,
 ) {
+  const selected = regions.find((region) => region.id === selectedId);
+  const listHovered =
+    hoveredId && hoveredId !== pinHoverId
+      ? regions.find((region) => region.id === hoveredId)
+      : undefined;
+  const hoverLocation = listHovered && getRegionLocation(listHovered.city);
+  const selectedLocation = selected && getRegionLocation(selected.city);
+  // Hovering a card in the list turns the globe to it; otherwise the pick.
+  const location = hoverLocation || selectedLocation;
+  return { location, hoverLocation };
+}
+function useTurn(props: RegionSelectorProps, radius: number, motion: Motion) {
   const {
     pinHoverId,
     setDraggedSelection,
@@ -71,25 +82,17 @@ function useTurn(
     rotRef,
     setRot,
   } = motion;
-  const selected = regions.find((region) => region.id === selectedId);
-  const listHovered =
-    hoveredId && hoveredId !== pinHoverId
-      ? regions.find((region) => region.id === hoveredId)
-      : undefined;
-  const hoverLocation = listHovered && getRegionLocation(listHovered.city);
-  const selectedLocation = selected && getRegionLocation(selected.city);
-  // Hovering a card in the list turns the globe to it; otherwise the pick.
-  const location = hoverLocation || selectedLocation;
+  const { selectedId } = props;
+  const { location, hoverLocation } = getTarget(props, pinHoverId);
   useEffect(() => {
     setDraggedSelection((previous) =>
       previous === selectedId ? previous : null,
     );
   }, [selectedId, setDraggedSelection]);
 
-  const visible = radius > 0;
   useEffect(() => {
     if (
-      !visible ||
+      radius <= 0 ||
       dragging ||
       (!hoverLocation && (spinning || draggedSelection === selectedId)) ||
       (!location && (selectedId || interacted || reducedMotion))
@@ -109,7 +112,7 @@ function useTurn(
       reducedMotion,
     );
   }, [
-    visible,
+    radius,
     spinFrameRef,
     rotRef,
     setRot,

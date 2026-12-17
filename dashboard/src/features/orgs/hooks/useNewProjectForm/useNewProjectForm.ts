@@ -2,7 +2,6 @@ import { useRouter } from 'next/router';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import slugify from 'slugify';
-import type { RegionOption } from '@/features/orgs/components/projects/RegionPicker';
 import { getCreateProjectErrorMessage } from '@/features/orgs/utils/getCreateProjectErrorMessage';
 import {
   type GetOrganizationsQuery,
@@ -29,7 +28,7 @@ function useFormState({ regions, org }: NewAppPageProps) {
     null,
   );
 
-  const regionOptions: RegionOption[] = regions.map((region) => ({
+  const regionOptions = regions.map((region) => ({
     id: region.id,
     city: region.city,
     country: region.country.name,

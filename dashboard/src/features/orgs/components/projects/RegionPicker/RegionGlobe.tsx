@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
 import {
@@ -16,7 +15,7 @@ import {
 } from '@/components/ui/v3/tooltip';
 import { cn } from '@/lib/utils';
 import { getFlagEmoji } from '@/utils/getFlagEmoji';
-import { getToastStyleProps } from '@/utils/toast';
+import { getToastStyleProps, showErrorToast } from '@/utils/toast';
 import type { Rotation } from './globeGeometry';
 import { distanceBetween, geometry, project } from './globeGeometry';
 import { getRegionLocation } from './regionLocations';
@@ -62,7 +61,7 @@ function useClosestRegion({
     }
     if (!navigator.geolocation) {
       onLocatingChange(false);
-      toast.error(
+      showErrorToast(
         "This browser can't share your location. Pick a region instead.",
         getToastStyleProps(),
       );
@@ -85,7 +84,7 @@ function useClosestRegion({
           return;
         }
         onLocatingChange(false);
-        toast.error(
+        showErrorToast(
           error.code === error.PERMISSION_DENIED
             ? 'Location access is off. Pick a region instead.'
             : "Couldn't find your location. Pick a region instead.",
