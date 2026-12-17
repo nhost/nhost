@@ -1,8 +1,8 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import FunctionsRouteTabs from '@/features/orgs/projects/serverless-functions/layout/FunctionsRouteTabs';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import FunctionsRouteTabs from './FunctionsRouteTabs';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

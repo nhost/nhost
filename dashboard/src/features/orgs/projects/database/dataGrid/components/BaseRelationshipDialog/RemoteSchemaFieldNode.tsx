@@ -35,6 +35,9 @@ interface RemoteSchemaFieldNodeProps {
   ancestorTypeNames?: Set<string>;
 }
 
+const NO_ANCESTOR_TYPE_NAMES = new Set<string>();
+
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RemoteSchemaFieldNode({
   schema,
   field,
@@ -47,7 +50,7 @@ export default function RemoteSchemaFieldNode({
   disabled,
   depth = 0,
   maxDepth = 6,
-  ancestorTypeNames = new Set<string>(),
+  ancestorTypeNames = NO_ANCESTOR_TYPE_NAMES,
 }: RemoteSchemaFieldNodeProps) {
   const isSelected = selectedFieldPaths.has(fieldPath);
   const fieldTypeString = getTypeString(field.type);
@@ -152,6 +155,8 @@ export default function RemoteSchemaFieldNode({
         >
           <div className="font-medium text-sm">Arguments</div>
           <div className="space-y-3">
+            {/** biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
+            {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
             {field.args.map((arg) => {
               const mapping = mappingsByArgument[arg.name] ?? defaultMapping;
               const isArgEnabled = Boolean(mapping?.enabled);

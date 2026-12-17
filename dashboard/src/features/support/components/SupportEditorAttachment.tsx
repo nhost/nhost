@@ -9,20 +9,20 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import SupportAttachmentPreview from '@/features/support/components/SupportAttachmentPreview';
-import SupportImageViewer from '@/features/support/components/SupportImageViewer';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   isSupportImage,
   type SupportAttachmentFile,
   type SupportAttachmentScope,
-  saveSupportAttachment,
 } from '@/features/support/utils/attachments';
 import {
   DashboardSupportInlineAttachmentDocument,
   type DashboardSupportInlineAttachmentQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { downloadBlob } from '@/utils/downloadBlob';
+import SupportAttachmentPreview from './SupportAttachmentPreview';
+import SupportImageViewer from './SupportImageViewer';
 
 interface SupportEditorAttachmentProps {
   id: string;
@@ -39,6 +39,8 @@ interface SupportEditorAttachmentProps {
   resolved?: { file?: SupportAttachmentFile; loading: boolean };
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SupportEditorAttachment({
   id,
   name,
@@ -110,7 +112,7 @@ export default function SupportEditorAttachment({
         throw new Error('Attachment unavailable.');
       }
       const bytes = await downloadAttachment(file.id, requestRole);
-      saveSupportAttachment(bytes, filename);
+      downloadBlob(bytes, filename);
     },
   });
   function startDownload() {

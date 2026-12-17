@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
@@ -163,6 +164,7 @@ export interface UseDataBrowserActionsParams {
   onTableCreated?: (info: { schema: string; name: string }) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useDataBrowserActions({
   dataSourceSlug,
   schemaSlug,
@@ -189,6 +191,8 @@ export function useDataBrowserActions({
     useState<string>();
   const [sidebarMenuObject, setSidebarMenuObject] = useState<string>();
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   async function handleDeleteDatabaseObjectConfirmation(
     schema: string,
     name: string,

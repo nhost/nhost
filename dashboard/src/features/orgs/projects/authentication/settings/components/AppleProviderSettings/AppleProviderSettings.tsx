@@ -3,7 +3,6 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { twMerge } from 'tailwind-merge';
 import * as Yup from 'yup';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
@@ -30,6 +29,7 @@ import {
   useUpdateConfigMutation,
 } from '@/generated/graphql';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
+import { cn } from '@/lib/utils';
 import { useThemePreference } from '@/providers/Theme';
 
 const validationSchema = Yup.object({
@@ -63,6 +63,7 @@ const validationSchema = Yup.object({
 
 export type AppleProviderFormValues = Yup.InferType<typeof validationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function AppleProviderSettings() {
   const { resolvedTheme } = useThemePreference();
   const { project } = useProject();
@@ -196,7 +197,7 @@ export default function AppleProviderSettings() {
           />
 
           <SettingsCardContent
-            className={twMerge(
+            className={cn(
               'grid grid-flow-row grid-cols-2 grid-rows-2 gap-x-3 gap-y-4 py-2',
               !authEnabled && 'hidden',
             )}

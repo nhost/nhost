@@ -12,6 +12,9 @@
   "files": {
     "includes": [
       "**",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml",
       "!**/node_modules",
       "!**/.next",
       "!**/next-env.d.ts",
@@ -19,7 +22,10 @@
       "!**/dist",
       "!**/.vercel",
       "!**/.svelte-kit",
-      "!**/build"
+      "!**/build",
+      "!**/.expo",
+      "!**/ios",
+      "!**/android"
     ]
   },
   "linter": {
@@ -59,11 +65,27 @@
       }
     },
     {
+      "includes": ["react-native/frontend/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": { "skip": ["Label"] }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "nextjs/frontend/src/components/RefreshOnSessionChange.tsx",
         "react/frontend/src/app/account/useAvatarSrc.ts",
         "react/frontend/src/components/SessionGuard.tsx",
-        "react/frontend/src/lib/useLoad.ts"
+        "react/frontend/src/lib/useLoad.ts",
+        "react-native/frontend/src/components/SessionGuard.tsx",
+        "react-native/frontend/src/lib/useLoad.ts",
+        "react-native/frontend/src/screens/account/useAvatarSrc.ts"
       ],
       "linter": {
         "rules": { "correctness": { "useExhaustiveDependencies": "off" } }
@@ -73,7 +95,8 @@
       "includes": [
         "nextjs/frontend/src/app/account/SignInSettings.tsx",
         "react/frontend/src/app/account/SignInSettings.tsx",
-        "react/frontend/src/app/account/useAvatarSrc.test.tsx"
+        "react/frontend/src/app/account/useAvatarSrc.test.tsx",
+        "react-native/frontend/src/screens/account/SignInSettings.tsx"
       ],
       "linter": {
         "rules": { "suspicious": { "noArrayIndexKey": "off" } }

@@ -1,10 +1,10 @@
 import { setupServer } from 'msw/node';
 import { act } from 'react';
 import { toast } from 'react-hot-toast';
-import { NativeQueryDetails } from '@/features/orgs/projects/database/native-queries/components/NativeQueryDetails';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import hasuraMetadataQuery from '@/tests/msw/mocks/rest/hasuraMetadataQuery';
 import { queryClient, render, screen, within } from '@/tests/testUtils';
+import { NativeQueryDetails } from './index';
 
 const mocks = vi.hoisted(() => ({
   router: {

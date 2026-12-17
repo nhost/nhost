@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import fetchTable from '@/features/orgs/projects/database/dataGrid/hooks/useTableQuery/fetchTable';
+import fetchTable from './fetchTable';
 
 const fetchMock = vi.fn();
 

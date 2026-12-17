@@ -22,6 +22,7 @@ function ProjectStateGate({ children }: PropsWithChildren) {
 
   const isOnOverviewPage = route === '/orgs/[orgSlug]/projects/[appSubdomain]';
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const projectPageContent = useMemo(() => {
     if (!appSubdomain || state === undefined) {
       return children;

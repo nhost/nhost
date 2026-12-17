@@ -1,9 +1,6 @@
 import { useEffect } from 'react';
-import useThemePreference from '@/providers/Theme/useThemePreference';
-import {
-  NO_TRANSITION_CSS,
-  NO_TRANSITION_STYLE_ID,
-} from '@/providers/Theme/utils';
+import useThemePreference from './useThemePreference';
+import { NO_TRANSITION_CSS, NO_TRANSITION_STYLE_ID } from './utils';
 
 function ThemeDocumentClass() {
   const { resolvedTheme, isLoaded } = useThemePreference();

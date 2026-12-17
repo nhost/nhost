@@ -9,9 +9,9 @@ import {
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import JsonFilePreview from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/JsonFilePreview';
 import { cn } from '@/lib/utils';
-import { getFileUrlOrFallback } from './utils';
+import JsonFilePreview from './JsonFilePreview';
+import { getFileSource } from './utils';
 
 export interface FilePreviewDialogProps {
   open: boolean;
@@ -25,6 +25,7 @@ export interface FilePreviewDialogProps {
 
 const PRESIGNED_URL_SAFETY_MARGIN_SECONDS = 10;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FilePreviewDialog({
   open,
   onOpenChange,
@@ -46,12 +47,15 @@ export default function FilePreviewDialog({
     queryKey: ['file-presigned-url', id],
     queryFn: async () => {
       try {
-        return await getFileUrlOrFallback({
+        const source = await getFileSource({
           appClient,
           id,
           adminSecret: project!.config!.hasura.adminSecret,
           presignedUrlsEnabled,
         });
+        return source instanceof URL
+          ? source.href
+          : URL.createObjectURL(source);
       } catch (err) {
         throw new Error(
           `Could not load preview. ${err instanceof Error ? err.message : 'Unknown error'}`,

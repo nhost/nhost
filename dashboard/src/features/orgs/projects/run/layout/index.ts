@@ -1,2 +1,2 @@
-export { default as RunArea } from '@/features/orgs/projects/run/layout/RunArea';
-export { default as RunRouteTabs } from '@/features/orgs/projects/run/layout/RunRouteTabs';
+export { default as RunArea } from './RunArea';
+export { default as RunRouteTabs } from './RunRouteTabs';

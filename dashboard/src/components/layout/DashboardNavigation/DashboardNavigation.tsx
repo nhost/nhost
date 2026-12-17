@@ -1,7 +1,7 @@
-import OrganizationNavigation from '@/components/layout/DashboardNavigation/OrganizationNavigation';
-import ProjectNavigation from '@/components/layout/DashboardNavigation/ProjectNavigation';
-import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
 import { NavigationList } from '@/components/layout/NavigationList';
+import OrganizationNavigation from './OrganizationNavigation';
+import ProjectNavigation from './ProjectNavigation';
+import { useCurrentRoute } from './useCurrentRoute';
 
 /**
  * The dashboard's navigation for the current route. Hosts decide how to
