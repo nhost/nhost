@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import { CodeBlock } from '@/components/presentational/CodeBlock';
 import { CopyToClipboardButton } from '@/components/presentational/CopyToClipboardButton';
 import {
@@ -14,7 +15,6 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/v3/tabs';
-import { VariableGroup } from '@/components/common/VariableGroup';
 import { HttpStatusText } from '@/features/orgs/projects/events/common/components/HttpStatusText';
 import type { InvocationLogEntry } from '@/utils/hasura-api/generated/schemas';
 

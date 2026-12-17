@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/common/Pagination';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import { CopyToClipboardButton } from '@/components/presentational/CopyToClipboardButton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/v3/alert';
 import { Badge } from '@/components/ui/v3/badge';
@@ -34,7 +35,6 @@ import {
 } from '@/components/ui/v3/table';
 import { Tabs, TabsContent } from '@/components/ui/v3/tabs';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { VariableGroup } from '@/components/common/VariableGroup';
 import { describeCronSchedule } from '@/features/orgs/projects/events/common/components/CronScheduleInput/cron-schedule';
 import ScheduleFields from '@/features/orgs/projects/events/common/components/ScheduleFields';
 import CronJobPaneHeader from '@/features/orgs/projects/events/cron-jobs/components/CronJobPaneHeader';
