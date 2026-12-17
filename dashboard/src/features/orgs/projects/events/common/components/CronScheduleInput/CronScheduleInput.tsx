@@ -52,7 +52,7 @@ interface CronScheduleInputProps
   disabled?: boolean;
 }
 
-const CronScheduleInput = ({
+function CronScheduleInput({
   value,
   scheduler,
   label: inputLabel = 'Schedule',
@@ -68,7 +68,7 @@ const CronScheduleInput = ({
   'aria-describedby': describedBy,
   'aria-invalid': invalid,
   ref,
-}: CronScheduleInputProps & { ref?: Ref<HTMLInputElement> }) => {
+}: CronScheduleInputProps & { ref?: Ref<HTMLInputElement> }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const [cursor, setCursor] = useState<number | null>(null);
@@ -277,7 +277,7 @@ const CronScheduleInput = ({
       </p>
     </div>
   );
-};
+}
 CronScheduleInput.displayName = 'CronScheduleInput';
 
 export default CronScheduleInput;
