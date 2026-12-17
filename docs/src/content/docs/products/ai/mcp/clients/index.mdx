@@ -12,7 +12,9 @@ head:
 ---
 import { Card, CardGroup } from '@components';
 
-The Backend MCP Server is a remote MCP server over HTTP. Any client that supports remote MCP servers with OAuth2 can connect using nothing but the service URL — the client handles the OAuth2 flow for you, so there are no tokens to copy or config files to hand-edit.
+The Backend MCP Server is a remote MCP server over HTTP. Clients that support CIMD can connect using the service URL when CIMD is enabled in Nhost Auth. To [allow only pre-registered clients](/products/auth/oauth2-provider/restricting-clients), disable CIMD, remove its stored clients, and enter your registered client ID in each application's OAuth settings.
+
+The restriction guide includes [Claude](/products/auth/oauth2-provider/restricting-clients#claude), [ChatGPT](/products/auth/oauth2-provider/restricting-clients#chatgpt), and [Claude Code](/products/auth/oauth2-provider/restricting-clients#claude-code) examples.
 
 The client pages use `https://mcp.acme.com` as the example service URL. Replace it with the URL where you deployed Backend MCP (your `MCP_REALM`).
 
