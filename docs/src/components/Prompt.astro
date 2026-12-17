@@ -473,14 +473,11 @@ const text = html
       if (body.scrollHeight <= collapsedHeight * 1.25) return;
       figure.classList.add('is-collapsible');
       toggle.hidden = false;
-      body.addEventListener(
-        'scroll',
-        () => {
-          const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
-          figure.classList.toggle('is-at-end', atEnd);
-        },
-        { passive: true },
-      );
+      const updateAtEnd = () => {
+        const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
+        figure.classList.toggle('is-at-end', atEnd);
+      };
+      body.addEventListener('scroll', updateAtEnd, { passive: true });
       toggle.addEventListener('click', () => {
         const expanded = !figure.classList.contains('is-expanded');
         const setState = () => {
@@ -493,7 +490,7 @@ const text = html
         if (expanded) {
           expand(body, setState);
         } else {
-          collapse(body, collapsedHeight, setState, toggle);
+          collapse(body, collapsedHeight, setState, toggle, updateAtEnd);
         }
       });
     });

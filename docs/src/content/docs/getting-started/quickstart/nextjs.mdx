@@ -19,7 +19,7 @@ Help me build a Next.js app on Nhost from scratch. Have me create a project at h
 2. Run `npm install @nhost/nhost-js`.
 3. Create `src/lib/nhost.js` with my project's subdomain and region.
 4. Update `src/app/page.js` to list the movies.
-5. Have me create the movies-assistant agent and its permissions, then ask me for my project's AI service URL. Install `@nhost/nhost-js@ai-sdk`, set `aiUrl` in `src/lib/nhost.js`, and add an Ask box.
+5. If I want the optional AI agent (Pro plan), have me set up the AI service and the movies-assistant agent. Then install `@nhost/nhost-js@ai-sdk`, set `aiUrl` in `src/lib/nhost.js` to my AI service URL, and add an Ask box.
 6. Run `npm run dev`, open http://localhost:3000, and suggest next steps.
 
 Reference: https://docs.nhost.io/getting-started/quickstart/nextjs.md
@@ -164,9 +164,33 @@ export default function Home() {
 
 In this step, you'll set up an agent that reads the `movies` table and answers questions about your movies.
 
+### Set up the AI service
+
+The agent runs on the Nhost AI service, which you add to your project as a Run service. Run services need a Pro plan.
+
+The AI service reaches the model through the Nhost AI gateway, using a gateway key and your project's app ID.
+
 :::note
-While we test this quickstart, the agent runs on version `0.2.0-beta02` of the AI service: a Run service with the `nhost/ai:0.2.0-beta02` image. Once testing is done, the quickstart will move to the `ai-sdk` dist tag.
+While we test this quickstart:
+
+- The AI service is configured as a Run service that you set up yourself.
+- How you get a gateway key and your project's app ID hasn't been decided.
+- The install link below pins AI service `0.2.0-beta02` so the agent's messages stream from the gateway.
+
+This note will be removed once these are settled and the SDK's `ai-sdk` dist tag is updated for `0.2.0-beta02`.
 :::
+
+Go to <DashboardLink path="settings?tab=secrets">Settings → Secrets</DashboardLink> and add these secrets:
+
+| Secret | Value |
+| --- | --- |
+| `AI_GATEWAY_KEY` | Your gateway key |
+| `AI_GATEWAY_APP_ID` | Your project's app ID |
+| `AI_POSTGRES_CONNECTION` | `postgres://postgres:<database-password>@postgres-service:5432/<subdomain>?sslmode=disable`, with the database password you set when you created the project |
+
+Then go to <DashboardLink path="settings?tab=environment-variables">Settings → Environment Variables</DashboardLink> and add `AI_WEBHOOK_SECRET` with the value `{{ secrets.NHOST_WEBHOOK_SECRET }}`. The AI service registers a webhook with your project, and this gives both sides the same secret.
+
+Open the [AI service install link](https://app.nhost.io/run-one-click-install?config=eyJuYW1lIjoiYWkiLCJpbWFnZSI6eyJpbWFnZSI6Im5ob3N0L2FpOjAuMi4wLWJldGEwMiJ9LCJjb21tYW5kIjpbInNlcnZlIl0sInJlc291cmNlcyI6eyJjb21wdXRlIjp7ImNwdSI6MTI1LCJtZW1vcnkiOjI1Nn0sInJlcGxpY2FzIjoxfSwiZW52aXJvbm1lbnQiOlt7Im5hbWUiOiJBR0VOVF9QUk9WSURFUlMiLCJ2YWx1ZSI6Ilt7XCJuYW1lXCI6XCJuaG9zdFwiLFwidHlwZVwiOlwib3BlbmFpX2NoYXRfY29tcGxldGlvbnNcIixcImNvbmZpZ3VyYXRpb25cIjp7XCJiYXNlX3VybFwiOlwiaHR0cHM6Ly9haWd3LmV1LWNlbnRyYWwtMS5uaG9zdC5ydW4vdjFcIixcImhlYWRlcnNcIjp7XCJBdXRob3JpemF0aW9uXCI6XCJCZWFyZXIge3sgc2VjcmV0cy5BSV9HQVRFV0FZX0tFWSB9fVwiLFwiWC1OaG9zdC1BcHAtSWRcIjpcInt7IHNlY3JldHMuQUlfR0FURVdBWV9BUFBfSUQgfX1cIn19fV0ifSx7Im5hbWUiOiJOSE9TVF9HUkFQSFFMX1VSTCIsInZhbHVlIjoiaHR0cDovL2hhc3VyYS1zZXJ2aWNlOjgwODAvdjEvZ3JhcGhxbCJ9LHsibmFtZSI6IkhBU1VSQV9HUkFQSFFMX0FETUlOX1NFQ1JFVCIsInZhbHVlIjoie3sgc2VjcmV0cy5IQVNVUkFfR1JBUEhRTF9BRE1JTl9TRUNSRVQgfX0ifSx7Im5hbWUiOiJQT1NUR1JFU19DT05ORUNUSU9OIiwidmFsdWUiOiJ7eyBzZWNyZXRzLkFJX1BPU1RHUkVTX0NPTk5FQ1RJT04gfX0ifSx7Im5hbWUiOiJBSV9CQVNFX1VSTCIsInZhbHVlIjoiaHR0cDovL3J1bi1haTo4MDkwIn0seyJuYW1lIjoiQUlfV0VCSE9PS19TRUNSRVQiLCJ2YWx1ZSI6Int7IHNlY3JldHMuTkhPU1RfV0VCSE9PS19TRUNSRVQgfX0ifV0sInBvcnRzIjpbeyJwb3J0Ijo4MDkwLCJ0eXBlIjoiaHR0cCIsInB1Ymxpc2giOnRydWV9XSwiaGVhbHRoQ2hlY2siOnsicG9ydCI6ODA5MCwiaW5pdGlhbERlbGF5U2Vjb25kcyI6MTB9fQ%3D%3D), select your project, click **Proceed**, then **Create**. The link fills in a Run service named `ai` with the `nhost/ai:0.2.0-beta02` image, the gateway settings, and port 8090. When the service starts, it adds the `ai` schema to your database, and its URL is shown next to port 8090. That URL is your project's AI service URL.
 
 ### Create the agent
 
