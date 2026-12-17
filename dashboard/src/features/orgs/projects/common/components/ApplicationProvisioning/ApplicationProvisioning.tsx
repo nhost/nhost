@@ -7,8 +7,8 @@ import { useCheckProvisioning } from '@/features/orgs/projects/common/hooks/useC
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { useInterval } from '@/hooks/useInterval';
 import { cn } from '@/lib/utils';
-import { getToastStyleProps } from '@/utils/constants/settings';
 import { getFlagEmoji } from '@/utils/getFlagEmoji';
+import { getToastStyleProps } from '@/utils/toast';
 
 // Something to read while the project is set up. They follow the rough order
 // of the real work but are written to entertain, not to report progress.
@@ -122,18 +122,12 @@ export interface ApplicationProvisioningProps {
   onFinished?: () => void;
 }
 
-export default function ApplicationProvisioning({
-  ready = false,
-  onFinished,
-}: ApplicationProvisioningProps) {
-  const { project } = useProject();
-  // Polls the state and refreshes the organization once the project is live.
-  useCheckProvisioning();
+function useProgress(
+  project: ReturnType<typeof useProject>['project'],
+  ready: boolean,
+) {
   const [mountedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const logRef = useRef<HTMLOListElement>(null);
-
   useInterval(() => setNow(Date.now()), ready ? null : 1000);
 
   // Counting from when the project was created keeps the terminal in the same
@@ -180,7 +174,11 @@ export default function ApplicationProvisioning({
 
   const done = finalProgress === 100;
   const progress = finalProgress ?? estimatedProgress;
-
+  return { now, startedAt, elapsedSeconds, visiblePhrases, done, progress };
+}
+function useScrollLog() {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLOListElement>(null);
   // Like a real terminal: once the window is full, every new line (and every
   // typed character that wraps) pushes the oldest ones up.
   useEffect(() => {
@@ -199,6 +197,12 @@ export default function ApplicationProvisioning({
     return () => observer.disconnect();
   }, []);
 
+  return { scrollRef, logRef };
+}
+function useFinish(
+  done: boolean,
+  onFinished: ApplicationProvisioningProps['onFinished'],
+) {
   useEffect(() => {
     if (!done || !onFinished) {
       return undefined;
@@ -215,9 +219,121 @@ export default function ApplicationProvisioning({
 
     return () => window.clearTimeout(timeout);
   }, [done, onFinished]);
-
+}
+function ProjectDetails({
+  project,
+}: {
+  project: ReturnType<typeof useProject>['project'];
+}) {
   const region = project?.region;
+  return (
+    <>
+      {project && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <InfoCard
+            title="Subdomain"
+            value={project.subdomain}
+            layout="stacked"
+          />
+          <InfoCard
+            title="Region"
+            value={region?.name ?? ''}
+            layout="stacked"
+            disableCopy={!region?.name}
+            customValue={
+              region?.city && (
+                <span className="flex items-center gap-1.5 truncate font-medium text-sm">
+                  <span aria-hidden="true">
+                    {getFlagEmoji(region.countryCode)}
+                  </span>
+                  {region.city}
+                  <span className="text-muted-foreground">· {region.name}</span>
+                </span>
+              )
+            }
+          />
+        </div>
+      )}
+    </>
+  );
+}
+function Terminal({
+  state,
+  subdomain,
+}: {
+  state: ReturnType<typeof useProgress>;
+  subdomain?: string;
+}) {
+  const { now, startedAt, done, visiblePhrases } = state;
+  const { scrollRef, logRef } = useScrollLog();
+  return (
+    <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 shadow-lg">
+      <div className="relative flex items-center border-zinc-800 border-b bg-zinc-900 px-4 py-2.5">
+        <div aria-hidden="true" className="flex gap-1.5">
+          <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
+          <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
+          <span className="h-3 w-3 rounded-full bg-[#28c840]" />
+        </div>
+        <span className="absolute inset-x-0 text-center font-mono text-xs text-zinc-500">
+          nhost-provisioner
+        </span>
+      </div>
 
+      <div className="relative">
+        {/* A faint glow on the text, like an old CRT screen. */}
+        <div
+          ref={scrollRef}
+          role="log"
+          aria-label="Provisioning progress"
+          aria-relevant="additions"
+          className="h-96 overflow-y-auto p-4 [text-shadow:0_0_2px_currentColor]"
+        >
+          <p className="mb-3 font-mono text-sm text-zinc-400">
+            <span className="text-emerald-400">$</span> nhost provision{' '}
+            {subdomain}
+          </p>
+          <ol ref={logRef} className="flex flex-col gap-2 font-mono text-sm">
+            {visiblePhrases.map((phrase, index) => (
+              <TerminalLine
+                key={phrase}
+                time={new Date(startedAt + index * SECONDS_PER_PHRASE * 1000)}
+                status={
+                  !done && index === visiblePhrases.length - 1
+                    ? 'running'
+                    : 'done'
+                }
+                text={phrase}
+              />
+            ))}
+            {done && (
+              <TerminalLine
+                time={new Date(now)}
+                status="ready"
+                text={READY_PHRASE}
+              />
+            )}
+          </ol>
+        </div>
+        {/* CRT scanlines: a clear line, then a faint black one, all the way
+              down. Sits over the text and stays put while it scrolls. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_2px,rgb(0_0_0/0.12)_2px,rgb(0_0_0/0.12)_4px)]"
+        />
+      </div>
+    </div>
+  );
+}
+export default function ApplicationProvisioning({
+  ready = false,
+  onFinished,
+}: ApplicationProvisioningProps) {
+  const { project } = useProject();
+  // Polls the state and refreshes the organization once the project is live.
+  useCheckProvisioning();
+  const state = useProgress(project, ready);
+  const { done, progress, elapsedSeconds } = state;
+  useFinish(done, onFinished);
   return (
     <div className="h-full overflow-auto">
       <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-5 py-8">
@@ -230,97 +346,8 @@ export default function ApplicationProvisioning({
           </p>
         </div>
 
-        {project && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <InfoCard
-              title="Subdomain"
-              value={project.subdomain}
-              layout="stacked"
-            />
-            <InfoCard
-              title="Region"
-              value={region?.name ?? ''}
-              layout="stacked"
-              disableCopy={!region?.name}
-              customValue={
-                region?.city && (
-                  <span className="flex items-center gap-1.5 truncate font-medium text-sm">
-                    <span aria-hidden="true">
-                      {getFlagEmoji(region.countryCode)}
-                    </span>
-                    {region.city}
-                    <span className="text-muted-foreground">
-                      · {region.name}
-                    </span>
-                  </span>
-                )
-              }
-            />
-          </div>
-        )}
-
-        {/* Always dark, whatever the theme: it's a terminal. */}
-        <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 shadow-lg">
-          <div className="relative flex items-center border-zinc-800 border-b bg-zinc-900 px-4 py-2.5">
-            <div aria-hidden="true" className="flex gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
-              <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
-              <span className="h-3 w-3 rounded-full bg-[#28c840]" />
-            </div>
-            <span className="absolute inset-x-0 text-center font-mono text-xs text-zinc-500">
-              nhost-provisioner
-            </span>
-          </div>
-
-          <div className="relative">
-            {/* A faint glow on the text, like an old CRT screen. */}
-            <div
-              ref={scrollRef}
-              role="log"
-              aria-label="Provisioning progress"
-              aria-relevant="additions"
-              className="h-96 overflow-y-auto p-4 [text-shadow:0_0_2px_currentColor]"
-            >
-              <p className="mb-3 font-mono text-sm text-zinc-400">
-                <span className="text-emerald-400">$</span> nhost provision{' '}
-                {project?.subdomain}
-              </p>
-              <ol
-                ref={logRef}
-                className="flex flex-col gap-2 font-mono text-sm"
-              >
-                {visiblePhrases.map((phrase, index) => (
-                  <TerminalLine
-                    key={phrase}
-                    time={
-                      new Date(startedAt + index * SECONDS_PER_PHRASE * 1000)
-                    }
-                    status={
-                      !done && index === visiblePhrases.length - 1
-                        ? 'running'
-                        : 'done'
-                    }
-                    text={phrase}
-                  />
-                ))}
-                {done && (
-                  <TerminalLine
-                    time={new Date(now)}
-                    status="ready"
-                    text={READY_PHRASE}
-                  />
-                )}
-              </ol>
-            </div>
-            {/* CRT scanlines: a clear line, then a faint black one, all the way
-              down. Sits over the text and stays put while it scrolls. */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_2px,rgb(0_0_0/0.12)_2px,rgb(0_0_0/0.12)_4px)]"
-            />
-          </div>
-        </div>
-
+        <ProjectDetails project={project} />
+        <Terminal state={state} subdomain={project?.subdomain} />
         <div className="flex flex-col gap-2">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">
