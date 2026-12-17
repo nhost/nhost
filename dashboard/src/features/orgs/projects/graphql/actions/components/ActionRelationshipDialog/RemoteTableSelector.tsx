@@ -7,6 +7,7 @@ import { useGetDataSources } from '@/features/orgs/projects/common/hooks/useGetD
 import { useMetadataTables } from '@/features/orgs/projects/common/hooks/useMetadataTables';
 import type { ActionRelationshipFormValues } from './ActionRelationshipFormTypes';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RemoteTableSelector() {
   const { control, setValue } = useFormContext<ActionRelationshipFormValues>();
 

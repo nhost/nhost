@@ -1,6 +1,6 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
-import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   attachmentValidationError,
   type SupportAttachmentUploaded,
@@ -18,6 +18,7 @@ import {
   DashboardSupportDraftAttachmentReservationDocument,
   type DashboardSupportDraftAttachmentReservationQuery,
 } from '@/generated/graphql';
+import { useSupportSession } from './useSupportSession';
 
 type Draft = NonNullable<
   DashboardSupportAttachmentDraftQuery['supportAttachmentDraft']
@@ -48,6 +49,7 @@ type DraftAction =
   | { type: 'discard'; id: string }
   | { type: 'clear' };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useSupportAttachmentDraft(organizationID: string) {
   const { user, request, uploadAttachment } = useSupportSession();
   const client = useQueryClient();
@@ -153,6 +155,8 @@ export function useSupportAttachmentDraft(organizationID: string) {
 
   const action = useMutation({
     retry: false,
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     mutationFn: async (operation: DraftAction) => {
       if (operation.type === 'clear') {
         if (submissionUncertain) {

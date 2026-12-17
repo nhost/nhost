@@ -9,8 +9,8 @@ import {
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import JsonFilePreview from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/JsonFilePreview';
 import { cn } from '@/lib/utils';
+import JsonFilePreview from './JsonFilePreview';
 import { getFileSource } from './utils';
 
 export interface FilePreviewDialogProps {
@@ -25,6 +25,7 @@ export interface FilePreviewDialogProps {
 
 const PRESIGNED_URL_SAFETY_MARGIN_SECONDS = 10;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FilePreviewDialog({
   open,
   onOpenChange,

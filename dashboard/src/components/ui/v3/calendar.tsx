@@ -6,8 +6,8 @@ import {
   DayPicker,
   type DayPickerProps,
 } from 'react-day-picker';
-import { buttonVariants } from '@/components/ui/v3/button';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from './button';
 
 export type CalendarProps = DayPickerProps & {
   /**
@@ -58,6 +58,7 @@ function CalendarChevron({ orientation }: ChevronProps) {
  * @default yearRange 12
  * @returns
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function Calendar({
   className,
   showOutsideDays = true,

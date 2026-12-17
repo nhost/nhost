@@ -1,10 +1,10 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
-import { DeleteNativeQueryDialog } from '@/features/orgs/projects/database/native-queries/components/DeleteNativeQueryDialog';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { queryClient, render, screen, waitFor } from '@/tests/testUtils';
 import type { NativeQueryItem } from '@/utils/hasura-api/generated/schemas';
+import { DeleteNativeQueryDialog } from './index';
 
 vi.mock('next/router', () => ({
   useRouter: () => ({

@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { AreaLayout } from '@/features/orgs/projects/common/layout/AreaLayout';
-import FunctionsRouteTabs from '@/features/orgs/projects/serverless-functions/layout/FunctionsRouteTabs';
+import FunctionsRouteTabs from './FunctionsRouteTabs';
 
 /**
  * Route tabs above the project-state gate, so a paused project's Functions

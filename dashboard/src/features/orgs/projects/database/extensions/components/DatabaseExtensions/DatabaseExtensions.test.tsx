@@ -1,7 +1,6 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
-import { DatabaseExtensions } from '@/features/orgs/projects/database/extensions/components/DatabaseExtensions';
 import { DEFAULT_PRELOADED_LIBRARIES } from '@/features/orgs/projects/database/extensions/constants';
 import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
 import { buildExtensionMigration } from '@/features/orgs/projects/database/extensions/hooks/useSetExtensionInstalledMutation';
@@ -20,6 +19,7 @@ import {
   within,
 } from '@/tests/testUtils';
 import { ApplicationStatus } from '@/types/application';
+import { DatabaseExtensions } from './index';
 
 const HASURA_URL = 'https://local.hasura.local.nhost.run';
 const MIGRATIONS_URL = `${HASURA_URL}/apis/migrate`;

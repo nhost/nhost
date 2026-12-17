@@ -1,8 +1,8 @@
 import { ShieldCheck } from 'lucide-react';
-import DisableMfaButton from '@/features/account/settings/components/AccountMfaSettings/components/DisableMfaButton/DisableMfaButton';
-import EnableMfaButton from '@/features/account/settings/components/AccountMfaSettings/components/EnableMfaButton/EnableMfaButton';
 import useMfaEnabled from '@/features/account/settings/components/AccountMfaSettings/hooks/useMfaEnabled';
 import { AccountSettingsTile } from '@/features/account/settings/components/AccountSettingsTile';
+import DisableMfaButton from './DisableMfaButton/DisableMfaButton';
+import EnableMfaButton from './EnableMfaButton/EnableMfaButton';
 
 function AccountMfaSettings() {
   const { isMfaEnabled } = useMfaEnabled();
