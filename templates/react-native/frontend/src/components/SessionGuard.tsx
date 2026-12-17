@@ -25,7 +25,7 @@ export default function SessionGuard({ children }: { children: ReactNode }) {
   const focused = useIsFocused();
   const { recheck } = useAuth();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a navigation or a recheck is the trigger; the session is read fresh
+  // A navigation or a recheck is the trigger; the session is read fresh.
   const verdict = useMemo(
     () =>
       focused

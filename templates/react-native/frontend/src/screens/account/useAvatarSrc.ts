@@ -87,7 +87,7 @@ export function useAvatarSrc(
     source?: AvatarSource;
   }>();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key names both the file and the width
+  // The key names both the file and the width.
   useEffect(() => {
     if (!key || !fileId) {
       return;

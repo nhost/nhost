@@ -62,9 +62,16 @@ Emails the local stack sends, such as sign-in links and codes, land in Mailhog
 at https://local.mailhog.local.nhost.run. Open a link on the device that asked
 for it, in its browser, which hands it to the app.
 
-Other commands in `frontend/`: `pnpm test`, `pnpm lint` and `pnpm build`.
-`pnpm build` only checks that both bundles compile; apps ship through EAS, see
-Deploying with EAS.
+Other commands in `frontend/`: `pnpm test` and `pnpm build`. `pnpm build`
+only checks that both bundles compile; apps ship through EAS, see Deploying
+with EAS.
+
+The template ships without a linter or formatter, so add the one you prefer.
+Nhost lints it with Biome and
+[`templates/biome.json`](https://github.com/nhost/nhost/blob/main/templates/biome.json);
+copy that file into `frontend/` to use the same rules. Biome 2.6 and later
+turn on `noReactNativeRawText` for React Native projects by themselves; add
+`Label` to its `skip` option, since the form labels render their own `Text`.
 
 ## Sign-in methods
 
