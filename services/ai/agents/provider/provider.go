@@ -52,6 +52,7 @@ const (
 	EventToolUseDone
 	EventComplete
 	EventError
+	EventUsage
 )
 
 // Event represents a streaming event from a provider.
@@ -61,12 +62,14 @@ type Event struct {
 	ToolCall   *ToolCall
 	Error      error
 	StopReason string
+	Usage      *Usage
 }
 
 // NewContentDeltaEvent creates a content delta event.
 func NewContentDeltaEvent(content string) Event {
 	return Event{
-		Type: EventContentDelta, Content: content,
+		Usage: nil,
+		Type:  EventContentDelta, Content: content,
 		ToolCall: nil, Error: nil, StopReason: "",
 	}
 }
@@ -74,7 +77,8 @@ func NewContentDeltaEvent(content string) Event {
 // NewToolEvent creates a tool-related event.
 func NewToolEvent(typ EventType, tc *ToolCall) Event {
 	return Event{
-		Type: typ, Content: "",
+		Usage: nil,
+		Type:  typ, Content: "",
 		ToolCall: tc, Error: nil, StopReason: "",
 	}
 }
@@ -82,7 +86,8 @@ func NewToolEvent(typ EventType, tc *ToolCall) Event {
 // NewCompleteEvent creates a completion event.
 func NewCompleteEvent(stopReason string) Event {
 	return Event{
-		Type: EventComplete, Content: "",
+		Usage: nil,
+		Type:  EventComplete, Content: "",
 		ToolCall: nil, Error: nil, StopReason: stopReason,
 	}
 }
@@ -90,7 +95,8 @@ func NewCompleteEvent(stopReason string) Event {
 // NewErrorEvent creates an error event.
 func NewErrorEvent(err error) Event {
 	return Event{
-		Type: EventError, Content: "",
+		Usage: nil,
+		Type:  EventError, Content: "",
 		ToolCall: nil, Error: err, StopReason: "",
 	}
 }
