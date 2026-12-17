@@ -42,14 +42,15 @@ export default function useRemoteApplicationGQLClient() {
   const { project } = useProject();
 
   const userApplicationClient = useMemo(() => {
-    if (!isNotEmptyValue(project)) {
+    // A project that just finished provisioning has no config for a moment.
+    if (!isNotEmptyValue(project) || !isNotEmptyValue(project.config)) {
       return getCachedClient(
         '__no_project__',
         () => new ApolloClient({ cache: new InMemoryCache() }),
       );
     }
 
-    const projectAdminSecret = project.config!.hasura.adminSecret;
+    const projectAdminSecret = project.config.hasura.adminSecret;
     const cacheKey = `${project.subdomain}.${project.region}.${projectAdminSecret}`;
 
     return getCachedClient(cacheKey, () => {
