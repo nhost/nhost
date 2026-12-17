@@ -99,6 +99,23 @@ function PlanOption({
   );
 }
 
+function EnterprisePlanCard() {
+  return (
+    <PlanCard
+      name="Enterprise"
+      price="Custom"
+      description={planDescriptions.Enterprise}
+      highlights={PLAN_HIGHLIGHTS.Enterprise}
+    >
+      <div className="mt-4">
+        <TextLink href="mailto:hello@nhost.io" external>
+          Contact us
+        </TextLink>
+      </div>
+    </PlanCard>
+  );
+}
+
 export default function UpgradePlanForm({
   plans,
   currentPlan,
@@ -143,18 +160,7 @@ export default function UpgradePlanForm({
                     />
                   ))}
 
-                  <PlanCard
-                    name="Enterprise"
-                    price="Custom"
-                    description={planDescriptions.Enterprise}
-                    highlights={PLAN_HIGHLIGHTS.Enterprise}
-                  >
-                    <div className="mt-4">
-                      <TextLink href="mailto:hello@nhost.io" external>
-                        Contact us
-                      </TextLink>
-                    </div>
-                  </PlanCard>
+                  <EnterprisePlanCard />
                 </RadioGroup>
               </FormControl>
               <FormMessage />
