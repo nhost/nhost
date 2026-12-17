@@ -104,6 +104,6 @@ Point your MCP client to the server URL. For example, in Claude Desktop's config
 
 1. Go to customize -> Connectors
 2. Click on `+` and enter any name you want and the url where your MCP server resides, for instance https://mcp.acme.com
-3. If CIMD is disabled, under **OAuth client** choose **Use your own OAuth client** and enter the ID of a pre-registered client. Leave the secret blank for a public client. Register Claude's callback URLs on that client as shown in [Restricting Clients](https://docs.nhost.io/products/auth/oauth2-provider/restricting-clients#claude).
+3. If CIMD is disabled, under **OAuth client** choose **Use your own OAuth client** and enter the ID of a pre-registered client. Leave the secret blank for a public client. Register Claude's callback URL, `https://claude.ai/api/mcp/auth_callback`, on that client as shown in [Restricting Clients](https://docs.nhost.io/products/auth/oauth2-provider/restricting-clients#claude).
 4. Click "Add"
 5. Once connected you will be redirected to your [Oauth2's consent page](https://docs.nhost.io/products/auth/oauth2-provider/authorization-flow#what-you-build-the-consent-page) to authorize the Oauth2 client.

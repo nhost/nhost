@@ -22,7 +22,7 @@ CIMD is for scenarios where:
 - You want to support dynamic clients without manual registration
 - The tool follows RFC 9728 for client metadata discovery
 
-To allow only clients you create in advance, follow [Restricting Clients](/products/auth/oauth2-provider/restricting-clients). Turning CIMD off does not block clients already stored through CIMD; you must delete those records too.
+To allow only clients you create in advance, follow [Restricting Clients](/products/auth/oauth2-provider/restricting-clients). Turning CIMD off does not block clients already stored through CIMD, so you must delete those records too.
 
 ## Enabling CIMD
 
@@ -135,6 +135,8 @@ When nothing is left to grant, [deny the request](/products/auth/oauth2-provider
 - **The policy protects your users from third-party apps, not from themselves.** A user can still approve any scope a client allows with their own session.
 - **A stricter policy only applies to new approvals.** To apply it to clients users already approved, delete the stored CIMD clients: the rows in `auth.oauth2_clients` with type `client_id_metadata_document`. Their refresh tokens are deleted with them, and each client registers again the next time a user authorizes it. Access tokens already issued stay valid until they expire.
 
-AI assistants that connect to the [Backend MCP server](/products/ai/mcp/authentication) use CIMD client IDs, so this policy treats them as third parties. They request `graphql`, or `graphql:role:<role>` when the server [enforces a role](/products/ai/mcp/permissions#enforce-a-dedicated-role). Without that scope their tokens carry no Hasura claims, and their MCP requests fail. To keep them working, add their exact client IDs to `TRUSTED_CLIENT_IDS`. Alternatively, enforce a dedicated role in Backend MCP and add its scope, such as `graphql:role:user_mcp`, to `THIRD_PARTY_SCOPES`. Any third-party client can then get that role, but never `graphql`.
+AI assistants can connect to the [Backend MCP server](/products/ai/mcp/authentication) with a CIMD client ID or a pre-registered client ID. In both cases, this policy treats the client as a third party unless you add its exact ID to `TRUSTED_CLIENT_IDS`.
 
-To allow only clients you register yourself, disable CIMD instead. Backend MCP needs CIMD, so MCP clients can't connect either.
+MCP clients request `graphql`, or `graphql:role:<role>` when the server [enforces a role](/products/ai/mcp/permissions#enforce-a-dedicated-role). Without that scope their tokens carry no Hasura claims, and their MCP requests fail. To give third-party clients access without granting `graphql`, enforce a dedicated role in Backend MCP and add its scope, such as `graphql:role:user_mcp`, to `THIRD_PARTY_SCOPES`. Every third-party client you allow can then get that role.
+
+To allow only clients you register yourself, disable CIMD and delete any client records it already created. See [Restricting Clients](/products/auth/oauth2-provider/restricting-clients) for how to register each application and configure its MCP scopes.
