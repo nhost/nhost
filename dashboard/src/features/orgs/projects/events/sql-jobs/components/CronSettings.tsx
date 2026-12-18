@@ -31,6 +31,7 @@ import {
   useUpdateCronSettingsMutation,
 } from '@/generated/graphql';
 import { useSettingsDisabled } from '@/hooks/useSettingsDisabled';
+import HistoryIndexNotice from './HistoryIndexNotice';
 
 export const cronSettingsSchema = Yup.object({
   timezone: Yup.string()
@@ -310,6 +311,7 @@ export default function CronSettings({
     <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
       <h1 className="font-semibold text-xl">SQL scheduler settings</h1>
       <GitHubConnectedNotice />
+      <HistoryIndexNotice disabled={!canDisable} />
       {settingsDisabled ? (
         <Alert>
           <AlertTitle>Project configuration is unavailable</AlertTitle>

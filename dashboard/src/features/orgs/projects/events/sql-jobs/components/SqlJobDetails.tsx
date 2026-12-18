@@ -60,6 +60,7 @@ import {
 import { codeMirrorAppBackground } from '@/lib/codeMirrorAppTheme';
 import { cn } from '@/lib/utils';
 import { useThemePreference } from '@/providers/Theme';
+import HistoryIndexNotice from './HistoryIndexNotice';
 
 const SQL_VIEWER_EXTENSIONS = [
   ...SQL_EDITOR_EXTENSIONS,
@@ -214,7 +215,8 @@ export default function SqlJobDetails({
             : 'Job and extension changes create Hasura migrations in your project.'}
         </p>
       </TabsContent>
-      <TabsContent value="runs" className="p-6">
+      <TabsContent value="runs" className="space-y-4 p-6">
+        <HistoryIndexNotice disabled={disabled} />
         <SqlJobRunHistory job={job} />
       </TabsContent>
     </Tabs>

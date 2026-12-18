@@ -336,6 +336,16 @@ SET ROLE postgres;
 CREATE EXTENSION pg_cron;
 ```
 
+We recommend this index for faster per-job run history. After installing `pg_cron`, run both statements in the same migration transaction. Choose a quiet period because building the index can delay writes to the run history table.
+
+```sql
+SET LOCAL ROLE postgres;
+CREATE INDEX job_run_details_jobid_start_time_idx
+  ON cron.job_run_details (jobid, start_time DESC NULLS LAST, runid DESC);
+```
+
+In **SQL scheduler settings**, the dashboard recommends the index only if it is missing. On a hosted project without Git, choose **Create index**. For a Git-connected project, open the local CLI dashboard, choose **Create migration**, then commit and deploy the migration. For local development, **Create migration** applies the index locally and saves the migration in your project.
+
 To uninstall it, you can use the following migration:
 
 ```sql
