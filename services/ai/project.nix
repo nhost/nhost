@@ -22,6 +22,7 @@ let
       ../../govulncheck.yaml
       (fs.fileFilter (f: f.hasExt "go") ./.)
       (fs.fileFilter (f: f.hasExt "go") ../../internal/lib/pgmigrate)
+      ./build/dev/docker/docker-compose.yaml
       ./gqlgenc.yml
       ./hasura/client.graphqls
       ./migrations/postgres
@@ -57,6 +58,7 @@ rec {
 
     preCheck = ''
       export AI_MIGRATION_TEST_DATABASE_REQUIRED=1
+      export AI_KNOWLEDGE_TEST_REQUIRED=1
       export POSTGRES_CONNECTION="postgres://postgres:postgres@localhost:5432/local?sslmode=disable"
     '';
   };

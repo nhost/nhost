@@ -9,11 +9,11 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool/graphqlutil"
+	"github.com/nhost/nhost/services/ai/internal/callerheaders"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -164,7 +164,7 @@ func (g *GraphQLGetSchema) doIntrospection(
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	setAuthHeaders(req, g.config.Headers)
+	callerheaders.Forward(req.Header, g.config.Headers)
 
 	resp, err := g.client.Do(req)
 	if err != nil {
@@ -360,7 +360,7 @@ func executeGraphQL(
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	setAuthHeaders(req, config.Headers)
+	callerheaders.Forward(req.Header, config.Headers)
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -442,22 +442,4 @@ func validateOperationType(query string, allowed ast.Operation) error {
 	}
 
 	return nil
-}
-
-func setAuthHeaders(req *http.Request, headers http.Header) {
-	if val := headers.Get("Authorization"); val != "" {
-		req.Header.Set("Authorization", val)
-	}
-
-	for key, values := range headers {
-		if !strings.HasPrefix(strings.ToLower(key), "x-hasura-") {
-			continue
-		}
-
-		req.Header.Del(key)
-
-		for _, v := range values {
-			req.Header.Add(key, v)
-		}
-	}
 }

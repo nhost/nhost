@@ -5,11 +5,11 @@ import (
 	"crypto/subtle"
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gqlgo/gqlgenc/clientv2"
+	"github.com/nhost/nhost/services/ai/internal/callerheaders"
 )
 
 var errForbidden = errors.New("forbidden")
@@ -51,21 +51,7 @@ func withUserHeaders(headers http.Header) clientv2.RequestInterceptor {
 		res any,
 		next clientv2.RequestInterceptorFunc,
 	) error {
-		if auth := headers.Get("Authorization"); auth != "" {
-			req.Header.Set("Authorization", auth)
-		}
-
-		for key, values := range headers {
-			if !strings.HasPrefix(strings.ToLower(key), "x-hasura-") {
-				continue
-			}
-
-			req.Header.Del(key)
-
-			for _, v := range values {
-				req.Header.Add(key, v)
-			}
-		}
+		callerheaders.Forward(req.Header, headers)
 
 		return next(ctx, req, gqlInfo, res)
 	}
