@@ -6,9 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nhost/nhost/services/auth/go/api"
 	oauth2provider "github.com/nhost/nhost/services/auth/go/oauth2"
@@ -24,6 +27,11 @@ func (e *APIError) Error() string {
 
 var errDuplicateClientCredentials = errors.New(
 	"client credentials MUST NOT be provided in both the Authorization header and the request body",
+)
+
+var (
+	errTokenPurposeMismatch  = errors.New("token purpose mismatch")
+	errTokenAudienceMismatch = errors.New("token audience mismatch")
 )
 
 var (
@@ -674,6 +682,40 @@ func (ctrl *Controller) sendError(
 	err *APIError,
 ) ErrorResponse {
 	return ctrl.getError(err)
+}
+
+// TooManyAttemptsResponse is an error response that also tells the client, in a
+// Retry-After header, how long to wait before the next attempt. A RetryAfter of
+// 0 sends no header.
+type TooManyAttemptsResponse struct {
+	Body       ErrorResponse
+	RetryAfter time.Duration
+}
+
+func (response TooManyAttemptsResponse) visit(w http.ResponseWriter) error {
+	if response.RetryAfter > 0 {
+		// Rounded up so that the client never retries too early.
+		seconds := int(math.Ceil(response.RetryAfter.Seconds()))
+		w.Header().Set("Retry-After", strconv.Itoa(seconds))
+	}
+
+	return response.Body.visit(w)
+}
+
+func (response TooManyAttemptsResponse) VisitVerifySignInMfaTotpResponse(
+	w http.ResponseWriter,
+) error {
+	return response.visit(w)
+}
+
+func (response TooManyAttemptsResponse) VisitElevateTotpResponse(w http.ResponseWriter) error {
+	return response.visit(w)
+}
+
+func (response TooManyAttemptsResponse) VisitVerifyChangeUserMfaResponse(
+	w http.ResponseWriter,
+) error {
+	return response.visit(w)
 }
 
 type ErrorRedirectResponse struct {

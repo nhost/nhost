@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { graphql } from 'cm6-graphql';
 import { PlusIcon, TrashIcon, TriangleAlert } from 'lucide-react';
@@ -130,6 +131,7 @@ export interface BaseActionFormProps extends DialogFormProps {
   submitButtonText: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseActionForm({
   initialData,
   onSubmit,
@@ -254,6 +256,7 @@ export default function BaseActionForm({
                 control={form.control}
                 name="actionDefinitionSdl"
                 aria-label="Action Definition"
+                autoFocus
                 extensions={GRAPHQL_EXTENSIONS}
                 label={
                   <>

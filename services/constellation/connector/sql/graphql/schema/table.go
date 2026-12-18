@@ -30,13 +30,15 @@ func generateForTable( //nolint:funlen
 	neededEnums map[string]struct{},
 	generatedAggregateOrderBy map[string]struct{},
 	generatedAggregateBoolExp map[string]struct{},
-	tablesWithObjRelInsert map[string]struct{},
-	tablesWithArrRelInsert map[string]struct{},
+	insertableTables map[string]struct{},
+	objRelTargets map[string]struct{},
+	arrRelTargets map[string]struct{},
 	caps Capabilities,
 ) {
 	customTableName := getCustomOrDefaultTypeName(tableMeta)
 	qualifiedName := getQualifiedName(tableMeta.Table.Schema, tableMeta.Table.Name)
 	allowedColumns := getAllowedColumns(tableMeta, tableInfo, role)
+	_, hasInsertInput := insertableTables[customTableName]
 
 	collectSelectColumnTypeUses(
 		tableInfo,
@@ -49,7 +51,7 @@ func generateForTable( //nolint:funlen
 		caps,
 	)
 	collectMutationColumnTypeUses(
-		tableMeta, tableInfo, allowedColumns, role, md, usedScalars, neededEnums,
+		tableMeta, tableInfo, allowedColumns, role, md, usedScalars, neededEnums, hasInsertInput,
 	)
 
 	computedFields := scalarComputedFields(schema, tableMeta, objects, role, caps, usedScalars)
@@ -77,7 +79,12 @@ func generateForTable( //nolint:funlen
 		objects, generatedAggregateOrderBy, caps, append(computedFields, tableFields...),
 	)
 
-	generateTableQueryFields(
+	queryRoots, subscriptionRoots := selectRootAllowlists(tableMeta, role)
+	if queryRoots != nil || subscriptionRoots != nil {
+		schema.RestrictedReadRoots = true
+	}
+
+	generateTableSelectFields(
 		queryFields,
 		tableMeta,
 		tableInfo,
@@ -87,11 +94,26 @@ func generateForTable( //nolint:funlen
 		role,
 		md,
 		caps,
+		queryRoots,
 	)
 
+	mutationFieldCount := len(*mutationFields)
+
 	generateTableMutationFields(
-		mutationFields, tableMeta, tableInfo, customTableName, qualifiedName, role, md,
+		mutationFields,
+		tableMeta,
+		tableInfo,
+		customTableName,
+		qualifiedName,
+		role,
+		md,
+		hasInsertInput,
 	)
+
+	// Every emitted table mutation family includes a bulk root using this response.
+	if len(*mutationFields) > mutationFieldCount {
+		generateTableMutationResponseType(schema, customTableName, qualifiedName)
+	}
 
 	generateTableSubscriptionFields(
 		subscriptionFields,
@@ -103,6 +125,7 @@ func generateForTable( //nolint:funlen
 		role,
 		md,
 		caps,
+		subscriptionRoots,
 	)
 
 	if allowAggregations(tableMeta, role) {
@@ -134,8 +157,8 @@ func generateForTable( //nolint:funlen
 			getUpdatePermission(tableMeta, role) != nil ||
 			getDeletePermission(tableMeta, role) != nil) {
 		generateTableMutationInputTypes(
-			schema, tableMeta, tableInfo, customTableName, qualifiedName, md, objects, role,
-			tablesWithObjRelInsert, tablesWithArrRelInsert,
+			schema, tableMeta, tableInfo, customTableName, qualifiedName, md, role,
+			insertableTables, objRelTargets, arrRelTargets,
 		)
 	}
 
@@ -147,6 +170,14 @@ func generateForTable( //nolint:funlen
 		qualifiedName,
 		allowedColumns,
 	)
+}
+
+func selectRootAllowlists(tableMeta *metadata.TableMetadata, role string) (*[]string, *[]string) {
+	if perm := getSelectPermission(tableMeta, role); role != roleAdmin && perm != nil {
+		return perm.Permission.QueryRootFields, perm.Permission.SubscriptionRootFields
+	}
+
+	return nil, nil
 }
 
 func collectSelectColumnTypeUses(
@@ -182,8 +213,8 @@ func collectMutationColumnTypeUses(
 	md *metadata.DatabaseMetadata,
 	usedScalars map[string]struct{},
 	neededEnums map[string]struct{},
+	hasInsertInput bool,
 ) {
-	insertPermission := hasInsertPermissionForRole(tableMeta, role)
 	updatePermission := hasUpdatePermissionForRole(tableMeta, role)
 	deletePermission := hasDeletePermissionForRole(tableMeta, role)
 
@@ -208,7 +239,7 @@ func collectMutationColumnTypeUses(
 			insertCols,
 			updateCols,
 			pkColumns,
-			insertPermission,
+			hasInsertInput,
 			setInputGenerated,
 			pkColumnsInputGenerated || deleteByPKGenerated,
 		) {

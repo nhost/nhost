@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from 'lucide-react';
 import {
   type ComponentPropsWithoutRef,
@@ -11,8 +12,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Badge } from '@/components/ui/v3/badge';
-import { Button } from '@/components/ui/v3/button';
+import { cn, isNotEmptyValue } from '@/lib/utils';
+import { Badge } from './badge';
 import {
   Command,
   CommandEmpty,
@@ -21,22 +22,18 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from '@/components/ui/v3/command';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/v3/popover';
-import { cn, isNotEmptyValue } from '@/lib/utils';
+} from './command';
+import { controlMinHeight, controlText } from './control';
+import { Popover, PopoverContent, PopoverTrigger } from './popover';
 
-type MultiSelectContextType = {
+interface MultiSelectContextType {
   open: boolean;
   setOpen: (open: boolean) => void;
   selectedValues: Set<string>;
   toggleValue: (value: string) => void;
   items: Map<string, ReactNode>;
   onItemAdded: (value: string, label: ReactNode) => void;
-};
+}
 const MultiSelectContext = createContext<MultiSelectContextType | null>(null);
 
 function useMultiSelectContext() {
@@ -122,28 +119,31 @@ export function MultiSelectTrigger({
 }: {
   className?: string;
   children?: ReactNode;
-} & ComponentPropsWithoutRef<typeof Button>) {
+} & ComponentPropsWithoutRef<'button'>) {
   const { open } = useMultiSelectContext();
 
   return (
     <PopoverTrigger asChild>
-      <Button
+      <button
+        type="button"
         {...props}
-        variant={props.variant ?? 'outline'}
         role={props.role ?? 'combobox'}
         aria-expanded={props['aria-expanded'] ?? open}
         className={cn(
-          "flex h-auto min-h-9 w-fit items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-1.5 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[placeholder]:text-muted-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:hover:bg-input/50 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
+          controlMinHeight,
+          controlText,
+          "flex w-fit items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-1.5 shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[placeholder]:text-muted-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:hover:bg-input/50 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
           className,
         )}
       >
         {children}
         <ChevronsUpDownIcon className="size-4 shrink-0 opacity-50" />
-      </Button>
+      </button>
     </PopoverTrigger>
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function MultiSelectValue({
   placeholder,
   clickToRemove = true,

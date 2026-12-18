@@ -2,6 +2,7 @@ package controller_test
 
 import (
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -97,7 +98,7 @@ func TestSignUpEmailPassword(t *testing.T) { //nolint:maintidx
 				Method: jwt.SigningMethodHS256,
 				Header: map[string]any{
 					"alg": "HS256",
-					"typ": "JWT",
+					"typ": "nhost-session+jwt",
 				},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
@@ -119,8 +120,9 @@ func TestSignUpEmailPassword(t *testing.T) { //nolint:maintidx
 		},
 
 		{
-			name:   "simple with options",
-			config: getConfig,
+			name:               "simple with options",
+			sessionRequestPath: "/signup/email-password",
+			config:             getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
 
@@ -142,6 +144,7 @@ func TestSignUpEmailPassword(t *testing.T) { //nolint:maintidx
 						IsAnonymous:           false,
 						RefreshTokenHash:      pgtype.Text{},
 						RefreshTokenExpiresAt: sql.TimestampTz(time.Now().Add(30 * 24 * time.Hour)),
+						RefreshTokenMetadata:  []byte(testSessionMetadata),
 					}),
 				).Return(insertResponse, nil)
 
@@ -196,7 +199,7 @@ func TestSignUpEmailPassword(t *testing.T) { //nolint:maintidx
 				Method: jwt.SigningMethodHS256,
 				Header: map[string]any{
 					"alg": "HS256",
-					"typ": "JWT",
+					"typ": "nhost-session+jwt",
 				},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
@@ -700,7 +703,7 @@ func TestSignUpEmailPassword(t *testing.T) { //nolint:maintidx
 				Method: jwt.SigningMethodHS256,
 				Header: map[string]any{
 					"alg": "HS256",
-					"typ": "JWT",
+					"typ": "nhost-session+jwt",
 				},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
@@ -834,7 +837,7 @@ func TestSignUpEmailPassword(t *testing.T) { //nolint:maintidx
 				Method: jwt.SigningMethodHS256,
 				Header: map[string]any{
 					"alg": "HS256",
-					"typ": "JWT",
+					"typ": "nhost-session+jwt",
 				},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
@@ -925,7 +928,7 @@ func TestSignUpEmailPassword(t *testing.T) { //nolint:maintidx
 				Method: jwt.SigningMethodHS256,
 				Header: map[string]any{
 					"alg": "HS256",
-					"typ": "JWT",
+					"typ": "nhost-session+jwt",
 				},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
@@ -1097,7 +1100,14 @@ func TestSignUpEmailPassword(t *testing.T) { //nolint:maintidx
 			c, jwtGetter := getController(t, ctrl, tc.config, tc.db, tc.getControllerOpts...)
 
 			resp := assertRequest(
-				t.Context(), t, c.SignUpEmailPassword, tc.request, tc.expectedResponse,
+				tc.sessionRequestContext(
+					t.Context(),
+					http.MethodPost,
+				),
+				t,
+				c.SignUpEmailPassword,
+				tc.request,
+				tc.expectedResponse,
 			)
 
 			resp200, ok := resp.(api.SignUpEmailPassword200JSONResponse)

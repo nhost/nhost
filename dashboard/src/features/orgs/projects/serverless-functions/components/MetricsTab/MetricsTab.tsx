@@ -11,23 +11,18 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/v3/alert';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Skeleton } from '@/components/ui/v3/skeleton';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/v3/tooltip';
 import { MetricsTimeRangeFilter } from '@/features/orgs/projects/common/metrics/components/MetricsTimeRangeFilter';
 import { useMetricsTimeRangeUrlState } from '@/features/orgs/projects/common/metrics/hooks/useMetricsTimeRangeUrlState';
 import { resolveTimeRange } from '@/features/orgs/projects/common/metrics/utils/timeRange';
-import ExpandedMetricPanel from '@/features/orgs/projects/serverless-functions/components/MetricsTab/components/ExpandedMetricPanel';
-import useMetricsPanelUrlState from '@/features/orgs/projects/serverless-functions/components/MetricsTab/hooks/useMetricsPanelUrlState';
-import ErrorsSection from '@/features/orgs/projects/serverless-functions/components/MetricsTab/sections/ErrorsSection';
-import GeneralSection from '@/features/orgs/projects/serverless-functions/components/MetricsTab/sections/GeneralSection';
-import ResponseTimesSection from '@/features/orgs/projects/serverless-functions/components/MetricsTab/sections/ResponseTimesSection';
-import SummarySection from '@/features/orgs/projects/serverless-functions/components/MetricsTab/sections/SummarySection';
 import { useFunctionMetrics } from '@/features/orgs/projects/serverless-functions/hooks/useFunctionMetrics';
 import type { NhostFunction } from '@/features/orgs/projects/serverless-functions/types';
 import { cn } from '@/lib/utils';
+import ExpandedMetricPanel from './components/ExpandedMetricPanel';
+import useMetricsPanelUrlState from './hooks/useMetricsPanelUrlState';
+import ErrorsSection from './sections/ErrorsSection';
+import GeneralSection from './sections/GeneralSection';
+import ResponseTimesSection from './sections/ResponseTimesSection';
+import SummarySection from './sections/SummarySection';
 
 export interface MetricsTabProps {
   fn: NhostFunction;
@@ -59,6 +54,7 @@ function MetricsLoadingSkeleton() {
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function MetricsTab({ fn }: MetricsTabProps) {
   const { range, setRange } = useMetricsTimeRangeUrlState();
   const { openPanel, hiddenKeys, open, close, setHiddenKeys } =
@@ -115,22 +111,15 @@ export default function MetricsTab({ fn }: MetricsTabProps) {
       </div>
       <div className="flex flex-row items-center justify-end gap-2 border-b bg-background px-6 py-4">
         <MetricsTimeRangeFilter value={range} onChange={setRange} />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <ButtonWithLoading
-              variant="outline"
-              size="icon"
-              onClick={refetch}
-              loading={loading}
-              loaderClassName="mr-0 h-4 w-4"
-              aria-label="Refresh metrics"
-              data-testid="metricsRefreshButton"
-            >
-              {!loading && <RefreshCw className="h-4 w-4" />}
-            </ButtonWithLoading>
-          </TooltipTrigger>
-          <TooltipContent>Refresh metrics</TooltipContent>
-        </Tooltip>
+        <ButtonWithLoading
+          variant="outline"
+          onClick={refetch}
+          loading={loading}
+          data-testid="metricsRefreshButton"
+        >
+          {!loading && <RefreshCw className="mr-2 h-4 w-4" />}
+          Refresh
+        </ButtonWithLoading>
       </div>
 
       {openPanel && data && !error ? (

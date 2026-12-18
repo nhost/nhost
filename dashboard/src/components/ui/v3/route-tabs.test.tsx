@@ -1,12 +1,6 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
 import { useMediaQuery } from '@/components/common/useMediaQuery';
-import {
-  RouteTabLink,
-  type RouteTabLinkProps,
-  RouteTabSeparator,
-  RouteTabs,
-} from '@/components/ui/v3/route-tabs';
 import { mockRouter } from '@/tests/mocks';
 import {
   fireEvent,
@@ -16,6 +10,12 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import {
+  RouteTabLink,
+  type RouteTabLinkProps,
+  RouteTabSeparator,
+  RouteTabs,
+} from './route-tabs';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

@@ -13,7 +13,7 @@ import {
   projectRunPages,
   projectStoragePages,
   projectSubPagesBySlug,
-} from '@/features/command-palette/catalog';
+} from './catalog';
 
 describe('command palette catalog', () => {
   it('keeps organization pages in sidebar order', () => {
@@ -22,6 +22,7 @@ describe('command palette catalog', () => {
       'settings',
       'members',
       'billing',
+      'billing-usage',
     ]);
   });
 
@@ -77,6 +78,7 @@ describe('command palette catalog', () => {
       'schema',
       'native-queries',
       'sql-console',
+      'extensions',
       'backups',
       'settings',
     ]);
@@ -135,6 +137,7 @@ describe('command palette catalog', () => {
   it('keeps GraphQL sub-pages in route-tab order', () => {
     expect(projectGraphQLPages.map((page) => page.slug)).toEqual([
       'playground',
+      'schema',
       'remote-schemas',
       'actions',
       'metadata',

@@ -7,11 +7,13 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	providermock "github.com/nhost/nhost/services/ai/agents/provider/mock"
 	"github.com/nhost/nhost/services/ai/agents/tool"
+	toolmock "github.com/nhost/nhost/services/ai/agents/tool/mock"
 	"go.uber.org/mock/gomock"
 )
 
@@ -96,7 +98,7 @@ func TestProcessStreamEvents(t *testing.T) {
 
 		w := &fakeWriter{events: nil}
 
-		result, err := processStreamEvents(ch, w)
+		result, err := processStreamEvents(ch, w, time.Now())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -137,7 +139,7 @@ func TestProcessStreamEvents(t *testing.T) {
 
 		w := &fakeWriter{events: nil}
 
-		result, err := processStreamEvents(ch, w)
+		result, err := processStreamEvents(ch, w, time.Now())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -187,7 +189,7 @@ func TestProcessStreamEvents(t *testing.T) {
 
 		w := &fakeWriter{events: nil}
 
-		_, err := processStreamEvents(ch, w)
+		_, err := processStreamEvents(ch, w, time.Now())
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -210,7 +212,7 @@ func TestProcessStreamEvents(t *testing.T) {
 
 		w := &fakeWriter{events: nil}
 
-		_, err := processStreamEvents(ch, w)
+		_, err := processStreamEvents(ch, w, time.Now())
 		if !errors.Is(err, errUnknownProvider) {
 			t.Fatalf("expected errUnknownProvider, got %v", err)
 		}
@@ -242,7 +244,7 @@ func TestProcessStreamEventsEmitsStopReason(t *testing.T) {
 
 			w := &fakeWriter{events: nil}
 
-			result, err := processStreamEvents(ch, w)
+			result, err := processStreamEvents(ch, w, time.Now())
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -273,19 +275,15 @@ func TestHandleStreamEventWriterError(t *testing.T) {
 	t.Parallel()
 
 	var (
-		content    strings.Builder
-		toolCalls  []provider.ToolCall
-		stopReason string
+		content strings.Builder
+		result  streamResult
 	)
-
-	w := &failWriter{}
 
 	err := handleStreamEvent(
 		provider.NewContentDeltaEvent("text"),
-		w,
+		&failWriter{},
 		&content,
-		&toolCalls,
-		&stopReason,
+		&result,
 	)
 	if err == nil {
 		t.Fatal("expected error from writer failure")
@@ -329,6 +327,13 @@ func TestExecuteToolCalls(t *testing.T) {
 			name:        "tool execution error",
 			registered:  []*fakeTool{{name: "failing", result: "", err: errExecForTest}},
 			toolCalls:   []provider.ToolCall{{ID: "tc1", Name: "failing", Arguments: "{}"}},
+			wantContent: toolExecutionFailMsg,
+			wantRole:    provider.RoleTool,
+		},
+		{
+			name:        "tool named recall cannot expose internal errors",
+			registered:  []*fakeTool{{name: "recall", err: errExecForTest}},
+			toolCalls:   []provider.ToolCall{{ID: "tc1", Name: "recall", Arguments: "{}"}},
 			wantContent: toolExecutionFailMsg,
 			wantRole:    provider.RoleTool,
 		},
@@ -589,20 +594,179 @@ func TestRunAgentLoopToolCallLoop(t *testing.T) {
 	}
 }
 
+func TestContextAcrossToolCalls(t *testing.T) {
+	t.Parallel()
+
+	// The initial prompt is small. A 370-token report should leave roughly
+	// 1,450 of the 1,792 usable tokens, not cut the limit to one third.
+	for _, tc := range []struct {
+		name   string
+		size   int
+		pruned bool
+	}{
+		{"fits with fixed overhead", 3000, false},
+		{"only fits without calibration", 4800, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := configuredHistory(t, `{"context_window":2048}`)
+			p := providermock.NewMockProvider(gomock.NewController(t))
+			call := &provider.ToolCall{ID: "tc1", Name: testSearchToolName, Arguments: "{}"}
+			content := strings.Repeat("x", tc.size)
+			registry := tool.NewRegistry()
+			mustRegister(t, registry, &fakeTool{name: call.Name, result: content})
+
+			var sent string
+			gomock.InOrder(
+				p.EXPECT().StreamResponse(gomock.Any(), gomock.Any()).Return(eventChan(
+					provider.NewToolEvent(provider.EventToolUseDone, call),
+					provider.NewCompleteEvent(provider.StopReasonToolUse),
+					provider.Event{
+						Type:  provider.EventUsage,
+						Usage: &provider.Usage{InputTokens: new(int64(370))},
+					},
+				)),
+				p.EXPECT().StreamResponse(gomock.Any(), gomock.Any()).DoAndReturn(
+					func(_ context.Context, req provider.StreamRequest) <-chan provider.Event {
+						if len(req.Messages) != 2 || req.Messages[1].ToolCallID != call.ID {
+							t.Fatal("second request must include the tool call and its result")
+						}
+
+						sent = req.Messages[1].Content
+
+						return eventChan(
+							provider.NewContentDeltaEvent("done"),
+							provider.NewCompleteEvent(provider.StopReasonEndTurn),
+						)
+					}),
+			)
+
+			result, err := h.run(
+				t.Context(),
+				p,
+				"model",
+				"",
+				registry,
+				&fakeWriter{},
+				slog.Default(),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(result.Messages) != 3 || result.Messages[1].Content != content ||
+				result.Messages[1].id == "" {
+				t.Fatal("expected a full tool result with a stable ID")
+			}
+
+			if tc.pruned {
+				if len(sent) != 192 || !strings.HasSuffix(sent, result.Messages[1].id+"]") {
+					t.Error("second request did not use the calibrated limit or result ID")
+				}
+			} else if sent != content {
+				t.Error("fixed overhead over-pruned the second request")
+			}
+		})
+	}
+}
+
+func TestRunAgentLoopInterrupted(t *testing.T) {
+	t.Parallel()
+
+	usage := &provider.Usage{InputTokens: new(int64(32))}
+	report := provider.Event{Type: provider.EventUsage, Usage: usage}
+	toolResponse := []provider.Event{
+		provider.NewToolEvent(
+			provider.EventToolUseDone,
+			&provider.ToolCall{ID: "tc", Name: testSearchToolName},
+		),
+		provider.NewCompleteEvent(provider.StopReasonToolUse),
+		report,
+	}
+
+	tests := []struct {
+		name      string
+		events    []provider.Event
+		cancel    bool
+		failEvent string
+		wantErr   error
+	}{
+		{name: "cancelled", events: toolResponse, cancel: true, wantErr: context.Canceled},
+		{name: "closed without stop reason", events: []provider.Event{report}},
+		{
+			name:      "usage write failed",
+			events:    toolResponse,
+			failEvent: "usage",
+			wantErr:   errEventWriteFailed,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			if tt.cancel {
+				cancel()
+			}
+
+			p := providermock.NewMockProvider(gomock.NewController(t))
+			expectStreamResponses(p, eventChan(tt.events...))
+			writer := &failOnEventWriter{failEvent: tt.failEvent}
+
+			result, err := RunAgentLoop(
+				ctx,
+				p,
+				"test-model",
+				"",
+				nil,
+				tool.NewRegistry(),
+				writer,
+				slog.Default(),
+			)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("error = %v, want %v", err, tt.wantErr)
+			}
+
+			if len(result.Messages) != 1 || len(result.PendingCalls) != 0 {
+				t.Fatalf("expected one interrupted invocation without approvals, got %+v", result)
+			}
+
+			msg := result.Messages[0]
+			if msg.status != "interrupted" || len(msg.ToolCalls) != 0 ||
+				!cmp.Equal(usage, msg.usage) {
+				t.Errorf("expected interrupted usage without tool calls, got %+v", msg)
+			}
+		})
+	}
+}
+
 func TestRunAgentLoopKeepsToolResultWhenToolResultSSEFails(t *testing.T) {
 	t.Parallel()
 
 	ctrl := gomock.NewController(t)
 	p := providermock.NewMockProvider(ctrl)
 	tc := &provider.ToolCall{ID: "tc1", Name: testSearchToolName, Arguments: `{"q":"test"}`}
+	pending := &provider.ToolCall{ID: "tc2", Name: testSearchToolName, Arguments: `{"q":"next"}`}
 	expectStreamResponses(p, eventChan(
 		provider.NewToolEvent(provider.EventToolUseStart, tc),
 		provider.NewToolEvent(provider.EventToolUseDone, tc),
+		provider.NewToolEvent(provider.EventToolUseDone, pending),
 		provider.NewCompleteEvent(provider.StopReasonToolUse),
 	))
 
 	r := tool.NewRegistry()
-	mustRegister(t, r, &fakeTool{name: testSearchToolName, result: "result to persist", err: nil})
+	search := toolmock.NewMockTool(ctrl)
+	search.EXPECT().
+		Definition().
+		Return(provider.ToolDefinition{Name: testSearchToolName}).
+		AnyTimes()
+	search.EXPECT().
+		Execute(gomock.Any(), tc.Arguments, gomock.Any()).
+		Return("result to persist", nil)
+	mustRegister(t, r, search)
 
 	w := &failOnEventWriter{events: nil, failEvent: "tool_result"}
 
@@ -613,8 +777,15 @@ func TestRunAgentLoopKeepsToolResultWhenToolResultSSEFails(t *testing.T) {
 		t.Fatalf("expected %v, got %v", errEventWriteFailed, err)
 	}
 
-	if len(result.Messages) != 2 {
-		t.Fatalf("expected assistant call and tool result messages, got %d", len(result.Messages))
+	if len(result.Messages) != 3 {
+		t.Fatalf("expected assistant message and two tool results, got %d", len(result.Messages))
+	}
+
+	skipped := result.Messages[2]
+	if skipped.Role != provider.RoleTool || skipped.ToolCallID != pending.ID ||
+		skipped.status != "skipped" || skipped.durationMs != nil ||
+		skipped.Content != "Tool execution skipped: stream interrupted" {
+		t.Errorf("unexpected skipped result: %+v", skipped)
 	}
 
 	if result.Messages[0].Role != provider.RoleAssistant {
@@ -754,6 +925,28 @@ func TestRunAgentLoopNoApprovalNeeded(t *testing.T) {
 
 	if len(result.Messages) != 3 {
 		t.Fatalf("expected 3 messages, got %d", len(result.Messages))
+	}
+}
+
+func TestFinalizeMaxIterationsSkipsUnmatchedCalls(t *testing.T) {
+	t.Parallel()
+
+	call := provider.ToolCall{ID: "tc", Name: testSearchToolName}
+	assistant := assistantMessageFromResult(streamResult{toolCalls: []provider.ToolCall{call}})
+
+	result, err := finalizeMaxIterations([]messageRecord{assistant}, &fakeWriter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(result.Messages) != 2 {
+		t.Fatalf("expected one synthesized result, got %+v", result.Messages)
+	}
+
+	msg := result.Messages[1]
+	if msg.Role != provider.RoleTool || msg.ToolCallID != call.ID ||
+		msg.status != "skipped" || msg.durationMs != nil || msg.Content != maxIterationsExceededMsg {
+		t.Errorf("unexpected iteration limit result: %+v", msg)
 	}
 }
 

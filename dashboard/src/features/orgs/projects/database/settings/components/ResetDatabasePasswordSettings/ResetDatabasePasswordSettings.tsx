@@ -20,6 +20,7 @@ import { generateRandomDatabasePassword } from '@/features/orgs/projects/databas
 import type { ResetDatabasePasswordFormValues } from '@/features/orgs/projects/database/settings/utils/resetDatabasePasswordValidationSchema';
 import { resetDatabasePasswordValidationSchema } from '@/features/orgs/projects/database/settings/utils/resetDatabasePasswordValidationSchema';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useResetDatabasePasswordMutation } from '@/generated/graphql';
 import { useLeaveConfirm } from '@/hooks/useLeaveConfirm';
 import { useUserData } from '@/hooks/useUserData';
@@ -27,6 +28,7 @@ import { copy } from '@/utils/copy';
 import { discordAnnounce } from '@/utils/discordAnnounce';
 import { triggerToast } from '@/utils/toast';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ResetDatabasePasswordSettings() {
   const [resetPassword, { loading: resetPasswordLoading }] =
     useResetDatabasePasswordMutation();
@@ -70,27 +72,30 @@ export default function ResetDatabasePasswordSettings() {
   async function handleChangeDatabasePassword(
     formValues: ResetDatabasePasswordFormValues,
   ) {
-    try {
-      await resetPassword({
-        variables: {
-          appId: project?.id,
-          newPassword: formValues.databasePassword!,
+    await execPromiseWithErrorToast(
+      async () => {
+        await resetPassword({
+          variables: {
+            appId: project?.id,
+            newPassword: formValues.databasePassword!,
+          },
+        });
+
+        form.reset(formValues);
+      },
+      {
+        loadingMessage: 'Updating the database password...',
+        successMessage: `The database password for ${project?.name} has been updated successfully.`,
+        errorMessage: `An error occurred while trying to update the database password for ${project?.name}`,
+        onError: (error) => {
+          discordAnnounce(
+            `An error occurred while trying to update the database password: ${project?.name} (${user?.email}): ${error.message}`,
+          ).catch((announceError) => {
+            console.error(announceError);
+          });
         },
-      });
-
-      form.reset(formValues);
-
-      triggerToast(
-        `The database password for ${project?.name} has been updated successfully.`,
-      );
-    } catch (e) {
-      triggerToast(
-        `An error occurred while trying to update the database password for ${project?.name}`,
-      );
-      await discordAnnounce(
-        `An error occurred while trying to update the database password: ${project?.name} (${user?.email}): ${e.message}`,
-      );
-    }
+      },
+    );
   }
 
   function handleSubmit(formValues: ResetDatabasePasswordFormValues) {
@@ -126,7 +131,8 @@ export default function ResetDatabasePasswordSettings() {
                 <Button
                   onClick={handleGenerateRandomPassword}
                   variant="link"
-                  className="h-auto p-0 text-xs underline underline-offset-2 hover:underline"
+                  size="inline"
+                  className="text-xs underline underline-offset-2 hover:underline"
                 >
                   Generate a password
                 </Button>

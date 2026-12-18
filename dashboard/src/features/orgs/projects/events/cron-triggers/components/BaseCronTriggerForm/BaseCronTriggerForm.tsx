@@ -61,6 +61,7 @@ export interface BaseCronTriggerFormProps {
   descriptionText: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseCronTriggerForm({
   initialData,
   trigger,
@@ -229,6 +230,7 @@ export default function BaseCronTriggerForm({
                     name="triggerName"
                     label="Cron Trigger Name"
                     placeholder="cron_trigger_name"
+                    autoFocus
                     disabled={isEditing}
                     className="max-w-lg"
                     autoComplete="off"

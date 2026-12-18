@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import {
   Check,
   ChevronsUpDown,
@@ -60,6 +61,7 @@ export interface EditGraphQLCustomizationsProps {
   remoteSchemaName: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditGraphQLCustomizations({
   remoteSchemaName,
 }: EditGraphQLCustomizationsProps) {
@@ -333,7 +335,7 @@ export default function EditGraphQLCustomizations({
                 </div>
                 <div className="flex">
                   <Button
-                    className="h-10 self-end"
+                    className="self-end"
                     aria-label="Remove type remap"
                     variant="subtle"
                     size="icon"
@@ -367,6 +369,7 @@ export default function EditGraphQLCustomizations({
         </div>
 
         <div className="space-y-3">
+          {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
           {fieldArrayFields?.map((row, index) => {
             const parentTypeValue =
               (Array.isArray(rawFieldNames) &&
@@ -405,10 +408,7 @@ export default function EditGraphQLCustomizations({
                           </PopoverTrigger>
                           <PopoverContent className="max-h-[var(--radix-popover-content-available-height)] w-[var(--radix-popover-trigger-width)] p-0">
                             <Command>
-                              <CommandInput
-                                placeholder="Search type..."
-                                className="h-9"
-                              />
+                              <CommandInput placeholder="Search type..." />
                               <CommandList>
                                 <CommandEmpty>No type found.</CommandEmpty>
                                 <CommandGroup>
@@ -502,7 +502,7 @@ export default function EditGraphQLCustomizations({
                   </div>
                   <div className="flex">
                     <Button
-                      className="h-10 self-end"
+                      className="self-end"
                       aria-label="Remove field name"
                       variant="subtle"
                       size="icon"

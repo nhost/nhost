@@ -56,6 +56,7 @@ export interface UsersBodyProps {
   allAvailableProjectRoles: Role[];
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function UsersBody({
   users,
   onSubmit,
@@ -293,8 +294,8 @@ export default function UsersBody({
             <DropdownMenuTrigger asChild>
               <Button
                 variant="subtle"
-                size="icon"
-                className="absolute top-1/2 right-2 h-8 w-8 -translate-y-1/2"
+                size="icon-sm"
+                className="absolute top-1/2 right-2 -translate-y-1/2"
                 aria-label={`More options for ${user.displayName}`}
               >
                 <DotsHorizontalIcon className="h-4 w-4" />

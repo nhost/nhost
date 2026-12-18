@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { Search } from 'lucide-react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
@@ -16,12 +17,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
-import { CommandRow } from '@/features/command-palette/components/CommandRow';
-import { Kbd } from '@/features/command-palette/components/Kbd';
 import { useAnimatedHeight } from '@/features/command-palette/hooks/useAnimatedHeight';
 import { isContainer } from '@/features/command-palette/lib/machine';
 import type { CommandNode, ScoredNode } from '@/features/command-palette/types';
 import { cn } from '@/lib/utils';
+import CommandRow from './CommandRow';
+import { Kbd } from './Kbd';
 
 interface CommandPaletteSection {
   id: string;
@@ -170,12 +171,12 @@ interface CommandPaletteItemsProps {
   selectedValue: string;
 }
 
-const CommandPaletteItems = ({
+function CommandPaletteItems({
   sections,
   onSelectNode,
   selectedValue,
-}: CommandPaletteItemsProps) =>
-  sections.map((section, index) => (
+}: CommandPaletteItemsProps) {
+  return sections.map((section, index) => (
     <CommandGroup heading={section.title} key={section.id}>
       {section.items.map((item) => (
         <CommandRow
@@ -188,8 +189,11 @@ const CommandPaletteItems = ({
       {index < sections.length - 1 && <CommandSeparator />}
     </CommandGroup>
   ));
+}
 
-export const CommandPalette = (props: CommandPaletteProps) => {
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
+export function CommandPalette(props: CommandPaletteProps) {
   const {
     open,
     onOpenChange,
@@ -337,6 +341,7 @@ export const CommandPalette = (props: CommandPaletteProps) => {
 
   const handleInputKeyDownCapture = (
     event: KeyboardEvent<HTMLInputElement>,
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   ) => {
     const input = event.currentTarget;
 
@@ -515,4 +520,4 @@ export const CommandPalette = (props: CommandPaletteProps) => {
       </DialogContent>
     </Dialog>
   );
-};
+}

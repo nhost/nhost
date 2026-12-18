@@ -17,11 +17,11 @@ import {
 } from '@/components/ui/v3/popover';
 import { cn } from '@/lib/utils';
 
-type Option = {
+interface Option {
   value: string;
   label: string;
   key?: string;
-};
+}
 
 interface VirtualizedCommandProps<O extends Option> {
   height?: string;
@@ -32,6 +32,7 @@ interface VirtualizedCommandProps<O extends Option> {
   emptyText?: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function VirtualizedCommand<O extends Option>({
   height,
   options,

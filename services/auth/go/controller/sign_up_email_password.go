@@ -88,6 +88,7 @@ func (ctrl *Controller) postSignupEmailPasswordWithSession(
 	return func(
 		refreshTokenHash pgtype.Text,
 		refreshTokenExpiresAt pgtype.Timestamptz,
+		refreshTokenMetadata []byte,
 		metadata []byte,
 		gravatarURL string,
 	) (uuid.UUID, uuid.UUID, error) {
@@ -108,6 +109,7 @@ func (ctrl *Controller) postSignupEmailPasswordWithSession(
 				IsAnonymous:           false,
 				RefreshTokenHash:      refreshTokenHash,
 				RefreshTokenExpiresAt: refreshTokenExpiresAt,
+				RefreshTokenMetadata:  refreshTokenMetadata,
 			},
 		)
 		if err != nil {

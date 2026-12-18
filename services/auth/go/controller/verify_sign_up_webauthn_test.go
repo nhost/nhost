@@ -3,6 +3,7 @@ package controller_test
 import (
 	"encoding/json"
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -163,8 +164,9 @@ func TestVerifySignUpWebauthn(t *testing.T) { //nolint:maintidx
 
 	cases := []testRequest[api.VerifySignUpWebauthnRequestObject, api.VerifySignUpWebauthnResponseObject]{
 		{
-			name:   "touchID - no email verify",
-			config: getConfig,
+			name:               "touchID - no email verify",
+			sessionRequestPath: "/signup/webauthn/verify",
+			config:             getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
 
@@ -185,6 +187,7 @@ func TestVerifySignUpWebauthn(t *testing.T) { //nolint:maintidx
 						Roles:                 []string{"user", "me"},
 						RefreshTokenHash:      pgtype.Text{},
 						RefreshTokenExpiresAt: sql.TimestampTz(time.Now().Add(30 * 24 * time.Hour)),
+						RefreshTokenMetadata:  []byte(testSessionMetadata),
 						CredentialID:          "LychOomEPgZu4XNwiDvzlP5hd1U",
 						CredentialPublicKey: []uint8{
 							0xa5,
@@ -305,7 +308,7 @@ func TestVerifySignUpWebauthn(t *testing.T) { //nolint:maintidx
 			expectedJWT: &jwt.Token{
 				Raw:    "",
 				Method: jwt.SigningMethodHS256,
-				Header: map[string]any{"alg": string("HS256"), "typ": string("JWT")},
+				Header: map[string]any{"alg": string("HS256"), "typ": string("nhost-session+jwt")},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
 					"https://hasura.io/jwt/claims": map[string]any{
@@ -477,7 +480,7 @@ func TestVerifySignUpWebauthn(t *testing.T) { //nolint:maintidx
 			expectedJWT: &jwt.Token{
 				Raw:    "",
 				Method: jwt.SigningMethodHS256,
-				Header: map[string]any{"alg": string("HS256"), "typ": string("JWT")},
+				Header: map[string]any{"alg": string("HS256"), "typ": string("nhost-session+jwt")},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
 					"https://hasura.io/jwt/claims": map[string]any{
@@ -642,7 +645,7 @@ func TestVerifySignUpWebauthn(t *testing.T) { //nolint:maintidx
 			expectedJWT: &jwt.Token{
 				Raw:    "",
 				Method: jwt.SigningMethodHS256,
-				Header: map[string]any{"alg": string("HS256"), "typ": string("JWT")},
+				Header: map[string]any{"alg": string("HS256"), "typ": string("nhost-session+jwt")},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
 					"https://hasura.io/jwt/claims": map[string]any{
@@ -1301,7 +1304,7 @@ func TestVerifySignUpWebauthn(t *testing.T) { //nolint:maintidx
 			expectedJWT: &jwt.Token{
 				Raw:    "",
 				Method: jwt.SigningMethodHS256,
-				Header: map[string]any{"alg": string("HS256"), "typ": string("JWT")},
+				Header: map[string]any{"alg": string("HS256"), "typ": string("nhost-session+jwt")},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
 					"https://hasura.io/jwt/claims": map[string]any{
@@ -1353,7 +1356,7 @@ func TestVerifySignUpWebauthn(t *testing.T) { //nolint:maintidx
 			)
 
 			resp := assertRequest(
-				t.Context(),
+				tc.sessionRequestContext(t.Context(), http.MethodPost),
 				t,
 				c.VerifySignUpWebauthn,
 				tc.request,

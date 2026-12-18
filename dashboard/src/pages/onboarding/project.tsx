@@ -49,6 +49,7 @@ const projectSchema = z.object({
 
 type ProjectFormData = z.infer<typeof projectSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function OnboardingProjectPage() {
   const router = useRouter();
   const user = useUserData();
@@ -253,7 +254,11 @@ export default function OnboardingProjectPage() {
                     <FormItem>
                       <FormLabel>Project Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="My awesome project" {...field} />
+                        <Input
+                          placeholder="My awesome project"
+                          autoFocus
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

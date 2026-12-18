@@ -5,18 +5,24 @@ import {
   useRef,
   useState,
 } from 'react';
-import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
+import { showErrorToast } from '@/utils/toast';
 
 interface Props {
   sendMfaOtp: (code: string) => Promise<unknown>;
   loading: boolean;
   requestNewMfaTicket?: () => Promise<unknown>;
+  placeholder?: string;
 }
 
-function MfaOtpForm({ sendMfaOtp, loading, requestNewMfaTicket }: Props) {
+function MfaOtpForm({
+  sendMfaOtp,
+  loading,
+  requestNewMfaTicket,
+  placeholder = 'Enter TOTP',
+}: Props) {
   const [otpValue, setOtpValue] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -39,9 +45,8 @@ function MfaOtpForm({ sendMfaOtp, loading, requestNewMfaTicket }: Props) {
         await sendMfaOtp(otpValue);
       } catch (error) {
         isMfaTicketInvalid.current = true;
-        toast.error(
-          error?.message || 'An error occurred. Please try again.',
-          getToastStyleProps(),
+        showErrorToast(
+          getCaughtErrorMessage(error, 'An error occurred. Please try again.'),
         );
         setTimeout(() => {
           inputRef.current?.focus();
@@ -71,7 +76,9 @@ function MfaOtpForm({ sendMfaOtp, loading, requestNewMfaTicket }: Props) {
       <Input
         ref={inputRef}
         value={otpValue}
-        placeholder="Enter TOTP"
+        placeholder={placeholder}
+        inputMode="numeric"
+        autoComplete="one-time-code"
         className="!bg-transparent"
         disabled={isInputDisabled}
         onChange={handleChange}

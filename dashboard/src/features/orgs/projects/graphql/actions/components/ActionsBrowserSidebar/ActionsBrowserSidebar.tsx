@@ -16,6 +16,7 @@ import type { ActionItem } from '@/utils/hasura-api/generated/schemas';
 import ActionListItem from './ActionListItem';
 import ActionsBrowserSidebarSkeleton from './ActionsBrowserSidebarSkeleton';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function ActionsBrowserSidebarContent() {
   const {
     data: actionsData,
@@ -76,7 +77,7 @@ function ActionsBrowserSidebarContent() {
               placeholder="Search actions..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-10 pl-8 text-sm"
+              className="pl-8"
             />
           </div>
         )}

@@ -154,6 +154,21 @@ func (mr *MockDBClientGetUserMockRecorder) GetUser(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUser", reflect.TypeOf((*MockDBClientGetUser)(nil).GetUser), ctx, id)
 }
 
+// GetUserByActiveTicket mocks base method.
+func (m *MockDBClientGetUser) GetUserByActiveTicket(ctx context.Context, ticket pgtype.Text) (sql.AuthUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserByActiveTicket", ctx, ticket)
+	ret0, _ := ret[0].(sql.AuthUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserByActiveTicket indicates an expected call of GetUserByActiveTicket.
+func (mr *MockDBClientGetUserMockRecorder) GetUserByActiveTicket(ctx, ticket any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByActiveTicket", reflect.TypeOf((*MockDBClientGetUser)(nil).GetUserByActiveTicket), ctx, ticket)
+}
+
 // GetUserByEmail mocks base method.
 func (m *MockDBClientGetUser) GetUserByEmail(ctx context.Context, email pgtype.Text) (sql.AuthUser, error) {
 	m.ctrl.T.Helper()
@@ -695,6 +710,20 @@ func (m *MockDBClient) EXPECT() *MockDBClientMockRecorder {
 	return m.recorder
 }
 
+// ClearThrottle mocks base method.
+func (m *MockDBClient) ClearThrottle(ctx context.Context, arg sql.ClearThrottleParams) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ClearThrottle", ctx, arg)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ClearThrottle indicates an expected call of ClearThrottle.
+func (mr *MockDBClientMockRecorder) ClearThrottle(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ClearThrottle", reflect.TypeOf((*MockDBClient)(nil).ClearThrottle), ctx, arg)
+}
+
 // CompleteOAuth2LoginAndInsertCode mocks base method.
 func (m *MockDBClient) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg sql.CompleteOAuth2LoginAndInsertCodeParams) (sql.AuthOauth2AuthorizationCode, error) {
 	m.ctrl.T.Helper()
@@ -738,6 +767,21 @@ func (m *MockDBClient) ConsumePKCEAuthorizationCode(ctx context.Context, arg sql
 func (mr *MockDBClientMockRecorder) ConsumePKCEAuthorizationCode(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConsumePKCEAuthorizationCode", reflect.TypeOf((*MockDBClient)(nil).ConsumePKCEAuthorizationCode), ctx, arg)
+}
+
+// ConsumeThrottle mocks base method.
+func (m *MockDBClient) ConsumeThrottle(ctx context.Context, arg sql.ConsumeThrottleParams) (int32, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConsumeThrottle", ctx, arg)
+	ret0, _ := ret[0].(int32)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConsumeThrottle indicates an expected call of ConsumeThrottle.
+func (mr *MockDBClientMockRecorder) ConsumeThrottle(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConsumeThrottle", reflect.TypeOf((*MockDBClient)(nil).ConsumeThrottle), ctx, arg)
 }
 
 // DeleteExpiredOAuth2AuthRequests mocks base method.
@@ -1027,6 +1071,21 @@ func (m *MockDBClient) GetUser(ctx context.Context, id uuid.UUID) (sql.AuthUser,
 func (mr *MockDBClientMockRecorder) GetUser(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUser", reflect.TypeOf((*MockDBClient)(nil).GetUser), ctx, id)
+}
+
+// GetUserByActiveTicket mocks base method.
+func (m *MockDBClient) GetUserByActiveTicket(ctx context.Context, ticket pgtype.Text) (sql.AuthUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserByActiveTicket", ctx, ticket)
+	ret0, _ := ret[0].(sql.AuthUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserByActiveTicket indicates an expected call of GetUserByActiveTicket.
+func (mr *MockDBClientMockRecorder) GetUserByActiveTicket(ctx, ticket any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByActiveTicket", reflect.TypeOf((*MockDBClient)(nil).GetUserByActiveTicket), ctx, ticket)
 }
 
 // GetUserByEmail mocks base method.

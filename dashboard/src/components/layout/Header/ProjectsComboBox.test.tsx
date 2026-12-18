@@ -1,10 +1,10 @@
-import ProjectsComboBox from '@/components/layout/Header/ProjectsComboBox';
 import {
   mockScrollIntoViewAndPointerCapture,
   render,
   screen,
   TestUserEvent,
 } from '@/tests/testUtils';
+import ProjectsComboBox from './ProjectsComboBox';
 
 const push = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({
@@ -26,8 +26,8 @@ vi.mock('@/features/orgs/projects/hooks/useOrgs', () => ({
     currentOrg: {
       slug: 'org-a',
       apps: [
-        { name: 'Project A', subdomain: 'project-a' },
-        { name: 'Project B', subdomain: 'project-b' },
+        { name: 'Project A', subdomain: 'project-a', appStates: [] },
+        { name: 'Project B', subdomain: 'project-b', appStates: [] },
       ],
     },
   }),

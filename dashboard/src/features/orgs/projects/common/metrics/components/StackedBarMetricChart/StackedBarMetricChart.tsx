@@ -1,5 +1,6 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -23,6 +24,7 @@ import {
 import { TOOLTIP_WRAPPER_STYLE } from '@/features/orgs/projects/common/metrics/constants';
 import { useChartInteractions } from '@/features/orgs/projects/common/metrics/hooks/useChartInteractions';
 import type {
+  ChartMouseEvent,
   MetricSeries,
   SeriesAccessors,
 } from '@/features/orgs/projects/common/metrics/types';
@@ -31,6 +33,7 @@ import {
   type ChartModel,
 } from '@/features/orgs/projects/common/metrics/utils/buildChart';
 import { buildStackedValueTicks } from '@/features/orgs/projects/common/metrics/utils/buildStackedValueTicks';
+import { padRowsToTimeDomain } from '@/features/orgs/projects/common/metrics/utils/padRowsToTimeDomain';
 import type { Row } from '@/features/orgs/projects/common/metrics/utils/seriesGeometry';
 import { cn } from '@/lib/utils';
 import TooltipFooter from './TooltipFooter';
@@ -54,6 +57,10 @@ export interface StackedBarMetricChartProps {
   minWidth?: number;
   maxBarSize?: number;
   legendItemAddon?: (key: string) => ReactNode;
+  // Optional controlled visibility. When omitted, the chart keeps the hidden
+  // series in internal state, which resets when it unmounts.
+  hiddenKeys?: string[];
+  onHiddenKeysChange?: (next: string[]) => void;
   onZoomRange?: (from: number, to: number) => void;
   onZoomOut?: VoidFunction;
   emptyLabel?: string;
@@ -61,6 +68,11 @@ export interface StackedBarMetricChartProps {
 }
 
 const PLOT_MARGIN_TOP = 8;
+
+const APPEARING_TOOLTIP_WRAPPER_STYLE = {
+  ...TOOLTIP_WRAPPER_STYLE,
+  transition: 'none',
+};
 
 // More project rows than this push the tooltip's total and reference lines
 // past the bottom of the default 260px chart, where they are cut off.
@@ -150,8 +162,9 @@ interface StackedBarChartProps
   height: number;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function StackedBarChart({
-  chart: { keys, rows, config },
+  chart: { keys, rows: dataRows, config },
   valueFormatter,
   xTickFormatter,
   labelFormatter,
@@ -165,10 +178,16 @@ function StackedBarChart({
   minWidth,
   maxBarSize,
   legendItemAddon,
+  hiddenKeys,
+  onHiddenKeysChange,
   onZoomRange,
   onZoomOut,
   ariaLabel,
 }: StackedBarChartProps) {
+  const rows = useMemo(
+    () => padRowsToTimeDomain(dataRows, keys, timeDomain),
+    [dataRows, keys, timeDomain],
+  );
   const {
     hiddenSet,
     pin,
@@ -176,7 +195,29 @@ function StackedBarChart({
     handleLegendItemClick,
     handleClick,
     handleDoubleClick,
-  } = useChartInteractions({ rows, keys, config, onZoomRange, onZoomOut });
+  } = useChartInteractions({
+    rows,
+    keys,
+    config,
+    hiddenKeys,
+    onHiddenKeysChange,
+    onZoomRange,
+    onZoomOut,
+  });
+
+  // Recharts glides the tooltip from wherever it was last drawn, so it slid in
+  // from the side each time the pointer entered the chart. The glide is turned
+  // on a frame after the tooltip appears, so it appears in place and only
+  // glides from bar to bar.
+  const [tooltipGlides, setTooltipGlides] = useState(false);
+  const handleMouseMove = (event: ChartMouseEvent) => {
+    if (!tooltipGlides) {
+      requestAnimationFrame(() => setTooltipGlides(true));
+    }
+    if (onZoomRange) {
+      zoom.handleMouseMove(event);
+    }
+  };
 
   const yTicks = useMemo(
     () =>
@@ -252,7 +293,8 @@ function StackedBarChart({
             onClick={handleClick}
             // Drag and double-click only respond when their callback is set.
             onMouseDown={onZoomRange ? zoom.handleMouseDown : undefined}
-            onMouseMove={onZoomRange ? zoom.handleMouseMove : undefined}
+            onMouseMove={handleMouseMove}
+            onMouseLeave={() => setTooltipGlides(false)}
             onMouseUp={onZoomRange ? zoom.handleMouseUp : undefined}
             onDoubleClick={onZoomOut ? handleDoubleClick : undefined}
           >
@@ -304,7 +346,11 @@ function StackedBarChart({
             <ChartTooltip
               cursor={!pin.pinned}
               active={pin.pinned ? false : undefined}
-              wrapperStyle={TOOLTIP_WRAPPER_STYLE}
+              wrapperStyle={
+                tooltipGlides
+                  ? TOOLTIP_WRAPPER_STYLE
+                  : APPEARING_TOOLTIP_WRAPPER_STYLE
+              }
               content={
                 <HoverTooltipContent config={config} {...tooltipOptions} />
               }

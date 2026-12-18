@@ -14,6 +14,7 @@ export interface NativeQueryArgumentsSectionProps {
   onRemove: (index: number) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function NativeQueryArgumentsSection({
   form,
   fields,
@@ -23,6 +24,7 @@ export default function NativeQueryArgumentsSection({
 }: NativeQueryArgumentsSectionProps) {
   return (
     <TypedFieldsSection variant="argument" onAdd={onAdd}>
+      {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
       {fields.map((argument, index) => (
         <TypedFieldRow
           key={argument.id}
@@ -51,7 +53,6 @@ export default function NativeQueryArgumentsSection({
                       <FreeCombobox
                         aria-label={`Argument ${index + 1} type`}
                         aria-invalid={fieldState.invalid}
-                        className="h-10"
                         aria-describedby={
                           fieldState.error ? errorId : undefined
                         }
@@ -77,7 +78,7 @@ export default function NativeQueryArgumentsSection({
                   const id = `native-query-argument-${index + 1}-nullable`;
 
                   return (
-                    <div className="flex h-10 items-center justify-center">
+                    <div className="flex h-11 items-center justify-center md:h-9">
                       <Checkbox
                         id={id}
                         aria-label={`Argument ${index + 1} nullable`}

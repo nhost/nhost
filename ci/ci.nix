@@ -18,11 +18,14 @@ let
       ./README.md
       ./sync_ci.py
       (pkgs.lib.fileset.fileFilter (f: f.hasExt "py") ./tests)
+      (pkgs.lib.fileset.fileFilter (f: f.name == "biome.json" || f.name == "biome.jsonc") ../.)
+      (pkgs.lib.fileset.fileFilter (f: f.name == "project.nix") ../.)
     ];
   };
 in
 pkgs.runCommand "check-ci"
   {
+    BIOME_VERSION = pkgs.nhost.biome.version;
     CI_FILES = sharedCI.files;
     SYNC_CI = "${sharedCI.sync}/bin/sync-ci";
     nativeBuildInputs = with pkgs; [
@@ -46,10 +49,12 @@ pkgs.runCommand "check-ci"
     mkdir .git
 
     # Other workflows still use newer action inputs than actionlint knows.
-    # Validate both exported workflows and all project-check callers in full.
+    # Validate exported, frontend, and project-check workflows in full.
     actionlint -config-file .github/actionlint.yaml \
       .github/workflows/wf_check.yaml \
       .github/workflows/wf_docker_push_image_ecr.yaml \
+      .github/workflows/wf_deploy_vercel.yaml \
+      .github/workflows/dashboard_wf_e2e_staging.yaml \
       .github/workflows/*checks.yaml
     shellcheck .github/actions/cache-nix/cache.sh
     python3 .github/actions/cache-nix/test_cache.py

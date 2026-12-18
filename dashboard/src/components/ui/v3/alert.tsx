@@ -6,7 +6,7 @@ import {
   OctagonAlert,
   TriangleAlert,
 } from 'lucide-react';
-import * as React from 'react';
+import type * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -14,8 +14,7 @@ const alertVariants = cva('relative w-full rounded-lg border p-4', {
   variants: {
     variant: {
       default: 'bg-background text-foreground',
-      destructive:
-        'border-destructive/50 text-destructive dark:border-destructive',
+      destructive: 'border-destructive/30 bg-destructive/10 text-foreground',
       warning: 'border-warning/30 bg-warning/10 text-foreground',
       success: 'border-emerald-500/30 bg-emerald-500/10 text-foreground',
     },
@@ -47,59 +46,68 @@ export interface AlertProps
   iconPosition?: 'center' | 'top';
 }
 
-const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
-  (
-    { className, variant, iconPosition = 'center', children, ...props },
-    ref,
-  ) => {
-    const { icon: Icon, color } = alertIcons[variant ?? 'default'];
+function Alert({
+  className,
+  variant,
+  iconPosition = 'center',
+  children,
+  ref,
+  ...props
+}: AlertProps & { ref?: React.Ref<HTMLDivElement> }) {
+  const { icon: Icon, color } = alertIcons[variant ?? 'default'];
 
-    return (
-      <div
-        ref={ref}
-        role="alert"
-        className={cn(alertVariants({ variant }), className, 'pl-12')}
-        {...props}
-      >
-        {children}
-        <Icon
-          aria-hidden="true"
-          className={cn(
-            'absolute left-4 h-5 w-5 shrink-0',
-            iconPosition === 'top' ? 'top-4' : 'top-1/2 -translate-y-1/2',
-            color,
-          )}
-        />
-      </div>
-    );
-  },
-);
-Alert.displayName = 'Alert';
+  return (
+    <div
+      ref={ref}
+      role="alert"
+      className={cn(alertVariants({ variant }), className, 'pl-12')}
+      {...props}
+    >
+      {children}
+      <Icon
+        aria-hidden="true"
+        className={cn(
+          'absolute left-4 h-5 w-5 shrink-0',
+          iconPosition === 'top' ? 'top-4' : 'top-1/2 -translate-y-1/2',
+          color,
+        )}
+      />
+    </div>
+  );
+}
 
-const AlertTitle = React.forwardRef<
-  HTMLParagraphElement,
-  React.HTMLAttributes<HTMLHeadingElement>
->(({ className, ...props }, ref) => (
-  <h5
-    ref={ref}
-    className={cn('mb-1 font-medium leading-none tracking-tight', className)}
-    {...props}
-  >
-    {props.children}
-  </h5>
-));
-AlertTitle.displayName = 'AlertTitle';
+function AlertTitle({
+  className,
+  ref,
+  ...props
+}: React.HTMLAttributes<HTMLHeadingElement> & {
+  ref?: React.Ref<HTMLParagraphElement>;
+}) {
+  return (
+    <h5
+      ref={ref}
+      className={cn('mb-1 font-medium leading-none tracking-tight', className)}
+      {...props}
+    >
+      {props.children}
+    </h5>
+  );
+}
 
-const AlertDescription = React.forwardRef<
-  HTMLParagraphElement,
-  React.HTMLAttributes<HTMLParagraphElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn('text-sm [&_p]:leading-relaxed', className)}
-    {...props}
-  />
-));
-AlertDescription.displayName = 'AlertDescription';
+function AlertDescription({
+  className,
+  ref,
+  ...props
+}: React.HTMLAttributes<HTMLParagraphElement> & {
+  ref?: React.Ref<HTMLParagraphElement>;
+}) {
+  return (
+    <div
+      ref={ref}
+      className={cn('text-sm [&_p]:leading-relaxed', className)}
+      {...props}
+    />
+  );
+}
 
 export { Alert, AlertDescription, AlertTitle };

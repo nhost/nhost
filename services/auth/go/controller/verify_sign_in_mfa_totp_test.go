@@ -1,6 +1,7 @@
 package controller_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -46,18 +47,98 @@ func getUserSigninMfaTotp(userID uuid.UUID) sql.AuthUser {
 	}
 }
 
+// totpThrottleParams is the attempt a throttled TOTP check spends: up to five
+// at once, then one more every three minutes.
+func totpThrottleParams(userID uuid.UUID) sql.ConsumeThrottleParams {
+	return sql.ConsumeThrottleParams{
+		StepSeconds:   180,
+		WindowSeconds: 900,
+		UserID:        userID,
+		Key:           "totp",
+	}
+}
+
+// totpAttemptsExhausted is the response to a TOTP check that the throttle
+// refused for retryAfter.
+func totpAttemptsExhausted(retryAfter time.Duration) controller.TooManyAttemptsResponse {
+	return controller.TooManyAttemptsResponse{
+		Body: controller.ErrorResponse{
+			Error:   "otp-too-many-attempts",
+			Message: "Too many TOTP attempts. Please try again later.",
+			Status:  429,
+		},
+		RetryAfter: retryAfter,
+	}
+}
+
+// clearTOTPThrottleParams gives the user back the full TOTP budget.
+func clearTOTPThrottleParams(userID uuid.UUID) sql.ClearThrottleParams {
+	return sql.ClearThrottleParams{UserID: userID, Key: "totp"}
+}
+
 func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 	t.Parallel()
 
 	refreshTokenID := uuid.MustParse("c3b747ef-76a9-4c56-8091-ed3e6b8afb2c")
 	userID := uuid.MustParse("DB477732-48FA-4289-B694-2886A646B6EB")
 
+	// attempt expects the ticket lookup and one TOTP attempt, granted when
+	// retryAfterSeconds is 0 and err is nil, and nothing else, so the throttle is
+	// never cleared and the ticket never consumed.
+	attempt := func(
+		retryAfterSeconds int32, err error,
+	) func(*gomock.Controller) controller.DBClient {
+		return func(ctrl *gomock.Controller) controller.DBClient {
+			mock := mock.NewMockDBClient(ctrl)
+
+			mock.EXPECT().GetUserByActiveTicket(
+				gomock.Any(), sql.Text("mfaTotp:123456"),
+			).Return(getUserSigninMfaTotp(userID), nil)
+
+			mock.EXPECT().ConsumeThrottle(
+				gomock.Any(), totpThrottleParams(userID),
+			).Return(retryAfterSeconds, err)
+
+			return mock
+		}
+	}
+
+	validCode := api.VerifySignInMfaTotpRequestObject{
+		Body: &api.VerifySignInMfaTotpJSONRequestBody{
+			Otp:    "373186",
+			Ticket: "mfaTotp:123456",
+		},
+	}
+
+	totpOpts := []getControllerOptsFunc{
+		withTotp(controller.NewTotp(
+			"auth-test",
+			fakeNow(time.Date(2025, 3, 29, 14, 50, 0o0, 0, time.UTC)),
+		)),
+	}
+
 	cases := []testRequest[api.VerifySignInMfaTotpRequestObject, api.VerifySignInMfaTotpResponseObject]{
 		{
 			name:   "success",
 			config: getConfig,
-			db: func(ctrl *gomock.Controller) controller.DBClient { //nolint:dupl
+			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUserByActiveTicket(
+					gomock.Any(),
+					sql.Text("mfaTotp:123456"),
+				).Return(
+					getUserSigninMfaTotp(userID),
+					nil,
+				)
+
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int32(0), nil)
+
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(nil)
 
 				mock.EXPECT().GetUserByTicket(
 					gomock.Any(),
@@ -127,7 +208,7 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 				Method: jwt.SigningMethodHS256,
 				Header: map[string]any{
 					"alg": "HS256",
-					"typ": "JWT",
+					"typ": "nhost-session+jwt",
 				},
 				Claims: jwt.MapClaims{
 					"exp": float64(time.Now().Add(900 * time.Second).Unix()),
@@ -155,19 +236,7 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		{
 			name:   "wrong totp",
 			config: getConfig,
-			db: func(ctrl *gomock.Controller) controller.DBClient {
-				mock := mock.NewMockDBClient(ctrl)
-
-				mock.EXPECT().GetUserByTicket(
-					gomock.Any(),
-					sql.Text("mfaTotp:123456"),
-				).Return(
-					getUserSigninMfaTotp(userID),
-					nil,
-				)
-
-				return mock
-			},
+			db:     attempt(0, nil),
 			request: api.VerifySignInMfaTotpRequestObject{
 				Body: &api.VerifySignInMfaTotpJSONRequestBody{
 					Otp:    "123456",
@@ -177,6 +246,102 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 			expectedResponse: controller.ErrorResponse{
 				Error:   "invalid-totp",
 				Message: "Invalid TOTP code",
+				Status:  401,
+			},
+			jwtTokenFn:  nil,
+			expectedJWT: nil,
+			getControllerOpts: []getControllerOptsFunc{
+				withTotp(controller.NewTotp(
+					"auth-test",
+					fakeNow(time.Date(2025, 3, 29, 14, 50, 0o0, 0, time.UTC)),
+				)),
+			},
+		},
+
+		{
+			name:              "too many totp attempts block a valid code",
+			config:            getConfig,
+			db:                attempt(42, nil),
+			request:           validCode,
+			expectedResponse:  totpAttemptsExhausted(42 * time.Second),
+			jwtTokenFn:        nil,
+			expectedJWT:       nil,
+			getControllerOpts: totpOpts,
+		},
+
+		{
+			name: "too many totp attempts with concealed errors",
+			config: func() *controller.Config {
+				c := getConfig()
+				c.ConcealErrors = true
+
+				return c
+			},
+			db:      attempt(42, nil),
+			request: validCode,
+			expectedResponse: controller.ErrorResponse{
+				Error:   "invalid-request",
+				Message: "The request payload is incorrect",
+				Status:  400,
+			},
+			jwtTokenFn:        nil,
+			expectedJWT:       nil,
+			getControllerOpts: totpOpts,
+		},
+
+		{
+			name:    "throttle storage failure fails closed",
+			config:  getConfig,
+			db:      attempt(0, errors.New("database error")), //nolint:err113
+			request: validCode,
+			expectedResponse: controller.ErrorResponse{
+				Error:   "internal-server-error",
+				Message: "Internal server error",
+				Status:  500,
+			},
+			jwtTokenFn:        nil,
+			expectedJWT:       nil,
+			getControllerOpts: totpOpts,
+		},
+
+		{
+			name:   "ticket consumed by a concurrent request",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUserByActiveTicket(
+					gomock.Any(),
+					sql.Text("mfaTotp:123456"),
+				).Return(
+					getUserSigninMfaTotp(userID),
+					nil,
+				)
+
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int32(0), nil)
+
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(nil)
+
+				mock.EXPECT().GetUserByTicket(
+					gomock.Any(),
+					sql.Text("mfaTotp:123456"),
+				).Return(sql.AuthUser{}, pgx.ErrNoRows)
+
+				return mock
+			},
+			request: api.VerifySignInMfaTotpRequestObject{
+				Body: &api.VerifySignInMfaTotpJSONRequestBody{
+					Otp:    "373186",
+					Ticket: "mfaTotp:123456",
+				},
+			},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "invalid-ticket",
+				Message: "Invalid ticket",
 				Status:  401,
 			},
 			jwtTokenFn:  nil,
@@ -224,7 +389,7 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
 
-				mock.EXPECT().GetUserByTicket(
+				mock.EXPECT().GetUserByActiveTicket(
 					gomock.Any(),
 					sql.Text("mfaTotp:123456"),
 				).Return(sql.AuthUser{}, pgx.ErrNoRows)
@@ -257,7 +422,7 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 				user := getUserSigninMfaTotp(userID)
 				user.Disabled = true
 
-				mock.EXPECT().GetUserByTicket(
+				mock.EXPECT().GetUserByActiveTicket(
 					gomock.Any(),
 					sql.Text("mfaTotp:123456"),
 				).Return(user, nil)
@@ -295,7 +460,7 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 				user := getUserSigninMfaTotp(userID)
 				user.ActiveMfaType = sql.Text("sms")
 
-				mock.EXPECT().GetUserByTicket(
+				mock.EXPECT().GetUserByActiveTicket(
 					gomock.Any(),
 					sql.Text("mfaTotp:123456"),
 				).Return(user, nil)
@@ -333,7 +498,7 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 				user := getUserSigninMfaTotp(userID)
 				user.TotpSecret = sql.Text("")
 
-				mock.EXPECT().GetUserByTicket(
+				mock.EXPECT().GetUserByActiveTicket(
 					gomock.Any(),
 					sql.Text("mfaTotp:123456"),
 				).Return(user, nil)

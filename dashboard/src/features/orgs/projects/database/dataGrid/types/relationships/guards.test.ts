@@ -1,4 +1,4 @@
-import { isFKConstraintOnSameTable } from '@/features/orgs/projects/database/dataGrid/types/relationships/guards';
+import { isFKConstraintOnSameTable } from './guards';
 
 describe('isFKConstraintOnSameTable', () => {
   it('accepts a column on the same table', () => {

@@ -260,11 +260,7 @@ func (a *anthropicMessages) processStream(
 
 	// The Anthropic SDK uses slices.Concat to combine shared service options
 	// with request options, allocating fresh option storage for each stream.
-	stream := a.messages.NewStreaming(
-		ctx,
-		params,
-		option.WithResponseInto(&response),
-	)
+	stream := a.messages.NewStreaming(ctx, params, option.WithResponseInto(&response))
 	defer func() {
 		if err := stream.Close(); err != nil && ctx.Err() == nil {
 			slog.WarnContext(
@@ -275,21 +271,34 @@ func (a *anthropicMessages) processStream(
 		}
 	}()
 
-	var currentToolCall *ToolCall
+	var (
+		usage           Usage
+		currentToolCall *ToolCall
+	)
 
 	for stream.Next() {
 		if ctx.Err() != nil {
 			return
 		}
 
+		event := stream.Current()
+		usage.anthropicEvent(&event)
+
 		var keepGoing bool
 
-		currentToolCall, keepGoing = handleAnthropicStreamEvent(
-			ctx, stream.Current(), ch, currentToolCall,
-		)
+		currentToolCall, keepGoing = handleAnthropicStreamEvent(ctx, event, ch, currentToolCall)
 		if !keepGoing {
 			return
 		}
+	}
+
+	usage.InputTokens = inclusiveTokens(
+		usage.InputTokens,
+		usage.CacheReadTokens,
+		usage.CacheWriteTokens,
+	)
+	if !usage.send(ctx, ch) {
+		return
 	}
 
 	if err := stream.Err(); err != nil && ctx.Err() == nil {

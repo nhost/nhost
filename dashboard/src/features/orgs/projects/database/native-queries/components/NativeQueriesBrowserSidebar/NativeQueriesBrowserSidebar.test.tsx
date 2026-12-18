@@ -2,7 +2,6 @@ import { delay, HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { act } from 'react';
 import { toast } from 'react-hot-toast';
-import { NativeQueriesBrowserSidebar } from '@/features/orgs/projects/database/native-queries/components/NativeQueriesBrowserSidebar';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
   mockScrollIntoViewAndPointerCapture,
@@ -20,6 +19,7 @@ import type {
   NativeQueryAtomicMigrationStep,
   NativeQueryItem,
 } from '@/utils/hasura-api/generated/schemas';
+import { NativeQueriesBrowserSidebar } from './index';
 
 const mocks = vi.hoisted(() => ({
   routeChangeStart: undefined as VoidFunction | undefined,
@@ -572,9 +572,10 @@ describe('NativeQueriesBrowserSidebar', () => {
     await user.click(
       screen.getByRole('menuitem', { name: 'Edit permissions' }),
     );
+    await act(() => vi.dynamicImportSettled());
 
     expect(
-      await screen.findByText('Roles & Actions overview'),
+      await screen.findByRole('heading', { name: 'Roles & Actions overview' }),
     ).toBeInTheDocument();
     expect(
       within(

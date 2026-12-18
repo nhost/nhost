@@ -32,10 +32,11 @@ import { vi } from 'vitest';
 import { DialogProvider } from '@/components/common/DialogProvider';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { AuthProvider } from '@/providers/Auth';
+import { ElevationProvider } from '@/providers/Elevation';
 import { NhostProvider } from '@/providers/nhost';
 import { ThemePreferenceProvider } from '@/providers/Theme';
-import { mockRouter, mockSession } from '@/tests/mocks';
 import { DummySessionStorage } from '@/utils/nhost';
+import { mockRouter, mockSession } from './mocks';
 import nhostGraphQLLink from './msw/mocks/graphql/nhostGraphQLLink';
 
 /* Workaround to avoid error importing type declarations for typeOptions from @testing-library/user-event */
@@ -111,7 +112,9 @@ function Providers({ children }: PropsWithChildren) {
               <AuthProvider>
                 <Toaster position="bottom-center" />
                 <ThemePreferenceProvider>
-                  <DialogProvider>{children}</DialogProvider>
+                  <DialogProvider>
+                    <ElevationProvider>{children}</ElevationProvider>
+                  </DialogProvider>
                 </ThemePreferenceProvider>
               </AuthProvider>
             </ApolloProvider>
@@ -224,6 +227,10 @@ export class TestUserEvent {
     await waitFor(async () => {
       await this.user.clear(element);
     });
+  }
+
+  async upload(element: HTMLElement, files: File | File[]) {
+    await this.user.upload(element, files);
   }
 
   async paste(value: string) {

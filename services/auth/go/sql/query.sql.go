@@ -12,11 +12,26 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearThrottle = `-- name: ClearThrottle :exec
+DELETE FROM auth.user_throttles WHERE user_id = $1 AND key = $2
+`
+
+type ClearThrottleParams struct {
+	UserID uuid.UUID
+	Key    string
+}
+
+// Gives back the full budget for @key.
+func (q *Queries) ClearThrottle(ctx context.Context, arg ClearThrottleParams) error {
+	_, err := q.db.Exec(ctx, clearThrottle, arg.UserID, arg.Key)
+	return err
+}
+
 const completeOAuth2LoginAndInsertCode = `-- name: CompleteOAuth2LoginAndInsertCode :one
 WITH updated_request AS (
     UPDATE auth.oauth2_auth_requests
-    SET user_id = $3, done = true, auth_time = now()
-    WHERE id = $4 AND done = false
+    SET user_id = $3, scopes = $4, done = true, auth_time = now()
+    WHERE id = $5 AND done = false
     RETURNING id
 )
 INSERT INTO auth.oauth2_authorization_codes (code_hash, auth_request_id, expires_at)
@@ -29,6 +44,7 @@ type CompleteOAuth2LoginAndInsertCodeParams struct {
 	CodeHash  pgtype.Text
 	ExpiresAt pgtype.Timestamptz
 	UserID    pgtype.UUID
+	Scopes    []string
 	ID        pgtype.UUID
 }
 
@@ -37,6 +53,7 @@ func (q *Queries) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg Comp
 		arg.CodeHash,
 		arg.ExpiresAt,
 		arg.UserID,
+		arg.Scopes,
 		arg.ID,
 	)
 	var i AuthOauth2AuthorizationCode
@@ -57,11 +74,11 @@ WITH deleted_code AS (
     RETURNING auth_request_id
 )
 INSERT INTO auth.oauth2_refresh_tokens (
-    token_hash, auth_request_id, client_id, user_id, scopes, expires_at
+    token_hash, auth_request_id, client_id, user_id, scopes, expires_at, metadata
 )
-SELECT $2, dc.auth_request_id, $3, $4, $5, $6
+SELECT $2, dc.auth_request_id, $3, $4, $5, $6, $7::jsonb
 FROM deleted_code dc
-RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at
+RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, metadata
 `
 
 type ConsumeOAuth2CodeAndInsertRefreshTokenParams struct {
@@ -71,6 +88,7 @@ type ConsumeOAuth2CodeAndInsertRefreshTokenParams struct {
 	UserID    uuid.UUID
 	Scopes    []string
 	ExpiresAt pgtype.Timestamptz
+	Metadata  []byte
 }
 
 func (q *Queries) ConsumeOAuth2CodeAndInsertRefreshToken(ctx context.Context, arg ConsumeOAuth2CodeAndInsertRefreshTokenParams) (AuthOauth2RefreshToken, error) {
@@ -81,6 +99,7 @@ func (q *Queries) ConsumeOAuth2CodeAndInsertRefreshToken(ctx context.Context, ar
 		arg.UserID,
 		arg.Scopes,
 		arg.ExpiresAt,
+		arg.Metadata,
 	)
 	var i AuthOauth2RefreshToken
 	err := row.Scan(
@@ -92,6 +111,7 @@ func (q *Queries) ConsumeOAuth2CodeAndInsertRefreshToken(ctx context.Context, ar
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.Metadata,
 	)
 	return i, err
 }
@@ -120,6 +140,63 @@ func (q *Queries) ConsumePKCEAuthorizationCode(ctx context.Context, arg ConsumeP
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const consumeThrottle = `-- name: ConsumeThrottle :one
+WITH admitted AS (
+    INSERT INTO auth.user_throttles AS t (user_id, key, resets_at)
+    VALUES (
+        $3::uuid,
+        $4::text,
+        now() + make_interval(secs => $1::float8)
+    )
+    ON CONFLICT (user_id, key) DO UPDATE
+    SET resets_at = GREATEST(t.resets_at, now()) + make_interval(secs => $1::float8)
+    WHERE GREATEST(t.resets_at, now()) + make_interval(secs => $1::float8)
+          <= now() + make_interval(secs => $2::float8)
+    RETURNING 0 AS wait_seconds
+)
+SELECT COALESCE(
+    (SELECT wait_seconds FROM admitted),
+    (
+        SELECT GREATEST(1, CEIL(
+            EXTRACT(EPOCH FROM u.resets_at - clock_timestamp())
+            + $1::float8 - $2::float8
+        ))
+        FROM auth.user_throttles u
+        WHERE u.user_id = $3::uuid AND u.key = $4::text
+        FOR NO KEY UPDATE
+    ),
+    CEIL($1::float8)
+)::int AS retry_after_seconds
+`
+
+type ConsumeThrottleParams struct {
+	StepSeconds   float64
+	WindowSeconds float64
+	UserID        uuid.UUID
+	Key           string
+}
+
+// Returns 0 if the attempt is allowed, otherwise the seconds until the next
+// attempt (at least 1). Each allowed attempt advances resets_at by one step,
+// up to the window limit. Denied attempts leave the row unchanged.
+// Requires step_seconds <= window_seconds.
+//
+// FOR NO KEY UPDATE reads the latest row after concurrent updates, while
+// clock_timestamp() accounts for time spent waiting on the lock.
+// If a concurrent insert is invisible to the statement's snapshot,
+// fall back to a full step.
+func (q *Queries) ConsumeThrottle(ctx context.Context, arg ConsumeThrottleParams) (int32, error) {
+	row := q.db.QueryRow(ctx, consumeThrottle,
+		arg.StepSeconds,
+		arg.WindowSeconds,
+		arg.UserID,
+		arg.Key,
+	)
+	var retry_after_seconds int32
+	err := row.Scan(&retry_after_seconds)
+	return retry_after_seconds, err
 }
 
 const deleteExpiredOAuth2AuthRequests = `-- name: DeleteExpiredOAuth2AuthRequests :exec
@@ -219,7 +296,8 @@ func (q *Queries) DeleteRefreshToken(ctx context.Context, refreshTokenHash pgtyp
 
 const deleteRefreshTokens = `-- name: DeleteRefreshTokens :exec
 DELETE FROM auth.refresh_tokens
-WHERE user_id = $1
+WHERE user_id = $1::uuid
+AND type = 'regular'
 `
 
 func (q *Queries) DeleteRefreshTokens(ctx context.Context, userID uuid.UUID) error {
@@ -389,7 +467,7 @@ func (q *Queries) GetOAuth2ClientByClientID(ctx context.Context, clientID string
 
 const getOAuth2RefreshTokenByHash = `-- name: GetOAuth2RefreshTokenByHash :one
 
-SELECT id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at FROM auth.oauth2_refresh_tokens
+SELECT id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, metadata FROM auth.oauth2_refresh_tokens
 WHERE token_hash = $1 AND expires_at > now()
 LIMIT 1
 `
@@ -409,6 +487,7 @@ func (q *Queries) GetOAuth2RefreshTokenByHash(ctx context.Context, tokenHash str
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.Metadata,
 	)
 	return i, err
 }
@@ -481,6 +560,49 @@ WHERE id = $1 LIMIT 1
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (AuthUser, error) {
 	row := q.db.QueryRow(ctx, getUser, id)
+	var i AuthUser
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LastSeen,
+		&i.Disabled,
+		&i.DisplayName,
+		&i.AvatarUrl,
+		&i.Locale,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.PasswordHash,
+		&i.EmailVerified,
+		&i.PhoneNumberVerified,
+		&i.NewEmail,
+		&i.OtpMethodLastUsed,
+		&i.OtpHash,
+		&i.OtpHashExpiresAt,
+		&i.DefaultRole,
+		&i.IsAnonymous,
+		&i.TotpSecret,
+		&i.ActiveMfaType,
+		&i.Ticket,
+		&i.TicketExpiresAt,
+		&i.Metadata,
+		&i.WebauthnCurrentChallenge,
+		&i.OtpAttempts,
+		&i.NewPhoneNumber,
+		&i.PendingSmsDeanonymizeOptions,
+	)
+	return i, err
+}
+
+const getUserByActiveTicket = `-- name: GetUserByActiveTicket :one
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
+WHERE ticket = $1 AND ticket_expires_at > now()
+LIMIT 1
+`
+
+// Like GetUserByTicket but does not consume the ticket.
+func (q *Queries) GetUserByActiveTicket(ctx context.Context, ticket pgtype.Text) (AuthUser, error) {
+	row := q.db.QueryRow(ctx, getUserByActiveTicket, ticket)
 	var i AuthUser
 	err := row.Scan(
 		&i.ID,
@@ -763,6 +885,7 @@ WITH selected_user AS (
     SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
     WHERE ticket = $1  AND ticket_expires_at > now()
     LIMIT 1
+    FOR UPDATE
 )
 UPDATE auth.users
 SET ticket = NULL, ticket_expires_at = now()
@@ -1180,14 +1303,14 @@ WITH inserted_user AS (
     )
     RETURNING id
 ), inserted_refresh_token AS (
-    INSERT INTO auth.refresh_tokens (user_id, refresh_token_hash, expires_at)
-        SELECT inserted_user.id, $13, $14
+    INSERT INTO auth.refresh_tokens (user_id, refresh_token_hash, expires_at, metadata)
+        SELECT inserted_user.id, $13, $14, $15::jsonb
         FROM inserted_user
     RETURNING id, user_id
 ), inserted_user_role AS (
     INSERT INTO auth.user_roles (user_id, role)
     SELECT inserted_user.id, roles.role
-    FROM inserted_user, unnest($15::TEXT[]) AS roles(role)
+    FROM inserted_user, unnest($16::TEXT[]) AS roles(role)
 )
 SELECT
     (SELECT id FROM inserted_user),
@@ -1209,6 +1332,7 @@ type InsertUserWithRefreshTokenParams struct {
 	Metadata              []byte
 	RefreshTokenHash      pgtype.Text
 	RefreshTokenExpiresAt pgtype.Timestamptz
+	RefreshTokenMetadata  []byte
 	Roles                 []string
 }
 
@@ -1233,6 +1357,7 @@ func (q *Queries) InsertUserWithRefreshToken(ctx context.Context, arg InsertUser
 		arg.Metadata,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
+		arg.RefreshTokenMetadata,
 		arg.Roles,
 	)
 	var i InsertUserWithRefreshTokenRow
@@ -1333,19 +1458,19 @@ WITH inserted_user AS (
     RETURNING id
 ), inserted_refresh_token AS (
     INSERT INTO auth.refresh_tokens
-        (user_id, refresh_token_hash, expires_at)
+        (user_id, refresh_token_hash, expires_at, metadata)
     VALUES
-        ($1, $12, $13)
+        ($1, $12, $13, $14::jsonb)
     RETURNING id, user_id
 ), inserted_security_key AS (
     INSERT INTO auth.user_security_keys
         (user_id, credential_id, credential_public_key, nickname)
     VALUES
-        ($1, $14, $15, $16)
+        ($1, $15, $16, $17)
 ), inserted_user_role AS (
     INSERT INTO auth.user_roles (user_id, role)
     SELECT inserted_user.id, roles.role
-    FROM inserted_user, unnest($17::TEXT[]) AS roles(role)
+    FROM inserted_user, unnest($18::TEXT[]) AS roles(role)
 )
 SELECT
     (SELECT id FROM inserted_user),
@@ -1366,6 +1491,7 @@ type InsertUserWithSecurityKeyAndRefreshTokenParams struct {
 	Metadata              []byte
 	RefreshTokenHash      pgtype.Text
 	RefreshTokenExpiresAt pgtype.Timestamptz
+	RefreshTokenMetadata  []byte
 	CredentialID          string
 	CredentialPublicKey   []byte
 	Nickname              pgtype.Text
@@ -1392,6 +1518,7 @@ func (q *Queries) InsertUserWithSecurityKeyAndRefreshToken(ctx context.Context, 
 		arg.Metadata,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
+		arg.RefreshTokenMetadata,
 		arg.CredentialID,
 		arg.CredentialPublicKey,
 		arg.Nickname,
@@ -1493,19 +1620,19 @@ WITH inserted_user AS (
     RETURNING id
 ), inserted_refresh_token AS (
     INSERT INTO auth.refresh_tokens
-        (user_id, refresh_token_hash, expires_at)
+        (user_id, refresh_token_hash, expires_at, metadata)
     VALUES
-        ($1, $12, $13)
+        ($1, $12, $13, $14::jsonb)
     RETURNING id , user_id
 ), inserted_user_provider AS (
     INSERT INTO auth.user_providers
         (user_id, access_token, provider_id, provider_user_id)
     VALUES
-        ($1, 'unset', $14, $15)
+        ($1, 'unset', $15, $16)
 ), inserted_user_role AS (
     INSERT INTO auth.user_roles (user_id, role)
     SELECT inserted_user.id, roles.role
-    FROM inserted_user, unnest($16::TEXT[]) AS roles(role)
+    FROM inserted_user, unnest($17::TEXT[]) AS roles(role)
 )
 SELECT
     (SELECT id FROM inserted_user),
@@ -1526,6 +1653,7 @@ type InsertUserWithUserProviderAndRefreshTokenParams struct {
 	Metadata              []byte
 	RefreshTokenHash      pgtype.Text
 	RefreshTokenExpiresAt pgtype.Timestamptz
+	RefreshTokenMetadata  []byte
 	ProviderID            string
 	ProviderUserID        string
 	Roles                 []string
@@ -1551,6 +1679,7 @@ func (q *Queries) InsertUserWithUserProviderAndRefreshToken(ctx context.Context,
 		arg.Metadata,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
+		arg.RefreshTokenMetadata,
 		arg.ProviderID,
 		arg.ProviderUserID,
 		arg.Roles,
@@ -1636,7 +1765,7 @@ const updateOAuth2RefreshToken = `-- name: UpdateOAuth2RefreshToken :one
 UPDATE auth.oauth2_refresh_tokens
 SET token_hash = $2, expires_at = $3
 WHERE token_hash = $1
-RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at
+RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, metadata
 `
 
 type UpdateOAuth2RefreshTokenParams struct {
@@ -1657,6 +1786,7 @@ func (q *Queries) UpdateOAuth2RefreshToken(ctx context.Context, arg UpdateOAuth2
 		&i.Scopes,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.Metadata,
 	)
 	return i, err
 }

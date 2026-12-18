@@ -1,9 +1,8 @@
-import {
-  type ChangeEventHandler,
-  type FocusEventHandler,
-  type ForwardedRef,
-  forwardRef,
-  type ReactNode,
+import type {
+  ChangeEventHandler,
+  FocusEventHandler,
+  ReactNode,
+  Ref,
 } from 'react';
 import type {
   Control,
@@ -79,41 +78,41 @@ interface FormInputProps<
   onBlur?: FocusEventHandler<HTMLInputElement>;
 }
 
-function InnerFormInput<
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
+function FormInput<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
->(
-  {
-    control,
-    name,
-    label,
-    placeholder,
-    className = '',
-    containerClassName = '',
-    type = 'text',
-    inline,
-    helperText,
-    disabled,
-    autoComplete,
-    autoCapitalize,
-    autoFocus,
-    spellCheck,
-    transform,
-    addonStart,
-    addonEnd,
-    'data-testid': dataTestId,
-    'aria-label': ariaLabel,
-    onChange: onChangeProp,
-    onBlur: onBlurProp,
-  }: FormInputProps<TFieldValues, TName>,
-  ref?: ForwardedRef<HTMLInputElement>,
-) {
+>({
+  control,
+  name,
+  label,
+  placeholder,
+  className = '',
+  containerClassName = '',
+  type = 'text',
+  inline,
+  helperText,
+  disabled,
+  autoComplete,
+  autoCapitalize,
+  autoFocus,
+  spellCheck,
+  transform,
+  addonStart,
+  addonEnd,
+  'data-testid': dataTestId,
+  'aria-label': ariaLabel,
+  onChange: onChangeProp,
+  onBlur: onBlurProp,
+  ref,
+}: FormInputProps<TFieldValues, TName> & { ref?: Ref<HTMLInputElement> }) {
   const hasAddon = !!addonStart || !!addonEnd;
 
   return (
     <FormField
       control={control}
       name={name}
+      // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
       render={({ field, fieldState }) => {
         const baseFieldProps = isNotEmptyValue(transform)
           ? getTransformedFieldProps(field, transform)
@@ -159,7 +158,7 @@ function InnerFormInput<
             >
               <FormControl>
                 {hasAddon ? (
-                  <InputGroup className="h-10 bg-transparent dark:bg-transparent">
+                  <InputGroup className="bg-transparent dark:bg-transparent">
                     {!!addonStart && (
                       <InputGroupAddon align="inline-start">
                         {addonStart}
@@ -221,14 +220,5 @@ function InnerFormInput<
     />
   );
 }
-
-const FormInput = forwardRef(InnerFormInput) as <
-  TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
->(
-  props: FormInputProps<TFieldValues, TName> & {
-    ref?: ForwardedRef<HTMLInputElement>;
-  },
-) => ReturnType<typeof InnerFormInput>;
 
 export default FormInput;

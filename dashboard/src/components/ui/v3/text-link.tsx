@@ -1,17 +1,23 @@
 import { ExternalLinkIcon } from 'lucide-react';
 import NextLink from 'next/link';
-import * as React from 'react';
+import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export type TextLinkProps = React.ComponentPropsWithoutRef<typeof NextLink> & {
   external?: boolean;
 };
 
-const TextLink = React.forwardRef<HTMLAnchorElement, TextLinkProps>(
-  (
-    { href, children, external = false, target, rel, className, ...props },
-    ref,
-  ) => (
+function TextLink({
+  href,
+  children,
+  external = false,
+  target,
+  rel,
+  className,
+  ref,
+  ...props
+}: TextLinkProps & { ref?: React.Ref<HTMLAnchorElement> }) {
+  return (
     <NextLink
       ref={ref}
       href={href}
@@ -29,8 +35,7 @@ const TextLink = React.forwardRef<HTMLAnchorElement, TextLinkProps>(
         <ExternalLinkIcon className="h-4 w-4" aria-hidden focusable={false} />
       )}
     </NextLink>
-  ),
-);
-TextLink.displayName = 'TextLink';
+  );
+}
 
 export { TextLink };

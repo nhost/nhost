@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, TrashIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
@@ -76,6 +77,7 @@ export interface BaseEventTriggerFormProps {
   descriptionText: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseEventTriggerForm({
   initialData,
   trigger,
@@ -304,6 +306,7 @@ export default function BaseEventTriggerForm({
                     name="triggerName"
                     label="Trigger Name"
                     placeholder="trigger_name"
+                    autoFocus
                     disabled={isEditing}
                     className="max-w-lg"
                     autoComplete="off"

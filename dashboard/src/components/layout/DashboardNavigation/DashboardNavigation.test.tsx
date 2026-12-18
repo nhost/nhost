@@ -1,8 +1,8 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import DashboardNavigation from '@/components/layout/DashboardNavigation/DashboardNavigation';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import DashboardNavigation from './DashboardNavigation';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),
@@ -55,7 +55,7 @@ describe('DashboardNavigation', () => {
         'href',
         '/orgs/nhost/projects',
       );
-      expect(screen.getByRole('link', { name: 'General' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
         'href',
         '/orgs/nhost/settings',
       );
@@ -78,7 +78,7 @@ describe('DashboardNavigation', () => {
 
       render(<DashboardNavigation />);
 
-      expect(screen.getByRole('link', { name: 'General' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
         'aria-current',
         'page',
       );

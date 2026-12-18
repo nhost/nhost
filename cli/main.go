@@ -7,12 +7,14 @@ import (
 	"os"
 
 	"github.com/nhost/nhost/cli/clienv"
+	"github.com/nhost/nhost/cli/cmd/cloud"
 	"github.com/nhost/nhost/cli/cmd/config"
 	"github.com/nhost/nhost/cli/cmd/configserver"
 	"github.com/nhost/nhost/cli/cmd/deployments"
 	"github.com/nhost/nhost/cli/cmd/dev"
 	"github.com/nhost/nhost/cli/cmd/dockercredentials"
 	nhostdocs "github.com/nhost/nhost/cli/cmd/docs"
+	"github.com/nhost/nhost/cli/cmd/info"
 	"github.com/nhost/nhost/cli/cmd/mcp"
 	"github.com/nhost/nhost/cli/cmd/project"
 	"github.com/nhost/nhost/cli/cmd/run"
@@ -38,6 +40,7 @@ func main() {
 		Version:               Version,
 		Description:           "Nhost CLI tool",
 		Commands: []*cli.Command{
+			cloud.Command(),
 			config.Command(),
 			configserver.Command(),
 			deployments.Command(),
@@ -46,6 +49,7 @@ func main() {
 			dev.CommandDown(),
 			dev.CommandLogs(),
 			dockercredentials.Command(),
+			info.Command(),
 			mcp.Command(),
 			project.CommandInit(),
 			project.CommandList(),

@@ -1,3 +1,51 @@
+## [auth@0.54.1] - 2026-12-14
+
+### 🐛 Bug Fixes
+
+- *(auth)* Keep PATs and OAuth2 grants on sign-out-all (#5442)
+- *(auth)* Refuse TOTP generation while TOTP is already active (#5525)
+
+## [auth@0.54.0] - 2026-11-27
+
+### 🚀 Features
+
+- *(auth)* Type JWTs by purpose and add audience, sid and jti claims (#5240)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Make ticket redemption single-use under concurrent requests (#5389)
+- *(auth)* Keep the MFA ticket when the TOTP code is wrong (#5394)
+- *(auth)* Type JWTs by purpose (#5114)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(auth)* Remove pg version from schema dump (#5409)
+
+## [auth@0.53.0] - 2026-11-16
+
+### 🚀 Features
+
+- *(postgres)* Update postgres to 18.6 and drop support for 16 and 17 (#5020)
+- *(auth)* ⚠️ **BREAKING** ⚠️ Elevate sessions using TOTP (#4612)
+- *(auth)* Use pgmigrate to support downing migrations (#5264)
+- *(auth)* ⚠️ **BREAKING** ⚠️ Elevate sessions using email OTP (#4665)
+- *(auth)* ⚠️ **BREAKING** ⚠️ Elevate sessions using SMS OTP (#4831)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Don't convert OAuth access errors to internal-server-error (#5058)
+- *(auth)* Match email access rules case-insensitively (#5301)
+- *(auth)* Prevent panic in parseClaims on empty claim path (#5268)
+- *(auth)* Bind webauthn elevation proof to the bearer-token user (#5324)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(auth)* Add generic SMS provider settings to .env.example (#5251)
+
 ## [auth@0.52.0] - 2026-09-15
 
 ### 🚀 Features

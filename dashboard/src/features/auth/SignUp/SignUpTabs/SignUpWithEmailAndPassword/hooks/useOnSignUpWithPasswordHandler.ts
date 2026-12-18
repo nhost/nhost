@@ -1,11 +1,12 @@
 import type { SignUpOptions } from '@nhost/nhost-js/auth';
 import { useRouter } from 'next/router';
-import toast from 'react-hot-toast';
+import { isTurnstileEnabled } from '@/features/auth/utils/turnstile';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { getAnonId } from '@/lib/segment';
 import { isEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
+import { showErrorToast } from '@/utils/toast';
 import type { SignUpWithEmailAndPasswordFormValues } from './useSignUpWithEmailAndPasswordForm';
 
 function useOnSignUpWithPasswordHandler() {
@@ -39,9 +40,9 @@ function useOnSignUpWithPasswordHandler() {
           options,
         },
         {
-          headers: {
-            'x-cf-turnstile-response': turnstileToken,
-          },
+          headers: isTurnstileEnabled()
+            ? { 'x-cf-turnstile-response': turnstileToken }
+            : {},
         },
       );
 
@@ -49,10 +50,11 @@ function useOnSignUpWithPasswordHandler() {
         router.push(`/email/verify?email=${encodeURIComponent(email)}`);
       }
     } catch (error) {
-      toast.error(
-        error.message ||
+      showErrorToast(
+        getCaughtErrorMessage(
+          error,
           'An error occurred while signing up. Please try again.',
-        getToastStyleProps(),
+        ),
       );
     }
   }

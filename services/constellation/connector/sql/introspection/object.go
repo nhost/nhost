@@ -126,18 +126,20 @@ type Column struct {
 	RestoreSQLType string
 	// IsNullable is true if the column accepts NULL.
 	IsNullable bool
-	// IsGenerated is true if the column is computed by the database and
-	// therefore must be omitted from insert/update mutations.
+	// IsGenerated is true for computed columns and GENERATED ALWAYS AS
+	// IDENTITY columns. Both must be omitted from insert/update inputs
+	// because the database rejects explicit non-DEFAULT values.
 	IsGenerated bool
 	// IsIdentity is true if the column auto-populates from a database-managed
 	// source the insert payload cannot meaningfully precompute: PostgreSQL
 	// GENERATED ALWAYS / BY DEFAULT AS IDENTITY (pg_attribute.attidentity != '')
 	// and SQLite INTEGER PRIMARY KEY rowid aliases. The metadata for these
-	// columns lives outside pg_attrdef / PRAGMA dflt_value, so IsGenerated and
-	// the Default field stay zero — IsIdentity is the dedicated bit that lets
-	// the queries layer recognise them and force the insert-check predicate to
-	// run after the INSERT (against the inserted row) rather than against the
-	// payload.
+	// columns lives outside pg_attrdef / PRAGMA dflt_value, so Default stays
+	// nil. IsGenerated is also true for ALWAYS identities, but false for
+	// BY DEFAULT identities and rowid aliases, which accept explicit values.
+	// IsIdentity lets the queries layer recognise all of them and force the
+	// insert-check predicate to run after the INSERT (against the inserted row)
+	// rather than against the payload.
 	IsIdentity bool
 	// IsArray is true if the column is a PostgreSQL array type (e.g. "_text").
 	// SQLite columns always set this to false.
@@ -181,16 +183,17 @@ type ForeignKey struct {
 	ForeignColumnName string
 }
 
-// UniqueConstraint represents a unique constraint on one or more columns.
+// UniqueConstraint represents a unique constraint or unique index exposed in the GraphQL schema.
 type UniqueConstraint struct {
-	// Name is the constraint identifier as reported by the database.
+	// Name is the constraint or index identifier as reported by the database.
 	Name string
-	// Columns is the ordered list of column names covered by the
-	// constraint.
+	// Columns lists the covered columns in catalog key order, omitting expressions.
 	Columns []string
-	// NullsNotDistinct is true for PostgreSQL UNIQUE NULLS NOT DISTINCT
-	// constraints, whose NULL key values conflict with one another.
+	// NullsNotDistinct is true when NULL key values conflict with one another.
 	NullsNotDistinct bool `json:",omitzero"`
+	// SchemaOnly marks PostgreSQL indexes exposed for Hasura parity that cannot be
+	// named as ON CONFLICT constraints and must not drive upsert conflict detection.
+	SchemaOnly bool `json:",omitzero"`
 }
 
 // Table represents an introspected database table with its columns, keys, and constraints.
@@ -214,8 +217,8 @@ type Table struct {
 	// ForeignKeys lists foreign-key relationships originating from
 	// columns in this table.
 	ForeignKeys []ForeignKey
-	// UniqueConstraints lists unique constraints (excluding the primary
-	// key) defined on this table.
+	// UniqueConstraints lists unique constraints and indexes (excluding the
+	// primary key) exposed for this table.
 	UniqueConstraints []UniqueConstraint
 	// IsView is true if the relation is a view rather than a base table.
 	// Always false for SQL base tables.

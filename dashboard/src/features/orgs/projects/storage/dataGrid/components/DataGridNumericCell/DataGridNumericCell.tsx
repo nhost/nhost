@@ -14,6 +14,7 @@ import { isNotEmptyValue } from '@/lib/utils';
 export type DataGridNumericCellProps<TData extends UnknownDataGridRow> =
   CommonDataGridCellProps<TData, number | null>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataGridNumericCell<TData extends UnknownDataGridRow>({
   onSave,
   optimisticValue,
@@ -41,6 +42,7 @@ export default function DataGridNumericCell<TData extends UnknownDataGridRow>({
     return () => controller.abort();
   }, [inputRef.current]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   async function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (
       event.key === 'ArrowLeft' ||
@@ -92,7 +94,7 @@ export default function DataGridNumericCell<TData extends UnknownDataGridRow>({
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           wrapperClassName="h-full w-full"
-          className="!text-xs h-full w-full resize-none rounded-none border-none px-2 py-1.5 outline-none [appearance:textfield] focus-within:rounded-none focus-within:border-transparent focus-within:bg-background focus-within:shadow-[inset_0_0_0_1.5px_rgba(0,82,205,1)] focus:outline-none focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="!text-xs h-full w-full resize-none rounded-none border-none px-2 py-1.5 outline-none [appearance:textfield] focus-within:rounded-none focus-within:border-transparent focus-within:bg-background focus-within:shadow-[inset_0_0_0_1.5px_rgba(0,82,205,1)] focus:outline-none focus:ring-0 md:h-full [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           step={step}
         />
         {(isNullable || hasDefault) && (

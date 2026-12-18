@@ -1,14 +1,14 @@
+import type {
+  NativeQueryItem,
+  NativeQueryRelationship,
+} from '@/utils/hasura-api/generated/schemas';
 import {
   addNativeQueryRelationship,
   columnMappingToFieldMappings,
   fieldMappingsToColumnMapping,
   removeNativeQueryRelationship,
   updateNativeQueryRelationship,
-} from '@/features/orgs/projects/database/native-queries/utils/updateNativeQueryRelationship';
-import type {
-  NativeQueryItem,
-  NativeQueryRelationship,
-} from '@/utils/hasura-api/generated/schemas';
+} from './index';
 
 const objectRelationship = {
   name: 'author',

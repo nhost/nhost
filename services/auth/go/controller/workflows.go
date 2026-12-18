@@ -18,6 +18,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/notifications"
 	"github.com/nhost/nhost/services/auth/go/oidc"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 	"github.com/oapi-codegen/runtime/types"
 )
 
@@ -455,6 +456,30 @@ func (wf *Workflows) GetUserByTicket(
 	return user, nil
 }
 
+// GetUserByActiveTicket is like GetUserByTicket but does not consume the ticket.
+func (wf *Workflows) GetUserByActiveTicket(
+	ctx context.Context,
+	ticket string,
+	logger *slog.Logger,
+) (sql.AuthUser, *APIError) {
+	user, err := wf.db.GetUserByActiveTicket(ctx, sql.Text(ticket))
+	if errors.Is(err, pgx.ErrNoRows) {
+		logger.WarnContext(ctx, "user not found")
+		return sql.AuthUser{}, ErrInvalidTicket
+	}
+
+	if err != nil {
+		logger.ErrorContext(ctx, "could not get user by ticket", logError(err))
+		return sql.AuthUser{}, ErrInternalServerError
+	}
+
+	if apiErr := wf.ValidateUser(ctx, user, logger); apiErr != nil {
+		return user, apiErr
+	}
+
+	return user, nil
+}
+
 func (wf *Workflows) VerifyEmailOTP(
 	ctx context.Context,
 	email string,
@@ -615,7 +640,14 @@ func (wf *Workflows) UpdateSession( //nolint:funlen
 	}
 
 	accessToken, expiresIn, err := wf.jwtGetter.GetToken(
-		ctx, user.ID, user.IsAnonymous, allowedRoles, user.DefaultRole, nil, logger,
+		ctx,
+		user.ID,
+		userRoles[0].RefreshTokenID,
+		user.IsAnonymous,
+		allowedRoles,
+		user.DefaultRole,
+		nil,
+		logger,
 	)
 	if err != nil {
 		logger.ErrorContext(ctx, "error getting jwt", logError(err))
@@ -677,8 +709,9 @@ func (wf *Workflows) NewSession( //nolint:funlen
 	refreshToken := uuid.New()
 	expiresAt := time.Now().Add(time.Duration(wf.config.RefreshTokenExpiresIn) * time.Second)
 
-	refreshTokenID, apiErr := wf.InsertRefreshtoken(
-		ctx, user.ID, refreshToken.String(), expiresAt, sql.RefreshTokenTypeRegular, nil, logger,
+	refreshTokenID, apiErr := wf.insertRefreshToken(
+		ctx, user.ID, refreshToken.String(), expiresAt, sql.RefreshTokenTypeRegular,
+		sessionMetadataJSON(ctx, logger),
 	)
 	if apiErr != nil {
 		return nil, apiErr
@@ -689,7 +722,14 @@ func (wf *Workflows) NewSession( //nolint:funlen
 	}
 
 	accessToken, expiresIn, err := wf.jwtGetter.GetToken(
-		ctx, user.ID, user.IsAnonymous, allowedRoles, user.DefaultRole, customClaims, logger,
+		ctx,
+		user.ID,
+		refreshTokenID,
+		user.IsAnonymous,
+		allowedRoles,
+		user.DefaultRole,
+		customClaims,
+		logger,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("error getting jwt: %w", err)
@@ -812,7 +852,7 @@ func (wf *Workflows) VerifyJWTToken(
 ) *APIError {
 	token = strings.TrimPrefix(token, "Bearer ")
 
-	jwtToken, err := wf.jwtGetter.Validate(token)
+	jwtToken, err := wf.jwtGetter.Validate(token, tokenpurpose.Session)
 	if err != nil {
 		logger.WarnContext(ctx, "invalid JWT token", logError(err))
 		return ErrUnauthenticatedUser
@@ -848,12 +888,30 @@ func (wf *Workflows) InsertRefreshtoken(
 		}
 	}
 
+	return wf.insertRefreshToken(
+		ctx,
+		userID,
+		refreshToken,
+		refreshTokenExpiresAt,
+		refreshTokenType,
+		b,
+	)
+}
+
+func (wf *Workflows) insertRefreshToken(
+	ctx context.Context,
+	userID uuid.UUID,
+	refreshToken string,
+	refreshTokenExpiresAt time.Time,
+	refreshTokenType sql.RefreshTokenType,
+	metadata []byte,
+) (uuid.UUID, *APIError) {
 	refreshTokenID, err := wf.db.InsertRefreshtoken(ctx, sql.InsertRefreshtokenParams{
 		UserID:           userID,
 		RefreshTokenHash: sql.Text(hashRefreshToken([]byte(refreshToken))),
 		ExpiresAt:        sql.TimestampTz(refreshTokenExpiresAt),
 		Type:             refreshTokenType,
-		Metadata:         b,
+		Metadata:         metadata,
 	})
 	if err != nil {
 		return uuid.UUID{}, ErrInternalServerError
@@ -1074,6 +1132,7 @@ func (wf *Workflows) SendEmail(
 type databaseWithSessionFn func(
 	refreshTokenHash pgtype.Text,
 	refreshTokenExpiresAt pgtype.Timestamptz,
+	refreshTokenMetadata []byte,
 	metadata []byte,
 	gravatarURL string,
 ) (uuid.UUID, uuid.UUID, error)
@@ -1132,6 +1191,7 @@ func (wf *Workflows) SignupUserWithSession( //nolint:funlen
 	userID, refreshTokenID, err := databaseWithUserSession(
 		sql.Text(hashRefreshToken([]byte(refreshToken.String()))),
 		sql.TimestampTz(refreshTokenExpiresAt),
+		sessionMetadataJSON(ctx, logger),
 		metadata,
 		gravatarURL,
 	)
@@ -1145,7 +1205,14 @@ func (wf *Workflows) SignupUserWithSession( //nolint:funlen
 	}
 
 	accessToken, expiresIn, err := wf.jwtGetter.GetToken(
-		ctx, userID, false, deptr(options.AllowedRoles), *options.DefaultRole, nil, logger,
+		ctx,
+		userID,
+		refreshTokenID,
+		false,
+		deptr(options.AllowedRoles),
+		*options.DefaultRole,
+		nil,
+		logger,
 	)
 	if err != nil {
 		logger.ErrorContext(ctx, "error getting jwt", logError(err))
@@ -1276,6 +1343,7 @@ func (wf *Workflows) SignupAnonymousUser( //nolint:funlen
 			Metadata:              metadata,
 			RefreshTokenHash:      sql.Text(hashRefreshToken([]byte(refreshToken.String()))),
 			RefreshTokenExpiresAt: sql.TimestampTz(refreshTokenExpiresAt),
+			RefreshTokenMetadata:  sessionMetadataJSON(ctx, logger),
 			Roles:                 []string{anonymousRole},
 		},
 	)
@@ -1285,7 +1353,14 @@ func (wf *Workflows) SignupAnonymousUser( //nolint:funlen
 	}
 
 	accessToken, expiresIn, err := wf.jwtGetter.GetToken(
-		ctx, resp.ID, true, []string{anonymousRole}, anonymousRole, nil, logger,
+		ctx,
+		resp.ID,
+		resp.RefreshTokenID,
+		true,
+		[]string{anonymousRole},
+		anonymousRole,
+		nil,
+		logger,
 	)
 	if err != nil {
 		logger.ErrorContext(ctx, "error getting jwt", logError(err))

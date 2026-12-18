@@ -28,6 +28,8 @@ type AiAutoEmbeddingsConfigurationFragment struct {
 	Query      *string    "json:\"query,omitempty\" graphql:\"query\""
 	Mutation   *string    "json:\"mutation,omitempty\" graphql:\"mutation\""
 	LastRun    *time.Time "json:\"lastRun,omitempty\" graphql:\"lastRun\""
+	Provider   string     "json:\"provider\" graphql:\"provider\""
+	Dimensions *int64     "json:\"dimensions,omitempty\" graphql:\"dimensions\""
 }
 
 func (t *AiAutoEmbeddingsConfigurationFragment) GetID() string {
@@ -84,20 +86,39 @@ func (t *AiAutoEmbeddingsConfigurationFragment) GetLastRun() *time.Time {
 	}
 	return t.LastRun
 }
-
-type GetAgent_AiAgent struct {
-	CreatedAt    time.Time      "json:\"createdAt\" graphql:\"createdAt\""
-	Description  string         "json:\"description\" graphql:\"description\""
-	ID           string         "json:\"id\" graphql:\"id\""
-	Instructions string         "json:\"instructions\" graphql:\"instructions\""
-	Model        string         "json:\"model\" graphql:\"model\""
-	Name         string         "json:\"name\" graphql:\"name\""
-	Provider     string         "json:\"provider\" graphql:\"provider\""
-	ToolsConfig  jsontext.Value "json:\"toolsConfig\" graphql:\"toolsConfig\""
-	UpdatedAt    time.Time      "json:\"updatedAt\" graphql:\"updatedAt\""
-	UserID       *string        "json:\"userID,omitempty\" graphql:\"userID\""
+func (t *AiAutoEmbeddingsConfigurationFragment) GetProvider() string {
+	if t == nil {
+		t = &AiAutoEmbeddingsConfigurationFragment{}
+	}
+	return t.Provider
+}
+func (t *AiAutoEmbeddingsConfigurationFragment) GetDimensions() *int64 {
+	if t == nil {
+		t = &AiAutoEmbeddingsConfigurationFragment{}
+	}
+	return t.Dimensions
 }
 
+type GetAgent_AiAgent struct {
+	ContextConfig jsontext.Value "json:\"contextConfig\" graphql:\"contextConfig\""
+	CreatedAt     time.Time      "json:\"createdAt\" graphql:\"createdAt\""
+	Description   string         "json:\"description\" graphql:\"description\""
+	ID            string         "json:\"id\" graphql:\"id\""
+	Instructions  string         "json:\"instructions\" graphql:\"instructions\""
+	Model         string         "json:\"model\" graphql:\"model\""
+	Name          string         "json:\"name\" graphql:\"name\""
+	Provider      string         "json:\"provider\" graphql:\"provider\""
+	ToolsConfig   jsontext.Value "json:\"toolsConfig\" graphql:\"toolsConfig\""
+	UpdatedAt     time.Time      "json:\"updatedAt\" graphql:\"updatedAt\""
+	UserID        *string        "json:\"userID,omitempty\" graphql:\"userID\""
+}
+
+func (t *GetAgent_AiAgent) GetContextConfig() *jsontext.Value {
+	if t == nil {
+		t = &GetAgent_AiAgent{}
+	}
+	return &t.ContextConfig
+}
 func (t *GetAgent_AiAgent) GetCreatedAt() *time.Time {
 	if t == nil {
 		t = &GetAgent_AiAgent{}
@@ -203,10 +224,13 @@ type GetAgentMessages_AiAgentMessages struct {
 	CreatedAt  time.Time      "json:\"createdAt\" graphql:\"createdAt\""
 	ID         string         "json:\"id\" graphql:\"id\""
 	Role       string         "json:\"role\" graphql:\"role\""
+	Seq        BigInt         "json:\"seq\" graphql:\"seq\""
 	SessionID  string         "json:\"sessionID\" graphql:\"sessionID\""
+	Status     *string        "json:\"status,omitempty\" graphql:\"status\""
 	ToolCallID *string        "json:\"toolCallID,omitempty\" graphql:\"toolCallID\""
 	ToolCalls  jsontext.Value "json:\"toolCalls,omitempty\" graphql:\"toolCalls\""
 	ToolName   *string        "json:\"toolName,omitempty\" graphql:\"toolName\""
+	TurnID     *string        "json:\"turnID,omitempty\" graphql:\"turnID\""
 }
 
 func (t *GetAgentMessages_AiAgentMessages) GetContent() string {
@@ -233,11 +257,23 @@ func (t *GetAgentMessages_AiAgentMessages) GetRole() string {
 	}
 	return t.Role
 }
+func (t *GetAgentMessages_AiAgentMessages) GetSeq() *BigInt {
+	if t == nil {
+		t = &GetAgentMessages_AiAgentMessages{}
+	}
+	return &t.Seq
+}
 func (t *GetAgentMessages_AiAgentMessages) GetSessionID() string {
 	if t == nil {
 		t = &GetAgentMessages_AiAgentMessages{}
 	}
 	return t.SessionID
+}
+func (t *GetAgentMessages_AiAgentMessages) GetStatus() *string {
+	if t == nil {
+		t = &GetAgentMessages_AiAgentMessages{}
+	}
+	return t.Status
 }
 func (t *GetAgentMessages_AiAgentMessages) GetToolCallID() *string {
 	if t == nil {
@@ -256,6 +292,12 @@ func (t *GetAgentMessages_AiAgentMessages) GetToolName() *string {
 		t = &GetAgentMessages_AiAgentMessages{}
 	}
 	return t.ToolName
+}
+func (t *GetAgentMessages_AiAgentMessages) GetTurnID() *string {
+	if t == nil {
+		t = &GetAgentMessages_AiAgentMessages{}
+	}
+	return t.TurnID
 }
 
 type InsertAgentMessages_InsertAiAgentMessages_Returning struct {
@@ -278,6 +320,74 @@ func (t *InsertAgentMessages_InsertAiAgentMessages) GetReturning() []*InsertAgen
 		t = &InsertAgentMessages_InsertAiAgentMessages{}
 	}
 	return t.Returning
+}
+
+type GetContextCheckpoint_AiAgentSession struct {
+	ContextRevision BigInt "json:\"contextRevision\" graphql:\"contextRevision\""
+}
+
+func (t *GetContextCheckpoint_AiAgentSession) GetContextRevision() *BigInt {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentSession{}
+	}
+	return &t.ContextRevision
+}
+
+type GetContextCheckpoint_AiAgentContextCheckpoint struct {
+	ContextRevision BigInt         "json:\"contextRevision\" graphql:\"contextRevision\""
+	PolicyHash      string         "json:\"policyHash\" graphql:\"policyHash\""
+	Summary         jsontext.Value "json:\"summary\" graphql:\"summary\""
+	ThroughAt       time.Time      "json:\"throughAt\" graphql:\"throughAt\""
+	ThroughID       string         "json:\"throughID\" graphql:\"throughID\""
+	ThroughSeq      BigInt         "json:\"throughSeq\" graphql:\"throughSeq\""
+}
+
+func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetContextRevision() *BigInt {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
+	}
+	return &t.ContextRevision
+}
+func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetPolicyHash() string {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
+	}
+	return t.PolicyHash
+}
+func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetSummary() *jsontext.Value {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
+	}
+	return &t.Summary
+}
+func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetThroughAt() *time.Time {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
+	}
+	return &t.ThroughAt
+}
+func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetThroughID() string {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
+	}
+	return t.ThroughID
+}
+func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetThroughSeq() *BigInt {
+	if t == nil {
+		t = &GetContextCheckpoint_AiAgentContextCheckpoint{}
+	}
+	return &t.ThroughSeq
+}
+
+type SaveContextCheckpoint_InsertAiAgentContextCheckpoint struct {
+	SessionID string "json:\"sessionID\" graphql:\"sessionID\""
+}
+
+func (t *SaveContextCheckpoint_InsertAiAgentContextCheckpoint) GetSessionID() string {
+	if t == nil {
+		t = &SaveContextCheckpoint_InsertAiAgentContextCheckpoint{}
+	}
+	return t.SessionID
 }
 
 type GetAiAutoEmbeddingsConfigurations struct {
@@ -346,6 +456,35 @@ func (t *InsertAgentMessages) GetInsertAiAgentMessages() *InsertAgentMessages_In
 	return t.InsertAiAgentMessages
 }
 
+type GetContextCheckpoint struct {
+	AiAgentSession           *GetContextCheckpoint_AiAgentSession           "json:\"aiAgentSession,omitempty\" graphql:\"aiAgentSession\""
+	AiAgentContextCheckpoint *GetContextCheckpoint_AiAgentContextCheckpoint "json:\"aiAgentContextCheckpoint,omitempty\" graphql:\"aiAgentContextCheckpoint\""
+}
+
+func (t *GetContextCheckpoint) GetAiAgentSession() *GetContextCheckpoint_AiAgentSession {
+	if t == nil {
+		t = &GetContextCheckpoint{}
+	}
+	return t.AiAgentSession
+}
+func (t *GetContextCheckpoint) GetAiAgentContextCheckpoint() *GetContextCheckpoint_AiAgentContextCheckpoint {
+	if t == nil {
+		t = &GetContextCheckpoint{}
+	}
+	return t.AiAgentContextCheckpoint
+}
+
+type SaveContextCheckpoint struct {
+	InsertAiAgentContextCheckpoint *SaveContextCheckpoint_InsertAiAgentContextCheckpoint "json:\"insertAiAgentContextCheckpoint,omitempty\" graphql:\"insertAiAgentContextCheckpoint\""
+}
+
+func (t *SaveContextCheckpoint) GetInsertAiAgentContextCheckpoint() *SaveContextCheckpoint_InsertAiAgentContextCheckpoint {
+	if t == nil {
+		t = &SaveContextCheckpoint{}
+	}
+	return t.InsertAiAgentContextCheckpoint
+}
+
 const GetAiAutoEmbeddingsConfigurationsDocument = `query GetAiAutoEmbeddingsConfigurations ($where: aiAutoEmbeddingsConfiguration_bool_exp) {
 	aiAutoEmbeddingsConfigurations(where: $where) {
 		... AiAutoEmbeddingsConfigurationFragment
@@ -361,6 +500,8 @@ fragment AiAutoEmbeddingsConfigurationFragment on aiAutoEmbeddingsConfiguration 
 	query
 	mutation
 	lastRun
+	provider
+	dimensions
 }
 `
 
@@ -396,6 +537,8 @@ fragment AiAutoEmbeddingsConfigurationFragment on aiAutoEmbeddingsConfiguration 
 	query
 	mutation
 	lastRun
+	provider
+	dimensions
 }
 `
 
@@ -425,6 +568,7 @@ const GetAgentDocument = `query GetAgent ($id: uuid!) {
 		provider
 		model
 		toolsConfig
+		contextConfig
 		userID
 		createdAt
 		updatedAt
@@ -477,11 +621,14 @@ func (c *Client) GetAgentSession(ctx context.Context, id string, interceptors ..
 	return &res, nil
 }
 
-const GetAgentMessagesDocument = `query GetAgentMessages ($where: aiAgentMessages_bool_exp) {
-	aiAgentMessages(where: $where, order_by: {createdAt:asc,seq:asc}) {
+const GetAgentMessagesDocument = `query GetAgentMessages ($where: aiAgentMessages_bool_exp!, $limit: Int, $direction: order_by!) {
+	aiAgentMessages(where: $where, limit: $limit, order_by: [{createdAt:$direction},{seq:$direction}]) {
+		seq
 		id
 		sessionID
+		turnID
 		role
+		status
 		content
 		toolCalls
 		toolCallID
@@ -491,9 +638,11 @@ const GetAgentMessagesDocument = `query GetAgentMessages ($where: aiAgentMessage
 }
 `
 
-func (c *Client) GetAgentMessages(ctx context.Context, where *AiAgentMessagesBoolExp, interceptors ...clientv2.RequestInterceptor) (*GetAgentMessages, error) {
+func (c *Client) GetAgentMessages(ctx context.Context, where AiAgentMessagesBoolExp, limit *int64, direction OrderBy, interceptors ...clientv2.RequestInterceptor) (*GetAgentMessages, error) {
 	vars := map[string]any{
-		"where": where,
+		"where":     where,
+		"limit":     limit,
+		"direction": direction,
 	}
 
 	var res GetAgentMessages
@@ -534,6 +683,62 @@ func (c *Client) InsertAgentMessages(ctx context.Context, objects []*AiAgentMess
 	return &res, nil
 }
 
+const GetContextCheckpointDocument = `query GetContextCheckpoint ($sessionID: uuid!) {
+	aiAgentSession(id: $sessionID) {
+		contextRevision
+	}
+	aiAgentContextCheckpoint(sessionID: $sessionID) {
+		contextRevision
+		throughID
+		throughAt
+		throughSeq
+		policyHash
+		summary
+	}
+}
+`
+
+func (c *Client) GetContextCheckpoint(ctx context.Context, sessionID string, interceptors ...clientv2.RequestInterceptor) (*GetContextCheckpoint, error) {
+	vars := map[string]any{
+		"sessionID": sessionID,
+	}
+
+	var res GetContextCheckpoint
+	if err := c.Client.Post(ctx, "GetContextCheckpoint", GetContextCheckpointDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const SaveContextCheckpointDocument = `mutation SaveContextCheckpoint ($checkpoint: aiAgentContextCheckpoints_insert_input!) {
+	insertAiAgentContextCheckpoint(object: $checkpoint, on_conflict: {constraint:agent_context_checkpoints_pkey,update_columns:[contextRevision,throughID,throughAt,throughSeq,policyHash,summary]}) {
+		sessionID
+	}
+}
+`
+
+func (c *Client) SaveContextCheckpoint(ctx context.Context, checkpoint AiAgentContextCheckpointsInsertInput, interceptors ...clientv2.RequestInterceptor) (*SaveContextCheckpoint, error) {
+	vars := map[string]any{
+		"checkpoint": checkpoint,
+	}
+
+	var res SaveContextCheckpoint
+	if err := c.Client.Post(ctx, "SaveContextCheckpoint", SaveContextCheckpointDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
 var DocumentOperationNames = map[string]string{
 	GetAiAutoEmbeddingsConfigurationsDocument: "GetAiAutoEmbeddingsConfigurations",
 	GetAiAutoEmbeddingsConfigurationDocument:  "GetAiAutoEmbeddingsConfiguration",
@@ -541,4 +746,6 @@ var DocumentOperationNames = map[string]string{
 	GetAgentSessionDocument:                   "GetAgentSession",
 	GetAgentMessagesDocument:                  "GetAgentMessages",
 	InsertAgentMessagesDocument:               "InsertAgentMessages",
+	GetContextCheckpointDocument:              "GetContextCheckpoint",
+	SaveContextCheckpointDocument:             "SaveContextCheckpoint",
 }

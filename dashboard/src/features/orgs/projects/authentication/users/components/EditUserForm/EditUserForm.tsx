@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
 import kebabCase from 'just-kebab-case';
@@ -100,6 +101,7 @@ export const EditUserFormValidationSchema = z.object({
 
 export type EditUserFormValues = z.infer<typeof EditUserFormValidationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditUserForm({
   location,
   user,
@@ -358,7 +360,8 @@ export default function EditUserForm({
               </div>
               <Button
                 variant="link"
-                className="col-span-6 h-auto place-self-start px-2"
+                size="inline"
+                className="col-span-6 place-self-start px-2"
                 onClick={handleChangeUserPassword}
               >
                 Change

@@ -43,6 +43,7 @@ type AllowedCIDRsFormValues = Yup.InferType<
   typeof allowedCIDRsValidationSchema
 >;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DatabaseAllowedCIDRs() {
   const { openDialog } = useDialog();
   const isPlatform = useIsPlatform();
@@ -147,7 +148,6 @@ export default function DatabaseAllowedCIDRs() {
                   type="button"
                   variant="subtle"
                   size="sm"
-                  className="h-10"
                   onClick={() => remove(index)}
                 >
                   <Trash className="size-4" />

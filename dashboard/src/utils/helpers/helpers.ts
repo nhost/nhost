@@ -51,18 +51,6 @@ export function getApplicationStatusString(appStatus: ApplicationStatus) {
 }
 
 /**
- * Gets relative date by application state of creation/unpausing events.
- * @param date The creation of the application, or when it was paused.
- */
-export function getRelativeDateByApplicationState(date: string) {
-  const renderedCurrentDate = Date.now();
-  const eventCreatedAt = new Date(date).getTime();
-  const difference = renderedCurrentDate - eventCreatedAt;
-
-  return Math.floor(difference / 1000);
-}
-
-/**
  * Creates a type where all properties and nested properties are marked as required deeply, including arrays.
  * @template T The type to make all properties required.
  */

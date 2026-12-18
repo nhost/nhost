@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
-import * as React from 'react';
+import type * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -11,15 +11,16 @@ const PopoverTrigger = PopoverPrimitive.Trigger;
 
 const PopoverClose = PopoverPrimitive.Close;
 
-const PopoverContent = React.forwardRef<
-  React.ComponentRef<typeof PopoverPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> &
-    Pick<PopoverPrimitive.PopoverPortalProps, 'container'>
->(
-  (
-    { className, align = 'center', sideOffset = 4, container, ...props },
-    ref,
-  ) => (
+function PopoverContent({
+  className,
+  align = 'center',
+  sideOffset = 4,
+  container,
+  ref,
+  ...props
+}: React.ComponentProps<typeof PopoverPrimitive.Content> &
+  Pick<PopoverPrimitive.PopoverPortalProps, 'container'>) {
+  return (
     <PopoverPrimitive.Portal container={container}>
       <PopoverPrimitive.Content
         ref={ref}
@@ -32,8 +33,7 @@ const PopoverContent = React.forwardRef<
         {...props}
       />
     </PopoverPrimitive.Portal>
-  ),
-);
-PopoverContent.displayName = PopoverPrimitive.Content.displayName;
+  );
+}
 
 export { Popover, PopoverAnchor, PopoverClose, PopoverContent, PopoverTrigger };

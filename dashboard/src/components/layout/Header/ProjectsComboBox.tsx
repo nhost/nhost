@@ -1,18 +1,20 @@
 import { SiGithub } from '@icons-pack/react-simple-icons';
 import { Box, Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
-import HeaderCombobox from '@/components/layout/Header/HeaderCombobox';
-import ProjectLabel from '@/components/layout/Header/ProjectLabel';
 import { CommandItem, CommandSeparator } from '@/components/ui/v3/command';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
+import { ProjectStatusPill } from '@/features/orgs/components/common/ProjectStatusPill';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { getProjectSwitchHref } from '@/utils/getProjectSwitchHref';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
+import HeaderCombobox from './HeaderCombobox';
+import ProjectLabel from './ProjectLabel';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ProjectsComboBox() {
   const { query, pathname, push } = useRouter();
   const { appSubdomain } = query;
@@ -42,28 +44,34 @@ export default function ProjectsComboBox() {
     value: app.subdomain,
     label: app.name,
     render: (
-      <div className="flex w-full items-center gap-1">
+      <div className="flex w-full min-w-0 items-center gap-1">
         <Box className="h-4 w-4 shrink-0" />
-        <span className="max-w-52 truncate">{app.name}</span>
-        {!!app.githubRepository && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="ml-auto flex shrink-0 items-center">
-                <SiGithub className="h-3.5 w-3.5" />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent
-              side="right"
-              sideOffset={8}
-              className="pointer-events-none max-w-56"
-            >
-              <p className="font-medium">GitHub connected</p>
-              <p className="text-muted-foreground">
-                Metadata changes may be overridden by the next deployment.
-              </p>
-            </TooltipContent>
-          </Tooltip>
-        )}
+        <span className="truncate">{app.name}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-2">
+          {!!app.githubRepository && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="flex shrink-0 items-center">
+                  <SiGithub className="h-3.5 w-3.5" />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent
+                side="right"
+                sideOffset={8}
+                className="pointer-events-none max-w-56"
+              >
+                <p className="font-medium">GitHub connected</p>
+                <p className="text-muted-foreground">
+                  Metadata changes may be overridden by the next deployment.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+          <ProjectStatusPill
+            status={app.appStates[0]?.stateId}
+            size="compact"
+          />
+        </span>
       </div>
     ),
   }));

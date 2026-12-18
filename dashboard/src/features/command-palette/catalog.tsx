@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import {
   SiGraphql as GraphQLIcon,
   SiDocker as ServicesIcon,
@@ -123,6 +124,11 @@ export const projectGraphQLPages = definePages([
     name: 'Playground',
     slug: 'playground',
     route: 'graphql',
+  },
+  {
+    name: 'Schema',
+    slug: 'schema',
+    route: 'graphql/schema',
   },
   {
     name: 'Remote Schemas',
@@ -283,6 +289,11 @@ export const projectDatabasePages = definePages([
     route: 'database/console/default',
   },
   {
+    name: 'Extensions',
+    slug: 'extensions',
+    route: 'database/extensions/default',
+  },
+  {
     name: 'Backups',
     slug: 'backups',
     route: 'database/backups',
@@ -317,12 +328,18 @@ export const orgPages = definePages([
   { name: 'Settings', slug: 'settings', route: 'settings', gate: 'platform' },
   { name: 'Members', slug: 'members', route: 'members', gate: 'platform' },
   { name: 'Billing', slug: 'billing', route: 'billing', gate: 'platform' },
+  {
+    name: 'Billing usage',
+    slug: 'billing-usage',
+    route: 'billing/usage',
+    gate: 'platform',
+  },
 ]);
 
-export type PaletteGating = {
+export interface PaletteGating {
   isNotPlatform: boolean;
   shouldDisableSettings: boolean;
-};
+}
 
 export const isHiddenFromPalette = (
   gate: PaletteGate | undefined,

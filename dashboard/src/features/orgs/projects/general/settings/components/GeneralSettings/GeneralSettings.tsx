@@ -1,5 +1,5 @@
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Lock, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo } from 'react';
@@ -15,10 +15,12 @@ import {
   SettingsRow,
 } from '@/components/layout/SettingsCard';
 import { LoadingScreen } from '@/components/presentational/LoadingScreen';
-import { Alert } from '@/components/ui/v3/alert';
+import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { ButtonWithLoading } from '@/components/ui/v3/button';
+import { ProjectStatusPill } from '@/features/orgs/components/common/ProjectStatusPill';
 import { TransferProject } from '@/features/orgs/components/TransferProject';
 import { RemoveApplicationDialog } from '@/features/orgs/projects/common/components/RemoveApplicationDialog';
+import { useAllRunServices } from '@/features/orgs/projects/common/hooks/useAllRunServices';
 import { useAppState } from '@/features/orgs/projects/common/hooks/useAppState';
 import { useIsCurrentUserOwner } from '@/features/orgs/projects/common/hooks/useIsCurrentUserOwner';
 import { useIsPauseDisabled } from '@/features/orgs/projects/common/hooks/useIsPauseDisabled';
@@ -27,7 +29,6 @@ import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatfo
 import { useIsUnpauseDisabled } from '@/features/orgs/projects/common/hooks/useIsUnpauseDisabled';
 import { useIsUnpausing } from '@/features/orgs/projects/common/hooks/useIsUnpausing';
 import { usePauseApplication } from '@/features/orgs/projects/common/hooks/usePauseApplication';
-import { useRunServices } from '@/features/orgs/projects/common/hooks/useRunServices';
 import { useUnpauseApplication } from '@/features/orgs/projects/common/hooks/useUnpauseApplication';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
@@ -52,6 +53,8 @@ export type ProjectNameValidationSchema = Yup.InferType<
   typeof projectNameValidationSchema
 >;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function GeneralSettings() {
   const router = useRouter();
   const isPlatform = useIsPlatform();
@@ -63,7 +66,7 @@ export default function GeneralSettings() {
   const { state } = useAppState();
   const track = useTrackEvent();
 
-  const { services } = useRunServices();
+  const { services } = useAllRunServices();
 
   const showWarning = useMemo(() => {
     const isPlanFree = org?.plan?.isFree;
@@ -179,7 +182,6 @@ export default function GeneralSettings() {
         <Form onSubmit={handleProjectNameChange}>
           <SettingsCard>
             <SettingsCardHeader
-              size="lg"
               title="Project name"
               control={
                 <ButtonWithLoading
@@ -204,7 +206,10 @@ export default function GeneralSettings() {
       </FormProvider>
 
       <SettingsCard>
-        <SettingsCardHeader size="lg" title="Availability" />
+        <SettingsCardHeader
+          title="Availability"
+          actions={<ProjectStatusPill status={state} />}
+        />
 
         <SettingsCardContent>
           {showWakeUpCard ? (
@@ -309,35 +314,35 @@ export default function GeneralSettings() {
       {isPlatform && (
         <SettingsCard>
           <SettingsCardHeader
-            size="lg"
             title="Delete project"
             description="The project will be permanently deleted, including its database, metadata, files, etc. This action is irreversible and can not be undone."
             control={
-              <>
-                {!isOwner && (
-                  <p className="flex items-center gap-2 text-muted-foreground text-sm">
-                    <Lock className="h-4 w-4 shrink-0" />
-                    Only organization admins can delete this project.
-                  </p>
-                )}
-                <span className={!isOwner ? 'cursor-not-allowed' : undefined}>
-                  <RemoveApplicationDialog
-                    handler={handleDeleteApplication}
-                    trigger={
-                      <ButtonWithLoading
-                        type="button"
-                        disabled={!isOwner}
-                        variant="destructive"
-                        className="w-full sm:w-auto"
-                      >
-                        Delete
-                      </ButtonWithLoading>
-                    }
-                  />
-                </span>
-              </>
+              <span className={!isOwner ? 'cursor-not-allowed' : undefined}>
+                <RemoveApplicationDialog
+                  handler={handleDeleteApplication}
+                  trigger={
+                    <ButtonWithLoading
+                      type="button"
+                      disabled={!isOwner}
+                      variant="destructive"
+                      className="w-full sm:w-auto"
+                    >
+                      Delete
+                    </ButtonWithLoading>
+                  }
+                />
+              </span>
             }
           />
+          {!isOwner && (
+            <SettingsCardContent>
+              <Alert>
+                <AlertDescription>
+                  Only organization admins can delete this project.
+                </AlertDescription>
+              </Alert>
+            </SettingsCardContent>
+          )}
         </SettingsCard>
       )}
     </div>

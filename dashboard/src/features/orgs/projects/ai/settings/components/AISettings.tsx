@@ -2,7 +2,6 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { InfoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { toast } from 'react-hot-toast';
 import * as Yup from 'yup';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
@@ -30,7 +29,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { DisableAIServiceConfirmationDialog } from '@/features/orgs/projects/ai/settings/components/DisableAIServiceConfirmationDialog';
 import { isPostgresVersionValidForAI } from '@/features/orgs/projects/ai/settings/utils/isPostgresVersionValidForAI';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
@@ -46,7 +44,8 @@ import {
 } from '@/generated/graphql';
 import { isNotEmptyValue } from '@/lib/utils';
 import { RESOURCE_VCPU_MULTIPLIER } from '@/utils/constants/common';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
+import { DisableAIServiceConfirmationDialog } from './DisableAIServiceConfirmationDialog';
 
 const validationSchema = Yup.object({
   version: Yup.string().required().label('AI Version'),
@@ -73,6 +72,7 @@ function InfoTooltip({ children }: { children: string }) {
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function AISettings() {
   const isPlatform = useIsPlatform();
   const { openDialog } = useDialog();
@@ -181,12 +181,8 @@ export default function AISettings() {
       isNotEmptyValue(postgresVersion) &&
       !isPostgresVersionValidForAI(postgresVersion)
     ) {
-      toast.error(
+      showErrorToast(
         'In order to enable the AI service you need to update your database version to 14.6-20231018-1 or newer.',
-        {
-          style: getToastStyleProps().style,
-          ...getToastStyleProps().error,
-        },
       );
       return;
     }

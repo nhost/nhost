@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/extend-expect';
 import matchers from '@testing-library/jest-dom/matchers';
 import { fetch, Headers, Request, Response } from 'undici';
-import { expect, vi } from 'vitest';
+import { vi } from 'vitest';
 
 // Restore Node.js native fetch (powered by undici)
 Object.assign(global, {
@@ -34,6 +34,9 @@ vi.stubGlobal('IntersectionObserver', IntersectionObserverMock);
 // Many tests replace `@uiw/react-codemirror` with a bare stub, which breaks
 // this module's top-level `Prec`/`EditorView` calls. The theme is purely
 // visual, so tests get an empty extension instead.
-vi.mock('@/lib/codeMirrorAppTheme', () => ({ codeMirrorAppBackground: [] }));
+vi.mock('@/lib/codeMirrorAppTheme', () => ({
+  codeMirrorAppBackground: [],
+  codeMirrorConsoleBackground: [],
+}));
 
 expect.extend(matchers);

@@ -35,7 +35,7 @@ export default function PrimaryKeySelect() {
   );
 
   return (
-    <div className="pb- col-span-8 py-3">
+    <div className="col-span-8 py-3">
       <FormField
         control={control}
         name="primaryKeyIndices"
@@ -46,7 +46,7 @@ export default function PrimaryKeySelect() {
             </FormLabel>
             <MultiSelect onValuesChange={field.onChange} values={field.value}>
               <FormControl>
-                <MultiSelectTrigger className="!mt-3 h-10 w-full rounded-sm hover:bg-accent">
+                <MultiSelectTrigger className="!mt-3 w-full rounded-sm hover:bg-accent">
                   <MultiSelectValue
                     placeholder="Add Primary Key"
                     placeHolderClassName="text-muted-foreground"

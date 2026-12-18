@@ -19,22 +19,23 @@ import {
 } from '@/components/ui/v3/dialog';
 import { Input } from '@/components/ui/v3/input';
 import { Label } from '@/components/ui/v3/label';
-import {
-  type BaseNativeQueryFormProps,
-  createNativeQueryFormSchema,
-  DEFAULT_VALUES,
-} from '@/features/orgs/projects/database/native-queries/components/BaseNativeQueryForm/BaseNativeQueryFormTypes';
 import { CreateLogicalModelForm } from '@/features/orgs/projects/database/native-queries/components/CreateLogicalModelForm';
 import { NativeQueryArgumentsSection } from '@/features/orgs/projects/database/native-queries/components/NativeQueryArgumentsSection';
 import type { NativeQueryFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 import { codeMirrorAppBackground } from '@/lib/codeMirrorAppTheme';
 import { useThemePreference } from '@/providers/Theme';
+import {
+  type BaseNativeQueryFormProps,
+  createNativeQueryFormSchema,
+  DEFAULT_VALUES,
+} from './BaseNativeQueryFormTypes';
 
 // Shared by both editors; a stable reference so CodeMirror doesn't reconfigure.
 const SQL_EXTENSIONS = [sql({ dialect: PostgreSQL }), codeMirrorAppBackground];
 
 export type { NativeQueryFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseNativeQueryForm({
   values = DEFAULT_VALUES,
   originalName,
@@ -147,7 +148,7 @@ export default function BaseNativeQueryForm({
                   <Combobox
                     ref={returnsTriggerRef}
                     id="native-query-returns"
-                    className="flex h-10 max-w-md"
+                    className="max-w-md"
                     aria-label="Returns logical model"
                     aria-invalid={fieldState.invalid}
                     aria-describedby={
@@ -224,10 +225,10 @@ export default function BaseNativeQueryForm({
                         <Button
                           type="button"
                           variant="subtle"
-                          size="icon"
+                          size="icon-xs"
                           title="Expand SQL editor"
                           aria-label="Expand SQL editor"
-                          className="absolute top-1 right-2 z-10 h-6 w-6 bg-background/90"
+                          className="absolute top-1 right-2 z-10 bg-background/90"
                         >
                           <ExpandIcon className="h-4 w-4" strokeWidth={1} />
                         </Button>

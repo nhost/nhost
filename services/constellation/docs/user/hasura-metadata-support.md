@@ -32,6 +32,22 @@ code that actually consumes each field (`connector/sql/graphql/schema`,
 
 Constellation serves computed fields from metadata but does not implement the `*_add_computed_field`/`*_drop_computed_field` metadata operations. Author them in the existing Hasura engine; requests are proxied to it when `--hasura-upstream-url` is set. After a change, check the affected role's schema and a sample query: invalid definitions and grants are dropped on reload (see [inconsistencies](./inconsistencies.md)), and a polled `export_metadata` can show metadata before it is served.
 
+## PostgreSQL mutation sessions
+
+Constellation sets `hasura.user` at the start of each PostgreSQL GraphQL
+mutation transaction. Triggers and functions in that transaction can read it
+with `nullif(current_setting('hasura.user', true), '')::jsonb`.
+
+The JSON object contains the resolved `x-hasura-role` and lowercased session
+variable names. It excludes credentials and JWT role-selection claims. An
+admin-secret request without session headers yields `{"x-hasura-role":"admin"}`.
+The setting is transaction-local. Constellation does not set it for queries,
+subscriptions, or SQLite sources.
+
+This behavior needs no metadata configuration and does not change the GraphQL
+schema. When migrating, test mutations that depend on trigger authorization or
+audit attribution in addition to comparing schemas.
+
 ## How Constellation reads Hasura metadata
 
 Three input shapes, one effective support surface (they all funnel through the
@@ -157,15 +173,17 @@ parameterized SQL values.
 | `filter` | ✅ | Row filter; AND-ed into every `WHERE`. Full Hasura boolean-expression syntax. |
 | `allow_aggregations` | ✅ | Gates the `_aggregate` root field for the role. |
 | `limit` | ⚪ | **Not enforced.** A per-role row `limit` is parsed away and has no effect — enforce row caps another way. |
-| `query_root_fields` | ⚪ | Cannot restrict which query root fields a role sees. |
-| `subscription_root_fields` | ⚪ | Same, for subscriptions. |
+| `query_root_fields` | ✅ | Accepts `select`, `select_by_pk`, and `select_aggregate`. Omit the list or use `null` to keep the default roots, or use `[]` to hide this table's generated query roots. An explicit `select_by_pk` or `select_aggregate` without its prerequisites makes the [select permission inconsistent](./inconsistencies.md#select_permission-for-root-allowlists-postgresql--sqlite-source). |
+| `subscription_root_fields` | ✅ | Accepts the same operations plus `select_stream`, independently of query roots. |
 | `computed_fields` | 🟡 | PostgreSQL: grants scalar computed fields to the role. Table-valued fields follow the returned table's select permission and must not be listed. An invalid grant makes the whole select permission inconsistent. SQLite ignores the list. |
+
+Constellation rejects metadata with unknown or unsupported operation names in either list. Valid lists restrict generated table roots, not nested relationships or separately permitted tracked functions. If the role has no query fields across all sources and remote schemas, `no_queries_available` keeps schema introspection available.
 
 ### Insert permission
 
 | Field | Status | Notes |
 |---|---|---|
-| `columns` | ✅ | Gates which columns the role may set. Accepts Hasura's `columns: '*'` all-columns shorthand and explicit column lists. |
+| `columns` | ✅ | Gates which columns the role may set. Accepts Hasura's `columns: '*'` all-columns shorthand and explicit column lists, including `[]`. With no writable fields, the insert input is genuinely empty and PostgreSQL inserts can use `{}` with presets/defaults; generated ALWAYS identities and preset columns stay hidden (see [PostgreSQL features](postgres-features.md#columns)). |
 | `check` | ✅ | Per-row boolean check; rows failing it are rejected (all-or-nothing). Evaluated against the input payload by default and switched to a post-INSERT check (against `RETURNING *`) when the predicate references a computed field, a `$` root column comparison, or a column whose final value is only known after the row exists — generated columns, identity columns (Postgres `GENERATED AS IDENTITY`, SQLite `INTEGER PRIMARY KEY` rowid alias), or a DB-defaulted column the payload omits. Enforced on Postgres via `RETURNING` + `constellation_throw_error`. |
 | `set` | ✅ | Column presets (incl. session variables) forcibly written on every insert. |
 | `backend_only` | ⚪ | Not honored — the mutation is exposed regardless. |

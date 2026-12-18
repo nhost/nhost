@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import toast from 'react-hot-toast';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { previewableFileTypes } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/constants';
-import FilePreviewDialog from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/FilePreviewDialog';
-import ViewFileButton from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/ViewFileButton';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { getFileUrlOrFallback } from './utils';
+import { downloadBlob } from '@/utils/downloadBlob';
+import { showErrorToast } from '@/utils/toast';
+import { previewableFileTypes } from './constants';
+import FilePreviewDialog from './FilePreviewDialog';
+import { getFileSource } from './utils';
+import ViewFileButton from './ViewFileButton';
 
-export type PreviewProps = {
+export interface PreviewProps {
   fetchBlob: (
     init: RequestInit,
     size?: { width?: number; height?: number },
@@ -18,7 +19,7 @@ export type PreviewProps = {
   alt?: string;
   blob?: Blob;
   id: string;
-};
+}
 
 export type DataGridPreviewCellProps = PreviewProps & {
   fallbackPreview?: ReactNode;
@@ -27,6 +28,7 @@ export type DataGridPreviewCellProps = PreviewProps & {
   presignedUrlsEnabled?: boolean;
 };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataGridPreviewCell({
   fetchBlob,
   blob,
@@ -48,7 +50,7 @@ export default function DataGridPreviewCell({
 
   async function handleOpenPreview() {
     if (!mimeType) {
-      toast.error('File preview unavailable: unknown file type.');
+      showErrorToast('File preview unavailable: unknown file type.');
       return;
     }
 
@@ -60,21 +62,20 @@ export default function DataGridPreviewCell({
     await execPromiseWithErrorToast(
       async () => {
         try {
-          const url = await getFileUrlOrFallback({
+          const source = await getFileSource({
             appClient,
             id,
             adminSecret: project!.config!.hasura.adminSecret,
             presignedUrlsEnabled,
           });
 
-          window.open(url, '_blank', 'noopener noreferrer');
-
-          // Clean up the object URL after a delay (e.g. 60 seconds) to ensure the browser has time to load it
-          if (url.startsWith('blob:')) {
-            setTimeout(() => {
-              URL.revokeObjectURL(url);
-            }, 60000);
+          if (source instanceof URL) {
+            window.open(source.href, '_blank', 'noopener noreferrer');
+            return 'open';
           }
+
+          downloadBlob(source, alt || id);
+          return 'download';
         } catch (err) {
           throw new Error(
             `Could not open file. ${err instanceof Error ? err.message : 'Unknown error'}`,
@@ -83,7 +84,10 @@ export default function DataGridPreviewCell({
       },
       {
         loadingMessage: 'Opening file...',
-        successMessage: 'File opened in a new tab.',
+        successMessage: (action) =>
+          action === 'download'
+            ? 'Download started.'
+            : 'File opened in a new tab.',
         errorMessage: 'Could not open file.',
       },
     );

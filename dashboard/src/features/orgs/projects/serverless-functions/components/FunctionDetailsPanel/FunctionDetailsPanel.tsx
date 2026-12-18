@@ -1,8 +1,7 @@
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
-import { Clock, Code, FileCode, History } from 'lucide-react';
+import { Clock, CodeIcon, FileCode, History } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
-import { UpgradeToProBanner } from '@/components/common/UpgradeToProBanner';
 import { Container } from '@/components/layout/Container';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/v3/tabs';
 import {
@@ -10,6 +9,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
@@ -38,6 +39,7 @@ export interface FunctionDetailsPanelProps {
   fn: NhostFunction;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FunctionDetailsPanel({
   fn,
 }: FunctionDetailsPanelProps) {
@@ -94,7 +96,7 @@ export default function FunctionDetailsPanel({
         <div className="pb-4">
           <div className="flex items-start gap-3">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted">
-              <Code className="h-6 w-6 text-foreground" />
+              <CodeIcon className="h-6 w-6 text-foreground" />
             </div>
             <div className="min-w-0">
               <h1 className="mb-1 font-semibold text-foreground text-xl">
@@ -151,7 +153,7 @@ export default function FunctionDetailsPanel({
             <TabsTrigger value="execute">Execute</TabsTrigger>
             <TabsTrigger value="logs">Logs</TabsTrigger>
             <TabsTrigger value="metrics" disabled={!isPlatform}>
-              Metrics
+              <ProLabel>Metrics</ProLabel>
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -163,7 +165,7 @@ export default function FunctionDetailsPanel({
         </div>
       )}
       {activeTab === 'execute' && (
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="flex flex-1 flex-col overflow-auto lg:overflow-hidden">
           <ExecuteTab endpointUrl={defaultEndpointUrl} />
         </div>
       )}
@@ -185,10 +187,9 @@ export default function FunctionDetailsPanel({
               className="grid grid-flow-row gap-6 bg-transparent"
               rootClassName="bg-transparent"
             >
-              <UpgradeToProBanner
+              <UpgradeBanner
                 section="serverless-functions-metrics"
-                title="To unlock Function Metrics, transfer this project to a Pro or Team organization."
-                description=""
+                icon={CodeIcon}
               />
             </Container>
           ) : (

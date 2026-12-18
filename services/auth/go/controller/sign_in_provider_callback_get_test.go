@@ -2,6 +2,8 @@ package controller_test
 
 import (
 	"errors"
+	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/controller/mock"
 	"github.com/nhost/nhost/services/auth/go/providers"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 	"go.uber.org/mock/gomock"
 )
 
@@ -86,12 +89,75 @@ func getStateWithFlowAndPKCE(
 			"codeChallenge": codeChallenge,
 		},
 		time.Now().Add(time.Minute),
+		tokenpurpose.ProviderState,
 	)
 	if err != nil {
 		t.Fatalf("failed to sign state: %v", err)
 	}
 
 	return state
+}
+
+func TestProviderCallbackStateAudience(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, stateAudience, wantError string
+	}{
+		{"correct", "https://local.nhost.run", "oauth-provider-error"},
+		{"missing legacy audience", "", "oauth-provider-error"},
+		{"wrong audience", "https://other.example", "invalid-state"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			newDB := func(ctrl *gomock.Controller) controller.DBClient {
+				return mock.NewMockDBClient(ctrl)
+			}
+			_, signer := getController(
+				t, gomock.NewController(t), getConfig, newDB, withAudience(tc.stateAudience),
+			)
+			callback, _ := getController(
+				t, gomock.NewController(t), getConfig, newDB,
+				withAudience("https://local.nhost.run"),
+			)
+
+			resp, err := callback.SignInProviderCallbackGet(
+				t.Context(), api.SignInProviderCallbackGetRequestObject{
+					Provider: "fake",
+					Params: api.SignInProviderCallbackGetParams{
+						State: getState(t, signer, nil, api.SignUpOptions{}),
+						Error: new("upstream-denied"),
+					},
+				},
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			redirect, ok := resp.(controller.ErrorRedirectResponse)
+			if !ok {
+				t.Fatalf("expected callback error redirect, got %T", resp)
+			}
+
+			location, err := url.Parse(redirect.Headers.Location)
+			if err != nil {
+				t.Fatalf("parsing callback redirect: %v", err)
+			}
+
+			if got := location.Query().Get("error"); got != tc.wantError {
+				t.Errorf("callback error = %q, want %q", got, tc.wantError)
+			}
+
+			if tc.wantError == "oauth-provider-error" {
+				if got := location.Query().Get("state"); got != "some-random-state" {
+					t.Errorf("decoded callback state = %q", got)
+				}
+			}
+		})
+	}
 }
 
 func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
@@ -104,6 +170,7 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 		controller.ElevationConfig{},
 		nil,
 		"hasura-auth",
+		"",
 	)
 	if err != nil {
 		t.Fatalf("failed to create jwt getter: %v", err)
@@ -121,79 +188,85 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 	// Create JWT token for connect tests
 	jwtToken := "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjEwNzExMTE4MDI0LCJodHRwczovL2hhc3VyYS5pby9qd3QvY2xhaW1zIjp7IngtaGFzdXJhLWFsbG93ZWQtcm9sZXMiOlsibWUiLCJ1c2VyIiwiZWRpdG9yIl0sIngtaGFzdXJhLWRlZmF1bHQtcm9sZSI6InVzZXIiLCJ4LWhhc3VyYS11c2VyLWlkIjoiZjkwNzgyZGUtZjBhMy00MWZlLWI3NzgtMDFlNGY4MGMyNDEzIiwieC1oYXN1cmEtdXNlci1pcy1hbm9ueW1vdXMiOiJmYWxzZSJ9LCJpYXQiOjE3MTExMTgwMjQsImlzcyI6Imhhc3VyYS1hdXRoIiwic3ViIjoiZjkwNzgyZGUtZjBhMy00MWZlLWI3NzgtMDFlNGY4MGMyNDEzIn0.wms_3kNeVVeqxQvSMcM2l7By1BTz4uteKSAGmVgafYY"
 
-	cases := []testRequest[api.SignInProviderCallbackGetRequestObject, api.SignInProviderCallbackGetResponseObject]{
-		{ //nolint:dupl
-			name:   "signup",
-			config: getConfig,
-			db: func(ctrl *gomock.Controller) controller.DBClient {
-				mock := mock.NewMockDBClient(ctrl)
+	const signupRedirect = `^http://localhost:3000\?refreshToken=[\w+-]+&state=some-random-state$`
 
-				mock.EXPECT().GetUserByProviderID(
-					gomock.Any(),
-					sql.GetUserByProviderIDParams{
-						ProviderID:     "fake",
-						ProviderUserID: "1234567890",
-					},
-				).Return(sql.AuthUser{}, pgx.ErrNoRows)
+	signup := testRequest[api.SignInProviderCallbackGetRequestObject, api.SignInProviderCallbackGetResponseObject]{
+		name:               "signup",
+		sessionRequestPath: "/signin/provider/fake/callback",
+		config:             getConfig,
+		db: func(ctrl *gomock.Controller) controller.DBClient {
+			mock := mock.NewMockDBClient(ctrl)
 
-				mock.EXPECT().GetUserByEmail(
-					gomock.Any(),
-					sql.Text("user1@fake.com"),
-				).Return(sql.AuthUser{}, pgx.ErrNoRows)
+			mock.EXPECT().GetUserByProviderID(
+				gomock.Any(),
+				sql.GetUserByProviderIDParams{
+					ProviderID:     "fake",
+					ProviderUserID: "1234567890",
+				},
+			).Return(sql.AuthUser{}, pgx.ErrNoRows)
 
-				mock.EXPECT().InsertUserWithUserProviderAndRefreshToken(
-					gomock.Any(),
-					cmpDBParams(
-						sql.InsertUserWithUserProviderAndRefreshTokenParams{
-							ID:               userID,
-							Disabled:         false,
-							DisplayName:      "User One",
-							AvatarUrl:        "https://fake.com/images/profile/user1.jpg",
-							Email:            sql.Text("user1@fake.com"),
-							Ticket:           sql.Text(""),
-							TicketExpiresAt:  sql.TimestampTz(time.Now()),
-							EmailVerified:    true,
-							Locale:           "en",
-							DefaultRole:      "user",
-							Metadata:         []byte("null"),
-							Roles:            []string{"user", "me"},
-							RefreshTokenHash: sql.Text("asdadasdasdasd"),
-							RefreshTokenExpiresAt: sql.TimestampTz(
-								time.Now().Add(30 * 24 * time.Hour),
-							),
-							ProviderID:     "fake",
-							ProviderUserID: "1234567890",
-						},
-						cmpopts.IgnoreFields(
-							sql.InsertUserWithUserProviderAndRefreshTokenParams{},
-							"ID",
+			mock.EXPECT().GetUserByEmail(
+				gomock.Any(),
+				sql.Text("user1@fake.com"),
+			).Return(sql.AuthUser{}, pgx.ErrNoRows)
+
+			mock.EXPECT().InsertUserWithUserProviderAndRefreshToken(
+				gomock.Any(),
+				cmpDBParams(
+					sql.InsertUserWithUserProviderAndRefreshTokenParams{
+						ID:               userID,
+						Disabled:         false,
+						DisplayName:      "User One",
+						AvatarUrl:        "https://fake.com/images/profile/user1.jpg",
+						Email:            sql.Text("user1@fake.com"),
+						Ticket:           sql.Text(""),
+						TicketExpiresAt:  sql.TimestampTz(time.Now()),
+						EmailVerified:    true,
+						Locale:           "en",
+						DefaultRole:      "user",
+						Metadata:         []byte("null"),
+						Roles:            []string{"user", "me"},
+						RefreshTokenHash: sql.Text("asdadasdasdasd"),
+						RefreshTokenExpiresAt: sql.TimestampTz(
+							time.Now().Add(30 * 24 * time.Hour),
 						),
+						RefreshTokenMetadata: []byte(testSessionMetadata),
+						ProviderID:           "fake",
+						ProviderUserID:       "1234567890",
+					},
+					cmpopts.IgnoreFields(
+						sql.InsertUserWithUserProviderAndRefreshTokenParams{},
+						"ID",
 					),
-				).Return(insertResponse, nil)
+				),
+			).Return(insertResponse, nil)
 
-				mock.EXPECT().UpdateProviderSession(
-					gomock.Any(),
-					gomock.Any(),
-				).Return(nil)
+			mock.EXPECT().UpdateProviderSession(
+				gomock.Any(),
+				gomock.Any(),
+			).Return(nil)
 
-				return mock
-			},
-			request: api.SignInProviderCallbackGetRequestObject{
-				Params: api.SignInProviderCallbackGetParams{
-					Code:  new("valid-code-1"),
-					State: getState(t, jwtGetter, nil, api.SignUpOptions{}),
-				},
-				Provider: "fake",
-			},
-			expectedResponse: api.SignInProviderCallbackGet302Response{
-				Headers: api.SignInProviderCallbackGet302ResponseHeaders{
-					Location: `^http://localhost:3000\?refreshToken=[\w+-]+&state=some-random-state$`,
-				},
-			},
-			expectedJWT:       nil,
-			jwtTokenFn:        nil,
-			getControllerOpts: nil,
+			return mock
 		},
+		request: api.SignInProviderCallbackGetRequestObject{
+			Params: api.SignInProviderCallbackGetParams{
+				Code:  new("valid-code-1"),
+				State: getState(t, jwtGetter, nil, api.SignUpOptions{}),
+			},
+			Provider: "fake",
+		},
+		expectedResponse: api.SignInProviderCallbackGet302Response{
+			Headers: api.SignInProviderCallbackGet302ResponseHeaders{
+				Location: signupRedirect,
+			},
+		},
+		expectedJWT:       nil,
+		jwtTokenFn:        nil,
+		getControllerOpts: nil,
+	}
+
+	cases := []testRequest[api.SignInProviderCallbackGetRequestObject, api.SignInProviderCallbackGetResponseObject]{
+		signup,
 
 		{
 			name:   "signup - with options",
@@ -1255,6 +1328,65 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 		},
 
 		{
+			// Linking a provider identity to the user named by the connect
+			// token takes over the account, so the connect token must be the
+			// user's own session, never a token issued to an OAuth2 client.
+			name:   "connect - rejects an OAuth2 access token",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				return mock.NewMockDBClient(ctrl)
+			},
+			request: api.SignInProviderCallbackGetRequestObject{
+				Params: api.SignInProviderCallbackGetParams{
+					Code: new("valid-code-1"),
+					State: getState(
+						t,
+						jwtGetter,
+						new(signTestToken(
+							t, jwtGetter, userIDConnect, tokenpurpose.OAuth2AccessToken,
+							map[string]any{"aud": "some-client", "scope": "openid"},
+						)),
+						api.SignUpOptions{
+							RedirectTo: new("http://localhost:3000/connect-success"),
+						},
+					),
+				},
+				Provider: "fake",
+			},
+			expectedResponse: controller.ErrorRedirectResponse{
+				Headers: struct{ Location string }{
+					Location: `^http://localhost:3000/connect-success\?error=invalid-request&errorDescription=The\+request\+payload\+is\+incorrect&state=some-random-state$`,
+				},
+			},
+			expectedJWT:       nil,
+			jwtTokenFn:        nil,
+			getControllerOpts: nil,
+		},
+
+		{
+			name:   "connect - rejects session with wrong audience",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				return mock.NewMockDBClient(ctrl)
+			},
+			request: api.SignInProviderCallbackGetRequestObject{
+				Params: api.SignInProviderCallbackGetParams{
+					Code: new("valid-code-1"),
+					State: getState(t, jwtGetter, new(signTestToken(
+						t, jwtGetter, userIDConnect, tokenpurpose.Session,
+						map[string]any{"aud": "another-project"},
+					)), api.SignUpOptions{RedirectTo: new("http://localhost:3000/connect-success")}),
+				},
+				Provider: "fake",
+			},
+			expectedResponse: controller.ErrorRedirectResponse{
+				Headers: struct{ Location string }{
+					Location: `^http://localhost:3000/connect-success\?error=invalid-request&errorDescription=The\+request\+payload\+is\+incorrect&state=some-random-state$`,
+				},
+			},
+			getControllerOpts: []getControllerOptsFunc{withAudience("project")},
+		},
+		{
 			name:   "connect - user not found",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
@@ -1390,7 +1522,7 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 			getControllerOpts: nil,
 		},
 
-		{ //nolint:dupl
+		{
 			name:   "signup - empty email",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
@@ -2207,6 +2339,14 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 		},
 	}
 
+	locationPattern := cmp.FilterPath(func(p cmp.Path) bool {
+		if last := p.Last(); last != nil {
+			return last.String() == ".Location"
+		}
+
+		return false
+	}, RegexpComparer())
+
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -2216,19 +2356,36 @@ func TestSignInProviderCallback(t *testing.T) { //nolint:maintidx
 			c, _ := getController(t, ctrl, tc.config, tc.db, tc.getControllerOpts...)
 
 			assertRequest(
-				t.Context(),
+				tc.sessionRequestContext(t.Context(), http.MethodGet),
 				t,
 				c.SignInProviderCallbackGet,
 				tc.request,
 				tc.expectedResponse,
-				cmp.FilterPath(func(p cmp.Path) bool {
-					if last := p.Last(); last != nil {
-						return last.String() == ".Location"
-					}
-
-					return false
-				}, RegexpComparer()),
+				locationPattern,
 			)
 		})
 	}
+
+	t.Run("signup POST", func(t *testing.T) {
+		t.Parallel()
+
+		c, _ := getController(t, gomock.NewController(t), signup.config, signup.db)
+
+		assertRequest[api.SignInProviderCallbackPostRequestObject, api.SignInProviderCallbackPostResponseObject](
+			signup.sessionRequestContext(t.Context(), http.MethodPost),
+			t,
+			c.SignInProviderCallbackPost,
+			api.SignInProviderCallbackPostRequestObject{
+				Provider: api.SignInProviderCallbackPostParamsProvider(signup.request.Provider),
+				Body: &api.SignInProviderCallbackPostFormdataRequestBody{
+					Code:  signup.request.Params.Code,
+					State: signup.request.Params.State,
+				},
+			},
+			api.SignInProviderCallbackPost302Response{
+				Headers: api.SignInProviderCallbackPost302ResponseHeaders{Location: signupRedirect},
+			},
+			locationPattern,
+		)
+	})
 }

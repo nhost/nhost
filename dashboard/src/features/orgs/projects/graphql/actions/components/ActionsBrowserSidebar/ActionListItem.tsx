@@ -41,6 +41,7 @@ export interface ActionListItemProps {
   onDeleteAction: (action: ActionItem) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ActionListItem({
   action,
   onDeleteAction,
@@ -161,8 +162,7 @@ export default function ActionListItem({
             >
               <Button
                 variant="subtle"
-                size="icon"
-                className="h-6 w-6"
+                size="icon-xs"
                 aria-label={`Actions for ${action.name}`}
                 data-testid={`action-menu-${action.name}`}
                 onClick={(event) => {

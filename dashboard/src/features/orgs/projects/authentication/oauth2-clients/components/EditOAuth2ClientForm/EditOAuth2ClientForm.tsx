@@ -44,6 +44,7 @@ const validationSchema = z.object({
 
 type EditOAuth2ClientFormValues = z.infer<typeof validationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditOAuth2ClientForm({
   client: oauth2Client,
   onSubmit,
@@ -225,6 +226,7 @@ export default function EditOAuth2ClientForm({
           label="Description"
           placeholder="Describe this OAuth2 client"
           autoComplete="off"
+          autoFocus
         />
 
         <FormTextarea
@@ -288,8 +290,9 @@ export default function EditOAuth2ClientForm({
               )}
               <Button
                 onClick={handleGenerateSecret}
-                className="h-auto px-1 py-0.5 text-xs"
+                className="px-1 py-0.5 text-xs"
                 variant="link"
+                size="inline"
                 type="button"
               >
                 Generate a secret
@@ -299,9 +302,10 @@ export default function EditOAuth2ClientForm({
               <div className="grid grid-flow-col items-center justify-start gap-1">
                 <Button
                   variant="link"
+                  size="inline"
                   onClick={handleRemoveSecret}
                   type="button"
-                  className="h-auto px-1 py-0.5 text-destructive text-xs"
+                  className="px-1 py-0.5 text-destructive text-xs"
                 >
                   Remove secret (make public)
                 </Button>

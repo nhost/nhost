@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/v3/button';
-import NotificationCard from '@/features/orgs/components/members/components/InboxPopover/NotificationCard';
+import NotificationCard from './NotificationCard';
 
 interface PendingOrganizationRequestNotificationProps {
   onContinue: VoidFunction;

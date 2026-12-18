@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
-import { useIsUnpauseDisabled } from '@/features/orgs/projects/common/hooks/useIsUnpauseDisabled';
 import { renderHook } from '@/tests/testUtils';
 import { ApplicationStatus } from '@/types/application';
+import { useIsUnpauseDisabled } from './index';
 
 const mocks = vi.hoisted(() => ({
   useAppState: vi.fn(),

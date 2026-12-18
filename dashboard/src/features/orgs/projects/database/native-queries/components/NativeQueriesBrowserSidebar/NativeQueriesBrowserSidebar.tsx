@@ -11,11 +11,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { LogicalModelListItem } from '@/features/orgs/projects/database/native-queries/components/NativeQueriesBrowserSidebar/LogicalModelListItem';
-import { NativeQueriesBrowserSidebarSkeleton } from '@/features/orgs/projects/database/native-queries/components/NativeQueriesBrowserSidebar/NativeQueriesBrowserSidebarSkeleton';
-import { NativeQueryListItem } from '@/features/orgs/projects/database/native-queries/components/NativeQueriesBrowserSidebar/NativeQueryListItem';
 import { useGetLogicalModels } from '@/features/orgs/projects/database/native-queries/hooks/useGetLogicalModels';
 import { useGetNativeQueries } from '@/features/orgs/projects/database/native-queries/hooks/useGetNativeQueries';
+import { LogicalModelListItem } from './LogicalModelListItem';
+import { NativeQueriesBrowserSidebarSkeleton } from './NativeQueriesBrowserSidebarSkeleton';
+import { NativeQueryListItem } from './NativeQueryListItem';
 
 const CreateLogicalModelForm = dynamic(
   () =>
@@ -39,6 +39,7 @@ const CreateNativeQueryForm = dynamic(
   },
 );
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function NativeQueriesBrowserSidebarContent() {
   const modelsResult = useGetLogicalModels();
   const queriesResult = useGetNativeQueries();
@@ -85,7 +86,7 @@ function NativeQueriesBrowserSidebarContent() {
             placeholder="Search objects..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="h-10 pl-8 text-sm"
+            className="pl-8"
           />
         </div>
       </div>
@@ -114,8 +115,8 @@ function NativeQueriesBrowserSidebarContent() {
                   <TooltipTrigger asChild>
                     <Button
                       variant="subtle"
-                      size="icon"
-                      className="h-6 w-6 text-primary"
+                      size="icon-xs"
+                      className="text-primary"
                       aria-label="New native query"
                       onClick={() =>
                         openDrawer({
@@ -168,8 +169,8 @@ function NativeQueriesBrowserSidebarContent() {
                   <TooltipTrigger asChild>
                     <Button
                       variant="subtle"
-                      size="icon"
-                      className="h-6 w-6 text-primary"
+                      size="icon-xs"
+                      className="text-primary"
                       aria-label="New logical model"
                       onClick={() =>
                         openDrawer({

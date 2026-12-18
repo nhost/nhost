@@ -1,5 +1,5 @@
-import OrganizationPlanBadge from '@/components/layout/Header/OrganizationPlanBadge';
 import type { Org } from '@/features/orgs/projects/hooks/useOrgs';
+import OrganizationPlanBadge from './OrganizationPlanBadge';
 
 export interface OrganizationLabelProps {
   organization: Org;
@@ -14,7 +14,10 @@ export default function OrganizationLabel({
       <span className="truncate" title={organization.name}>
         {organization.name}
       </span>
-      <OrganizationPlanBadge plan={organization.plan?.name} />
+      <OrganizationPlanBadge
+        plan={organization.plan?.name}
+        status={organization.status}
+      />
     </div>
   );
 }

@@ -1,9 +1,13 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { DayPicker, type DayPickerProps } from 'react-day-picker';
-import { buttonVariants } from '@/components/ui/v3/button';
+import {
+  type ChevronProps,
+  DayPicker,
+  type DayPickerProps,
+} from 'react-day-picker';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from './button';
 
 export type CalendarProps = DayPickerProps & {
   /**
@@ -43,12 +47,18 @@ export type CalendarProps = DayPickerProps & {
   defaultMonth: Date;
 };
 
+function CalendarChevron({ orientation }: ChevronProps) {
+  const Icon = orientation === 'left' ? ChevronLeft : ChevronRight;
+  return <Icon className="h-4 w-4" />;
+}
+
 /**
  * A custom calendar component built on top of react-day-picker.
  * @param props The props for the calendar.
  * @default yearRange 12
  * @returns
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function Calendar({
   className,
   showOutsideDays = true,
@@ -164,12 +174,7 @@ function Calendar({
         disabled: disabledClassName,
         hidden: hiddenClassName,
       }}
-      components={{
-        Chevron: ({ orientation }) => {
-          const Icon = orientation === 'left' ? ChevronLeft : ChevronRight;
-          return <Icon className="h-4 w-4" />;
-        },
-      }}
+      components={{ Chevron: CalendarChevron }}
       defaultMonth={defaultMonth}
       {...props}
     />

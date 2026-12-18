@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
-import RemoveApplicationDialog from '@/features/orgs/projects/common/components/RemoveApplicationDialog/RemoveApplicationDialog';
-import { mockApplication, mockOrganization } from '@/tests/mocks';
+import {
+  mockApplication,
+  mockMatchMediaValue,
+  mockOrganization,
+} from '@/tests/mocks';
 import {
   fireEvent,
   render,
@@ -8,13 +11,13 @@ import {
   TestUserEvent,
   waitFor,
 } from '@/tests/testUtils';
+import RemoveApplicationDialog from './RemoveApplicationDialog';
 
 const mocks = vi.hoisted(() => ({
   deleteApplication: vi.fn(),
   discordAnnounce: vi.fn(),
   push: vi.fn(),
   track: vi.fn(),
-  triggerToast: vi.fn(),
   useBillingDeleteAppMutation: vi.fn(),
   useOrgs: vi.fn(),
   useProject: vi.fn(),
@@ -63,9 +66,11 @@ vi.mock('@/utils/discordAnnounce', () => ({
   discordAnnounce: mocks.discordAnnounce,
 }));
 
-vi.mock('@/utils/toast', () => ({
-  triggerToast: mocks.triggerToast,
-}));
+// The deletion toasts read `prefers-reduced-motion`.
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: vi.fn().mockImplementation(mockMatchMediaValue),
+});
 
 interface RenderDialogOptions {
   handler?: () => unknown;
@@ -235,7 +240,9 @@ describe('RemoveApplicationDialog', () => {
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
     expect(mocks.push).toHaveBeenCalledWith('/orgs/example-org/projects');
-    expect(mocks.triggerToast).toHaveBeenCalledWith('Example Project deleted');
+    expect(
+      await screen.findByText('Example Project deleted'),
+    ).toBeInTheDocument();
   });
 
   it('releases the pending state when the deletion and the webhook both fail', async () => {
@@ -249,11 +256,8 @@ describe('RemoveApplicationDialog', () => {
     await acknowledgeIrreversibleAction(user);
     await user.click(getDeleteButton());
 
-    await waitFor(() => {
-      expect(mocks.triggerToast).toHaveBeenCalledWith(
-        'An error occurred while trying to delete Example Project',
-      );
-    });
+    // The error toast shows the API's message.
+    expect(await screen.findByText('network error')).toBeInTheDocument();
     await waitFor(() => {
       expect(getCancelButton()).toBeEnabled();
     });

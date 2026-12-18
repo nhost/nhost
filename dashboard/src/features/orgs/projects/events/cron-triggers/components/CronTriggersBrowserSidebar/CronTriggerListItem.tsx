@@ -22,6 +22,7 @@ export interface CronTriggerListItemProps {
   cronTrigger: CronTrigger;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function CronTriggerListItem({
   cronTrigger,
 }: CronTriggerListItemProps) {
@@ -84,8 +85,7 @@ export default function CronTriggerListItem({
               >
                 <Button
                   variant="subtle"
-                  size="icon"
-                  className="h-6 w-6"
+                  size="icon-xs"
                   data-testid={`cron-trigger-menu-${cronTrigger.name}`}
                   onClick={(event) => {
                     event.preventDefault();

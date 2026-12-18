@@ -35,134 +35,269 @@ body {
   z-index: 5;
 }
 
-.execute-button-wrap {
-  display: none;
+/* GraphiQL fills the space under the playground header. */
+.graphiql-themed .graphiql-container {
+  @apply h-auto min-h-0 flex-1;
+
+  /* The dashboard's fonts (fontFamily in tailwind.config.js), in place of
+     GraphiQL's Roboto and Fira Code, which the playground doesn't load. The
+     editors read --font-family-mono too (useEditorFont). */
+  --font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-family-mono: "Roboto Mono", ui-monospace, monospace;
 }
 
-/* GraphiQL overrides */
-
-html.dark .graphiql-themed .graphiql-container {
-  --color-primary: 349, 87%, 57%;
-  --color-secondary: 263, 63%, 66%;
-  --color-tertiary: 172, 66%, 50%;
-  --color-info: 216, 100%, 61%;
-  --color-neutral: 210, 17%, 93%;
-  --color-base: 210, 5.71%, 11%;
-  --color-warning: 32, 100%, 57%;
-  --color-success: 149, 55%, 60%;
+/* GraphiQL's parts (response bar, search, breadcrumb, editor surfaces…) in
+   the dashboard's colors. GraphiQL reads OKLCH triplets, so each value is the
+   named dashboard token converted from HSL: update them together.
+   graphiql-colors.test.ts checks each value against its token. Type names
+   are all teal (--chart-2), apart from the blue field names. Keyed on the
+   dashboard's theme class, which theme-init.js sets before the first paint. */
+.light .graphiql-themed .graphiql-container {
+  --bg-canvas: 100% 0 0; /* --background */
+  --bg-elevated: 98.48% 0 0; /* --muted */
+  --bg-subtle: 97.03% 0 0; /* --accent */
+  --bg-overlay: 92.76% 0.006 264.5; /* --border */
+  --border-default: 92.76% 0.006 264.5; /* --border */
+  --border-muted: 94.47% 0.005 247.9; /* --divider */
+  --border-strong: 86.97% 0 0; /* --input */
+  --fg-strong: 13.71% 0.036 258.5; /* --foreground */
+  --fg-default: 13.71% 0.036 258.5; /* --foreground */
+  --fg-muted: 49.95% 0 0; /* --muted-foreground */
+  --fg-subtle: 49.95% 0 0; /* --muted-foreground */
+  --fg-disabled: 72.48% 0.026 257.7; /* --disabled */
+  --fg-dim: 72.48% 0.026 257.7; /* --disabled */
+  --accent-blue: 47.94% 0.202 260.5; /* --primary */
+  --accent-red: 54.68% 0.166 4.1; /* --destructive */
+  --accent-orange: 55.43% 0.13 59.1; /* --warning-foreground */
+  --type-composite: 63.09% 0.101 183.5; /* --chart-2 */
+  --type-scalar: 63.09% 0.101 183.5; /* --chart-2 */
+  --type-enum: 63.09% 0.101 183.5; /* --chart-2 */
+  --type-input: 63.09% 0.101 183.5; /* --chart-2 */
 }
 
-.graphiql-container {
-  @apply h-auto flex-1 !important;
+.dark .graphiql-themed .graphiql-container {
+  --bg-canvas: 22.56% 0.004 248; /* --background */
+  --bg-elevated: 30.76% 0.008 255.8; /* --muted */
+  --bg-subtle: 28.35% 0.007 248.1; /* --accent */
+  --bg-overlay: 32.34% 0.007 255.5; /* --border */
+  --border-default: 32.34% 0.007 255.5; /* --border */
+  --border-muted: 29.24% 0.013 248.3; /* --divider */
+  --border-strong: 45.44% 0.008 248; /* --input */
+  --fg-strong: 93.41% 0.003 264.5; /* --foreground */
+  --fg-default: 93.41% 0.003 264.5; /* --foreground */
+  --fg-muted: 76.53% 0.006 247.9; /* --muted-foreground */
+  --fg-subtle: 76.53% 0.006 247.9; /* --muted-foreground */
+  --fg-disabled: 66.25% 0.018 250.9; /* --disabled */
+  --fg-dim: 66.25% 0.018 250.9; /* --disabled */
+  --accent-blue: 68.76% 0.165 260.4; /* --primary */
+  --accent-red: 80% 0.095 18; /* --destructive */
+  --accent-orange: 87.9% 0.153 91.6; /* --warning-foreground */
+  --type-composite: 69.83% 0.134 165.5; /* --chart-2 */
+  --type-scalar: 69.83% 0.134 165.5; /* --chart-2 */
+  --type-enum: 69.83% 0.134 165.5; /* --chart-2 */
+  --type-input: 69.83% 0.134 165.5; /* --chart-2 */
 }
 
-.graphiql-container .graphiql-toolbar {
-  @apply hidden !important;
+/* Query tabs: over the page, with the active one in our main blue like the
+   active section tab. Hovering a tab highlights it as a whole. */
+.graphiql-themed .graphiql-tabs {
+  @apply gap-2;
+  background: transparent;
+  border-bottom: 0;
 }
 
-.graphiql-container .graphiql-sidebar {
-  @apply hidden !important;
+.graphiql-themed .graphiql-tab {
+  @apply rounded-md border-0;
 }
 
-.graphiql-container .graphiql-sessions {
-  @apply m-0 rounded-none !important;
+/* A tab keeps its width: GraphiQL widens it for the close button when it is
+   selected or hovered, and its tabs animate every width change, so the others
+   slid around. Every tab keeps room for the button, a lone tab too (it has
+   none, so a second tab doesn't widen it), and the button only fades in.
+   While faded out it can't be clicked: a touch screen has no hover to show
+   it first, so a tap on a tab would close it instead of opening it.
+   The button's padding leaves a gap between the name and the close button.
+   Selectors outrank GraphiQL's, which load later. */
+.graphiql-themed .graphiql-tabs .graphiql-tab .graphiql-tab-button {
+  @apply font-sans text-sm;
+  padding-right: 2rem;
 }
 
-.graphiql-container .graphiql-session {
-  @apply p-0 !important;
-}
-
-.graphiql-container .graphiql-doc-explorer {
-  @apply h-full overflow-y-auto border-l-0 px-3 py-3 !important;
-}
-
-.graphiql-container .graphiql-plugin {
-  @apply max-w-[initial] border-none py-2 pl-2 pr-0 !important;
-}
-
-.graphiql-container .graphiql-logo {
-  @apply hidden !important;
-}
-
-.graphiql-container .graphiql-add-tab-wrapper {
-  @apply px-4 py-3 !important;
-}
-
-.graphiql-container .graphiql-tab-add {
-  @apply px-2 !important;
-}
-
-.graphiql-container .graphiql-editors {
-  @apply rounded-none shadow-none !important;
-}
-
-.graphiql-themed .graphiql-container .graphiql-main,
-.graphiql-themed .graphiql-container .graphiql-sessions {
-  background-color: transparent;
-}
-
-.graphiql-themed .graphiql-container .graphiql-editors,
-.graphiql-themed .graphiql-container .graphiql-editor,
-.graphiql-themed .graphiql-container .CodeMirror,
-.graphiql-themed .graphiql-container .graphiql-doc-explorer,
-.graphiql-themed
-  .graphiql-container
-  .graphiql-doc-explorer-search-input
-  + div
-  > ul,
-.graphiql-themed .graphiql-container .cm-searching {
-  background-color: transparent;
-}
-
-/* The gutter stays fixed over horizontally scrolled code, so it must be
-   opaque. Match the surface the transparent editors sit on. */
-.graphiql-themed .graphiql-container .CodeMirror-gutters {
-  background-color: hsl(var(--background));
-}
-
-.graphiql-themed .graphiql-container .graphiql-query-editor {
-  background-color: hsl(var(--background));
-}
-
-.graphiql-themed .graphiql-container .graphiql-editor-tools,
-.graphiql-themed .graphiql-container .graphiql-editor-tool {
-  background-color: hsl(var(--muted) / 0.5);
-}
-
-.graphiql-themed .graphiql-container .graphiql-response {
-  background-color: hsl(var(--muted));
-}
-
-.graphiql-themed .graphiql-container .CodeMirror-linenumber,
-.graphiql-themed .graphiql-container .CodeMirror-line,
-.graphiql-themed .graphiql-container .graphiql-tabs button.graphiql-tab,
-.graphiql-themed .graphiql-container .graphiql-editor-tools-tabs button {
-  color: hsl(var(--disabled));
-}
-
-.graphiql-themed .graphiql-container .graphiql-editor-tools-tabs button.active,
-.graphiql-themed .graphiql-container .graphiql-tabs button.graphiql-tab-active,
-.graphiql-themed .graphiql-container .graphiql-markdown-description,
-.graphiql-themed .graphiql-container .graphiql-doc-explorer-section-title {
-  color: hsl(var(--muted-foreground));
+.graphiql-themed .graphiql-tabs .graphiql-tab .graphiql-tab-close {
+  display: flex;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.12s,
+    visibility 0.12s,
+    color 0.12s;
 }
 
 .graphiql-themed
-  .graphiql-container
-  .graphiql-doc-explorer
-  .graphiql-doc-explorer-header {
-  color: hsl(var(--primary-text));
+  .graphiql-tabs
+  .graphiql-tab:is(:hover, :focus-within, .graphiql-tab-active)
+  .graphiql-tab-close {
+  opacity: 1;
+  visibility: visible;
 }
 
-.graphiql-themed .graphiql-container .graphiql-tabs button {
+/* The strip scrolls sideways, so an outline outside a tab was cut down to a
+   line on its right edge. Drawn inside the tab instead. */
+.graphiql-themed .graphiql-tabs .graphiql-tab:focus-visible,
+.graphiql-themed .graphiql-tabs .graphiql-tab :focus-visible {
+  outline-offset: -2px;
+}
+
+.graphiql-themed .graphiql-tab.graphiql-tab-active {
+  @apply mt-0 border-0 bg-primary/10 text-primary;
+}
+
+.graphiql-themed .graphiql-tab:not(.graphiql-tab-active):hover {
+  @apply bg-accent;
+}
+
+.graphiql-themed .graphiql-tab .graphiql-tab-close:hover {
+  @apply bg-transparent text-primary;
+}
+
+/* The Docs search looks like the dashboard's inputs (Input in ui/v3), in its
+   own band with a full width line under it. Selectors outrank GraphiQL's,
+   which load later. */
+.graphiql-themed .graphiql-doc-explorer-search-row-wrapper {
+  @apply border-border border-b px-4 py-3;
+}
+
+.graphiql-themed .graphiql-doc-explorer-search-row-input {
+  @apply h-11 gap-2 rounded-md border border-input bg-transparent px-3 py-0 transition-colors focus-within:border-primary md:h-9;
+}
+
+/* GraphiQL's own search field sits inside ours, with its own background,
+   border, padding and focus outline: ours draws all of them. */
+.graphiql-themed
+  .graphiql-doc-explorer-search-row-input
+  .graphiql-search-input {
+  @apply h-full gap-2 rounded-none border-0 bg-transparent p-0 font-sans;
   outline: none;
 }
 
-.graphiql-themed .graphiql-container .CodeMirror-hint {
-  border-color: hsl(var(--divider));
+.graphiql-themed .graphiql-doc-explorer-search-row-input svg {
+  @apply size-4 text-muted-foreground;
 }
 
-/* Layout bugs on codemirror */
+/* @tailwindcss/forms pads every text input and rings it on focus; the field's
+   border shows focus instead. */
+.graphiql-themed .graphiql-doc-explorer-search-row-input [role="combobox"] {
+  @apply h-full bg-transparent p-0 font-sans text-base text-foreground placeholder:text-muted-foreground md:text-sm;
+  box-shadow: none;
+}
+
+.graphiql-themed .graphiql-doc-explorer-search-row-listbox {
+  @apply rounded-md border bg-popover p-1 shadow-md;
+}
+
+/* Playground dividers (DividerGrip): a small outlined handle with dots, and on
+   hover a blue line that fades out at both ends with a soft glow, so it is
+   clear they can be dragged. Neither takes the pointer: a drag only starts on
+   the divider itself. */
+.playground-divider {
+  position: relative;
+}
+
+.playground-divider-grip,
+.playground-divider-line {
+  position: absolute;
+  pointer-events: none;
+}
+
+.playground-divider-grip {
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 1px solid hsl(var(--border));
+  border-radius: 4px;
+  background:
+    radial-gradient(
+      circle,
+      hsl(var(--muted-foreground)) 0.75px,
+      transparent 1.25px
+    )
+    center / 4px 4px content-box,
+    hsl(var(--background));
+  transform: translate(-50%, -50%);
+  transition: border-color 150ms ease;
+}
+
+.playground-divider-line {
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* Between the panes: a tall grip, a vertical line. */
+.playground-divider-x .playground-divider-grip {
+  width: 12px;
+  height: 22px;
+  padding: 4px 1px;
+}
+
+.playground-divider-x .playground-divider-line {
+  inset: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      transparent,
+      hsl(var(--primary)) 25%,
+      hsl(var(--primary)) 75%,
+      transparent
+    )
+    center / 2px 100% no-repeat,
+    radial-gradient(
+      ellipse 50% 22% at center,
+      hsl(var(--primary) / 0.28),
+      transparent 70%
+    );
+}
+
+/* On top of the Variables and Headers bar: a wide grip on its top edge. */
+.playground-divider-y .playground-divider-grip {
+  top: 0;
+  width: 22px;
+  height: 12px;
+  padding: 1px 4px;
+}
+
+.playground-divider-y .playground-divider-line {
+  top: -8px;
+  right: 0;
+  left: 0;
+  height: 16px;
+  background:
+    linear-gradient(
+      to right,
+      transparent,
+      hsl(var(--primary)) 25%,
+      hsl(var(--primary)) 75%,
+      transparent
+    )
+    center / 100% 2px no-repeat,
+    radial-gradient(
+      ellipse 22% 50% at center,
+      hsl(var(--primary) / 0.28),
+      transparent 70%
+    );
+}
+
+/* Not while over a tab of the Variables and Headers bar: that's a click. */
+.playground-divider:is(:hover, :active):not(:has(button:hover))
+  .playground-divider-line {
+  opacity: 1;
+}
+
+.playground-divider:is(:hover, :active):not(:has(button:hover))
+  .playground-divider-grip {
+  border-color: hsl(var(--primary));
+}
 
 .drop {
   position: fixed;
@@ -266,6 +401,7 @@ html.dark .graphiql-themed .graphiql-container {
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
     --card: var(--background);
@@ -281,9 +417,11 @@ html.dark .graphiql-themed .graphiql-container {
     --accent: 0 0% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 340 52% 48%;
+    --destructive-strip: 350 50% 36%;
     --destructive-foreground: 210 40% 98%;
     --destructive-hover: 350 100% 96%;
     --warning: 32 100% 57%;
+    --success: 149 70% 30%;
     /* Readable warning text on light tinted backgrounds (plan tags). */
     --warning-foreground: 32.13 94.62% 34%;
     /* Team plan tag color. */
@@ -363,6 +501,7 @@ html.dark .graphiql-themed .graphiql-container {
   }
 
   .dark {
+    color-scheme: dark;
     --background: 210 5.71% 11%;
     --foreground: 220 7% 91.6%;
     --card: var(--background);
@@ -379,9 +518,11 @@ html.dark .graphiql-themed .graphiql-container {
     --accent: 210 7.1% 16.5%;
     --accent-foreground: 210 40% 98%;
     --destructive: 358.73 79.73% 80.35%;
+    --destructive-strip: 350 50% 36%;
     --destructive-foreground: 210 40% 98%;
     --destructive-hover: 358.26 26.68% 22.03%;
     --warning: 32 100% 57%;
+    --success: 149 55% 60%;
     --warning-foreground: 45.94 96.69% 64.51%;
     --brand-violet: 252.5 94.74% 85.1%;
     --sidebar-foreground: 220 6.98% 91.57%;
@@ -748,4 +889,164 @@ html.dark .graphiql-themed .graphiql-container {
     hsl(var(--destructive-gradient-disabled-from)) 0%,
     hsl(var(--destructive-gradient-disabled-to)) 100%
   );
+}
+
+.pro-feature-banner {
+  container: pro-feature-banner / inline-size;
+  isolation: isolate;
+  transition:
+    border-color 500ms ease,
+    box-shadow 500ms ease;
+}
+@container pro-feature-banner (min-width: 46rem) {
+  .pro-feature-banner-illustration {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 40%;
+    height: auto;
+    margin: 0;
+  }
+  .pro-feature-banner-copy {
+    width: 60%;
+  }
+}
+.pro-feature-banner::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: 240%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 15%,
+    hsl(var(--primary) / 13%) 42%,
+    transparent 67%
+  );
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: pro-banner-light 14s ease-in-out infinite;
+}
+.pro-feature-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 8%);
+  animation: pro-banner-border 7s ease-in-out infinite alternate;
+}
+.pro-banner-blob {
+  position: absolute;
+  z-index: -1;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(42px);
+  opacity: 0.09;
+  background: hsl(var(--primary));
+  animation: pro-banner-blob 11s ease-in-out infinite alternate;
+}
+.pro-banner-blob-a {
+  top: -4rem;
+  right: 22%;
+}
+.pro-banner-blob-b {
+  right: -3rem;
+  bottom: -4rem;
+  opacity: 0.07;
+  animation-duration: 15s;
+  animation-direction: alternate-reverse;
+}
+.pro-orbit {
+  transform-box: view-box;
+  transform-origin: 120px 80px;
+}
+.pro-orbit-inner {
+  animation: pro-orbit-spin 32s linear infinite;
+}
+.pro-orbit-outer {
+  animation: pro-orbit-spin-reverse 48s linear infinite;
+}
+.pro-illustration-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pro-halo-breathe 8s ease-in-out infinite alternate;
+}
+.pro-illustration-icon {
+  animation: pro-icon-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes pro-banner-light {
+  0%,
+  8% {
+    transform: translateX(-75.8%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.7;
+  }
+  82% {
+    opacity: 0.7;
+  }
+  92%,
+  100% {
+    transform: translateX(75.8%);
+    opacity: 0;
+  }
+}
+@keyframes pro-banner-border {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+@keyframes pro-banner-blob {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  to {
+    transform: translate3d(-18px, 12px, 0) scale(1.12);
+  }
+}
+@keyframes pro-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pro-orbit-spin-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes pro-halo-breathe {
+  from {
+    opacity: 0.72;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+}
+@keyframes pro-icon-breathe {
+  from {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-feature-banner::before,
+  .pro-feature-banner::after,
+  .pro-banner-blob,
+  .pro-orbit,
+  .pro-illustration-halo,
+  .pro-illustration-icon {
+    animation: none !important;
+  }
 }
