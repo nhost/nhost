@@ -419,33 +419,7 @@ function SqlJobRunHistory({ job }: { job: SqlJob }) {
                 : `No ${filter} runs.`}
             </p>
           ) : (
-            <div className="overflow-hidden rounded-lg border">
-              <Table>
-                <TableHeader className="[&_th]:text-foreground">
-                  <TableRow>
-                    <TableHead className="w-8 pr-0" />
-                    <TableHead>Status</TableHead>
-                    <TableHead aria-sort="descending">Started</TableHead>
-                    <TableHead>Result</TableHead>
-                    <TableHead>Duration</TableHead>
-                    <TableHead className="text-right">Run</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody aria-busy={runs.isLoading}>
-                  {runs.isLoading
-                    ? [1, 2, 3, 4].map((row) => (
-                        <TableRow key={row}>
-                          <TableCell colSpan={6}>
-                            <Skeleton className="h-4 w-full" />
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    : runs.data?.map((run) => (
-                        <RunRow key={run.runid} run={run} />
-                      ))}
-                </TableBody>
-              </Table>
-            </div>
+            <RunTable runs={runs} />
           )}
           {totalPages > 1 && (
             <Pagination
@@ -464,6 +438,36 @@ function SqlJobRunHistory({ job }: { job: SqlJob }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function RunTable({ runs }: { runs: ReturnType<typeof useSqlJobRuns> }) {
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <Table>
+        <TableHeader className="[&_th]:text-foreground">
+          <TableRow>
+            <TableHead className="w-8 pr-0" />
+            <TableHead>Status</TableHead>
+            <TableHead aria-sort="descending">Started</TableHead>
+            <TableHead>Result</TableHead>
+            <TableHead>Duration</TableHead>
+            <TableHead className="text-right">Run</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody aria-busy={runs.isLoading}>
+          {runs.isLoading
+            ? [1, 2, 3, 4].map((row) => (
+                <TableRow key={row}>
+                  <TableCell colSpan={6}>
+                    <Skeleton className="h-4 w-full" />
+                  </TableCell>
+                </TableRow>
+              ))
+            : runs.data?.map((run) => <RunRow key={run.runid} run={run} />)}
+        </TableBody>
+      </Table>
     </div>
   );
 }

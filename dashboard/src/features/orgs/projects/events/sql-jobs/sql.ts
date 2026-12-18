@@ -2,11 +2,7 @@ import { format } from 'node-pg-format';
 import { getInstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getInstallExtensionSQL';
 import { getUninstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getUninstallExtensionSQL';
 import { withPostgresRole } from '@/features/orgs/projects/common/extensions/utils/withPostgresRole';
-import type {
-  SqlJob,
-  SqlJobChange,
-  SqlJobValues,
-} from '@/features/orgs/projects/events/sql-jobs/types';
+import type { SqlJob, SqlJobChange, SqlJobValues } from './types';
 
 export const CRON_STATE_SQL = withPostgresRole(`SELECT json_build_object(
   'database', current_database(),

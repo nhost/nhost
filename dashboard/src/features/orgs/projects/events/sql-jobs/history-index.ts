@@ -23,5 +23,7 @@ export const historyIndexChange: SqlJobChange = {
   name: 'add_cron_run_history_index',
   up: withPostgresRole(`CREATE INDEX job_run_details_jobid_start_time_idx
   ON cron.job_run_details (jobid, start_time DESC NULLS LAST, runid DESC)`),
-  down: withPostgresRole('DROP INDEX cron.job_run_details_jobid_start_time_idx'),
+  down: withPostgresRole(
+    'DROP INDEX cron.job_run_details_jobid_start_time_idx',
+  ),
 };

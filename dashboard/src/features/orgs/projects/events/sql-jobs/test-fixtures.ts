@@ -1,7 +1,4 @@
-import type {
-  CronState,
-  SqlJob,
-} from '@/features/orgs/projects/events/sql-jobs/types';
+import type { CronState, SqlJob } from './types';
 
 export const sqlJobFixture: SqlJob = {
   jobid: '9007199254740993',

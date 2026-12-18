@@ -4,7 +4,7 @@ import {
   buildSqlJobMigration,
   executeSqlJobChange,
   fetchSqlJobRows,
-} from '@/features/orgs/projects/events/sql-jobs/api';
+} from './api';
 import {
   createSqlJobChange,
   deleteSqlJobChange,
@@ -12,8 +12,8 @@ import {
   editSqlJobChange,
   getJobRunsSql,
   setSqlJobActiveChange,
-} from '@/features/orgs/projects/events/sql-jobs/sql';
-import { sqlJobFixture } from '@/features/orgs/projects/events/sql-jobs/test-fixtures';
+} from './sql';
+import { sqlJobFixture } from './test-fixtures';
 
 const target = {
   appUrl: 'https://local.hasura.local.nhost.run',

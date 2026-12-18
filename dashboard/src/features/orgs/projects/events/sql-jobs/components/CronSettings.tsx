@@ -1,9 +1,7 @@
-import { yupResolver } from '@hookform/resolvers/yup';
-import { Plus } from 'lucide-react';
-import Link from 'next/link';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo } from 'react';
 import { useController, useForm } from 'react-hook-form';
-import * as Yup from 'yup';
+import { z } from 'zod';
 import { FormCombobox } from '@/components/form/FormCombobox';
 import { FormInput } from '@/components/form/FormInput';
 import {
@@ -32,29 +30,30 @@ import {
 } from '@/generated/graphql';
 import { useSettingsDisabled } from '@/hooks/useSettingsDisabled';
 import HistoryIndexNotice from './HistoryIndexNotice';
+import RetentionSettings from './RetentionSettings';
+import { timezoneOptions } from './timezone-options';
 
-export const cronSettingsSchema = Yup.object({
-  timezone: Yup.string()
+export const cronSettingsSchema = z.object({
+  timezone: z
+    .string()
     .trim()
-    .required()
-    .test('timezone', 'Select a time zone.', (value) => {
+    .refine((value) => {
       try {
         new Intl.DateTimeFormat('en', { timeZone: value });
         return true;
       } catch {
         return false;
       }
-    }),
-  maxRunningJobs: Yup.number()
-    .typeError('Enter a number.')
-    .integer()
+    }, 'Select a time zone.'),
+  maxRunningJobs: z
+    .number({ error: 'Enter a number.' })
+    .int()
     .min(0)
-    .max(2147483647)
-    .required(),
-  logRun: Yup.boolean().required(),
+    .max(2147483647),
+  logRun: z.boolean(),
 });
 
-type CronSettingsValues = Yup.InferType<typeof cronSettingsSchema>;
+type CronSettingsValues = z.infer<typeof cronSettingsSchema>;
 
 interface CronSettingsProps {
   state: CronState;
@@ -66,135 +65,22 @@ interface CronSettingsProps {
   retentionJobHref?: string;
 }
 
-function utcOffset(zone: string) {
-  const name =
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: zone,
-      timeZoneName: 'shortOffset',
-    })
-      .formatToParts(new Date())
-      .find(({ type }) => type === 'timeZoneName')?.value ?? 'GMT';
-  const match = name.match(/GMT([+-])(\d+)(?::(\d+))?/);
-  if (!match) {
-    return { label: 'UTC+0', minutes: 0 };
-  }
-  const [, sign, hours, minutes = '00'] = match;
-  const total =
-    (Number(hours) * 60 + Number(minutes)) * (sign === '-' ? -1 : 1);
-  const label = `UTC${sign}${Number(hours)}${minutes === '00' ? '' : `:${minutes}`}`;
-  return { label, minutes: total };
-}
-
-function timezoneOptions(current: string) {
-  const zones = new Set(['UTC', 'GMT', ...Intl.supportedValuesOf('timeZone')]);
-  zones.add(current);
-  return [...zones]
-    .map((zone) => {
-      const offset = utcOffset(zone);
-      return {
-        value: zone,
-        label: `${zone.replaceAll('_', ' ')} (${offset.label})`,
-        keywords: [zone, offset.label],
-        minutes: offset.minutes,
-      };
-    })
-    .sort((a, b) => a.minutes - b.minutes || a.value.localeCompare(b.value))
-    .map(({ minutes: _minutes, ...option }) => option);
-}
-
-function CronConfigForm({
-  state,
-  canCreateJob,
-  onCreateRetentionJob,
-  retentionJob,
-  retentionJobHref,
-}: Pick<
+type CronFormProps = Pick<
   CronSettingsProps,
   | 'state'
   | 'canCreateJob'
   | 'onCreateRetentionJob'
   | 'retentionJob'
   | 'retentionJobHref'
->) {
-  const concurrencySetting = state.settings.find(
-    ({ name }) => name === 'cron.max_running_jobs',
-  );
-  const minJobs = Number(concurrencySetting?.min_val ?? 0);
-  const maxJobs = Number(concurrencySetting?.max_val ?? 2147483647);
-  const isPlatform = useIsPlatform();
-  const localClient = useLocalMimirClient();
-  const { project } = useProject();
-  const options = isPlatform ? {} : { client: localClient };
-  const configured = useGetCronSettingsQuery({
-    variables: { appId: project?.id },
-    skip: !project?.id,
-    ...options,
-  });
-  const [update, { loading: saving }] = useUpdateCronSettingsMutation(options);
-  const cron = configured.data?.config?.postgres.settings?.extensions?.cron;
-  const values = useMemo(
-    () => ({
-      timezone: cron?.timezone ?? 'GMT',
-      maxRunningJobs: cron?.maxRunningJobs ?? 32,
-      logRun: cron?.logRun !== 'off',
-    }),
-    [cron?.timezone, cron?.maxRunningJobs, cron?.logRun],
-  );
-  const form = useForm<CronSettingsValues>({
-    defaultValues: values,
-    resolver: yupResolver(cronSettingsSchema),
-  });
-  const { field: logRun } = useController({
-    control: form.control,
-    name: 'logRun',
-  });
-  useEffect(() => {
-    form.reset(values);
-  }, [form, values]);
-
-  if (configured.loading) {
-    return <Spinner />;
+>;
+function CronConfigForm({ state, ...retention }: CronFormProps) {
+  const config = useCronConfig(state);
+  const { configured, form, saving, logRun, values } = config;
+  const submit = createSubmit(config);
+  const status = renderConfigStatus(configured);
+  if (status) {
+    return status;
   }
-  if (configured.error || !configured.data?.config) {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>
-          {configured.error?.message ?? 'The project settings are unavailable.'}
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  async function submit(next: CronSettingsValues) {
-    if (next.maxRunningJobs < minJobs || next.maxRunningJobs > maxJobs) {
-      form.setError('maxRunningJobs', {
-        message: `This server accepts between ${minJobs} and ${maxJobs} concurrent jobs.`,
-      });
-      return;
-    }
-    await execPromiseWithErrorToast(
-      async () => {
-        await update({
-          variables: {
-            appId: project!.id,
-            timezone: next.timezone,
-            maxRunningJobs: next.maxRunningJobs,
-            logRun: next.logRun ? 'on' : 'off',
-          },
-        });
-        form.reset(next);
-        await configured.refetch();
-      },
-      {
-        loadingMessage: 'Saving pg_cron settings...',
-        successMessage: isPlatform
-          ? 'Settings saved. Postgres will restart to apply them.'
-          : 'Settings saved. Run nhost up to apply them.',
-        errorMessage: 'Could not save pg_cron settings.',
-      },
-    );
-  }
-
   const zones = timezoneOptions(form.getValues('timezone') || values.timezone);
 
   return (
@@ -204,7 +90,7 @@ function CronConfigForm({
           <SettingsCardHeader
             title="Scheduler"
             description={
-              isPlatform
+              config.isPlatform
                 ? 'Applies to every SQL job. Saving restarts Postgres and causes a short downtime.'
                 : 'Applies to every SQL job. Saved to nhost.toml. Run nhost up to apply.'
             }
@@ -226,8 +112,12 @@ function CronConfigForm({
                 <FormInput
                   control={form.control}
                   name="maxRunningJobs"
-                  label={`Maximum concurrent jobs (${minJobs} to ${maxJobs})`}
+                  label={`Maximum concurrent jobs (${config.minJobs} to ${config.maxJobs})`}
                   type="number"
+                  transform={{
+                    in: (value) => (Number.isNaN(value) ? '' : value),
+                    out: (event) => event.target.valueAsNumber,
+                  }}
                 />
               </div>
               <div className="mt-4 flex items-start justify-between gap-4">
@@ -248,37 +138,7 @@ function CronConfigForm({
                 />
               </div>
               {logRun.value && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 p-4 text-sm">
-                  {retentionJob && retentionJobHref ? (
-                    <>
-                      <p className="text-muted-foreground">
-                        Old run history is deleted by{' '}
-                        <span className="font-medium text-foreground">
-                          {retentionJob.jobname ?? `Job ${retentionJob.jobid}`}
-                        </span>
-                        .
-                      </p>
-                      <Button asChild variant="link" size="inline">
-                        <Link href={retentionJobHref}>View job</Link>
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-muted-foreground">
-                        Run history is never deleted, so it keeps growing.
-                      </p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={!canCreateJob || saving}
-                        onClick={onCreateRetentionJob}
-                      >
-                        <Plus />
-                        Create cleanup job
-                      </Button>
-                    </>
-                  )}
-                </div>
+                <RetentionSettings {...retention} saving={saving} />
               )}
             </fieldset>
           </SettingsCardContent>
@@ -288,7 +148,9 @@ function CronConfigForm({
               loading={saving}
               disabled={!form.formState.isDirty}
             >
-              {isPlatform ? 'Save and restart Postgres' : 'Save settings'}
+              {config.isPlatform
+                ? 'Save and restart Postgres'
+                : 'Save settings'}
             </ButtonWithLoading>
           </SettingsCardFooter>
         </SettingsCard>
@@ -345,4 +207,115 @@ export default function CronSettings({
       </SettingsCard>
     </div>
   );
+}
+
+function useCronConfig(state: CronState) {
+  const concurrencySetting = state.settings.find(
+    ({ name }) => name === 'cron.max_running_jobs',
+  );
+  const minJobs = Number(concurrencySetting?.min_val ?? 0);
+  const maxJobs = Number(concurrencySetting?.max_val ?? 2147483647);
+  const isPlatform = useIsPlatform();
+  const localClient = useLocalMimirClient();
+  const { project } = useProject();
+  const options = isPlatform ? {} : { client: localClient };
+  const configured = useGetCronSettingsQuery({
+    variables: { appId: project?.id },
+    skip: !project?.id,
+    ...options,
+  });
+  const [update, { loading: saving }] = useUpdateCronSettingsMutation(options);
+  const cron = configured.data?.config?.postgres.settings?.extensions?.cron;
+  const values = useMemo(
+    () => ({
+      timezone: cron?.timezone ?? 'GMT',
+      maxRunningJobs: cron?.maxRunningJobs ?? 32,
+      logRun: cron?.logRun !== 'off',
+    }),
+    [cron?.timezone, cron?.maxRunningJobs, cron?.logRun],
+  );
+  const form = useForm<CronSettingsValues>({
+    defaultValues: values,
+    resolver: zodResolver(cronSettingsSchema),
+  });
+  const { field: logRun } = useController({
+    control: form.control,
+    name: 'logRun',
+  });
+  useEffect(() => {
+    form.reset(values);
+  }, [form, values]);
+
+  return {
+    minJobs,
+    maxJobs,
+    isPlatform,
+    configured,
+    form,
+    saving,
+    logRun,
+    values,
+    project,
+    update,
+  };
+}
+function createSubmit({
+  minJobs,
+  maxJobs,
+  isPlatform,
+  project,
+  configured,
+  update,
+  form,
+}: ReturnType<typeof useCronConfig>) {
+  async function submit(next: CronSettingsValues) {
+    if (next.maxRunningJobs < minJobs || next.maxRunningJobs > maxJobs) {
+      form.setError('maxRunningJobs', {
+        message: `This server accepts between ${minJobs} and ${maxJobs} concurrent jobs.`,
+      });
+      return;
+    }
+    await execPromiseWithErrorToast(
+      async () => {
+        await update({
+          variables: {
+            appId: project!.id,
+            timezone: next.timezone,
+            maxRunningJobs: next.maxRunningJobs,
+            logRun: next.logRun ? 'on' : 'off',
+          },
+        });
+        form.reset(next);
+        await configured.refetch();
+      },
+      {
+        loadingMessage: 'Saving pg_cron settings...',
+        successMessage: isPlatform
+          ? 'Settings saved. Postgres will restart to apply them.'
+          : 'Settings saved. Run nhost up to apply them.',
+        errorMessage: 'Could not save pg_cron settings.',
+      },
+    );
+  }
+
+  return submit;
+}
+
+function renderConfigStatus(
+  configured: ReturnType<typeof useCronConfig>['configured'],
+) {
+  if (configured.loading) {
+    return <Spinner />;
+  }
+  if (configured.error || !configured.data?.config) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>
+          {configured.error?.message ?? 'The project settings are unavailable.'}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  return null;
 }

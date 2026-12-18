@@ -8,12 +8,9 @@ import {
   getJobRunsSql,
   SQL_JOBS_SQL,
   setSqlJobActiveChange,
-} from '@/features/orgs/projects/events/sql-jobs/sql';
-import { sqlJobFixture as baseSqlJobFixture } from '@/features/orgs/projects/events/sql-jobs/test-fixtures';
-import type {
-  SqlJob,
-  SqlJobRun,
-} from '@/features/orgs/projects/events/sql-jobs/types';
+} from './sql';
+import { sqlJobFixture as baseSqlJobFixture } from './test-fixtures';
+import type { SqlJob, SqlJobRun } from './types';
 
 // Opt in with a disposable Nhost Postgres container whose scheduler database
 // is postgres and whose cron.launch_active_jobs is off. Never use a project DB.

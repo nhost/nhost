@@ -2,8 +2,6 @@ import { EditorView } from '@uiw/react-codemirror';
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
-import SqlJobForm from '@/features/orgs/projects/events/sql-jobs/components/SqlJobForm';
-import SqlJobs from '@/features/orgs/projects/events/sql-jobs/components/SqlJobs';
 import {
   cronStateFixture,
   sqlJobFixture,
@@ -26,6 +24,8 @@ import {
   within,
 } from '@/tests/testUtils';
 import { ApplicationStatus } from '@/types/application';
+import SqlJobForm from './SqlJobForm';
+import SqlJobs from './SqlJobs';
 
 const mocks = vi.hoisted(() => ({
   platform: vi.fn(),
@@ -157,7 +157,11 @@ const server = setupServer(
       up: Array<{ args: { sql: string } }>;
     };
     writes.push({ url: request.url, body });
-    if (body.up[0].args.sql.includes('CREATE INDEX job_run_details_jobid_start_time_idx')) {
+    if (
+      body.up[0].args.sql.includes(
+        'CREATE INDEX job_run_details_jobid_start_time_idx',
+      )
+    ) {
       historyIndexPresent = true;
     }
     if (body.up[0].args.sql.includes('CREATE EXTENSION')) {
@@ -304,28 +308,50 @@ describe('SQL Jobs', () => {
   it.each([
     { hosted: false, action: 'Create migration', endpoint: '/apis/migrate' },
     { hosted: true, action: 'Create index', endpoint: '/v2/query' },
-  ])('offers $action only on request and hides the notice afterward', async ({ hosted, action, endpoint }) => {
-    historyIndexPresent = false;
-    mocks.platform.mockReturnValue(hosted);
-    mocks.project.mockReturnValue({ project: { ...mocks.project().project, githubRepository: null } });
-    await page('settings');
-    const button = await screen.findByRole('button', { name: action });
-    expect(writes).toHaveLength(0);
-    await new TestUserEvent().click(button);
-    await waitFor(() => expect(screen.queryByText('Speed up run history')).not.toBeInTheDocument());
-    expect(writes).toHaveLength(1);
-    expect(writes[0].url).toBe(`${HASURA_URL}${endpoint}`);
-    expect(JSON.stringify(writes[0].body)).toContain('CREATE INDEX job_run_details_jobid_start_time_idx');
-  });
+  ])(
+    'offers $action only on request and hides the notice afterward',
+    async ({ hosted, action, endpoint }) => {
+      historyIndexPresent = false;
+      mocks.platform.mockReturnValue(hosted);
+      mocks.project.mockReturnValue({
+        project: { ...mocks.project().project, githubRepository: null },
+      });
+      await page('settings');
+      const button = await screen.findByRole('button', { name: action });
+      expect(writes).toHaveLength(0);
+      await new TestUserEvent().click(button);
+      await waitFor(() =>
+        expect(
+          screen.queryByText('Speed up run history'),
+        ).not.toBeInTheDocument(),
+      );
+      expect(writes).toHaveLength(1);
+      expect(writes[0].url).toBe(`${HASURA_URL}${endpoint}`);
+      expect(JSON.stringify(writes[0].body)).toContain(
+        'CREATE INDEX job_run_details_jobid_start_time_idx',
+      );
+    },
+  );
 
   it('guides a Git-connected project from run history without offering a live write', async () => {
     historyIndexPresent = false;
     mocks.platform.mockReturnValue(true);
-    mocks.project.mockReturnValue({ project: { ...mocks.project().project, githubRepository: { fullName: 'org/project' } } });
+    mocks.project.mockReturnValue({
+      project: {
+        ...mocks.project().project,
+        githubRepository: { fullName: 'org/project' },
+      },
+    });
     await page('job');
-    await new TestUserEvent().click(await screen.findByRole('tab', { name: 'Run history' }));
-    expect(await screen.findByText(/then commit and deploy it through Git/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Create (index|migration)/ })).not.toBeInTheDocument();
+    await new TestUserEvent().click(
+      await screen.findByRole('tab', { name: 'Run history' }),
+    );
+    expect(
+      await screen.findByText(/then commit and deploy it through Git/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Create (index|migration)/ }),
+    ).not.toBeInTheDocument();
     expect(writes).toHaveLength(0);
   });
 

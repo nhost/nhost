@@ -2,26 +2,26 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { POSTGRES_EXTENSIONS_QUERY_KEY } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import {
   executeSqlJobChange,
   fetchSqlJobRows,
   SQL_JOBS_QUERY_KEY,
-} from '@/features/orgs/projects/events/sql-jobs/api';
+} from './api';
 import {
   CRON_STATE_SQL,
   getJobRunCountsSql,
   getJobRunsSql,
   SQL_JOBS_SQL,
   type SqlJobRunFilter,
-} from '@/features/orgs/projects/events/sql-jobs/sql';
+} from './sql';
 import type {
   CronState,
   SqlJob,
   SqlJobChange,
   SqlJobRun,
   SqlJobRunCounts,
-} from '@/features/orgs/projects/events/sql-jobs/types';
-import { useProject } from '@/features/orgs/projects/hooks/useProject';
+} from './types';
 
 export function useCronState() {
   const target = useAdminApiTarget();
