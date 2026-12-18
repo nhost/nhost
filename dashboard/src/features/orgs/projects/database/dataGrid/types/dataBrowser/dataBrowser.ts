@@ -213,10 +213,7 @@ export interface TableLikeObject extends Record<string, unknown> {
 }
 
 export type TableLikeObjectType =
-  | 'ORDINARY TABLE'
-  | 'VIEW'
-  | 'MATERIALIZED VIEW'
-  | 'FOREIGN TABLE';
+  'ORDINARY TABLE' | 'VIEW' | 'MATERIALIZED VIEW' | 'FOREIGN TABLE';
 
 export type DatabaseObjectType = TableLikeObjectType | 'FUNCTION';
 
@@ -302,10 +299,7 @@ export interface ColumnInsertOptions {
  * User defined column type of a character field in PostgreSQL.
  */
 export type CharacterColumnType =
-  | 'bpchar'
-  | 'text'
-  | `character varying(${number})`
-  | 'character varying';
+  'bpchar' | 'text' | `character varying(${number})` | 'character varying';
 
 /**
  * User defined column type of a boolean field in PostgreSQL.
@@ -324,12 +318,7 @@ export type UUIDColumnType = 'uuid';
  * in `ColumnType`.
  */
 export type DateColumnType =
-  | 'date'
-  | 'timestamp'
-  | 'timestamptz'
-  | 'time'
-  | 'timetz'
-  | 'interval';
+  'date' | 'timestamp' | 'timestamptz' | 'time' | 'timetz' | 'interval';
 
 /**
  * User defined column type of a numeric field in PostgreSQL.
@@ -367,13 +356,7 @@ export type NetworkAddressType = 'cidr' | 'inet' | 'macaddr' | 'macaddr8';
  * User defined column type of a geometric field in PostgreSQL.
  */
 export type GeometricType =
-  | 'point'
-  | 'line'
-  | 'lseg'
-  | 'box'
-  | 'path'
-  | 'polygon'
-  | 'circle';
+  'point' | 'line' | 'lseg' | 'box' | 'path' | 'polygon' | 'circle';
 
 /**
  * User defined column type of a binary field in PostgreSQL.
@@ -417,11 +400,7 @@ export type ColumnType =
  * Represents referential actions in PostgreSQL.
  */
 export type PostgresReferentialAction =
-  | 'NO ACTION'
-  | 'RESTRICT'
-  | 'CASCADE'
-  | 'SET NULL'
-  | 'SET DEFAULT';
+  'NO ACTION' | 'RESTRICT' | 'CASCADE' | 'SET NULL' | 'SET DEFAULT';
 
 /**
  * Represents a foreign key in a table. `columns` and `referencedColumns` are
