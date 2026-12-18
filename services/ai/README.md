@@ -328,6 +328,10 @@ Every Chat Completions request includes `"stream_options": {"include_usage": tru
 - `POST /v1/webhooks/generate-embeddings` — generate an embedding for database functions
 - `POST /v1/agents/sessions/:sessionID/messages` — stream an agent response
 - `POST /v1/agents/sessions/:sessionID/approve-tools` — approve pending tool calls
+- `POST /v1/knowledge/search` — search documents and memories by keyword (5 results by default, up to 20)
+- `POST /v1/knowledge/read` — read text using a search result's `ref` (8 KiB by default, up to 32 KiB)
+
+Both Knowledge routes check the caller's current Hasura permissions. Search scans up to 128 matching rows and 8 MiB per source. A search response with `"partial": true` means a limit or an error prevented a complete scan.
 
 The webhook routes require the `X-AI-Webhook-Secret` header to match `AI_WEBHOOK_SECRET` (or `--ai-webhook-secret`). The service refuses to start without it, and Hasura must have the same variable because the auto-embeddings event trigger reads it to authenticate its calls.
 

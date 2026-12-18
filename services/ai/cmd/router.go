@@ -14,6 +14,7 @@ import (
 	"github.com/gqlgo/gqlgenc/clientv2"
 	"github.com/nhost/nhost/services/ai/autoai"
 	"github.com/nhost/nhost/services/ai/hasura"
+	"github.com/nhost/nhost/services/ai/knowledge"
 	"github.com/urfave/cli/v2"
 )
 
@@ -111,6 +112,7 @@ func getRouter(
 	embeddings map[string]embeddingsGenerator,
 	hasuraClient *hasura.Client,
 	agentService agentHandlers,
+	knowledgeService *knowledge.Service,
 	logger *slog.Logger,
 ) *gin.Engine {
 	return setupRouter(
@@ -124,6 +126,7 @@ func getRouter(
 			hasura:     hasuraClient,
 		},
 		agentService,
+		knowledgeService,
 		logger,
 	)
 }
@@ -133,6 +136,7 @@ func setupRouter(
 	allowedOrigins []string,
 	webhooks *webhookHandler,
 	agentService agentHandlers,
+	knowledgeService *knowledge.Service,
 	logger *slog.Logger,
 ) *gin.Engine {
 	router := gin.New()
@@ -165,6 +169,9 @@ func setupRouter(
 
 	apiRoot.POST("/agents/sessions/:sessionID/messages", agentService.HandleStreamMessage)
 	apiRoot.POST("/agents/sessions/:sessionID/approve-tools", agentService.HandleApproveTools)
+
+	apiRoot.POST("/knowledge/search", knowledgeService.HandleSearch)
+	apiRoot.POST("/knowledge/read", knowledgeService.HandleRead)
 
 	webhookRoutes := apiRoot.Group("/webhooks")
 	webhookRoutes.Use(needsWebhookSecret(webhookSecret))

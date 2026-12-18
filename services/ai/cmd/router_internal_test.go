@@ -14,6 +14,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/gqlgo/gqlgenc/clientv2"
 	"github.com/nhost/nhost/services/ai/hasura"
+	"github.com/nhost/nhost/services/ai/knowledge"
 )
 
 var (
@@ -216,6 +217,7 @@ func TestSetupRouterRoutes(t *testing.T) {
 		[]string{"*"},
 		&webhookHandler{},
 		&agentHandlersStub{},
+		nil,
 		slog.New(slog.DiscardHandler),
 	)
 
@@ -236,6 +238,8 @@ func TestSetupRouterRoutes(t *testing.T) {
 		{method: http.MethodGet, path: "/healthz"},
 		{method: http.MethodPost, path: "/v1/agents/sessions/:sessionID/approve-tools"},
 		{method: http.MethodPost, path: "/v1/agents/sessions/:sessionID/messages"},
+		{method: http.MethodPost, path: "/v1/knowledge/read"},
+		{method: http.MethodPost, path: "/v1/knowledge/search"},
 		{method: http.MethodGet, path: "/v1/version"},
 		{method: http.MethodPost, path: "/v1/webhooks/auto-embeddings-configuration"},
 		{method: http.MethodPost, path: "/v1/webhooks/generate-embeddings"},
@@ -294,6 +298,7 @@ func TestSetupRouterAgentRoutes(t *testing.T) {
 				[]string{"*"},
 				&webhookHandler{},
 				agentHandlers,
+				nil,
 				slog.New(slog.DiscardHandler),
 			)
 
@@ -586,6 +591,7 @@ func TestSetupRouterResponses(t *testing.T) {
 				[]string{"*"},
 				webhooks,
 				&agentHandlersStub{},
+				nil,
 				slog.New(slog.DiscardHandler),
 			)
 
@@ -642,6 +648,64 @@ func TestNeedsWebhookSecret(t *testing.T) {
 
 			if response.Code != testCase.wantStatus {
 				t.Errorf("status = %d, want %d", response.Code, testCase.wantStatus)
+			}
+		})
+	}
+}
+
+func TestKnowledgeRoutes(t *testing.T) {
+	t.Parallel()
+
+	const origin = "https://example.test"
+
+	svc, err := knowledge.NewService("http://hasura.invalid/graphql")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	router := setupRouter("/prefix", "test", "unused", []string{origin}, &webhookHandler{},
+		&agentHandlersStub{}, svc, slog.New(slog.DiscardHandler))
+
+	tests := []struct {
+		name, method, path, origin string
+		status                     int
+	}{
+		{"search", http.MethodPost, "/prefix/knowledge/search", origin, 400},
+		{"read", http.MethodPost, "/prefix/knowledge/read", origin, 400},
+		{"wrong prefix", http.MethodPost, "/v1/knowledge/search", origin, 404},
+		{"search preflight", http.MethodOptions, "/prefix/knowledge/search", origin, 204},
+		{"read preflight", http.MethodOptions, "/prefix/knowledge/read", origin, 204},
+		{"denied origin", http.MethodPost, "/prefix/knowledge/read", "https://other.test", 403},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader("{}"))
+			req.Header.Set("Origin", tt.origin)
+			req.Header.Set("Access-Control-Request-Method", http.MethodPost)
+			req.Header.Set(
+				"Access-Control-Request-Headers",
+				"authorization,content-type,x-hasura-role",
+			)
+
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+
+			if w.Code != tt.status {
+				t.Fatalf("status %d, want %d", w.Code, tt.status)
+			}
+
+			if tt.method == http.MethodOptions {
+				allowed := strings.ToLower(w.Header().Get("Access-Control-Allow-Headers"))
+				if w.Header().Get("Access-Control-Allow-Origin") != origin ||
+					!strings.Contains(w.Header().Get("Access-Control-Allow-Methods"), "POST") ||
+					!strings.Contains(
+						allowed,
+						"authorization",
+					) || !strings.Contains(allowed, "x-hasura-role") || !strings.Contains(allowed, "content-type") {
+					t.Errorf("preflight headers: %v", w.Header())
+				}
 			}
 		})
 	}

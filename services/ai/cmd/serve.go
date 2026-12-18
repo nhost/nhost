@@ -18,6 +18,7 @@ import (
 	"github.com/nhost/nhost/services/ai/autoai"
 	"github.com/nhost/nhost/services/ai/autoai/embeddings"
 	"github.com/nhost/nhost/services/ai/hasura"
+	"github.com/nhost/nhost/services/ai/knowledge"
 	"github.com/nhost/nhost/services/ai/migrations"
 	"github.com/urfave/cli/v2"
 )
@@ -276,6 +277,11 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		return errMissingWebhookSecret
 	}
 
+	knowledgeService, err := knowledge.NewService(cCtx.String(flagNhostGraphqlURL))
+	if err != nil {
+		return fmt.Errorf("initializing Knowledge: %w", err)
+	}
+
 	hc := getHasuraClient(cCtx)
 	autoAI := autoai.NewAutoAI(
 		hc,
@@ -320,6 +326,7 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 			searchProviders,
 			hc,
 			agentService,
+			knowledgeService,
 			logger,
 		)
 		logger.InfoContext(ctx, "starting server")

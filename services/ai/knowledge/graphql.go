@@ -62,9 +62,37 @@ func newGraphQLClient(endpoint string) (*graphqlClient, error) {
 	}, nil
 }
 
+// A source gets one transfer budget across all pages, including JSON escaping
+// and the response envelope. Never share a budget between callers or sources.
+type transfer struct {
+	client    *graphqlClient
+	headers   http.Header
+	remaining int64
+}
+
+func (c *graphqlClient) transfer(headers http.Header) *transfer {
+	return &transfer{client: c, headers: headers, remaining: graphqlResponseLimit}
+}
+
 func (c *graphqlClient) execute(
 	ctx context.Context, headers http.Header, query string, variables map[string]any,
 ) (json.RawMessage, error) {
+	return c.transfer(headers).execute(ctx, query, variables)
+}
+
+func (t *transfer) execute(
+	ctx context.Context, query string, variables map[string]any,
+) (json.RawMessage, error) {
+	return t.executeLimited(ctx, query, variables, graphqlResponseLimit)
+}
+
+func (t *transfer) executeLimited(
+	ctx context.Context, query string, variables map[string]any, responseLimit int64,
+) (json.RawMessage, error) {
+	if t.remaining <= 0 {
+		return nil, errGraphQLLimit
+	}
+
 	body, err := json.Marshal(map[string]any{"query": query, "variables": variables})
 	if err != nil {
 		return nil, errGraphQLUnavailable
@@ -74,15 +102,20 @@ func (c *graphqlClient) execute(
 		return nil, errGraphQLLimit
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		t.client.endpoint,
+		bytes.NewReader(body),
+	)
 	if err != nil {
 		return nil, errGraphQLUnavailable
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	callerheaders.Forward(req.Header, headers)
+	callerheaders.Forward(req.Header, t.headers)
 
-	resp, err := c.http.Do(req)
+	resp, err := t.client.http.Do(req)
 	if err != nil {
 		return nil, transportError(err)
 	}
@@ -92,7 +125,18 @@ func (c *graphqlClient) execute(
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return nil, errCredentials
 	case http.StatusOK:
-		return readGraphQLResponse(resp.Body)
+		// Charge even a discarded page (including the overflow probe) to
+		// the same source budget as any subsequent smaller request.
+		allowance := min(t.remaining, responseLimit) + 1
+		r := &io.LimitedReader{R: resp.Body, N: allowance}
+		data, err := readGraphQLResponse(r)
+
+		t.remaining -= allowance - r.N
+		if r.N == 0 {
+			return nil, errGraphQLLimit
+		}
+
+		return data, err
 	default:
 		return nil, errGraphQLUnavailable
 	}
