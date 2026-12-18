@@ -362,9 +362,9 @@ func TestExecuteToolCalls(t *testing.T) {
 				w = &fakeWriter{events: nil}
 			}
 
-			results, err := executeToolCalls(
-				context.Background(), tc.toolCalls, r, w, slog.Default(),
-			)
+			batch := streamResult{toolCalls: tc.toolCalls}
+
+			results, err := batch.executeToolCalls(context.Background(), r, w, slog.Default())
 			if tc.wantErr {
 				if err == nil {
 					t.Fatal("expected error, got nil")

@@ -243,7 +243,7 @@ func TestProcessDecisionsContinuesOnSSEWriteFailure(t *testing.T) {
 	c := gin.CreateTestContextOnly(rec, gin.New())
 	c.Request = httptest.NewRequest(http.MethodPost, "/", nil)
 
-	results := processDecisions(c, pendingCalls, decisionMap, r, w, slog.Default())
+	results := processDecisions(c, pendingCalls, nil, decisionMap, r, w, slog.Default())
 
 	if len(results) != len(pendingCalls) {
 		t.Fatalf(

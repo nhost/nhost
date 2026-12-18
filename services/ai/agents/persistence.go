@@ -14,9 +14,10 @@ import (
 // One user message can span several model invocations and approval requests.
 // The turn ID stays fixed; each request snapshots the current agent settings.
 type messageTurn struct {
-	sessionID string
-	id        string
-	agent     *hasura.GetAgent_AiAgent
+	sessionID         string
+	id                string
+	agent             *hasura.GetAgent_AiAgent
+	callerFingerprint []byte
 }
 
 func newTurn(sessionID string, agent *hasura.GetAgent_AiAgent, resumeID *string) messageTurn {
@@ -25,7 +26,7 @@ func newTurn(sessionID string, agent *hasura.GetAgent_AiAgent, resumeID *string)
 		resumeID = new(uuid.NewString())
 	}
 
-	return messageTurn{sessionID: sessionID, id: *resumeID, agent: agent}
+	return messageTurn{sessionID: sessionID, id: *resumeID, agent: agent, callerFingerprint: nil}
 }
 
 func (s *Service) persistMessages(

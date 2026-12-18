@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/nhost/nhost/services/ai/agents/provider"
@@ -137,6 +138,13 @@ func (s *Service) loadPendingApprovals(
 
 	pendingCalls := history.messages[len(history.messages)-1].ToolCalls
 
+	// Only the private proposal can authorize these calls. Never accept
+	// transcript IDs or dispatch the inert argument placeholders.
+	if slices.ContainsFunc(pendingCalls, isKnowledgeCall) {
+		c.JSON(http.StatusConflict, gin.H{"error": "protected approval required"})
+		return conversation{}, nil, errMissingDecision
+	}
+
 	if err := validateDecisions(pendingCalls, decisions); err != nil {
 		logger.WarnContext(
 			c.Request.Context(), "invalid tool decisions",
@@ -161,6 +169,7 @@ func (s *Service) resumeAfterApproval(
 	decisions []toolDecision,
 	turn messageTurn,
 ) {
+	turn.callerFingerprint = s.callerFingerprint(c.Request.Header)
 	history.registerRecall(c.Request.Context(), registry, logger)
 
 	decisionMap := make(map[string]bool, len(decisions))
@@ -169,7 +178,7 @@ func (s *Service) resumeAfterApproval(
 	}
 
 	toolResults := processDecisions(
-		c, pendingCalls, decisionMap, registry, writer, logger,
+		c, pendingCalls, nil, decisionMap, registry, writer, logger,
 	)
 
 	history.messages = append(history.messages, toolResults...)
@@ -188,6 +197,7 @@ func (s *Service) resumeAfterApproval(
 func processDecisions(
 	c *gin.Context,
 	pendingCalls []provider.ToolCall,
+	ids callIDs,
 	decisionMap map[string]bool,
 	registry *tool.Registry,
 	writer EventWriter,
@@ -198,14 +208,14 @@ func processDecisions(
 	ctx := c.Request.Context()
 	for _, tc := range pendingCalls {
 		var msg messageRecord
-		if decisionMap[tc.ID] {
+		if decisionMap[ids.public(tc.ID, tc.Name)] {
 			msg = executeTool(ctx, tc, registry, logger)
 		} else {
 			msg = toolResult(tc, "Tool call denied by user", statusDenied, nil)
 		}
 
 		results = append(results, msg)
-		if err := writeToolResultSSE(writer, msg); err != nil {
+		if err := writeToolResultSSE(writer, msg, ids); err != nil {
 			logger.ErrorContext(
 				ctx,
 				"failed to write approval result",

@@ -200,13 +200,9 @@ func TestRecallValidationFeedback(t *testing.T) {
 			call := provider.ToolCall{ID: "r1", Name: "recall", Arguments: tc.args}
 			writer := &fakeWriter{}
 
-			rows, err := executeToolCalls(
-				t.Context(),
-				[]provider.ToolCall{call},
-				registry,
-				writer,
-				slog.Default(),
-			)
+			batch := streamResult{toolCalls: []provider.ToolCall{call}}
+
+			rows, err := batch.executeToolCalls(t.Context(), registry, writer, slog.Default())
 			if err != nil || len(rows) != 1 || rows[0].status != statusFailed {
 				t.Fatalf("expected a failed tool result, got %+v, %v", rows, err)
 			}

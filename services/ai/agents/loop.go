@@ -73,6 +73,62 @@ type streamResult struct {
 
 	content   string
 	toolCalls []provider.ToolCall
+	publicIDs callIDs
+	seenIDs   map[string]bool
+}
+
+// callIDs maps Knowledge provider IDs to public IDs for one model invocation.
+// A provider may reuse its IDs on the next invocation. Ordinary calls keep
+// their existing wire IDs, including in a mixed approval batch.
+type callIDs map[string]string
+
+func (ids callIDs) public(id, name string) string {
+	if isKnowledgeTool(name) {
+		return ids[id]
+	}
+
+	return id
+}
+
+// Reserve both namespaces before emitting the call. Once a batch includes
+// Knowledge, ambiguous pairings must not reach dispatch or persistence.
+func (r *streamResult) addCall(call provider.ToolCall) (string, error) {
+	r.toolCalls = append(r.toolCalls, call)
+	if r.publicIDs == nil {
+		if !isKnowledgeCall(call) {
+			return call.ID, nil
+		}
+
+		r.publicIDs = make(callIDs)
+
+		r.seenIDs = make(map[string]bool)
+		for _, previous := range r.toolCalls[:len(r.toolCalls)-1] {
+			if previous.ID == "" || r.seenIDs[previous.ID] {
+				return "", errUnknownProvider
+			}
+
+			r.seenIDs[previous.ID] = true
+		}
+	}
+
+	if call.ID == "" || r.seenIDs[call.ID] {
+		return "", errUnknownProvider
+	}
+
+	r.seenIDs[call.ID] = true
+	if !isKnowledgeCall(call) {
+		return call.ID, nil
+	}
+
+	id := uuid.NewString()
+	if r.seenIDs[id] {
+		return "", errUnknownProvider
+	}
+
+	r.seenIDs[id] = true
+	r.publicIDs[call.ID] = id
+
+	return id, nil
 }
 
 // LoopResult holds the result of an agent loop execution. PendingCalls can
@@ -80,16 +136,23 @@ type streamResult struct {
 type LoopResult struct {
 	Messages     []messageRecord
 	PendingCalls []provider.ToolCall
+	publicIDs    callIDs
 }
 
 // The loop owns messages. Once it stops, even on a disconnect, only the
 // separate pending batch can still need original arguments.
-func finishLoop(messages []messageRecord, pending []provider.ToolCall) LoopResult {
+func finishLoop(messages []messageRecord, pending *streamResult) LoopResult {
 	for i := range messages {
 		messages[i] = messages[i].forHistory()
 	}
 
-	return LoopResult{Messages: messages, PendingCalls: pending}
+	result := LoopResult{Messages: messages, PendingCalls: nil, publicIDs: nil}
+	if pending != nil {
+		result.PendingCalls = pending.toolCalls
+		result.publicIDs = pending.publicIDs
+	}
+
+	return result
 }
 
 // RunAgentLoop runs the streaming agent loop.
@@ -123,7 +186,6 @@ func (history *conversation) run(
 	var newMessages []messageRecord
 
 	defs := tools.Definitions()
-	maxIterReached := true
 
 	for iteration := range maxIterations {
 		logger.InfoContext(
@@ -141,6 +203,12 @@ func (history *conversation) run(
 		result.snapshot = snapshot
 		history.budget.observe(result.usage)
 
+		pause := tools.AnyRequiresApproval(result.toolCalls)
+		if err == nil && pause && result.missingKnowledgeTool(tools) {
+			result.status = statusFailed
+			err = errUnknownProvider
+		}
+
 		if err != nil {
 			// Failed tool calls must never become pending approvals. Keep the
 			// safe text prefix and any reported usage, even on a failed stream.
@@ -155,15 +223,14 @@ func (history *conversation) run(
 		newMessages = append(newMessages, assistantMessageFromResult(result))
 
 		if result.stopReason != provider.StopReasonToolUse || len(result.toolCalls) == 0 {
-			maxIterReached = false
-			break
+			return finishLoop(newMessages, nil), nil
 		}
 
-		if tools.AnyRequiresApproval(result.toolCalls) {
-			return finishLoop(newMessages, result.toolCalls), nil
+		if pause {
+			return finishLoop(newMessages, &result), nil
 		}
 
-		toolResults, err := executeToolCalls(ctx, result.toolCalls, tools, writer, logger)
+		toolResults, err := result.executeToolCalls(ctx, tools, writer, logger)
 
 		newMessages = append(newMessages, toolResults...)
 		if err != nil {
@@ -171,11 +238,21 @@ func (history *conversation) run(
 		}
 	}
 
-	if maxIterReached {
-		return finalizeMaxIterations(newMessages, writer)
+	return finalizeMaxIterations(newMessages, writer)
+}
+
+// A provider can invent an unavailable name alongside an ordinary tool that
+// requires approval. Don't strand the session with an unapprovable proposal.
+func (r *streamResult) missingKnowledgeTool(tools *tool.Registry) bool {
+	for _, call := range r.toolCalls {
+		if isKnowledgeCall(call) {
+			if _, err := tools.Get(call.Name); err != nil {
+				return true
+			}
+		}
 	}
 
-	return finishLoop(newMessages, nil), nil
+	return false
 }
 
 func buildStreamRequest(
@@ -233,6 +310,10 @@ func runModel(
 		}
 
 		return result, err
+	case result.publicIDs != nil && result.stopReason != provider.StopReasonToolUse:
+		// A truncated proposal must never look like an ordinary pending batch.
+		result.status = statusInterrupted
+		return result, errUnknownProvider
 	case result.stopReason == "":
 		result.status = statusInterrupted
 	default:
@@ -287,7 +368,7 @@ func finalizeMaxIterations(
 		if last.Role == provider.RoleAssistant && len(last.ToolCalls) > 0 {
 			for _, tc := range last.ToolCalls {
 				msg := toolResult(tc, maxIterationsExceededMsg, statusSkipped, nil)
-				if err := writeToolResultSSE(writer, msg); err != nil {
+				if err := writeToolResultSSE(writer, msg, nil); err != nil {
 					return finishLoop(newMessages, nil), err
 				}
 
@@ -353,22 +434,7 @@ func handleStreamEvent(
 
 	case provider.EventToolUseDone:
 		if event.ToolCall != nil {
-			result.toolCalls = append(result.toolCalls, *event.ToolCall)
-
-			payload, err := json.Marshal(struct {
-				ID        string `json:"id"`
-				Name      string `json:"name"`
-				Arguments string `json:"arguments"`
-			}{
-				ID:        event.ToolCall.ID,
-				Name:      event.ToolCall.Name,
-				Arguments: event.ToolCall.Arguments,
-			})
-			if err != nil {
-				return fmt.Errorf("failed to marshal tool call: %w", err)
-			}
-
-			return writeEventAndFlush(writer, "tool_call", string(payload))
+			return result.writeToolCall(writer, *event.ToolCall)
 		}
 
 	case provider.EventComplete:
@@ -396,6 +462,28 @@ func handleStreamEvent(
 	}
 
 	return nil
+}
+
+func (r *streamResult) writeToolCall(writer EventWriter, call provider.ToolCall) error {
+	id, err := r.addCall(call)
+	if err != nil {
+		return err
+	}
+
+	payload, err := json.Marshal(struct {
+		ID        string `json:"id"`
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"`
+	}{
+		ID:        id,
+		Name:      call.Name,
+		Arguments: call.Arguments,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to marshal tool call: %w", err)
+	}
+
+	return writeEventAndFlush(writer, "tool_call", string(payload))
 }
 
 func writeEventAndFlush(writer EventWriter, event, data string) error {
@@ -428,7 +516,9 @@ func toolResult(tc provider.ToolCall, content, status string, durationMs *int64)
 	return messageRecord{id: uuid.NewString(), cursor: nil, Message: msg, execution: metrics}
 }
 
-func writeToolResultSSE(writer EventWriter, record messageRecord) error {
+func writeToolResultSSE(writer EventWriter, record messageRecord, ids callIDs) error {
+	record.ToolCallID = ids.public(record.ToolCallID, record.ToolName)
+
 	event := "tool_result"
 	if record.status == statusDenied {
 		event = "tool_denied"
@@ -496,21 +586,20 @@ func executeTool(
 	return toolResult(tc, result, status, &durationMs)
 }
 
-func executeToolCalls(
+func (r *streamResult) executeToolCalls(
 	ctx context.Context,
-	toolCalls []provider.ToolCall,
 	tools *tool.Registry,
 	writer EventWriter,
 	logger *slog.Logger,
 ) ([]messageRecord, error) {
-	results := make([]messageRecord, 0, len(toolCalls))
-	for i, tc := range toolCalls {
+	results := make([]messageRecord, 0, len(r.toolCalls))
+	for i, tc := range r.toolCalls {
 		msg := executeTool(ctx, tc, tools, logger)
 
 		results = append(results, msg)
-		if err := writeToolResultSSE(writer, msg); err != nil {
+		if err := writeToolResultSSE(writer, msg, r.publicIDs); err != nil {
 			// Pair remaining calls without running more tools after disconnection.
-			for _, pending := range toolCalls[i+1:] {
+			for _, pending := range r.toolCalls[i+1:] {
 				results = append(
 					results,
 					toolResult(

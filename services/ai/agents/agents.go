@@ -70,25 +70,29 @@ type sessionLocker func(ctx context.Context, sessionID string) (func(), error)
 
 // Service is the main agents service.
 type Service struct {
-	hasura      hasuraClient
-	hasuraAuth  agentSessionGetter
-	db          *sql.DB
-	providers   provider.Registry
-	tools       ToolConfig
-	baseURL     string
-	adminSecret string
-	graphqlURL  string
-	lockSession sessionLocker
+	hasura        hasuraClient
+	hasuraAuth    agentSessionGetter
+	db            *sql.DB
+	pending       pendingDB
+	webhookSecret string
+	providers     provider.Registry
+	tools         ToolConfig
+	baseURL       string
+	adminSecret   string
+	graphqlURL    string
+	lockSession   sessionLocker
 }
 
 // NewService creates a new agents service. db is used for per-session advisory
-// locking and may be shared with other components; NewService does not take
-// ownership of it. An empty provider registry is valid: routes remain available
+// locking. pending must be a separate bounded pool for short writes while all
+// lock connections may be in use. The caller owns both pools.
+// An empty provider registry is valid: routes remain available
 // and resolvable sessions return "provider not available" until their provider
 // is configured.
 func NewService(
 	hc *hasura.Client,
-	db *sql.DB,
+	db, pending *sql.DB,
+	webhookSecret string,
 	providers provider.Registry,
 	tools ToolConfig,
 	baseURL string,
@@ -104,17 +108,24 @@ func NewService(
 		},
 	)
 
-	return &Service{
-		hasura:      hc,
-		hasuraAuth:  authClient,
-		db:          db,
-		providers:   maps.Clone(providers),
-		tools:       tools,
-		baseURL:     baseURL,
-		adminSecret: adminSecret,
-		graphqlURL:  hasuraURL,
-		lockSession: nil,
+	svc := &Service{
+		hasura:        hc,
+		hasuraAuth:    authClient,
+		db:            db,
+		pending:       nil,
+		webhookSecret: webhookSecret,
+		providers:     maps.Clone(providers),
+		tools:         tools,
+		baseURL:       baseURL,
+		adminSecret:   adminSecret,
+		graphqlURL:    hasuraURL,
+		lockSession:   nil,
 	}
+	if pending != nil && pending != db {
+		svc.pending = pending
+	}
+
+	return svc
 }
 
 // Agent represents an agent configuration.

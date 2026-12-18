@@ -316,6 +316,7 @@ func (s *Service) streamAndPersist(
 		defer mcpMgr.Close()
 	}
 
+	turn.callerFingerprint = s.callerFingerprint(c.Request.Header)
 	history.registerRecall(c.Request.Context(), registry, logger)
 	s.runAndPersist(
 		c.Request.Context(),
@@ -359,18 +360,16 @@ func (s *Service) runAndPersist(
 		)
 	}
 
-	if len(toPersist) > 0 {
-		if err := s.persistMessages(persistCtx, turn, toPersist); err != nil {
-			logger.ErrorContext(
-				persistCtx,
-				"failed to persist messages",
-				slog.String("error", messageFailure(err, toPersist)),
-			)
+	if err := s.persistLoop(persistCtx, turn, toPersist, result); err != nil {
+		logger.ErrorContext(
+			persistCtx,
+			"failed to persist messages",
+			slog.String("error", messageFailure(err, toPersist)),
+		)
 
-			writeTerminalEvent(persistCtx, logger, writer, "error", "failed to persist messages")
+		writeTerminalEvent(persistCtx, logger, writer, "error", "failed to persist messages")
 
-			return
-		}
+		return
 	}
 
 	if clientCanceled {
@@ -393,7 +392,7 @@ func (s *Service) runAndPersist(
 	}
 
 	if result.PendingCalls != nil {
-		s.sendApprovalRequired(persistCtx, writer, registry, result.PendingCalls, logger)
+		s.sendApprovalRequired(persistCtx, writer, registry, result, logger)
 		return
 	}
 
@@ -426,7 +425,7 @@ func (s *Service) sendApprovalRequired(
 	ctx context.Context,
 	writer EventWriter,
 	registry *tool.Registry,
-	pendingCalls []provider.ToolCall,
+	result LoopResult,
 	logger *slog.Logger,
 ) {
 	type toolCallInfo struct {
@@ -436,11 +435,12 @@ func (s *Service) sendApprovalRequired(
 		RequiresApproval bool   `json:"requires_approval"`
 	}
 
+	pendingCalls := result.PendingCalls
 	calls := make([]toolCallInfo, 0, len(pendingCalls))
 
 	for _, tc := range pendingCalls {
 		calls = append(calls, toolCallInfo{
-			ID:               tc.ID,
+			ID:               result.publicIDs.public(tc.ID, tc.Name),
 			Name:             tc.Name,
 			Arguments:        tc.Arguments,
 			RequiresApproval: registry.RequiresApproval(tc.Name),

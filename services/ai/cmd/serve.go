@@ -316,9 +316,18 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 	}
 	defer db.Close()
 
+	// Session locks can pin every connection until after the final SSE write.
+	pendingDB, err := openPostgres(cCtx.String(flagPostgresConnection))
+	if err != nil {
+		return fmt.Errorf("opening agent approval pool: %w", err)
+	}
+	defer pendingDB.Close()
+
 	agentService := agents.NewService(
 		hc,
 		db,
+		pendingDB,
+		cCtx.String(flagAIWebhookSecret),
 		agentProviders,
 		buildAgentToolConfig(cCtx),
 		cCtx.String(flagAIBaseURL),

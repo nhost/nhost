@@ -27,7 +27,7 @@ import (
 
 //nolint:paralleltest // These integration cases intentionally replace the shared AI schema serially.
 func TestPostgresMigrationIntegration(t *testing.T) {
-	const latestVersion = 14
+	const latestVersion = 15
 
 	database, dsn := openAIMigrationTestDatabase(t)
 
@@ -225,6 +225,18 @@ FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
 		assertLatestAISchema(t, database, latestVersion)
 	})
 
+	t.Run("pending approvals are not executable after downgrade", func(t *testing.T) {
+		resetAISchema(t, database)
+		applyLatestAI(t, dsn)
+		checkPendingMigration(t, database)
+		applyLatestAI(t, dsn)
+		assertKnowledgeSQL(
+			t,
+			database,
+			`SELECT NOT EXISTS (SELECT FROM ai.agent_pending_approvals)`,
+		)
+	})
+
 	t.Run("extension retention downs remain non-destructive", func(t *testing.T) {
 		resetAISchema(t, database)
 		applyLatestAI(t, dsn)
@@ -265,6 +277,38 @@ func migrateAIThrough(t *testing.T, database *sql.DB, version uint) {
 	); err != nil {
 		t.Fatalf("migrating AI schema to version %d: %v", version, err)
 	}
+}
+
+func checkPendingMigration(t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	executeAIMigrationSQL(t.Context(), t, db, `
+WITH agent AS (
+  INSERT INTO ai.agents (name, provider, model) VALUES ('old', 'test', 'old') RETURNING id
+), session AS (
+  INSERT INTO ai.agent_sessions (agent_id) SELECT id FROM agent RETURNING id
+)
+INSERT INTO ai.agent_messages (session_id, turn_id, role, tool_calls)
+SELECT id, gen_random_uuid(), 'assistant', '[{"id":"a","name":"memory_create","arguments":"{}"},
+  {"id":"b","name":"web_fetch","arguments":"{}"}]' FROM session;
+INSERT INTO ai.agent_context_checkpoints
+  (session_id, context_revision, through_id, through_at, through_seq, policy_hash, summary)
+SELECT session_id, 0, id, created_at, seq, 'policy', '[]' FROM ai.agent_messages;
+INSERT INTO ai.agent_pending_approvals (assistant_id, session_id, turn_id, caller_fingerprint, digest, calls, state)
+SELECT id, session_id, turn_id, sha256('caller'), sha256('proposal'),
+  '[{"public_id":"new","provider_id":"a","name":"memory_create","arguments":"private-argument"},
+    {"public_id":"b","provider_id":"b","name":"web_fetch","arguments":"{}"}]',
+  '{"new":{"status":"claimed"}}' FROM ai.agent_messages;`)
+
+	migrateAIThrough(t, db, 14)
+	assertKnowledgeSQL(t, db, `SELECT to_regclass('ai.agent_pending_approvals') IS NULL
+  AND count(DISTINCT turn_id) = 1 AND count(DISTINCT session_id) = 1
+  AND array_agg(role ORDER BY created_at, seq) = ARRAY['assistant','tool','tool']
+  AND array_agg(tool_call_id ORDER BY created_at, seq) = ARRAY[NULL,'a','b']
+  AND array_agg(status ORDER BY created_at, seq) = ARRAY[NULL,'interrupted','denied']
+  AND bool_and(to_jsonb(m)::text NOT LIKE '%private-argument%')
+  AND EXISTS (SELECT FROM ai.agent_context_checkpoints)
+FROM ai.agent_messages m`)
 }
 
 func checkKnowledgeMigrations(t *testing.T, database *sql.DB, dsn string) {

@@ -447,13 +447,14 @@ func TestKnowledgeHistoryPending(t *testing.T) {
 	}).Times(2)
 
 	svc := &Service{}
-	svc.sendApprovalRequired(t.Context(), writer, registry, result.PendingCalls, logger)
+	svc.sendApprovalRequired(t.Context(), writer, registry, result, logger)
 
 	c, _ := newHandlerContext("{}", "shared")
 	approved := processDecisions(
 		c,
 		result.PendingCalls,
-		map[string]bool{"c": true},
+		result.publicIDs,
+		map[string]bool{result.publicIDs["c"]: true},
 		registry,
 		writer,
 		logger,

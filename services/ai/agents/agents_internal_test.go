@@ -18,6 +18,8 @@ func TestNewServiceAllowsEmptyRegistryAndClonesConfiguredRegistry(t *testing.T) 
 	service := NewService(
 		nil,
 		nil,
+		nil,
+		"",
 		input,
 		ToolConfig{BraveKey: "", TavilyKey: ""},
 		"http://ai.test",
@@ -37,6 +39,8 @@ func TestNewServiceAllowsEmptyRegistryAndClonesConfiguredRegistry(t *testing.T) 
 	emptyService := NewService(
 		nil,
 		nil,
+		nil,
+		"",
 		nil,
 		ToolConfig{BraveKey: "", TavilyKey: ""},
 		"http://ai.test",

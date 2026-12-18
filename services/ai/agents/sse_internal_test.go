@@ -1210,7 +1210,7 @@ func TestSendApprovalRequiredLogsWriteError(t *testing.T) {
 	calls := []provider.ToolCall{{ID: "tc1", Name: testSearchToolName, Arguments: `{}`}}
 
 	svc := &Service{}
-	svc.sendApprovalRequired(t.Context(), writer, registry, calls, logger)
+	svc.sendApprovalRequired(t.Context(), writer, registry, LoopResult{PendingCalls: calls}, logger)
 
 	if !strings.Contains(logs.String(), "failed to send terminal event") ||
 		!strings.Contains(logs.String(), errEventWriteFailed.Error()) {
