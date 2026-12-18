@@ -54,9 +54,21 @@ func (c *Connector) executeOperations(
 ) (map[string]any, error) {
 	if operation != nil && operation.Operation == ast.Query &&
 		!c.roots.UsesVolatileFunction(operation) {
-		if reader, ok := c.driver.(readReplicaDriver); ok {
-			return reader.ExecuteReadOperations(ctx, operations, logger) //nolint:wrapcheck
-		}
+		return c.executeReadOperations(ctx, operations, logger)
+	}
+
+	return c.driver.ExecuteOperations(ctx, operations, logger) //nolint:wrapcheck
+}
+
+// executeReadOperations sends read-only operations to the driver's read path
+// when it has one, unless ctx asks for primary reads so the request sees its
+// own writes.
+func (c *Connector) executeReadOperations(
+	ctx context.Context, operations []core.SQLOperation, logger *slog.Logger,
+) (map[string]any, error) {
+	if reader, ok := c.driver.(readReplicaDriver); ok &&
+		!requestcontext.PrimaryReadsFromContext(ctx) {
+		return reader.ExecuteReadOperations(ctx, operations, logger) //nolint:wrapcheck
 	}
 
 	return c.driver.ExecuteOperations(ctx, operations, logger) //nolint:wrapcheck

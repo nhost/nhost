@@ -125,3 +125,43 @@ func TestMutationSessionFromContext(t *testing.T) {
 		t.Errorf("mutation session (-want +got): %s", diff)
 	}
 }
+
+func TestPrimaryReadsFromContext(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		ctx  func(context.Context) context.Context
+		want bool
+	}{
+		{
+			name: "unmarked context",
+			ctx:  func(ctx context.Context) context.Context { return ctx },
+			want: false,
+		},
+		{
+			name: "marked context",
+			ctx:  requestcontext.PrimaryReadsToContext,
+			want: true,
+		},
+		{
+			name: "child of a marked context",
+			ctx: func(ctx context.Context) context.Context {
+				return requestcontext.ClientHeadersToContext(
+					requestcontext.PrimaryReadsToContext(ctx), http.Header{},
+				)
+			},
+			want: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := requestcontext.PrimaryReadsFromContext(tt.ctx(t.Context())); got != tt.want {
+				t.Errorf("PrimaryReadsFromContext = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

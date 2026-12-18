@@ -138,6 +138,20 @@ func (p *fakePollPool) Query(
 	return fakeRows{}, nil
 }
 
+// replicasOf builds a replica set of connected pools that report their replay
+// position.
+func replicasOf(queryTimeout time.Duration, pools ...Pool) *replicaSet {
+	set := newReplicaSet("default", queryTimeout, slog.New(slog.DiscardHandler))
+
+	for i, pool := range pools {
+		r := newReplica(i)
+		r.conn.Store(&replicaConn{pool: pool, tracksReplay: true})
+		set.replicas = append(set.replicas, r)
+	}
+
+	return set
+}
+
 func TestReplicaAttempts_HungReplicaFallsBackInTime(t *testing.T) {
 	t.Parallel()
 
@@ -152,7 +166,7 @@ func TestReplicaAttempts_HungReplicaFallsBackInTime(t *testing.T) {
 			name: "query",
 			run: func(ctx context.Context, primary, replica *fakePollPool) error {
 				client := NewClient(primary)
-				client.replicas = []Pool{replica}
+				client.replicas = replicasOf(10*time.Second, replica)
 
 				_, err := client.ExecuteReadOperations(ctx, oneQuery, logger)
 
@@ -163,7 +177,7 @@ func TestReplicaAttempts_HungReplicaFallsBackInTime(t *testing.T) {
 			name: "subscription poll",
 			run: func(ctx context.Context, primary, replica *fakePollPool) error {
 				client := NewClient(primary)
-				client.replicas = []Pool{replica}
+				client.replicas = replicasOf(0, replica)
 
 				_, err := client.ExecuteMultiplexedOperation(ctx, "SELECT 1", nil, logger)
 
@@ -210,13 +224,20 @@ func TestOpenReplicas_DoesNotLeakPasswords(t *testing.T) {
 
 	replicas := openReplicas(
 		t.Context(),
-		[]string{"postgres://app@127.0.0.1:1/app?password=s3cret-value&pool_max_conns=bad"},
+		ReplicaConfig{
+			URLs: []string{
+				"postgres://app@127.0.0.1:1/app?password=s3cret-value&pool_max_conns=bad",
+			},
+			QueryTimeout: 0,
+		},
 		"default",
 		inc,
 		slog.New(slog.DiscardHandler),
 	)
-	if len(replicas) != 0 {
-		t.Fatalf("got %d replica pools, want 0", len(replicas))
+	defer replicas.close()
+
+	if replicas.configured() {
+		t.Fatalf("got %d replicas, want an invalid URL left out", len(replicas.replicas))
 	}
 
 	snap := inc.Snapshot()
@@ -363,7 +384,7 @@ func TestExecuteMultiplexedOperation_ReplicaFloor(t *testing.T) {
 
 			client := NewClient(tt.primary)
 			if tt.withReplicas {
-				client.replicas = []Pool{tt.replica}
+				client.replicas = replicasOf(0, tt.replica)
 			}
 
 			client.readFloor.Store(tt.floor)
@@ -396,7 +417,7 @@ func TestClientClose_ClosesReplicas(t *testing.T) {
 	replica2 := &fakePool{}
 
 	client := NewClient(primary)
-	client.replicas = []Pool{replica1, replica2}
+	client.replicas = replicasOf(0, replica1, replica2)
 
 	client.Close()
 
@@ -470,8 +491,13 @@ func TestExecuteReadOperations(t *testing.T) {
 			primary := &fakePool{}
 			client := NewClient(primary)
 
-			for _, replica := range tt.replicas {
-				client.replicas = append(client.replicas, replica)
+			if len(tt.replicas) > 0 {
+				pools := make([]Pool, 0, len(tt.replicas))
+				for _, replica := range tt.replicas {
+					pools = append(pools, replica)
+				}
+
+				client.replicas = replicasOf(0, pools...)
 			}
 
 			logger := slog.New(slog.DiscardHandler)
@@ -508,7 +534,7 @@ func TestExecuteOperations_UsesPrimary(t *testing.T) {
 	replica := &fakePool{}
 
 	client := NewClient(primary)
-	client.replicas = []Pool{replica}
+	client.replicas = replicasOf(0, replica)
 
 	_, err := client.ExecuteOperations(
 		t.Context(),
@@ -535,13 +561,21 @@ func TestOpenReplicas_SkipsAndRecords(t *testing.T) {
 
 	replicas := openReplicas(
 		t.Context(),
-		[]string{"", "postgres://postgres:postgres@127.0.0.1:1/app?connect_timeout=1"},
+		ReplicaConfig{
+			URLs: []string{
+				"",
+				"postgres://postgres:postgres@127.0.0.1:1/app?connect_timeout=1",
+			},
+			QueryTimeout: 0,
+		},
 		"default",
 		inc,
 		slog.New(slog.DiscardHandler),
 	)
-	if len(replicas) != 0 {
-		t.Fatalf("got %d replica pools, want 0", len(replicas))
+	defer replicas.close()
+
+	if len(replicas.replicas) != 1 || replicas.replicas[0].conn.Load() != nil {
+		t.Fatalf("want one unconnected replica kept for reconnecting, got %+v", replicas.replicas)
 	}
 
 	snap := inc.Snapshot()
@@ -573,11 +607,17 @@ func TestOpenReplica_Standby(t *testing.T) {
 		t.Skip("CONSTELLATION_TEST_READ_REPLICA_URL is not set")
 	}
 
-	pool, err := openReplica(t.Context(), connStr)
+	conn, err := openReplica(t.Context(), connStr)
 	if err != nil {
 		t.Fatalf("openReplica: %v", err)
 	}
-	defer pool.Close()
+	defer conn.pool.Close()
+
+	if !conn.tracksReplay {
+		t.Error("standby does not report a WAL replay position")
+	}
+
+	pool := conn.pool
 
 	var inRecovery bool
 	if err := pool.QueryRow(t.Context(), "SELECT pg_is_in_recovery()").
@@ -612,7 +652,7 @@ func TestExecuteReadOperations_LabReplica(t *testing.T) {
 	}
 
 	client := NewClient(primary)
-	client.replicas = []Pool{replica}
+	client.replicas = replicasOf(0, replica.pool)
 
 	defer client.Close()
 
@@ -668,11 +708,11 @@ func labClient(t *testing.T) (*Client, Pool, Pool) {
 	}
 
 	client := NewClient(primary)
-	client.replicas = []Pool{replica}
+	client.replicas = replicasOf(0, replica.pool)
 
 	t.Cleanup(client.Close)
 
-	return client, primary, replica
+	return client, primary, replica.pool
 }
 
 func mustExec(t *testing.T, q Querier, sql string) {

@@ -10,6 +10,7 @@ import (
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/dialect"
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
 
@@ -141,6 +142,53 @@ func TestConnectorExecuteOperations_Routing(t *testing.T) {
 				t.Errorf(
 					"primary calls = %d, read path calls = %d; want %d and %d",
 					gotPrimary, withReplicas.readCalls, tt.wantPrimary, tt.wantReadPath,
+				)
+			}
+		})
+	}
+}
+
+func TestConnectorExecuteReadOperations_PrimaryReads(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		ctx          func(context.Context) context.Context
+		wantPrimary  int
+		wantReadPath int
+	}{
+		{
+			name:         "unmarked request uses the read path",
+			ctx:          func(ctx context.Context) context.Context { return ctx },
+			wantPrimary:  0,
+			wantReadPath: 1,
+		},
+		{
+			name:         "request that must read its own writes uses the primary",
+			ctx:          requestcontext.PrimaryReadsToContext,
+			wantPrimary:  1,
+			wantReadPath: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			driver := &replicaDriver{}
+			c := &Connector{}
+			c.driver = driver
+
+			if _, err := c.executeReadOperations(
+				tt.ctx(t.Context()), nil, slog.New(slog.DiscardHandler),
+			); err != nil {
+				t.Fatalf("executeReadOperations: %v", err)
+			}
+
+			if driver.primaryCalls != tt.wantPrimary || driver.readCalls != tt.wantReadPath {
+				t.Errorf(
+					"primary calls = %d, read path calls = %d; want %d and %d",
+					driver.primaryCalls, driver.readCalls, tt.wantPrimary, tt.wantReadPath,
 				)
 			}
 		})

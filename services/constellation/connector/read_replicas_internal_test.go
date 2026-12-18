@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -137,7 +138,7 @@ func TestNewPostgresConnector_ReadReplicas(t *testing.T) {
 
 	inc := metadata.NewInconsistencies()
 
-	conn, err := newPostgresConnector(t.Context(), dbMeta, inc, slog.New(slog.DiscardHandler))
+	conn, err := newPostgresConnector(t.Context(), dbMeta, inc, slog.New(slog.DiscardHandler), 0)
 	if err != nil {
 		t.Fatalf("newPostgresConnector: %v", err)
 	}
@@ -201,5 +202,51 @@ func TestNewSQLiteConnector_RecordsReadReplicas(t *testing.T) {
 		cmpopts.IgnoreFields(metadata.Inconsistency{}, "At"),
 	); diff != "" {
 		t.Errorf("inconsistencies mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestWithReadReplicaQueryTimeout(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		opts []Option
+		want time.Duration
+	}{
+		{
+			name: "unset leaves replica queries unbounded",
+			opts: nil,
+			want: 0,
+		},
+		{
+			name: "set bounds replica queries",
+			opts: []Option{WithReadReplicaQueryTimeout(30 * time.Second)},
+			want: 30 * time.Second,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := &buildConfig{
+				dbFactories:             nil,
+				remoteSchemaFactory:     nil,
+				httpDoer:                nil,
+				inconsistencies:         nil,
+				readReplicaQueryTimeout: 0,
+			}
+			for _, opt := range tt.opts {
+				opt(cfg)
+			}
+
+			if cfg.readReplicaQueryTimeout != tt.want {
+				t.Errorf("timeout = %s, want %s", cfg.readReplicaQueryTimeout, tt.want)
+			}
+
+			if _, ok := defaultDBFactories(cfg)["postgres"]; !ok {
+				t.Error("default factories have no postgres factory")
+			}
+		})
 	}
 }

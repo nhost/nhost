@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	csql "github.com/nhost/nhost/services/constellation/connector/sql"
@@ -91,11 +90,6 @@ const (
 	poolMinMaxConnLifetime   = time.Hour
 	poolMinMaxConnIdleTime   = time.Minute * 30
 	poolMinHealthCheckPeriod = time.Minute
-	replicaConnectTimeout    = 5 * time.Second
-	replicaAttemptTimeout    = 10 * time.Second
-	// replicaAttemptShareDivisor leaves a replica attempt at most half of the
-	// caller's remaining time, keeping the rest for the primary.
-	replicaAttemptShareDivisor = 2
 )
 
 // Retry configuration for the constellation_throw_error init SQL. Declared as
@@ -220,9 +214,8 @@ func (t *txAdapter) Exec(ctx context.Context, sql string, args ...any) error {
 
 // Client implements the sql.Driver interface for PostgreSQL.
 type Client struct {
-	pool        Pool
-	replicas    []Pool
-	nextReplica atomic.Uint64
+	pool     Pool
+	replicas *replicaSet
 	// readFloor is the newest WAL position whose data a subscription poll may
 	// already have delivered. A replica that has not replayed up to it is
 	// skipped so no subscriber is sent older data than it has seen.
@@ -272,10 +265,9 @@ func execSQLInit(ctx context.Context, q Querier) error {
 // already own.
 func NewClient(pool Pool) *Client {
 	return &Client{
-		pool:        pool,
-		replicas:    nil,
-		nextReplica: atomic.Uint64{},
-		readFloor:   atomic.Int64{},
+		pool:      pool,
+		replicas:  nil,
+		readFloor: atomic.Int64{},
 	}
 }
 
@@ -301,15 +293,14 @@ func Open(ctx context.Context, connStr string) (Pool, error) { //nolint:ireturn,
 
 // New creates a PostgreSQL-backed sql.Connector — convenience for
 // Open + NewClient + csql.NewConnector for callers who just want the full
-// connector wired up from a connection string. replicaURLs holds one entry per
-// metadata read replica, in order; an empty entry marks a replica that was
-// already skipped. inconsistencies receives per-table / per-column /
+// connector wired up from a connection string. replicas configures the
+// source's read replicas. inconsistencies receives per-table / per-column /
 // per-function reconciliation entries and skipped replicas (pass nil to drop
 // them on the floor).
 func New(
 	ctx context.Context,
 	connStr string,
-	replicaURLs []string,
+	replicas ReplicaConfig,
 	dbMeta *metadata.DatabaseMetadata,
 	inconsistencies *metadata.Inconsistencies,
 	logger *slog.Logger,
@@ -320,7 +311,7 @@ func New(
 	}
 
 	client := NewClient(pool)
-	client.replicas = openReplicas(ctx, replicaURLs, dbMeta.Name, inconsistencies, logger)
+	client.replicas = openReplicas(ctx, replicas, dbMeta.Name, inconsistencies, logger)
 
 	c, err := csql.NewConnector(ctx, client, dbMeta, inconsistencies, logger)
 	if err != nil {
@@ -331,95 +322,6 @@ func New(
 	return c, nil
 }
 
-// openReplicas opens a pool for every non-empty replica URL. A replica that
-// cannot be reached is recorded as an inconsistency and left out, so the
-// source keeps serving from its primary.
-func openReplicas(
-	ctx context.Context,
-	replicaURLs []string,
-	source string,
-	inconsistencies *metadata.Inconsistencies,
-	logger *slog.Logger,
-) []Pool {
-	var replicas []Pool
-
-	for i, connStr := range replicaURLs {
-		if connStr == "" {
-			continue
-		}
-
-		replica, err := openReplica(ctx, connStr)
-		if err != nil {
-			inconsistencies.RecordReadReplica(ctx, logger, source, i, replicaFailureReason(err))
-			continue
-		}
-
-		replicas = append(replicas, replica)
-	}
-
-	return replicas
-}
-
-// replicaFailureReason describes why a replica could not be opened without
-// the connection string, which pgx copies into parse errors and can carry a
-// password.
-func replicaFailureReason(err error) string {
-	if _, ok := errors.AsType[*pgconn.ParseConfigError](err); ok {
-		return "invalid read replica connection string"
-	}
-
-	return err.Error()
-}
-
-// openReplica opens a pool against a read-only replica within
-// replicaConnectTimeout. Unlike [Open] it runs no init SQL, which would fail
-// on a standby, and instead checks that the replica answers a query. Every
-// later connection attempt to the replica is bounded by the same timeout.
-func openReplica(ctx context.Context, connStr string) (Pool, error) { //nolint:ireturn,nolintlint
-	config, err := newPoolConfig(connStr)
-	if err != nil {
-		return nil, fmt.Errorf("opening read replica: %w", err)
-	}
-
-	if config.ConnConfig.ConnectTimeout == 0 ||
-		config.ConnConfig.ConnectTimeout > replicaConnectTimeout {
-		config.ConnConfig.ConnectTimeout = replicaConnectTimeout
-	}
-
-	connectCtx, cancel := context.WithTimeout(ctx, replicaConnectTimeout)
-	defer cancel()
-
-	pgxPool, err := pgxpool.NewWithConfig(connectCtx, config)
-	if err != nil {
-		return nil, fmt.Errorf("opening read replica: %w", err)
-	}
-
-	pool := &poolAdapter{Pool: pgxPool}
-
-	if err := pool.Exec(connectCtx, "SELECT 1"); err != nil {
-		pool.Close()
-		return nil, fmt.Errorf("connecting to read replica: %w", err)
-	}
-
-	return pool, nil
-}
-
-// replicaAttemptContext bounds one attempt on a read replica to
-// replicaAttemptTimeout or half of the caller's remaining time, whichever is
-// shorter, so a replica that stops responding leaves time to retry on the
-// primary.
-func replicaAttemptContext(ctx context.Context) (context.Context, context.CancelFunc) {
-	timeout := replicaAttemptTimeout
-
-	if deadline, ok := ctx.Deadline(); ok {
-		if share := time.Until(deadline) / replicaAttemptShareDivisor; share < timeout {
-			timeout = share
-		}
-	}
-
-	return context.WithTimeout(ctx, timeout)
-}
-
 // Dialect returns the PostgreSQL SQL dialect.
 func (c *Client) Dialect() dialect.Dialect { //nolint:ireturn,nolintlint
 	return dialect.NewPostgresDialect()
@@ -428,10 +330,7 @@ func (c *Client) Dialect() dialect.Dialect { //nolint:ireturn,nolintlint
 // Close releases the primary and replica connection pools.
 func (c *Client) Close() {
 	c.pool.Close()
-
-	for _, replica := range c.replicas {
-		replica.Close()
-	}
+	c.replicas.close()
 }
 
 // ExecuteOperations executes a list of SQL operations within a single
@@ -443,39 +342,56 @@ func (c *Client) ExecuteOperations(
 	return c.executeOperationsOn(ctx, c.pool, operations, logger)
 }
 
-// ExecuteReadOperations executes read-only operations on the next read
-// replica in turn, or on the primary when the source has none. If the replica
-// cannot start a transaction the operations run on the primary instead; any
-// other failure is returned as is.
+// ExecuteReadOperations executes read-only operations on the next available
+// read replica, or on the primary when the source has none. The operations
+// run again on the primary when the replica, rather than the query, failed,
+// or when the configured replica query timeout expired; a replica that failed
+// at the connection level is left out for a while. Any other failure is
+// returned as is.
 func (c *Client) ExecuteReadOperations(
 	ctx context.Context, operations []core.SQLOperation, logger *slog.Logger,
 ) (map[string]any, error) {
-	if len(c.replicas) == 0 {
+	r, conn := c.replicas.pick(false)
+	if r == nil {
 		return c.executeOperationsOn(ctx, c.pool, operations, logger)
 	}
 
-	attemptCtx, cancel := replicaAttemptContext(ctx)
-	result, err := c.executeOperationsOn(attemptCtx, c.pickReplica(), operations, logger)
+	attemptCtx, cancel := replicaAttemptContext(ctx, c.replicas.queryTimeout)
+	result, err := c.executeOperationsOn(attemptCtx, conn.pool, operations, logger)
 	timedOut := errors.Is(attemptCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
 
 	cancel()
 
-	if errors.Is(err, errBeginTransaction) || (err != nil && timedOut) {
-		logger.WarnContext(
-			ctx, "read replica unavailable, running query on primary",
-			slog.String("error", err.Error()),
-		)
-
-		return c.executeOperationsOn(ctx, c.pool, operations, logger)
+	if err == nil {
+		r.markUp()
+		return result, nil
 	}
 
-	return result, err
-}
+	if ctx.Err() != nil {
+		return result, err
+	}
 
-// pickReplica returns the next read replica in turn. The client must have at
-// least one.
-func (c *Client) pickReplica() Pool { //nolint:ireturn,nolintlint
-	return c.replicas[(c.nextReplica.Add(1)-1)%uint64(len(c.replicas))]
+	failure := classifyReplicaError(err)
+	if timedOut && failure == failureFinal {
+		failure = failureRetry
+	}
+
+	switch failure {
+	case failureFinal:
+		return result, err
+	case failureDown:
+		r.markDown(c.replicas.now())
+	case failureRetry:
+	}
+
+	logger.WarnContext(
+		ctx, "read replica failed, running query on primary",
+		slog.String("source", c.replicas.source),
+		slog.Int("replica", r.index),
+		slog.String("error", err.Error()),
+	)
+
+	return c.executeOperationsOn(ctx, c.pool, operations, logger)
 }
 
 // executeOperationsOn executes operations within a single transaction on
@@ -671,17 +587,27 @@ func (c *Client) ExecuteMultiplexedOperation(
 		slog.Int("args", len(args)),
 	)
 
-	if len(c.replicas) == 0 {
+	if !c.replicas.configured() {
 		return queryMultiplexed(ctx, c.pool, sqlQuery, args, logger)
 	}
 
-	attemptCtx, cancel := replicaAttemptContext(ctx)
-	results, err := c.multiplexedOnReplica(attemptCtx, c.pickReplica(), sqlQuery, args, logger)
+	r, conn := c.replicas.pick(true)
+	if r == nil {
+		return c.multiplexedOnPrimary(ctx, sqlQuery, args, logger)
+	}
+
+	attemptCtx, cancel := replicaAttemptContext(ctx, replicaPollTimeout)
+	results, err := c.multiplexedOnReplica(attemptCtx, conn.pool, sqlQuery, args, logger)
 
 	cancel()
 
 	if err == nil {
+		r.markUp()
 		return results, nil
+	}
+
+	if ctx.Err() == nil && classifyReplicaError(err) == failureDown {
+		r.markDown(c.replicas.now())
 	}
 
 	logger.DebugContext(

@@ -18,6 +18,7 @@ import (
 	"github.com/nhost/nhost/internal/lib/oapi"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/api"
+	"github.com/nhost/nhost/services/constellation/connector"
 	"github.com/nhost/nhost/services/constellation/controller"
 	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/internal/hasuraproxy"
@@ -48,6 +49,7 @@ const (
 	flagHTTPIdleTimeout                  = "http-idle-timeout"
 	flagHasuraUpstreamURL                = "hasura-upstream-url"
 	flagHasuraProxyRequestBodyLimitBytes = "hasura-proxy-request-body-limit-bytes"
+	flagReadReplicaQueryTimeout          = "read-replica-query-timeout"
 
 	// defaultHasuraUpstreamURL intentionally targets the Nhost Hasura sidecar so
 	// compatibility endpoints proxy by default in normal side-by-side deployments.
@@ -67,7 +69,10 @@ const (
 	shutdownTimeout          = 30 * time.Second
 )
 
-var errFlagMustBeGreaterThanZero = errors.New("must be greater than 0")
+var (
+	errFlagMustBeGreaterThanZero = errors.New("must be greater than 0")
+	errFlagMustNotBeNegative     = errors.New("must not be negative")
+)
 
 func generalFlags() []cli.Flag {
 	return []cli.Flag{
@@ -215,6 +220,14 @@ func dataFlags() []cli.Flag {
 			Usage:    "PostgreSQL URL for reading Hasura metadata from hdb_catalog.hdb_metadata",
 			Category: "metadata",
 			Sources:  cli.EnvVars("CONSTELLATION_METADATA_DATABASE_URL"),
+		},
+		&cli.DurationFlag{ //nolint:exhaustruct
+			Name: flagReadReplicaQueryTimeout,
+			Usage: "Maximum time a query may run on a PostgreSQL read replica before it " +
+				"is cancelled and run again on the primary. 0 disables the limit",
+			Value:    0,
+			Category: "server",
+			Sources:  cli.EnvVars("CONSTELLATION_READ_REPLICA_QUERY_TIMEOUT"),
 		},
 	}
 }
@@ -500,6 +513,11 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 	defer metadataSource.Close()
 
+	replicaQueryTimeout, err := nonNegativeDurationFlag(cmd, flagReadReplicaQueryTimeout)
+	if err != nil {
+		return err
+	}
+
 	jwtAuth, err := initJWTAuth(ctx, cmd, logger)
 	if err != nil {
 		return fmt.Errorf("initializing JWT auth: %w", err)
@@ -535,6 +553,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		logger,
 		cmd.Root().Version,
 		hasuraProxy,
+		connector.WithReadReplicaQueryTimeout(replicaQueryTimeout),
 	)
 	if err != nil {
 		return fmt.Errorf("failed to create controller: %w", err)
@@ -640,6 +659,15 @@ func positiveDurationFlag(cmd *cli.Command, name string) (time.Duration, error) 
 	value := cmd.Duration(name)
 	if value <= 0 {
 		return 0, fmt.Errorf("%s: %w", name, errFlagMustBeGreaterThanZero)
+	}
+
+	return value, nil
+}
+
+func nonNegativeDurationFlag(cmd *cli.Command, name string) (time.Duration, error) {
+	value := cmd.Duration(name)
+	if value < 0 {
+		return 0, fmt.Errorf("%s: %w", name, errFlagMustNotBeNegative)
 	}
 
 	return value, nil

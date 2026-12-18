@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/nhost/nhost/services/constellation/connector/composer"
 	"github.com/nhost/nhost/services/constellation/connector/customization"
@@ -106,11 +107,21 @@ type RemoteSchemaFactory func(
 ) (Connector, error)
 
 // defaultDBFactories returns the production registry of database factories
-// keyed by dbMeta.Kind.
-func defaultDBFactories() map[string]DBFactory {
+// keyed by dbMeta.Kind. PostgreSQL connectors apply cfg's read replica
+// settings.
+func defaultDBFactories(cfg *buildConfig) map[string]DBFactory {
 	return map[string]DBFactory{
-		"postgres": newPostgresConnector,
-		"sqlite":   newSQLiteConnector,
+		"postgres": func(
+			ctx context.Context,
+			dbMeta *metadata.DatabaseMetadata,
+			inconsistencies *metadata.Inconsistencies,
+			logger *slog.Logger,
+		) (Connector, error) {
+			return newPostgresConnector(
+				ctx, dbMeta, inconsistencies, logger, cfg.readReplicaQueryTimeout,
+			)
+		},
+		"sqlite": newSQLiteConnector,
 	}
 }
 
@@ -130,6 +141,9 @@ type buildConfig struct {
 	remoteSchemaFactory RemoteSchemaFactory
 	httpDoer            remoteschema.HTTPDoer
 	inconsistencies     *metadata.Inconsistencies
+	// readReplicaQueryTimeout bounds a query attempt on a PostgreSQL read
+	// replica before it runs again on the primary; zero disables the bound.
+	readReplicaQueryTimeout time.Duration
 }
 
 // Option customises BuildConnectorsFromMetadata. Production callers pass none;
@@ -162,6 +176,16 @@ func WithHTTPDoer(doer remoteschema.HTTPDoer) Option {
 	}
 }
 
+// WithReadReplicaQueryTimeout bounds how long a query may run on a PostgreSQL
+// read replica before it is cancelled and run again on the primary. Zero, the
+// default, lets queries run on the replica for as long as they need. It has no
+// effect on factories supplied through WithDBFactories.
+func WithReadReplicaQueryTimeout(timeout time.Duration) Option {
+	return func(c *buildConfig) {
+		c.readReplicaQueryTimeout = timeout
+	}
+}
+
 // WithInconsistencies routes per-source / per-role build failures into the
 // supplied collector instead of an internally-allocated one. The collector
 // itself stays with the caller; BuildResult.Inconsistencies always exposes
@@ -185,13 +209,18 @@ func BuildConnectorsFromMetadata(
 	opts ...Option,
 ) (*BuildResult, error) {
 	cfg := &buildConfig{
-		dbFactories:         defaultDBFactories(),
-		remoteSchemaFactory: nil,
-		httpDoer:            nil,
-		inconsistencies:     nil,
+		dbFactories:             nil,
+		remoteSchemaFactory:     nil,
+		httpDoer:                nil,
+		inconsistencies:         nil,
+		readReplicaQueryTimeout: 0,
 	}
 	for _, opt := range opts {
 		opt(cfg)
+	}
+
+	if cfg.dbFactories == nil {
+		cfg.dbFactories = defaultDBFactories(cfg)
 	}
 
 	if cfg.remoteSchemaFactory == nil {
@@ -378,15 +407,19 @@ func newPostgresConnector( //nolint:ireturn,nolintlint
 	dbMeta *metadata.DatabaseMetadata,
 	inconsistencies *metadata.Inconsistencies,
 	logger *slog.Logger,
+	replicaQueryTimeout time.Duration,
 ) (Connector, error) {
 	dbURL, err := resolveDBURL(dbMeta)
 	if err != nil {
 		return nil, fmt.Errorf("creating postgres connector for %s: %w", dbMeta.Name, err)
 	}
 
-	replicaURLs := resolveReplicaURLs(ctx, dbMeta, inconsistencies, logger)
+	replicas := postgres.ReplicaConfig{
+		URLs:         resolveReplicaURLs(ctx, dbMeta, inconsistencies, logger),
+		QueryTimeout: replicaQueryTimeout,
+	}
 
-	backend, err := postgres.New(ctx, dbURL, replicaURLs, dbMeta, inconsistencies, logger)
+	backend, err := postgres.New(ctx, dbURL, replicas, dbMeta, inconsistencies, logger)
 	if err != nil {
 		return nil, fmt.Errorf(
 			"failed to create postgres connector for %s: %w", dbMeta.Name, err,

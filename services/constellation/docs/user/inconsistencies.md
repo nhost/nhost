@@ -66,11 +66,15 @@ cannot be used. `source` is the database name and `name` is the entry's
 position, e.g. `read_replicas[1]`; the URL is never recorded. Triggers:
 
 * The replica URL fails to resolve (unresolved env var, empty value).
-* The replica cannot be reached within 5 seconds.
+* The replica URL is not a valid connection string.
+* The replica cannot be reached within 5 seconds at startup.
 * The source is SQLite, which has no replica support.
 
 **Effect:** only that replica is skipped. The source keeps serving from its
-primary and from any other replicas. Other sources serve as normal.
+primary and from any other replicas. Other sources serve as normal. A replica
+that could not be reached is retried in the background and starts serving
+reads once it answers; the inconsistency stays listed until the next metadata
+reload.
 
 ### `table` (PostgreSQL / SQLite source)
 
