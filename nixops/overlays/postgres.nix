@@ -219,7 +219,10 @@ rec {
         hash = "sha256-DNy2xLm8vrpgA5MbT00T7pjBB1Vhg1+8aZwUWTJcJbA=";
       };
 
-      vendorHash = "sha256-rXaE0Q9vyt6uZyi8VNS8TAi3+JIiW+6+WD7lXoRMFm0=";
+      vendorHash = "sha256-YLpu9ztwET4TPImrVnIkFp2vIZRD3Bqm53/1yJ4cg0M=";
+
+      # cbrotli discovers the system Brotli libraries through pkg-config.
+      nativeBuildInputs = previousAttrs.nativeBuildInputs ++ [ final.pkg-config ];
     }
   );
 }
