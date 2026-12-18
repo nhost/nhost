@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"runtime/trace"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -67,18 +69,23 @@ type profilingCase struct {
 	// diagnosticsFails makes the diagnostics listener fail to bind; the
 	// service must still start.
 	diagnosticsFails bool
+	timedTrace       bool
 }
 
+//nolint:paralleltest // Runtime tracing is process-wide.
 func TestProfilingLifecycle(t *testing.T) {
-	t.Parallel()
-
 	for _, tc := range []profilingCase{
 		{name: "cancel"},
+		{name: "cancel during trace", timedTrace: true},
+		{name: "public bind failure during trace", occupyPublic: true, timedTrace: true},
 		{name: "public bind failure rolls back", occupyPublic: true},
 		{name: "diagnostics bind failure is not fatal", diagnosticsFails: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+			if tc.timedTrace && trace.IsEnabled() {
+				t.Skip("runtime tracing already enabled")
+			}
+
 			runProfilingCase(t, tc)
 		})
 	}
@@ -109,31 +116,75 @@ func runProfilingCase(t *testing.T, tc profilingCase) {
 
 	started := make(chan struct{})
 
-	var closed atomic.Bool
+	var closed, expired atomic.Bool
 
-	def := withDiagnostics(profilingTestDefinition(started, &closed), listen)
+	defs := []serveutil.Definition{
+		withDiagnostics(profilingTestDefinition(started, &closed), listen),
+	}
+
+	var resume chan struct{}
+
+	if tc.occupyPublic && tc.timedTrace {
+		// Hold the public bind until the trace is active, after diagnostics Build returns.
+		resume = make(chan struct{})
+
+		defs = append(defs, serveutil.Definition{
+			Name: "probe",
+			Build: func(ctx context.Context, _ *slog.Logger) (*serveutil.Service, error) {
+				select {
+				case <-resume:
+				case <-ctx.Done():
+				}
+
+				return &serveutil.Service{}, nil
+			},
+		})
+	}
 
 	done := make(chan error, 1)
 	go func() {
 		done <- serveutil.Run(ctx, &http.Server{Addr: publicAddr}, serveutil.Options{
-			Logger: slog.New(slog.DiscardHandler), ShutdownTimeout: time.Second,
-		}, def)
+			Logger:          slog.New(slog.DiscardHandler),
+			ShutdownTimeout: 500 * time.Millisecond,
+			Expire:          func() { expired.Store(true) },
+		}, defs...)
 	}()
 
 	if !tc.occupyPublic {
 		profilingResult(ctx, t, started)
+	}
 
-		if !tc.diagnosticsFails {
-			checkProfilingListener(ctx, t, diagnostics.Addr().String())
+	if tc.timedTrace {
+		traceDone := startTimedTrace(waitCtx, t, diagnostics.Addr().String())
+		defer func() { <-traceDone }()
+
+		if resume != nil {
+			close(resume)
 		}
+	} else if !tc.occupyPublic && !tc.diagnosticsFails {
+		checkProfilingListener(ctx, t, diagnostics.Addr().String())
+	}
 
+	if !tc.occupyPublic {
 		cancel()
 	}
 
 	err := profilingResult(waitCtx, t, done)
 	checkProfilingOutcome(t, tc, err, started)
+	checkProfilingCleanup(t, tc, diagnostics, expired.Load(), closed.Load())
+}
 
-	if !closed.Load() {
+func checkProfilingCleanup(
+	t *testing.T, tc profilingCase,
+	diagnostics *closeObserver, expired, closed bool,
+) {
+	t.Helper()
+
+	if expired {
+		t.Error("profiling exhausted the shutdown budget")
+	}
+
+	if !closed {
 		t.Error("the service's own close hook was not called")
 	}
 
@@ -159,8 +210,8 @@ func checkProfilingOutcome(t *testing.T, tc profilingCase, err error, started <-
 		return
 	}
 
-	if !errors.Is(err, syscall.EADDRINUSE) {
-		t.Errorf("runner result = %v; want the public bind failure", err)
+	if !errors.Is(err, syscall.EADDRINUSE) || errors.Is(err, serveutil.ErrShutdownTimeout) {
+		t.Errorf("runner result = %v; want only the public bind failure", err)
 	}
 
 	select {
@@ -231,6 +282,62 @@ func checkProfilingListener(ctx context.Context, t *testing.T, addr string) {
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("pprof index returned %d; want 200", resp.StatusCode)
 	}
+}
+
+// The client outlives runner cancellation so only the server can end the trace early.
+func startTimedTrace(ctx context.Context, t *testing.T, addr string) <-chan struct{} {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		"http://"+addr+"/debug/pprof/trace?seconds=3",
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+
+		if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+			t.Error(err)
+		}
+
+		if err := resp.Body.Close(); err != nil {
+			t.Error(err)
+		}
+
+		if resp.StatusCode != http.StatusOK {
+			t.Errorf("trace: %s", resp.Status)
+		}
+	}()
+
+	ticker := time.NewTicker(time.Millisecond)
+	defer ticker.Stop()
+
+	for !trace.IsEnabled() {
+		select {
+		case <-done:
+			t.Fatal("trace ended before shutdown")
+		case <-ctx.Done():
+			<-done
+			t.Fatal("waiting for trace to start")
+		case <-ticker.C:
+		}
+	}
+
+	return done
 }
 
 // TestProfilingMux checks actual responses from the private diagnostics mux.

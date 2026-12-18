@@ -74,6 +74,9 @@ func serveDiagnostics(
 	ctx context.Context, listener net.Listener, logger *slog.Logger,
 ) func(context.Context) error {
 	profile := &http.Server{ //nolint:exhaustruct // Only diagnostics listener settings are needed.
+		// The runner keeps the Build context live until shutdown or startup rollback
+		// begins. Timed pprof handlers should stop then, not drain like public requests.
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		Addr:              listener.Addr().String(),
 		Handler:           newProfilingMux(logger),
 		ReadHeaderTimeout: readHeaderTimeout,
