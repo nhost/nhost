@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -23,6 +24,7 @@ type Service struct {
 	client  *graphqlClient
 	tables  map[string]table
 	managed *index.Index
+	auto    autoCatalog
 }
 
 type table struct {
@@ -38,10 +40,16 @@ func NewService(graphqlURL string, managed *index.Index) (*Service, error) {
 		return nil, fmt.Errorf("configuring Knowledge: %w", err)
 	}
 
-	return &Service{client: client, managed: managed, tables: map[string]table{
+	var service Service
+
+	service.client, service.managed = client, managed
+	service.auto.changed = make(chan struct{}, 1)
+	service.tables = map[string]table{
 		document: {list: "aiKnowledgeDocuments", one: "aiKnowledgeDocument"},
 		memory:   {list: "aiKnowledgeMemories", one: "aiKnowledgeMemory"},
-	}}, nil
+	}
+
+	return &service, nil
 }
 
 // Only ask for root signatures and specific native types. Listing every type,
@@ -66,7 +74,9 @@ const discoveryQuery = `query KnowledgeSchema {
   result: __type(name:%q) { ...Columns }
 }
 fragment Roots on __Type { fields { name type { ...Ref } args { name type { ...Ref } } } }
-fragment Columns on __Type { fields { name type { ...Ref } } }
+` + fieldFragments
+
+const fieldFragments = `fragment Columns on __Type { fields { name type { ...Ref } } }
 fragment Inputs on __Type { inputFields { name type { ...Ref } } }
 fragment Ref on __Type { kind name ofType { kind name ofType { kind name ofType { kind name } } } }`
 
@@ -148,6 +158,8 @@ type access struct {
 
 type capabilities struct {
 	sources map[string]access
+	auto    []autoSource
+	autoErr error
 	// Only usable mutation roots retain their caller-visible input fields.
 	insert, update fields
 	delete         bool
@@ -181,6 +193,11 @@ func (s *Service) discover(ctx context.Context, headers http.Header) (*capabilit
 		memory:   sc.access(mem, sc.Memories.Fields, sc.MemFilter.Inputs, sc.MemOrder.Inputs),
 	}
 	sc.memoryMutations(mem, &caps)
+
+	caps.auto, caps.autoErr = s.discoverAuto(ctx, headers, &sc)
+	if errors.Is(caps.autoErr, errCredentials) {
+		return nil, errCredentials
+	}
 
 	return &caps, nil
 }

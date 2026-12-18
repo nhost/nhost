@@ -16,6 +16,14 @@ type RunSQLResponse struct {
 }
 
 func (c *Client) RunSQL(ctx context.Context, query string, readOnly bool) (*RunSQLResponse, error) {
+	return c.runSQL(ctx, "default", query, readOnly)
+}
+
+func (c *Client) runSQL(
+	ctx context.Context,
+	source, query string,
+	readOnly bool,
+) (*RunSQLResponse, error) {
 	uri, err := url.Parse(c.Client.BaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse url: %w", err)
@@ -27,7 +35,7 @@ func (c *Client) RunSQL(ctx context.Context, query string, readOnly bool) (*RunS
 		Type: "run_sql",
 		Args: SQLRequestArgs{
 			SQL:      query,
-			Source:   "default",
+			Source:   source,
 			ReadOnly: readOnly,
 		},
 	}

@@ -584,6 +584,9 @@ func TestSetupRouterResponses(t *testing.T) {
 				webhooks = testCase.webhooks(t)
 			}
 
+			invalidations := 0
+			webhooks.invalidate = func() { invalidations++ }
+
 			router := setupRouter(
 				"/v1",
 				"test-version",
@@ -609,6 +612,17 @@ func TestSetupRouterResponses(t *testing.T) {
 
 			if response.Code != testCase.wantStatus {
 				t.Errorf("status = %d, want %d", response.Code, testCase.wantStatus)
+			}
+
+			// Even failed lookups/deployments must retire the old mapping.
+			wantInvalidations := 0
+			if testCase.path == "/v1/webhooks/auto-embeddings-configuration" &&
+				testCase.webhooks != nil {
+				wantInvalidations = 1
+			}
+
+			if invalidations != wantInvalidations {
+				t.Errorf("invalidations = %d, want %d", invalidations, wantInvalidations)
 			}
 
 			if got := response.Body.String(); got != testCase.wantBody {

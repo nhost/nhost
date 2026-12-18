@@ -71,6 +71,7 @@ type webhookHandler struct {
 	autoAI     autoEmbeddingsSynchronizer
 	embeddings map[string]embeddingsGenerator
 	hasura     autoEmbeddingsConfigurationGetter
+	invalidate func()
 }
 
 //nolint:tagliatelle
@@ -124,6 +125,7 @@ func getRouter(
 			autoAI:     autoAI,
 			embeddings: embeddings,
 			hasura:     hasuraClient,
+			invalidate: knowledgeService.InvalidateAutoEmbeddings,
 		},
 		agentService,
 		knowledgeService,
@@ -189,6 +191,13 @@ func (h *webhookHandler) handleAutoEmbeddingsConfiguration(c *gin.Context) {
 	if err := c.ShouldBindJSON(&event); err != nil {
 		webhookFail(c, http.StatusBadRequest, err)
 		return
+	}
+
+	switch event.Event.Op {
+	case insertEvent, updateEvent, deleteEvent:
+		if h.invalidate != nil {
+			h.invalidate()
+		}
 	}
 
 	config, remove, err := h.resolveAutoEmbeddingsConfiguration(c.Request.Context(), &event)

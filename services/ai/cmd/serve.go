@@ -358,6 +358,8 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 	}
 
 	var workers sync.WaitGroup
+	workers.Go(func() { knowledgeService.WatchAutoEmbeddings(ctx, hc, logger) })
+
 	if managed != nil {
 		workers.Go(func() { managed.Run(ctx, logger) })
 	}
