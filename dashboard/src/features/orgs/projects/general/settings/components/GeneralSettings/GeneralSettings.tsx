@@ -30,9 +30,9 @@ import { useIsUnpauseDisabled } from '@/features/orgs/projects/common/hooks/useI
 import { useIsUnpausing } from '@/features/orgs/projects/common/hooks/useIsUnpausing';
 import { usePauseApplication } from '@/features/orgs/projects/common/hooks/usePauseApplication';
 import { useUnpauseApplication } from '@/features/orgs/projects/common/hooks/useUnpauseApplication';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { getLockedProjectErrorMessage } from '@/features/orgs/utils/getLockedProjectErrorMessage';
 import {
   useBillingDeleteAppMutation,
@@ -132,7 +132,7 @@ export default function GeneralSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateAppMutation;
         form.reset({ name: data.name });
@@ -148,7 +148,7 @@ export default function GeneralSettings() {
   }
 
   async function handleDeleteApplication() {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteApplication({
           variables: {

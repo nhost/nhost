@@ -4,14 +4,14 @@ import {
   attachmentValidationError,
   SUPPORT_ATTACHMENT_BUCKET,
 } from '@/features/support/utils/attachments';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 import { useNhostClient } from '@/providers/nhost';
 
 export type SupportRole = 'user' | 'support';
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useSupportSession() {
-  const { user, session } = useAuth();
+  const { user, session } = useAuthentication();
   const nhost = useNhostClient();
   const allowedRoles =
     session?.decodedToken['https://hasura.io/jwt/claims']?.[

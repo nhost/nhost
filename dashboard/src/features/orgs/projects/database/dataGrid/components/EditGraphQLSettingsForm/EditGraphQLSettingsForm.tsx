@@ -1,6 +1,7 @@
 import { useRouter } from 'next/router';
 import { Button } from '@/components/ui/v3/button';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useIsTrackedTable } from '@/features/orgs/projects/database/dataGrid/hooks/useIsTrackedTable';
 import { useSetTableTrackingMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useSetTableTrackingMutation';
 import type { TableLikeObjectType } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
@@ -8,7 +9,6 @@ import {
   getCapitalizedTableLikeObjectTypeLabel,
   getTableLikeObjectTypeLabel,
 } from '@/features/orgs/projects/database/dataGrid/utils/getTableLikeObjectTypeLabel/getTableLikeObjectTypeLabel';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { ColumnsNameCustomizationSection } from './sections/ColumnsNameCustomizationSection';
 import { ComputedFieldsSection } from './sections/ComputedFieldsSection';
 import { CustomGraphQLRootFieldsSection } from './sections/CustomGraphQLRootFieldsSection';
@@ -62,7 +62,7 @@ export default function EditGraphQLSettingsForm({
     const capitalizedObjectLabel =
       getCapitalizedTableLikeObjectTypeLabel(objectType);
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await setTableTracking({
           tracked,

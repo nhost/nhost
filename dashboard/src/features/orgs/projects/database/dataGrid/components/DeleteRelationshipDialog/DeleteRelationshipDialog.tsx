@@ -12,8 +12,8 @@ import {
 } from '@/components/ui/v3/dialog';
 import TextWithTooltip from '@/features/orgs/projects/common/components/TextWithTooltip/TextWithTooltip';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDeleteRelationshipMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useDeleteRelationshipMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { isEmptyValue } from '@/lib/utils';
 
 interface DeleteRelationshipDialogProps {
@@ -61,7 +61,7 @@ export default function DeleteRelationshipDialog({
     const { data: latestResourceVersion } = await refetchResourceVersion();
     const type = isRemoteRelationship ? 'remote' : 'local';
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteRelationship({
           resourceVersion: latestResourceVersion!,

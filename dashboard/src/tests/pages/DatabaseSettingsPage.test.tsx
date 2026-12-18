@@ -29,7 +29,7 @@ vi.mock(
   () => ({ DatabaseStorageCapacity: () => <p>capacity content</p> }),
 );
 vi.mock(
-  '@/features/orgs/projects/database/settings/components/DatabasePiTRSettings',
+  '@/features/orgs/projects/database/backups/components/DatabasePiTRSettings',
   () => ({ DatabasePiTRSettings: () => <p>point-in-time content</p> }),
 );
 vi.mock(

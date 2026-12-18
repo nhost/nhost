@@ -10,10 +10,10 @@ import { FormInput } from '@/components/form/FormInput';
 import { Button } from '@/components/ui/v3/button';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import type { RunService } from '@/features/orgs/projects/common/hooks/useRunServices';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { VerifyDomain } from '@/features/orgs/projects/custom-domains/settings/components/VerifyDomain';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useUpdateRunServiceConfigMutation } from '@/generated/graphql';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { isNotEmptyValue } from '@/lib/utils';
@@ -65,7 +65,7 @@ export default function RunServicePortDomain({
   async function handleSubmit(formValues: RunServicePortFormValues) {
     setLoading(true);
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateRunServiceConfig({
           variables: {

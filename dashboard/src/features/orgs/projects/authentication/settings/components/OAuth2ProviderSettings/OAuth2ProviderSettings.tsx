@@ -25,9 +25,9 @@ import { Input } from '@/components/ui/v3/input';
 import { Switch } from '@/components/ui/v3/switch';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useGetOAuth2ProviderSettingsQuery,
   useUpdateConfigMutation,
@@ -141,7 +141,7 @@ export default function OAuth2ProviderSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfigPromise;
         if (form.formState.dirtyFields.enabled && values.enabled) {

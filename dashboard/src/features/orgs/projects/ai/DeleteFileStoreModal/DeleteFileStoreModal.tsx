@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/ui/v3/checkbox';
 import { Label } from '@/components/ui/v3/label';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import type { GraphiteFileStore } from '@/features/orgs/projects/ai/file-stores/types';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDeleteFileStoreMutation } from '@/generated/graphite';
 
 export interface DeleteFileStoreModalProps {
@@ -41,7 +41,7 @@ export default function DeleteFileStoreModal({
     setLoading(true);
 
     try {
-      await execPromiseWithErrorToast(deleteFileStore, {
+      await executeWithProjectToast(deleteFileStore, {
         loadingMessage: 'Deleting the file store...',
         successMessage: 'The file store has been deleted successfully.',
         errorMessage:

@@ -2,10 +2,10 @@ import type { ApolloClient } from '@apollo/client';
 import { useRouter } from 'next/router';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import type { BaseBucketFormProps } from '@/features/orgs/projects/storage/components/BaseBucketForm';
 import { BaseBucketForm } from '@/features/orgs/projects/storage/components/BaseBucketForm';
 import type { BucketFormValues } from '@/features/orgs/projects/storage/components/BaseBucketForm/bucketFormSchema';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useGetBucketQuery,
   useGetBucketsQuery,
@@ -73,7 +73,7 @@ export default function EditBucketForm({
   const nameChanged = (name: string) => name !== bucketId;
 
   async function handleSubmit(values: BucketFormValues) {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateBucket({
           variables: {

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { CopyToClipboardButton } from '@/components/presentational/CopyToClipboardButton';
 import { Button } from '@/components/ui/v3/button';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDnsLookupCnameLazyQuery } from '@/generated/graphql';
 import { isNotEmptyValue } from '@/lib/utils';
 
@@ -40,7 +40,7 @@ export default function VerifyDomain({
   const handleVerifyDomain = async () => {
     setLoading(true);
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         if (isNotEmptyValue(hostname)) {
           await fireLookupCNAME({

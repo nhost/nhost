@@ -2,9 +2,10 @@ import { CookieConsent } from '@/components/common/CookieConsent';
 import { DialogProvider } from '@/components/common/DialogProvider';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { TooltipProvider } from '@/components/ui/v3/tooltip';
+import { getGitHubCallbackRedirect } from '@/features/orgs/projects/git/common/utils/getGitHubCallbackRedirect';
 import { loadAnalytics } from '@/lib/segment';
 import { NhostApolloProvider } from '@/providers/Apollo';
-import AuthProvider from '@/providers/Auth/AuthProvider';
+import AuthenticationProvider from '@/providers/Authentication/AuthenticationProvider';
 import { ElevationProvider } from '@/providers/Elevation';
 import { NhostProvider } from '@/providers/nhost';
 import {
@@ -56,7 +57,9 @@ function MyApp({ Component, pageProps }: MyAppProps) {
           nhost={nhost}
           connectToDevTools={process.env.NEXT_PUBLIC_ENV === 'dev'}
         >
-          <AuthProvider>
+          <AuthenticationProvider
+            getCallbackRedirect={getGitHubCallbackRedirect}
+          >
             {/* z-index above the z-[9999] dialogs and z-[10000] popovers */}
             <Toaster
               position="bottom-center"
@@ -85,7 +88,7 @@ function MyApp({ Component, pageProps }: MyAppProps) {
                 </TooltipProvider>
               </RetryableErrorBoundary>
             </ThemePreferenceProvider>
-          </AuthProvider>
+          </AuthenticationProvider>
         </NhostApolloProvider>
       </NhostProvider>
     </QueryClientProvider>

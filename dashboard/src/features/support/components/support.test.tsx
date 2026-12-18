@@ -9,7 +9,7 @@ import {
   SupportTicketEventKinds_Enum,
   SupportTicketStatuses_Enum,
 } from '@/generated/graphql';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 import {
   mockMatchMediaValue,
   mockOrganization,
@@ -2421,7 +2421,7 @@ describe('native dashboard support', () => {
   it('drops cached agent tickets immediately when the token loses the staff role', async () => {
     makeAgent();
     function RevokeRole() {
-      const { session, updateSession } = useAuth();
+      const { session, updateSession } = useAuthentication();
       return (
         <button
           type="button"

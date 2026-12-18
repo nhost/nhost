@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAppState } from '@/features/orgs/projects/common/hooks/useAppState';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { getUnpauseErrorMessage } from '@/features/orgs/utils/getUnpauseErrorMessage';
 import {
   GetOrganizationsDocument,
@@ -66,7 +66,7 @@ export default function useUnpauseApplication(): UseUnpauseApplicationReturn {
       return;
     }
 
-    await execPromiseWithErrorToast(unpause, {
+    await executeWithProjectToast(unpause, {
       loadingMessage: 'Starting the project...',
       successMessage: 'The project has been started successfully.',
       errorMessage: getUnpauseErrorMessage,

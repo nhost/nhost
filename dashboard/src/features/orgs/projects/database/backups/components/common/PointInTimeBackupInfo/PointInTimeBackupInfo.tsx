@@ -1,7 +1,7 @@
 import { Info } from 'lucide-react';
 import { TextLink } from '@/components/ui/v3/text-link';
-import usePiTRBaseBackups from '@/features/orgs/hooks/usePiTRBaseBackups/usePiTRBaseBackups';
 import type { BackupOperation } from '@/features/orgs/projects/database/backups/components/common/backup-operation';
+import { usePiTRBaseBackups } from '@/features/orgs/projects/database/backups/hooks/usePiTRBaseBackups';
 import { cn, isEmptyValue } from '@/lib/utils';
 import EarliestBackup from './EarliestBackup';
 import RestoreBackupDialogButton from './RestoreBackupDialogButton';

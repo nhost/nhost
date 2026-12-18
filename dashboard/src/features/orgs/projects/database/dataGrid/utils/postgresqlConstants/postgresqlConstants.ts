@@ -249,8 +249,6 @@ export const postgresFunctions = {
  */
 export const identityTypes: ColumnType[] = ['int2', 'int4', 'int8'];
 
-export const RECOVERY_RETENTION_PERIOD_7 = 7;
-
 /**
  * Maximum length for PostgreSQL identifiers (table and column names).
  *

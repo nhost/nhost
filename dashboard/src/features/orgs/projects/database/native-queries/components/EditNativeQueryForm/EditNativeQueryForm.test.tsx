@@ -100,15 +100,18 @@ vi.mock(
     }),
   }),
 );
-vi.mock('@/features/orgs/utils/execPromiseWithErrorToast', () => ({
-  execPromiseWithErrorToast: async (callback: () => Promise<unknown>) => {
-    try {
-      return await callback();
-    } catch {
-      return undefined;
-    }
-  },
-}));
+vi.mock(
+  '@/features/orgs/projects/common/utils/executeWithProjectToast',
+  () => ({
+    executeWithProjectToast: async (callback: () => Promise<unknown>) => {
+      try {
+        return await callback();
+      } catch {
+        return undefined;
+      }
+    },
+  }),
+);
 
 async function openSqlDialog(user: TestUserEvent) {
   await user.click(screen.getByRole('button', { name: 'Expand SQL editor' }));

@@ -1,5 +1,5 @@
 import { Spinner } from '@/components/ui/v3/spinner';
-import { useIsPiTREnabled } from '@/features/orgs/hooks/useIsPiTREnabled';
+import { useIsPiTREnabled } from '@/features/orgs/projects/database/backups/hooks/useIsPiTREnabled';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import BackupList from './BackupList';
 import PiTREnabledInfoBanner from './PiTREnabledInfoBanner';

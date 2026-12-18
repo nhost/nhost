@@ -9,8 +9,8 @@ import { FormPasswordInput } from '@/components/form/FormPasswordInput';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { RemoteAppGetUsersAndAuthRolesQuery } from '@/generated/graphql';
 import {
   useGetSignInMethodsQuery,
@@ -94,7 +94,7 @@ export default function EditUserPasswordForm({
       client: remoteProjectGQLClient,
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateUserPasswordPromise;
       },

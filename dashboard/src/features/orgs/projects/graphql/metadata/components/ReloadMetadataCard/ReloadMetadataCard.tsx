@@ -8,8 +8,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useReloadMetadataMutation } from '@/features/orgs/projects/graphql/metadata/hooks/useReloadMetadataMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export default function ReloadMetadataCard() {
   const [reloadRemoteSchemas, setReloadRemoteSchemas] = useState(false);
@@ -19,7 +19,7 @@ export default function ReloadMetadataCard() {
     useReloadMetadataMutation();
 
   const handleReload = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         const result = await reloadMetadata({
           args: {

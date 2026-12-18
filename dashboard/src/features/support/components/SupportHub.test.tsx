@@ -1,6 +1,6 @@
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
-import { AuthContext } from '@/providers/Auth';
+import { AuthenticationContext } from '@/providers/Authentication';
 import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
 import { render, screen } from '@/tests/testUtils';
 import { getSupportHubLayout } from './SupportArea';
@@ -28,7 +28,7 @@ afterAll(() => server.close());
 describe('SupportHub', () => {
   it('works for signed-out visitors without loading session data', async () => {
     render(
-      <AuthContext.Provider
+      <AuthenticationContext.Provider
         value={{
           user: null,
           session: null,
@@ -37,11 +37,10 @@ describe('SupportHub', () => {
           isSigningOut: false,
           signout: vi.fn(async () => {}),
           updateSession: vi.fn(),
-          clearIsSigningOut: vi.fn(),
         }}
       >
         {getSupportHubLayout(<SupportHub />)}
-      </AuthContext.Provider>,
+      </AuthenticationContext.Provider>,
     );
 
     expect(

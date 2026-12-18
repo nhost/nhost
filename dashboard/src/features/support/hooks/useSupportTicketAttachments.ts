@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   attachmentValidationError,
   type SupportAttachmentUploaded,
@@ -12,6 +11,7 @@ import {
   type DashboardSupportAttachmentsQuery,
 } from '@/generated/graphql';
 import { downloadBlob } from '@/utils/downloadBlob';
+import { executeWithToast } from '@/utils/executeWithToast';
 import { showErrorToast } from '@/utils/toast';
 import { useSupportSession } from './useSupportSession';
 
@@ -195,14 +195,11 @@ export function useSupportTicketAttachments(
           return;
         }
       }
-      return execPromiseWithErrorToast(
-        () => upload.mutateAsync({ files, onUploaded }),
-        {
-          loadingMessage: 'Uploading files…',
-          successMessage: 'Files uploaded',
-          errorMessage: 'Unable to upload files.',
-        },
-      );
+      return executeWithToast(() => upload.mutateAsync({ files, onUploaded }), {
+        loadingMessage: 'Uploading files…',
+        successMessage: 'Files uploaded',
+        errorMessage: 'Unable to upload files.',
+      });
     },
     removeUpload: (id: number) => {
       if (!uploading) {

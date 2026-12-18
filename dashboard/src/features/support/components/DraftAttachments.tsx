@@ -12,7 +12,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type {
   DraftFile,
   SupportAttachmentDraftController,
@@ -22,6 +21,7 @@ import type {
   SupportAttachmentUploaded,
 } from '@/features/support/utils/attachments';
 import { cn } from '@/lib/utils';
+import { executeWithToast } from '@/utils/executeWithToast';
 import { SupportError } from './SupportArea';
 import type { RemoveSupportAttachmentTokens } from './SupportMarkdownEditor';
 
@@ -119,7 +119,7 @@ export default function DraftAttachments({
       operation.type === 'remove'
         ? draft.uploads.find((item) => item.id === operation.id)
         : undefined;
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithToast(
       () => draft.action.mutateAsync(operation),
       {
         loadingMessage,

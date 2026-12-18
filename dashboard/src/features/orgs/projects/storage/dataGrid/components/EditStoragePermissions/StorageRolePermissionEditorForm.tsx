@@ -10,6 +10,7 @@ import { Form } from '@/components/form/Form';
 import { Alert } from '@/components/ui/v3/alert';
 import { ButtonWithLoading as Button } from '@/components/ui/v3/button';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useManagePermissionMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useManagePermissionMutation';
 import type { HasuraMetadataPermission } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
 import type { GroupNode } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils';
@@ -18,7 +19,6 @@ import {
   wrapPermissionsInAGroup,
 } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { isNotEmptyValue } from '@/lib/utils';
 import type { DialogFormProps } from '@/types/common';
 import StorageRowPermissionsSection from './StorageRowPermissionsSection';
@@ -151,7 +151,7 @@ export default function StorageRolePermissionEditorForm({
       check: dbAction === 'insert' ? permissionFilter : permission?.check,
     };
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await managePermission({
           role,
@@ -200,7 +200,7 @@ export default function StorageRolePermissionEditorForm({
       mode: 'delete',
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deletePermissionPromise;
         await queryClient.invalidateQueries({

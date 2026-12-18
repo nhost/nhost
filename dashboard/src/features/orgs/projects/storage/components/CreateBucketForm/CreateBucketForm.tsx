@@ -1,10 +1,10 @@
 import type { ApolloClient } from '@apollo/client';
 import { useRouter } from 'next/router';
 import { useDialog } from '@/components/common/DialogProvider';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import type { BaseBucketFormProps } from '@/features/orgs/projects/storage/components/BaseBucketForm';
 import { BaseBucketForm } from '@/features/orgs/projects/storage/components/BaseBucketForm';
 import type { BucketFormValues } from '@/features/orgs/projects/storage/components/BaseBucketForm/bucketFormSchema';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useGetBucketsQuery,
   useInsertBucketMutation,
@@ -31,7 +31,7 @@ export default function CreateBucketForm({
   });
 
   async function handleSubmit(values: BucketFormValues) {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await insertBucket({
           variables: {

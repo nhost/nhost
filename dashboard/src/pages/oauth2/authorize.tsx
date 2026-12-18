@@ -8,7 +8,7 @@ import { Container } from '@/components/layout/Container';
 import { Badge } from '@/components/ui/v3/badge';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 import { useNhostClient } from '@/providers/nhost';
 
 type AuthorizationRequest = Omit<OAuth2LoginResponse, 'issuer'> & {
@@ -29,7 +29,11 @@ function clientDisplayName(info: AuthorizationRequest): string {
 export default function OAuth2AuthorizePage() {
   const router = useRouter();
   const nhost = useNhostClient();
-  const { isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
+  const {
+    isAuthenticated,
+    isLoading: isAuthenticationLoading,
+    user,
+  } = useAuthentication();
 
   const requestId =
     typeof router.query.request_id === 'string'
@@ -44,7 +48,7 @@ export default function OAuth2AuthorizePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isAuthLoading || !router.isReady) {
+    if (isAuthenticationLoading || !router.isReady) {
       return;
     }
 
@@ -53,15 +57,15 @@ export default function OAuth2AuthorizePage() {
         ? `/oauth2/authorize?request_id=${encodeURIComponent(requestId)}`
         : '/oauth2/authorize';
       // Both are needed: the query param is used by GuestGuard for
-      // email/password sign-in, while sessionStorage is used by AuthProvider for
+      // email/password sign-in, while sessionStorage is used by AuthenticationProvider for
       // OAuth sign-in (where the redirect to the external provider loses the query param).
       sessionStorage.setItem('postSignInRedirect', consentPath);
       router.replace(`/signin?redirect=${encodeURIComponent(consentPath)}`);
     }
-  }, [isAuthLoading, isAuthenticated, router, requestId]);
+  }, [isAuthenticationLoading, isAuthenticated, router, requestId]);
 
   useEffect(() => {
-    if (!router.isReady || isAuthLoading || !isAuthenticated) {
+    if (!router.isReady || isAuthenticationLoading || !isAuthenticated) {
       return;
     }
 
@@ -88,7 +92,13 @@ export default function OAuth2AuthorizePage() {
     };
 
     fetchAuthRequest();
-  }, [nhost, requestId, router.isReady, isAuthLoading, isAuthenticated]);
+  }, [
+    nhost,
+    requestId,
+    router.isReady,
+    isAuthenticationLoading,
+    isAuthenticated,
+  ]);
 
   const handleAuthorize = useCallback(async () => {
     if (!authRequest) {
@@ -110,7 +120,7 @@ export default function OAuth2AuthorizePage() {
     }
   }, [authRequest, nhost]);
 
-  if (isAuthLoading || !router.isReady || !isAuthenticated) {
+  if (isAuthenticationLoading || !router.isReady || !isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Spinner size="small">

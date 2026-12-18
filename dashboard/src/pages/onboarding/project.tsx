@@ -26,9 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/v3/select';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { getCreateProjectErrorMessage } from '@/features/orgs/utils/getCreateProjectErrorMessage';
 import {
   useInsertOrgApplicationMutation,
@@ -37,6 +35,7 @@ import {
 import { useUserData } from '@/hooks/useUserData';
 import { analytics } from '@/lib/segment';
 import { isNotEmptyValue } from '@/lib/utils';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 const projectSchema = z.object({
   organizationId: z.string().min(1, 'Please select an organization'),
@@ -99,7 +98,7 @@ export default function OnboardingProjectPage() {
 
     const slug = slugify(data.projectName, { lower: true, strict: true });
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         const response = await insertApp({
           variables: {
@@ -330,7 +329,7 @@ export default function OnboardingProjectPage() {
 OnboardingProjectPage.getLayout = function getLayout(page: ReactElement) {
   return (
     <StandaloneLayout title="Onboarding - Create Project">
-      <AuthGuard>{page}</AuthGuard>
+      {page}
     </StandaloneLayout>
   );
 };

@@ -5,10 +5,10 @@ import { RetryableErrorBoundary } from '@/components/presentational/RetryableErr
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Switch } from '@/components/ui/v3/switch';
 import { TextLink } from '@/components/ui/v3/text-link';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { EditRepositoryAndBranchSettings } from '@/features/orgs/projects/git/common/components/EditRepositoryAndBranchSettings';
 import type { EditRepositorySettingsFormData } from '@/features/orgs/projects/git/common/components/EditRepositorySettings';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useConnectGithubRepoMutation,
   useUpdateApplicationMutation,
@@ -48,7 +48,7 @@ export default function EditRepositorySettingsModal({
   const handleEditGitHubIntegration = async (
     data: EditRepositorySettingsFormData,
   ) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await connectGithubRepo({
           variables: {

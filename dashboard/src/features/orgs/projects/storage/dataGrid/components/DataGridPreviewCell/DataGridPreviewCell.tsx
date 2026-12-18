@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { downloadBlob } from '@/utils/downloadBlob';
 import { showErrorToast } from '@/utils/toast';
 import { previewableFileTypes } from './constants';
@@ -59,7 +59,7 @@ export default function DataGridPreviewCell({
       return;
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         try {
           const source = await getFileSource({

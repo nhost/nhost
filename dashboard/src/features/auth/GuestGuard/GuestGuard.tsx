@@ -2,7 +2,7 @@ import { useRouter } from 'next/router';
 import { type PropsWithChildren, useEffect } from 'react';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 /**
  * Renders its children only for visitors who are not signed in. A signed-in
@@ -12,7 +12,7 @@ import { useAuth } from '@/providers/Auth';
 export default function GuestGuard({ children }: PropsWithChildren) {
   const router = useRouter();
   const isPlatform = useIsPlatform();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuthentication();
 
   useEffect(() => {
     if (isPlatform && (isLoading || !isAuthenticated)) {

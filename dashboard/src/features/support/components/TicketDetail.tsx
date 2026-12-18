@@ -30,7 +30,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportSubscription } from '@/features/support/hooks/useSupportSubscription';
 import type { SupportTicketAttachment } from '@/features/support/hooks/useSupportTicketAttachments';
@@ -53,6 +52,7 @@ import {
   type SupportTickets_Set_Input,
 } from '@/generated/graphql';
 import { copy } from '@/utils/copy';
+import { executeWithToast } from '@/utils/executeWithToast';
 import { SupportBreadcrumb, SupportError } from './SupportArea';
 import { TicketSeverity, TicketStatus } from './TicketBadges';
 import TicketConversation from './TicketConversation';
@@ -181,7 +181,7 @@ export default function TicketDetail() {
   });
   const { isPending } = update;
   async function changeTicket(changes: SupportTickets_Set_Input) {
-    await execPromiseWithErrorToast(() => update.mutateAsync(changes), {
+    await executeWithToast(() => update.mutateAsync(changes), {
       loadingMessage: 'Updating ticket…',
       successMessage: 'Ticket updated',
       errorMessage: 'Unable to update this ticket. Please try again.',

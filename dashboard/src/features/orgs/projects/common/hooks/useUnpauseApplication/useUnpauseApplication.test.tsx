@@ -12,7 +12,7 @@ interface Deferred<T> {
 }
 
 const mocks = vi.hoisted(() => ({
-  execPromiseWithErrorToast: vi.fn(),
+  executeWithProjectToast: vi.fn(),
   refetchQueries: vi.fn(),
   track: vi.fn(),
   unpauseApplication: vi.fn(),
@@ -39,9 +39,12 @@ vi.mock('@/features/orgs/projects/hooks/useOrgs', () => ({
   useOrgs: mocks.useOrgs,
 }));
 
-vi.mock('@/features/orgs/utils/execPromiseWithErrorToast', () => ({
-  execPromiseWithErrorToast: mocks.execPromiseWithErrorToast,
-}));
+vi.mock(
+  '@/features/orgs/projects/common/utils/executeWithProjectToast',
+  () => ({
+    executeWithProjectToast: mocks.executeWithProjectToast,
+  }),
+);
 
 vi.mock('@/generated/graphql', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/generated/graphql')>();
@@ -100,7 +103,7 @@ describe('useUnpauseApplication', () => {
     mocks.useUnpauseApplicationMutation.mockReturnValue([
       mocks.unpauseApplication,
     ]);
-    mocks.execPromiseWithErrorToast.mockImplementation(
+    mocks.executeWithProjectToast.mockImplementation(
       async (call: () => Promise<unknown>) => {
         try {
           return await call();

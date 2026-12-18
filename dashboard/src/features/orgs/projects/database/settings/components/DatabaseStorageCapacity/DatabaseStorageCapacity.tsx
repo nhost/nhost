@@ -17,11 +17,11 @@ import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { useAppState } from '@/features/orgs/projects/common/hooks/useAppState';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { DatabaseStorageCapacityWarning } from '@/features/orgs/projects/database/settings/components/DatabaseStorageCapacityWarning';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useGetPersistentVolumesEncryptedQuery,
   useGetPostgresSettingsQuery,
@@ -125,7 +125,7 @@ export default function DatabaseStorageCapacity() {
   }
 
   async function handleSubmit(formValues: DatabaseStorageCapacityFormValues) {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfig({
           variables: {

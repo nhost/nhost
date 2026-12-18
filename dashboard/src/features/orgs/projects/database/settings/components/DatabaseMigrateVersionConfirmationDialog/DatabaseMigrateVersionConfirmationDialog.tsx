@@ -3,10 +3,10 @@ import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettings
 import { useDialog } from '@/components/common/DialogProvider';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useEstimatedDatabaseMigrationDowntime } from '@/features/orgs/projects/database/common/hooks/useEstimatedDatabaseMigrationDowntime';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetPostgresSettingsDocument,
   useUpdateDatabaseVersionMutation,
@@ -40,7 +40,7 @@ export default function DatabaseMigrateVersionConfirmationDialog({
   async function handleClick() {
     setLoading(true);
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updatePostgresMajor({
           variables: {

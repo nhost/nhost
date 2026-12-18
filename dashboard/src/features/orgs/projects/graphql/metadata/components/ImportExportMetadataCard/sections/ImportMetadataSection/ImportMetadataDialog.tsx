@@ -14,9 +14,9 @@ import {
 } from '@/components/ui/v3/dialog';
 import { Label } from '@/components/ui/v3/label';
 import { useGetMetadata } from '@/features/orgs/projects/common/hooks/useGetMetadata';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useReplaceMetadataMutation } from '@/features/orgs/projects/graphql/metadata/hooks/useReplaceMetadataMutation';
 import { readMetadataFile } from '@/features/orgs/projects/graphql/metadata/utils/readMetadataFile';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { cn } from '@/lib/utils';
 import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';
@@ -64,7 +64,7 @@ export default function ImportMetadataDialog() {
   };
 
   const handleImportConfirm = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await replaceMetadata({
           oldMetadata,

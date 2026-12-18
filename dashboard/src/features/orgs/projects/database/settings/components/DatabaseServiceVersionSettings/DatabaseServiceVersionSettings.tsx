@@ -17,6 +17,7 @@ import {
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { useAppState } from '@/features/orgs/projects/common/hooks/useAppState';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useGetPostgresVersion } from '@/features/orgs/projects/database/common/hooks/useGetPostgresVersion';
 import { useIsDatabaseMigrating } from '@/features/orgs/projects/database/common/hooks/useIsDatabaseMigrating';
 import { DatabaseMigrateDisabledError } from '@/features/orgs/projects/database/settings/components/DatabaseMigrateDisabledError';
@@ -26,7 +27,6 @@ import { DatabaseMigrateVersionConfirmationDialog } from '@/features/orgs/projec
 import { splitPostgresMajorMinorVersions } from '@/features/orgs/projects/database/settings/utils/splitPostgresMajorMinorVersions';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetPostgresSettingsDocument,
   Software_Type_Enum,
@@ -242,7 +242,7 @@ export default function DatabaseServiceVersionSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfigPromise;
         form.reset(formValues);

@@ -1,6 +1,6 @@
 import { useRouter } from 'next/router';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useRefreshMaterializedViewMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useRefreshMaterializedViewMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export interface UseRefreshMaterializedViewOptions {
   refetch: () => Promise<unknown>;
@@ -20,7 +20,7 @@ export default function useRefreshMaterializedView({
       return;
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await mutateAsync({ schema: schemaSlug, table: tableSlug });
         await refetch();

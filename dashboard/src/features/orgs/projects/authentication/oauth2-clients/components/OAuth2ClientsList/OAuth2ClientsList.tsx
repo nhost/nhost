@@ -17,7 +17,7 @@ import {
 import { Separator } from '@/components/ui/v3/separator';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import { EditOAuth2ClientForm } from '@/features/orgs/projects/authentication/oauth2-clients/components/EditOAuth2ClientForm';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import type { GetOAuth2ClientsQuery } from '@/generated/graphql';
 import {
   GetOAuth2ClientsDocument,
@@ -67,7 +67,7 @@ export default function OAuth2ClientsList({
         primaryButtonText: 'Delete',
         primaryButtonColor: 'error',
         onPrimaryAction: async () => {
-          await execPromiseWithErrorToast(
+          await executeWithProjectToast(
             async () => {
               await deleteOAuth2Client({
                 variables: { clientId: client.clientId },

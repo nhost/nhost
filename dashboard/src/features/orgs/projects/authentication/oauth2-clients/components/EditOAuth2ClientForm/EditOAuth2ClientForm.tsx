@@ -20,7 +20,7 @@ import { Separator } from '@/components/ui/v3/separator';
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import ScopePicker from '@/features/orgs/projects/authentication/oauth2/ScopePicker';
 import { generateClientSecret } from '@/features/orgs/projects/authentication/oauth2/utils';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import type { GetOAuth2ClientsQuery } from '@/generated/graphql';
 import {
   GetOAuth2ClientsDocument,
@@ -134,7 +134,7 @@ export default function EditOAuth2ClientForm({
       changes.clientSecretHash = bcrypt.hashSync(pendingSecret, salt);
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateOAuth2Client({
           variables: {
@@ -164,7 +164,7 @@ export default function EditOAuth2ClientForm({
         primaryButtonText: 'Remove Secret',
         primaryButtonColor: 'error',
         onPrimaryAction: async () => {
-          await execPromiseWithErrorToast(
+          await executeWithProjectToast(
             async () => {
               await updateOAuth2Client({
                 variables: {

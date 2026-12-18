@@ -13,12 +13,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/v3/dialog';
-import { useRestoreApplicationDatabasePiTR } from '@/features/orgs/hooks/useRestoreApplicationDatabasePiTR';
 import BackupScheduledInfo from '@/features/orgs/projects/database/backups/components/common/BackupScheduledInfo';
 import {
   BACKUP_OPERATION_COPY,
   type BackupOperation,
 } from '@/features/orgs/projects/database/backups/components/common/backup-operation';
+import { useRestoreApplicationDatabasePiTR } from '@/features/orgs/projects/database/backups/hooks/useRestoreApplicationDatabasePiTR';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';

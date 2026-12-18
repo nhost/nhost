@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import { useCallback } from 'react';
 import { useDialog } from '@/components/common/DialogProvider';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { BaseLogicalModelForm } from '@/features/orgs/projects/database/native-queries/components/BaseLogicalModelForm';
 import { useGetLogicalModels } from '@/features/orgs/projects/database/native-queries/hooks/useGetLogicalModels';
 import { useLogicalModelMetadataMutation } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation';
@@ -10,7 +11,6 @@ import {
   type LogicalModelFormValues,
 } from '@/features/orgs/projects/database/native-queries/utils/buildLogicalModelDTO';
 import { logicalModelFieldsToForm } from '@/features/orgs/projects/database/native-queries/utils/logicalModelFieldsToForm';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { DialogFormProps } from '@/types/common';
 import type { LogicalModelItem } from '@/utils/hasura-api/generated/schemas';
 
@@ -42,7 +42,7 @@ export default function EditLogicalModelForm({
   );
 
   async function handleSubmit(nextValues: LogicalModelFormValues) {
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithProjectToast(
       () =>
         updateLogicalModel({
           ...buildLogicalModelDTO(nextValues),

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { analytics } from '@/lib/segment';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export default function Analytics() {
-  const { user } = useAuth();
+  const { user } = useAuthentication();
   const { orgs } = useOrgs();
   const lastGroupedOrganizationsSignature = useRef<string | null>(null);
 

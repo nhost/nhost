@@ -5,8 +5,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/v3/popover';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useStorageMaintenance } from '@/features/orgs/projects/storage/hooks/useStorageMaintenance';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export default function StorageMaintenanceButton() {
   const {
@@ -20,7 +20,7 @@ export default function StorageMaintenanceButton() {
   const totalIssues = orphanCount + brokenMetadataCount;
 
   function handleDeleteOrphans() {
-    execPromiseWithErrorToast(
+    executeWithProjectToast(
       async () => {
         await deleteOrphans();
         await refetch();
@@ -34,7 +34,7 @@ export default function StorageMaintenanceButton() {
   }
 
   function handleDeleteBroken() {
-    execPromiseWithErrorToast(
+    executeWithProjectToast(
       async () => {
         await deleteBroken();
         await refetch();

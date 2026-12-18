@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { RelationshipFormDialog } from '@/features/orgs/projects/database/native-queries/components/RelationshipFormDialog';
 import { useGetNativeQueries } from '@/features/orgs/projects/database/native-queries/hooks/useGetNativeQueries';
 import { useNativeQueryMetadataMutation } from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation';
@@ -27,7 +28,6 @@ import {
   removeNativeQueryRelationship,
   updateNativeQueryRelationship,
 } from '@/features/orgs/projects/database/native-queries/utils/updateNativeQueryRelationship';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type {
   LogicalModelItem,
   NativeQueryItem,
@@ -140,7 +140,7 @@ export default function NativeQueryRelationships({
     transform: (current: NativeQueryItem) => NativeQueryItem,
     messages: { loading: string; success: string; error: string },
   ) => {
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithProjectToast(
       async () => {
         const { data: latestQueries, error } = await refetchNativeQueries();
         if (error) {

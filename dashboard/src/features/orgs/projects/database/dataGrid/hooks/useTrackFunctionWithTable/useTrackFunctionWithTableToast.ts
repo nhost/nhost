@@ -1,4 +1,4 @@
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import type { FunctionConfiguration } from '@/utils/hasura-api/generated/schemas';
 import type { UseTrackFunctionWithTableOptions } from './useTrackFunctionWithTable';
 import useTrackFunctionWithTable from './useTrackFunctionWithTable';
@@ -21,7 +21,7 @@ export default function useTrackFunctionWithTableToast(
       ? 'Failed to track table and function.'
       : 'Failed to track function.';
 
-    await execPromiseWithErrorToast(() => trackFunction(configuration), {
+    await executeWithProjectToast(() => trackFunction(configuration), {
       loadingMessage,
       successMessage,
       errorMessage,
@@ -29,7 +29,7 @@ export default function useTrackFunctionWithTableToast(
   }
 
   async function untrackFunctionWithToast() {
-    await execPromiseWithErrorToast(() => untrackFunction(), {
+    await executeWithProjectToast(() => untrackFunction(), {
       loadingMessage: 'Untracking function...',
       successMessage: 'Function untracked successfully.',
       errorMessage: 'Failed to untrack function.',

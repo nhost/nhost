@@ -2,10 +2,10 @@ import { Download, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { fetchExportMetadata } from '@/features/orgs/projects/common/utils/fetchExportMetadata';
 import { generateAppServiceUrl } from '@/features/orgs/projects/common/utils/generateAppServiceUrl';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export default function ExportMetadataSection() {
   const [isExporting, setIsExporting] = useState(false);
@@ -13,7 +13,7 @@ export default function ExportMetadataSection() {
 
   const handleExport = async () => {
     setIsExporting(true);
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         const appUrl = generateAppServiceUrl(
           project!.subdomain,

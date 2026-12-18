@@ -3,6 +3,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import type {
@@ -13,7 +14,6 @@ import {
   BaseSecretForm,
   baseSecretFormValidationSchema,
 } from '@/features/orgs/projects/secrets/settings/components/BaseSecretForm';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useInsertSecretMutation } from '@/generated/graphql';
 import type { MakeRequired } from '@/types/common';
 
@@ -62,7 +62,7 @@ export default function CreateSecretForm({
     });
 
     try {
-      await execPromiseWithErrorToast(
+      await executeWithProjectToast(
         async () => {
           await insertSecretPromise;
           await onSubmit?.();

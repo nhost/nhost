@@ -5,10 +5,10 @@ import { useForm } from 'react-hook-form';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Form } from '@/components/ui/v3/form';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useComputedFieldDependents } from '@/features/orgs/projects/database/dataGrid/hooks/useComputedFieldDependents';
 import { useComputedFieldMetadataMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useComputedFieldMetadataMutation';
 import type { PostgresFunction } from '@/features/orgs/projects/database/dataGrid/hooks/usePostgresFunctionsQuery';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { cn } from '@/lib/utils';
 import type {
   ComputedFieldItem,
@@ -102,7 +102,7 @@ export default function ComputedFieldRowForm({
   const handleSubmit = form.handleSubmit(async (values) => {
     const args = formValuesToAddComputedFieldArgs(values, table, source);
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       () => editComputedField({ args, original: field }),
       {
         loadingMessage: 'Updating computed field...',
