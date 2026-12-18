@@ -14,6 +14,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/nhost/nhost/internal/lib/clienv"
 	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/constellation/controller"
 	"github.com/nhost/nhost/services/constellation/server"
@@ -269,8 +270,35 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
+// ConfigFromEnv loads Constellation's service settings and configures an
+// HTTP server's timeouts. The caller provides the address and starts serving.
+func ConfigFromEnv(ctx context.Context) (server.Config, *http.Server, error) {
+	type config struct {
+		service server.Config
+		server  *http.Server
+	}
+
+	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (config, error) {
+		httpServer, err := configuredHTTPServer(cmd)
+		if err != nil {
+			return config{}, err
+		}
+
+		return config{service: serviceConfig(cmd), server: httpServer}, nil
+	}, flagBindAddress, flagDebug, flagLogFormatTEXT, flagProfileAddress)
+	if err != nil {
+		return server.Config{}, nil, fmt.Errorf(
+			"loading Constellation config: %w",
+			err,
+		)
+	}
+
+	return cfg.service, cfg.server, nil
+}
+
 func serviceConfig(cmd *cli.Command) server.Config {
 	return server.Config{
+		BasePath:                         "",
 		MetadataPath:                     cmd.String(flagMetadataPath),
 		MetadataDatabaseURL:              cmd.String(flagMetadataDatabaseURL),
 		AdminSecret:                      cmd.String(flagAdminSecret),
@@ -279,6 +307,7 @@ func serviceConfig(cmd *cli.Command) server.Config {
 		SubscriptionPollInterval:         cmd.Duration(flagSubscriptionPollInterval),
 		DevMode:                          cmd.Bool(flagDevMode),
 		EnablePlayground:                 cmd.Bool(flagEnablePlayground),
+		PlaygroundOmitBasePath:           nil,
 		CORSAllowedOrigins:               cmd.StringSlice(flagCORSAllowedOrigins),
 		GraphQLRequestBodyLimitBytes:     cmd.Int64(flagGraphQLRequestBodyLimitBytes),
 		HasuraUpstreamURL:                cmd.String(flagHasuraUpstreamURL),

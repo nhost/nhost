@@ -33,22 +33,23 @@ func checkGinPrefix(prefix string) error {
 	return oapi.CheckGinPrefix(canonical) //nolint:wrapcheck // prefixError adds the context.
 }
 
-// validatePrefix compiles Auth's OpenAPI request matcher for prefix before any
-// external work, so an invalid prefix fails before the pool opens. Build then
-// attaches the same compiled matcher, with JWT authentication, once the
-// controller exists. It returns the canonical prefix for route registration
-// and middleware path checks. For example, the rate limiter must strip "/v1"
-// rather than "/v1/" to keep the leading slash in "/signin/email-password".
+// validatePrefix compiles Auth's OpenAPI request matcher for the mounted prefix,
+// basePath followed by the canonical prefix, before any external work, so an
+// invalid prefix fails before the pool opens. Build then attaches the same
+// compiled matcher, with JWT authentication, once the controller exists. It
+// returns the mounted prefix for route registration and middleware path checks.
+// For example, under the engine the rate limiter must strip "/auth/v1" rather
+// than "/auth/v1/" to keep the leading slash in "/signin/email-password".
 // Errors keep Auth's order: server variables, a missing leading slash, Gin's
 // rules, then the request router's URL and pattern errors. A failure in the
 // embedded schema is not blamed on the prefix.
-func validatePrefix(prefix string) (*oapi.RequestRouter, string, error) {
+func validatePrefix(prefix, basePath string) (*oapi.RequestRouter, string, error) {
 	spec, err := api.GetSpec()
 	if err != nil {
 		return nil, "", fmt.Errorf("loading OpenAPI schema: %w", err)
 	}
 
-	canonical := oapi.CanonicalPrefix(prefix)
+	canonical := basePath + oapi.CanonicalPrefix(prefix)
 	requestRouter, routerErr := oapi.NewRequestRouter(spec, canonical)
 
 	var invalid *oapi.APIPrefixError

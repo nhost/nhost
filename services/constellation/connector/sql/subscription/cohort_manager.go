@@ -153,7 +153,7 @@ func (m *cohortManager) findOrCreateCohort(
 
 // removeSubscription removes a subscription from its cohort.
 func (m *cohortManager) removeSubscription(ctx context.Context, subID string) {
-	logger := oapimw.LoggerFromContext(ctx)
+	logger := subscriptionLogger(ctx, m.logger)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -427,12 +427,10 @@ func (m *cohortManager) getOrBuildSQL(
 
 // stopPolling seals subscription admission and signals pollers without joining.
 func (m *cohortManager) stopPolling(ctx context.Context) {
-	logger := oapimw.LoggerFromContext(ctx)
-
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	logger.InfoContext(
+	m.logger.InfoContext(
 		ctx, "shutting down cohort manager",
 		slog.Int("cohorts", len(m.cohorts)),
 	)
@@ -451,4 +449,14 @@ func (m *cohortManager) stopPolling(ctx context.Context) {
 // computeDataHash computes an xxhash of the data for change detection.
 func computeDataHash(data []byte) string {
 	return strconv.FormatUint(xxhash.Sum64(data), 16)
+}
+
+func subscriptionLogger(ctx context.Context, manager *slog.Logger) *slog.Logger {
+	// LoggerFromContext returns the process default when no request logger is present.
+	logger := oapimw.LoggerFromContext(ctx)
+	if logger == slog.Default() || logger == nil {
+		return manager
+	}
+
+	return logger
 }

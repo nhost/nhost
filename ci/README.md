@@ -10,6 +10,9 @@ capacity; the fleet can allocate larger instances.
   Changelog tooling, scans, and dependency updates use `nhost-aarch64-2c2g`.
 - Standard project builds explicitly select `4c8g` on both Linux architectures.
   Check-only callers use one ARM runner; frontend checks retain x86_64.
+- The engine's live integration suite runs only on `nhost-x86_64-8c16g` with a
+  90-minute timeout. Its codec smoke jobs test the `wf_check` image artifacts
+  natively on `nhost-x86_64-4c8g` and `nhost-aarch64-4c8g`.
 - PostgreSQL and Nix cache checks use `nhost-aarch64-16c32g` and
   `nhost-x86_64-8c16g`.
 - Vercel callers pass a single full runner label through the required `RUNS_ON`
@@ -31,6 +34,17 @@ Use profile labels alone, not generic `self-hosted` labels. Keep project tools
 in pinned Nix shells: these hosts are not Ubuntu, and job containers are
 unsupported. Preserve the approval gate and exact approved SHA before running
 PR code. The Nhost runner group must allow this repository.
+
+## Final status check
+
+The final status check ignores pending and failed runs of `ci_safe_to_test.yaml`
+and `engine_integration.yaml`. To make another workflow advisory, add its path
+from the repository root to `ADVISORY` in `.github/workflows/ci_final_status_check.yaml`.
+Don't use `continue-on-error`: failures should stay visible without blocking merges.
+
+If a blocking check fails, the final status check can still cancel an engine
+integration run. After approval, `ci_safe_to_test.yaml` can rerun failed or
+cancelled integration runs.
 
 ## Shared check/build workflow
 
@@ -55,6 +69,8 @@ and pass the **approved head SHA**, never a moving PR ref.
 - `BUILD` defaults to false; `CHECKS` defaults to true. Release callers set
   `BUILD: true` and `CHECKS: false`.
 - `VERSION` defaults to `0.0.0-dev`; `DOCKER` defaults to false.
+- `PERSIST_CREDENTIALS` defaults to true; secret-bearing callers that run PR
+  code and do not need Git credentials set it to false.
 - `CACHE_TARGET` defaults to `.#packages.{system}.nixops`; `{system}` expands to
   the native Nix system. Receivers can select another cached installable, such
   as `.#devShells.{system}.cache`. Bootstrap/refresh callers that build and upload

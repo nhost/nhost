@@ -168,9 +168,11 @@ func (p *FakeReadCloserWrapper) Close() error {
 }
 
 func (ctrl *Controller) manipulateImage(
-	object io.ReadCloser, size uint64, opts image.Options,
+	ctx context.Context, object io.ReadCloser, size uint64, opts image.Options,
 ) (io.ReadCloser, int64, *APIError) {
 	defer object.Close()
+
+	logger := oapimw.LoggerFromContext(ctx)
 
 	buf := &bytes.Buffer{}
 
@@ -178,7 +180,7 @@ func (ctrl *Controller) manipulateImage(
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
-				slog.Error("panic in image manipulation", slog.Any("panic", r))
+				logger.ErrorContext(ctx, "panic in image manipulation", slog.Any("panic", r))
 
 				done <- fmt.Errorf("panic in image manipulation: %v", r) //nolint: err113
 			}
@@ -197,7 +199,9 @@ func (ctrl *Controller) manipulateImage(
 			return nil, 0, BadDataError(err, err.Error())
 		}
 
-		slog.Error("image manipulation failed", slog.String("error", err.Error()))
+		logger.ErrorContext(
+			ctx, "image manipulation failed", slog.String("error", err.Error()),
+		)
 
 		return nil, 0, InternalServerError(err)
 	}
@@ -236,6 +240,7 @@ type processedFile struct {
 }
 
 func (ctrl *Controller) processFileToDownload(
+	ctx context.Context,
 	downloadFunc getFileFunc,
 	fileMetadata api.FileMetadata,
 	cacheControl string,
@@ -284,7 +289,7 @@ func (ctrl *Controller) processFileToDownload(
 	if !opts.IsEmpty() && statusCode != http.StatusNotModified &&
 		statusCode != http.StatusPreconditionFailed {
 		body, contentLength, apiErr = ctrl.manipulateImage(
-			body, uint64(contentLength), opts, //nolint:gosec
+			ctx, body, uint64(contentLength), opts, //nolint:gosec
 		)
 		if apiErr != nil {
 			return nil, apiErr
@@ -407,6 +412,7 @@ func (ctrl *Controller) GetFile(
 	}
 
 	processedFile, apiErr := ctrl.processFileToDownload(
+		ctx,
 		downloadFunc,
 		fileMetadata,
 		bucketMetadata.CacheControl,

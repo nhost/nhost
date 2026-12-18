@@ -29,6 +29,7 @@ import (
 	plannerpkg "github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/graph"
 	"github.com/nhost/nhost/services/constellation/metadata"
+	metadatamock "github.com/nhost/nhost/services/constellation/metadata/mock"
 	"github.com/vektah/gqlparser/v2/ast"
 	"go.uber.org/mock/gomock"
 )
@@ -978,6 +979,74 @@ func TestRun_ReloadReplacesInconsistencies(t *testing.T) {
 		ctrl.Close(t.Context())
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run did not exit after context cancel")
+	}
+}
+
+// TestWatchMetadata_SubscriptionLogsUseControllerLogger checks that the
+// subscription cohort managers of the initial and reloaded states log through
+// the injected logger instead of the process default.
+func TestWatchMetadata_SubscriptionLogsUseControllerLogger(t *testing.T) {
+	t.Parallel()
+
+	var output bytes.Buffer
+
+	logger := slog.New(slog.NewJSONHandler(&output, nil)).With("service", "constellation")
+	source := metadatamock.NewMockSource(gomock.NewController(t))
+	snapshot := func() *metadata.Metadata {
+		m, err := metadata.FromHasuraJSON(
+			[]byte(
+				`{"version":3,"sources":[{"name":"db","kind":"sqlite","configuration":{"connection_info":{"database_url":":memory:"}},"tables":[]}]}`,
+			),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return m
+	}
+
+	updates := make(chan metadata.Update, 1)
+	updates <- metadata.Update{Metadata: snapshot(), Err: nil}
+
+	close(updates)
+	source.EXPECT().InitialLoad(gomock.Any()).Return(snapshot(), nil)
+	source.EXPECT().Watch(gomock.Any()).Return(updates)
+
+	ctrl, err := controller.New(t.Context(), time.Second, "", false, nil, source, logger, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctrl.WatchMetadata(t.Context(), logger)
+	ctrl.Close(t.Context())
+
+	counts := map[string]int{}
+
+	for line := range strings.SplitSeq(strings.TrimSuffix(output.String(), "\n"), "\n") {
+		var event struct {
+			Message string `json:"msg"`
+			Service string `json:"service"`
+		}
+		// JSON v2 rejects duplicate object names, including a second service tag.
+		if err := json.Unmarshal([]byte(line), &event); err != nil {
+			t.Fatalf("invalid JSON log %q: %v", line, err)
+		}
+
+		if event.Service != "constellation" {
+			t.Errorf("unattributed event %q", event.Message)
+		}
+
+		counts[event.Message]++
+	}
+
+	for msg, want := range map[string]int{
+		"metadata reloaded successfully":      1,
+		"shutting down cohort manager":        2,
+		"shutting down stream cohort manager": 2,
+	} {
+		if counts[msg] != want {
+			t.Errorf("%q: got %d, want %d; logs: %s", msg, counts[msg], want, &output)
+		}
 	}
 }
 

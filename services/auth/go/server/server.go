@@ -104,8 +104,9 @@ func newResources(ctx context.Context, pool *pgxpool.Pool) (context.Context, res
 
 // validateConfig checks the settings Build can check without side effects, so
 // an invalid one fails before the pool opens. It returns the compiled request
-// matcher Build attaches later and stores the canonical APIPrefix for route
-// registration, Turnstile, the rate limiter and the controller.
+// matcher Build attaches later and stores the mounted prefix, BasePath followed
+// by the canonical APIPrefix, in APIPrefix for route registration, Turnstile,
+// the rate limiter and the controller.
 func validateConfig(cfg *Config) (*oapi.RequestRouter, error) {
 	if err := validateRateLimits(&cfg.RateLimit); err != nil {
 		return nil, err
@@ -115,7 +116,7 @@ func validateConfig(cfg *Config) (*oapi.RequestRouter, error) {
 		return nil, err
 	}
 
-	requestRouter, prefix, err := validatePrefix(cfg.APIPrefix)
+	requestRouter, prefix, err := validatePrefix(cfg.APIPrefix, cfg.BasePath)
 	if err != nil {
 		return nil, err
 	}

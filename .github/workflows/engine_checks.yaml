@@ -1,0 +1,150 @@
+---
+name: "engine: check and build"
+on:
+  pull_request_target:
+    paths:
+      - ".github/workflows/engine_checks.yaml"
+      - ".github/workflows/engine_integration.yaml"
+      - ".github/workflows/wf_check.yaml"
+      - ".github/workflows/wf_detect_changes.yaml"
+      - ".github/actions/check-permissions/**"
+      - ".github/actions/cache-nix/**"
+      - ".github/actions/setup-nix/**"
+
+      # common build
+      - "flake.nix"
+      - "flake.lock"
+      - "nixops/**"
+      - "build/**"
+
+      # common go
+      - ".golangci.yaml"
+      - "govulncheck.yaml"
+      - "go.mod"
+      - "go.sum"
+      - "internal/lib/**"
+      - "vendor/**"
+
+      # engine and embedded services
+      - "services/engine/**"
+      - "services/auth/**"
+      - "services/constellation/**"
+      - "services/storage/**"
+  merge_group:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ startsWith(github.event_name, 'pull_request') && format('pr-{0}', github.event.pull_request.number) || format('push-{0}', github.sha) }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
+jobs:
+  detect-changes:
+    uses: ./.github/workflows/wf_detect_changes.yaml
+    with:
+      patterns: |
+        .github/workflows/engine_checks.yaml
+        .github/workflows/engine_integration.yaml
+        .github/workflows/wf_check.yaml
+        .github/workflows/wf_detect_changes.yaml
+        .github/actions/check-permissions/**
+        .github/actions/cache-nix/**
+        .github/actions/setup-nix/**
+        flake.nix
+        flake.lock
+        nixops/**
+        build/**
+        .golangci.yaml
+        govulncheck.yaml
+        go.mod
+        go.sum
+        internal/lib/**
+        vendor/**
+        services/engine/**
+        services/auth/**
+        services/constellation/**
+        services/storage/**
+
+  check-permissions:
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: nhost-aarch64-1c1g
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check-permissions
+
+  tests:
+    uses: ./.github/workflows/wf_check.yaml
+    needs:
+      - detect-changes
+      - check-permissions
+    if: needs.detect-changes.outputs.should_run == 'true'
+    with:
+      RUNS_ON: '["nhost-aarch64-4c8g", "nhost-x86_64-4c8g"]'
+      BUILD: true
+      NAME: engine
+      PROJECT: services/engine
+      PERSIST_CREDENTIALS: false
+      GIT_REF: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+      VERSION: 0.0.0-dev # we use a fixed version here to avoid unnecessary rebuilds
+      DOCKER: true
+    secrets:
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_PRODUCTION_CORE_ACCOUNT_ID }}
+      NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
+      NIX_CACHE_PRIV_KEY: ${{ secrets.NIX_CACHE_PRIV_KEY }}
+      NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+      NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+
+  codec-smoke-x86_64:
+    needs: [check-permissions, tests]
+    runs-on: nhost-x86_64-4c8g
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup-nix
+        with:
+          NAME: engine
+          NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
+          NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine-docker-image-linux-x86_64-0.0.0-dev
+          path: result-image
+      - name: Load and smoke-test the native image
+        run: |
+          nix develop .#skopeo -c skopeo copy --insecure-policy \
+            dir:result-image docker-daemon:nhost/engine:0.0.0-dev
+          services/engine/test/codec-smoke.sh nhost/engine:0.0.0-dev
+
+  codec-smoke-aarch64:
+    needs: [check-permissions, tests]
+    runs-on: nhost-aarch64-4c8g
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup-nix
+        with:
+          NAME: engine
+          NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
+          NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine-docker-image-linux-aarch64-0.0.0-dev
+          path: result-image
+      - name: Load and smoke-test the native image
+        run: |
+          nix develop .#skopeo -c skopeo copy --insecure-policy \
+            dir:result-image docker-daemon:nhost/engine:0.0.0-dev
+          services/engine/test/codec-smoke.sh nhost/engine:0.0.0-dev

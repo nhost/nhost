@@ -1,9 +1,25 @@
 package cmd
 
 import (
+	"context"
+	"fmt"
+
+	"github.com/nhost/nhost/internal/lib/clienv"
 	"github.com/nhost/nhost/services/auth/go/server"
 	"github.com/urfave/cli/v3"
 )
+
+// ConfigFromEnv loads Auth's service settings without starting the standalone server.
+func ConfigFromEnv(ctx context.Context) (server.Config, error) {
+	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (server.Config, error) {
+		return configFromCommand(cmd), nil
+	}, flagPort, flagDebug, flagLogFormatTEXT)
+	if err != nil {
+		return cfg, fmt.Errorf("loading Auth config: %w", err)
+	}
+
+	return cfg, nil
+}
 
 // configFromCommand snapshots service settings after CLI and environment resolution.
 //
@@ -11,6 +27,7 @@ import (
 func configFromCommand(cmd *cli.Command) server.Config {
 	return server.Config{
 		Version:       cmd.Root().Version,
+		BasePath:      "",
 		APIPrefix:     cmd.String(flagAPIPrefix),
 		EncryptionKey: cmd.String(flagEncryptionKey),
 		Postgres: server.PostgresConfig{

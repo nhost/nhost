@@ -1,0 +1,275 @@
+package main
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"time"
+
+	serveutil "github.com/nhost/nhost/internal/lib/serve"
+	authcmd "github.com/nhost/nhost/services/auth/go/cmd"
+	auth "github.com/nhost/nhost/services/auth/go/server"
+	constellationcmd "github.com/nhost/nhost/services/constellation/cmd"
+	constellation "github.com/nhost/nhost/services/constellation/server"
+	"github.com/nhost/nhost/services/engine/httpmetrics"
+	storagecmd "github.com/nhost/nhost/services/storage/cmd"
+	storage "github.com/nhost/nhost/services/storage/server"
+	"github.com/urfave/cli/v3"
+)
+
+var errShutdownBudget = errors.New(
+	"shutdown-timeout must be positive, with shutdown-cleanup-reserve between zero and the shutdown timeout",
+)
+
+const (
+	flagBind            = "bind"
+	flagMetrics         = "metrics"
+	flagDebug           = "debug"
+	flagShutdownTimeout = "shutdown-timeout"
+	flagCleanupReserve  = "shutdown-cleanup-reserve"
+
+	defaultBind     = ":8000"
+	shutdownTimeout = 30 * time.Second
+	cleanupReserve  = 5 * time.Second
+)
+
+type startEngine func(
+	context.Context, *http.Server, serveutil.Options, ...serveutil.Definition,
+) error
+
+func commandServe(start startEngine, initLogger func(bool) *slog.Logger) *cli.Command {
+	return &cli.Command{ //nolint:exhaustruct // Use defaults for unset CLI options.
+		Name:         "serve",
+		OnUsageError: usageError,
+		Usage:        "Serve Auth, Storage and Constellation on one HTTP listener",
+		Flags: []cli.Flag{
+			&cli.StringFlag{ //nolint:exhaustruct // Use defaults for unset flag options.
+				Name: flagBind, Usage: "Shared HTTP listener address", Value: defaultBind,
+				Sources: cli.EnvVars("ENGINE_BIND"),
+			},
+			&cli.DurationFlag{ //nolint:exhaustruct // Use defaults for unset flag options.
+				Name:    flagShutdownTimeout,
+				Usage:   "Total time allowed for engine shutdown",
+				Value:   shutdownTimeout,
+				Sources: cli.EnvVars("ENGINE_SHUTDOWN_TIMEOUT"),
+			},
+			&cli.DurationFlag{ //nolint:exhaustruct // Use defaults for unset flag options.
+				Name:    flagCleanupReserve,
+				Usage:   "Time reserved for cleanup after closing active HTTP connections",
+				Value:   cleanupReserve,
+				Sources: cli.EnvVars("ENGINE_SHUTDOWN_CLEANUP_RESERVE"),
+			},
+			&cli.BoolFlag{ //nolint:exhaustruct // Use defaults for unset flag options.
+				Name:    flagMetrics,
+				Usage:   "Expose embedded service HTTP metrics at /metrics",
+				Sources: cli.EnvVars("ENGINE_METRICS_ENABLED"),
+			},
+			&cli.BoolFlag{ //nolint:exhaustruct // Use defaults for unset flag options.
+				Name:    flagDebug,
+				Usage:   "Enable debug logging",
+				Sources: cli.EnvVars("ENGINE_DEBUG"),
+			},
+		},
+		Action: func(ctx context.Context, cmd *cli.Command) error {
+			return runSharedEngine(ctx, cmd, start, initLogger(cmd.Bool(flagDebug)))
+		},
+	}
+}
+
+func runSharedEngine(
+	ctx context.Context,
+	cmd *cli.Command,
+	start startEngine,
+	logger *slog.Logger,
+) error {
+	budget := cmd.Duration(flagShutdownTimeout)
+
+	reserve := cmd.Duration(flagCleanupReserve)
+	if budget <= 0 || reserve < 0 || reserve >= budget {
+		return errShutdownBudget
+	}
+
+	cfg, err := loadServiceConfigs(ctx, cmd.Root().Version)
+	if err != nil {
+		return err
+	}
+
+	server := cfg.httpServer
+	server.ErrorLog = slog.NewLogLogger(logger.Handler(), slog.LevelWarn)
+	server.Addr = cmp.Or(cmd.String(flagBind), defaultBind)
+
+	cfg.auth.BasePath = "/auth"
+	cfg.storage.BasePath = "/storage"
+	cfg.graphql.BasePath = "/graphql"
+	cfg.graphql.PlaygroundOmitBasePath = isIngressRequest
+
+	authService := auth.Definition(cfg.auth)
+	storageService := storage.Definition(cfg.storage)
+	graphqlService := constellation.Definition(cfg.graphql)
+	// Auth and Storage keep the listener's header and idle limits but get no
+	// absolute read or write deadline after headers, so long transfers finish.
+	authService.Timeouts = new(serveutil.RequestTimeouts)
+	storageService.Timeouts = new(serveutil.RequestTimeouts)
+
+	if err := start(
+		ctx,
+		server,
+		serveutil.Options{
+			Logger:          logger,
+			ShutdownTimeout: budget,
+			CleanupReserve:  reserve,
+			Expire:          func() { os.Exit(1) },
+		},
+		engineRoutes(cmd.Bool(flagMetrics),
+			mount{cfg.auth.BasePath, authService},
+			mount{cfg.storage.BasePath, storageService},
+			mount{cfg.graphql.BasePath, graphqlService},
+		)...,
+	); err != nil {
+		return fmt.Errorf("serving engine: %w", err)
+	}
+
+	return nil
+}
+
+const ingressHeader = "X-Nhost-Engine-Ingress"
+
+func isIngressRequest(r *http.Request) bool { return r.Header.Get(ingressHeader) == "1" }
+
+type mount struct {
+	path    string
+	service serveutil.Definition
+}
+
+func engineRoutes(enabled bool, mounts ...mount) []serveutil.Definition {
+	var metrics *httpmetrics.Metrics
+	if enabled {
+		names := make([]string, len(mounts))
+		for i, mount := range mounts {
+			names[i] = mount.service.Name
+		}
+
+		metrics = httpmetrics.New(names...)
+	}
+
+	routes := make([]serveutil.Definition, 0, len(mounts)+1)
+	for _, mount := range mounts {
+		routes = append(routes, engineRoute(mount.path, mount.service, metrics))
+	}
+
+	routes = append(routes, healthDefinition())
+	if metrics != nil {
+		routes = append(routes, metricsDefinition(metrics.Handler()))
+	}
+
+	return routes
+}
+
+func engineRoute(
+	path string,
+	def serveutil.Definition,
+	metrics *httpmetrics.Metrics,
+) serveutil.Definition {
+	// The service owns the bare path as well as its subtree.
+	def.Patterns = []string{path, path + "/"}
+	build := def.Build
+	def.Build = func(ctx context.Context, logger *slog.Logger) (*serveutil.Service, error) {
+		service, err := build(ctx, logger.With("service", def.Name))
+		if err == nil && service != nil && service.Handler != nil {
+			service.Handler = publicSlashRedirects(path, service.Handler)
+			if metrics != nil {
+				service.Handler = metrics.Middleware(def.Name, service.Handler)
+			}
+		}
+
+		return service, err
+	}
+
+	return def
+}
+
+func metricsDefinition(scrape http.Handler) serveutil.Definition {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, marked := r.Header[ingressHeader]; marked {
+			http.NotFound(w, r)
+			return
+		}
+
+		scrape.ServeHTTP(w, r)
+	})
+
+	return endpoint("metrics", "GET /metrics", handler)
+}
+
+func healthDefinition() serveutil.Definition {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := w.Write([]byte("ok")); err != nil {
+			slog.WarnContext(r.Context(), "writing health response", "error", err)
+		}
+	})
+
+	return endpoint("health", "GET /healthz", handler)
+}
+
+func endpoint(name, pattern string, handler http.Handler) serveutil.Definition {
+	return serveutil.Definition{
+		Name:     name,
+		Patterns: []string{pattern},
+		Timeouts: nil,
+		Build: func(context.Context, *slog.Logger) (*serveutil.Service, error) {
+			return &serveutil.Service{Handler: handler, Background: nil, Close: nil}, nil
+		},
+	}
+}
+
+type serviceConfigs struct {
+	auth       auth.Config
+	storage    storage.Config
+	graphql    constellation.Config
+	httpServer *http.Server
+}
+
+func loadServiceConfigs(ctx context.Context, version string) (serviceConfigs, error) {
+	// The loaders keep service settings; the engine owns the bind address and logging.
+	// Constellation's loader also supplies the shared listener's timeouts.
+	authConfig, err := authcmd.ConfigFromEnv(ctx)
+	if err != nil {
+		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
+	}
+
+	storageConfig, err := storagecmd.ConfigFromEnv(ctx)
+	if err != nil {
+		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
+	}
+
+	graphqlConfig, httpServer, err := constellationcmd.ConfigFromEnv(ctx)
+	if err != nil {
+		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
+	}
+
+	// Storage's /version uses its own build version, set at link time.
+	authConfig.Version = version
+	graphqlConfig.Version = version
+
+	return serviceConfigs{
+		auth:       authConfig,
+		storage:    storageConfig,
+		graphql:    graphqlConfig,
+		httpServer: httpServer,
+	}, nil
+}
+
+func newLogger(debug bool) *slog.Logger {
+	level := slog.LevelInfo
+	if debug {
+		level = slog.LevelDebug
+	}
+
+	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		AddSource: debug, Level: level, ReplaceAttr: nil,
+	}))
+}

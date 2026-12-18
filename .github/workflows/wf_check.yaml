@@ -11,6 +11,9 @@ on:
       GIT_REF:
         type: string
         required: false
+      PERSIST_CREDENTIALS:
+        type: boolean
+        default: true
       BUILD:
         type: boolean
         default: false
@@ -100,6 +103,7 @@ jobs:
         with:
           ref: ${{ inputs.GIT_REF }}
           allow-unsafe-pr-checkout: true
+          persist-credentials: ${{ inputs.PERSIST_CREDENTIALS }}
 
       - name: Configure aws
         uses: aws-actions/configure-aws-credentials@v6

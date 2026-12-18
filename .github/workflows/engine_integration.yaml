@@ -1,0 +1,84 @@
+---
+name: "engine: integration (advisory)"
+on:
+  pull_request_target:
+    paths:
+      - ".github/workflows/engine_checks.yaml"
+      - ".github/workflows/engine_integration.yaml"
+      - ".github/workflows/wf_check.yaml"
+      - ".github/workflows/wf_detect_changes.yaml"
+      - ".github/actions/check-permissions/**"
+      - ".github/actions/cache-nix/**"
+      - ".github/actions/setup-nix/**"
+
+      # common build
+      - "flake.nix"
+      - "flake.lock"
+      - "nixops/**"
+      - "build/**"
+
+      # common go
+      - ".golangci.yaml"
+      - "govulncheck.yaml"
+      - "go.mod"
+      - "go.sum"
+      - "internal/lib/**"
+      - "vendor/**"
+
+      # engine and embedded services
+      - "services/engine/**"
+      - "services/auth/**"
+      - "services/constellation/**"
+      - "services/storage/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ startsWith(github.event_name, 'pull_request') && format('pr-{0}', github.event.pull_request.number) || format('push-{0}', github.sha) }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
+jobs:
+  check-permissions:
+    runs-on: nhost-aarch64-1c1g
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check-permissions
+
+  integration:
+    needs: [check-permissions]
+    runs-on: nhost-x86_64-8c16g
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup-nix
+        with:
+          NAME: engine
+          NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
+          NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Same derivation as engine_checks, without cross-workflow artifact lookup.
+      - name: Load engine and standalone images
+        run: |
+          make -C services/engine build-docker-image DOCKER_IMAGE_NAME=nhost/engine
+          readlink -f services/engine/result
+          for service in auth storage constellation; do
+            make -C "services/$service" build-docker-image DOCKER_IMAGE_NAME="engine-rt/$service"
+          done
+      - name: Build @nhost/nhost-js with the workspace pnpm build
+        run: nix build .#nhost-js --out-link result-sdk
+      - name: Run live contracts
+        env:
+          GOEXPERIMENT: jsonv2
+          ENGINE_IMAGE: nhost/engine:0.0.0-dev
+          AUTH_IMAGE: engine-rt/auth:0.0.0-dev
+          STORAGE_IMAGE: engine-rt/storage:0.0.0-dev
+          CONSTELLATION_IMAGE: engine-rt/constellation:0.0.0-dev
+          NHOST_JS_DIST: ${{ github.workspace }}/result-sdk/dist
+          ENGINE_INTEGRATION_ROUNDTRIP_REQUIRED: "1"
+          ENGINE_INTEGRATION_SDK_REQUIRED: "1"
+        run: nix develop .#nixops -c make -C services/engine integration

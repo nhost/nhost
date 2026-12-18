@@ -120,7 +120,7 @@ func getRouter(
 
 	router, validatorMW, err := oapi.NewRouter( //nolint:contextcheck
 		spec,
-		"",
+		cfg.BasePath,
 		controller.NewAuthFunc(),
 		corsOpts,
 		logger,
@@ -139,7 +139,7 @@ func getRouter(
 
 	handler := api.NewStrictHandler(ctrl, nil)
 	api.RegisterHandlersWithOptions(router, handler, api.GinServerOptions{
-		BaseURL: "",
+		BaseURL: cfg.BasePath,
 		// Order matters: CaptureRawBody rejects unauthenticated metadata
 		// requests with 401 first — before reading/allocating the body and
 		// before the ContentLength cap — so an unauthenticated caller cannot
@@ -152,7 +152,7 @@ func getRouter(
 		Middlewares: []api.MiddlewareFunc{
 			//nolint:contextcheck // Middleware uses the request context.
 			api.MiddlewareFunc(
-				controller.NewCaptureRawBody("/v1/metadata", proxyBodyLimit),
+				controller.NewCaptureRawBody(cfg.BasePath+"/v1/metadata", proxyBodyLimit),
 			),
 			api.MiddlewareFunc(validatorMW),
 		},
@@ -189,15 +189,37 @@ func getRouter(
 }
 
 func registerGraphQLRoutes(router *gin.Engine, ctrl *controller.Controller, cfg Config) {
-	endpoint := graphQLEndpoint
+	endpoint := cfg.BasePath + graphQLEndpoint
 	if cfg.EnablePlayground {
-		page := gin.WrapH(playground.Handler("GraphQL", endpoint))
-		router.GET("/", page)
+		page := playgroundPage(endpoint, cfg.PlaygroundOmitBasePath)
+		router.GET(cfg.BasePath+"/", page)
+
+		if cfg.BasePath != "" {
+			router.GET(cfg.BasePath, page)
+		}
 	}
 
 	post := ctrl.HandlerPostWithMaxBodyBytes(cfg.GraphQLRequestBodyLimitBytes)
 	router.POST(endpoint, post)
 	router.GET(endpoint, ctrl.HandlerGet)
-	router.POST("/v1", post)
-	router.GET("/v1", ctrl.HandlerGet)
+	router.POST(cfg.BasePath+"/v1", post)
+	router.GET(cfg.BasePath+"/v1", ctrl.HandlerGet)
+}
+
+func playgroundPage(endpoint string, omitBasePath func(*http.Request) bool) gin.HandlerFunc {
+	mounted := gin.WrapH(playground.Handler("GraphQL", endpoint))
+	if omitBasePath == nil || endpoint == graphQLEndpoint {
+		return mounted
+	}
+
+	public := gin.WrapH(playground.Handler("GraphQL", graphQLEndpoint))
+
+	return func(c *gin.Context) {
+		if omitBasePath(c.Request) {
+			public(c)
+			return
+		}
+
+		mounted(c)
+	}
 }

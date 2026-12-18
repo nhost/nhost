@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
 	sub "github.com/nhost/nhost/services/constellation/subscription"
 )
@@ -129,7 +128,7 @@ func (m *streamCohortManager) addSubscription(
 
 // removeSubscription removes a subscription from its cohort.
 func (m *streamCohortManager) removeSubscription(ctx context.Context, subID string) {
-	logger := oapimw.LoggerFromContext(ctx)
+	logger := subscriptionLogger(ctx, m.logger)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -925,12 +924,10 @@ func (m *streamCohortManager) attachOrCreateCohortForCursor(
 
 // stopPolling seals subscription admission and signals pollers without joining.
 func (m *streamCohortManager) stopPolling(ctx context.Context) {
-	logger := oapimw.LoggerFromContext(ctx)
-
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	logger.InfoContext(
+	m.logger.InfoContext(
 		ctx, "shutting down stream cohort manager",
 		slog.Int("cohorts", len(m.cohorts)),
 	)

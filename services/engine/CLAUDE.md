@@ -1,0 +1,27 @@
+# Nhost Engine
+
+Read the root `CLAUDE.md` and `.claude/docs/go-design-rules.md` first. See the [README](README.md) for the operating contract.
+
+## Structure
+
+- `main.go` and `serve.go` define the CLI, load service settings, and mount service handlers on the shared listener.
+- `redirect.go` adjusts trailing-slash redirects for ingress.
+- `httpmetrics/` records per-service Prometheus metrics.
+- `project.nix` builds the binary and image. `test/codec-smoke.sh` checks the image and codecs. `test/integration/` runs live contracts with Docker Compose.
+
+## Commands
+
+Run from the repository root:
+
+```sh
+make -C services/engine check
+make -C services/engine build-docker-image DOCKER_IMAGE_NAME=nhost/engine
+make -C services/engine integration ENGINE_IMAGE=nhost/engine:0.0.0-dev
+```
+
+## Invariants
+
+- Mount service handlers directly on one listener. Don't add an engine proxy, a process supervisor, or per-service ports.
+- Keep `internal/lib/serve` generic. Put engine metrics in `services/engine` and apply them through `engineRoute`. Metrics middleware must never wrap `http.ResponseWriter`.
+- Embed the Auth and Storage migration bundles unchanged. The engine adds no migrations or runtime migration checks.
+- Give subscriptions unique operation IDs across connections until [nhost/nhost#5169](https://github.com/nhost/nhost/issues/5169) closes.
