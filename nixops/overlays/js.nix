@@ -71,14 +71,19 @@
 
     vercel = final.callPackage ./vercel { };
 
-    pnpm = prev.pnpm_12.override {
-      version = "12.29.0";
-      srcHash = "sha256-GreiM4BOUwhrc27c1GBM+zoJFLFI3O3w1jEZiP6S5g0=";
-      cargoHash = "sha256-eNb1BbI4lKJxiL3+l1J6AfVy+mkXVFdfrCLK2P07nTo=";
-      # The security fixes backported to 12.9.0 are included upstream.
-      patches = [ ];
-      cargoPatches = [ ];
-    };
+    pnpm =
+      (prev.pnpm_12.override {
+        version = "12.29.0";
+        srcHash = "sha256-GreiM4BOUwhrc27c1GBM+zoJFLFI3O3w1jEZiP6S5g0=";
+        cargoHash = "sha256-eNb1BbI4lKJxiL3+l1J6AfVy+mkXVFdfrCLK2P07nTo=";
+        # The security fixes backported to 12.9.0 are included upstream.
+        patches = [ ];
+        cargoPatches = [ ];
+      }).overrideAttrs
+        (oldAttrs: {
+          # The nixpkgs Cargo hook makes zstd-sys look up libzstd via pkg-config.
+          buildInputs = oldAttrs.buildInputs ++ [ final.zstd ];
+        });
 
     biome = final.biome.overrideAttrs (
       finalAttrs: previousAttrs: {
