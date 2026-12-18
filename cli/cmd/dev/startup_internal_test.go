@@ -1,6 +1,7 @@
 package dev
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wide PATH override.
 	const (
 		startPrefix = "up -d --wait --remove-orphans "
+		engineBase  = startPrefix + "console engine graphql postgres"
 		startBase   = startPrefix + "auth graphql postgres"
 		startCore   = startBase + " storage"
 		withConsole = startPrefix + "auth console graphql postgres storage"
@@ -38,6 +40,11 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 		hasura + "metadata apply" + endpoint + flags,
 		hasura + "seed apply" + endpoint + all,
 	}
+	engineCommands := slices.Concat(
+		[]string{engineBase},
+		projectCommands,
+		[]string{"restart engine", engineBase},
+	)
 	runStack := []string{"postgres", "auth", "console", "graphql", "storage", "run-example"}
 	initializeRunStack := slices.Concat(
 		[]string{stopRun, startCore, waitStorage, startRun, withConsole},
@@ -50,6 +57,25 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 		failOnLast bool
 		want       []string
 	}{
+		{
+			name:       "engine without Run",
+			services:   []string{"postgres", "engine", "graphql", "console"},
+			failOnLast: false,
+			want: slices.Concat(
+				engineCommands,
+				[]string{hasura + "metadata export" + endpoint + flags, reload},
+			),
+		},
+		{
+			name:       "engine with Run",
+			services:   []string{"postgres", "engine", "graphql", "console", "run-example"},
+			failOnLast: false,
+			want: slices.Concat(
+				[]string{stopRun, startPrefix + "engine graphql postgres", startRun},
+				engineCommands,
+				[]string{restartRun, startRun, reload},
+			),
+		},
 		{
 			name:       "starts Run before project initialization and restarts it afterward without exporting metadata",
 			services:   runStack,
@@ -199,16 +225,32 @@ func prepareStartupFixture(
 
 	const docker = `#!/bin/sh
 set -e
-shift 7
+if [ "$1" = compose ]; then shift 7; fi
 printf '%s\n' "$*" >> "$DOCKER_LOG"
+[ "$1" != image ] && [ "$1" != pull ] || exit 1
 [ "$(wc -l < "$DOCKER_LOG")" -ne "$FAIL_AT" ]
 `
 	if err := os.WriteFile(filepath.Join(root, "docker"), []byte(docker), 0o700); err != nil {
 		t.Fatal(err)
 	}
 
-	ce := clienv.New(io.Discard, io.Discard,
-		clienv.NewPathStructure(root, root, root, nhostFolder), "", "", "", "", "", "test", "local")
+	ce := clienv.New(
+		io.Discard,
+		io.Discard,
+		clienv.NewPathStructure(
+			root,
+			root,
+			root,
+			nhostFolder,
+		),
+		"",
+		":invalid",
+		"",
+		"",
+		"",
+		"test",
+		"local",
+	)
 	dc := dockercompose.New(root, filepath.Join(root, "compose.yaml"), "test")
 
 	return ce, dc, log
@@ -251,6 +293,102 @@ func TestParseRunServiceHealthChecks(t *testing.T) {
 
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestEngineStartupErrors(t *testing.T) {
+	const config = `[hasura]
+version = 'v2.25.0'
+adminSecret = 'local-test'
+webhookSecret = 'local-test'
+[[hasura.jwtSecrets]]
+type = 'HS256'
+key = 'local-test-local-test-local-test-local-test'
+[postgres.resources.storage]
+capacity = 1
+[observability.grafana]
+adminPassword = "local-test"
+[experimental.engine]
+version = 'nightly'
+`
+
+	tests := []struct {
+		name     string
+		port     uint
+		extra    string
+		want     error
+		commands string
+	}{
+		{"direct port", 4000, "", dockercompose.ErrEngineUnsupported, ""},
+		{
+			"global conflict",
+			0,
+			"[[global.environment]]\nname = 'ENGINE_BIND'\nvalue = 'conflict'\n",
+			dockercompose.ErrEngineUnsupported,
+			"",
+		},
+		{
+			"missing image",
+			0,
+			"",
+			dockercompose.ErrEngineImageUnavailable,
+			"image inspect nhost/engine:nightly\npull nhost/engine:nightly\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ce, _, log := prepareStartupFixture(t, 0)
+			t.Setenv("DOCKER_HOST", "unix:///var/run/docker.sock")
+
+			for path, contents := range map[string]string{
+				ce.Path.NhostToml():     config + tt.extra,
+				ce.Path.Secrets():       `TEST="local"`,
+				ce.Path.DockerCompose(): "existing",
+				log:                     "",
+			} {
+				if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			var ports dockercompose.ExposePorts
+
+			ports.Auth = tt.port
+
+			err := Up(
+				t.Context(),
+				ce,
+				"dev",
+				1337,
+				false,
+				5432,
+				true,
+				ports,
+				"dashboard",
+				"functions",
+				"configserver",
+				"",
+				"",
+				nil,
+				nil,
+				nil,
+				true,
+			)
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("Up returned %v, want %v", err, tt.want)
+			}
+
+			for path, want := range map[string]string{ce.Path.DockerCompose(): "existing", log: tt.commands} {
+				data, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				if string(data) != want {
+					t.Errorf("%s got %q, want %q", path, data, want)
+				}
 			}
 		})
 	}

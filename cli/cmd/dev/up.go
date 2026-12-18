@@ -291,20 +291,10 @@ func restart(
 
 	args := []string{"restart"}
 
-	if _, ok := composeFile.Services["storage"]; ok {
-		args = append(args, "storage")
-	}
-
-	if _, ok := composeFile.Services["auth"]; ok {
-		args = append(args, "auth")
-	}
-
-	if _, ok := composeFile.Services["ai"]; ok {
-		args = append(args, "ai")
-	}
-
-	if _, ok := composeFile.Services["functions"]; ok {
-		args = append(args, "functions")
+	for _, name := range []string{"engine", "storage", "auth", "ai", "functions"} {
+		if _, ok := composeFile.Services[name]; ok {
+			args = append(args, name)
+		}
 	}
 
 	if err := dc.Wrapper(ctx, args...); err != nil {
@@ -563,7 +553,11 @@ func startRunServices(
 	names []string,
 ) error {
 	core := []string{"graphql", "postgres", "storage"}
-	if _, ok := composeFile.Services["auth"]; ok {
+
+	_, hasEngine := composeFile.Services["engine"]
+	if hasEngine {
+		core = []string{"engine", "graphql", "postgres"}
+	} else if _, ok := composeFile.Services["auth"]; ok {
 		core = append([]string{"auth"}, core...)
 	}
 
@@ -573,8 +567,10 @@ func startRunServices(
 		return fmt.Errorf("failed to start core services: %w", err)
 	}
 
-	if err := dc.WaitForStorage(ctx); err != nil {
-		return err //nolint:wrapcheck // WaitForStorage provides context.
+	if !hasEngine {
+		if err := dc.WaitForStorage(ctx); err != nil {
+			return err //nolint:wrapcheck // WaitForStorage provides context.
+		}
 	}
 
 	ce.Infoln("Starting Run services before project migrations and metadata...")
@@ -605,15 +601,8 @@ func up( //nolint:funlen
 	runServiceVolumes []string,
 	healthChecks map[string][]string,
 ) error {
-	ctx, cancel := context.WithCancel(ctx)
-
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-
-	go func() {
-		<-sigChan
-		cancel()
-	}()
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	var secrets model.Secrets
 	if err := clienv.UnmarshalFile(ce.Path.Secrets(), &secrets, env.Unmarshal); err != nil {
@@ -626,6 +615,10 @@ func up( //nolint:funlen
 	cfg, err := config.Validate(ce, "local", secrets)
 	if err != nil {
 		return fmt.Errorf("failed to validate config: %w", err)
+	}
+
+	if err := dockercompose.ValidateEngine(cfg, ports); err != nil {
+		return fmt.Errorf("validating engine: %w", err)
 	}
 
 	if err := os.MkdirAll(ce.Path.DotNhostFolder(), 0o755); err != nil { //nolint:mnd
@@ -681,6 +674,13 @@ func up( //nolint:funlen
 		return fmt.Errorf("failed to generate docker-compose.yaml: %w", err)
 	}
 
+	engine, hasEngine := composeFile.Services["engine"]
+	if hasEngine {
+		if err := dockercompose.EnsureEngineImage(ctx, engine.Image); err != nil {
+			return fmt.Errorf("preparing engine: %w", err)
+		}
+	}
+
 	if err := dc.WriteComposeFile(composeFile); err != nil {
 		return fmt.Errorf("failed to write docker-compose.yaml: %w", err)
 	}
@@ -690,6 +690,11 @@ func up( //nolint:funlen
 	}
 
 	ce.Infoln("Nhost development environment started.")
+
+	if hasEngine {
+		ce.Infoln("Auth, Storage and GraphQL run in the engine service.")
+	}
+
 	printInfo(ce.LocalSubdomain(), httpPort, postgresPort, useTLS, runServicesCfg)
 
 	return nil
@@ -840,6 +845,11 @@ func Up(
 		runServiceVolumes,
 		healthChecks,
 	); err != nil {
+		if errors.Is(err, dockercompose.ErrEngineUnsupported) ||
+			errors.Is(err, dockercompose.ErrEngineImageUnavailable) {
+			return err
+		}
+
 		return upErr(ce, dc, downOnError, err) //nolint:contextcheck
 	}
 

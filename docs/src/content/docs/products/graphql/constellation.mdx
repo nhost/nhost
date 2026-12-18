@@ -60,11 +60,48 @@ With this in place, your project runs both engines side by side, sharing the sam
 
 Remove the `[experimental.constellation]` block to fall straight back to the existing engine.
 
-:::caution[Switching to the experimental engine]
-You can't use `[experimental.constellation]` and `[experimental.engine]` together because the engine already includes Constellation. Engine deployment isn't available yet. Switching now removes standalone Constellation, so GraphQL falls back to Hasura both in the cloud and in local development.
+## Try the experimental engine locally
 
-Before switching, save a copy of your `[experimental.constellation]` block, for example in Git or a local file, because the stored configuration no longer contains it afterward. To roll back, replace `[experimental.engine]` with the saved block in a single change or editor save.
-:::
+With `[experimental.engine]`, `nhost up` runs Auth, Storage, and Constellation in one `engine` service. Your public URLs stay the same. Hasura, its console, and the other services still run separately.
+
+You can't deploy the experimental engine to Nhost Cloud yet. If you deploy `nhost.toml` with `[experimental.engine]` instead of `[experimental.constellation]`, your cloud project's GraphQL API falls back to Hasura.
+
+The engine requires Auth. Set `hasura.jwtSecrets[0]` to a JWT secret that Auth supports and leave `hasura.authHook` unset.
+
+Nhost hasn't published an official engine image yet. Build or obtain an engine image and tag it locally. For example, if your image is named `my-engine`:
+
+```bash
+docker tag my-engine nhost/engine:my-build
+```
+
+Add the matching tag to `nhost.toml`. If you already use `[experimental.constellation]`, save a copy of that block and its settings, then replace it with this block. You can't use both together.
+
+```toml title="nhost.toml"
+[experimental.engine]
+version = "my-build"
+```
+
+Run `nhost up` without `--auth-port` or `--storage-port`. The engine doesn't support direct ports. Use the URLs the CLI prints and run `nhost logs engine` to see logs for all three services.
+
+### What changes inside the engine
+
+- The engine image supplies Auth and Storage. The CLI ignores `auth.version` and `storage.version` in engine mode, but these settings determine which standalone services start when you switch back. Constellation uses its default settings.
+- All three services share one process and see all global environment variables. If a global variable has the same name as one the CLI generates for a service or the engine, the values must match. If you see `conflicting values for <NAME>`, remove the conflicting global variable from `nhost.toml`. If you set `ENGINE_SHUTDOWN_TIMEOUT` as a global variable, Docker gives the engine that long plus 10 seconds to stop.
+- The Docker hostnames `auth`, `storage`, `constellation`, `hasura-auth-service`, `hasura-storage-service`, and `constellation-service` no longer exist. Inside the Docker network, call Auth through the public Auth URL that the CLI prints, and use `http://engine:8000/storage/v1` for Storage. Nhost AI uses the Storage URL automatically.
+
+### Switch back to standalone services
+
+Remove `[experimental.engine]` from `nhost.toml` or replace it with your saved `[experimental.constellation]` block and its settings. Then run `nhost up`.
+
+Switching between compatible builds keeps your data and volumes. For example, use images from the same release. If `auth.version` or `storage.version` (or the CLI default when unset) is older than your engine build, Nhost's usual migration and downgrade behavior applies. The service may roll back newer migrations or fail to start.
+
+Don't run `nhost down --volumes` to switch modes. It deletes your local data.
+
+### Troubleshooting
+
+- **`experimental engine image unavailable`**: The CLI looks for `nhost/engine:<tag>` locally, then tries `docker pull` if it's missing. Check that your local tag matches `experimental.engine.version`. Image and configuration checks run before the CLI changes your running environment.
+- **Auth returns `401` after switching**: The engine and Auth `0.46` or later default to the Auth URL for the JWT issuer (`iss`). Earlier versions use `hasura-auth`, and `--auth-port` changes the URL. If the issuer changed, Auth endpoints such as `/v1/user` can reject an existing access token even when GraphQL and Storage accept it. Refresh the session, or set the same explicit `issuer` in the JWT secret in both modes.
+- **`body.html: permission denied`**: The engine's non-root user must be able to read the email templates. If `nhost init` created owner-only files, run `nhost up --user "$(id -u):$(id -g)"` as their owner or make the templates readable with `chmod -R a+rX nhost/emails`.
 
 ## What Constellation serves
 

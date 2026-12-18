@@ -133,3 +133,25 @@ func (d *Docker) HasuraWrapper( //nolint:funlen
 
 	return nil
 }
+
+// EnsureEngineImage prefers a locally built image, including for the latest tag.
+func EnsureEngineImage(ctx context.Context, image string) error {
+	if err := exec.CommandContext(ctx, "docker", "image", "inspect", image).Run(); err == nil {
+		return nil
+	}
+
+	pull := exec.CommandContext(ctx, "docker", "pull", image)
+	pull.Stdout = os.Stdout
+
+	pull.Stderr = os.Stderr
+	if err := pull.Run(); err != nil {
+		return fmt.Errorf(
+			"%w: build and tag %s locally (docker pull failed: %w)",
+			ErrEngineImageUnavailable,
+			image,
+			err,
+		)
+	}
+
+	return nil
+}
