@@ -43,7 +43,7 @@ Choose a name from `EMBEDDING_PROVIDERS` and specify the model's output size (1�
 
 The last replica to start selects the active configuration. Replicas with different settings pause indexing and log a warning. They resume when the active settings match again. If a rollout stops halfway, restart the replicas with the same intended settings.
 
-**Enabling indexing sends overlapping passages from all documents and memories to that provider.** This includes existing rows and text hidden from application users. The service stores vectors and byte ranges in private PostgreSQL tables. Unset the option on all replicas to stop indexing and semantic search. This leaves existing vectors in place. Keyword search needs no provider.
+**Enabling indexing sends overlapping passages from all documents and memories to that provider.** This includes existing rows and text hidden from application users. The service stores vectors and byte ranges in private PostgreSQL tables. Unset the option on all replicas to stop indexing and semantic search for documents and memories. This leaves existing vectors in place. Keyword search needs no provider.
 
 Semantic search also sends the search query to that provider when the caller can read an indexed row. Grant select access to `id`, `content` and `content_version` for semantic matches. The service checks the version and a hash of the full text that Hasura returns before ranking a passage. Without access to the version, callers can still search the text by keyword.
 
@@ -344,10 +344,18 @@ Every Chat Completions request includes `"stream_options": {"include_usage": tru
 - `POST /v1/webhooks/generate-embeddings` — generate an embedding for database functions
 - `POST /v1/agents/sessions/:sessionID/messages` — stream an agent response
 - `POST /v1/agents/sessions/:sessionID/approve-tools` — approve pending tool calls
-- `POST /v1/knowledge/search` — search documents and memories by keyword and, with the optional index, by meaning (5 results by default, up to 20)
+- `POST /v1/knowledge/search` — search documents, memories, and rows with auto-embeddings (5 results by default, up to 20)
 - `POST /v1/knowledge/read` — read text using a search result's `ref` (8 KiB by default, up to 32 KiB)
 
-Both Knowledge routes check the caller's current Hasura permissions. For each source, search scans up to 128 keyword matches, then up to 128 rows for semantic matches. The scans share an 8 MiB transfer limit per source. Each replica caches up to 8,192 passages within a 16 MiB budget. A response with `"partial": true` means coverage was incomplete. For example, if the cache lacks a current vector or the provider times out, search still returns keyword matches.
+Both Knowledge routes check the caller's current Hasura permissions. For documents and memories, search scans each source for up to 128 keyword matches, then up to 128 rows for semantic matches. The scans share an 8 MiB transfer limit per source. Each replica caches up to 8,192 passages within a 16 MiB budget. A response with `"partial": true` means coverage was incomplete. For example, if the cache lacks a current vector or the provider times out, search still returns keyword matches.
+
+Search includes all three sources by default. To narrow the search, send a nonempty `source_types` list. For example, `{"query":"refund","source_types":["auto_embeddings"]}` searches only application rows. The other values are `document` and `memory`.
+
+For auto-embeddings, Knowledge reads tracked tables through Hasura, not the existing search functions. The caller needs a list query, a single readable primary key (`uuid`, `Int`, `bigint`, or a nonempty string up to 512 bytes), and at least one readable text field from the worker query. Knowledge supports direct scalar selections and aliases, not nested selections. It joins visible text values with newlines. Pass the entire `ref` back to read the current text.
+
+**Search can send the query to existing auto-embedding providers even when `KNOWLEDGE_EMBEDDING` is unset.** For semantic matches, the caller must also see the vector and every input value. A null value prevents scoring. For `bigint` keys outside the safe integer range, use Hasura's `stringify_numeric_types` setting to avoid rounding in the worker. If the table has an `outdated` flag, the caller must see `false`. Otherwise, freshness depends on the worker. Keyword matches need no provider.
+
+Search checks up to four application tables. Where Hasura supports `_or` and `_ilike`, search first asks for up to 128 keyword matches across the readable text fields. This can find rows beyond the first 1,000. Search then scans in primary key order for semantic matches and other literal matches, including text that spans fields. Both passes share a limit of 32 pages, 1,000 rows, or 16 MiB per table. Each request uses up to three combinations of provider, model, and dimensions across all sources. Search reports incomplete coverage with `partial` when it reaches a scan limit or a provider fails.
 
 The webhook routes require the `X-AI-Webhook-Secret` header to match `AI_WEBHOOK_SECRET` (or `--ai-webhook-secret`). The service refuses to start without it, and Hasura must have the same variable because the auto-embeddings event trigger reads it to authenticate its calls.
 

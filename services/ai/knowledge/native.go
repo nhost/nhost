@@ -26,6 +26,8 @@ type reference struct {
 	Source  string `json:"source_type"`
 	ID      string `json:"id"`
 	Digest  string `json:"digest"`
+	Root    string `json:"root,omitempty"`
+	KeyType string `json:"key_type,omitempty"`
 }
 
 func validID(id string) bool {
@@ -36,9 +38,18 @@ func validID(id string) bool {
 func (r reference) valid() bool {
 	digest, err := hex.DecodeString(r.Digest)
 
-	return r.Version == refVersion && (r.Source == document || r.Source == memory) &&
-		validID(r.ID) && err == nil && len(digest) == sha256.Size &&
-		hex.EncodeToString(digest) == r.Digest
+	if r.Version != refVersion || err != nil || len(digest) != sha256.Size ||
+		hex.EncodeToString(digest) != r.Digest {
+		return false
+	}
+
+	if r.Source == autoEmbeddings {
+		_, ok := keyVariable(r.KeyType, r.ID)
+		return ok && r.Root != "" && len(r.Root) <= maxAutoKeyBytes
+	}
+
+	return (r.Source == document || r.Source == memory) && r.Root == "" && r.KeyType == "" &&
+		validID(r.ID)
 }
 
 type citation struct {
@@ -52,6 +63,8 @@ type citation struct {
 }
 
 type row struct {
+	Root    string         `json:"-"`
+	KeyType string         `json:"-"`
 	Version *hasura.BigInt `json:"contentVersion"`
 	ID      string         `json:"id"`
 	Content string         `json:"content"`
@@ -69,6 +82,8 @@ func (r row) cite(source string, start, end int) citation {
 			Source:  source,
 			ID:      r.ID,
 			Digest:  hex.EncodeToString(sum[:]),
+			Root:    r.Root,
+			KeyType: r.KeyType,
 		},
 		Source:  source,
 		Start:   start,

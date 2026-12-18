@@ -672,7 +672,7 @@ func TestKnowledgeRoutes(t *testing.T) {
 
 	const origin = "https://example.test"
 
-	svc, err := knowledge.NewService("http://hasura.invalid/graphql", nil)
+	svc, err := knowledge.NewService("http://hasura.invalid/graphql", nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

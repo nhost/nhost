@@ -325,7 +325,7 @@ func TestKnowledgeSemantic(t *testing.T) {
 			}
 		}
 
-		s, err := NewService(knowledgetest.GraphQLURL, managed)
+		s, err := NewService(knowledgetest.GraphQLURL, managed, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

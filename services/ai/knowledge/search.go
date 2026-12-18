@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/nhost/nhost/services/ai/knowledge/index"
 )
 
 const (
@@ -43,7 +45,8 @@ func (q searchRequest) valid() bool {
 	}
 
 	for i, source := range q.Sources {
-		if (source != document && source != memory) || slices.Contains(q.Sources[:i], source) {
+		if (source != document && source != memory && source != autoEmbeddings) ||
+			slices.Contains(q.Sources[:i], source) {
 			return false
 		}
 	}
@@ -78,18 +81,27 @@ func (s *Service) search(
 	headers http.Header,
 	q searchRequest,
 ) (*searchResponse, error) {
-	caps, err := s.discover(ctx, headers)
+	caps, err := s.discover(ctx, headers, slices.Contains(q.Sources, autoEmbeddings))
 	if err != nil {
 		return nil, err
 	}
 
-	var scorer passageScorer
-	if s.managed != nil {
-		scorer = s.managed.Query(q.Query)
+	var managed *index.Index
+	for _, source := range q.Sources {
+		if caps.sources[source].semantic {
+			managed = s.managed
+		}
 	}
 
-	// Keep the two sources independent. Spend each source's transfer budget
-	// on keyword matches first, so an unavailable index can't crowd them out.
+	query := managed.Query(q.Query)
+
+	var scorer passageScorer
+	if managed != nil {
+		scorer = query
+	}
+
+	// Native scans run independently from application tables. Spend each native
+	// budget on keywords first so an unavailable index can't crowd them out.
 	var wg sync.WaitGroup
 
 	keywords := make([]ranking, len(q.Sources))
@@ -107,7 +119,11 @@ func (s *Service) search(
 		})
 	}
 
+	auto := s.rankAuto(ctx, headers, caps, q, query)
+
 	wg.Wait()
+
+	auto = s.currentAutoRanks(caps.catalog, auto)
 
 	// A refresh can retire the generation while a different source is paging.
 	if scorer != nil && !scorer.Current() {
@@ -119,7 +135,7 @@ func (s *Service) search(
 		}
 	}
 
-	return merge(slices.Concat(keywords, semantic), q.Limit)
+	return merge(slices.Concat(keywords, semantic, auto), q.Limit)
 }
 
 func (n nativeSource) rank(
@@ -238,16 +254,19 @@ func (p *nativePages) page(
 	return page.Rows, nil
 }
 
-func (n nativeSource) scan(ctx context.Context, source string, q searchRequest) ranking {
+func keywordPattern(query string) string {
 	escape := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return "%" + escape.Replace(query) + "%"
+}
 
+func (n nativeSource) scan(ctx context.Context, source string, q searchRequest) ranking {
 	literal := regexp.MustCompile("(?i)" + regexp.QuoteMeta(q.Query))
 
 	return n.scanPages(
 		ctx,
 		source,
 		q.Limit,
-		"%"+escape.Replace(q.Query)+"%",
+		keywordPattern(q.Query),
 		func(rank *ranking, r row) {
 			rank.add(source, r, literal)
 		},
@@ -371,15 +390,22 @@ func (rank *ranking) add(source string, r row, literal *regexp.Regexp) {
 	start := boundary(r.Content, max(0, hits[0][0]-excerptLead))
 	end := boundary(r.Content, start+excerptBytes)
 	rank.matches = append(rank.matches, match{
-		result: searchResult{citation: r.cite(source, start, end), Excerpt: r.Content[start:end]},
-		score:  float64(len(hits)),
+		result: searchResult{
+			citation: r.cite(source, start, end),
+			Excerpt:  strings.Clone(r.Content[start:end]),
+		},
+		score: float64(len(hits)),
 	})
 }
 
 func sortMatches(matches []match) {
 	slices.SortFunc(matches, func(a, b match) int {
-		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.result.Source, b.result.Source),
-			cmp.Compare(a.result.Ref.ID, b.result.Ref.ID))
+		return cmp.Or(
+			cmp.Compare(b.score, a.score),
+			cmp.Compare(a.result.Source, b.result.Source),
+			cmp.Compare(a.result.Ref.Root, b.result.Ref.Root),
+			cmp.Compare(a.result.Ref.ID, b.result.Ref.ID),
+		)
 	})
 }
 

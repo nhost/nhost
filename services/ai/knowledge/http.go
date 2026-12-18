@@ -64,12 +64,16 @@ func respond(c *gin.Context, result any, err error) {
 }
 
 // HandleSearch combines case-insensitive literal matches with optional semantic
-// matches. Omitting source_types searches all native text.
+// matches. Omitting source_types searches all supported sources.
 func (s *Service) HandleSearch(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), requestTimeout)
 	defer cancel()
 
-	q := searchRequest{Query: "", Sources: []string{document, memory}, Limit: defaultLimit}
+	q := searchRequest{
+		Query:   "",
+		Sources: []string{document, memory, autoEmbeddings},
+		Limit:   defaultLimit,
+	}
 	if !decode(ctx, c, &q) {
 		return
 	}
@@ -125,9 +129,13 @@ func (s *Service) read(
 	headers http.Header,
 	q readRequest,
 ) (*readResponse, error) {
-	caps, err := s.discover(ctx, headers)
+	caps, err := s.discover(ctx, headers, q.Ref.Source == autoEmbeddings)
 	if err != nil {
 		return nil, err
+	}
+
+	if q.Ref.Source == autoEmbeddings {
+		return s.readAuto(ctx, headers, caps, q)
 	}
 
 	a := caps.sources[q.Ref.Source]
@@ -142,6 +150,19 @@ func (s *Service) read(
 		return nil, err
 	}
 
+	result, err := readWindow(item, q)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := n.enrich(ctx, []*citation{&result.citation}); err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+func readWindow(item row, q readRequest) (*readResponse, error) {
 	if item.ID != q.Ref.ID || item.Content == "" {
 		return nil, errNotFound
 	}
@@ -166,10 +187,6 @@ func (s *Service) read(
 		}
 
 		next = cite.End
-	}
-
-	if err := n.enrich(ctx, []*citation{&cite}); err != nil {
-		return nil, err
 	}
 
 	return &readResponse{

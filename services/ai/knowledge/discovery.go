@@ -9,22 +9,25 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nhost/nhost/services/ai/autoai/embeddings"
 	"github.com/nhost/nhost/services/ai/knowledge/index"
 )
 
 const (
 	document         = "document"
 	memory           = "memory"
+	autoEmbeddings   = "auto_embeddings"
 	discoveryTimeout = 2 * time.Second
 )
 
 // Service uses a separate, caller-only GraphQL client. Neither the schema nor
 // the credentials used for any operation are cached on the service.
 type Service struct {
-	client  *graphqlClient
-	tables  map[string]table
-	managed *index.Index
-	auto    autoCatalog
+	client    *graphqlClient
+	tables    map[string]table
+	managed   *index.Index
+	auto      autoCatalog
+	providers map[string]embeddings.EmbeddingsGenerator
 }
 
 type table struct {
@@ -32,9 +35,14 @@ type table struct {
 	one  string
 }
 
-// NewService configures native Knowledge retrieval at the operator's Hasura URL.
-// A nil managed index keeps searches keyword-only.
-func NewService(graphqlURL string, managed *index.Index) (*Service, error) {
+// NewService configures Knowledge retrieval at the operator's Hasura URL.
+// Pass the worker registry (even if empty) when running inventory discovery.
+// A nil registry starts in native-only mode.
+func NewService(
+	graphqlURL string,
+	managed *index.Index,
+	providers map[string]embeddings.EmbeddingsGenerator,
+) (*Service, error) {
 	client, err := newGraphQLClient(graphqlURL)
 	if err != nil {
 		return nil, fmt.Errorf("configuring Knowledge: %w", err)
@@ -44,6 +52,12 @@ func NewService(graphqlURL string, managed *index.Index) (*Service, error) {
 
 	service.client, service.managed = client, managed
 	service.auto.changed = make(chan struct{}, 1)
+
+	service.providers = providers
+	if providers == nil {
+		service.auto.current.Store(&autoSnapshot{ready: true, sources: nil})
+	}
+
 	service.tables = map[string]table{
 		document: {list: "aiKnowledgeDocuments", one: "aiKnowledgeDocument"},
 		memory:   {list: "aiKnowledgeMemories", one: "aiKnowledgeMemory"},
@@ -160,12 +174,17 @@ type capabilities struct {
 	sources map[string]access
 	auto    []autoSource
 	autoErr error
+	catalog *autoSnapshot
 	// Only usable mutation roots retain their caller-visible input fields.
 	insert, update fields
 	delete         bool
 }
 
-func (s *Service) discover(ctx context.Context, headers http.Header) (*capabilities, error) {
+func (s *Service) discover(
+	ctx context.Context,
+	headers http.Header,
+	includeAuto bool,
+) (*capabilities, error) {
 	ctx, cancel := context.WithTimeout(ctx, discoveryTimeout)
 	defer cancel()
 
@@ -193,6 +212,12 @@ func (s *Service) discover(ctx context.Context, headers http.Header) (*capabilit
 		memory:   sc.access(mem, sc.Memories.Fields, sc.MemFilter.Inputs, sc.MemOrder.Inputs),
 	}
 	sc.memoryMutations(mem, &caps)
+
+	if !includeAuto {
+		return &caps, nil
+	}
+
+	caps.catalog = s.auto.current.Load()
 
 	caps.auto, caps.autoErr = s.discoverAuto(ctx, headers, &sc)
 	if errors.Is(caps.autoErr, errCredentials) {

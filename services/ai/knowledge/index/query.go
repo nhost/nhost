@@ -4,32 +4,112 @@ import (
 	"context"
 	"crypto/sha256"
 	"math"
+	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
 )
 
-const queryTimeout = 2 * time.Second
+const (
+	queryTimeout   = 2 * time.Second
+	maxQuerySpaces = 3
+)
 
-// Query shares one lazy query embedding and one immutable, bounded snapshot
-// across the caller's document and memory scans. It never consults PostgreSQL.
+// Query shares lazy query embeddings and one immutable, bounded snapshot
+// across a request. It never consults PostgreSQL.
 type Query struct {
 	index  *Index
 	view   *snapshot
 	text   string
+	mu     sync.Mutex
+	spaces map[Config]*queryVector
+}
+
+type queryVector struct {
 	once   sync.Once
 	vector []float32
 }
 
-// Query prepares a request-local scorer. Merely creating it sends no text.
+// Query prepares a request-local scorer. A nil index supports only external
+// vectors. Reserve a slot for an active managed index before scans race.
 func (i *Index) Query(text string) *Query {
-	return &Query{index: i, view: i.current.Load(), text: text, once: sync.Once{}, vector: nil}
+	var q Query
+
+	q.index, q.text = i, text
+
+	q.spaces = make(map[Config]*queryVector)
+	if i != nil {
+		q.view = i.current.Load()
+		if q.view != nil {
+			q.spaces[i.config] = new(queryVector)
+		}
+	}
+
+	return &q
 }
 
 // Current reports whether the replica still serves the captured generation.
 func (q *Query) Current() bool {
+	if q.view == nil {
+		return false
+	}
+
 	active := q.index.current.Load()
-	return active != nil && q.view != nil && active.generation == q.view.generation
+
+	return active != nil && active.generation == q.view.generation
+}
+
+func (q *Query) embedding(ctx context.Context, provider generator, config Config) []float32 {
+	q.mu.Lock()
+
+	space := q.spaces[config]
+	if space == nil && len(q.spaces) < maxQuerySpaces {
+		space = new(queryVector)
+		q.spaces[config] = space
+	}
+	q.mu.Unlock()
+
+	if space == nil {
+		return nil
+	}
+
+	space.once.Do(func() {
+		ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+		defer cancel()
+		// Cache failures too. Provider errors may contain private text.
+		if v, err := embed(ctx, provider, config, q.text); err == nil && ctx.Err() == nil {
+			space.vector = v
+		}
+	})
+
+	return space.vector
+}
+
+// Score compares a caller-visible auto-embedding to the query. Zero dimensions
+// requests the provider default, a distinct space from an explicit size.
+func (q *Query) Score(
+	ctx context.Context,
+	provider generator,
+	config Config,
+	vector []float32,
+) (float64, bool) {
+	if provider == nil || config.Provider == "" || strings.TrimSpace(config.Model) == "" ||
+		len(config.Model) > maxModelBytes || config.Dimensions < 0 ||
+		(config.Dimensions != 0 && config.Dimensions != int64(len(vector))) ||
+		len(vector) > maxDimensions || ctx.Err() != nil {
+		return 0, false
+	}
+
+	if _, ok := cosine(vector, vector); !ok {
+		return 0, false
+	}
+
+	query := q.embedding(ctx, provider, config)
+	if ctx.Err() != nil {
+		return 0, false
+	}
+
+	return cosine(query, vector)
 }
 
 // Best scores only passages matching the caller's complete, readable parent.
@@ -51,21 +131,12 @@ func (q *Query) Best(
 		return 0, 0, 0, false
 	}
 
-	q.once.Do(func() {
-		ctx, cancel := context.WithTimeout(ctx, queryTimeout)
-		defer cancel()
-
-		// Provider errors can contain the query. Only report missing coverage.
-		if vector, err := q.index.embed(ctx, q.text); err == nil && ctx.Err() == nil {
-			q.vector = vector
-		}
-	})
-
-	if q.vector == nil || !q.Current() {
+	vector := q.embedding(ctx, q.index.provider, q.index.config)
+	if vector == nil || !q.Current() {
 		return 0, 0, 0, false
 	}
 
-	return bestPassage(ctx, content, passages, q.vector)
+	return bestPassage(ctx, content, passages, vector)
 }
 
 func bestPassage(

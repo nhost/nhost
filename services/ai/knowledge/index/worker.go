@@ -127,14 +127,27 @@ func (i *Index) embed(ctx context.Context, input string) (pq.Float32Array, error
 	ctx, cancel := context.WithTimeout(ctx, providerTimeout)
 	defer cancel()
 
-	dimensions := i.config.Dimensions
+	return embed(ctx, i.provider, i.config, input)
+}
 
-	values, err := i.provider.EmbeddingsGenerate(ctx, input, i.config.Model, &dimensions)
+func embed(
+	ctx context.Context,
+	provider generator,
+	config Config,
+	input string,
+) (pq.Float32Array, error) {
+	var dimensions *int64
+	if config.Dimensions != 0 {
+		dimensions = new(config.Dimensions)
+	}
+
+	values, err := provider.EmbeddingsGenerate(ctx, input, config.Model, dimensions)
 	if err != nil {
 		return nil, fmt.Errorf("embedding Knowledge passage: %w", err)
 	}
 
-	if int64(len(values)) != i.config.Dimensions {
+	if len(values) > maxDimensions ||
+		(dimensions != nil && int64(len(values)) != config.Dimensions) {
 		return nil, errEmbedding
 	}
 

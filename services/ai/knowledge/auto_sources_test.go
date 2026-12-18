@@ -22,7 +22,7 @@ func TestWatchAutoEmbeddings(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		svc, err := knowledge.NewService("http://hasura.invalid/graphql", nil)
+		svc, err := knowledge.NewService("http://hasura.invalid/graphql", nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

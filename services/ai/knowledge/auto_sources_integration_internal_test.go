@@ -165,7 +165,7 @@ func TestKnowledgeAutoSources(t *testing.T) {
 	check := func(role string, want []embeddings.Input, vector bool) {
 		t.Helper()
 
-		caps, err := s.discover(t.Context(), f.JWT(t, uuid.NewString(), f.Source+role))
+		caps, err := s.discover(t.Context(), f.JWT(t, uuid.NewString(), f.Source+role), true)
 		if err != nil {
 			t.Fatal(err)
 		}

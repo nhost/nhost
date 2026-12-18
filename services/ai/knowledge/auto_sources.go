@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -40,6 +41,8 @@ type autoSource struct {
 	object, list, key, keyType string
 	inputs                     []embeddings.Input
 	vector                     *autoVector
+	ilike                      []string
+	excludeKeys                bool
 }
 
 type autoVector struct {
@@ -103,11 +106,13 @@ func (c *autoCatalog) refresh(ctx context.Context, admin embeddingInventory, log
 			}
 
 			next.sources = append(next.sources, autoSource{
-				object:  row.Object,
-				list:    row.List,
-				key:     row.Key,
-				keyType: row.Columns[row.Key],
-				inputs:  inputs,
+				object:      row.Object,
+				list:        row.List,
+				key:         row.Key,
+				keyType:     row.Columns[row.Key],
+				inputs:      inputs,
+				ilike:       nil,
+				excludeKeys: false,
 				vector: &autoVector{
 					column: row.Vector, outdated: row.Outdated,
 					provider: row.Provider, model: row.Model, dimensions: row.Dimensions,
@@ -118,7 +123,10 @@ func (c *autoCatalog) refresh(ctx context.Context, admin embeddingInventory, log
 
 	// A webhook may have invalidated this snapshot while the two admin
 	// requests were in flight. Its queued refresh wins in that case.
-	c.current.CompareAndSwap(previous, &next)
+	// A periodic refresh with no changes should not retire in-flight scans.
+	if !reflect.DeepEqual(previous, &next) {
+		c.current.CompareAndSwap(previous, &next)
+	}
 }
 
 func (a autoSource) matches(roots fields) bool {
@@ -129,9 +137,9 @@ func (a autoSource) matches(roots fields) bool {
 		root.Args.get("order_by").Type.matches("[]"+a.object+"_order_by", "INPUT_OBJECT")
 }
 
-// Only introspect types already advertised by this caller's list roots. The
-// second request shares the discovery deadline and contains no worker values,
-// aliases, operations, filters, provider settings or configuration identifiers.
+// Only inspect tables advertised by this caller's list roots. The second
+// request shares the discovery deadline and contains no worker values, aliases,
+// operations, filters, provider settings or configuration identifiers.
 func (s *Service) discoverAuto(
 	ctx context.Context,
 	headers http.Header,
@@ -167,6 +175,12 @@ func (s *Service) discoverAuto(
 		return nil, errGraphQLUnavailable
 	}
 
+	patterns := map[string]fields{
+		"String": sc.Text.Inputs,
+		"citext": types["citext"].Inputs,
+		"bpchar": types["bpchar"].Inputs,
+	}
+
 	var visible []autoSource
 	for i, src := range candidates {
 		id := strconv.Itoa(i)
@@ -181,6 +195,7 @@ func (s *Service) discoverAuto(
 			types["f"+id].Inputs,
 			types["o"+id].Inputs,
 			types["k"+id].Inputs,
+			patterns,
 		); ok {
 			visible = append(visible, p)
 		}
@@ -191,7 +206,10 @@ func (s *Service) discoverAuto(
 
 func columnQuery(candidates []autoSource) string {
 	var query strings.Builder
-	query.WriteString("query KnowledgeColumns {\n")
+	query.WriteString(`query KnowledgeColumns {
+citext: __type(name:"citext_comparison_exp") { ...Inputs }
+bpchar: __type(name:"bpchar_comparison_exp") { ...Inputs }
+`)
 
 	for i, a := range candidates {
 		fmt.Fprintf(&query, `c%d: __type(name:%q) { ...Columns }
@@ -209,7 +227,10 @@ k%d: __type(name:%q) { ...Inputs }
 // A hidden input still contributes to the stored vector. Retain only readable
 // fields for lexical retrieval and drop the whole vector in that case. These
 // are schema capabilities, not a substitute for checking each returned value.
-func (a autoSource) project(columns, filter, order, comparison fields) (autoSource, bool) {
+func (a autoSource) project(
+	columns, filter, order, comparison fields,
+	patterns map[string]fields,
+) (autoSource, bool) {
 	if !columns.scalar(a.key, a.keyType) || !order.get(a.key).Type.matches("order_by", "ENUM") ||
 		!filter.get(a.key).Type.matches(a.keyType+"_comparison_exp", "INPUT_OBJECT") ||
 		!comparison.scalar("_eq", a.keyType) || !comparison.scalar("_gt", a.keyType) {
@@ -217,10 +238,18 @@ func (a autoSource) project(columns, filter, order, comparison fields) (autoSour
 		return unavailable, false
 	}
 
+	a.excludeKeys = comparison.get("_nin").Type.matches("[]"+a.keyType, "SCALAR")
+	canOr := filter.get("_or").Type.matches("[]"+a.object+"_bool_exp", "INPUT_OBJECT")
+
 	var visible []embeddings.Input
 	for _, input := range a.inputs {
-		if columns.scalar(input.Name, input.Scalar) {
-			visible = append(visible, input)
+		if !columns.scalar(input.Name, input.Scalar) {
+			continue
+		}
+
+		visible = append(visible, input)
+		if canOr && filter.supportsPattern(input, patterns[input.Scalar]) {
+			a.ilike = append(a.ilike, input.Name)
 		}
 	}
 
@@ -233,4 +262,9 @@ func (a autoSource) project(columns, filter, order, comparison fields) (autoSour
 	a.inputs = visible
 
 	return a, len(visible) > 0
+}
+
+func (filter fields) supportsPattern(input embeddings.Input, ops fields) bool {
+	return filter.get(input.Name).Type.matches(input.Scalar+"_comparison_exp", "INPUT_OBJECT") &&
+		(ops.scalar("_ilike", input.Scalar) || ops.scalar("_ilike", "String"))
 }

@@ -62,7 +62,7 @@ func TestKnowledgeInvalidRequests(t *testing.T) {
 	t.Parallel()
 
 	if svc, err := knowledge.NewService(
-		"https://hasura.invalid/?secret="+marker, nil,
+		"https://hasura.invalid/?secret="+marker, nil, nil,
 	); svc != nil || err == nil ||
 		strings.Contains(err.Error(), marker) {
 		t.Fatal("unsafe GraphQL URL accepted or exposed")
@@ -75,7 +75,7 @@ func TestKnowledgeInvalidRequests(t *testing.T) {
 	)
 	t.Cleanup(server.Close)
 
-	svc, err := knowledge.NewService(server.URL, nil)
+	svc, err := knowledge.NewService(server.URL, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +304,7 @@ func fakeService(t *testing.T, content string) *knowledge.Service {
 	}))
 	t.Cleanup(server.Close)
 
-	svc, err := knowledge.NewService(server.URL, nil)
+	svc, err := knowledge.NewService(server.URL, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
