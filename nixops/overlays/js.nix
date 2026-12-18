@@ -10,6 +10,7 @@
       {
         version,
         sha256,
+        extraPatches ? [ ],
         obsoletePatches ? [ ],
       }:
       prev.${"nodejs-slim_${prev.lib.versions.major version}"}.overrideAttrs (oldAttrs: {
@@ -18,9 +19,11 @@
           url = "https://nodejs.org/dist/v${version}/node-v${version}.tar.xz";
           inherit sha256;
         };
-        patches = builtins.filter (
-          p: !builtins.any (name: prev.lib.hasInfix name (toString p)) obsoletePatches
-        ) (oldAttrs.patches or [ ]);
+        patches =
+          builtins.filter (p: !builtins.any (name: prev.lib.hasInfix name (toString p)) obsoletePatches) (
+            oldAttrs.patches or [ ]
+          )
+          ++ extraPatches;
 
         # These network tests fail only inside the macOS Nix sandbox:
         # 127.0.0.2 is denied with EPERM and the HTTPS local-port test hangs.
@@ -55,6 +58,14 @@
     nodejs-slim_24 = mkNodejsSlim {
       version = "24.24.0";
       sha256 = "8ee4652b61182ed3770d20d2d2e3ac9cdab571328ebd3f0289359ae2392fbbdd";
+      # nixpkgs links libuv 1.53, which accepts full-length IPv6 addresses
+      # with a zone. Node 26 already includes nodejs/node#67002.
+      extraPatches = [
+        (prev.fetchpatch2 {
+          url = "https://github.com/nodejs/node/commit/62b471723d60845d6f094a41348d59d59faf4246.patch?full_index=1";
+          hash = "sha256-SotZ/fjslQLIqJ5z5bUFCZ2t+tD3tuGLLK/rN29auYo=";
+        })
+      ];
     };
     nodejs-slim_26 = mkNodejsSlim {
       version = "26.15.1";
