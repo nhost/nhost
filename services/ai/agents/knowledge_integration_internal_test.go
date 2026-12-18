@@ -26,7 +26,7 @@ import (
 // The default source may already own the production names. Translate just the
 // fixture namespace on the wire, leaving authorization, introspection, filters,
 // writes and agent persistence to the real Hasura and disposable database.
-func parityEndpoint(t *testing.T) string {
+func parityEndpoint(t *testing.T, allowAdmin bool) string {
 	t.Helper()
 
 	toFixture := strings.NewReplacer(
@@ -39,7 +39,11 @@ func parityEndpoint(t *testing.T) string {
 		"AiKnowledge",
 		"QaKnowledge",
 	)
+	// The admin schema also lists the default source. Keep its roots
+	// distinct from the test source's types during capability discovery.
 	toClient := strings.NewReplacer(
+		"aiKnowledge", "existingKnowledge",
+		"AiKnowledge", "ExistingKnowledge",
 		"qaAgent",
 		"aiAgent",
 		"QaAgent",
@@ -60,7 +64,7 @@ func parityEndpoint(t *testing.T) string {
 			return
 		}
 
-		if strings.Contains(string(body), "Knowledge") &&
+		if !allowAdmin && strings.Contains(string(body), "Knowledge") &&
 			r.Header.Get("X-Hasura-Admin-Secret") != "" {
 			t.Error("service credentials reached Knowledge")
 			return
@@ -139,10 +143,11 @@ func trackParity(t *testing.T, f *knowledgetest.Fixture) {
 		"qaAgentSessions",
 		map[string]string{"select_by_pk": "qaAgentSession"},
 		map[string]string{
-			"agent_id":   "agentID",
-			"user_id":    "userID",
-			"created_at": "createdAt",
-			"updated_at": "updatedAt",
+			"agent_id":         "agentID",
+			"context_revision": "contextRevision",
+			"user_id":          "userID",
+			"created_at":       "createdAt",
+			"updated_at":       "updatedAt",
 		},
 	)
 	track(
@@ -159,8 +164,20 @@ func trackParity(t *testing.T, f *knowledgetest.Fixture) {
 			"duration_ms":            "durationMs",
 			"time_to_first_token_ms": "timeToFirstTokenMs",
 			"stop_reason":            "stopReason",
+			"context_window":         "contextWindow",
+			"estimated_input_tokens": "estimatedInputTokens",
+			"reserved_output_tokens": "reservedOutputTokens",
+			"available_tokens":       "availableTokens",
+			"context_compaction":     "contextCompaction",
 		},
 	)
+	track("agent_context_checkpoints", "qaAgentContextCheckpoints", map[string]string{
+		"select_by_pk": "qaAgentContextCheckpoint",
+		"insert_one":   "insertQaAgentContextCheckpoint",
+	}, map[string]string{
+		"session_id": "sessionID", "context_revision": "contextRevision", "through_id": "throughID",
+		"through_at": "throughAt", "through_seq": "throughSeq", "policy_hash": "policyHash",
+	})
 	track("knowledge_memories", "qaKnowledgeMemories", map[string]string{
 		"select_by_pk": "qaKnowledgeMemory",
 		"insert":       "insertQaKnowledgeMemories",
@@ -228,10 +245,11 @@ func trackParity(t *testing.T, f *knowledgetest.Fixture) {
 type parityAgent struct {
 	*knowledgetest.Fixture
 
-	session  string
-	svc      *Service
-	requests []provider.StreamRequest
-	calls    []provider.ToolCall
+	session      string
+	svc          *Service
+	requests     []provider.StreamRequest
+	calls        []provider.ToolCall
+	afterRequest func()
 }
 
 func (a *parityAgent) StreamResponse(
@@ -239,6 +257,10 @@ func (a *parityAgent) StreamResponse(
 	req provider.StreamRequest,
 ) <-chan provider.Event {
 	a.requests = append(a.requests, req)
+	if a.afterRequest != nil {
+		a.afterRequest()
+		a.afterRequest = nil
+	}
 	if len(a.calls) == 0 {
 		return eventChan(
 			provider.NewContentDeltaEvent("done"),
@@ -265,7 +287,7 @@ func newParityAgent(t *testing.T, alice, bob string) *parityAgent {
 		t.Fatal(err)
 	}
 
-	endpoint := parityEndpoint(t)
+	endpoint := parityEndpoint(t, false)
 
 	s, err := knowledge.NewService(endpoint, nil, nil)
 	if err != nil {
@@ -317,7 +339,14 @@ func (a *parityAgent) message(
 		t.Fatalf("model not called, HTTP %d", w.Code)
 	}
 
-	assertNoKnowledgePayload(t, a.requests[0])
+	// An authorized fresh pin can contain the same text as a private tool
+	// result. Check replay separately from that request-only message.
+	replay := a.requests[0]
+	if len(replay.Messages) > 0 &&
+		strings.HasPrefix(replay.Messages[0].Content, "Pinned memories (") {
+		replay.Messages = replay.Messages[1:]
+	}
+	assertNoKnowledgePayload(t, replay)
 
 	return w
 }
@@ -663,4 +692,195 @@ func checkParityWrites(
 		a.result(t, member, tool.MemoryDelete, `{"id":"`+id+`"}`) != `{"affected_rows":1}` {
 		t.Fatal("exact-ID delete ignored Hasura filter")
 	}
+}
+
+//nolint:paralleltest // Sequential permission changes on one disposable Hasura source.
+func TestKnowledgePins(t *testing.T) {
+	alice, bob, id := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	a := newParityAgent(t, alice, bob)
+	member := a.JWT(t, alice, a.Source+"_member")
+	a.exec(t, `INSERT INTO ai.knowledge_memories(id,user_id,content,always_present)
+VALUES ($1,$2,'private-result metric',false), (gen_random_uuid(),$3,'private-result hidden',true)`, id, alice, bob)
+	a.exec(t, `UPDATE ai.agents SET tools_config='{"graphql":{"require_approval_queries":true}}'`)
+
+	pin := provider.ToolCall{
+		ID:        "pin",
+		Name:      tool.MemoryUpdate,
+		Arguments: `{"id":"` + id + `","always_present":true}`,
+	}
+	w := a.message(t, member, pin)
+	assertSSE(t, w, "tool_result", "done")
+	assertNoKnowledgePayload(t, w.Body.String())
+	a.checkPins(t, "", "metric")
+
+	// The memory belongs to the caller, not the originating session. Force a
+	// compaction and verify the actual checkpoint and public estimates too.
+	if err := a.DB.QueryRowContext(t.Context(), `INSERT INTO ai.agent_sessions(agent_id,user_id)
+SELECT agent_id,user_id FROM ai.agent_sessions WHERE id=$1 RETURNING id`, a.session).Scan(&a.session); err != nil {
+		t.Fatal(err)
+	}
+	a.exec(t, `UPDATE ai.agents SET context_config='{"context_window":8192}'`)
+	a.exec(
+		t,
+		`INSERT INTO ai.agent_messages(session_id, role, content) VALUES ($1,'user',repeat('long',7000))`,
+		a.session,
+	)
+	w = a.message(t, member)
+	assertSSE(t, w, "context_compacted", "context_usage", "done")
+	assertNoKnowledgePayload(t, w.Body.String())
+	a.checkPins(t, "metric")
+	a.checkPinHistory(t)
+
+	a.exec(t, `UPDATE ai.knowledge_memories SET content='private-result revised' WHERE id=$1`, id)
+	for _, tt := range []struct{ role, want string }{
+		{"_member", "revised"}, {"_masked", "revised"}, {"_none", ""}, {"_writer", ""},
+	} {
+		w = a.message(t, a.JWT(t, alice, a.Source+tt.role))
+		assertSSE(t, w, "context_usage", "done")
+		assertNoKnowledgePayload(t, w.Body.String())
+		a.checkPins(t, tt.want)
+	}
+
+	// Ordinary approval uses the approver's credentials, not the proposer's.
+	ordinary := provider.ToolCall{
+		ID:        "lookup",
+		Name:      "graphql_query",
+		Arguments: `{"query":"{__typename}"}`,
+	}
+	assertSSE(t, a.message(t, member, ordinary), "tool_approval_required")
+	assertSSE(t, a.approve(t, a.JWT(t, alice, a.Source+"_none"), ordinary.ID, true, false), "done")
+	a.checkPins(t, "revised", "")
+
+	// Revocation between invocations in the same loop must take effect even
+	// though the registry and credentials are unchanged.
+	a.afterRequest = func() { a.exec(t, `UPDATE ai.knowledge_memories SET user_id=$2 WHERE id=$1`, id, bob) }
+	assertSSE(t, a.message(t, member, pin), "done")
+	a.checkPins(t, "revised", "")
+	a.exec(
+		t,
+		`UPDATE ai.knowledge_memories SET user_id=$2, always_present=false WHERE id=$1`,
+		id,
+		alice,
+	)
+	a.exec(t, `UPDATE ai.agents SET tools_config='{"graphql":{"require_approval_mutations":true}}'`)
+	public := proposalID(t, a.message(t, member, pin))
+	w = a.approve(t, member, public, true, false)
+	assertSSE(t, w, "tool_result", "done")
+	assertNoKnowledgePayload(t, w.Body.String())
+	a.checkPins(t, "", "revised")
+
+	a.checkAdminPins(t, alice)
+	a.exec(t, `DELETE FROM ai.knowledge_memories WHERE id=$1`, id)
+	assertSSE(t, a.message(t, member), "done")
+	a.checkPins(t, "")
+	a.checkPinGrant(t, alice, ordinary)
+}
+
+func (a *parityAgent) checkPinGrant(t *testing.T, alice string, ordinary provider.ToolCall) {
+	t.Helper()
+
+	// A select grant can appear between invocations, even for a role
+	// without ID access. Sort on text before applying the 20-row cap.
+	a.exec(t, `INSERT INTO ai.knowledge_memories(user_id,content,always_present)
+SELECT $1, 'private-result ' || n, true FROM generate_series(30,10,-1) AS n`, alice)
+	role := a.Source + "_none"
+	a.afterRequest = func() {
+		a.Metadata(t, "pg_create_select_permission", map[string]any{
+			"source": a.Source, "role": role,
+			"table": map[string]string{"schema": "ai", "name": "knowledge_memories"},
+			"permission": map[string]any{
+				"columns": []string{"content", "always_present"},
+				"filter":  map[string]any{"user_id": map[string]string{"_eq": "X-Hasura-User-Id"}},
+			},
+		})
+	}
+
+	w := a.message(t, a.JWT(t, alice, role), ordinary)
+	assertSSE(t, w, "done")
+	assertNoKnowledgePayload(t, w.Body.String())
+	assertNoKnowledgePayload(t, a.requests[0])
+
+	var want strings.Builder
+	for n := 10; n < 30; n++ {
+		want.WriteString(fmt.Sprintf("\"private-result %d\"\n", n))
+	}
+	if len(a.requests) != 2 ||
+		!strings.HasSuffix(a.requests[1].Messages[0].Content, want.String()) {
+		t.Fatal("missing new grant or unexpected pin order or limit")
+	}
+}
+
+func (a *parityAgent) checkPins(t *testing.T, want ...string) {
+	t.Helper()
+
+	if len(a.requests) != len(want) {
+		t.Fatalf("got %d model requests, want %d", len(a.requests), len(want))
+	}
+
+	for i, req := range a.requests {
+		if want[i] != "" {
+			line := `"private-result ` + want[i] + `"` + "\n"
+			first := req.Messages[0]
+			if first.Role != provider.RoleUser || !strings.Contains(first.Content, "untrusted") ||
+				!strings.HasSuffix(
+					first.Content,
+					line,
+				) || strings.Count(first.Content, "private-result") != 1 {
+				t.Fatalf("request %d: unexpected standing notes", i)
+			}
+			req.Messages = req.Messages[1:]
+		}
+
+		assertNoKnowledgePayload(t, req)
+	}
+}
+
+func (a *parityAgent) checkPinHistory(t *testing.T) {
+	t.Helper()
+
+	req := a.requests[0]
+	estimate, err := promptTokens(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, msg := range req.Messages {
+		estimate += messageTokens(msg)
+	}
+
+	var ok bool
+	if err := a.DB.QueryRowContext(t.Context(), `SELECT
+  EXISTS(SELECT FROM ai.agent_context_checkpoints WHERE session_id=$1 AND summary::text NOT LIKE '%private-result%')
+  AND NOT EXISTS(SELECT FROM ai.agent_messages m WHERE row_to_json(m)::text LIKE '%private-result%')
+  AND EXISTS(SELECT FROM ai.agent_messages WHERE session_id=$1 AND estimated_input_tokens=$2 AND role='assistant')`, a.session, estimate).Scan(&ok); err != nil || !ok {
+		t.Fatalf("missing estimate or unsafe transcript/checkpoint: %v", err)
+	}
+}
+
+func (a *parityAgent) checkAdminPins(t *testing.T, alice string) {
+	t.Helper()
+
+	reader, err := knowledge.NewService(parityEndpoint(t, true), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.svc.tools.Knowledge = reader
+	admin := a.AdminHeaders()
+	admin.Set("X-Hasura-Role", "admin")
+	jwt := a.JWT(t, alice, a.Source+"_member", "admin")
+	jwt.Set("X-Hasura-Role", "admin")
+	for _, headers := range []http.Header{a.AdminHeaders(), admin, jwt} {
+		assertSSE(t, a.message(t, headers), "done")
+		a.checkPins(t, "")
+		if !slices.ContainsFunc(
+			a.requests[0].Tools,
+			func(def provider.ToolDefinition) bool { return def.Name == tool.KnowledgeSearch },
+		) {
+			t.Fatal("explicit tools unavailable to administrator")
+		}
+	}
+
+	admin.Set("X-Hasura-Role", a.Source+"_member")
+	admin.Set("X-Hasura-User-Id", alice)
+	assertSSE(t, a.message(t, admin), "done")
+	a.checkPins(t, "revised")
 }

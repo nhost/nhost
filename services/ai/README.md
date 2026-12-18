@@ -1,6 +1,6 @@
 # Nhost AI
 
-The Nhost AI service adds auto-embeddings and multi-provider agents to the Nhost stack.
+The Nhost AI service adds auto-embeddings, Knowledge search, and multi-provider agents to the Nhost stack.
 
 ## Features
 
@@ -80,6 +80,26 @@ Agents discover tools from the caller's Hasura permissions on each message and a
 - Set Hasura presets for `user_id` and any group scope. The model can't supply them. On insert, the service adds the current session ID only if the role can write `session_id`. Writes return `affected_rows`, so an insert needs no select permission.
 
 In `tools_config.graphql`, set `require_approval_queries` to `true` to pause for lookups or `require_approval_mutations` to `true` to pause for writes. Omitted settings don't pause execution. Invalid GraphQL settings disable both GraphQL and Knowledge tools. Approval doesn't override Hasura permissions.
+
+### Pinned memories
+
+Grant a role select access to `content` and `always_present` on `ai.knowledge_memories` to share standing notes with its agents. For example, with the [owner permissions](#knowledge-permissions) below, an application can pin a preference through Hasura:
+
+```graphql
+mutation PinPreference {
+  insertAiKnowledgeMemories(objects: [{content: "I prefer metric units.", alwaysPresent: true}]) {
+    affected_rows
+  }
+}
+```
+
+An agent can make the same change with `memory_create` and `{"content":"I prefer metric units.","always_present":true}`. Send `{"message":"How far is a marathon?"}` to the messages route in a new session with the same user's JWT. Before each model call, including after tools and approvals, the service reads the caller's current pins. This automatic read **doesn't require query approval**.
+
+The service skips pins for `X-Hasura-Role: admin`, even without an admin secret. With an admin secret or access key, specify a single non-admin role to include pins. Explicit tools still use the caller's full permissions.
+
+The agent provider receives up to 20 notes as quoted, untrusted text, in ID order or text order if the role can't see every ID. The service skips notes that don't fit within 2,000 estimated tokens. With a context window, it also limits notes to one sixteenth of the input budget and the space left after compiling history. Notes don't trigger compaction. If the read fails, the agent continues without notes.
+
+Pins stay out of chat history, checkpoints, session `recall`, and stream diagnostics. History keeps Knowledge tool names and outcomes, not raw arguments or results. **Ordinary messages and other tools can still quote the data.** Revoking access doesn't erase those copies or data that clients and providers already received.
 
 ### Turn usage and tool execution
 
@@ -367,6 +387,8 @@ Both Knowledge routes check the caller's current Hasura permissions. For documen
 
 Search includes all three sources by default. To narrow the search, send a nonempty `source_types` list. For example, `{"query":"refund","source_types":["auto_embeddings"]}` searches only application rows. The other values are `document` and `memory`.
 
+To find the pinned preference, post `{"query":"metric","source_types":["memory"]}` to `/v1/knowledge/search` with the caller's JWT. Send the first result's `ref` as the `ref` field in a POST to `/v1/knowledge/read`. Use `next_byte_offset` as `byte_offset` to continue. Offsets count UTF-8 bytes. If the content changed, read returns `"changed":true` and starts at byte zero. A reference grants no access. Hidden and deleted entries both return HTTP 404.
+
 For auto-embeddings, Knowledge reads tracked tables through Hasura, not the existing search functions. The caller needs a list query, a single readable primary key (`uuid`, `Int`, `bigint`, or a nonempty string up to 512 bytes), and at least one readable text field from the worker query. Knowledge supports direct scalar selections and aliases, not nested selections. It joins visible text values with newlines. Pass the entire `ref` back to read the current text.
 
 **Search can send the query to existing auto-embedding providers even when `KNOWLEDGE_EMBEDDING` is unset.** For semantic matches, the caller must also see the vector and every input value. A null value prevents scoring. For `bigint` keys outside the safe integer range, use Hasura's `stringify_numeric_types` setting to avoid rounding in the worker. If the table has an `outdated` flag, the caller must see `false`. Otherwise, freshness depends on the worker. Keyword matches need no provider.
@@ -382,6 +404,16 @@ The easiest way to run the service is through Nhost. For self-hosting, use [`bui
 ### Knowledge permissions
 
 The AI service tracks `ai.knowledge_documents` and `ai.knowledge_memories` in Hasura without granting access to any role. Set permissions for each table separately in Hasura.
+
+For personal memories, use `{"user_id":{"_eq":"X-Hasura-User-Id"}}` as the select, update, and delete filter and the insert and update check. Preset `user_id` from `X-Hasura-User-Id` on insert. Allow `content` and `always_present` for inserts and edits. Grant select on `content` and `always_present` for pins. Add `id` for search and read. Use `session_id` for provenance, not ownership.
+
+For shared documents (up to 1 MiB each), link `group_id` to your membership table with a manual relationship. Filter on the caller's membership through that relationship. Changes take effect without rebuilding the index. Knowledge needs Hasura schema introspection and access to the queries it builds. A strict operation allowlist can block discovery or retrieval.
+
+### Knowledge downgrades
+
+Downgrading below migration 15 closes pending Knowledge approvals. Unstarted calls become `denied` and calls with unknown outcomes become `interrupted`. Check the current data before requesting an interrupted write again. Send a new message for any calls you still need.
+
+Downgrading below migration 14 drops the private index. After you upgrade, the service rebuilds it if you enable indexing.
 
 **Before you downgrade below migration 13**, back up both tables and export your Hasura project metadata. The downgrade drops both tables, and upgrading again creates empty tables. If Hasura reloads metadata while the tables are missing, tracking them again can erase their permissions and relationships. After you upgrade again, restore the data and reapply your project metadata. When you restore rows with `INSERT` or `COPY`, the insert trigger sets `created_at` and `updated_at` to `now()` and resets `content_version` to 1.
 

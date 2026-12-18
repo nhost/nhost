@@ -195,13 +195,13 @@ func (history *conversation) run(
 			slog.Int("messages", len(history.messages)+len(newMessages)),
 		)
 
-		req, snapshot, err := history.nextRequest(model, systemPrompt, defs, newMessages, writer)
+		req, err := history.nextRequest(ctx, model, systemPrompt, defs, newMessages, writer)
 		if err != nil {
 			return finishLoop(newMessages, nil), err
 		}
 
 		result, err := runModel(ctx, p, req, writer)
-		result.snapshot = snapshot
+		result.snapshot = req.snapshot
 		history.budget.observe(result.usage)
 
 		pause := tools.AnyRequiresApproval(result.toolCalls)
@@ -284,10 +284,10 @@ func privateToolRequest(req provider.StreamRequest) bool {
 func runModel(
 	ctx context.Context,
 	p provider.Provider,
-	request provider.StreamRequest,
+	request modelRequest,
 	writer EventWriter,
 ) (streamResult, error) {
-	private := privateToolRequest(request)
+	private := request.pinned || privateToolRequest(request.StreamRequest)
 	if private {
 		ctx = provider.WithPrivateInput(ctx)
 	}
@@ -297,7 +297,11 @@ func runModel(
 	defer cancel()
 
 	started := time.Now()
-	result, err := processStreamEvents(p.StreamResponse(iterCtx, request), writer, started)
+	result, err := processStreamEvents(
+		p.StreamResponse(iterCtx, request.StreamRequest),
+		writer,
+		started,
+	)
 
 	result.durationMs = new(time.Since(started).Milliseconds())
 	switch {

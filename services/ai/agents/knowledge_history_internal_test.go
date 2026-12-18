@@ -340,8 +340,8 @@ func TestKnowledgeHistoryCheckpoint(t *testing.T) {
 
 	writer := &fakeWriter{}
 
-	req, snapshot, err := h.nextRequest(agent.Model, "", nil, nil, writer)
-	if err != nil || h.view.cut != 3 || len(snapshot.compaction) == 0 {
+	req, err := h.nextRequest(t.Context(), agent.Model, "", nil, nil, writer)
+	if err != nil || h.view.cut != 3 || len(req.snapshot.compaction) == 0 {
 		t.Fatalf("compaction failed: %v", err)
 	}
 

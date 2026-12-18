@@ -211,7 +211,7 @@ func (s *Service) resumeAfterApproval(
 	turn messageTurn,
 ) {
 	turn.callerFingerprint = s.callerFingerprint(c.Request.Header)
-	history.registerRecall(c.Request.Context(), registry, logger)
+	s.bindContext(c, &history, registry, logger)
 
 	decisionMap := make(map[string]bool, len(decisions))
 	for _, d := range decisions {
@@ -394,7 +394,7 @@ func (s *Service) resumeProtected(
 		return
 	}
 
-	history.registerRecall(ctx, registry, logger)
+	s.bindContext(c, &history, registry, logger)
 
 	approved := make(map[string]bool, len(decisions))
 	for _, d := range decisions {

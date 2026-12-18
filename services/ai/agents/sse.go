@@ -258,6 +258,7 @@ func (s *Service) loadSessionAgent(
 }
 
 type conversation struct {
+	pins       func(context.Context) []string
 	revision   *hasura.BigInt
 	archive    *messageArchive
 	view       contextView
@@ -315,6 +316,18 @@ func convertHasuraMessages(
 	return messages, nil
 }
 
+// Bind to the current request, including when a different caller resumes an
+// approval. Recall is session-scoped; pins instead follow caller permissions.
+func (s *Service) bindContext(
+	c *gin.Context, history *conversation, registry *tool.Registry, logger *slog.Logger,
+) {
+	if s.tools.Knowledge != nil {
+		history.pins = s.tools.Knowledge.PinnedMemories(c.Request.Header)
+	}
+
+	history.registerRecall(c.Request.Context(), registry, logger)
+}
+
 func (s *Service) streamAndPersist(
 	c *gin.Context,
 	logger *slog.Logger,
@@ -328,7 +341,7 @@ func (s *Service) streamAndPersist(
 	}
 
 	turn.callerFingerprint = s.callerFingerprint(c.Request.Header)
-	history.registerRecall(c.Request.Context(), registry, logger)
+	s.bindContext(c, &history, registry, logger)
 	s.runAndPersist(
 		c.Request.Context(),
 		logger,

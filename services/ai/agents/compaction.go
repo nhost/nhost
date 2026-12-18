@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -218,12 +219,20 @@ type contextSnapshot struct {
 	compaction           []byte
 }
 
+type modelRequest struct {
+	provider.StreamRequest
+
+	snapshot *contextSnapshot
+	pinned   bool
+}
+
 func (history *conversation) nextRequest(
+	ctx context.Context,
 	model, systemPrompt string,
 	defs []provider.ToolDefinition,
 	generated []messageRecord,
 	writer EventWriter,
-) (provider.StreamRequest, *contextSnapshot, error) {
+) (modelRequest, error) {
 	started, oldCut := time.Now(), history.view.cut
 	if history.budget.baseLimit > 0 && len(generated) == 0 {
 		// Tool registry iteration order varies. Keep the provider prefix cacheable.
@@ -233,20 +242,37 @@ func (history *conversation) nextRequest(
 		)
 	}
 
-	req, err := history.prepare(model, systemPrompt, defs, generated)
-	if err != nil || history.budget.baseLimit == 0 {
-		return req, nil, err
+	var req modelRequest
+
+	stream, err := history.prepare(model, systemPrompt, defs, generated)
+	if err != nil {
+		return req, err
 	}
 
-	snapshot, err := history.report(writer, oldCut, len(history.messages)+len(generated), started)
+	// Keep the Hasura round trip out of the compaction duration.
+	compiledIn := time.Since(started)
 
-	return req, snapshot, err
+	req.StreamRequest = stream
+	if history.pins != nil {
+		req.pinned = history.budget.addPins(&req.StreamRequest, history.pins(ctx))
+	}
+
+	if history.budget.baseLimit > 0 {
+		req.snapshot, err = history.report(
+			writer,
+			oldCut,
+			len(history.messages)+len(generated),
+			compiledIn,
+		)
+	}
+
+	return req, err
 }
 
 func (history *conversation) report(
 	writer EventWriter,
 	oldCut, count int,
-	started time.Time,
+	compiledIn time.Duration,
 ) (*contextSnapshot, error) {
 	b := &history.budget
 	input := b.scaled(b.lastEstimate)
@@ -265,7 +291,7 @@ func (history *conversation) report(
 			"estimated_tokens_after":  input,
 			"messages_compacted":      history.view.cut - oldCut,
 			"messages_retained":       count - history.view.cut,
-			"duration_ms":             time.Since(started).Milliseconds(),
+			"duration_ms":             compiledIn.Milliseconds(),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("marshal context compaction: %w", err)

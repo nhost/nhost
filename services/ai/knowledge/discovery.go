@@ -76,6 +76,7 @@ const discoveryQuery = `query KnowledgeSchema {
   key: __type(name:"uuid_comparison_exp") { ...Inputs }
   text: __type(name:"String_comparison_exp") { ...Inputs }
   version: __type(name:"bigint_comparison_exp") { ...Inputs }
+  boolean: __type(name:"Boolean_comparison_exp") { ...Inputs }
   direction: __type(name:"order_by") { enumValues { name } }
   documents: __type(name:%q) { ...Columns }
   docFilter: __type(name:%q) { ...Inputs }
@@ -152,6 +153,7 @@ type schema struct {
 	Key       schemaType `json:"key"`
 	Text      schemaType `json:"text"`
 	Version   schemaType `json:"version"`
+	Boolean   schemaType `json:"boolean"`
 	Direction schemaType `json:"direction"`
 	Documents schemaType `json:"documents"`
 	DocFilter schemaType `json:"docFilter"`
@@ -171,10 +173,11 @@ type access struct {
 }
 
 type capabilities struct {
-	sources map[string]access
-	auto    []autoSource
-	autoErr error
-	catalog *autoSnapshot
+	sources  map[string]access
+	auto     []autoSource
+	autoErr  error
+	catalog  *autoSnapshot
+	pinOrder string
 	// Only usable mutation roots retain their caller-visible input fields.
 	insert, update fields
 	delete         bool
@@ -211,6 +214,7 @@ func (s *Service) discover(
 		document: sc.access(docs, sc.Documents.Fields, sc.DocFilter.Inputs, sc.DocOrder.Inputs),
 		memory:   sc.access(mem, sc.Memories.Fields, sc.MemFilter.Inputs, sc.MemOrder.Inputs),
 	}
+	caps.pinOrder = sc.pinOrder(mem)
 	sc.memoryMutations(mem, &caps)
 
 	if !includeAuto {
@@ -255,6 +259,11 @@ func (sc *schema) idFilter(filter fields) bool {
 		sc.Key.Inputs.scalar("_eq", "uuid")
 }
 
+func (t table) listable(list field) bool {
+	return list.Type.matches("[]"+t.list, "OBJECT") && list.Args.scalar("limit", "Int") &&
+		list.Args.get("where").Type.matches(t.list+"_bool_exp", "INPUT_OBJECT")
+}
+
 func (sc *schema) pageable(t table, list field, filter, order fields) bool {
 	return list.Args.get("order_by").Type.matches("[]"+t.list+"_order_by", "INPUT_OBJECT") &&
 		order.get("id").Type.matches("order_by", "ENUM") &&
@@ -266,10 +275,7 @@ func (sc *schema) access(t table, columns, filter, order fields) access {
 	list := sc.Roots.Query.Fields.get(t.list)
 	one := sc.Roots.Query.Fields.get(t.one)
 	readable := columns.scalar("id", "uuid") && columns.scalar("content", "String")
-	byFilter := readable && list.Type.matches("[]"+t.list, "OBJECT") &&
-		list.Args.scalar("limit", "Int") &&
-		list.Args.get("where").Type.matches(t.list+"_bool_exp", "INPUT_OBJECT") &&
-		sc.idFilter(filter)
+	byFilter := readable && t.listable(list) && sc.idFilter(filter)
 	pageable := byFilter && sc.pageable(t, list, filter, order)
 
 	return access{

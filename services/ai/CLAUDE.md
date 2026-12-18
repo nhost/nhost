@@ -4,9 +4,10 @@ This file provides project-specific guidance for the Nhost AI service.
 
 ## Project overview
 
-The service is written in Go and provides two features:
+The service is written in Go and provides three features:
 
 - **Auto-embeddings** — generates embeddings for database rows with each configuration's `provider` (`openai` by default, `gemini`, or any other name for an OpenAI-compatible server; providers are declared in `EMBEDDING_PROVIDERS`), keeps vector columns synchronized, and deploys permission-aware search functions.
+- **Knowledge** — searches documents, memories, and existing auto-embedded rows with caller permissions. Agents can also edit memories and receive pinned notes.
 - **Multi-provider agents** — streams agent responses through explicitly configured OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapter instances and supports GraphQL, MCP, web search, and web fetch tools.
 
 ## Build and development commands
@@ -48,6 +49,7 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 - `agents/` — multi-provider agent orchestration, SSE streaming, approval flow, and tools.
 - `agents/provider/` — strict aggregate configuration plus OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapters. Each instance owns one trusted startup endpoint and header set and never supplies auto-embedding configuration.
 - `agents/tool/` — GraphQL, MCP, web search, and web fetch tools.
+- `knowledge/` — caller-only Hasura discovery, retrieval, and memory operations. `knowledge/index/` manages optional background indexing for documents and memories.
 - `autoai/` — auto-embeddings configuration and database functionality.
 - `autoai/embeddings/` — background embedding synchronization.
 - `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`. `NewCompatible` points the same client at an OpenAI-compatible server and sends `dimensions` for any model.
@@ -85,6 +87,7 @@ Migration integration tests create and drop an isolated, cryptographically rando
 - Before passing per-request options such as `option.WithResponseInto` to a shared `openai-go` service, clone the service's `Options` slice. The SDK appends request options and can otherwise mutate shared slice storage during concurrent streams.
 - Keep usage and execution metrics on `agents.messageRecord`, outside replayable `provider.Message` values. Adapters report cumulative `provider.EventUsage` snapshots. Drain the stream after `EventComplete` because Chat Completions can send usage in a trailing chunk. Record usage once per assistant invocation and reuse the turn ID across tool approval requests.
 - Compile context before each model request, including after approvals. Keep the original `messageRecord` values and IDs for persistence. Prune only the request copy and keep each call with its results.
+- Read pins with the current caller before each model invocation, including approval resumes. Add them only to the compiled request, never to records, recall, or checkpoints. Count their full quoted cost before reporting context usage. Use `provider.WithPrivateInput` even when the caller has pins but no Knowledge tools.
 - Save the public context estimate and any compaction event on the assistant record for that model request, separately from provider usage. Never derive them from current settings or replay them to the model.
 - Keep context checkpoints private and disposable. Use the same `(created_at, seq)` order for replay, checkpoints, and recall. Scope every archive page to the authorized session. Save only with the session revision read before replay, even on a cache miss. Bump the compiler version in `checkpointHash` when changing the summary format.
 - Treat `provider.ToolCall.ProviderMetadata` as opaque adapter continuation state: persist and replay it with tool calls, but never expose or log it; build SSE payloads from explicit `{id, name, arguments}` projections and never marshal `provider.ToolCall` directly.

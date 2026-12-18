@@ -215,7 +215,7 @@ func TestRepeatedCompaction(t *testing.T) {
 			)
 
 			w := &fakeWriter{}
-			if _, _, err := h.nextRequest("model", "", nil, nil, w); err != nil {
+			if _, err := h.nextRequest(t.Context(), "model", "", nil, nil, w); err != nil {
 				t.Fatal(err)
 			}
 
@@ -229,7 +229,7 @@ func TestRepeatedCompaction(t *testing.T) {
 				toolResult(call, strings.Repeat("x", 4600), statusCompleted, nil),
 			}
 
-			req, _, err := h.nextRequest("model", "", nil, generated, w)
+			req, err := h.nextRequest(t.Context(), "model", "", nil, generated, w)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -282,7 +282,7 @@ func TestCalibratedContextEvents(t *testing.T) {
 
 			w := &fakeWriter{}
 
-			req, _, err := h.nextRequest("model", "", nil, nil, w)
+			req, err := h.nextRequest(t.Context(), "model", "", nil, nil, w)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -291,7 +291,7 @@ func TestCalibratedContextEvents(t *testing.T) {
 				t.Fatalf("expected one compaction and usage event: %v", w.events)
 			}
 
-			base, err := promptTokens(req)
+			base, err := promptTokens(req.StreamRequest)
 			if err != nil {
 				t.Fatal(err)
 			}
