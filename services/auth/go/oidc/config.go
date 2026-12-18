@@ -22,6 +22,10 @@ var (
 )
 
 // CustomProviderConfig contains the settings for one configured OIDC issuer.
+// Audiences lists trusted audiences in addition to ClientID. Native tokens may
+// target any trusted audience. Browser tokens must include ClientID in aud and
+// name it as the authorized party (azp) if present. Both flows require azp
+// when a token has multiple audiences.
 type CustomProviderConfig struct {
 	Issuer       string   `json:"issuer"`
 	DiscoveryURL string   `json:"discoveryUrl"`

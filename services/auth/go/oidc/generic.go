@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -137,7 +139,7 @@ func (p *CustomProvider) ExchangeIdentity(
 
 	raw, _ := token.Extra("id_token").(string)
 
-	profile, err := p.verify(ctx, doc, raw, nonce, []string{p.config.ClientID})
+	profile, err := p.verify(ctx, doc, raw, nonce, p.config.ClientID)
 	if err != nil {
 		return Profile{}, nil, err
 	}
@@ -216,7 +218,7 @@ func (p *CustomProvider) VerifyNative(ctx context.Context, raw, nonce string) (P
 		return Profile{}, err
 	}
 
-	return p.verify(ctx, doc, raw, nonce, p.config.Audiences)
+	return p.verify(ctx, doc, raw, nonce, "")
 }
 
 func hashNonce(nonce string) string {
@@ -249,12 +251,13 @@ type idTokenClaims struct {
 	jwt.RegisteredClaims
 	profileClaims
 
-	Nonce           string `json:"nonce"`
-	AuthorizedParty string `json:"azp"`
+	Nonce string `json:"nonce"`
+	// Keep an omitted azp distinct from an explicit null or empty value.
+	AuthorizedParty jsontext.Value `json:"azp"`
 }
 
 func (p *CustomProvider) verify(
-	ctx context.Context, doc *discoveryDocument, raw, nonce string, audiences []string,
+	ctx context.Context, doc *discoveryDocument, raw, nonce, requiredClientID string,
 ) (Profile, error) {
 	if !p.validTokenInput(raw, nonce) {
 		return Profile{}, errIDToken
@@ -274,7 +277,7 @@ func (p *CustomProvider) verify(
 			return nil, ErrNonceMismatch
 		}
 
-		if err := validateIDTokenClaims(&claims, p.config.Issuer, audiences); err != nil {
+		if err := p.validateIDTokenClaims(&claims, requiredClientID); err != nil {
 			return nil, err
 		}
 
@@ -285,7 +288,7 @@ func (p *CustomProvider) verify(
 		raw, &claims, keyFunc,
 		jwt.WithValidMethods(supportedSigningAlgorithms),
 		jwt.WithIssuer(p.config.Issuer),
-		jwt.WithAudience(audiences...),
+		jwt.WithAudience(p.config.Audiences...),
 		jwt.WithIssuedAt(),
 		jwt.WithLeeway(idTokenClockSkew),
 		jwt.WithExpirationRequired(),
@@ -304,25 +307,46 @@ func (p *CustomProvider) verify(
 	}, nil
 }
 
-func validateIDTokenClaims(claims *idTokenClaims, issuer string, audiences []string) error {
-	if claims.Issuer != issuer || claims.Subject == "" || len(claims.Subject) > maxSubjectLength ||
+func (p *CustomProvider) validateIDTokenClaims(
+	claims *idTokenClaims,
+	requiredClientID string,
+) error {
+	if claims.Issuer != p.config.Issuer || claims.Subject == "" ||
+		len(claims.Subject) > maxSubjectLength ||
 		len(claims.Audience) == 0 ||
-		claims.IssuedAt == nil || claims.ExpiresAt == nil ||
+		claims.IssuedAt == nil ||
+		claims.ExpiresAt == nil ||
 		!claims.ExpiresAt.After(claims.IssuedAt.Time) {
 		return errIDToken
 	}
 
-	for _, audience := range claims.Audience {
-		if !slices.Contains(audiences, audience) {
+	return claims.validateAudience(p.config.Audiences, requiredClientID)
+}
+
+func (c *idTokenClaims) validateAudience(trusted []string, requiredClientID string) error {
+	for _, audience := range c.Audience {
+		if !slices.Contains(trusted, audience) {
 			return fmt.Errorf("%w: untrusted audience", errIDToken)
 		}
 	}
 
-	if len(claims.Audience) > 1 && claims.AuthorizedParty == "" {
+	if requiredClientID != "" && !slices.Contains(c.Audience, requiredClientID) {
+		return fmt.Errorf("%w: missing client audience", errIDToken)
+	}
+
+	var party string
+	if c.AuthorizedParty != nil {
+		if err := json.Unmarshal(c.AuthorizedParty, &party); err != nil ||
+			(requiredClientID != "" && party != requiredClientID) {
+			return fmt.Errorf("%w: untrusted authorized party", errIDToken)
+		}
+	}
+
+	if len(c.Audience) > 1 && party == "" {
 		return fmt.Errorf("%w: missing authorized party", errIDToken)
 	}
 
-	if claims.AuthorizedParty != "" && !slices.Contains(claims.Audience, claims.AuthorizedParty) {
+	if party != "" && !slices.Contains(c.Audience, party) {
 		return fmt.Errorf("%w: untrusted authorized party", errIDToken)
 	}
 

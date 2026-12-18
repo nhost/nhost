@@ -24,7 +24,10 @@ const (
 	metadataTimeout    = 5 * time.Second
 )
 
-var errDiscovery = errors.New("invalid OIDC discovery document")
+var (
+	errDiscovery       = errors.New("invalid OIDC discovery document")
+	errUpstreamRequest = errors.New("OIDC upstream error")
+)
 
 // Upstream errors can include the full request URL and credentials.
 func transportErrorCategory(err error) string {
@@ -115,7 +118,7 @@ func (p *CustomProvider) fetchDiscovery(ctx context.Context) (*discoveryDocument
 
 	var doc discoveryDocument
 	if err := p.getMetadata(ctx, location, &doc); err != nil {
-		return nil, fmt.Errorf("loading OIDC discovery document: %w", err)
+		return nil, fmt.Errorf("%w: %w", errDiscovery, err)
 	}
 
 	if doc.Issuer != p.config.Issuer {
@@ -211,12 +214,12 @@ func (p *CustomProvider) getJSON(
 	resp, err := p.client.Do(req)
 	if err != nil {
 		// The client error can contain credentials from the request URL.
-		return fmt.Errorf("%w: %s", errDiscovery, transportErrorCategory(err))
+		return fmt.Errorf("%w: %s", errUpstreamRequest, transportErrorCategory(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%w: unexpected HTTP status %d", errDiscovery, resp.StatusCode)
+		return fmt.Errorf("%w: unexpected HTTP status %d", errUpstreamRequest, resp.StatusCode)
 	}
 
 	body, err := io.ReadAll(resp.Body)
