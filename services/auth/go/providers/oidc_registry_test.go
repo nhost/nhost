@@ -47,6 +47,15 @@ func TestOIDCRegistry(t *testing.T) {
 	}
 }
 
+func TestNilOIDCRegistry(t *testing.T) {
+	t.Parallel()
+
+	var registry *providers.OIDCRegistry
+	if registry.Get("example") != nil || len(registry.All()) != 0 {
+		t.Fatal("expected a nil registry to behave like an empty registry")
+	}
+}
+
 func TestOIDCRegistryConfiguration(t *testing.T) {
 	t.Parallel()
 

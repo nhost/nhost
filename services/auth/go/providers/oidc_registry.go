@@ -31,6 +31,7 @@ var (
 )
 
 // OIDCRegistry holds custom providers separately from the built-in Map.
+// A nil registry behaves like an empty registry.
 type OIDCRegistry struct {
 	providers map[string]*oidc.CustomProvider
 }
@@ -96,6 +97,10 @@ func (r *OIDCRegistry) Get(slug string) *oidc.CustomProvider {
 
 // All returns the configured providers in slug order.
 func (r *OIDCRegistry) All() []*oidc.CustomProvider {
+	if r == nil {
+		return nil
+	}
+
 	providers := make([]*oidc.CustomProvider, 0, len(r.providers))
 	for _, provider := range r.providers {
 		providers = append(providers, provider)
