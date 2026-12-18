@@ -1613,6 +1613,8 @@ func getController(
 		return nil, nil, fmt.Errorf("failed to create controller: %w", err)
 	}
 
+	ctrl.AuditLogger = logger
+
 	return ctrl, jwtGetter, nil
 }
 
