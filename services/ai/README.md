@@ -335,6 +335,12 @@ The webhook routes require the `X-AI-Webhook-Secret` header to match `AI_WEBHOOK
 
 The easiest way to run the service is through Nhost. For self-hosting, use [`build/dev/docker/docker-compose.yaml`](build/dev/docker/docker-compose.yaml) as a reference. PostgreSQL needs `vector`, `http`, and `pg_jsonschema`.
 
+### Knowledge permissions
+
+The AI service tracks `ai.knowledge_documents` and `ai.knowledge_memories` in Hasura without granting access to any role. Set permissions for each table separately in Hasura.
+
+**Before you downgrade below migration 13**, back up both tables and export your Hasura project metadata. The downgrade drops both tables, and upgrading again creates empty tables. If Hasura reloads metadata while the tables are missing, tracking them again can erase their permissions and relationships. After you upgrade again, restore the data and reapply your project metadata. When you restore rows with `INSERT` or `COPY`, the insert trigger sets `created_at` and `updated_at` to `now()` and resets `content_version` to 1.
+
 ## Contributing
 
 Refer to the monorepo [contribution guide](../../CONTRIBUTING.md) and the service [development guide](DEVELOPMENT.md).

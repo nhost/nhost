@@ -1783,6 +1783,457 @@ type AiAutoEmbeddingsConfigurationVarianceFields struct {
 	Dimensions *float64 `json:"dimensions,omitempty"`
 }
 
+// columns and relationships of "ai.knowledge_documents"
+type AiKnowledgeDocuments struct {
+	Content        string         `json:"content"`
+	ContentVersion BigInt         `json:"contentVersion"`
+	CreatedAt      time.Time      `json:"createdAt"`
+	GroupID        *string        `json:"groupID,omitempty"`
+	ID             string         `json:"id"`
+	Metadata       jsontext.Value `json:"metadata"`
+	Title          *string        `json:"title,omitempty"`
+	UpdatedAt      time.Time      `json:"updatedAt"`
+	UserID         *string        `json:"userID,omitempty"`
+}
+
+// aggregated selection of "ai.knowledge_documents"
+type AiKnowledgeDocumentsAggregate struct {
+	Aggregate *AiKnowledgeDocumentsAggregateFields `json:"aggregate,omitempty"`
+	Nodes     []*AiKnowledgeDocuments              `json:"nodes"`
+}
+
+// aggregate fields of "ai.knowledge_documents"
+type AiKnowledgeDocumentsAggregateFields struct {
+	Avg        *AiKnowledgeDocumentsAvgFields        `json:"avg,omitempty"`
+	Count      int64                                 `json:"count"`
+	Max        *AiKnowledgeDocumentsMaxFields        `json:"max,omitempty"`
+	Min        *AiKnowledgeDocumentsMinFields        `json:"min,omitempty"`
+	Stddev     *AiKnowledgeDocumentsStddevFields     `json:"stddev,omitempty"`
+	StddevPop  *AiKnowledgeDocumentsStddevPopFields  `json:"stddev_pop,omitempty"`
+	StddevSamp *AiKnowledgeDocumentsStddevSampFields `json:"stddev_samp,omitempty"`
+	Sum        *AiKnowledgeDocumentsSumFields        `json:"sum,omitempty"`
+	VarPop     *AiKnowledgeDocumentsVarPopFields     `json:"var_pop,omitempty"`
+	VarSamp    *AiKnowledgeDocumentsVarSampFields    `json:"var_samp,omitempty"`
+	Variance   *AiKnowledgeDocumentsVarianceFields   `json:"variance,omitempty"`
+}
+
+// append existing jsonb value of filtered columns with new jsonb value
+type AiKnowledgeDocumentsAppendInput struct {
+	Metadata jsontext.Value `json:"metadata,omitempty"`
+}
+
+// aggregate avg on columns
+type AiKnowledgeDocumentsAvgFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// Boolean expression to filter rows from the table "ai.knowledge_documents". All fields are combined with a logical 'AND'.
+type AiKnowledgeDocumentsBoolExp struct {
+	And            []*AiKnowledgeDocumentsBoolExp `json:"_and,omitempty"`
+	Not            *AiKnowledgeDocumentsBoolExp   `json:"_not,omitempty"`
+	Or             []*AiKnowledgeDocumentsBoolExp `json:"_or,omitempty"`
+	Content        *StringComparisonExp           `json:"content,omitempty"`
+	ContentVersion *BigintComparisonExp           `json:"contentVersion,omitempty"`
+	CreatedAt      *TimestamptzComparisonExp      `json:"createdAt,omitempty"`
+	GroupID        *UUIDComparisonExp             `json:"groupID,omitempty"`
+	ID             *UUIDComparisonExp             `json:"id,omitempty"`
+	Metadata       *JsonbComparisonExp            `json:"metadata,omitempty"`
+	Title          *StringComparisonExp           `json:"title,omitempty"`
+	UpdatedAt      *TimestamptzComparisonExp      `json:"updatedAt,omitempty"`
+	UserID         *UUIDComparisonExp             `json:"userID,omitempty"`
+}
+
+// delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+type AiKnowledgeDocumentsDeleteAtPathInput struct {
+	Metadata []string `json:"metadata,omitempty"`
+}
+
+// delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+type AiKnowledgeDocumentsDeleteElemInput struct {
+	Metadata *int64 `json:"metadata,omitempty"`
+}
+
+// delete key/value pair or string element. key/value pairs are matched based on their key value
+type AiKnowledgeDocumentsDeleteKeyInput struct {
+	Metadata *string `json:"metadata,omitempty"`
+}
+
+// input type for incrementing numeric columns in table "ai.knowledge_documents"
+type AiKnowledgeDocumentsIncInput struct {
+	ContentVersion *BigInt `json:"contentVersion,omitempty"`
+}
+
+// input type for inserting data into table "ai.knowledge_documents"
+type AiKnowledgeDocumentsInsertInput struct {
+	Content        *string        `json:"content,omitempty"`
+	ContentVersion *BigInt        `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time     `json:"createdAt,omitempty"`
+	GroupID        *string        `json:"groupID,omitempty"`
+	ID             *string        `json:"id,omitempty"`
+	Metadata       jsontext.Value `json:"metadata,omitempty"`
+	Title          *string        `json:"title,omitempty"`
+	UpdatedAt      *time.Time     `json:"updatedAt,omitempty"`
+	UserID         *string        `json:"userID,omitempty"`
+}
+
+// aggregate max on columns
+type AiKnowledgeDocumentsMaxFields struct {
+	Content        *string    `json:"content,omitempty"`
+	ContentVersion *BigInt    `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	GroupID        *string    `json:"groupID,omitempty"`
+	ID             *string    `json:"id,omitempty"`
+	Title          *string    `json:"title,omitempty"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+	UserID         *string    `json:"userID,omitempty"`
+}
+
+// aggregate min on columns
+type AiKnowledgeDocumentsMinFields struct {
+	Content        *string    `json:"content,omitempty"`
+	ContentVersion *BigInt    `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	GroupID        *string    `json:"groupID,omitempty"`
+	ID             *string    `json:"id,omitempty"`
+	Title          *string    `json:"title,omitempty"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+	UserID         *string    `json:"userID,omitempty"`
+}
+
+// response of any mutation on the table "ai.knowledge_documents"
+type AiKnowledgeDocumentsMutationResponse struct {
+	// number of rows affected by the mutation
+	AffectedRows int64 `json:"affected_rows"`
+	// data from the rows affected by the mutation
+	Returning []*AiKnowledgeDocuments `json:"returning"`
+}
+
+// on_conflict condition type for table "ai.knowledge_documents"
+type AiKnowledgeDocumentsOnConflict struct {
+	Constraint    AiKnowledgeDocumentsConstraint     `json:"constraint"`
+	UpdateColumns []AiKnowledgeDocumentsUpdateColumn `json:"update_columns"`
+	Where         *AiKnowledgeDocumentsBoolExp       `json:"where,omitempty"`
+}
+
+// Ordering options when selecting data from "ai.knowledge_documents".
+type AiKnowledgeDocumentsOrderBy struct {
+	Content        *OrderBy `json:"content,omitempty"`
+	ContentVersion *OrderBy `json:"contentVersion,omitempty"`
+	CreatedAt      *OrderBy `json:"createdAt,omitempty"`
+	GroupID        *OrderBy `json:"groupID,omitempty"`
+	ID             *OrderBy `json:"id,omitempty"`
+	Metadata       *OrderBy `json:"metadata,omitempty"`
+	Title          *OrderBy `json:"title,omitempty"`
+	UpdatedAt      *OrderBy `json:"updatedAt,omitempty"`
+	UserID         *OrderBy `json:"userID,omitempty"`
+}
+
+// primary key columns input for table: ai.knowledge_documents
+type AiKnowledgeDocumentsPkColumnsInput struct {
+	ID string `json:"id"`
+}
+
+// prepend existing jsonb value of filtered columns with new jsonb value
+type AiKnowledgeDocumentsPrependInput struct {
+	Metadata jsontext.Value `json:"metadata,omitempty"`
+}
+
+// input type for updating data in table "ai.knowledge_documents"
+type AiKnowledgeDocumentsSetInput struct {
+	Content        *string        `json:"content,omitempty"`
+	ContentVersion *BigInt        `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time     `json:"createdAt,omitempty"`
+	GroupID        *string        `json:"groupID,omitempty"`
+	ID             *string        `json:"id,omitempty"`
+	Metadata       jsontext.Value `json:"metadata,omitempty"`
+	Title          *string        `json:"title,omitempty"`
+	UpdatedAt      *time.Time     `json:"updatedAt,omitempty"`
+	UserID         *string        `json:"userID,omitempty"`
+}
+
+// aggregate stddev on columns
+type AiKnowledgeDocumentsStddevFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// aggregate stddev_pop on columns
+type AiKnowledgeDocumentsStddevPopFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// aggregate stddev_samp on columns
+type AiKnowledgeDocumentsStddevSampFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// Streaming cursor of the table "aiKnowledgeDocuments"
+type AiKnowledgeDocumentsStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *AiKnowledgeDocumentsStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type AiKnowledgeDocumentsStreamCursorValueInput struct {
+	Content        *string        `json:"content,omitempty"`
+	ContentVersion *BigInt        `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time     `json:"createdAt,omitempty"`
+	GroupID        *string        `json:"groupID,omitempty"`
+	ID             *string        `json:"id,omitempty"`
+	Metadata       jsontext.Value `json:"metadata,omitempty"`
+	Title          *string        `json:"title,omitempty"`
+	UpdatedAt      *time.Time     `json:"updatedAt,omitempty"`
+	UserID         *string        `json:"userID,omitempty"`
+}
+
+// aggregate sum on columns
+type AiKnowledgeDocumentsSumFields struct {
+	ContentVersion *BigInt `json:"contentVersion,omitempty"`
+}
+
+type AiKnowledgeDocumentsUpdates struct {
+	// append existing jsonb value of filtered columns with new jsonb value
+	Append *AiKnowledgeDocumentsAppendInput `json:"_append,omitempty"`
+	// delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+	DeleteAtPath *AiKnowledgeDocumentsDeleteAtPathInput `json:"_delete_at_path,omitempty"`
+	// delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+	DeleteElem *AiKnowledgeDocumentsDeleteElemInput `json:"_delete_elem,omitempty"`
+	// delete key/value pair or string element. key/value pairs are matched based on their key value
+	DeleteKey *AiKnowledgeDocumentsDeleteKeyInput `json:"_delete_key,omitempty"`
+	// increments the numeric columns with given value of the filtered values
+	Inc *AiKnowledgeDocumentsIncInput `json:"_inc,omitempty"`
+	// prepend existing jsonb value of filtered columns with new jsonb value
+	Prepend *AiKnowledgeDocumentsPrependInput `json:"_prepend,omitempty"`
+	// sets the columns of the filtered rows to the given values
+	Set *AiKnowledgeDocumentsSetInput `json:"_set,omitempty"`
+	// filter the rows which have to be updated
+	Where *AiKnowledgeDocumentsBoolExp `json:"where"`
+}
+
+// aggregate var_pop on columns
+type AiKnowledgeDocumentsVarPopFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// aggregate var_samp on columns
+type AiKnowledgeDocumentsVarSampFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// aggregate variance on columns
+type AiKnowledgeDocumentsVarianceFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// columns and relationships of "ai.knowledge_memories"
+type AiKnowledgeMemories struct {
+	AlwaysPresent  bool      `json:"alwaysPresent"`
+	Content        string    `json:"content"`
+	ContentVersion BigInt    `json:"contentVersion"`
+	CreatedAt      time.Time `json:"createdAt"`
+	GroupID        *string   `json:"groupID,omitempty"`
+	ID             string    `json:"id"`
+	SessionID      *string   `json:"sessionID,omitempty"`
+	UpdatedAt      time.Time `json:"updatedAt"`
+	UserID         string    `json:"userID"`
+}
+
+// aggregated selection of "ai.knowledge_memories"
+type AiKnowledgeMemoriesAggregate struct {
+	Aggregate *AiKnowledgeMemoriesAggregateFields `json:"aggregate,omitempty"`
+	Nodes     []*AiKnowledgeMemories              `json:"nodes"`
+}
+
+// aggregate fields of "ai.knowledge_memories"
+type AiKnowledgeMemoriesAggregateFields struct {
+	Avg        *AiKnowledgeMemoriesAvgFields        `json:"avg,omitempty"`
+	Count      int64                                `json:"count"`
+	Max        *AiKnowledgeMemoriesMaxFields        `json:"max,omitempty"`
+	Min        *AiKnowledgeMemoriesMinFields        `json:"min,omitempty"`
+	Stddev     *AiKnowledgeMemoriesStddevFields     `json:"stddev,omitempty"`
+	StddevPop  *AiKnowledgeMemoriesStddevPopFields  `json:"stddev_pop,omitempty"`
+	StddevSamp *AiKnowledgeMemoriesStddevSampFields `json:"stddev_samp,omitempty"`
+	Sum        *AiKnowledgeMemoriesSumFields        `json:"sum,omitempty"`
+	VarPop     *AiKnowledgeMemoriesVarPopFields     `json:"var_pop,omitempty"`
+	VarSamp    *AiKnowledgeMemoriesVarSampFields    `json:"var_samp,omitempty"`
+	Variance   *AiKnowledgeMemoriesVarianceFields   `json:"variance,omitempty"`
+}
+
+// aggregate avg on columns
+type AiKnowledgeMemoriesAvgFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// Boolean expression to filter rows from the table "ai.knowledge_memories". All fields are combined with a logical 'AND'.
+type AiKnowledgeMemoriesBoolExp struct {
+	And            []*AiKnowledgeMemoriesBoolExp `json:"_and,omitempty"`
+	Not            *AiKnowledgeMemoriesBoolExp   `json:"_not,omitempty"`
+	Or             []*AiKnowledgeMemoriesBoolExp `json:"_or,omitempty"`
+	AlwaysPresent  *BooleanComparisonExp         `json:"alwaysPresent,omitempty"`
+	Content        *StringComparisonExp          `json:"content,omitempty"`
+	ContentVersion *BigintComparisonExp          `json:"contentVersion,omitempty"`
+	CreatedAt      *TimestamptzComparisonExp     `json:"createdAt,omitempty"`
+	GroupID        *UUIDComparisonExp            `json:"groupID,omitempty"`
+	ID             *UUIDComparisonExp            `json:"id,omitempty"`
+	SessionID      *UUIDComparisonExp            `json:"sessionID,omitempty"`
+	UpdatedAt      *TimestamptzComparisonExp     `json:"updatedAt,omitempty"`
+	UserID         *UUIDComparisonExp            `json:"userID,omitempty"`
+}
+
+// input type for incrementing numeric columns in table "ai.knowledge_memories"
+type AiKnowledgeMemoriesIncInput struct {
+	ContentVersion *BigInt `json:"contentVersion,omitempty"`
+}
+
+// input type for inserting data into table "ai.knowledge_memories"
+type AiKnowledgeMemoriesInsertInput struct {
+	AlwaysPresent  *bool      `json:"alwaysPresent,omitempty"`
+	Content        *string    `json:"content,omitempty"`
+	ContentVersion *BigInt    `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	GroupID        *string    `json:"groupID,omitempty"`
+	ID             *string    `json:"id,omitempty"`
+	SessionID      *string    `json:"sessionID,omitempty"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+	UserID         *string    `json:"userID,omitempty"`
+}
+
+// aggregate max on columns
+type AiKnowledgeMemoriesMaxFields struct {
+	Content        *string    `json:"content,omitempty"`
+	ContentVersion *BigInt    `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	GroupID        *string    `json:"groupID,omitempty"`
+	ID             *string    `json:"id,omitempty"`
+	SessionID      *string    `json:"sessionID,omitempty"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+	UserID         *string    `json:"userID,omitempty"`
+}
+
+// aggregate min on columns
+type AiKnowledgeMemoriesMinFields struct {
+	Content        *string    `json:"content,omitempty"`
+	ContentVersion *BigInt    `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	GroupID        *string    `json:"groupID,omitempty"`
+	ID             *string    `json:"id,omitempty"`
+	SessionID      *string    `json:"sessionID,omitempty"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+	UserID         *string    `json:"userID,omitempty"`
+}
+
+// response of any mutation on the table "ai.knowledge_memories"
+type AiKnowledgeMemoriesMutationResponse struct {
+	// number of rows affected by the mutation
+	AffectedRows int64 `json:"affected_rows"`
+	// data from the rows affected by the mutation
+	Returning []*AiKnowledgeMemories `json:"returning"`
+}
+
+// on_conflict condition type for table "ai.knowledge_memories"
+type AiKnowledgeMemoriesOnConflict struct {
+	Constraint    AiKnowledgeMemoriesConstraint     `json:"constraint"`
+	UpdateColumns []AiKnowledgeMemoriesUpdateColumn `json:"update_columns"`
+	Where         *AiKnowledgeMemoriesBoolExp       `json:"where,omitempty"`
+}
+
+// Ordering options when selecting data from "ai.knowledge_memories".
+type AiKnowledgeMemoriesOrderBy struct {
+	AlwaysPresent  *OrderBy `json:"alwaysPresent,omitempty"`
+	Content        *OrderBy `json:"content,omitempty"`
+	ContentVersion *OrderBy `json:"contentVersion,omitempty"`
+	CreatedAt      *OrderBy `json:"createdAt,omitempty"`
+	GroupID        *OrderBy `json:"groupID,omitempty"`
+	ID             *OrderBy `json:"id,omitempty"`
+	SessionID      *OrderBy `json:"sessionID,omitempty"`
+	UpdatedAt      *OrderBy `json:"updatedAt,omitempty"`
+	UserID         *OrderBy `json:"userID,omitempty"`
+}
+
+// primary key columns input for table: ai.knowledge_memories
+type AiKnowledgeMemoriesPkColumnsInput struct {
+	ID string `json:"id"`
+}
+
+// input type for updating data in table "ai.knowledge_memories"
+type AiKnowledgeMemoriesSetInput struct {
+	AlwaysPresent  *bool      `json:"alwaysPresent,omitempty"`
+	Content        *string    `json:"content,omitempty"`
+	ContentVersion *BigInt    `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	GroupID        *string    `json:"groupID,omitempty"`
+	ID             *string    `json:"id,omitempty"`
+	SessionID      *string    `json:"sessionID,omitempty"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+	UserID         *string    `json:"userID,omitempty"`
+}
+
+// aggregate stddev on columns
+type AiKnowledgeMemoriesStddevFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// aggregate stddev_pop on columns
+type AiKnowledgeMemoriesStddevPopFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// aggregate stddev_samp on columns
+type AiKnowledgeMemoriesStddevSampFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// Streaming cursor of the table "aiKnowledgeMemories"
+type AiKnowledgeMemoriesStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *AiKnowledgeMemoriesStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type AiKnowledgeMemoriesStreamCursorValueInput struct {
+	AlwaysPresent  *bool      `json:"alwaysPresent,omitempty"`
+	Content        *string    `json:"content,omitempty"`
+	ContentVersion *BigInt    `json:"contentVersion,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	GroupID        *string    `json:"groupID,omitempty"`
+	ID             *string    `json:"id,omitempty"`
+	SessionID      *string    `json:"sessionID,omitempty"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+	UserID         *string    `json:"userID,omitempty"`
+}
+
+// aggregate sum on columns
+type AiKnowledgeMemoriesSumFields struct {
+	ContentVersion *BigInt `json:"contentVersion,omitempty"`
+}
+
+type AiKnowledgeMemoriesUpdates struct {
+	// increments the numeric columns with given value of the filtered values
+	Inc *AiKnowledgeMemoriesIncInput `json:"_inc,omitempty"`
+	// sets the columns of the filtered rows to the given values
+	Set *AiKnowledgeMemoriesSetInput `json:"_set,omitempty"`
+	// filter the rows which have to be updated
+	Where *AiKnowledgeMemoriesBoolExp `json:"where"`
+}
+
+// aggregate var_pop on columns
+type AiKnowledgeMemoriesVarPopFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// aggregate var_samp on columns
+type AiKnowledgeMemoriesVarSampFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
+// aggregate variance on columns
+type AiKnowledgeMemoriesVarianceFields struct {
+	ContentVersion *float64 `json:"contentVersion,omitempty"`
+}
+
 // In-flight OAuth2 authorization requests.
 type AuthOauth2AuthRequests struct {
 	AuthTime *time.Time `json:"authTime,omitempty"`
@@ -6637,6 +7088,432 @@ func (e *AiAutoEmbeddingsConfigurationUpdateColumn) UnmarshalJSON(b []byte) erro
 }
 
 func (e AiAutoEmbeddingsConfigurationUpdateColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// unique or primary key constraints on table "ai.knowledge_documents"
+type AiKnowledgeDocumentsConstraint string
+
+const (
+	// unique or primary key constraint on columns "id"
+	AiKnowledgeDocumentsConstraintKnowledgeDocumentsPkey AiKnowledgeDocumentsConstraint = "knowledge_documents_pkey"
+)
+
+var AllAiKnowledgeDocumentsConstraint = []AiKnowledgeDocumentsConstraint{
+	AiKnowledgeDocumentsConstraintKnowledgeDocumentsPkey,
+}
+
+func (e AiKnowledgeDocumentsConstraint) IsValid() bool {
+	switch e {
+	case AiKnowledgeDocumentsConstraintKnowledgeDocumentsPkey:
+		return true
+	}
+	return false
+}
+
+func (e AiKnowledgeDocumentsConstraint) String() string {
+	return string(e)
+}
+
+func (e *AiKnowledgeDocumentsConstraint) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiKnowledgeDocumentsConstraint(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiKnowledgeDocuments_constraint", str)
+	}
+	return nil
+}
+
+func (e AiKnowledgeDocumentsConstraint) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiKnowledgeDocumentsConstraint) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiKnowledgeDocumentsConstraint) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "ai.knowledge_documents"
+type AiKnowledgeDocumentsSelectColumn string
+
+const (
+	// column name
+	AiKnowledgeDocumentsSelectColumnContent AiKnowledgeDocumentsSelectColumn = "content"
+	// column name
+	AiKnowledgeDocumentsSelectColumnContentVersion AiKnowledgeDocumentsSelectColumn = "contentVersion"
+	// column name
+	AiKnowledgeDocumentsSelectColumnCreatedAt AiKnowledgeDocumentsSelectColumn = "createdAt"
+	// column name
+	AiKnowledgeDocumentsSelectColumnGroupID AiKnowledgeDocumentsSelectColumn = "groupID"
+	// column name
+	AiKnowledgeDocumentsSelectColumnID AiKnowledgeDocumentsSelectColumn = "id"
+	// column name
+	AiKnowledgeDocumentsSelectColumnMetadata AiKnowledgeDocumentsSelectColumn = "metadata"
+	// column name
+	AiKnowledgeDocumentsSelectColumnTitle AiKnowledgeDocumentsSelectColumn = "title"
+	// column name
+	AiKnowledgeDocumentsSelectColumnUpdatedAt AiKnowledgeDocumentsSelectColumn = "updatedAt"
+	// column name
+	AiKnowledgeDocumentsSelectColumnUserID AiKnowledgeDocumentsSelectColumn = "userID"
+)
+
+var AllAiKnowledgeDocumentsSelectColumn = []AiKnowledgeDocumentsSelectColumn{
+	AiKnowledgeDocumentsSelectColumnContent,
+	AiKnowledgeDocumentsSelectColumnContentVersion,
+	AiKnowledgeDocumentsSelectColumnCreatedAt,
+	AiKnowledgeDocumentsSelectColumnGroupID,
+	AiKnowledgeDocumentsSelectColumnID,
+	AiKnowledgeDocumentsSelectColumnMetadata,
+	AiKnowledgeDocumentsSelectColumnTitle,
+	AiKnowledgeDocumentsSelectColumnUpdatedAt,
+	AiKnowledgeDocumentsSelectColumnUserID,
+}
+
+func (e AiKnowledgeDocumentsSelectColumn) IsValid() bool {
+	switch e {
+	case AiKnowledgeDocumentsSelectColumnContent, AiKnowledgeDocumentsSelectColumnContentVersion, AiKnowledgeDocumentsSelectColumnCreatedAt, AiKnowledgeDocumentsSelectColumnGroupID, AiKnowledgeDocumentsSelectColumnID, AiKnowledgeDocumentsSelectColumnMetadata, AiKnowledgeDocumentsSelectColumnTitle, AiKnowledgeDocumentsSelectColumnUpdatedAt, AiKnowledgeDocumentsSelectColumnUserID:
+		return true
+	}
+	return false
+}
+
+func (e AiKnowledgeDocumentsSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *AiKnowledgeDocumentsSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiKnowledgeDocumentsSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiKnowledgeDocuments_select_column", str)
+	}
+	return nil
+}
+
+func (e AiKnowledgeDocumentsSelectColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiKnowledgeDocumentsSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiKnowledgeDocumentsSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// update columns of table "ai.knowledge_documents"
+type AiKnowledgeDocumentsUpdateColumn string
+
+const (
+	// column name
+	AiKnowledgeDocumentsUpdateColumnContent AiKnowledgeDocumentsUpdateColumn = "content"
+	// column name
+	AiKnowledgeDocumentsUpdateColumnContentVersion AiKnowledgeDocumentsUpdateColumn = "contentVersion"
+	// column name
+	AiKnowledgeDocumentsUpdateColumnCreatedAt AiKnowledgeDocumentsUpdateColumn = "createdAt"
+	// column name
+	AiKnowledgeDocumentsUpdateColumnGroupID AiKnowledgeDocumentsUpdateColumn = "groupID"
+	// column name
+	AiKnowledgeDocumentsUpdateColumnID AiKnowledgeDocumentsUpdateColumn = "id"
+	// column name
+	AiKnowledgeDocumentsUpdateColumnMetadata AiKnowledgeDocumentsUpdateColumn = "metadata"
+	// column name
+	AiKnowledgeDocumentsUpdateColumnTitle AiKnowledgeDocumentsUpdateColumn = "title"
+	// column name
+	AiKnowledgeDocumentsUpdateColumnUpdatedAt AiKnowledgeDocumentsUpdateColumn = "updatedAt"
+	// column name
+	AiKnowledgeDocumentsUpdateColumnUserID AiKnowledgeDocumentsUpdateColumn = "userID"
+)
+
+var AllAiKnowledgeDocumentsUpdateColumn = []AiKnowledgeDocumentsUpdateColumn{
+	AiKnowledgeDocumentsUpdateColumnContent,
+	AiKnowledgeDocumentsUpdateColumnContentVersion,
+	AiKnowledgeDocumentsUpdateColumnCreatedAt,
+	AiKnowledgeDocumentsUpdateColumnGroupID,
+	AiKnowledgeDocumentsUpdateColumnID,
+	AiKnowledgeDocumentsUpdateColumnMetadata,
+	AiKnowledgeDocumentsUpdateColumnTitle,
+	AiKnowledgeDocumentsUpdateColumnUpdatedAt,
+	AiKnowledgeDocumentsUpdateColumnUserID,
+}
+
+func (e AiKnowledgeDocumentsUpdateColumn) IsValid() bool {
+	switch e {
+	case AiKnowledgeDocumentsUpdateColumnContent, AiKnowledgeDocumentsUpdateColumnContentVersion, AiKnowledgeDocumentsUpdateColumnCreatedAt, AiKnowledgeDocumentsUpdateColumnGroupID, AiKnowledgeDocumentsUpdateColumnID, AiKnowledgeDocumentsUpdateColumnMetadata, AiKnowledgeDocumentsUpdateColumnTitle, AiKnowledgeDocumentsUpdateColumnUpdatedAt, AiKnowledgeDocumentsUpdateColumnUserID:
+		return true
+	}
+	return false
+}
+
+func (e AiKnowledgeDocumentsUpdateColumn) String() string {
+	return string(e)
+}
+
+func (e *AiKnowledgeDocumentsUpdateColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiKnowledgeDocumentsUpdateColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiKnowledgeDocuments_update_column", str)
+	}
+	return nil
+}
+
+func (e AiKnowledgeDocumentsUpdateColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiKnowledgeDocumentsUpdateColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiKnowledgeDocumentsUpdateColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// unique or primary key constraints on table "ai.knowledge_memories"
+type AiKnowledgeMemoriesConstraint string
+
+const (
+	// unique or primary key constraint on columns "id"
+	AiKnowledgeMemoriesConstraintKnowledgeMemoriesPkey AiKnowledgeMemoriesConstraint = "knowledge_memories_pkey"
+)
+
+var AllAiKnowledgeMemoriesConstraint = []AiKnowledgeMemoriesConstraint{
+	AiKnowledgeMemoriesConstraintKnowledgeMemoriesPkey,
+}
+
+func (e AiKnowledgeMemoriesConstraint) IsValid() bool {
+	switch e {
+	case AiKnowledgeMemoriesConstraintKnowledgeMemoriesPkey:
+		return true
+	}
+	return false
+}
+
+func (e AiKnowledgeMemoriesConstraint) String() string {
+	return string(e)
+}
+
+func (e *AiKnowledgeMemoriesConstraint) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiKnowledgeMemoriesConstraint(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiKnowledgeMemories_constraint", str)
+	}
+	return nil
+}
+
+func (e AiKnowledgeMemoriesConstraint) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiKnowledgeMemoriesConstraint) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiKnowledgeMemoriesConstraint) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "ai.knowledge_memories"
+type AiKnowledgeMemoriesSelectColumn string
+
+const (
+	// column name
+	AiKnowledgeMemoriesSelectColumnAlwaysPresent AiKnowledgeMemoriesSelectColumn = "alwaysPresent"
+	// column name
+	AiKnowledgeMemoriesSelectColumnContent AiKnowledgeMemoriesSelectColumn = "content"
+	// column name
+	AiKnowledgeMemoriesSelectColumnContentVersion AiKnowledgeMemoriesSelectColumn = "contentVersion"
+	// column name
+	AiKnowledgeMemoriesSelectColumnCreatedAt AiKnowledgeMemoriesSelectColumn = "createdAt"
+	// column name
+	AiKnowledgeMemoriesSelectColumnGroupID AiKnowledgeMemoriesSelectColumn = "groupID"
+	// column name
+	AiKnowledgeMemoriesSelectColumnID AiKnowledgeMemoriesSelectColumn = "id"
+	// column name
+	AiKnowledgeMemoriesSelectColumnSessionID AiKnowledgeMemoriesSelectColumn = "sessionID"
+	// column name
+	AiKnowledgeMemoriesSelectColumnUpdatedAt AiKnowledgeMemoriesSelectColumn = "updatedAt"
+	// column name
+	AiKnowledgeMemoriesSelectColumnUserID AiKnowledgeMemoriesSelectColumn = "userID"
+)
+
+var AllAiKnowledgeMemoriesSelectColumn = []AiKnowledgeMemoriesSelectColumn{
+	AiKnowledgeMemoriesSelectColumnAlwaysPresent,
+	AiKnowledgeMemoriesSelectColumnContent,
+	AiKnowledgeMemoriesSelectColumnContentVersion,
+	AiKnowledgeMemoriesSelectColumnCreatedAt,
+	AiKnowledgeMemoriesSelectColumnGroupID,
+	AiKnowledgeMemoriesSelectColumnID,
+	AiKnowledgeMemoriesSelectColumnSessionID,
+	AiKnowledgeMemoriesSelectColumnUpdatedAt,
+	AiKnowledgeMemoriesSelectColumnUserID,
+}
+
+func (e AiKnowledgeMemoriesSelectColumn) IsValid() bool {
+	switch e {
+	case AiKnowledgeMemoriesSelectColumnAlwaysPresent, AiKnowledgeMemoriesSelectColumnContent, AiKnowledgeMemoriesSelectColumnContentVersion, AiKnowledgeMemoriesSelectColumnCreatedAt, AiKnowledgeMemoriesSelectColumnGroupID, AiKnowledgeMemoriesSelectColumnID, AiKnowledgeMemoriesSelectColumnSessionID, AiKnowledgeMemoriesSelectColumnUpdatedAt, AiKnowledgeMemoriesSelectColumnUserID:
+		return true
+	}
+	return false
+}
+
+func (e AiKnowledgeMemoriesSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *AiKnowledgeMemoriesSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiKnowledgeMemoriesSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiKnowledgeMemories_select_column", str)
+	}
+	return nil
+}
+
+func (e AiKnowledgeMemoriesSelectColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiKnowledgeMemoriesSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiKnowledgeMemoriesSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// update columns of table "ai.knowledge_memories"
+type AiKnowledgeMemoriesUpdateColumn string
+
+const (
+	// column name
+	AiKnowledgeMemoriesUpdateColumnAlwaysPresent AiKnowledgeMemoriesUpdateColumn = "alwaysPresent"
+	// column name
+	AiKnowledgeMemoriesUpdateColumnContent AiKnowledgeMemoriesUpdateColumn = "content"
+	// column name
+	AiKnowledgeMemoriesUpdateColumnContentVersion AiKnowledgeMemoriesUpdateColumn = "contentVersion"
+	// column name
+	AiKnowledgeMemoriesUpdateColumnCreatedAt AiKnowledgeMemoriesUpdateColumn = "createdAt"
+	// column name
+	AiKnowledgeMemoriesUpdateColumnGroupID AiKnowledgeMemoriesUpdateColumn = "groupID"
+	// column name
+	AiKnowledgeMemoriesUpdateColumnID AiKnowledgeMemoriesUpdateColumn = "id"
+	// column name
+	AiKnowledgeMemoriesUpdateColumnSessionID AiKnowledgeMemoriesUpdateColumn = "sessionID"
+	// column name
+	AiKnowledgeMemoriesUpdateColumnUpdatedAt AiKnowledgeMemoriesUpdateColumn = "updatedAt"
+	// column name
+	AiKnowledgeMemoriesUpdateColumnUserID AiKnowledgeMemoriesUpdateColumn = "userID"
+)
+
+var AllAiKnowledgeMemoriesUpdateColumn = []AiKnowledgeMemoriesUpdateColumn{
+	AiKnowledgeMemoriesUpdateColumnAlwaysPresent,
+	AiKnowledgeMemoriesUpdateColumnContent,
+	AiKnowledgeMemoriesUpdateColumnContentVersion,
+	AiKnowledgeMemoriesUpdateColumnCreatedAt,
+	AiKnowledgeMemoriesUpdateColumnGroupID,
+	AiKnowledgeMemoriesUpdateColumnID,
+	AiKnowledgeMemoriesUpdateColumnSessionID,
+	AiKnowledgeMemoriesUpdateColumnUpdatedAt,
+	AiKnowledgeMemoriesUpdateColumnUserID,
+}
+
+func (e AiKnowledgeMemoriesUpdateColumn) IsValid() bool {
+	switch e {
+	case AiKnowledgeMemoriesUpdateColumnAlwaysPresent, AiKnowledgeMemoriesUpdateColumnContent, AiKnowledgeMemoriesUpdateColumnContentVersion, AiKnowledgeMemoriesUpdateColumnCreatedAt, AiKnowledgeMemoriesUpdateColumnGroupID, AiKnowledgeMemoriesUpdateColumnID, AiKnowledgeMemoriesUpdateColumnSessionID, AiKnowledgeMemoriesUpdateColumnUpdatedAt, AiKnowledgeMemoriesUpdateColumnUserID:
+		return true
+	}
+	return false
+}
+
+func (e AiKnowledgeMemoriesUpdateColumn) String() string {
+	return string(e)
+}
+
+func (e *AiKnowledgeMemoriesUpdateColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiKnowledgeMemoriesUpdateColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiKnowledgeMemories_update_column", str)
+	}
+	return nil
+}
+
+func (e AiKnowledgeMemoriesUpdateColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiKnowledgeMemoriesUpdateColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiKnowledgeMemoriesUpdateColumn) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

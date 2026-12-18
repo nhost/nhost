@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/gqlgo/gqlgenc/clientv2"
 	"github.com/nhost/nhost/services/ai/hasura"
 )
@@ -79,37 +80,50 @@ func TestApplyHasuraMetadataUsesAIPrefix(t *testing.T) {
 	captured := append([]map[string]any(nil), requests...)
 	mu.Unlock()
 
-	trackedTables := 0
+	trackedTables := make(map[string]string)
 	eventTriggers := 0
 
 	for _, request := range captured {
 		typeName, _ := request["type"].(string)
 		switch typeName {
 		case "pg_track_table":
-			trackedTables++
-
 			args := requiredMap(t, request, "args")
 			if _, exists := args["is_enum"]; exists {
 				t.Errorf("track table request unexpectedly sets is_enum: %#v", args)
 			}
 
 			table := requiredMap(t, args, "table")
-			if name := requiredString(t, table, "name"); name == "agent_providers" {
-				t.Error("agent_providers table was tracked")
+			if requiredString(t, args, "source") != "default" ||
+				requiredString(t, table, "schema") != "ai" {
+				t.Error("expected the default source and ai schema")
 			}
 
+			name := requiredString(t, table, "name")
+			configuration := requiredMap(t, args, "configuration")
+			trackedTables[name] = requiredString(t, configuration, "custom_name")
 			assertAITableCustomization(t, request)
 		case "pg_create_event_trigger":
 			eventTriggers++
 
 			assertAIEventTrigger(t, request)
-		case "reload_metadata":
-			t.Error("provider enum metadata reload was requested")
+		case "pg_create_object_relationship", "pg_create_array_relationship":
+			// These are the only other operations; in particular, never grant permissions.
+		default:
+			t.Errorf("unexpected metadata operation %q", typeName)
 		}
 	}
 
-	if trackedTables != 5 {
-		t.Errorf("tracked table requests = %d, want 5", trackedTables)
+	want := map[string]string{
+		"auto_embeddings_configuration": "aiAutoEmbeddingsConfiguration",
+		"agents":                        "aiAgents",
+		"agent_sessions":                "aiAgentSessions",
+		"agent_messages":                "aiAgentMessages",
+		"agent_context_checkpoints":     "aiAgentContextCheckpoints",
+		"knowledge_documents":           "aiKnowledgeDocuments",
+		"knowledge_memories":            "aiKnowledgeMemories",
+	}
+	if diff := cmp.Diff(want, trackedTables); diff != "" {
+		t.Errorf("tracked tables (-want +got):\n%s", diff)
 	}
 
 	if eventTriggers != 1 {

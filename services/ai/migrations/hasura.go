@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 
 	"github.com/nhost/nhost/services/ai/hasura"
 )
@@ -417,6 +418,73 @@ func agentMessagesRelationships(ctx context.Context, cl *hasura.Client) error {
 	return nil
 }
 
+func trackKnowledgeTables(ctx context.Context, cl *hasura.Client, source string) error {
+	tables := []struct {
+		name, singular, plural string
+		columns                map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig
+	}{
+		{
+			name:     "knowledge_documents",
+			singular: "KnowledgeDocument", plural: "KnowledgeDocuments",
+			columns: map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
+				"title":    {CustomName: "title"},
+				"metadata": {CustomName: "metadata"},
+			},
+		},
+		{
+			name:     "knowledge_memories",
+			singular: "KnowledgeMemory", plural: "KnowledgeMemories",
+			columns: map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
+				"session_id":     {CustomName: "sessionID"},
+				"always_present": {CustomName: "alwaysPresent"},
+			},
+		},
+	}
+
+	for _, table := range tables {
+		columns := map[string]hasura.TrackTableRequestArgsConfigurationColumnConfig{
+			"id":              {CustomName: "id"},
+			"created_at":      {CustomName: "createdAt"},
+			"updated_at":      {CustomName: "updatedAt"},
+			"user_id":         {CustomName: "userID"},
+			"group_id":        {CustomName: "groupID"},
+			"content":         {CustomName: "content"},
+			"content_version": {CustomName: "contentVersion"},
+		}
+		maps.Copy(columns, table.columns)
+
+		request := &hasura.TrackTableRequest{
+			Type: "pg_track_table",
+			Args: hasura.TrackTableRequestArgs{
+				Source: source,
+				Table:  hasura.TrackTableRequestArgsTable{Schema: schemaName, Name: table.name},
+				Configuration: hasura.TrackTableRequestArgsConfiguration{
+					CustomName: "ai" + table.plural,
+					CustomRootFields: hasura.TrackTableRequestArgsConfigurationCustomRootFields{
+						Select:          "ai" + table.plural,
+						SelectByPk:      "ai" + table.singular,
+						SelectAggregate: "ai" + table.singular + "Aggregate",
+						SelectStream:    "ai" + table.singular + "Stream",
+						Insert:          "insertAi" + table.plural,
+						InsertOne:       "insertAi" + table.singular,
+						Update:          "updateAi" + table.plural,
+						UpdateByPk:      "updateAi" + table.singular,
+						UpdateMany:      "updateManyAi" + table.plural,
+						Delete:          "deleteAi" + table.plural,
+						DeleteByPk:      "deleteAi" + table.singular,
+					},
+					ColumnConfig: columns,
+				},
+			},
+		}
+		if err := cl.TrackTable(ctx, request); err != nil {
+			return fmt.Errorf("tracking %s: %w", table.name, err)
+		}
+	}
+
+	return nil
+}
+
 func ApplyHasuraMetadata(
 	ctx context.Context, cl *hasura.Client, aiBaseURL string, logger *slog.Logger,
 ) error {
@@ -432,6 +500,7 @@ func ApplyHasuraMetadata(
 		{"agent sessions table", func() error { return tableAgentSessions(ctx, cl) }},
 		{"agent messages table", func() error { return tableAgentMessages(ctx, cl) }},
 		{"context checkpoints table", func() error { return tableContextCheckpoints(ctx, cl) }},
+		{"knowledge tables", func() error { return trackKnowledgeTables(ctx, cl, "default") }},
 		{
 			"agent sessions relationships",
 			func() error { return agentSessionsRelationships(ctx, cl) },

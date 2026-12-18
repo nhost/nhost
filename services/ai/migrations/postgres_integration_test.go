@@ -27,39 +27,22 @@ import (
 
 //nolint:paralleltest // These integration cases intentionally replace the shared AI schema serially.
 func TestPostgresMigrationIntegration(t *testing.T) {
-	const latestVersion = 12
+	const latestVersion = 13
 
 	database, dsn := openAIMigrationTestDatabase(t)
-	logger := slog.New(slog.DiscardHandler)
 
 	t.Run("service applies real bundle and releases lock", func(t *testing.T) {
 		resetAISchema(t, database)
-
-		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
-			t.Fatalf("ApplyPostgresMigration() error = %v", err)
-		}
-
-		assertAISchemaExists(t, database)
-		assertAIMigrationState(t, database, latestVersion)
+		applyLatestAI(t, dsn)
+		assertLatestAISchema(t, database, latestVersion)
+		// Only a fresh catalog has no historical entries from prior downgrades.
 		assertAICatalogRows(t, database, latestVersion)
-		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
-		assertExactAIMigrationLockAvailable(t, database)
 	})
 
 	t.Run("auto embeddings provider backfill and defaults", func(t *testing.T) {
 		resetAISchema(t, database)
 		executeAIMigrationSQL(t.Context(), t, database, "CREATE SCHEMA ai")
-
-		if err := pgmigrate.Migrate(
-			t.Context(),
-			logger,
-			database,
-			realAIMigrationBundleThrough(t, 7),
-			"postgres",
-			"ai",
-		); err != nil {
-			t.Fatalf("pgmigrate.Migrate(through 7) error = %v", err)
-		}
+		migrateAIThrough(t, database, 7)
 
 		executeAIMigrationSQL(t.Context(), t, database, `
 DROP SCHEMA IF EXISTS "Fixtures" CASCADE;
@@ -75,10 +58,7 @@ VALUES
   ('missing', 'Fixtures', 'missing', 'emb', 'text-embedding-3-small');
 `)
 
-		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
-			t.Fatalf("ApplyPostgresMigration() error = %v", err)
-		}
-
+		applyLatestAI(t, dsn)
 		assertAIMigrationState(t, database, latestVersion)
 
 		// Inserts written before the provider column existed must keep working.
@@ -106,17 +86,7 @@ VALUES ('new', 'Fixtures', 'new', 'emb')
 			}
 		}
 
-		if err := pgmigrate.Migrate(
-			t.Context(),
-			logger,
-			database,
-			realAIMigrationBundleThrough(t, 7),
-			"postgres",
-			"ai",
-		); err != nil {
-			t.Fatalf("pgmigrate.Migrate(down to 7) error = %v", err)
-		}
-
+		migrateAIThrough(t, database, 7)
 		assertAIMigrationState(t, database, 7)
 
 		var columns int
@@ -136,18 +106,7 @@ WHERE table_schema = 'ai' AND table_name = 'auto_embeddings_configuration'
 	t.Run("message metrics preserve existing history", func(t *testing.T) {
 		resetAISchema(t, database)
 		executeAIMigrationSQL(t.Context(), t, database, "CREATE SCHEMA ai")
-
-		throughEight := realAIMigrationBundleThrough(t, 8)
-		if err := pgmigrate.Migrate(
-			t.Context(),
-			logger,
-			database,
-			throughEight,
-			"postgres",
-			"ai",
-		); err != nil {
-			t.Fatalf("apply through version 8: %v", err)
-		}
+		migrateAIThrough(t, database, 8)
 
 		executeAIMigrationSQL(t.Context(), t, database, `
 WITH agent AS (
@@ -157,9 +116,7 @@ WITH agent AS (
 )
 INSERT INTO ai.agent_messages (session_id, role, content) SELECT id, 'assistant', 'legacy' FROM session`)
 
-		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
-			t.Fatalf("upgrade messages: %v", err)
-		}
+		applyLatestAI(t, dsn)
 
 		var preserved bool
 		if err := database.QueryRowContext(t.Context(), `
@@ -248,16 +205,7 @@ FROM ai.agent_messages WHERE content = 'legacy'`).Scan(&preserved); err != nil |
 UPDATE ai.agent_messages SET turn_id = gen_random_uuid(), input_tokens = 0, cost_usd = 0.000000123456789123`)
 		checkContextSnapshots(t, database)
 
-		if err := pgmigrate.Migrate(
-			t.Context(),
-			logger,
-			database,
-			throughEight,
-			"postgres",
-			"ai",
-		); err != nil {
-			t.Fatalf("downgrade messages: %v", err)
-		}
+		migrateAIThrough(t, database, 8)
 
 		if err := database.QueryRowContext(t.Context(), `
 SELECT content = 'legacy' AND NOT (to_jsonb(m) ?| ARRAY['turn_id', 'context_window', 'context_compaction'])
@@ -268,32 +216,20 @@ FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
 
 	t.Run("context checkpoints follow the source transcript", func(t *testing.T) {
 		resetAISchema(t, database)
-
-		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
-			t.Fatal(err)
-		}
-
+		applyLatestAI(t, dsn)
 		checkCheckpointInvalidation(t, database)
+	})
+
+	t.Run("knowledge upgrade, populated downgrade and re-upgrade", func(t *testing.T) {
+		checkKnowledgeMigrations(t, database, dsn)
+		assertLatestAISchema(t, database, latestVersion)
 	})
 
 	t.Run("extension retention downs remain non-destructive", func(t *testing.T) {
 		resetAISchema(t, database)
+		applyLatestAI(t, dsn)
 
-		if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
-			t.Fatalf("ApplyPostgresMigration() error = %v", err)
-		}
-
-		if err := pgmigrate.Migrate(
-			t.Context(),
-			logger,
-			database,
-			realAIMigrationBundleThrough(t, 4),
-			"postgres",
-			"ai",
-		); err != nil {
-			t.Fatalf("pgmigrate.Migrate(through extension retention down) error = %v", err)
-		}
-
+		migrateAIThrough(t, database, 4)
 		assertAIMigrationState(t, database, 4)
 		assertExtensionsInstalled(t, database, "pg_jsonschema")
 
@@ -305,6 +241,174 @@ FROM ai.agent_messages m`).Scan(&preserved); err != nil || !preserved {
 		executeAIMigrationSQL(t.Context(), t, database, string(firstRetentionDown))
 		assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 	})
+}
+
+func applyLatestAI(t *testing.T, dsn string) {
+	t.Helper()
+
+	logger := slog.New(slog.DiscardHandler)
+	if err := migrations.ApplyPostgresMigration(t.Context(), dsn, logger); err != nil {
+		t.Fatalf("applying latest AI migrations: %v", err)
+	}
+}
+
+func migrateAIThrough(t *testing.T, database *sql.DB, version uint) {
+	t.Helper()
+
+	if err := pgmigrate.Migrate(
+		t.Context(),
+		slog.New(slog.DiscardHandler),
+		database,
+		realAIMigrationBundleThrough(t, version),
+		"postgres",
+		"ai",
+	); err != nil {
+		t.Fatalf("migrating AI schema to version %d: %v", version, err)
+	}
+}
+
+func checkKnowledgeMigrations(t *testing.T, database *sql.DB, dsn string) {
+	t.Helper()
+
+	resetAISchema(t, database)
+	executeAIMigrationSQL(t.Context(), t, database, "CREATE SCHEMA ai")
+	migrateAIThrough(t, database, 12)
+
+	executeAIMigrationSQL(t.Context(), t, database, `
+INSERT INTO auth.users (id) VALUES (gen_random_uuid());
+WITH agent AS (
+  INSERT INTO ai.agents (name, provider, model) VALUES ('old', 'test', 'old') RETURNING id
+)
+INSERT INTO ai.agent_sessions (agent_id) SELECT id FROM agent`)
+
+	applyLatestAI(t, dsn)
+
+	checkKnowledgeContent(t, database)
+	checkKnowledgeReferences(t, database)
+
+	// Leave both tables populated when the catalogued down SQL runs.
+	executeAIMigrationSQL(t.Context(), t, database, `
+WITH owner AS (INSERT INTO auth.users (id) VALUES (gen_random_uuid()) RETURNING id)
+INSERT INTO ai.knowledge_memories (user_id, content) SELECT id, 'another memory' FROM owner`)
+
+	migrateAIThrough(t, database, 12)
+	assertAIMigrationState(t, database, 12)
+	assertKnowledgeSQL(t, database, `SELECT to_regclass('ai.knowledge_documents') IS NULL
+  AND to_regclass('ai.knowledge_memories') IS NULL
+  AND to_regprocedure('ai.stamp_knowledge_content()') IS NULL
+  AND EXISTS (SELECT FROM ai.agents WHERE name = 'old')`)
+
+	applyLatestAI(t, dsn)
+}
+
+func assertLatestAISchema(t *testing.T, database *sql.DB, latestVersion int) {
+	t.Helper()
+
+	assertAISchemaExists(t, database)
+	assertAIMigrationState(t, database, latestVersion)
+	assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
+	assertExactAIMigrationLockAvailable(t, database)
+	assertKnowledgeSQL(t, database, `SELECT NOT EXISTS (SELECT FROM ai.knowledge_documents)
+  AND NOT EXISTS (SELECT FROM ai.knowledge_memories)`)
+}
+
+func assertKnowledgeSQL(t *testing.T, db *sql.DB, statement string) {
+	t.Helper()
+
+	var ok bool
+	if err := db.QueryRowContext(t.Context(), statement).Scan(&ok); err != nil || !ok {
+		t.Fatalf("knowledge assertion failed (%v): %s", err, statement)
+	}
+}
+
+func checkKnowledgeContent(t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	assertKnowledgeSQL(t, db, `
+INSERT INTO ai.knowledge_documents (user_id, content, content_version, created_at)
+SELECT id, repeat('é', 524288), 42, '2000-01-01' FROM auth.users
+RETURNING content_version = 1 AND metadata = '{}' AND created_at = now() AND updated_at = now()`)
+	assertKnowledgeSQL(t, db, `
+INSERT INTO ai.knowledge_memories (user_id, session_id, content, content_version)
+SELECT u.id, s.id, repeat('é', 4096), -1 FROM auth.users u CROSS JOIN ai.agent_sessions s
+RETURNING content_version = 1 AND NOT always_present AND created_at = updated_at`)
+
+	tests := []struct {
+		name, statement, violation string
+	}{
+		{
+			"blank document",
+			`UPDATE ai.knowledge_documents SET content = E' \n\t'`,
+			"check_violation",
+		},
+		{"empty memory", `UPDATE ai.knowledge_memories SET content = ''`, "check_violation"},
+		{
+			"nonbreaking spaces",
+			`UPDATE ai.knowledge_memories SET content = U&'\00A0\202F'`,
+			"check_violation",
+		},
+		{
+			"oversized document",
+			`UPDATE ai.knowledge_documents SET content = content || 'x'`,
+			"check_violation",
+		},
+		{
+			"oversized memory",
+			`UPDATE ai.knowledge_memories SET content = content || 'x'`,
+			"check_violation",
+		},
+		{"missing owner", `UPDATE ai.knowledge_memories SET user_id = NULL`, "not_null_violation"},
+		{
+			"missing pin",
+			`UPDATE ai.knowledge_memories SET always_present = NULL`,
+			"not_null_violation",
+		},
+		{
+			"unknown session",
+			`UPDATE ai.knowledge_memories SET session_id = gen_random_uuid()`,
+			"foreign_key_violation",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := db.ExecContext(t.Context(), tt.statement)
+
+			pgErr, ok := errors.AsType[*pq.Error](err)
+			if !ok || pgErr.Code.Name() != tt.violation {
+				t.Errorf("expected %s, got %v", tt.violation, err)
+			}
+		})
+	}
+
+	assertKnowledgeSQL(t, db, `
+UPDATE ai.knowledge_documents SET title = 'title', content_version = 0, updated_at = '2000-01-01'
+RETURNING content_version = 1 AND updated_at = now() AND created_at < updated_at`)
+	assertKnowledgeSQL(t, db, `
+UPDATE ai.knowledge_memories SET always_present = true, content = content, content_version = NULL
+RETURNING content_version = 1 AND updated_at = now()`)
+	assertKnowledgeSQL(t, db, `
+UPDATE ai.knowledge_documents SET content = 'edited', content_version = 99 RETURNING content_version = 2`)
+	assertKnowledgeSQL(t, db, `
+UPDATE ai.knowledge_memories SET content = 'edited', content_version = 99 RETURNING content_version = 2`)
+}
+
+func checkKnowledgeReferences(t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	executeAIMigrationSQL(t.Context(), t, db, `DELETE FROM ai.agent_sessions`)
+	assertKnowledgeSQL(
+		t,
+		db,
+		`SELECT session_id IS NULL AND content_version = 2 FROM ai.knowledge_memories`,
+	)
+	executeAIMigrationSQL(
+		t.Context(),
+		t,
+		db,
+		`DELETE FROM auth.users WHERE id IN (SELECT user_id FROM ai.knowledge_memories)`,
+	)
+	assertKnowledgeSQL(t, db, `SELECT user_id IS NULL AND content_version = 2
+  AND NOT EXISTS (SELECT FROM ai.knowledge_memories) FROM ai.knowledge_documents`)
 }
 
 func checkContextSnapshots(t *testing.T, db *sql.DB) {
