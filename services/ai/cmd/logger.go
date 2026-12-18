@@ -68,7 +68,8 @@ func logFlags(logger *slog.Logger, cCtx *cli.Context) {
 
 func isSensitiveFlag(name string) bool {
 	name = strings.ToLower(name)
-	if name == flagAgentProviders || name == flagEmbeddingProviders {
+	if name == flagAgentProviders || name == flagEmbeddingProviders ||
+		name == flagKnowledgeEmbedding {
 		return true
 	}
 

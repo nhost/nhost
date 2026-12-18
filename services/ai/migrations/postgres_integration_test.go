@@ -27,7 +27,7 @@ import (
 
 //nolint:paralleltest // These integration cases intentionally replace the shared AI schema serially.
 func TestPostgresMigrationIntegration(t *testing.T) {
-	const latestVersion = 13
+	const latestVersion = 14
 
 	database, dsn := openAIMigrationTestDatabase(t)
 

@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/gqlgo/gqlgenc/clientv2"
@@ -39,6 +40,7 @@ const (
 	flagSynchPeriod              = "synch-period"
 	flagAgentProviders           = "agent-providers"
 	flagEmbeddingProviders       = "embedding-providers"
+	flagKnowledgeEmbedding       = "knowledge-embedding"
 	flagBraveKey                 = "brave-key"
 	flagTavilyKey                = "tavily-key"
 )
@@ -115,10 +117,16 @@ func CommandServe() *cli.Command { //nolint:funlen
 			},
 			&cli.StringFlag{ //nolint: exhaustruct
 				Name:     flagEmbeddingProviders,
-				Usage:    "JSON array of auto-embeddings provider declarations",
+				Usage:    "JSON array of embedding provider declarations",
 				Value:    "",
 				Category: "auto-embeddings",
 				EnvVars:  []string{"EMBEDDING_PROVIDERS"},
+			},
+			&cli.StringFlag{ //nolint:exhaustruct // Optional flag, disabled by default.
+				Name:     flagKnowledgeEmbedding,
+				Usage:    "JSON object selecting a Knowledge embedding provider, model and dimensions",
+				Category: "ai",
+				EnvVars:  []string{"KNOWLEDGE_EMBEDDING"},
 			},
 			&cli.StringFlag{ //nolint:exhaustruct,gosec // local dev default connection string
 				Name:     flagPostgresConnection,
@@ -277,6 +285,15 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		return errMissingWebhookSecret
 	}
 
+	managed, indexDB, err := buildKnowledgeIndex(cCtx, searchProviders)
+	if err != nil {
+		return fmt.Errorf("configuring Knowledge index: %w", err)
+	}
+
+	if indexDB != nil {
+		defer indexDB.Close()
+	}
+
 	knowledgeService, err := knowledge.NewService(cCtx.String(flagNhostGraphqlURL))
 	if err != nil {
 		return fmt.Errorf("initializing Knowledge: %w", err)
@@ -340,6 +357,11 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		return fmt.Errorf("synchronizing auto embeddings configuration: %w", err)
 	}
 
+	var workers sync.WaitGroup
+	if managed != nil {
+		workers.Go(func() { managed.Run(ctx, logger) })
+	}
+
 	logger.InfoContext(ctx, "starting auto embeddings process")
 	pool := embeddings.New(
 		cCtx.Duration(flagSynchPeriod),
@@ -354,6 +376,7 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 	}()
 
 	<-ctx.Done()
+	workers.Wait()
 
 	return nil
 }

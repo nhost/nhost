@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -14,8 +16,10 @@ import (
 	"strings"
 
 	"github.com/nhost/nhost/services/ai/gemini"
+	"github.com/nhost/nhost/services/ai/knowledge/index"
 	"github.com/nhost/nhost/services/ai/openai"
 	"github.com/openai/openai-go/option"
+	"github.com/urfave/cli/v2"
 )
 
 const (
@@ -25,6 +29,9 @@ const (
 )
 
 var (
+	errKnowledgeEmbedding = errors.New(
+		"invalid KNOWLEDGE_EMBEDDING: expected a declared provider, model and dimensions",
+	)
 	errInvalidEmbeddingProviders = errors.New("invalid embedding providers")
 	errEmbeddingProviderRedirect = errors.New("embedding provider redirects are not allowed")
 )
@@ -212,4 +219,54 @@ func newCompatibleEmbeddingProvider(
 	return openai.NewCompatible(
 		parsed.String(), declaration.APIKey, option.WithHTTPClient(httpClient),
 	), nil
+}
+
+// A legacy OPENAI_API_KEY registers an auto-embeddings client, but does not
+// declare a destination for managed documents or memories.
+func buildKnowledgeIndex(
+	cCtx *cli.Context,
+	providers map[string]embeddingsGenerator,
+) (*index.Index, *sql.DB, error) {
+	raw := cCtx.String(flagKnowledgeEmbedding)
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil, nil
+	}
+
+	var config index.Config
+	if jsonv2.Unmarshal([]byte(raw), &config, jsonv2.RejectUnknownMembers(true)) != nil {
+		return nil, nil, errKnowledgeEmbedding
+	}
+
+	declarations, err := parseEmbeddingProviders(cCtx.String(flagEmbeddingProviders))
+	if err != nil {
+		return nil, nil, errKnowledgeEmbedding
+	}
+
+	for _, declaration := range declarations {
+		if declaration.Name != config.Provider {
+			continue
+		}
+
+		db, err := openPostgres(cCtx.String(flagPostgresConnection))
+		if err != nil {
+			return nil, nil, fmt.Errorf("opening index pool: %w", err)
+		}
+
+		const connections = 2 // One worker and one concurrent snapshot refresh.
+		db.SetMaxOpenConns(connections)
+		db.SetMaxIdleConns(connections)
+
+		managed, err := index.New(db, providers[config.Provider], config, declaration.BaseURL)
+		if err != nil {
+			if closeErr := db.Close(); closeErr != nil {
+				return nil, nil, fmt.Errorf("closing index pool: %w", closeErr)
+			}
+
+			return nil, nil, errKnowledgeEmbedding
+		}
+
+		return managed, db, nil
+	}
+
+	return nil, nil, errUnknownProvider
 }

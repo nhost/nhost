@@ -29,7 +29,21 @@ If you index the vector column with HNSW or IVFFlat, pgvector limits indexed vec
 
 `openai` and `gemini` use their production endpoints, require `api_key`, and do not accept `base_url`. Any other name is an OpenAI-compatible server such as Ollama or vLLM: it requires an absolute HTTP or HTTPS `base_url` without credentials, a query, or a fragment (requests go to `<base_url>/embeddings`), `api_key` is optional and is the only place for credentials, and `dimensions` is sent whenever the configuration sets it. Invalid declarations stop the service at startup.
 
-When no `openai` entry is declared, `OPENAI_API_KEY` and `OPENAI_ORG` (or `--openai-key` and `--openai-org`) still register `openai` as before. A declared `openai` entry replaces both `OPENAI_API_KEY` and `OPENAI_ORG`, and the service logs a warning when either is set. Declarations cannot set an organization, so keep the legacy variables if you need one. All of these configure **auto-embeddings only**. They never register or authenticate an agent provider.
+When no `openai` entry is declared, `OPENAI_API_KEY` and `OPENAI_ORG` (or `--openai-key` and `--openai-org`) still register `openai` as before. A declared `openai` entry replaces both `OPENAI_API_KEY` and `OPENAI_ORG`, and the service logs a warning when either is set. Declarations cannot set an organization, so keep the legacy variables if you need one. The legacy variables apply only to auto-embeddings. Embedding settings never register or authenticate an agent provider.
+
+### Optional Knowledge index
+
+Knowledge indexing is off by default. To build a private vector index, set `KNOWLEDGE_EMBEDDING` (or `--knowledge-embedding`) to a JSON object:
+
+```json
+{"provider":"ollama","model":"nomic-embed-text","dimensions":768}
+```
+
+Choose a name from `EMBEDDING_PROVIDERS` and specify the model's output size (1–4,096 dimensions). Use the same settings on every replica. Changing the provider, endpoint, model, or dimensions rebuilds the index.
+
+The last replica to start selects the active configuration. Replicas with different settings pause indexing and log a warning. They resume when the active settings match again. If a rollout stops halfway, restart the replicas with the same intended settings.
+
+**Enabling indexing sends overlapping passages from all documents and memories to that provider.** This includes existing rows and text hidden from application users. The service stores vectors and byte ranges in private PostgreSQL tables. Unset the option on all replicas to stop indexing. This leaves existing vectors in place. Keyword search needs no provider.
 
 ### Multi-provider agents
 
