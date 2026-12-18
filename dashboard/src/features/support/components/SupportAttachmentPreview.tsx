@@ -66,6 +66,7 @@ function attachmentIcon(file?: SupportAttachmentFile | null) {
 
 interface SupportAttachmentPreviewProps {
   file?: SupportAttachmentFile | null;
+  localImage?: Blob;
   requestRole?: SupportRole;
   variant?: 'list' | 'editor';
   className?: string;
@@ -76,6 +77,7 @@ interface SupportAttachmentPreviewProps {
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SupportAttachmentPreview({
   file,
+  localImage,
   requestRole,
   variant = 'list',
   className,
@@ -133,13 +135,13 @@ export default function SupportAttachmentPreview({
       }
       return blob;
     },
-    enabled: !!user && eligible && visible,
+    enabled: !!user && eligible && visible && !localImage,
     cacheTime: 0,
     staleTime: Infinity,
     retry: false,
     keepPreviousData: false,
   });
-  const blob = eligible && !preview.isError ? preview.data : undefined;
+  const blob = eligible && !preview.isError ? localImage ?? preview.data : undefined;
   useEffect(() => {
     if (!blob) {
       return undefined;

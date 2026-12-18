@@ -8,10 +8,15 @@ import SupportEditorAttachment from './SupportEditorAttachment';
 interface SupportMarkdownProps {
   children: string;
   ticketId?: string;
+  deleteActions?: ReadonlyMap<string, VoidFunction>;
 }
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
-function SupportMarkdown({ children, ticketId }: SupportMarkdownProps) {
+function SupportMarkdown({
+  children,
+  ticketId,
+  deleteActions,
+}: SupportMarkdownProps) {
   // Messages mount as replies arrive; the list itself stays current through
   // the ticket subscription, so mounting a message doesn't refetch it.
   const attachments = useSupportTicketAttachmentList(ticketId, false);
@@ -55,6 +60,7 @@ function SupportMarkdown({ children, ticketId }: SupportMarkdownProps) {
                   scope={{ ticketId }}
                   name={typeof label === 'string' ? label : 'Attachment'}
                   resolved={resolve(id)}
+                  onRemove={deleteActions?.get(id)}
                   compact
                 />
               ) : (
@@ -81,6 +87,7 @@ function SupportMarkdown({ children, ticketId }: SupportMarkdownProps) {
                 scope={{ ticketId }}
                 name={alt || 'Image'}
                 resolved={resolve(id)}
+                onRemove={deleteActions?.get(id)}
                 compact
                 reserveThumbnail
               />

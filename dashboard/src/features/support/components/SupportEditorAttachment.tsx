@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Download, Maximize2, Paperclip, X } from 'lucide-react';
+import { Download, Maximize2, Paperclip, Trash2 } from 'lucide-react';
 import { type MouseEvent, useRef, useState } from 'react';
 import { Button } from '@/components/ui/v3/button';
 import { Skeleton } from '@/components/ui/v3/skeleton';
@@ -58,6 +58,7 @@ export default function SupportEditorAttachment({
   const [previewOpen, setPreviewOpen] = useState(false);
   const previewButton = useRef<HTMLButtonElement>(null);
   const requestRole = scope?.draftId ? 'user' : role;
+  const localFile = scope?.ticketId ? scope.localFiles?.get(id) : undefined;
   const attachment = useQuery({
     queryKey: [
       'support',
@@ -90,16 +91,19 @@ export default function SupportEditorAttachment({
       }
       return { file };
     },
-    enabled: !!user && !!scope && !uploading && !resolved,
+    enabled: !!user && !!scope && !uploading && !resolved && !localFile,
     cacheTime: 0,
     retry: false,
   });
   // Only verified, retained reservations may reach the private thumbnail loader.
-  const file = resolved
+  const storedFile = resolved
     ? resolved.file
     : !attachment.isError
       ? attachment.data?.file
       : undefined;
+  const file = localFile
+    ? { id, name: localFile.name, mimeType: localFile.type }
+    : storedFile;
   const unavailable = resolved
     ? !resolved.loading && !resolved.file
     : attachment.isError;
@@ -129,7 +133,7 @@ export default function SupportEditorAttachment({
   const showPreview = (draftActions || compact) && !!file;
   const clickThumbnail = compact && image;
   const showActionIcon = showPreview && !clickThumbnail;
-  const compactThumbnail = compact && (image || (reserveThumbnail && !file));
+  const placeholder = compact && reserveThumbnail && !file;
   return (
     <span
       contentEditable={false}
@@ -138,13 +142,12 @@ export default function SupportEditorAttachment({
         'group/attachment relative my-2 inline-flex max-w-full items-center rounded-md border align-middle hover:border-primary/50',
         !image &&
           !uploading &&
-          !compactThumbnail &&
+          !placeholder &&
           'gap-2 bg-muted/10 py-2 pr-10 pl-3 text-sm',
-        !compact && !image && showPreview && 'pr-20',
+        !image && showActionIcon && showRemove && 'pr-20',
         !compact && !disabled && !uploading && 'cursor-move',
         compact && 'not-prose my-1',
-        compactThumbnail &&
-          'h-20 w-28 justify-center overflow-hidden bg-muted/50',
+        placeholder && 'h-40 w-64 justify-center overflow-hidden bg-muted/50',
       )}
     >
       {uploading ? (
@@ -153,7 +156,7 @@ export default function SupportEditorAttachment({
             {name}
           </span>
         </Skeleton>
-      ) : compactThumbnail ? (
+      ) : placeholder ? (
         <SupportAttachmentPreview
           file={file}
           requestRole={requestRole}
@@ -164,6 +167,7 @@ export default function SupportEditorAttachment({
         <SupportAttachmentPreview
           file={file}
           requestRole={requestRole}
+          localImage={localFile}
           variant="editor"
           className="border-0"
         />
@@ -237,7 +241,7 @@ export default function SupportEditorAttachment({
                   variant="ghost"
                   size="icon"
                   disabled={removalBlocked}
-                  aria-label={`Remove ${filename}`}
+                  aria-label={compact || localFile ? `Delete ${filename}` : `Remove ${filename}`}
                   className={cn(
                     cardActionClass,
                     'hover:bg-destructive/10 hover:text-destructive',
@@ -245,10 +249,10 @@ export default function SupportEditorAttachment({
                   onMouseDown={keepEditorSelection}
                   onClick={onRemove}
                 >
-                  <X aria-hidden="true" className="size-4" />
+                  <Trash2 aria-hidden="true" className="size-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Remove</TooltipContent>
+              <TooltipContent>Delete</TooltipContent>
             </Tooltip>
           )}
         </span>

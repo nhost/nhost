@@ -236,6 +236,12 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+async function sendReply() {
+  await new TestUserEvent().click(
+    await screen.findByRole('button', { name: 'Send reply' }),
+  );
+}
+
 async function chooseFiles(user: TestUserEvent, selected: File[]) {
   await waitFor(() =>
     expect(screen.getByLabelText('Choose attachments')).toBeEnabled(),
@@ -250,16 +256,26 @@ function Attachments({ closed = false }: { closed?: boolean }) {
   }
   return (
     <FormProvider {...form}>
-      <Form onSubmit={() => {}}>
+      <Form
+        onSubmit={async () => {
+          try {
+            const body = await controller.prepareReply.mutateAsync(form.getValues('body'));
+            form.setValue('body', body);
+            controller.clearReplyFiles();
+          } catch {
+            form.setError('body', { message: 'Upload could not be confirmed' });
+          }
+        }}
+      >
         <SupportMarkdownEditor
           control={form.control}
           name="body"
           label="Your reply"
           filesDisabled={controller.unavailable}
-          onInlineAttachmentRemoved={controller.discardReplyUpload}
-          onFilesDrop={(selected, onUploaded) =>
-            controller.uploadFiles(selected, onUploaded)
-          }
+          attachmentScope={{ ticketId, localFiles: controller.localFiles }}
+          onStageFiles={controller.stageFiles}
+          replySubmit={<button type="submit">Send reply</button>}
+          attachmentPickerInFooter
           attachments={(insert) => (
             <TicketAttachments
               controller={controller}
@@ -335,18 +351,27 @@ describe('ticket attachments', () => {
     expect(discards).toEqual([{ role: 'user', id: mineId }]);
   });
 
-  it('removes a file uploaded for this reply with one click on its X', async () => {
+  it('leaves no ticket attachment after navigating away without sending', async () => {
+    const { unmount } = renderAttachments();
+    await chooseFiles(new TestUserEvent(), [new File(['photo'], 'draft.png', { type: 'image/png' })]);
+    await screen.findByRole('button', { name: 'Delete draft.png' });
+    unmount();
+    renderAttachments();
+    await screen.findByRole('button', { name: 'Download diagnostic.html' });
+    expect(screen.queryByText('draft.png')).toBeNull();
+    expect(reservations).toEqual([]);
+    expect(uploads).toEqual([]);
+  });
+
+  it('removes a local file with its X without contacting storage', async () => {
     const user = new TestUserEvent();
     renderAttachments();
     await chooseFiles(user, [new File(['notes'], 'notes.txt')]);
-    // Wait for the upload to finish, so the only X left is the editor chip's.
-    await screen.findByRole('button', { name: 'Download notes.txt' });
     await user.click(
-      await screen.findByRole('button', { name: 'Remove notes.txt' }),
+      await screen.findByRole('button', { name: 'Delete notes.txt' }),
     );
-    await waitFor(() =>
-      expect(discards).toEqual([{ role: 'user', id: reservations[0].id }]),
-    );
+    expect(discards).toEqual([]);
+    expect(reservations).toEqual([]);
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expectInputValue(screen.getByRole('textbox', { name: 'Your reply' }), '\n');
     await waitFor(() =>
@@ -422,7 +447,7 @@ describe('ticket attachments', () => {
   });
 
   it.each(['text/plain', 'image/png'])(
-    'uploads and inserts a dropped %s file without an upload button',
+    'uploads a dropped %s file only when sending',
     async (mimeType) => {
       renderAttachments();
       await waitFor(() =>
@@ -436,6 +461,9 @@ describe('ticket attachments', () => {
           ],
         },
       });
+      await screen.findByRole('button', { name: 'Delete dropped.txt' });
+      expect(reservations).toEqual([]);
+      await sendReply();
       await screen.findByRole('button', { name: 'Download dropped.txt' });
       expect(uploads).toHaveLength(1);
       expect(uploads[0]).toMatchObject({ name: 'dropped.txt', role: 'user' });
@@ -451,31 +479,13 @@ describe('ticket attachments', () => {
     },
   );
 
-  it('inserts only successful dropped files when a batch partially fails', async () => {
+  it('keeps the reply editable if an upload fails on send', async () => {
     failures.add('failed.txt');
     renderAttachments();
-    await waitFor(() =>
-      expect(screen.getByLabelText('Choose attachments')).toBeEnabled(),
-    );
-    fireEvent.drop(screen.getByRole('textbox', { name: 'Your reply' }), {
-      dataTransfer: {
-        types: ['Files'],
-        files: [
-          new File(['kept'], 'kept.txt'),
-          new File(['failed'], 'failed.txt'),
-        ],
-      },
-    });
+    await chooseFiles(new TestUserEvent(), [new File(['failed'], 'failed.txt')]);
+    await sendReply();
     await screen.findByText(/Upload could not be confirmed/);
-    await waitFor(() =>
-      expectInputValue(
-        screen.getByRole('textbox', { name: 'Your reply' }),
-        `[kept.txt](attachment:${reservations[0].id})\n\n`,
-      ),
-    );
-    expect(
-      screen.getByRole('button', { name: 'Retry failed uploads' }),
-    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete failed.txt' })).toBeEnabled();
   });
 
   it.each(['text/plain', 'image/png'])(
@@ -515,6 +525,7 @@ describe('ticket attachments', () => {
           type: 'text/plain',
         }),
       ]);
+      await sendReply();
       await screen.findByRole('button', { name: 'Download diagnostic.txt' });
       expect(reservations).toEqual([
         { id: expect.any(String), role, variables: { ticketId } },
@@ -596,14 +607,10 @@ describe('ticket attachments', () => {
         screen.getAllByRole('status').map((item) => item.textContent),
       ).toContain('Files must be 5 MB or smaller.'),
     );
-    await waitFor(() =>
-      expectInputValue(
-        screen.getByRole('textbox', { name: 'Your reply' }),
-        `[kept.txt](attachment:${reservations[0]?.id})\n`,
-      ),
-    );
+    await sendReply();
+    await screen.findByRole('button', { name: 'Download kept.txt' });
     expect(uploads.map(({ name }) => name)).toEqual(['kept.txt']);
-    expect(screen.getByText('large.txt')).toBeInTheDocument();
+    expect(reservations).toHaveLength(1);
   });
 
   it('keeps successful files and reserves a fresh ID when retrying a failed file', async () => {
@@ -614,17 +621,10 @@ describe('ticket attachments', () => {
       new File(['first'], 'first.txt'),
       new File(['second'], 'second.txt'),
     ]);
+    await sendReply();
     await screen.findByText(/Upload could not be confirmed/);
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Retry failed uploads' }),
-      ).toBeEnabled(),
-    );
     await screen.findByRole('button', { name: 'Download first.txt' });
-    expect(screen.queryByText('Files uploaded')).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Retry failed uploads' }),
-    );
+    await sendReply();
     await screen.findByRole('button', { name: 'Download second.txt' });
     expect(uploads.map(({ name }) => name)).toEqual([
       'first.txt',
@@ -644,6 +644,7 @@ describe('ticket attachments', () => {
     const user = new TestUserEvent();
     renderAttachments();
     await chooseFiles(user, [new File(['logs'], 'logs.txt')]);
+    await sendReply();
     await screen.findByText(/Upload could not be confirmed/);
     expect(uploads).toEqual([]);
   });

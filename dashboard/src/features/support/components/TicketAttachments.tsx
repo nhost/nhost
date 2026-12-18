@@ -18,10 +18,7 @@ import {
 } from '@/components/ui/v3/tooltip';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
-import type {
-  SupportTicketAttachment,
-  SupportTicketAttachmentsController,
-} from '@/features/support/hooks/useSupportTicketAttachments';
+import type { SupportTicketAttachmentsController } from '@/features/support/hooks/useSupportTicketAttachments';
 import {
   isSupportImage,
   type SupportAttachmentFile,
@@ -49,19 +46,18 @@ export default function TicketAttachments({
   const previewTrigger = useRef<HTMLButtonElement>(null);
   const [previewID, setPreviewID] = useState<string>();
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [deleting, setDeleting] = useState<SupportTicketAttachment>();
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const {
     attachments,
     files,
-    uploads,
+    rejected,
     download,
     uploading,
     unavailable,
-    uploadFiles,
-    removeUpload,
+    removeRejected,
     discard,
-    canDelete,
+    deleteActions,
+    deleting,
+    cancelDelete,
   } = controller;
   const previewFile = attachments.isError
     ? undefined
@@ -79,7 +75,7 @@ export default function TicketAttachments({
     );
   }
   async function deleteFile() {
-    if (!deleting) {
+    if (!deleting || !deleteActions.has(deleting.id)) {
       return;
     }
     const result = await execPromiseWithErrorToast(
@@ -91,15 +87,14 @@ export default function TicketAttachments({
       },
     );
     if (result !== null) {
-      setConfirmOpen(false);
+      cancelDelete();
     }
   }
-  const pendingUploads = uploads.filter((item) => item.status !== 'uploaded');
   if (
     !attachments.isError &&
     !attachments.isLoading &&
     files.length === 0 &&
-    pendingUploads.length === 0
+    rejected.length === 0
   ) {
     return null;
   }
@@ -203,7 +198,7 @@ export default function TicketAttachments({
                         <TooltipContent>Add to reply</TooltipContent>
                       </Tooltip>
                     )}
-                    {canDelete(attachment) && (
+                    {deleteActions.has(attachment.id) && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
@@ -212,10 +207,7 @@ export default function TicketAttachments({
                             className="hover:text-destructive dark:hover:text-destructive"
                             disabled={discard.isPending}
                             aria-label={`Delete ${attachment.file.name ?? 'attachment'}`}
-                            onClick={() => {
-                              setDeleting(attachment);
-                              setConfirmOpen(true);
-                            }}
+                            onClick={deleteActions.get(attachment.id)}
                           >
                             <Trash2 className="size-4" />
                           </Button>
@@ -230,10 +222,10 @@ export default function TicketAttachments({
           </ul>
         </>
       )}
-      {!closed && pendingUploads.length > 0 && (
+      {!closed && rejected.length > 0 && (
         <div className="space-y-3 border-t pt-4">
           <ul className="space-y-2" aria-live="polite">
-            {pendingUploads.map((item) => (
+            {rejected.map((item) => (
               <li
                 key={item.id}
                 className="flex items-center justify-between gap-3 text-sm"
@@ -241,56 +233,29 @@ export default function TicketAttachments({
                 <div className="min-w-0 break-words">
                   <span>{item.file.name}</span>
                   <p className="text-muted-foreground text-xs">
-                    {item.error ??
-                      (
-                        {
-                          pending: 'Ready to upload',
-                          uploading: 'Uploading…',
-                          uploaded: 'Uploaded',
-                          failed: 'Upload failed',
-                          invalid: 'Invalid file',
-                        } as const
-                      )[item.status]}
+                    {item.error}
                   </p>
                 </div>
-                {item.status !== 'uploaded' && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Remove ${item.file.name}`}
-                    disabled={uploading}
-                    onClick={() => removeUpload(item.id)}
-                  >
-                    <X className="size-4" />
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove ${item.file.name}`}
+                  disabled={uploading}
+                  onClick={() => removeRejected(item.id)}
+                >
+                  <X className="size-4" />
+                </Button>
               </li>
             ))}
           </ul>
-          {!uploading &&
-            uploads.some(
-              (item) => item.status === 'pending' || item.status === 'failed',
-            ) && (
-              <ButtonWithLoading
-                type="button"
-                variant="outline"
-                loading={uploading}
-                disabled={unavailable}
-                onClick={() => {
-                  void uploadFiles();
-                }}
-              >
-                Retry failed uploads
-              </ButtonWithLoading>
-            )}
         </div>
       )}
       <AlertDialog
-        open={confirmOpen}
+        open={!!deleting && deleteActions.has(deleting.id)}
         onOpenChange={(open) => {
-          if (!discard.isPending) {
-            setConfirmOpen(open);
+          if (!open && !discard.isPending) {
+            cancelDelete();
           }
         }}
       >

@@ -71,8 +71,6 @@ interface SupportAttachmentEditorProps
   organizationRequired: boolean;
   footer?: ReactNode;
   onDiscardAttachment?: (id: string) => Promise<void>;
-  /** Runs after an attachment's X takes it out of the text. */
-  onAttachmentRemoved?: (id: string) => void;
   onDraggingChange: (dragging: boolean) => void;
 }
 
@@ -121,7 +119,6 @@ function SupportAttachmentEditor({
   organizationRequired,
   footer,
   onDiscardAttachment,
-  onAttachmentRemoved,
   onDraggingChange,
   id,
   'aria-describedby': describedBy,
@@ -571,10 +568,7 @@ function SupportAttachmentEditor({
                 ? () => {
                     void onDiscardAttachment(token.id);
                   }
-                : () => {
-                    remove();
-                    onAttachmentRemoved?.(token.id);
-                  }
+                : remove
             }
           />,
           element,

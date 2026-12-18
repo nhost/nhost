@@ -50,8 +50,7 @@ interface SupportMarkdownEditorProps<T extends FieldValues> {
   attachmentPickerInFooter?: boolean;
   replySubmit?: ReactNode;
   onDiscardInlineAttachment?: (id: string) => Promise<boolean>;
-  /** Runs when the X takes the last copy of an attachment out of the text. */
-  onInlineAttachmentRemoved?: (id: string) => void;
+  onStageFiles?: (files: File[]) => SupportAttachmentFile[];
   onFilesDrop?: (
     files: File[],
     onUploaded: SupportAttachmentUploaded,
@@ -76,7 +75,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
   attachmentPickerInFooter = false,
   replySubmit,
   onDiscardInlineAttachment,
-  onInlineAttachmentRemoved,
+  onStageFiles,
   onFilesDrop,
   attachmentScope,
   attachments,
@@ -174,7 +173,17 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
           files: File[],
           position?: number | null,
         ) {
-          if (!onFilesDrop || attachmentsDisabled || files.length === 0) {
+          if (attachmentsDisabled || files.length === 0) {
+            return;
+          }
+          if (onStageFiles) {
+            const staged = onStageFiles(files);
+            if (staged.length) {
+              insertMarkdown(staged.map(supportAttachmentMarkdown).join('\n'), position);
+            }
+            return;
+          }
+          if (!onFilesDrop) {
             return;
           }
           const markers = new Map<File, string>();
@@ -244,7 +253,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
             }
           }
         }
-        const picker = onFilesDrop && (
+        const picker = (onFilesDrop || onStageFiles) && (
           <>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -373,17 +382,8 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
                 scope={attachmentScope}
                 uploadPrefix={uploadPrefix}
                 onFormat={formatSelection}
-                filesDisabled={attachmentsDisabled || !onFilesDrop}
+                filesDisabled={attachmentsDisabled || (!onFilesDrop && !onStageFiles)}
                 organizationRequired={organizationRequired}
-                onAttachmentRemoved={(id) => {
-                  const text = editor.current?.view?.state.doc.toString();
-                  if (
-                    text !== undefined &&
-                    !text.includes(`attachment:${id}`)
-                  ) {
-                    onInlineAttachmentRemoved?.(id);
-                  }
-                }}
                 onDiscardAttachment={
                   onDiscardInlineAttachment
                     ? async (id) => {
