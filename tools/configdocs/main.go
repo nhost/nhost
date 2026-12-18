@@ -392,9 +392,13 @@ func (g *generator) typeAtom(expr ast.Expr) string {
 
 		return "`" + formatExpr(e) + "`"
 	case *ast.BinaryExpr:
-		// Constraints such as `uint32 & >=1 & <=100`: link the leading type if it
-		// is a definition, otherwise fall back to the formatted expression.
 		if e.Op == token.AND {
+			// Field comments describe local constraints. Render the declared
+			// type even when a let binding is part of a longer conjunction.
+			if hasLetConjunct(e) {
+				return g.typeAtom(e.X)
+			}
+
 			if id, ok := e.X.(*ast.Ident); ok && strings.HasPrefix(id.Name, "#") {
 				return g.linkToDef(id.Name) + " `" + formatExpr(e.Y) + "`"
 			}
@@ -403,6 +407,18 @@ func (g *generator) typeAtom(expr ast.Expr) string {
 		return "`" + formatExpr(e) + "`"
 	default:
 		return "`" + formatExpr(expr) + "`"
+	}
+}
+
+func hasLetConjunct(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.Ident:
+		_, ok := e.Node.(*ast.LetClause)
+		return ok
+	case *ast.BinaryExpr:
+		return e.Op == token.AND && (hasLetConjunct(e.X) || hasLetConjunct(e.Y))
+	default:
+		return false
 	}
 }
 
@@ -569,16 +585,43 @@ func formatExpr(expr ast.Expr) string {
 	return strings.TrimSpace(string(b))
 }
 
-func oneLine(s string) string {
-	s = strings.ReplaceAll(s, "\n", " ")
-	s = strings.ReplaceAll(s, "|", "\\|")
-	// Escape characters MDX would otherwise treat as JSX/expressions.
-	s = strings.ReplaceAll(s, "<", "&lt;")
-	s = strings.ReplaceAll(s, ">", "&gt;")
-	s = strings.ReplaceAll(s, "{", "\\{")
-	s = strings.ReplaceAll(s, "}", "\\}")
+var backtickRuns = regexp.MustCompile("`+")
 
-	return strings.TrimSpace(strings.Join(strings.Fields(s), " "))
+func oneLine(s string) string {
+	// A pipe separates table cells even inside a code span.
+	s = strings.ReplaceAll(strings.Join(strings.Fields(s), " "), "|", "\\|")
+
+	var out strings.Builder
+
+	escapeProse := strings.NewReplacer("<", "&lt;", ">", "&gt;", "{", "\\{", "}", "\\}")
+	proseStart := 0
+
+	runs := backtickRuns.FindAllStringIndex(s, -1)
+	for i := 0; i < len(runs); i++ {
+		open := runs[i][0]
+		// An odd number of preceding backslashes escapes the first backtick.
+		prefix := s[proseStart:open]
+		if (len(prefix)-len(strings.TrimRight(prefix, "\\")))%2 != 0 {
+			open++
+		}
+
+		// Code spans close only on a backtick run of the same length.
+		for j := i + 1; j < len(runs); j++ {
+			closing := runs[j]
+			if closing[1]-closing[0] == runs[i][1]-open {
+				out.WriteString(escapeProse.Replace(s[proseStart:open]))
+				out.WriteString(s[open:closing[1]])
+				proseStart = closing[1]
+				i = j
+
+				break
+			}
+		}
+	}
+
+	out.WriteString(escapeProse.Replace(s[proseStart:]))
+
+	return out.String()
 }
 
 // cell formats a value for a markdown table cell, escaping MDX-sensitive
@@ -678,7 +721,7 @@ func humanizeEnvVar(s string) string {
 // vendored module is bumped here, these maps can be deleted.
 
 // defOverrides replaces a definition's section intro. Used where the schema
-// comment links to Hasura docs we no longer want to reference.
+// comment links to Hasura docs or omits validation requirements.
 //
 //nolint:gochecknoglobals // Curated descriptions are immutable reference data until the upstream schema includes them.
 var defOverrides = map[string]string{

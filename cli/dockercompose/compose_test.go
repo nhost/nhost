@@ -2,12 +2,83 @@ package dockercompose_test
 
 import (
 	"maps"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/cli/dockercompose"
 	"gopkg.in/yaml.v3"
 )
+
+func TestWriteComposeFile(t *testing.T) {
+	t.Parallel()
+
+	const registry = `{"test-provider":{"clientSecret":"test-value"}}`
+
+	cases := []struct {
+		name     string
+		existing bool
+	}{
+		{name: "new file", existing: false},
+		{name: "replace a file with broader permissions", existing: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+
+			path := filepath.Join(dir, "docker-compose.yaml")
+			if tc.existing {
+				if err := os.WriteFile(path, []byte("old config"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+
+				if err := os.Chmod(path, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			compose := dockercompose.New(dir, path, "test")
+
+			want := &dockercompose.ComposeFile{
+				Services: map[string]*dockercompose.Service{
+					"auth": {
+						Image: "nhost/auth:0.0.0-dev",
+						Environment: dockercompose.Environment{
+							"AUTH_PROVIDER_OIDC": registry,
+						},
+					},
+				},
+			}
+			if err := compose.WriteComposeFile(want); err != nil {
+				t.Fatal(err)
+			}
+
+			info, err := os.Stat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+				t.Errorf("Compose file mode = %o, want 0600", info.Mode().Perm())
+			}
+
+			content, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !strings.Contains(string(content), registry) {
+				t.Error("Compose file is missing the OIDC provider registry")
+			}
+		})
+	}
+}
 
 func TestServiceEnvironmentEscapesDollar(t *testing.T) {
 	t.Parallel()

@@ -26,7 +26,7 @@ func expectedConfig() *model.ConfigConfig {
 				{
 					Type:       new("RS256"),
 					Key:        new("test-public-key"),
-					SigningKey: new("test-private-key"),
+					SigningKey: new("test-private-key-line-1\ntest-private-key-line-2"),
 					Kid:        new("test-kid"),
 				},
 			},
@@ -174,6 +174,18 @@ func expectedConfig() *model.ConfigConfig {
 					},
 					Workos: &model.ConfigAuthMethodOauthWorkos{
 						Enabled: new(false),
+					},
+				},
+				Oidc: []*model.ConfigOIDCProvider{
+					{
+						Slug:         "example-idp",
+						Issuer:       "https://id.example.com/tenant",
+						DiscoveryUrl: nil,
+						ClientId:     "local-app",
+						ClientSecret: `value$with\backslash"`,
+						Scopes:       []string{"openid", "email"},
+						Audiences:    nil,
+						DisableNonce: nil,
 					},
 				},
 				Webauthn: &model.ConfigAuthMethodWebauthn{
