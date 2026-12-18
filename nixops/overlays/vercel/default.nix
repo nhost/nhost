@@ -48,6 +48,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   doInstallCheck = true;
   versionCheckProgramArg = "--version";
   env.VERCEL_TELEMETRY_DISABLED = "1";
+  # Keep the version check from reading /System/Library/OpenSSL in the Darwin sandbox.
+  env.OPENSSL_CONF = "/dev/null";
 
   meta = {
     description = "Vercel CLI";
