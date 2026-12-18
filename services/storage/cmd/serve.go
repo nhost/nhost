@@ -477,7 +477,10 @@ func startPprofServer(ctx context.Context, bind string, logger *slog.Logger) {
 		vips.ReadVipsMemStats(&stats)
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(stats) //nolint:errcheck
+
+		if err := json.NewEncoder(w).Encode(stats); err != nil {
+			logger.ErrorContext(ctx, "writing vips stats", slog.String("error", err.Error()))
+		}
 	})
 
 	logger.InfoContext(ctx, "starting pprof server", slog.String("bind", bind))
