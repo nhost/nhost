@@ -63,8 +63,8 @@ func respond(c *gin.Context, result any, err error) {
 	}
 }
 
-// HandleSearch handles POST /knowledge/search. The query is a literal,
-// case-insensitive substring. Omitting source_types searches all native text.
+// HandleSearch combines case-insensitive literal matches with optional semantic
+// matches. Omitting source_types searches all native text.
 func (s *Service) HandleSearch(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), requestTimeout)
 	defer cancel()

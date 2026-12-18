@@ -277,6 +277,55 @@ INSERT INTO ai.knowledge_memories(id, user_id, content) SELECT $1,id,'remember' 
 	return want
 }
 
+func (calls provider) checkQuery(t *testing.T, replica *index.Index, id, text string) *index.Query {
+	t.Helper()
+
+	query := replica.Query("refund")
+	if !query.Current() {
+		t.Fatal("expected active generation")
+	}
+
+	// No provider call should start for a stale version, a masked field,
+	// or another parent with the same ID.
+	for _, tc := range []struct {
+		source  string
+		version int64
+		content string
+	}{
+		{"document", 2, text},
+		{"document", 1, text[:len(text)-3]},
+		{"memory", 1, text},
+	} {
+		if _, _, _, ok := query.Best(t.Context(), tc.source, id, tc.version, tc.content); ok {
+			t.Fatal("stale or masked result")
+		}
+	}
+
+	// Only the first eligible parent may trigger the request's embedding.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		for range 2 {
+			start, end, _, ok := query.Best(t.Context(), "document", id, 1, text)
+			if !ok || start != 1792 || end != len(text) {
+				t.Error("expected the last passage to rank first")
+			}
+		}
+	}()
+
+	r := calls.next(t, "a")
+	if r.input != "refund" {
+		t.Fatal("expected the query, not parent content")
+	}
+
+	r.answer <- []float64{5, 6}
+
+	<-done
+
+	return query
+}
+
 func (calls provider) checkGenerationSwitch(
 	t *testing.T,
 	db *sql.DB,
@@ -292,6 +341,9 @@ func (calls provider) checkGenerationSwitch(
 		t,
 		func() bool { return cmp.Equal(want, restarted.Lookup("document", id, 1, digest)) },
 	)
+
+	query := calls.checkQuery(t, restarted, id, text)
+
 	execute(t, db, `DELETE FROM auth.users; UPDATE ai.knowledge_documents SET content='edit'`)
 
 	edited := calls.next(t, "a")
@@ -333,7 +385,7 @@ func (calls provider) checkGenerationSwitch(
 	stopReplacement()
 	calls.checkReactivation(t, db, id, restarted, logs, original)
 
-	if restarted.Lookup("document", id, 1, digest) != nil {
+	if query.Current() || restarted.Lookup("document", id, 1, digest) != nil {
 		t.Fatal("replica retained a snapshot from a previous generation")
 	}
 

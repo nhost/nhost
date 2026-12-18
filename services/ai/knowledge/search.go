@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 const (
@@ -26,6 +27,7 @@ const (
 	excerptBytes      = 512
 	excerptLead       = 96
 	rankConstant      = 60
+	semanticTimeout   = 4 * time.Second
 )
 
 type searchRequest struct {
@@ -81,25 +83,78 @@ func (s *Service) search(
 		return nil, err
 	}
 
-	// At most two independent scans; a slow source must not starve the other.
+	var scorer passageScorer
+	if s.managed != nil {
+		scorer = s.managed.Query(q.Query)
+	}
+
+	// Keep the two sources independent. Spend each source's transfer budget
+	// on keyword matches first, so an unavailable index can't crowd them out.
 	var wg sync.WaitGroup
 
-	ranks := make([]ranking, len(q.Sources))
+	keywords := make([]ranking, len(q.Sources))
+	semantic := make([]ranking, len(q.Sources))
+
 	for i, source := range q.Sources {
 		a := caps.sources[source]
-		if !a.search {
+		if !a.search && (scorer == nil || !a.semantic) {
 			continue
 		}
 
 		wg.Go(func() {
 			n := nativeSource{access: a, transfer: s.client.transfer(headers)}
-			ranks[i] = n.scan(ctx, source, q)
+			keywords[i], semantic[i] = n.rank(ctx, source, q, scorer)
 		})
 	}
 
 	wg.Wait()
 
-	return merge(ranks, q.Limit)
+	// A refresh can retire the generation while a different source is paging.
+	if scorer != nil && !scorer.Current() {
+		for i := range semantic {
+			if len(semantic[i].matches) > 0 {
+				semantic[i].matches = semantic[i].matches[:0]
+				semantic[i].partial = true
+			}
+		}
+	}
+
+	return merge(slices.Concat(keywords, semantic), q.Limit)
+}
+
+func (n nativeSource) rank(
+	ctx context.Context,
+	source string,
+	q searchRequest,
+	scorer passageScorer,
+) (ranking, ranking) {
+	var keywords, semantic ranking
+	if n.search {
+		keywords = n.scan(ctx, source, q)
+	}
+
+	if scorer != nil && n.semantic && !errors.Is(keywords.err, errCredentials) {
+		scanCtx, cancel := context.WithTimeout(ctx, semanticTimeout)
+		semantic = n.semanticScan(scanCtx, source, q.Limit, scorer)
+
+		cancel()
+	}
+
+	// An oversized optional title must not use the budget for parent content.
+	for _, rank := range []*ranking{&keywords, &semantic} {
+		if rank.err != nil || len(rank.matches) == 0 {
+			continue
+		}
+
+		items := make([]*citation, len(rank.matches))
+		for i := range rank.matches {
+			items[i] = &rank.matches[i].result.citation
+		}
+
+		rank.err = n.enrich(ctx, items)
+	}
+
+	return keywords, semantic
 }
 
 type nativePages struct {
@@ -139,14 +194,24 @@ func (p *nativePages) page(
 	limit int,
 	budget int64,
 ) ([]row, error) {
+	projection := "id content"
+
 	where := map[string]any{"content": map[string]string{"_ilike": p.pattern}}
+	if p.pattern == "" {
+		// Avoid spending candidate slots on conditionally masked rows. Never
+		// rely on the predicate alone: check the projected values as well.
+		projection += " contentVersion"
+		where["content"] = map[string]bool{"_is_null": false}
+		where["contentVersion"] = map[string]bool{"_is_null": false}
+	}
+
 	if after != "" {
 		where["id"] = map[string]string{"_gt": after}
 	}
 
 	query := fmt.Sprintf(`query KnowledgeSearch($where:%s_bool_exp!, $limit:Int!) {
-  rows: %s(where:$where, order_by:{id:asc}, limit:$limit) { id content }
-}`, p.table.list, p.table.list)
+  rows: %s(where:$where, order_by:{id:asc}, limit:$limit) { %s }
+}`, p.table.list, p.table.list, projection)
 
 	variables := map[string]any{"where": where, "limit": limit}
 
@@ -176,9 +241,72 @@ func (p *nativePages) page(
 func (n nativeSource) scan(ctx context.Context, source string, q searchRequest) ranking {
 	escape := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
+	literal := regexp.MustCompile("(?i)" + regexp.QuoteMeta(q.Query))
+
+	return n.scanPages(
+		ctx,
+		source,
+		q.Limit,
+		"%"+escape.Replace(q.Query)+"%",
+		func(rank *ranking, r row) {
+			rank.add(source, r, literal)
+		},
+	)
+}
+
+//go:generate mockgen -package mock -destination mock/passage_scorer.go . passageScorer
+type passageScorer interface {
+	Current() bool
+	Best(
+		ctx context.Context,
+		source, id string,
+		version int64,
+		content string,
+	) (int, int, float64, bool)
+}
+
+func (n nativeSource) semanticScan(
+	ctx context.Context,
+	source string,
+	limit int,
+	scorer passageScorer,
+) ranking {
+	return n.scanPages(ctx, source, limit, "", func(rank *ranking, r row) {
+		if r.Version == nil || *r.Version < 1 {
+			return
+		}
+
+		start, end, score, ok := scorer.Best(ctx, source, r.ID, int64(*r.Version), r.Content)
+		if !ok {
+			rank.partial = true
+			return
+		}
+
+		if score <= 0 {
+			return
+		}
+
+		end = boundary(r.Content, min(end, start+excerptBytes))
+		rank.matches = append(rank.matches, match{
+			result: searchResult{
+				citation: r.cite(source, start, end),
+				Excerpt:  r.Content[start:end],
+			},
+			score: score,
+		})
+	})
+}
+
+func (n nativeSource) scanPages(
+	ctx context.Context,
+	source string,
+	limit int,
+	pattern string,
+	visit func(*ranking, row),
+) ranking {
 	pages := nativePages{
 		nativeSource: n,
-		pattern:      "%" + escape.Replace(q.Query) + "%",
+		pattern:      pattern,
 		documents:    source == document,
 		size:         memoryPage,
 	}
@@ -186,7 +314,6 @@ func (n nativeSource) scan(ctx context.Context, source string, q searchRequest) 
 		pages.size = documentPage
 	}
 
-	literal := regexp.MustCompile("(?i)" + regexp.QuoteMeta(q.Query))
 	rank := ranking{matches: make([]match, 0), partial: false, err: nil}
 
 	cursor := ""
@@ -215,7 +342,7 @@ func (n nativeSource) scan(ctx context.Context, source string, q searchRequest) 
 
 		for _, r := range rows {
 			if r.ID != "" && r.Content != "" {
-				rank.add(source, r, literal)
+				visit(&rank, r)
 			}
 		}
 
@@ -228,14 +355,7 @@ func (n nativeSource) scan(ctx context.Context, source string, q searchRequest) 
 	}
 
 	sortMatches(rank.matches)
-	rank.matches = rank.matches[:min(q.Limit, len(rank.matches))]
-
-	items := make([]*citation, len(rank.matches))
-	for i := range rank.matches {
-		items[i] = &rank.matches[i].result.citation
-	}
-
-	rank.err = n.enrich(ctx, items)
+	rank.matches = rank.matches[:min(limit, len(rank.matches))]
 
 	return rank
 }

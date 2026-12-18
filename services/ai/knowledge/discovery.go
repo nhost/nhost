@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/nhost/nhost/services/ai/knowledge/index"
 )
 
 const (
@@ -18,8 +20,9 @@ const (
 // Service uses a separate, caller-only GraphQL client. Neither the schema nor
 // the credentials used for any operation are cached on the service.
 type Service struct {
-	client *graphqlClient
-	tables map[string]table
+	client  *graphqlClient
+	tables  map[string]table
+	managed *index.Index
 }
 
 type table struct {
@@ -28,13 +31,14 @@ type table struct {
 }
 
 // NewService configures native Knowledge retrieval at the operator's Hasura URL.
-func NewService(graphqlURL string) (*Service, error) {
+// A nil managed index keeps searches keyword-only.
+func NewService(graphqlURL string, managed *index.Index) (*Service, error) {
 	client, err := newGraphQLClient(graphqlURL)
 	if err != nil {
 		return nil, fmt.Errorf("configuring Knowledge: %w", err)
 	}
 
-	return &Service{client: client, tables: map[string]table{
+	return &Service{client: client, managed: managed, tables: map[string]table{
 		document: {list: "aiKnowledgeDocuments", one: "aiKnowledgeDocument"},
 		memory:   {list: "aiKnowledgeMemories", one: "aiKnowledgeMemory"},
 	}}, nil
@@ -49,6 +53,7 @@ const discoveryQuery = `query KnowledgeSchema {
   }
   key: __type(name:"uuid_comparison_exp") { ...Inputs }
   text: __type(name:"String_comparison_exp") { ...Inputs }
+  version: __type(name:"bigint_comparison_exp") { ...Inputs }
   direction: __type(name:"order_by") { enumValues { name } }
   documents: __type(name:%q) { ...Columns }
   docFilter: __type(name:%q) { ...Inputs }
@@ -122,6 +127,7 @@ type schema struct {
 	} `json:"__schema"`
 	Key       schemaType `json:"key"`
 	Text      schemaType `json:"text"`
+	Version   schemaType `json:"version"`
 	Direction schemaType `json:"direction"`
 	Documents schemaType `json:"documents"`
 	DocFilter schemaType `json:"docFilter"`
@@ -135,9 +141,9 @@ type schema struct {
 }
 
 type access struct {
-	table                         table
-	byPK, byFilter, search, batch bool
-	title, created, updated       bool
+	table                                   table
+	byPK, byFilter, search, semantic, batch bool
+	title, created, updated                 bool
 }
 
 type capabilities struct {
@@ -207,6 +213,13 @@ func (sc *schema) idFilter(filter fields) bool {
 		sc.Key.Inputs.scalar("_eq", "uuid")
 }
 
+func (sc *schema) pageable(t table, list field, filter, order fields) bool {
+	return list.Args.get("order_by").Type.matches("[]"+t.list+"_order_by", "INPUT_OBJECT") &&
+		order.get("id").Type.matches("order_by", "ENUM") &&
+		sc.Direction.Values.get("asc").Name != "" && sc.Key.Inputs.scalar("_gt", "uuid") &&
+		filter.get("content").Type.matches("String_comparison_exp", "INPUT_OBJECT")
+}
+
 func (sc *schema) access(t table, columns, filter, order fields) access {
 	list := sc.Roots.Query.Fields.get(t.list)
 	one := sc.Roots.Query.Fields.get(t.one)
@@ -215,19 +228,18 @@ func (sc *schema) access(t table, columns, filter, order fields) access {
 		list.Args.scalar("limit", "Int") &&
 		list.Args.get("where").Type.matches(t.list+"_bool_exp", "INPUT_OBJECT") &&
 		sc.idFilter(filter)
+	pageable := byFilter && sc.pageable(t, list, filter, order)
 
 	return access{
 		table:    t,
 		byPK:     readable && one.Type.matches(t.list, "OBJECT") && one.Args.scalar("id", "uuid"),
 		byFilter: byFilter,
 		batch:    byFilter && sc.Key.Inputs.get("_in").Type.matches("[]uuid", "SCALAR"),
-		search: byFilter &&
-			list.Args.get("order_by").Type.matches("[]"+t.list+"_order_by", "INPUT_OBJECT") &&
-			order.get("id").Type.matches("order_by", "ENUM") &&
-			sc.Direction.Values.get("asc").Name != "" &&
-			sc.Key.Inputs.scalar("_gt", "uuid") &&
-			filter.get("content").Type.matches("String_comparison_exp", "INPUT_OBJECT") &&
-			sc.Text.Inputs.scalar("_ilike", "String"),
+		search:   pageable && sc.Text.Inputs.scalar("_ilike", "String"),
+		semantic: pageable && columns.scalar("contentVersion", "bigint") &&
+			filter.get("contentVersion").Type.matches("bigint_comparison_exp", "INPUT_OBJECT") &&
+			sc.Text.Inputs.scalar("_is_null", "Boolean") &&
+			sc.Version.Inputs.scalar("_is_null", "Boolean"),
 		title:   columns.scalar("title", "String"),
 		created: columns.scalar("createdAt", "timestamptz"),
 		updated: columns.scalar("updatedAt", "timestamptz"),

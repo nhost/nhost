@@ -43,7 +43,9 @@ Choose a name from `EMBEDDING_PROVIDERS` and specify the model's output size (1�
 
 The last replica to start selects the active configuration. Replicas with different settings pause indexing and log a warning. They resume when the active settings match again. If a rollout stops halfway, restart the replicas with the same intended settings.
 
-**Enabling indexing sends overlapping passages from all documents and memories to that provider.** This includes existing rows and text hidden from application users. The service stores vectors and byte ranges in private PostgreSQL tables. Unset the option on all replicas to stop indexing. This leaves existing vectors in place. Keyword search needs no provider.
+**Enabling indexing sends overlapping passages from all documents and memories to that provider.** This includes existing rows and text hidden from application users. The service stores vectors and byte ranges in private PostgreSQL tables. Unset the option on all replicas to stop indexing and semantic search. This leaves existing vectors in place. Keyword search needs no provider.
+
+Semantic search also sends the search query to that provider when the caller can read an indexed row. Grant select access to `id`, `content` and `content_version` for semantic matches. The service checks the version and a hash of the full text that Hasura returns before ranking a passage. Without access to the version, callers can still search the text by keyword.
 
 ### Multi-provider agents
 
@@ -342,10 +344,10 @@ Every Chat Completions request includes `"stream_options": {"include_usage": tru
 - `POST /v1/webhooks/generate-embeddings` — generate an embedding for database functions
 - `POST /v1/agents/sessions/:sessionID/messages` — stream an agent response
 - `POST /v1/agents/sessions/:sessionID/approve-tools` — approve pending tool calls
-- `POST /v1/knowledge/search` — search documents and memories by keyword (5 results by default, up to 20)
+- `POST /v1/knowledge/search` — search documents and memories by keyword and, with the optional index, by meaning (5 results by default, up to 20)
 - `POST /v1/knowledge/read` — read text using a search result's `ref` (8 KiB by default, up to 32 KiB)
 
-Both Knowledge routes check the caller's current Hasura permissions. Search scans up to 128 matching rows and 8 MiB per source. A search response with `"partial": true` means a limit or an error prevented a complete scan.
+Both Knowledge routes check the caller's current Hasura permissions. For each source, search scans up to 128 keyword matches, then up to 128 rows for semantic matches. The scans share an 8 MiB transfer limit per source. Each replica caches up to 8,192 passages within a 16 MiB budget. A response with `"partial": true` means coverage was incomplete. For example, if the cache lacks a current vector or the provider times out, search still returns keyword matches.
 
 The webhook routes require the `X-AI-Webhook-Secret` header to match `AI_WEBHOOK_SECRET` (or `--ai-webhook-secret`). The service refuses to start without it, and Hasura must have the same variable because the auto-embeddings event trigger reads it to authenticate its calls.
 

@@ -294,7 +294,7 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		defer indexDB.Close()
 	}
 
-	knowledgeService, err := knowledge.NewService(cCtx.String(flagNhostGraphqlURL))
+	knowledgeService, err := knowledge.NewService(cCtx.String(flagNhostGraphqlURL), managed)
 	if err != nil {
 		return fmt.Errorf("initializing Knowledge: %w", err)
 	}

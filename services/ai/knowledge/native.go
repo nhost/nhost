@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/nhost/nhost/services/ai/hasura"
 )
 
 const (
@@ -51,11 +52,12 @@ type citation struct {
 }
 
 type row struct {
-	ID      string `json:"id"`
-	Content string `json:"content"`
-	Created string `json:"createdAt"`
-	Updated string `json:"updatedAt"`
-	Title   string `json:"title"`
+	Version *hasura.BigInt `json:"contentVersion"`
+	ID      string         `json:"id"`
+	Content string         `json:"content"`
+	Created string         `json:"createdAt"`
+	Updated string         `json:"updatedAt"`
+	Title   string         `json:"title"`
 }
 
 func (r row) cite(source string, start, end int) citation {

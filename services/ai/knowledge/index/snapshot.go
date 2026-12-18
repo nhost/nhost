@@ -49,19 +49,22 @@ type snapshot struct {
 // Lookup returns independent copies for a caller-visible parent only on an
 // exact version and SHA-256 match. The caller must authorize the text first.
 func (i *Index) Lookup(source, id string, version int64, digest [sha256.Size]byte) []Passage {
-	s := i.current.Load()
-	if s == nil || s.sources[source] == nil {
-		return nil
-	}
-
-	key := parent{id: id, version: version, digest: digest}
-
-	out := slices.Clone(s.sources[source].entries[key])
+	out := slices.Clone(
+		i.current.Load().lookup(source, parent{id: id, version: version, digest: digest}),
+	)
 	for k := range out {
 		out[k].Vector = slices.Clone(out[k].Vector)
 	}
 
 	return out
+}
+
+func (s *snapshot) lookup(source string, key parent) []Passage {
+	if s == nil || s.sources[source] == nil {
+		return nil
+	}
+
+	return s.sources[source].entries[key]
 }
 
 func (i *Index) refreshLoop(ctx context.Context, logger *slog.Logger) {
