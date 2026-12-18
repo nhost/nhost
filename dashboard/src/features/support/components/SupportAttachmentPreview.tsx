@@ -141,7 +141,8 @@ export default function SupportAttachmentPreview({
     retry: false,
     keepPreviousData: false,
   });
-  const blob = eligible && !preview.isError ? localImage ?? preview.data : undefined;
+  const blob =
+    eligible && !preview.isError ? (localImage ?? preview.data) : undefined;
   useEffect(() => {
     if (!blob) {
       return undefined;

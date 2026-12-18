@@ -241,7 +241,11 @@ export default function SupportEditorAttachment({
                   variant="ghost"
                   size="icon"
                   disabled={removalBlocked}
-                  aria-label={compact || localFile ? `Delete ${filename}` : `Remove ${filename}`}
+                  aria-label={
+                    compact || localFile
+                      ? `Delete ${filename}`
+                      : `Remove ${filename}`
+                  }
                   className={cn(
                     cardActionClass,
                     'hover:bg-destructive/10 hover:text-destructive',

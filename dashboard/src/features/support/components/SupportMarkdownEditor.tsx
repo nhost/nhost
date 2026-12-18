@@ -87,10 +87,29 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
   const uploadPrefix = `upload-${useId()}-`;
   const attachmentsDisabled =
     !!disabled || !!filesDisabled || organizationRequired;
+  const acceptsFiles = !!(onFilesDrop || onStageFiles);
   const attachTooltip = organizationRequired
     ? 'Pick an organization'
     : 'Attach files';
   const nextUpload = useRef(0);
+  function createMarkers(files: File[]) {
+    const markers = new Map<File, string>();
+    for (const file of files) {
+      if (!attachmentValidationError(file)) {
+        nextUpload.current += 1;
+        const id = `${uploadPrefix}${nextUpload.current}`;
+        activeMarkers.current.set(file, id);
+        markers.set(
+          file,
+          supportAttachmentMarkdown({
+            id,
+            name: `Uploading ${file.name}…`,
+          }),
+        );
+      }
+    }
+    return markers;
+  }
   const { getValues } = useFormContext<T>();
   const [dragging, setDragging] = useState(false);
 
@@ -179,29 +198,18 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
           if (onStageFiles) {
             const staged = onStageFiles(files);
             if (staged.length) {
-              insertMarkdown(staged.map(supportAttachmentMarkdown).join('\n'), position);
+              insertMarkdown(
+                staged.map(supportAttachmentMarkdown).join('\n'),
+                position,
+              );
             }
             return;
           }
           if (!onFilesDrop) {
             return;
           }
-          const markers = new Map<File, string>();
+          const markers = createMarkers(files);
           const completed = new Map<File, string>();
-          for (const file of files) {
-            if (!attachmentValidationError(file)) {
-              nextUpload.current += 1;
-              const id = `${uploadPrefix}${nextUpload.current}`;
-              activeMarkers.current.set(file, id);
-              markers.set(
-                file,
-                supportAttachmentMarkdown({
-                  id,
-                  name: `Uploading ${file.name}…`,
-                }),
-              );
-            }
-          }
           if (markers.size > 0) {
             insertMarkdown([...markers.values()].join('\n'), position);
           }
@@ -253,7 +261,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
             }
           }
         }
-        const picker = (onFilesDrop || onStageFiles) && (
+        const picker = acceptsFiles && (
           <>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -382,7 +390,7 @@ export default function SupportMarkdownEditor<T extends FieldValues>({
                 scope={attachmentScope}
                 uploadPrefix={uploadPrefix}
                 onFormat={formatSelection}
-                filesDisabled={attachmentsDisabled || (!onFilesDrop && !onStageFiles)}
+                filesDisabled={attachmentsDisabled || !acceptsFiles}
                 organizationRequired={organizationRequired}
                 onDiscardAttachment={
                   onDiscardInlineAttachment

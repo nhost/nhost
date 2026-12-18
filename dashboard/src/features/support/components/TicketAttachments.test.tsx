@@ -259,7 +259,9 @@ function Attachments({ closed = false }: { closed?: boolean }) {
       <Form
         onSubmit={async () => {
           try {
-            const body = await controller.prepareReply.mutateAsync(form.getValues('body'));
+            const body = await controller.prepareReply.mutateAsync(
+              form.getValues('body'),
+            );
             form.setValue('body', body);
             controller.clearReplyFiles();
           } catch {
@@ -353,7 +355,9 @@ describe('ticket attachments', () => {
 
   it('leaves no ticket attachment after navigating away without sending', async () => {
     const { unmount } = renderAttachments();
-    await chooseFiles(new TestUserEvent(), [new File(['photo'], 'draft.png', { type: 'image/png' })]);
+    await chooseFiles(new TestUserEvent(), [
+      new File(['photo'], 'draft.png', { type: 'image/png' }),
+    ]);
     await screen.findByRole('button', { name: 'Delete draft.png' });
     unmount();
     renderAttachments();
@@ -482,10 +486,14 @@ describe('ticket attachments', () => {
   it('keeps the reply editable if an upload fails on send', async () => {
     failures.add('failed.txt');
     renderAttachments();
-    await chooseFiles(new TestUserEvent(), [new File(['failed'], 'failed.txt')]);
+    await chooseFiles(new TestUserEvent(), [
+      new File(['failed'], 'failed.txt'),
+    ]);
     await sendReply();
     await screen.findByText(/Upload could not be confirmed/);
-    expect(screen.getByRole('button', { name: 'Delete failed.txt' })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'Delete failed.txt' }),
+    ).toBeEnabled();
   });
 
   it.each(['text/plain', 'image/png'])(

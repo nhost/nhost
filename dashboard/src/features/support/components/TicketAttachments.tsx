@@ -28,6 +28,37 @@ import { SupportError } from './SupportArea';
 import SupportAttachmentPreview from './SupportAttachmentPreview';
 import SupportImageViewer from './SupportImageViewer';
 
+function DeleteAttachmentButton({
+  name,
+  disabled,
+  onDelete,
+}: {
+  name?: string | null;
+  disabled: boolean;
+  onDelete?: VoidFunction;
+}) {
+  if (!onDelete) {
+    return null;
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="subtle"
+          className="hover:text-destructive dark:hover:text-destructive"
+          disabled={disabled}
+          aria-label={`Delete ${name ?? 'attachment'}`}
+          onClick={onDelete}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Delete</TooltipContent>
+    </Tooltip>
+  );
+}
+
 interface TicketAttachmentsProps {
   controller: SupportTicketAttachmentsController;
   closed: boolean;
@@ -198,23 +229,11 @@ export default function TicketAttachments({
                         <TooltipContent>Add to reply</TooltipContent>
                       </Tooltip>
                     )}
-                    {deleteActions.has(attachment.id) && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="subtle"
-                            className="hover:text-destructive dark:hover:text-destructive"
-                            disabled={discard.isPending}
-                            aria-label={`Delete ${attachment.file.name ?? 'attachment'}`}
-                            onClick={deleteActions.get(attachment.id)}
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Delete</TooltipContent>
-                      </Tooltip>
-                    )}
+                    <DeleteAttachmentButton
+                      name={attachment.file.name}
+                      disabled={discard.isPending}
+                      onDelete={deleteActions.get(attachment.id)}
+                    />
                   </div>
                 )}
               </li>
@@ -232,9 +251,7 @@ export default function TicketAttachments({
               >
                 <div className="min-w-0 break-words">
                   <span>{item.file.name}</span>
-                  <p className="text-muted-foreground text-xs">
-                    {item.error}
-                  </p>
+                  <p className="text-muted-foreground text-xs">{item.error}</p>
                 </div>
                 <Button
                   type="button"

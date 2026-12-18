@@ -111,10 +111,11 @@ function usePrepareReply(
         if (!file || uploaded.current.has(id)) {
           continue;
         }
-        const reservation = await request<DashboardReserveSupportAttachmentMutation>(
-          DashboardReserveSupportAttachmentDocument,
-          { ticketId },
-        );
+        const reservation =
+          await request<DashboardReserveSupportAttachmentMutation>(
+            DashboardReserveSupportAttachmentDocument,
+            { ticketId },
+          );
         const uploadId = reservation.insertSupportAttachmentUpload?.id;
         if (!uploadId) {
           throw new Error('Unable to reserve an upload ID.');
@@ -126,13 +127,17 @@ function usePrepareReply(
         SUPPORT_ATTACHMENT_TOKEN_PATTERN,
         (token: string, _image: string, _label: string, id: string) => {
           const uploadId = uploaded.current.get(id);
-          return uploadId ? token.slice(0, -id.length - 1) + uploadId + ')' : token;
+          return uploadId
+            ? `${token.slice(0, -id.length - 1)}${uploadId})`
+            : token;
         },
       );
     },
     onSettled: () => {
       if (uploaded.current.size > 0) {
-        return client.invalidateQueries({ queryKey: [...queryKey, 'attachments', ticketId] });
+        return client.invalidateQueries({
+          queryKey: [...queryKey, 'attachments', ticketId],
+        });
       }
       return undefined;
     },

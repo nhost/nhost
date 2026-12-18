@@ -12,7 +12,11 @@ export type SupportAttachmentUploaded = (
 ) => void;
 
 export type SupportAttachmentScope =
-  | { ticketId: string; draftId?: never; localFiles?: ReadonlyMap<string, File> }
+  | {
+      ticketId: string;
+      draftId?: never;
+      localFiles?: ReadonlyMap<string, File>;
+    }
   | { draftId: string; ticketId?: never };
 
 export const SUPPORT_ATTACHMENT_TOKEN_PATTERN =

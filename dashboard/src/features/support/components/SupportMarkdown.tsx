@@ -51,10 +51,13 @@ function SupportMarkdown({
           a: ({ href, children: label }) => {
             const id = href ? supportAttachmentId(href) : undefined;
             if (id) {
-              if (ticketId && deleted(id)) {
+              if (!ticketId) {
+                return <span>{label}</span>;
+              }
+              if (deleted(id)) {
                 return null;
               }
-              return ticketId ? (
+              return (
                 <SupportEditorAttachment
                   id={id}
                   scope={{ ticketId }}
@@ -63,8 +66,6 @@ function SupportMarkdown({
                   onRemove={deleteActions?.get(id)}
                   compact
                 />
-              ) : (
-                <span>{label}</span>
               );
             }
             return href ? (
