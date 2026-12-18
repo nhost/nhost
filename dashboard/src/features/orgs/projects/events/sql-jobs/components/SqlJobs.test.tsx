@@ -71,6 +71,7 @@ Object.defineProperty(window, 'matchMedia', {
 const HASURA_URL = 'https://local.hasura.local.nhost.run';
 let installed = true;
 let preloaded = true;
+let historyIndexPresent = true;
 let jobs: SqlJob[] = [];
 let state: CronState = cronStateFixture;
 let writes: Array<{ url: string; body: unknown }> = [];
@@ -119,8 +120,14 @@ const server = setupServer(
     }
     const { sql, read_only } = body.args;
     if (!read_only) {
+      if (sql.includes('CREATE INDEX job_run_details_jobid_start_time_idx')) {
+        historyIndexPresent = true;
+      }
       writes.push({ url: request.url, body });
       return HttpResponse.json({ result_type: 'CommandOk', result: null });
+    }
+    if (sql.includes('FROM pg_catalog.pg_index')) {
+      return HttpResponse.json(rows([historyIndexPresent]));
     }
     if (sql.includes('pg_settings')) {
       return HttpResponse.json(rows([state]));
@@ -150,6 +157,9 @@ const server = setupServer(
       up: Array<{ args: { sql: string } }>;
     };
     writes.push({ url: request.url, body });
+    if (body.up[0].args.sql.includes('CREATE INDEX job_run_details_jobid_start_time_idx')) {
+      historyIndexPresent = true;
+    }
     if (body.up[0].args.sql.includes('CREATE EXTENSION')) {
       installed = true;
     }
@@ -210,6 +220,7 @@ beforeEach(() => {
   });
   installed = true;
   preloaded = true;
+  historyIndexPresent = true;
   jobs = [{ ...sqlJobFixture }];
   state = cronStateFixture;
   writes = [];
@@ -287,6 +298,34 @@ describe('SQL Jobs', () => {
     expect(
       screen.getByRole('columnheader', { name: 'Started' }),
     ).toHaveAttribute('aria-sort', 'descending');
+    expect(writes).toHaveLength(0);
+  });
+
+  it.each([
+    { hosted: false, action: 'Create migration', endpoint: '/apis/migrate' },
+    { hosted: true, action: 'Create index', endpoint: '/v2/query' },
+  ])('offers $action only on request and hides the notice afterward', async ({ hosted, action, endpoint }) => {
+    historyIndexPresent = false;
+    mocks.platform.mockReturnValue(hosted);
+    mocks.project.mockReturnValue({ project: { ...mocks.project().project, githubRepository: null } });
+    await page('settings');
+    const button = await screen.findByRole('button', { name: action });
+    expect(writes).toHaveLength(0);
+    await new TestUserEvent().click(button);
+    await waitFor(() => expect(screen.queryByText('Speed up run history')).not.toBeInTheDocument());
+    expect(writes).toHaveLength(1);
+    expect(writes[0].url).toBe(`${HASURA_URL}${endpoint}`);
+    expect(JSON.stringify(writes[0].body)).toContain('CREATE INDEX job_run_details_jobid_start_time_idx');
+  });
+
+  it('guides a Git-connected project from run history without offering a live write', async () => {
+    historyIndexPresent = false;
+    mocks.platform.mockReturnValue(true);
+    mocks.project.mockReturnValue({ project: { ...mocks.project().project, githubRepository: { fullName: 'org/project' } } });
+    await page('job');
+    await new TestUserEvent().click(await screen.findByRole('tab', { name: 'Run history' }));
+    expect(await screen.findByText(/then commit and deploy it through Git/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Create (index|migration)/ })).not.toBeInTheDocument();
     expect(writes).toHaveLength(0);
   });
 
