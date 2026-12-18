@@ -1,6 +1,10 @@
 package providers
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/nhost/nhost/services/auth/go/oidc"
+)
 
 func TestEntraIDProfileDecoding(t *testing.T) {
 	t.Parallel()
@@ -41,6 +45,6 @@ func TestEntraIDProfileDecoding(t *testing.T) {
 			},
 		},
 		func(p entraidUser) string { return p.Email },
-		func(p entraidUser) bool { return p.EmailVerified },
+		func(p entraidUser) bool { return oidc.EmailVerificationStatus(p.EmailVerified).IsVerified() },
 	)
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nhost/nhost/services/auth/go/api"
 	"github.com/nhost/nhost/services/auth/go/notifications"
@@ -1557,6 +1558,97 @@ func (wf *Workflows) getIDTokenValidator(
 	}
 
 	return validator, nil
+}
+
+func (wf *Workflows) autoLinkEntraID(
+	ctx context.Context,
+	user sql.AuthUser,
+	identity providerIdentity,
+	auditLogger *slog.Logger,
+) (sql.AuthUser, *APIError) {
+	// Even when the project allows unverified sign-in, never use provider
+	// evidence to take over an account that has not verified its own email.
+	if !user.EmailVerified {
+		auditLogger.WarnContext(ctx, "refusing automatic Entra link to unverified user")
+		return sql.AuthUser{}, ErrUnverifiedUser
+	}
+
+	var domainTrusted bool
+
+	graphVerified := identity.profile.EmailVerified.IsVerified()
+	if !graphVerified && identity.resolveDomain != nil {
+		var err error
+
+		domainTrusted, err = identity.resolveDomain(ctx)
+		if err != nil {
+			auditLogger.WarnContext(ctx, "rejecting Entra domain evidence",
+				slog.String("reason", entraRejectionReason(err)),
+			)
+
+			return sql.AuthUser{}, ErrOauthProfileFetchFailed
+		}
+	}
+
+	if !graphVerified && !domainTrusted {
+		auditLogger.WarnContext(ctx, "refusing automatic Entra link without email evidence")
+		return sql.AuthUser{}, ErrUnverifiedUser
+	}
+
+	linked, err := wf.db.AutoLinkEntraID(ctx, sql.AutoLinkEntraIDParams{
+		UserID:         user.ID,
+		Email:          identity.profile.Email,
+		ProviderUserID: identity.profile.ProviderUserID,
+	})
+	if err != nil {
+		return sql.AuthUser{}, entraLinkError(ctx, err, auditLogger)
+	}
+
+	event := "Entra domain trust applied to automatic link"
+	if graphVerified {
+		event = "Entra verified email applied to automatic link"
+	}
+
+	auditLogger.InfoContext(ctx, event, slog.String("user_id", linked.ID.String()))
+
+	return linked, nil
+}
+
+func (wf *Workflows) connectEntraID(
+	ctx context.Context, arg sql.ConnectEntraIDParams, auditLogger *slog.Logger,
+) *APIError {
+	if _, err := wf.db.ConnectEntraID(ctx, arg); err != nil {
+		return entraLinkError(ctx, err, auditLogger)
+	}
+
+	return nil
+}
+
+func entraLinkError(ctx context.Context, err error, auditLogger *slog.Logger) *APIError {
+	var reason string
+
+	pgErr, isPgError := errors.AsType[*pgconn.PgError](err)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		auditLogger.WarnContext(ctx, "Entra link target no longer eligible")
+		return ErrUnverifiedUser
+	case errors.Is(err, sql.ErrEntraIDAlreadyLinked),
+		isPgError && pgErr.Code == "23505" && pgErr.ConstraintName == "user_providers_provider_id_provider_user_id_key":
+		auditLogger.WarnContext(ctx, "Entra account already linked")
+		return ErrProviderAccountAlreadyLinked
+	case errors.Is(err, context.Canceled):
+		reason = "canceled"
+	case errors.Is(err, context.DeadlineExceeded), pgconn.Timeout(err):
+		reason = "timeout"
+	case isPgError:
+		reason = "database"
+	default:
+		reason = "other"
+	}
+
+	// PostgreSQL errors can include the provider subject or email address.
+	auditLogger.ErrorContext(ctx, "failed to link Entra account", slog.String("reason", reason))
+
+	return ErrInternalServerError
 }
 
 func (wf *Workflows) InsertUserProvider(
