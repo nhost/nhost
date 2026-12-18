@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/nhost/nhost/services/ai/agents/provider"
@@ -49,7 +50,62 @@ func (s *Service) persistMessages(
 	return nil
 }
 
+// Match the exact registry names, independent of the current caller's grants.
+// An MCP tool with the same advertised name has its own namespaced registry key.
+func isKnowledgeTool(name string) bool {
+	switch name {
+	case "knowledge_search", "knowledge_read", "memory_create", "memory_update", "memory_delete":
+		return true
+	default:
+		return false
+	}
+}
+
+func isKnowledgeCall(call provider.ToolCall) bool {
+	return isKnowledgeTool(call.Name)
+}
+
+func isKnowledgeMessage(msg provider.Message) bool {
+	return isKnowledgeTool(msg.ToolName) || slices.ContainsFunc(msg.ToolCalls, isKnowledgeCall)
+}
+
+// forHistory is the shared transcript projection, including for recall of a
+// still-live turn. The model and pending approvals can still need the original
+// calls, so never rewrite their backing array or the opaque provider state.
+func (msg messageRecord) forHistory() messageRecord {
+	if msg.Role == provider.RoleTool && isKnowledgeTool(msg.ToolName) {
+		msg.Content = `{"result":"` + msg.omittedResult() + `"}`
+	}
+
+	cloned := false
+	for i, call := range msg.ToolCalls {
+		if !isKnowledgeCall(call) || call.Arguments == "{}" {
+			continue
+		}
+
+		if !cloned {
+			msg.ToolCalls = slices.Clone(msg.ToolCalls)
+			cloned = true
+		}
+
+		msg.ToolCalls[i].Arguments = "{}"
+	}
+
+	return msg
+}
+
+func (msg messageRecord) omittedResult() string {
+	switch msg.status {
+	case statusCompleted, statusFailed, statusInterrupted, statusDenied, statusSkipped:
+		return msg.status + "; result omitted"
+	default:
+		return "result omitted"
+	}
+}
+
 func (turn messageTurn) insertInput(msg messageRecord) (*hasura.AiAgentMessagesInsertInput, error) {
+	msg = msg.forHistory()
+
 	object := &hasura.AiAgentMessagesInsertInput{ //nolint:exhaustruct
 		ID:                 &msg.id,
 		SessionID:          &turn.sessionID,

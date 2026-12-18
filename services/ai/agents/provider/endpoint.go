@@ -184,6 +184,18 @@ func providerLogRedactions(headers map[string]string) []string {
 	return slices.Compact(redactions)
 }
 
+type privateInputKey struct{}
+
+// WithPrivateInput suppresses upstream diagnostics that could echo a private
+// prompt or tool payload. It affects only streams using the returned context.
+func WithPrivateInput(ctx context.Context) context.Context {
+	return context.WithValue(ctx, privateInputKey{}, true)
+}
+
+func hasPrivateInput(ctx context.Context) bool {
+	return ctx.Value(privateInputKey{}) != nil
+}
+
 func providerErrorLogValue(err error, redactions []string) string {
 	result := err.Error()
 
@@ -200,6 +212,11 @@ func logProviderError(
 	err error,
 	redactions []string,
 ) {
+	if hasPrivateInput(ctx) {
+		slog.ErrorContext(ctx, message)
+		return
+	}
+
 	slog.ErrorContext(
 		ctx,
 		message,

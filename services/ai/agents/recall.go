@@ -255,6 +255,7 @@ func recallText(record messageRecord) string {
 		return ""
 	}
 
+	record = record.forHistory()
 	if len(record.ToolCalls) == 0 {
 		return record.Content
 	}

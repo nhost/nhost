@@ -85,11 +85,7 @@ func summaryLine(record messageRecord) string {
 		label += " " + strconv.Quote(prefix(record.ToolName, excerptBytes))
 		// Tool output can contain entire schemas and untrusted web pages. Retain
 		// a pointer, not a second copy, including when a user denied the call.
-		text = "result omitted"
-		switch record.status {
-		case statusCompleted, statusFailed, statusInterrupted, statusDenied, statusSkipped:
-			text = record.status + "; result omitted"
-		}
+		text = record.omittedResult()
 	}
 
 	if text == "" {

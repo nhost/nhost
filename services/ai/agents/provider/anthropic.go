@@ -262,7 +262,7 @@ func (a *anthropicMessages) processStream(
 	// with request options, allocating fresh option storage for each stream.
 	stream := a.messages.NewStreaming(ctx, params, option.WithResponseInto(&response))
 	defer func() {
-		if err := stream.Close(); err != nil && ctx.Err() == nil {
+		if err := stream.Close(); err != nil && ctx.Err() == nil && !hasPrivateInput(ctx) {
 			slog.WarnContext(
 				ctx,
 				"failed to close anthropic stream",

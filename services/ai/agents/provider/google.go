@@ -188,6 +188,7 @@ func (t *googleGeminiTransport) RoundTrip(request *http.Request) (*http.Response
 	if response.Body != nil {
 		responseCopy.Body = &googleGeminiResponseBody{
 			ReadCloser:    response.Body,
+			private:       hasPrivateInput(request.Context()),
 			done:          request.Context().Done(),
 			logRedactions: t.logRedactions,
 		}
@@ -203,6 +204,7 @@ type googleGeminiResponseBody struct {
 	io.ReadCloser
 
 	done          <-chan struct{}
+	private       bool
 	logRedactions []string
 }
 
@@ -216,7 +218,7 @@ func (b *googleGeminiResponseBody) Read(buffer []byte) (int, error) {
 		return bytesRead, io.EOF
 	}
 
-	if !channelClosed(b.done) {
+	if !b.private && !channelClosed(b.done) {
 		slog.Error(
 			"google Gemini response body read failed",
 			slog.String("error", providerErrorLogValue(err, b.logRedactions)),
@@ -237,7 +239,7 @@ func channelClosed(ch <-chan struct{}) bool {
 
 func (b *googleGeminiResponseBody) Close() error {
 	if err := b.ReadCloser.Close(); err != nil {
-		if !channelClosed(b.done) {
+		if !b.private && !channelClosed(b.done) {
 			slog.Warn(
 				"failed to close google Gemini response body",
 				slog.String("error", providerErrorLogValue(err, b.logRedactions)),
@@ -308,7 +310,7 @@ func assistantMessageToContent(msg Message) (*genai.Content, error) {
 func toolMessageToContent(ctx context.Context, msg Message) *genai.Content {
 	var resp map[string]any
 
-	if err := json.Unmarshal([]byte(msg.Content), &resp); err != nil {
+	if err := json.Unmarshal([]byte(msg.Content), &resp); err != nil && !hasPrivateInput(ctx) {
 		slog.WarnContext(
 			ctx,
 			"failed to unmarshal tool response content",

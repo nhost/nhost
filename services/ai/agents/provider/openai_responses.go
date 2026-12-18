@@ -301,7 +301,7 @@ func processOpenAIResponsesStream(
 		option.WithResponseInto(&response),
 	)
 	defer func() {
-		if err := stream.Close(); err != nil && ctx.Err() == nil {
+		if err := stream.Close(); err != nil && ctx.Err() == nil && !hasPrivateInput(ctx) {
 			slog.WarnContext(
 				ctx,
 				"failed to close openai responses stream",

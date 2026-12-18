@@ -171,6 +171,11 @@ func logOpenAIProviderError(
 	err error,
 	redactions []string,
 ) {
+	if hasPrivateInput(ctx) {
+		slog.ErrorContext(ctx, message)
+		return
+	}
+
 	slog.ErrorContext(
 		ctx,
 		message,
@@ -198,7 +203,7 @@ func processOpenAIStream(
 		option.WithResponseInto(&response),
 	)
 	defer func() {
-		if err := stream.Close(); err != nil && ctx.Err() == nil {
+		if err := stream.Close(); err != nil && ctx.Err() == nil && !hasPrivateInput(ctx) {
 			slog.WarnContext(
 				ctx,
 				"failed to close openai stream",

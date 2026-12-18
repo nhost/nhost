@@ -109,7 +109,7 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 	if err != nil {
 		logger.ErrorContext(
 			c.Request.Context(), "failed to load messages",
-			slog.String("session_id", sessionID), slog.String("error", err.Error()),
+			slog.String("session_id", sessionID), slog.String("error", historyFailure(err)),
 		)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load messages"})
 
@@ -293,7 +293,7 @@ func convertHasuraMessages(
 			record.status = *m.Status
 		}
 
-		messages = append(messages, record)
+		messages = append(messages, record.forHistory())
 	}
 
 	return messages, nil
@@ -346,20 +346,25 @@ func (s *Service) runAndPersist(
 	a := turn.agent
 	result, loopErr := history.run(ctx, p, a.Model, a.Instructions, registry, writer, logger)
 
+	toPersist := slices.Concat(approved, result.Messages)
+
 	clientCanceled := errors.Is(loopErr, context.Canceled) && errors.Is(ctx.Err(), context.Canceled)
 	if clientCanceled {
 		logger.InfoContext(ctx, "agent loop canceled by client")
 	} else if loopErr != nil {
-		logger.ErrorContext(ctx, "agent loop error", slog.String("error", loopErr.Error()))
+		logger.ErrorContext(
+			ctx,
+			"agent loop error",
+			slog.String("error", messageFailure(loopErr, toPersist)),
+		)
 	}
 
-	toPersist := slices.Concat(approved, result.Messages)
 	if len(toPersist) > 0 {
 		if err := s.persistMessages(persistCtx, turn, toPersist); err != nil {
 			logger.ErrorContext(
 				persistCtx,
 				"failed to persist messages",
-				slog.String("error", err.Error()),
+				slog.String("error", messageFailure(err, toPersist)),
 			)
 
 			writeTerminalEvent(persistCtx, logger, writer, "error", "failed to persist messages")
@@ -393,6 +398,17 @@ func (s *Service) runAndPersist(
 	}
 
 	writeTerminalEvent(ctx, logger, writer, "done", "")
+}
+
+// Transport and persistence errors can quote the request they failed to send.
+func messageFailure(err error, messages []messageRecord) string {
+	for _, msg := range messages {
+		if isKnowledgeMessage(msg.Message) {
+			return historyFailure(err)
+		}
+	}
+
+	return err.Error()
 }
 
 func writeTerminalEvent(
@@ -443,7 +459,14 @@ func (s *Service) sendApprovalRequired(
 		return
 	}
 
-	writeTerminalEvent(ctx, logger, writer, "tool_approval_required", string(payload))
+	if err := writeEventAndFlush(writer, "tool_approval_required", string(payload)); err != nil {
+		detail := err.Error()
+		if slices.ContainsFunc(pendingCalls, isKnowledgeCall) {
+			detail = historyFailure(err)
+		}
+
+		logger.ErrorContext(ctx, "failed to send terminal event", slog.String("error", detail))
+	}
 }
 
 func setSSEHeaders(c *gin.Context) {

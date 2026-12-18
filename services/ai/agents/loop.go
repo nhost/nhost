@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -61,6 +62,7 @@ func asRecords(messages []provider.Message) []messageRecord {
 	records := make([]messageRecord, len(messages))
 	for i := range messages {
 		records[i].Message = messages[i]
+		records[i] = records[i].forHistory()
 	}
 
 	return records
@@ -73,10 +75,21 @@ type streamResult struct {
 	toolCalls []provider.ToolCall
 }
 
-// LoopResult holds the result of an agent loop execution.
+// LoopResult holds the result of an agent loop execution. PendingCalls can
+// contain private arguments and must not be used as the session transcript.
 type LoopResult struct {
 	Messages     []messageRecord
 	PendingCalls []provider.ToolCall
+}
+
+// The loop owns messages. Once it stops, even on a disconnect, only the
+// separate pending batch can still need original arguments.
+func finishLoop(messages []messageRecord, pending []provider.ToolCall) LoopResult {
+	for i := range messages {
+		messages[i] = messages[i].forHistory()
+	}
+
+	return LoopResult{Messages: messages, PendingCalls: pending}
 }
 
 // RunAgentLoop runs the streaming agent loop.
@@ -121,7 +134,7 @@ func (history *conversation) run(
 
 		req, snapshot, err := history.nextRequest(model, systemPrompt, defs, newMessages, writer)
 		if err != nil {
-			return LoopResult{Messages: newMessages, PendingCalls: nil}, err
+			return finishLoop(newMessages, nil), err
 		}
 
 		result, err := runModel(ctx, p, req, writer)
@@ -136,7 +149,7 @@ func (history *conversation) run(
 				newMessages = append(newMessages, assistantMessageFromResult(result))
 			}
 
-			return LoopResult{Messages: newMessages, PendingCalls: nil}, err
+			return finishLoop(newMessages, nil), err
 		}
 
 		newMessages = append(newMessages, assistantMessageFromResult(result))
@@ -147,17 +160,14 @@ func (history *conversation) run(
 		}
 
 		if tools.AnyRequiresApproval(result.toolCalls) {
-			return LoopResult{
-				Messages:     newMessages,
-				PendingCalls: result.toolCalls,
-			}, nil
+			return finishLoop(newMessages, result.toolCalls), nil
 		}
 
 		toolResults, err := executeToolCalls(ctx, result.toolCalls, tools, writer, logger)
 
 		newMessages = append(newMessages, toolResults...)
 		if err != nil {
-			return LoopResult{Messages: newMessages, PendingCalls: nil}, err
+			return finishLoop(newMessages, nil), err
 		}
 	}
 
@@ -165,7 +175,7 @@ func (history *conversation) run(
 		return finalizeMaxIterations(newMessages, writer)
 	}
 
-	return LoopResult{Messages: newMessages, PendingCalls: nil}, nil
+	return finishLoop(newMessages, nil), nil
 }
 
 func buildStreamRequest(
@@ -181,12 +191,29 @@ func buildStreamRequest(
 	}
 }
 
+// Suppress upstream diagnostics even on the first invocation: a provider
+// failure can echo a proposed call before the stream delivers that call.
+func privateToolRequest(req provider.StreamRequest) bool {
+	for _, def := range req.Tools {
+		if isKnowledgeTool(def.Name) {
+			return true
+		}
+	}
+
+	return slices.ContainsFunc(req.Messages, isKnowledgeMessage)
+}
+
 func runModel(
 	ctx context.Context,
 	p provider.Provider,
 	request provider.StreamRequest,
 	writer EventWriter,
 ) (streamResult, error) {
+	private := privateToolRequest(request)
+	if private {
+		ctx = provider.WithPrivateInput(ctx)
+	}
+
 	// Stop the streaming goroutine even if writing an SSE event fails.
 	iterCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -201,6 +228,10 @@ func runModel(
 		return result, fmt.Errorf("model stream interrupted: %w", ctx.Err())
 	case err != nil:
 		result.status = statusFailed
+		if private || slices.ContainsFunc(result.toolCalls, isKnowledgeCall) {
+			return result, errUnknownProvider
+		}
+
 		return result, err
 	case result.stopReason == "":
 		result.status = statusInterrupted
@@ -257,7 +288,7 @@ func finalizeMaxIterations(
 			for _, tc := range last.ToolCalls {
 				msg := toolResult(tc, maxIterationsExceededMsg, statusSkipped, nil)
 				if err := writeToolResultSSE(writer, msg); err != nil {
-					return LoopResult{Messages: newMessages, PendingCalls: nil}, err
+					return finishLoop(newMessages, nil), err
 				}
 
 				newMessages = append(newMessages, msg)
@@ -266,10 +297,10 @@ func finalizeMaxIterations(
 	}
 
 	if err := writeEventAndFlush(writer, "error", maxIterationsExceededWarn); err != nil {
-		return LoopResult{Messages: newMessages, PendingCalls: nil}, err
+		return finishLoop(newMessages, nil), err
 	}
 
-	return LoopResult{Messages: newMessages, PendingCalls: nil}, nil
+	return finishLoop(newMessages, nil), nil
 }
 
 func processStreamEvents(
@@ -424,25 +455,38 @@ func executeTool(
 
 	logger.InfoContext(ctx, "executing tool", slog.String("tool", tc.Name))
 
+	// A private tool's diagnostics or wrapped errors can echo arguments,
+	// upstream results or caller credentials. Only report the outcome.
+	private := isKnowledgeCall(tc)
+
+	toolLogger := logger
+	if private {
+		toolLogger = slog.New(slog.DiscardHandler)
+	}
+
 	started := time.Now()
-	result, err := t.Execute(ctx, tc.Arguments, logger)
+	result, err := t.Execute(ctx, tc.Arguments, toolLogger)
 	durationMs := time.Since(started).Milliseconds()
 
 	status := statusCompleted
 	if err != nil {
-		logger.ErrorContext(
-			ctx,
-			"tool execution failed",
-			slog.String("tool", tc.Name),
-			slog.String("error", err.Error()),
-		)
+		if private {
+			logger.ErrorContext(ctx, "tool execution failed", slog.String("tool", tc.Name))
+		} else {
+			logger.ErrorContext(
+				ctx,
+				"tool execution failed",
+				slog.String("tool", tc.Name),
+				slog.String("error", err.Error()),
+			)
+		}
 
 		result = toolExecutionFailMsg
 
 		status = statusFailed
 		if ctx.Err() != nil {
 			status = statusInterrupted
-		} else if input, ok := errors.AsType[recallInputError](err); ok {
+		} else if input, ok := errors.AsType[recallInputError](err); ok && !private {
 			// Only the built-in recall validator supplies public retry guidance.
 			// Never forward a wrapped error or trust a tool's name.
 			result = input.Error()

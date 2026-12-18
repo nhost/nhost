@@ -121,7 +121,7 @@ func (s *Service) loadPendingApprovals(
 	if err != nil {
 		logger.ErrorContext(
 			c.Request.Context(), "failed to load messages",
-			slog.String("error", err.Error()),
+			slog.String("error", historyFailure(err)),
 		)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load messages"})
 
@@ -206,7 +206,11 @@ func processDecisions(
 
 		results = append(results, msg)
 		if err := writeToolResultSSE(writer, msg); err != nil {
-			logger.ErrorContext(ctx, "failed to write approval result", slog.Any("error", err))
+			logger.ErrorContext(
+				ctx,
+				"failed to write approval result",
+				slog.String("error", messageFailure(err, results)),
+			)
 		}
 	}
 
