@@ -1,21 +1,16 @@
 import { EditorView, Prec } from '@uiw/react-codemirror';
 
 /**
- * Overrides the background chrome (editor surface, gutters, active line) of
- * the vendored GitHub CodeMirror themes so embedded code editors match the
- * app's own background instead of GitHub's own dark navy/light palette.
- * Syntax highlighting colors from `githubDark`/`githubLight` are untouched;
- * only surface colors are replaced with the app's CSS variables, so this
- * automatically tracks light/dark mode. Wrapped in `Prec.highest` so it wins
- * over the base theme's own background rules.
+ * Use the dashboard's surfaces and bundled font without changing syntax
+ * highlighting. The completion list sets its own font outside the scroller.
  */
 export const codeMirrorAppBackground = Prec.highest(
   EditorView.theme({
-    '&': {
+    '&, .cm-scroller': {
       backgroundColor: 'hsl(var(--background))',
     },
-    '.cm-scroller': {
-      backgroundColor: 'hsl(var(--background))',
+    '.cm-scroller, .cm-tooltip.cm-tooltip-autocomplete > ul': {
+      fontFamily: '"Roboto Mono", ui-monospace, monospace',
     },
     '.cm-gutters': {
       backgroundColor: 'hsl(var(--background))',
