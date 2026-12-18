@@ -19,17 +19,17 @@ func NewClient(cli clientv2.HttpClient, baseURL string, options *clientv2.Option
 }
 
 type AiAutoEmbeddingsConfigurationFragment struct {
-	ID         string     "json:\"id\" graphql:\"id\""
-	Name       string     "json:\"name\" graphql:\"name\""
-	SchemaName string     "json:\"schemaName\" graphql:\"schemaName\""
-	TableName  string     "json:\"tableName\" graphql:\"tableName\""
-	ColumnName string     "json:\"columnName\" graphql:\"columnName\""
-	Model      string     "json:\"model\" graphql:\"model\""
-	Query      *string    "json:\"query,omitempty\" graphql:\"query\""
-	Mutation   *string    "json:\"mutation,omitempty\" graphql:\"mutation\""
-	LastRun    *time.Time "json:\"lastRun,omitempty\" graphql:\"lastRun\""
-	Provider   string     "json:\"provider\" graphql:\"provider\""
-	Dimensions *int64     "json:\"dimensions,omitempty\" graphql:\"dimensions\""
+	ID         string     `json:"id" graphql:"id"`
+	Name       string     `json:"name" graphql:"name"`
+	SchemaName string     `json:"schemaName" graphql:"schemaName"`
+	TableName  string     `json:"tableName" graphql:"tableName"`
+	ColumnName string     `json:"columnName" graphql:"columnName"`
+	Model      string     `json:"model" graphql:"model"`
+	Query      *string    `json:"query,omitempty" graphql:"query"`
+	Mutation   *string    `json:"mutation,omitempty" graphql:"mutation"`
+	LastRun    *time.Time `json:"lastRun,omitempty" graphql:"lastRun"`
+	Provider   string     `json:"provider" graphql:"provider"`
+	Dimensions *int64     `json:"dimensions,omitempty" graphql:"dimensions"`
 }
 
 func (t *AiAutoEmbeddingsConfigurationFragment) GetID() string {
@@ -100,17 +100,17 @@ func (t *AiAutoEmbeddingsConfigurationFragment) GetDimensions() *int64 {
 }
 
 type GetAgent_AiAgent struct {
-	ContextConfig jsontext.Value "json:\"contextConfig\" graphql:\"contextConfig\""
-	CreatedAt     time.Time      "json:\"createdAt\" graphql:\"createdAt\""
-	Description   string         "json:\"description\" graphql:\"description\""
-	ID            string         "json:\"id\" graphql:\"id\""
-	Instructions  string         "json:\"instructions\" graphql:\"instructions\""
-	Model         string         "json:\"model\" graphql:\"model\""
-	Name          string         "json:\"name\" graphql:\"name\""
-	Provider      string         "json:\"provider\" graphql:\"provider\""
-	ToolsConfig   jsontext.Value "json:\"toolsConfig\" graphql:\"toolsConfig\""
-	UpdatedAt     time.Time      "json:\"updatedAt\" graphql:\"updatedAt\""
-	UserID        *string        "json:\"userID,omitempty\" graphql:\"userID\""
+	ContextConfig jsontext.Value `json:"contextConfig" graphql:"contextConfig"`
+	CreatedAt     time.Time      `json:"createdAt" graphql:"createdAt"`
+	Description   string         `json:"description" graphql:"description"`
+	ID            string         `json:"id" graphql:"id"`
+	Instructions  string         `json:"instructions" graphql:"instructions"`
+	Model         string         `json:"model" graphql:"model"`
+	Name          string         `json:"name" graphql:"name"`
+	Provider      string         `json:"provider" graphql:"provider"`
+	ToolsConfig   jsontext.Value `json:"toolsConfig" graphql:"toolsConfig"`
+	UpdatedAt     time.Time      `json:"updatedAt" graphql:"updatedAt"`
+	UserID        *string        `json:"userID,omitempty" graphql:"userID"`
 }
 
 func (t *GetAgent_AiAgent) GetContextConfig() *jsontext.Value {
@@ -181,11 +181,11 @@ func (t *GetAgent_AiAgent) GetUserID() *string {
 }
 
 type GetAgentSession_AiAgentSession struct {
-	AgentID   string    "json:\"agentID\" graphql:\"agentID\""
-	CreatedAt time.Time "json:\"createdAt\" graphql:\"createdAt\""
-	ID        string    "json:\"id\" graphql:\"id\""
-	UpdatedAt time.Time "json:\"updatedAt\" graphql:\"updatedAt\""
-	UserID    *string   "json:\"userID,omitempty\" graphql:\"userID\""
+	AgentID   string    `json:"agentID" graphql:"agentID"`
+	CreatedAt time.Time `json:"createdAt" graphql:"createdAt"`
+	ID        string    `json:"id" graphql:"id"`
+	UpdatedAt time.Time `json:"updatedAt" graphql:"updatedAt"`
+	UserID    *string   `json:"userID,omitempty" graphql:"userID"`
 }
 
 func (t *GetAgentSession_AiAgentSession) GetAgentID() string {
@@ -220,17 +220,17 @@ func (t *GetAgentSession_AiAgentSession) GetUserID() *string {
 }
 
 type GetAgentMessages_AiAgentMessages struct {
-	Content    string         "json:\"content\" graphql:\"content\""
-	CreatedAt  time.Time      "json:\"createdAt\" graphql:\"createdAt\""
-	ID         string         "json:\"id\" graphql:\"id\""
-	Role       string         "json:\"role\" graphql:\"role\""
-	Seq        BigInt         "json:\"seq\" graphql:\"seq\""
-	SessionID  string         "json:\"sessionID\" graphql:\"sessionID\""
-	Status     *string        "json:\"status,omitempty\" graphql:\"status\""
-	ToolCallID *string        "json:\"toolCallID,omitempty\" graphql:\"toolCallID\""
-	ToolCalls  jsontext.Value "json:\"toolCalls,omitempty\" graphql:\"toolCalls\""
-	ToolName   *string        "json:\"toolName,omitempty\" graphql:\"toolName\""
-	TurnID     *string        "json:\"turnID,omitempty\" graphql:\"turnID\""
+	Content    string         `json:"content" graphql:"content"`
+	CreatedAt  time.Time      `json:"createdAt" graphql:"createdAt"`
+	ID         string         `json:"id" graphql:"id"`
+	Role       string         `json:"role" graphql:"role"`
+	Seq        BigInt         `json:"seq" graphql:"seq"`
+	SessionID  string         `json:"sessionID" graphql:"sessionID"`
+	Status     *string        `json:"status,omitempty" graphql:"status"`
+	ToolCallID *string        `json:"toolCallID,omitempty" graphql:"toolCallID"`
+	ToolCalls  jsontext.Value `json:"toolCalls,omitempty" graphql:"toolCalls"`
+	ToolName   *string        `json:"toolName,omitempty" graphql:"toolName"`
+	TurnID     *string        `json:"turnID,omitempty" graphql:"turnID"`
 }
 
 func (t *GetAgentMessages_AiAgentMessages) GetContent() string {
@@ -301,7 +301,7 @@ func (t *GetAgentMessages_AiAgentMessages) GetTurnID() *string {
 }
 
 type InsertAgentMessages_InsertAiAgentMessages_Returning struct {
-	ID string "json:\"id\" graphql:\"id\""
+	ID string `json:"id" graphql:"id"`
 }
 
 func (t *InsertAgentMessages_InsertAiAgentMessages_Returning) GetID() string {
@@ -312,7 +312,7 @@ func (t *InsertAgentMessages_InsertAiAgentMessages_Returning) GetID() string {
 }
 
 type InsertAgentMessages_InsertAiAgentMessages struct {
-	Returning []*InsertAgentMessages_InsertAiAgentMessages_Returning "json:\"returning\" graphql:\"returning\""
+	Returning []*InsertAgentMessages_InsertAiAgentMessages_Returning `json:"returning" graphql:"returning"`
 }
 
 func (t *InsertAgentMessages_InsertAiAgentMessages) GetReturning() []*InsertAgentMessages_InsertAiAgentMessages_Returning {
@@ -323,7 +323,7 @@ func (t *InsertAgentMessages_InsertAiAgentMessages) GetReturning() []*InsertAgen
 }
 
 type GetContextCheckpoint_AiAgentSession struct {
-	ContextRevision BigInt "json:\"contextRevision\" graphql:\"contextRevision\""
+	ContextRevision BigInt `json:"contextRevision" graphql:"contextRevision"`
 }
 
 func (t *GetContextCheckpoint_AiAgentSession) GetContextRevision() *BigInt {
@@ -334,12 +334,12 @@ func (t *GetContextCheckpoint_AiAgentSession) GetContextRevision() *BigInt {
 }
 
 type GetContextCheckpoint_AiAgentContextCheckpoint struct {
-	ContextRevision BigInt         "json:\"contextRevision\" graphql:\"contextRevision\""
-	PolicyHash      string         "json:\"policyHash\" graphql:\"policyHash\""
-	Summary         jsontext.Value "json:\"summary\" graphql:\"summary\""
-	ThroughAt       time.Time      "json:\"throughAt\" graphql:\"throughAt\""
-	ThroughID       string         "json:\"throughID\" graphql:\"throughID\""
-	ThroughSeq      BigInt         "json:\"throughSeq\" graphql:\"throughSeq\""
+	ContextRevision BigInt         `json:"contextRevision" graphql:"contextRevision"`
+	PolicyHash      string         `json:"policyHash" graphql:"policyHash"`
+	Summary         jsontext.Value `json:"summary" graphql:"summary"`
+	ThroughAt       time.Time      `json:"throughAt" graphql:"throughAt"`
+	ThroughID       string         `json:"throughID" graphql:"throughID"`
+	ThroughSeq      BigInt         `json:"throughSeq" graphql:"throughSeq"`
 }
 
 func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetContextRevision() *BigInt {
@@ -380,7 +380,7 @@ func (t *GetContextCheckpoint_AiAgentContextCheckpoint) GetThroughSeq() *BigInt 
 }
 
 type SaveContextCheckpoint_InsertAiAgentContextCheckpoint struct {
-	SessionID string "json:\"sessionID\" graphql:\"sessionID\""
+	SessionID string `json:"sessionID" graphql:"sessionID"`
 }
 
 func (t *SaveContextCheckpoint_InsertAiAgentContextCheckpoint) GetSessionID() string {
@@ -391,7 +391,7 @@ func (t *SaveContextCheckpoint_InsertAiAgentContextCheckpoint) GetSessionID() st
 }
 
 type GetAiAutoEmbeddingsConfigurations struct {
-	AiAutoEmbeddingsConfigurations []*AiAutoEmbeddingsConfigurationFragment "json:\"aiAutoEmbeddingsConfigurations\" graphql:\"aiAutoEmbeddingsConfigurations\""
+	AiAutoEmbeddingsConfigurations []*AiAutoEmbeddingsConfigurationFragment `json:"aiAutoEmbeddingsConfigurations" graphql:"aiAutoEmbeddingsConfigurations"`
 }
 
 func (t *GetAiAutoEmbeddingsConfigurations) GetAiAutoEmbeddingsConfigurations() []*AiAutoEmbeddingsConfigurationFragment {
@@ -402,7 +402,7 @@ func (t *GetAiAutoEmbeddingsConfigurations) GetAiAutoEmbeddingsConfigurations() 
 }
 
 type GetAiAutoEmbeddingsConfiguration struct {
-	AiAutoEmbeddingsConfiguration *AiAutoEmbeddingsConfigurationFragment "json:\"aiAutoEmbeddingsConfiguration,omitempty\" graphql:\"aiAutoEmbeddingsConfiguration\""
+	AiAutoEmbeddingsConfiguration *AiAutoEmbeddingsConfigurationFragment `json:"aiAutoEmbeddingsConfiguration,omitempty" graphql:"aiAutoEmbeddingsConfiguration"`
 }
 
 func (t *GetAiAutoEmbeddingsConfiguration) GetAiAutoEmbeddingsConfiguration() *AiAutoEmbeddingsConfigurationFragment {
@@ -413,7 +413,7 @@ func (t *GetAiAutoEmbeddingsConfiguration) GetAiAutoEmbeddingsConfiguration() *A
 }
 
 type GetAgent struct {
-	AiAgent *GetAgent_AiAgent "json:\"aiAgent,omitempty\" graphql:\"aiAgent\""
+	AiAgent *GetAgent_AiAgent `json:"aiAgent,omitempty" graphql:"aiAgent"`
 }
 
 func (t *GetAgent) GetAiAgent() *GetAgent_AiAgent {
@@ -424,7 +424,7 @@ func (t *GetAgent) GetAiAgent() *GetAgent_AiAgent {
 }
 
 type GetAgentSession struct {
-	AiAgentSession *GetAgentSession_AiAgentSession "json:\"aiAgentSession,omitempty\" graphql:\"aiAgentSession\""
+	AiAgentSession *GetAgentSession_AiAgentSession `json:"aiAgentSession,omitempty" graphql:"aiAgentSession"`
 }
 
 func (t *GetAgentSession) GetAiAgentSession() *GetAgentSession_AiAgentSession {
@@ -435,7 +435,7 @@ func (t *GetAgentSession) GetAiAgentSession() *GetAgentSession_AiAgentSession {
 }
 
 type GetAgentMessages struct {
-	AiAgentMessages []*GetAgentMessages_AiAgentMessages "json:\"aiAgentMessages\" graphql:\"aiAgentMessages\""
+	AiAgentMessages []*GetAgentMessages_AiAgentMessages `json:"aiAgentMessages" graphql:"aiAgentMessages"`
 }
 
 func (t *GetAgentMessages) GetAiAgentMessages() []*GetAgentMessages_AiAgentMessages {
@@ -446,7 +446,7 @@ func (t *GetAgentMessages) GetAiAgentMessages() []*GetAgentMessages_AiAgentMessa
 }
 
 type InsertAgentMessages struct {
-	InsertAiAgentMessages *InsertAgentMessages_InsertAiAgentMessages "json:\"insertAiAgentMessages,omitempty\" graphql:\"insertAiAgentMessages\""
+	InsertAiAgentMessages *InsertAgentMessages_InsertAiAgentMessages `json:"insertAiAgentMessages,omitempty" graphql:"insertAiAgentMessages"`
 }
 
 func (t *InsertAgentMessages) GetInsertAiAgentMessages() *InsertAgentMessages_InsertAiAgentMessages {
@@ -457,8 +457,8 @@ func (t *InsertAgentMessages) GetInsertAiAgentMessages() *InsertAgentMessages_In
 }
 
 type GetContextCheckpoint struct {
-	AiAgentSession           *GetContextCheckpoint_AiAgentSession           "json:\"aiAgentSession,omitempty\" graphql:\"aiAgentSession\""
-	AiAgentContextCheckpoint *GetContextCheckpoint_AiAgentContextCheckpoint "json:\"aiAgentContextCheckpoint,omitempty\" graphql:\"aiAgentContextCheckpoint\""
+	AiAgentSession           *GetContextCheckpoint_AiAgentSession           `json:"aiAgentSession,omitempty" graphql:"aiAgentSession"`
+	AiAgentContextCheckpoint *GetContextCheckpoint_AiAgentContextCheckpoint `json:"aiAgentContextCheckpoint,omitempty" graphql:"aiAgentContextCheckpoint"`
 }
 
 func (t *GetContextCheckpoint) GetAiAgentSession() *GetContextCheckpoint_AiAgentSession {
@@ -475,7 +475,7 @@ func (t *GetContextCheckpoint) GetAiAgentContextCheckpoint() *GetContextCheckpoi
 }
 
 type SaveContextCheckpoint struct {
-	InsertAiAgentContextCheckpoint *SaveContextCheckpoint_InsertAiAgentContextCheckpoint "json:\"insertAiAgentContextCheckpoint,omitempty\" graphql:\"insertAiAgentContextCheckpoint\""
+	InsertAiAgentContextCheckpoint *SaveContextCheckpoint_InsertAiAgentContextCheckpoint `json:"insertAiAgentContextCheckpoint,omitempty" graphql:"insertAiAgentContextCheckpoint"`
 }
 
 func (t *SaveContextCheckpoint) GetInsertAiAgentContextCheckpoint() *SaveContextCheckpoint_InsertAiAgentContextCheckpoint {
