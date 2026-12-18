@@ -61,8 +61,9 @@ The sidebar is configured in `astro.config.mjs` using `starlightSidebarTopics`. 
 ### Refreshing quickstart screenshots
 
 The framework quickstarts share two screenshots of the movies database setup.
-The screenshot dev shell provides the pinned browser and fonts. With Docker
-running, run these commands from the repository root:
+On Linux, the screenshot dev shell provides the pinned Chromium browser.
+The dashboard bundles Figtree and Roboto Mono. With Docker running, run
+these commands from the repository root:
 
 ```sh
 nix develop .#dashboard-docs-screenshots
