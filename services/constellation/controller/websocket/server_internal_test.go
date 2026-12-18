@@ -1238,7 +1238,10 @@ func TestWritePump_PingTickerSendsPing(t *testing.T) {
 			cancel()
 
 			select {
-			case <-pumpErr:
+			case err := <-pumpErr:
+				if err != nil {
+					t.Fatalf("writePump after cancellation: %v", err)
+				}
 			case <-time.After(2 * time.Second):
 				t.Fatal("writePump did not exit after context cancellation")
 			}
