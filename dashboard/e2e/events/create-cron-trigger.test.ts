@@ -53,7 +53,9 @@ async function deleteCronTrigger({
   page: Page;
   triggerName: string;
 }) {
-  await expect(page.getByRole('heading', { name: triggerName, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: triggerName, exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Delete job', exact: true }).click();
 
   await expect(
