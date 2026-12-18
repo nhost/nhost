@@ -65,6 +65,10 @@ POST /v1/agents/sessions/:sessionID/approve-tools
 
 For each decision, copy the call's `id` from `tool_approval_required` into `decisions[].tool_call_id`. Treat the ID as opaque. A Knowledge call gets a fresh ID that matches its `tool_call`, `tool_result` or `tool_denied` event, not the provider ID in the transcript. The service stores pending Knowledge arguments in a private table. Chat history contains placeholders instead.
 
+For a batch that includes Knowledge, send one explicit `approved` boolean per call within 15 minutes. Use the same `Authorization` and `X-Hasura-*` headers as the original request. After a token refresh, a caller who still has session access can deny every call to cancel the batch, then send a new message. Cancellation ends the turn without another model request.
+
+If you lose the approval event, send a new message after expiry. The next request closes expired or interrupted calls without retrying them. An `interrupted` result can mean a write took effect. Check the current data before requesting it again.
+
 Both routes remain registered when no providers are configured. An authorized, resolvable session whose selected provider is unavailable receives the secret-free HTTP 400 response `provider not available`.
 
 ### Turn usage and tool execution

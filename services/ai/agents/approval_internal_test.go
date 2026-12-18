@@ -465,3 +465,59 @@ func TestResumeAfterApprovalPersistsToolResultsOnLoopError(t *testing.T) {
 		t.Errorf("expected exactly 1 error SSE, got %d in %v", errorEvents, w.events)
 	}
 }
+
+func TestKnowledgeApprovalDecisions(t *testing.T) {
+	t.Parallel()
+
+	batch := approvalBatch{
+		ids: callIDs{"provider": "public"},
+		calls: []provider.ToolCall{
+			{ID: "provider", Name: "knowledge_search"},
+			{ID: "ordinary", Name: "lookup"},
+		},
+	}
+
+	tests := []struct {
+		name, raw string
+		valid     bool
+	}{
+		{
+			"out of order",
+			`[{"tool_call_id":"ordinary","approved":true},{"tool_call_id":"public","approved":false}]`,
+			true,
+		},
+		{
+			"provider ID",
+			`[{"tool_call_id":"provider","approved":true},{"tool_call_id":"ordinary","approved":true}]`,
+			false,
+		},
+		{"missing call", `[{"tool_call_id":"public","approved":true}]`, false},
+		{
+			"missing flag",
+			`[{"tool_call_id":"public"},{"tool_call_id":"ordinary","approved":true}]`,
+			false,
+		},
+		{
+			"null flag",
+			`[{"tool_call_id":"public","approved":null},{"tool_call_id":"ordinary","approved":false}]`,
+			false,
+		},
+		{
+			"duplicate",
+			`[{"tool_call_id":"public","approved":true},{"tool_call_id":"public","approved":false},{"tool_call_id":"ordinary","approved":true}]`,
+			false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			c, _ := newHandlerContext(`{"decisions":`+tt.raw+`}`, "session")
+
+			_, req, ok := parseApprovalRequest(c)
+			if !ok || batch.validDecisions(req.Decisions) != tt.valid {
+				t.Fatal("wrong decision validation")
+			}
+		})
+	}
+}

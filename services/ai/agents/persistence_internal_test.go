@@ -314,7 +314,7 @@ func TestBudgetedApprovalResult(t *testing.T) {
 	decisions := []toolDecision{{ToolCallID: "tc-1", Approved: true}}
 	logger := slog.New(slog.DiscardHandler)
 
-	history, pending, err := svc.loadPendingApprovals(
+	history, _, err := svc.loadPendingApprovals(
 		c,
 		logger,
 		handlerTestSessionID,
@@ -324,6 +324,8 @@ func TestBudgetedApprovalResult(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	pending := history.messages[len(history.messages)-1].ToolCalls
 
 	var sent provider.Message
 	p.EXPECT().StreamResponse(gomock.Any(), gomock.Any()).DoAndReturn(

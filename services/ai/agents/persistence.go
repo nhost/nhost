@@ -97,7 +97,9 @@ func (msg messageRecord) forHistory() messageRecord {
 
 func (msg messageRecord) omittedResult() string {
 	switch msg.status {
-	case statusCompleted, statusFailed, statusInterrupted, statusDenied, statusSkipped:
+	case statusInterrupted:
+		return "interrupted; outcome unknown; result omitted"
+	case statusCompleted, statusFailed, statusDenied, statusSkipped:
 		return msg.status + "; result omitted"
 	default:
 		return "result omitted"

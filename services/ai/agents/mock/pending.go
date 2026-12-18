@@ -41,6 +41,21 @@ func (m *MockpendingDB) EXPECT() *MockpendingDBMockRecorder {
 	return m.recorder
 }
 
+// BeginTx mocks base method.
+func (m *MockpendingDB) BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BeginTx", ctx, opts)
+	ret0, _ := ret[0].(*sql.Tx)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// BeginTx indicates an expected call of BeginTx.
+func (mr *MockpendingDBMockRecorder) BeginTx(ctx, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BeginTx", reflect.TypeOf((*MockpendingDB)(nil).BeginTx), ctx, opts)
+}
+
 // ExecContext mocks base method.
 func (m *MockpendingDB) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
 	m.ctrl.T.Helper()

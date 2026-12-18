@@ -116,8 +116,7 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 		return
 	}
 
-	if hasPendingApprovals(history.messages) {
-		c.JSON(http.StatusConflict, gin.H{"error": "session has pending tool approvals"})
+	if !s.readyForMessage(c, logger, sessionID, &history) {
 		return
 	}
 
@@ -136,6 +135,22 @@ func (s *Service) HandleStreamMessage(c *gin.Context) {
 	setSSEHeaders(c)
 
 	s.streamAndPersist(c, logger, p, history, turn)
+}
+
+func (s *Service) readyForMessage(
+	c *gin.Context, logger *slog.Logger, sessionID string, history *conversation,
+) bool {
+	if _, err := s.inspectApproval(c.Request.Context(), sessionID, history); err != nil {
+		approvalError(c, logger, err)
+		return false
+	}
+
+	if hasPendingApprovals(history.messages) {
+		c.JSON(http.StatusConflict, gin.H{"error": "session has pending tool approvals"})
+		return false
+	}
+
+	return true
 }
 
 // persistUserMessageOrRespond persists the user's message before the agent loop

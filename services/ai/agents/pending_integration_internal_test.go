@@ -24,8 +24,8 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-func TestKnowledgePending(t *testing.T) {
-	t.Parallel()
+func pendingDatabases(t *testing.T) (*sql.DB, *sql.DB) {
+	t.Helper()
 
 	fixture := knowledgetest.New(t)
 	db := fixture.DB
@@ -57,7 +57,21 @@ func TestKnowledgePending(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer locks.Close()
+
+	t.Cleanup(func() {
+		if err := locks.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	return db, locks
+}
+
+func TestKnowledgePending(t *testing.T) {
+	t.Parallel()
+
+	db, locks := pendingDatabases(t)
+	logger := slog.New(slog.DiscardHandler)
 
 	const sessions = 10
 	locks.SetMaxOpenConns(sessions)

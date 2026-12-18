@@ -74,6 +74,28 @@ func TestSessionLockKey(t *testing.T) {
 	}
 }
 
+func TestSessionLockKeyPostgresUUIDSpellings(t *testing.T) {
+	t.Parallel()
+
+	const canonical = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"
+
+	tests := []struct{ name, id string }{
+		{"uppercase", "A0EEBC99-9C0B-4EF8-BB6D-6BB9BD380A11"},
+		{"braces", "{" + canonical + "}"},
+		{"no hyphens", "a0eebc999c0b4ef8bb6d6bb9bd380a11"},
+		{"hyphens every four digits", "a0ee-bc99-9c0b-4ef8-bb6d-6bb9-bd38-0a11"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got, want := sessionLockKey(tt.id), sessionLockKey(canonical); got != want {
+				t.Fatalf("sessionLockKey(%q) = %d, want %d", tt.id, got, want)
+			}
+		})
+	}
+}
+
 func TestTryLockSessionAcquireReleaseReacquire(t *testing.T) {
 	t.Parallel()
 

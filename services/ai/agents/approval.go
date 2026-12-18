@@ -1,11 +1,15 @@
 package agents
 
 import (
+	"context"
+	"crypto/hmac"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/nhost/nhost/services/ai/agents/provider"
@@ -23,8 +27,25 @@ type approveToolsRequest struct {
 }
 
 type toolDecision struct {
-	ToolCallID string `json:"tool_call_id"`
-	Approved   bool   `json:"approved"`
+	ToolCallID      string `json:"tool_call_id"`
+	Approved        bool   `json:"approved"`
+	missingApproval bool
+}
+
+func (d *toolDecision) UnmarshalJSON(data []byte) error {
+	var input struct {
+		ToolCallID string `json:"tool_call_id"`
+		Approved   *bool  `json:"approved"`
+	}
+	if err := json.Unmarshal(data, &input); err != nil {
+		return fmt.Errorf("decoding approval decision: %w", err)
+	}
+
+	d.ToolCallID = input.ToolCallID
+	d.missingApproval = input.Approved == nil
+	d.Approved = !d.missingApproval && *input.Approved
+
+	return nil
 }
 
 // HandleApproveTools handles the tool approval endpoint.
@@ -53,8 +74,12 @@ func (s *Service) HandleApproveTools(c *gin.Context) {
 		return
 	}
 
-	history, pendingCalls, err := s.loadPendingApprovals(c, logger, sessionID, agent, req.Decisions)
+	history, batch, err := s.loadPendingApprovals(c, logger, sessionID, agent, req.Decisions)
 	if err != nil {
+		return
+	}
+
+	if batch.ids != nil && !s.confirmApproval(c, logger, &batch, req.Decisions) {
 		return
 	}
 
@@ -68,20 +93,23 @@ func (s *Service) HandleApproveTools(c *gin.Context) {
 		defer mcpMgr.Close()
 	}
 
+	turn := newTurn(sessionID, agent, history.lastTurnID)
+	if batch.ids != nil {
+		s.resumeProtected(c, logger, p, registry, history, &batch, req.Decisions, turn)
+		return
+	}
+
 	setSSEHeaders(c)
-
-	writer := NewSSEWriter(c.Writer)
-
 	s.resumeAfterApproval(
 		c,
 		logger,
-		writer,
+		NewSSEWriter(c.Writer),
 		p,
 		registry,
 		history,
-		pendingCalls,
+		history.messages[len(history.messages)-1].ToolCalls,
 		req.Decisions,
-		newTurn(sessionID, agent, history.lastTurnID),
+		turn,
 	)
 }
 
@@ -112,11 +140,11 @@ func (s *Service) loadPendingApprovals(
 	sessionID string,
 	agent *hasura.GetAgent_AiAgent,
 	decisions []toolDecision,
-) (conversation, []provider.ToolCall, error) {
+) (conversation, approvalBatch, error) {
 	history, err := s.loadMessages(c.Request.Context(), logger, sessionID, agent)
 	if errors.Is(err, errContextConfig) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": errContextConfig.Error()})
-		return conversation{}, nil, err
+		return conversation{}, approvalBatch{}, err
 	}
 
 	if err != nil {
@@ -126,25 +154,37 @@ func (s *Service) loadPendingApprovals(
 		)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load messages"})
 
-		return conversation{}, nil, err
+		return conversation{}, approvalBatch{}, err
 	}
 
 	if !hasPendingApprovals(history.messages) {
 		logger.WarnContext(c.Request.Context(), "no pending tool approvals")
 		c.JSON(http.StatusBadRequest, gin.H{"error": "no pending tool approvals"})
 
-		return conversation{}, nil, errMissingDecision
+		return conversation{}, approvalBatch{}, errMissingDecision
+	}
+
+	batch, err := s.inspectApproval(c.Request.Context(), sessionID, &history)
+	if err != nil || !hasPendingApprovals(history.messages) {
+		if err == nil {
+			err = errPendingProposal
+		}
+
+		approvalError(c, logger, err)
+
+		return conversation{}, approvalBatch{}, err
+	}
+
+	if batch.ids != nil {
+		if !batch.validDecisions(decisions) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid tool decisions"})
+			return conversation{}, approvalBatch{}, errMissingDecision
+		}
+
+		return history, batch, nil
 	}
 
 	pendingCalls := history.messages[len(history.messages)-1].ToolCalls
-
-	// Only the private proposal can authorize these calls. Never accept
-	// transcript IDs or dispatch the inert argument placeholders.
-	if slices.ContainsFunc(pendingCalls, isKnowledgeCall) {
-		c.JSON(http.StatusConflict, gin.H{"error": "protected approval required"})
-		return conversation{}, nil, errMissingDecision
-	}
-
 	if err := validateDecisions(pendingCalls, decisions); err != nil {
 		logger.WarnContext(
 			c.Request.Context(), "invalid tool decisions",
@@ -152,10 +192,10 @@ func (s *Service) loadPendingApprovals(
 		)
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 
-		return conversation{}, nil, err
+		return conversation{}, approvalBatch{}, err
 	}
 
-	return history, pendingCalls, nil
+	return history, batch, nil
 }
 
 func (s *Service) resumeAfterApproval(
@@ -252,4 +292,205 @@ func validateDecisions(
 	}
 
 	return nil
+}
+
+func approvalError(c *gin.Context, logger *slog.Logger, err error) {
+	if errors.Is(err, errPendingProposal) {
+		c.JSON(http.StatusConflict, gin.H{"error": "protected approval required"})
+		return
+	}
+
+	logger.ErrorContext(
+		c.Request.Context(),
+		"protected approval failed",
+		slog.String("error", historyFailure(err)),
+	)
+	c.JSON(http.StatusInternalServerError, gin.H{"error": "protected approval failed"})
+}
+
+func (s *Service) confirmApproval(
+	c *gin.Context, logger *slog.Logger, batch *approvalBatch, decisions []toolDecision,
+) bool {
+	if !slices.ContainsFunc(decisions, func(d toolDecision) bool { return d.Approved }) {
+		batch.cancel(c, logger)
+		return false
+	}
+
+	if !hmac.Equal(s.callerFingerprint(c.Request.Header), []byte(batch.row.caller)) {
+		handleAuthError(c, logger, errForbidden)
+		return false
+	}
+
+	return true
+}
+
+func (b *approvalBatch) validDecisions(decisions []toolDecision) bool {
+	remaining := make(map[string]bool, len(b.calls))
+	for _, call := range b.calls {
+		remaining[b.ids.public(call.ID, call.Name)] = true
+	}
+
+	for _, d := range decisions {
+		if d.missingApproval || !remaining[d.ToolCallID] {
+			return false
+		}
+
+		delete(remaining, d.ToolCallID)
+	}
+
+	return len(remaining) == 0
+}
+
+// A caller who can still access the session may cancel after a token refresh.
+// Don't resume the model or send private arguments to a different caller.
+func (b *approvalBatch) cancel(c *gin.Context, logger *slog.Logger) {
+	ctx := c.Request.Context()
+
+	results, err := b.finish(ctx)
+	if err != nil {
+		approvalError(c, logger, err)
+		return
+	}
+
+	writer := NewSSEWriter(c.Writer)
+	setSSEHeaders(c)
+
+	if b.sendResults(ctx, writer, logger, results) {
+		writeTerminalEvent(ctx, logger, writer, "done", "")
+	}
+}
+
+func (b *approvalBatch) sendResults(
+	ctx context.Context, writer EventWriter, logger *slog.Logger, results []messageRecord,
+) bool {
+	for _, result := range results {
+		if err := writeToolResultSSE(writer, result, b.ids); err != nil {
+			logger.ErrorContext(
+				ctx,
+				"sending approval result",
+				slog.String("error", historyFailure(err)),
+			)
+
+			return false
+		}
+	}
+
+	return true
+}
+
+func (s *Service) resumeProtected(
+	c *gin.Context, logger *slog.Logger, p provider.Provider, registry *tool.Registry,
+	history conversation, batch *approvalBatch, decisions []toolDecision, turn messageTurn,
+) {
+	ctx := c.Request.Context()
+
+	turn.callerFingerprint = s.callerFingerprint(c.Request.Header)
+
+	// Registry construction can involve network calls. Recheck session visibility
+	// immediately before dispatch and preflight the entire approved subset.
+	if err := s.authorizeRequest(c, turn.sessionID); err != nil {
+		handleAuthError(c, logger, err)
+		return
+	}
+
+	history.registerRecall(ctx, registry, logger)
+
+	approved := make(map[string]bool, len(decisions))
+	for _, d := range decisions {
+		approved[d.ToolCallID] = d.Approved
+	}
+
+	for i, call := range batch.calls {
+		if !approved[batch.ids.public(call.ID, call.Name)] {
+			batch.calls[i] = batch.assistant.ToolCalls[i]
+			continue
+		}
+
+		if _, err := registry.Get(call.Name); err != nil {
+			handleAuthError(c, logger, errForbidden)
+			return
+		}
+	}
+
+	results, err := batch.dispatch(ctx, approved, registry, logger)
+	if err != nil {
+		approvalError(c, logger, err)
+		return
+	}
+
+	setSSEHeaders(c)
+
+	writer := NewSSEWriter(c.Writer)
+	if !batch.sendResults(ctx, writer, logger, results) || ctx.Err() != nil {
+		return
+	}
+
+	// Only this request needs live calls and results. The durable projection
+	// already committed; never enqueue these results again in runAndPersist.
+	history.messages[len(history.messages)-1].ToolCalls = batch.calls
+	history.messages = append(history.messages, results...)
+	s.runAndPersist(ctx, logger, writer, p, registry, history, turn, nil)
+}
+
+func (b *approvalBatch) dispatch(
+	ctx context.Context, approved map[string]bool, registry *tool.Registry, logger *slog.Logger,
+) ([]messageRecord, error) {
+	const executionTimeout = time.Minute
+
+	var dispatchErr error
+
+	live := make(map[string]string)
+	for _, call := range b.calls {
+		id := b.ids.public(call.ID, call.Name)
+		if !approved[id] {
+			continue
+		}
+
+		claim := callOutcome{Status: statusClaimed, Content: "", DurationMs: nil}
+		if dispatchErr = b.record(ctx, id, claim); dispatchErr != nil || ctx.Err() != nil {
+			break
+		}
+
+		callCtx, cancel := context.WithTimeout(ctx, executionTimeout)
+		result := executeTool(callCtx, call, registry, logger)
+
+		cancel()
+
+		live[call.ID] = result.Content
+
+		outcome := callOutcome{
+			Status:     result.status,
+			Content:    result.forHistory().Content,
+			DurationMs: result.durationMs,
+		}
+		if dispatchErr = b.record(
+			context.WithoutCancel(ctx),
+			id,
+			outcome,
+		); dispatchErr != nil ||
+			ctx.Err() != nil {
+			break
+		}
+	}
+
+	results, err := b.finish(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if dispatchErr != nil {
+		return nil, dispatchErr
+	}
+
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("approval interrupted: %w", ctx.Err())
+	}
+
+	for i, result := range results {
+		if content, ok := live[result.ToolCallID]; ok {
+			results[i].Content = content
+		}
+	}
+
+	return results, nil
 }

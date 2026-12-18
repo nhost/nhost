@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 const sessionLockAcquireTimeout = 10 * time.Second
@@ -22,6 +24,14 @@ var errSessionBusy = errors.New("session is busy")
 // a 64-bit key space, so cross-session collisions are vanishingly unlikely
 // (hashtext, by contrast, is int4 and prone to birthday collisions).
 func sessionLockKey(sessionID string) int64 {
+	// PostgreSQL accepts uppercase, braces and optional hyphens in UUIDs.
+	// All spellings must serialize on the same lock, including during recovery.
+	if id, err := uuid.Parse(
+		strings.ReplaceAll(strings.Trim(sessionID, "{}"), "-", ""),
+	); err == nil {
+		sessionID = id.String()
+	}
+
 	sum := sha256.Sum256([]byte(sessionID))
 
 	// bit-pattern reinterpretation; sign is irrelevant for the lock key.
