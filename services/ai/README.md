@@ -71,6 +71,16 @@ If you lose the approval event, send a new message after expiry. The next reques
 
 Both routes remain registered when no providers are configured. An authorized, resolvable session whose selected provider is unavailable receives the secret-free HTTP 400 response `provider not available`.
 
+### Knowledge tools
+
+Agents discover tools from the caller's Hasura permissions on each message and approval, even with an empty `tools_config`. Without grants or access to schema introspection, the agent continues without Knowledge tools.
+
+- `knowledge_search` and `knowledge_read` take the same inputs and return the same citations as the [Knowledge routes](#http-endpoints). Pass the entire `ref` from search to read.
+- `memory_create` takes `content` (up to 8 KiB). `memory_update` takes a memory's `ref.id` as `id` and at least one edit. Use `content` or `always_present` where the role can write those columns. `memory_delete` takes only `id`.
+- Set Hasura presets for `user_id` and any group scope. The model can't supply them. On insert, the service adds the current session ID only if the role can write `session_id`. Writes return `affected_rows`, so an insert needs no select permission.
+
+In `tools_config.graphql`, set `require_approval_queries` to `true` to pause for lookups or `require_approval_mutations` to `true` to pause for writes. Omitted settings don't pause execution. Invalid GraphQL settings disable both GraphQL and Knowledge tools. Approval doesn't override Hasura permissions.
+
 ### Turn usage and tool execution
 
 Each user message starts a turn. In `ai.agent_messages`, the user message, assistant responses and tool results share a `turn_id` (`turnID` in Hasura), even when a tool needs approval. Older rows keep `NULL` values. If an approval predates the migration, the service assigns a turn ID when it resumes.

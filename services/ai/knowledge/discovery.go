@@ -288,6 +288,10 @@ func (sc *schema) access(t table, columns, filter, order fields) access {
 	}
 }
 
+func (t table) mutation(verb string) string {
+	return verb + strings.ToUpper(t.list[:1]) + t.list[1:]
+}
+
 func (sc *schema) memoryMutations(t table, caps *capabilities) {
 	if !sc.Result.Fields.scalar("affected_rows", "Int") {
 		return
@@ -296,7 +300,7 @@ func (sc *schema) memoryMutations(t table, caps *capabilities) {
 	// Bulk mutations support affected_rows even for insert-only roles. A type
 	// being present in isolation is not evidence that a root is callable.
 	args := func(verb string) fields {
-		root := sc.Roots.Mutation.Fields.get(verb + strings.ToUpper(t.list[:1]) + t.list[1:])
+		root := sc.Roots.Mutation.Fields.get(t.mutation(verb))
 		if !root.Type.matches(t.list+"_mutation_response", "OBJECT") {
 			return nil
 		}

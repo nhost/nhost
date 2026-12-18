@@ -27,7 +27,12 @@ import (
 func pendingDatabases(t *testing.T) (*sql.DB, *sql.DB) {
 	t.Helper()
 
-	fixture := knowledgetest.New(t)
+	return migratePendingDatabases(t, knowledgetest.New(t))
+}
+
+func migratePendingDatabases(t *testing.T, fixture *knowledgetest.Fixture) (*sql.DB, *sql.DB) {
+	t.Helper()
+
 	db := fixture.DB
 	db.SetMaxOpenConns(2)
 

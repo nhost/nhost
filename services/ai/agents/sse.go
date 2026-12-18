@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -321,12 +322,7 @@ func (s *Service) streamAndPersist(
 	history conversation,
 	turn messageTurn,
 ) {
-	registry, mcpMgr := s.buildToolRegistry(
-		c.Request.Context(),
-		turn.agent,
-		logger,
-		c.Request.Header,
-	)
+	registry, mcpMgr := s.buildToolRegistry(c.Request.Context(), turn, logger, c.Request.Header)
 	if mcpMgr != nil {
 		defer mcpMgr.Close()
 	}
@@ -492,31 +488,98 @@ func setSSEHeaders(c *gin.Context) {
 
 func (s *Service) buildToolRegistry(
 	ctx context.Context,
-	agent *hasura.GetAgent_AiAgent,
+	turn messageTurn,
 	logger *slog.Logger,
 	headers http.Header,
 ) (*tool.Registry, *tool.MCPManager) {
 	registry := tool.NewRegistry()
-
-	if len(agent.ToolsConfig) == 0 {
-		return registry, nil
-	}
+	agent := turn.agent
 
 	var config map[string]any
-	if err := json.Unmarshal(agent.ToolsConfig, &config); err != nil {
-		logger.WarnContext(
-			ctx, "failed to parse tools config",
-			slog.String("error", err.Error()),
-		)
-
+	if len(agent.ToolsConfig) != 0 &&
+		(jsonv2.Unmarshal(agent.ToolsConfig, &config) != nil || config == nil) {
+		logger.WarnContext(ctx, "failed to parse tools config")
 		return registry, nil
 	}
 
-	s.registerBuiltinTools(ctx, logger, registry, config, headers)
+	queries, mutations, valid := graphqlApprovals(config)
+	if !valid {
+		logger.WarnContext(ctx, "invalid GraphQL approval configuration")
+	} else {
+		s.registerKnowledge(ctx, logger, registry, headers, turn.sessionID, queries, mutations)
 
-	mcpMgr := s.connectMCPServers(ctx, config, registry, logger)
+		if _, ok := config["graphql"]; ok {
+			s.registerGraphQL(ctx, logger, registry, headers, queries, mutations)
+		}
+	}
 
-	return registry, mcpMgr
+	if len(config) == 0 {
+		return registry, nil
+	}
+
+	s.registerWebSearch(ctx, logger, registry, config)
+	registerWebFetch(ctx, logger, registry, config)
+
+	return registry, s.connectMCPServers(ctx, config, registry, logger)
+}
+
+// A missing setting means no pause. Never interpret malformed settings as
+// permission to execute either the general GraphQL tools or the built-ins.
+func graphqlApprovals(config map[string]any) (bool, bool, bool) {
+	raw, exists := config["graphql"]
+	if !exists {
+		return false, false, true
+	}
+
+	settings, ok := raw.(map[string]any)
+	if !ok {
+		return false, false, false
+	}
+
+	var queries, mutations bool
+	for key, value := range settings {
+		flag, ok := value.(bool)
+		if !ok {
+			return false, false, false
+		}
+
+		switch key {
+		case "require_approval_queries":
+			queries = flag
+		case "require_approval_mutations":
+			mutations = flag
+		default:
+			return false, false, false
+		}
+	}
+
+	return queries, mutations, true
+}
+
+func (s *Service) registerKnowledge(
+	ctx context.Context, logger *slog.Logger, registry *tool.Registry,
+	headers http.Header, sessionID string, queries, mutations bool,
+) {
+	if s.tools.Knowledge == nil {
+		return
+	}
+
+	ops, err := s.tools.Knowledge.Operations(ctx, headers, sessionID)
+	if err != nil {
+		logger.WarnContext(ctx, "Knowledge discovery unavailable")
+		return
+	}
+
+	for _, t := range tool.NewKnowledge(ops) {
+		registerOrLog(ctx, logger, registry, t)
+
+		name := t.Definition().Name
+
+		read := name == tool.KnowledgeSearch || name == tool.KnowledgeRead
+		if read && queries || !read && mutations {
+			registry.SetRequiresApproval(name)
+		}
+	}
 }
 
 // registerOrLog registers a tool, logging at warn level on duplicate names.
@@ -535,18 +598,6 @@ func registerOrLog(
 			slog.String("error", err.Error()),
 		)
 	}
-}
-
-func (s *Service) registerBuiltinTools(
-	ctx context.Context,
-	logger *slog.Logger,
-	registry *tool.Registry,
-	config map[string]any,
-	headers http.Header,
-) {
-	s.registerWebSearch(ctx, logger, registry, config)
-	registerWebFetch(ctx, logger, registry, config)
-	s.registerGraphQL(ctx, logger, registry, config, headers)
 }
 
 func (s *Service) registerWebSearch(
@@ -607,14 +658,9 @@ func (s *Service) registerGraphQL(
 	ctx context.Context,
 	logger *slog.Logger,
 	registry *tool.Registry,
-	config map[string]any,
 	headers http.Header,
+	queries, mutations bool,
 ) {
-	gqlCfg, ok := config["graphql"].(map[string]any)
-	if !ok {
-		return
-	}
-
 	gqlConfig := tool.GraphQLConfig{
 		URL:     s.graphqlURL,
 		Headers: headers,
@@ -624,11 +670,11 @@ func (s *Service) registerGraphQL(
 	registerOrLog(ctx, logger, registry, tool.NewGraphQLQuery(gqlConfig))
 	registerOrLog(ctx, logger, registry, tool.NewGraphQLMutation(gqlConfig))
 
-	if ra, ok := gqlCfg["require_approval_queries"].(bool); ok && ra {
+	if queries {
 		registry.SetRequiresApproval("graphql_query")
 	}
 
-	if ra, ok := gqlCfg["require_approval_mutations"].(bool); ok && ra {
+	if mutations {
 		registry.SetRequiresApproval("graphql_mutation")
 	}
 }

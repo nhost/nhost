@@ -329,7 +329,7 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		pendingDB,
 		cCtx.String(flagAIWebhookSecret),
 		agentProviders,
-		buildAgentToolConfig(cCtx),
+		buildAgentToolConfig(cCtx, knowledgeService),
 		cCtx.String(flagAIBaseURL),
 		cCtx.String(flagHasuraGraphqlAdminSecret),
 		cCtx.String(flagNhostGraphqlURL),
@@ -441,8 +441,9 @@ func logAgentProviderSummary(
 	)
 }
 
-func buildAgentToolConfig(cCtx *cli.Context) agents.ToolConfig {
+func buildAgentToolConfig(cCtx *cli.Context, service *knowledge.Service) agents.ToolConfig {
 	return agents.ToolConfig{
+		Knowledge: service,
 		BraveKey:  cCtx.String(flagBraveKey),
 		TavilyKey: cCtx.String(flagTavilyKey),
 	}

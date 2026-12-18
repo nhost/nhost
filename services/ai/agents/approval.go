@@ -88,12 +88,13 @@ func (s *Service) HandleApproveTools(c *gin.Context) {
 		return
 	}
 
-	registry, mcpMgr := s.buildToolRegistry(c.Request.Context(), agent, logger, c.Request.Header)
+	turn := newTurn(sessionID, agent, history.lastTurnID)
+
+	registry, mcpMgr := s.buildToolRegistry(c.Request.Context(), turn, logger, c.Request.Header)
 	if mcpMgr != nil {
 		defer mcpMgr.Close()
 	}
 
-	turn := newTurn(sessionID, agent, history.lastTurnID)
 	if batch.ids != nil {
 		s.resumeProtected(c, logger, p, registry, history, &batch, req.Decisions, turn)
 		return

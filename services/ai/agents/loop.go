@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
+	"github.com/nhost/nhost/services/ai/knowledge"
 )
 
 const (
@@ -558,29 +559,33 @@ func executeTool(
 	result, err := t.Execute(ctx, tc.Arguments, toolLogger)
 	durationMs := time.Since(started).Milliseconds()
 
-	status := statusCompleted
-	if err != nil {
-		if private {
-			logger.ErrorContext(ctx, "tool execution failed", slog.String("tool", tc.Name))
-		} else {
-			logger.ErrorContext(
-				ctx,
-				"tool execution failed",
-				slog.String("tool", tc.Name),
-				slog.String("error", err.Error()),
-			)
-		}
+	if err == nil {
+		return toolResult(tc, result, statusCompleted, &durationMs)
+	}
 
-		result = toolExecutionFailMsg
+	if private {
+		logger.ErrorContext(ctx, "tool execution failed", slog.String("tool", tc.Name))
+	} else {
+		logger.ErrorContext(
+			ctx,
+			"tool execution failed",
+			slog.String("tool", tc.Name),
+			slog.String("error", err.Error()),
+		)
+	}
 
-		status = statusFailed
-		if ctx.Err() != nil {
-			status = statusInterrupted
-		} else if input, ok := errors.AsType[recallInputError](err); ok && !private {
-			// Only the built-in recall validator supplies public retry guidance.
-			// Never forward a wrapped error or trust a tool's name.
-			result = input.Error()
-		}
+	result = toolExecutionFailMsg
+
+	status := statusFailed
+	if private && errors.Is(err, knowledge.ErrMutationUnconfirmed) {
+		status = statusInterrupted
+		result = "Memory write outcome unknown. Check current data before retrying."
+	} else if ctx.Err() != nil {
+		status = statusInterrupted
+	} else if input, ok := errors.AsType[recallInputError](err); ok && !private {
+		// Only the built-in recall validator supplies public retry guidance.
+		// Never forward a wrapped error or trust a tool's name.
+		result = input.Error()
 	}
 
 	return toolResult(tc, result, status, &durationMs)

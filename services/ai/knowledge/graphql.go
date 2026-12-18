@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -26,6 +27,7 @@ var (
 	errGraphQLURL         = errors.New("invalid Hasura GraphQL endpoint")
 	errCredentials        = errors.New("caller credentials rejected by Hasura")
 	errGraphQLUnavailable = errors.New("request to Hasura failed")
+	errGraphQLRejected    = fmt.Errorf("operation rejected: %w", errGraphQLUnavailable)
 	errGraphQLLimit       = errors.New("request or response exceeds the GraphQL size limit")
 )
 
@@ -178,6 +180,7 @@ func readGraphQLResponse(r io.Reader) (json.RawMessage, error) {
 
 	// Hasura commonly returns HTTP 200 on authentication failures. Never
 	// release even partial data, or surface upstream messages to callers.
+	rejected := false
 	for _, gqlErr := range response.Errors {
 		switch gqlErr.Extensions.Code {
 		case "invalid-jwt",
@@ -186,7 +189,15 @@ func readGraphQLResponse(r io.Reader) (json.RawMessage, error) {
 			"jwt-missing-role-claims",
 			"access-denied":
 			return nil, errCredentials
+		case "permission-error", "validation-failed", "constraint-violation":
+			rejected = true
 		}
+	}
+
+	// Distinguish an explicit rejection from a lost mutation response.
+	// A partial response is not evidence that the write rolled back.
+	if rejected && (len(response.Data) == 0 || string(response.Data) == "null") {
+		return nil, errGraphQLRejected
 	}
 
 	if len(response.Errors) != 0 || len(response.Data) == 0 || response.Data[0] != '{' {

@@ -10,10 +10,12 @@ import (
 	"github.com/gqlgo/gqlgenc/clientv2"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/hasura"
+	"github.com/nhost/nhost/services/ai/knowledge"
 )
 
-// ToolConfig holds credentials used by optional agent tools.
+// ToolConfig holds service dependencies for the built-in tools.
 type ToolConfig struct {
+	Knowledge *knowledge.Service
 	BraveKey  string
 	TavilyKey string
 }

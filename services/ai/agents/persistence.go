@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/nhost/nhost/services/ai/agents/provider"
+	"github.com/nhost/nhost/services/ai/agents/tool"
 	"github.com/nhost/nhost/services/ai/hasura"
 )
 
@@ -55,7 +56,11 @@ func (s *Service) persistMessages(
 // An MCP tool with the same advertised name has its own namespaced registry key.
 func isKnowledgeTool(name string) bool {
 	switch name {
-	case "knowledge_search", "knowledge_read", "memory_create", "memory_update", "memory_delete":
+	case tool.KnowledgeSearch,
+		tool.KnowledgeRead,
+		tool.MemoryCreate,
+		tool.MemoryUpdate,
+		tool.MemoryDelete:
 		return true
 	default:
 		return false

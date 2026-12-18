@@ -81,6 +81,11 @@ func (s *Service) search(
 	headers http.Header,
 	q searchRequest,
 ) (*searchResponse, error) {
+	q.Query = strings.TrimSpace(q.Query)
+	if !q.valid() {
+		return nil, errInvalid
+	}
+
 	caps, err := s.discover(ctx, headers, slices.Contains(q.Sources, autoEmbeddings))
 	if err != nil {
 		return nil, err

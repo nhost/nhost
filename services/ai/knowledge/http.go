@@ -5,7 +5,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -63,24 +62,22 @@ func respond(c *gin.Context, result any, err error) {
 	}
 }
 
+func defaultSearchRequest() searchRequest {
+	return searchRequest{
+		Query:   "",
+		Sources: []string{document, memory, autoEmbeddings},
+		Limit:   defaultLimit,
+	}
+}
+
 // HandleSearch combines case-insensitive literal matches with optional semantic
 // matches. Omitting source_types searches all supported sources.
 func (s *Service) HandleSearch(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), requestTimeout)
 	defer cancel()
 
-	q := searchRequest{
-		Query:   "",
-		Sources: []string{document, memory, autoEmbeddings},
-		Limit:   defaultLimit,
-	}
+	q := defaultSearchRequest()
 	if !decode(ctx, c, &q) {
-		return
-	}
-
-	q.Query = strings.TrimSpace(q.Query)
-	if !q.valid() {
-		respond(c, nil, errInvalid)
 		return
 	}
 
@@ -102,21 +99,22 @@ type readResponse struct {
 	Changed bool   `json:"changed"`
 }
 
+func defaultReadRequest() readRequest {
+	var q readRequest
+
+	q.Limit = defaultWindow
+
+	return q
+}
+
 // HandleRead handles POST /knowledge/read. Offsets must be UTF-8 boundaries;
 // changed content restarts at byte zero and returns a fresh reference.
 func (s *Service) HandleRead(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), requestTimeout)
 	defer cancel()
 
-	var q readRequest
-
-	q.Limit = defaultWindow
+	q := defaultReadRequest()
 	if !decode(ctx, c, &q) {
-		return
-	}
-
-	if !q.Ref.valid() || q.Offset < 0 || q.Limit < 1 || q.Limit > maxWindow {
-		respond(c, nil, errInvalid)
 		return
 	}
 
@@ -129,6 +127,10 @@ func (s *Service) read(
 	headers http.Header,
 	q readRequest,
 ) (*readResponse, error) {
+	if !q.Ref.valid() || q.Offset < 0 || q.Limit < 1 || q.Limit > maxWindow {
+		return nil, errInvalid
+	}
+
 	caps, err := s.discover(ctx, headers, q.Ref.Source == autoEmbeddings)
 	if err != nil {
 		return nil, err

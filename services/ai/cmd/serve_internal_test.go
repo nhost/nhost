@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/services/ai/agents"
+	"github.com/nhost/nhost/services/ai/knowledge"
 	"github.com/urfave/cli/v2"
 )
 
@@ -484,9 +485,18 @@ func TestAgentToolEnvironmentBindings(t *testing.T) {
 
 	command := CommandServe()
 	command.Action = func(cCtx *cli.Context) error {
-		want := agents.ToolConfig{BraveKey: "brave-marker", TavilyKey: "tavily-marker"}
-		if diff := cmp.Diff(want, buildAgentToolConfig(cCtx)); diff != "" {
-			t.Errorf("tool configuration mismatch (-want +got):\n%s", diff)
+		svc, err := knowledge.NewService("http://hasura.invalid/graphql", nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		want := agents.ToolConfig{
+			Knowledge: svc,
+			BraveKey:  "brave-marker",
+			TavilyKey: "tavily-marker",
+		}
+		if buildAgentToolConfig(cCtx, svc) != want {
+			t.Error("tool credentials or shared Knowledge service missing")
 		}
 
 		return nil
