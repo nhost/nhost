@@ -41,7 +41,7 @@ Hot reloading is supported — the local runtime watches your project and picks 
 The runtime detects your package manager from the lockfile in your functions folder (or a parent folder) and installs dependencies on startup.
 
 :::caution
-You must commit a lockfile — `package-lock.json` (npm), `yarn.lock` (yarn), or `pnpm-lock.yaml` (pnpm). Without one, the runtime cannot install dependencies and will fail to start.
+You must commit a lockfile — `package-lock.json` (npm), `yarn.lock` (yarn), `pnpm-lock.yaml` (pnpm), or `bun.lock` (Bun). Without one, the runtime cannot install dependencies and will fail to start.
 :::
 
 To pin an exact package manager version, set the `packageManager` field in `package.json`; the runtime honors it through Corepack. See [Runtimes and Dependencies](/products/functions/runtimes) for the full detection order and supported Node.js versions.
