@@ -4,6 +4,7 @@ package controller
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -123,6 +124,12 @@ type DBClientUserProvider interface {
 	InsertUserProvider(
 		ctx context.Context, arg sql.InsertUserProviderParams,
 	) (sql.AuthUserProvider, error)
+	AutoLinkEntraID(
+		ctx context.Context, arg sql.AutoLinkEntraIDParams,
+	) (sql.AuthUser, error)
+	ConnectEntraID(
+		ctx context.Context, arg sql.ConnectEntraIDParams,
+	) (sql.AuthUserProvider, error)
 }
 
 type DBClient interface { //nolint:interfacebloat
@@ -176,6 +183,10 @@ type Controller struct {
 	version          string
 	jwtGetter        *JWTGetter
 	oauth2           *oauth2provider.Provider
+
+	// AuditLogger defaults to slog.Default. Before serving requests, set it to
+	// the service logger without request attributes such as the raw callback URL.
+	AuditLogger *slog.Logger
 }
 
 func New(
@@ -226,6 +237,7 @@ func New(
 		Providers:        providers,
 		jwtGetter:        jwtGetter,
 		oauth2:           nil,
+		AuditLogger:      slog.Default(),
 	}
 
 	if config.OAuth2ProviderEnabled {
