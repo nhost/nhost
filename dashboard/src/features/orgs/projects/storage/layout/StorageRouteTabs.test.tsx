@@ -1,8 +1,8 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import StorageRouteTabs from '@/features/orgs/projects/storage/layout/StorageRouteTabs';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import StorageRouteTabs from './StorageRouteTabs';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

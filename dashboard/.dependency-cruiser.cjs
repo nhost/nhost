@@ -4,7 +4,8 @@
 // Some code still lives where it was before the folder structure was defined.
 // The TRANSITIONAL entries below give that code its target role, so the rules
 // already apply as if it had moved. Each move PR deletes its entry here, its
-// row from the doc's migration table, and regenerates the baseline.
+// row from .claude/docs/dashboard-folder-migration.md, and regenerates the
+// baseline.
 
 const TEST = '(^src/tests/|\\.(test|spec)\\.tsx?$)';
 
@@ -28,7 +29,7 @@ const TRANSITIONAL = {
     `${PROJECT}/common/hooks/useIsPlatform/`,
   ],
   orgShared: [
-    'src/components/common/(SelectOrg|SelectOrgAndProject|OpenTransferDialogButton|UpgradeToProBanner)/',
+    'src/components/common/(SelectOrg|SelectOrgAndProject|OpenTransferDialogButton)/',
     'src/components/analytics/',
     'src/components/layout/Header/OrganizationPlanBadge',
   ],
@@ -94,6 +95,13 @@ const FEATURES = [...FEATURE_FOLDERS, ...anchored(TRANSITIONAL_FEATURE_PATHS)];
 
 const SHARED_SRC =
   '^src/(lib|utils|hooks|components|providers|types|constants|data|gql)/';
+
+// Packages the rules below restrict. The graph includes these from
+// node_modules and no other package.
+// yup and its react-hook-form resolver.
+const YUP = '^node_modules/(yup|@hookform/resolvers/yup)/';
+const TOAST_LIBRARY = '^node_modules/react-hot-toast/';
+const CLASS_NAME_LIBRARIES = '^node_modules/(clsx|tailwind-merge)/';
 
 module.exports = {
   forbidden: [
@@ -170,11 +178,46 @@ module.exports = {
       from: { pathNot: TEST },
       to: { path: TEST },
     },
+    {
+      name: 'no-yup',
+      comment:
+        'Validate with zod. yup is being removed: the files in the known violations move to zod over time, and new code must not add yup.',
+      severity: 'error',
+      from: {},
+      to: { path: YUP },
+    },
+    {
+      name: 'toasts-through-helpers',
+      comment:
+        "Show a request with execPromiseWithErrorToast and any other toast with the helpers in src/utils/toast. Only those helpers, the app's <Toaster> and tests import react-hot-toast.",
+      severity: 'error',
+      from: {
+        pathNot: [
+          '^src/utils/toast/',
+          '^src/features/orgs/utils/execPromiseWithErrorToast/',
+          '^src/pages/_app\\.tsx$',
+          TEST,
+        ],
+      },
+      to: { path: TOAST_LIBRARY },
+    },
+    {
+      name: 'class-names-through-cn',
+      comment:
+        "Combine class names with cn() from src/lib/utils, which merges conflicting Tailwind classes, so a caller's className overrides the defaults. Only cn imports clsx and tailwind-merge.",
+      severity: 'error',
+      from: { pathNot: '^src/lib/utils\\.ts$' },
+      to: { path: CLASS_NAME_LIBRARIES },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: '(__generated__|hasura-api/generated)/' },
-    includeOnly: '^src/',
+    includeOnly: ['^src/', YUP, TOAST_LIBRARY, CLASS_NAME_LIBRARIES],
+    // Keep package paths as node_modules/<package>/. Followed, pnpm's symlinks
+    // resolve into its store, whose folder names differ between installs and
+    // in the Nix check, so the known violations wouldn't match there.
+    preserveSymlinks: true,
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     enhancedResolveOptions: {

@@ -255,6 +255,38 @@ func TestOauth2LoginPost(t *testing.T) {
 			},
 		},
 		{
+			name:   "lost completion race",
+			config: getConfigOAuth2Enabled,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				db := mock.NewMockDBClient(ctrl)
+				db.EXPECT().GetUser(gomock.Any(), userID).Return(getSigninUser(userID), nil)
+				db.EXPECT().
+					GetOAuth2AuthRequest(gomock.Any(), requestID).
+					Return(sql.AuthOauth2AuthRequest{
+						ID:        requestID,
+						Scopes:    []string{"openid"},
+						ExpiresAt: sql.TimestampTz(time.Now().Add(time.Hour)),
+					}, nil)
+				db.EXPECT().
+					CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
+					Return(sql.AuthOauth2AuthorizationCode{}, pgx.ErrNoRows)
+
+				return db
+			},
+			jwtTokenFn: jwtTokenFn,
+			request: api.Oauth2LoginPostRequestObject{
+				Body: &api.OAuth2LoginRequest{RequestId: requestID},
+			},
+			expectedResponse: api.Oauth2LoginPostdefaultJSONResponse{
+				StatusCode: http.StatusBadRequest,
+				Body: api.ErrorResponse{
+					Status:  http.StatusBadRequest,
+					Error:   api.InvalidRequest,
+					Message: "Authorization request already completed",
+				},
+			},
+		},
+		{
 			name:   "success",
 			config: getConfigOAuth2Enabled,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
@@ -289,7 +321,10 @@ func TestOauth2LoginPost(t *testing.T) {
 					Return(getSigninUser(userID), nil)
 				mock.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
 					Return(authReq, nil)
-				mock.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
+				mock.EXPECT().
+					CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Cond(func(params sql.CompleteOAuth2LoginAndInsertCodeParams) bool {
+						return cmp.Equal(params.Scopes, []string{"openid"})
+					})).
 					Return(sql.AuthOauth2AuthorizationCode{}, nil)
 
 				return mock
@@ -298,6 +333,7 @@ func TestOauth2LoginPost(t *testing.T) {
 			request: api.Oauth2LoginPostRequestObject{
 				Body: &api.OAuth2LoginRequest{
 					RequestId: requestID,
+					Scopes:    new([]string{"openid"}),
 				},
 			},
 			expectedResponse: api.Oauth2LoginPost200JSONResponse{

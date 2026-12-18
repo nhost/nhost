@@ -58,7 +58,7 @@ func TestSignInIdToken(t *testing.T) { //nolint:maintidx
 	}
 
 	cases := []testRequest[api.SignInIdTokenRequestObject, api.SignInIdTokenResponseObject]{
-		{ //nolint:dupl
+		{
 			name:   "signup - simple",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {

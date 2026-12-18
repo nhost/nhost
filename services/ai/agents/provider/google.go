@@ -424,6 +424,8 @@ func processGoogleGeminiStream(
 		return
 	}
 
+	var usage Usage
+
 	stream := &googleStream{hasToolCalls: false}
 
 	for resp, err := range client.Models.GenerateContentStream(
@@ -437,16 +439,24 @@ func processGoogleGeminiStream(
 		}
 
 		if err != nil {
+			if !usage.sendGemini(ctx, ch) {
+				return
+			}
+
 			logProviderError(ctx, "google Gemini stream failed", err, logRedactions)
 			send(ctx, ch, NewErrorEvent(mapGoogleGeminiError(err)))
 
 			return
 		}
 
+		usage.geminiChunk(resp)
+
 		if !stream.processCandidates(ctx, ch, resp) {
 			return
 		}
 	}
+
+	usage.sendGemini(ctx, ch)
 }
 
 func mapGoogleGeminiError(err error) error {

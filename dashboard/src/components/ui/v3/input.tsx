@@ -1,7 +1,6 @@
 import type * as React from 'react';
-
-import { controlHeight, controlText } from '@/components/ui/v3/control';
 import { cn } from '@/lib/utils';
+import { controlHeight, controlText } from './control';
 
 export interface InputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
@@ -9,14 +8,14 @@ export interface InputProps
   wrapperClassName?: string;
 }
 
-const Input = ({
+function Input({
   className,
   type,
   prefix,
   wrapperClassName,
   ref,
   ...props
-}: InputProps & { ref?: React.Ref<HTMLInputElement> }) => {
+}: InputProps & { ref?: React.Ref<HTMLInputElement> }) {
   return (
     <div className={cn('relative flex items-center', wrapperClassName)}>
       {prefix && (
@@ -38,6 +37,6 @@ const Input = ({
       />
     </div>
   );
-};
+}
 
 export { Input };

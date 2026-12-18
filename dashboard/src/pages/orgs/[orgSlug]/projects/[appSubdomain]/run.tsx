@@ -5,11 +5,11 @@ import { type ReactElement, useCallback, useEffect } from 'react';
 import { useDialog } from '@/components/common/DialogProvider';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Pagination } from '@/components/common/Pagination';
-import { UpgradeToProBanner } from '@/components/common/UpgradeToProBanner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Container } from '@/components/layout/Container';
 import { Button } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useRunServices } from '@/features/orgs/projects/common/hooks/useRunServices';
@@ -21,6 +21,7 @@ import { ServiceForm } from '@/features/orgs/projects/services/components/Servic
 import { ServicesList } from '@/features/orgs/projects/services/components/ServicesList';
 import { parseConfigFromInstallLink } from '@/features/orgs/projects/services/utils/parseConfigFromInstallLink';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RunPage() {
   const router = useRouter();
   const isPlatform = useIsPlatform();
@@ -98,11 +99,7 @@ export default function RunPage() {
         className="grid grid-flow-row gap-6 bg-transparent pt-8 pb-8"
         rootClassName="bg-transparent"
       >
-        <UpgradeToProBanner
-          section="run"
-          title="To unlock Nhost Run, transfer this project to a Pro or Team organization."
-          description=""
-        />
+        <UpgradeBanner section="run" icon={ServicesIcon} />
       </Container>
     );
   }

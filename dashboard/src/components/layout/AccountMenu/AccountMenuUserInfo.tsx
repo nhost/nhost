@@ -1,8 +1,8 @@
-import { LOCAL_DISPLAY_NAME } from '@/components/layout/AccountMenu/constants';
-import UserAvatar from '@/components/layout/AccountMenu/UserAvatar';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useUserData } from '@/hooks/useUserData';
 import { cn } from '@/lib/utils';
+import { LOCAL_DISPLAY_NAME } from './constants';
+import UserAvatar from './UserAvatar';
 
 export default function AccountMenuUserInfo() {
   const isPlatform = useIsPlatform();

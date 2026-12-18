@@ -11,7 +11,12 @@ import { Spinner } from '@/components/ui/v3/spinner';
 import { useAuth } from '@/providers/Auth';
 import { useNhostClient } from '@/providers/nhost';
 
-function clientDisplayName(info: OAuth2LoginResponse): string {
+type AuthorizationRequest = Omit<OAuth2LoginResponse, 'issuer'> & {
+  // Older Auth releases do not return an issuer.
+  issuer?: string;
+};
+
+function clientDisplayName(info: AuthorizationRequest): string {
   try {
     return new URL(info.redirectUri).hostname;
   } catch {
@@ -19,6 +24,8 @@ function clientDisplayName(info: OAuth2LoginResponse): string {
   }
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function OAuth2AuthorizePage() {
   const router = useRouter();
   const nhost = useNhostClient();
@@ -29,7 +36,7 @@ export default function OAuth2AuthorizePage() {
       ? router.query.request_id
       : null;
 
-  const [authRequest, setAuthRequest] = useState<OAuth2LoginResponse | null>(
+  const [authRequest, setAuthRequest] = useState<AuthorizationRequest | null>(
     null,
   );
   const [isFetching, setIsFetching] = useState(true);
@@ -214,6 +221,12 @@ export default function OAuth2AuthorizePage() {
                       'error_description',
                       'The user denied the authorization request.',
                     );
+                    if (authRequest.state) {
+                      url.searchParams.set('state', authRequest.state);
+                    }
+                    if (authRequest.issuer) {
+                      url.searchParams.set('iss', authRequest.issuer);
+                    }
                     window.location.href = url.toString();
                   }}
                   className="w-full"

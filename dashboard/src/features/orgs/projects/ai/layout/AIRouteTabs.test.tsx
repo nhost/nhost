@@ -1,8 +1,8 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import AIRouteTabs from '@/features/orgs/projects/ai/layout/AIRouteTabs';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import AIRouteTabs from './AIRouteTabs';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

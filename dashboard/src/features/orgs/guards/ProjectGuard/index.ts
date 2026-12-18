@@ -1,1 +1,1 @@
-export { default as ProjectGuard } from '@/features/orgs/guards/ProjectGuard/ProjectGuard';
+export { default as ProjectGuard } from './ProjectGuard';

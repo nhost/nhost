@@ -80,6 +80,7 @@ func (p *Provider) CompleteLogin(
 	ctx context.Context,
 	requestID uuid.UUID,
 	userID uuid.UUID,
+	selectedScopes []string,
 	logger *slog.Logger,
 ) (*api.OAuth2LoginCompleteResponse, *Error) {
 	authReq, oauthErr := p.getAndValidateAuthRequest(ctx, requestID, logger)
@@ -96,6 +97,11 @@ func (p *Provider) CompleteLogin(
 		}
 	}
 
+	scopes, oauthErr := grantedScopes(authReq.Scopes, selectedScopes)
+	if oauthErr != nil {
+		return nil, oauthErr
+	}
+
 	code := uuid.NewString()
 	codeHash := HashToken(code)
 	codeExpiresAt := time.Now().Add(AuthCodeTTL)
@@ -105,15 +111,34 @@ func (p *Provider) CompleteLogin(
 		sql.CompleteOAuth2LoginAndInsertCodeParams{
 			ID:        sql.UUID(requestID),
 			UserID:    sql.UUID(userID),
+			Scopes:    scopes,
 			CodeHash:  sql.Text(codeHash),
 			ExpiresAt: sql.TimestampTz(codeExpiresAt),
 		},
 	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		logger.WarnContext(ctx, "OAuth2 auth request already completed")
+
+		return nil, &Error{
+			Err:         "invalid_request",
+			Description: "Authorization request already completed",
+		}
+	}
+
 	if err != nil {
 		logger.ErrorContext(ctx, "error completing OAuth2 login", logError(err))
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
 	}
 
+	return p.loginRedirect(ctx, authReq, code, logger)
+}
+
+func (p *Provider) loginRedirect(
+	ctx context.Context,
+	authReq sql.AuthOauth2AuthRequest,
+	code string,
+	logger *slog.Logger,
+) (*api.OAuth2LoginCompleteResponse, *Error) {
 	parsedRedirectURI, parseErr := url.Parse(authReq.RedirectUri)
 	if parseErr != nil {
 		logger.ErrorContext(ctx, "error parsing redirect URI", logError(parseErr))

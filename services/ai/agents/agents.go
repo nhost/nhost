@@ -44,9 +44,21 @@ type hasuraClient interface {
 	) (*hasura.GetAgentSession, error)
 	GetAgentMessages(
 		ctx context.Context,
-		where *hasura.AiAgentMessagesBoolExp,
+		where hasura.AiAgentMessagesBoolExp,
+		limit *int64,
+		direction hasura.OrderBy,
 		interceptors ...clientv2.RequestInterceptor,
 	) (*hasura.GetAgentMessages, error)
+	GetContextCheckpoint(
+		ctx context.Context,
+		sessionID string,
+		interceptors ...clientv2.RequestInterceptor,
+	) (*hasura.GetContextCheckpoint, error)
+	SaveContextCheckpoint(
+		ctx context.Context,
+		checkpoint hasura.AiAgentContextCheckpointsInsertInput,
+		interceptors ...clientv2.RequestInterceptor,
+	) (*hasura.SaveContextCheckpoint, error)
 	InsertAgentMessages(
 		ctx context.Context,
 		objects []*hasura.AiAgentMessagesInsertInput,
@@ -107,15 +119,16 @@ func NewService(
 
 // Agent represents an agent configuration.
 type Agent struct {
-	ID           string         `json:"id"`
-	Name         string         `json:"name"`
-	Description  string         `json:"description"`
-	Instructions string         `json:"instructions"`
-	Provider     string         `json:"provider"`
-	Model        string         `json:"model"`
-	ToolsConfig  map[string]any `json:"tools_config"`
-	CreatedAt    time.Time      `json:"created_at"`
-	UpdatedAt    time.Time      `json:"updated_at"`
+	ID            string         `json:"id"`
+	Name          string         `json:"name"`
+	Description   string         `json:"description"`
+	Instructions  string         `json:"instructions"`
+	Provider      string         `json:"provider"`
+	Model         string         `json:"model"`
+	ContextConfig map[string]any `json:"context_config"`
+	ToolsConfig   map[string]any `json:"tools_config"`
+	CreatedAt     time.Time      `json:"created_at"`
+	UpdatedAt     time.Time      `json:"updated_at"`
 }
 
 // Session represents an agent session.

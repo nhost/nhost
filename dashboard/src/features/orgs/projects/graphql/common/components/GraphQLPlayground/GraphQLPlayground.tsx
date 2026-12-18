@@ -22,12 +22,7 @@ import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import PlaygroundLayout from './PlaygroundLayout';
 
-/**
- * The project's GraphQL playground. Client only: Monaco needs the browser.
- */
-export default function GraphQLPlayground() {
-  const { project } = useProject();
-  const track = useTrackEvent();
+function useRequestHeaders() {
   // What the user picker reports first (Admin, whose first role is always
   // admin), so its first report doesn't rebuild the transport.
   const [selection, setSelection] = useState<GraphQLPlaygroundSelection>({
@@ -59,17 +54,21 @@ export default function GraphQLPlayground() {
     },
     [],
   );
-  // Tabs, history and starred queries are kept per project, without request
-  // headers.
-  const projectId = project?.id;
-  const storage = useMemo(
-    () => (projectId ? createPlaygroundStorage(projectId) : undefined),
-    [projectId],
-  );
 
-  useEffect(() => {
-    removeSharedPlaygroundStorage();
-  }, []);
+  return {
+    selection,
+    headersTabOverrides,
+    handleHeaderChange,
+    handleSelectionChange,
+  };
+}
+
+function usePlaygroundTransport(
+  selection: GraphQLPlaygroundSelection,
+  headersTabOverrides: Record<string, unknown>,
+) {
+  const { project } = useProject();
+  const track = useTrackEvent();
 
   const subdomain = project?.subdomain;
   const region = project?.region;
@@ -93,6 +92,32 @@ export default function GraphQLPlayground() {
         : null,
     [endpoint, adminSecret, selection, headersTabOverrides, track],
   );
+
+  return { transport, adminSecret, endpoint, projectId: project?.id };
+}
+
+/**
+ * The project's GraphQL playground. Client only: Monaco needs the browser.
+ */
+export default function GraphQLPlayground() {
+  const {
+    selection,
+    headersTabOverrides,
+    handleHeaderChange,
+    handleSelectionChange,
+  } = useRequestHeaders();
+  const { transport, adminSecret, endpoint, projectId } =
+    usePlaygroundTransport(selection, headersTabOverrides);
+  // Tabs, history and starred queries are kept per project, without request
+  // headers.
+  const storage = useMemo(
+    () => (projectId ? createPlaygroundStorage(projectId) : undefined),
+    [projectId],
+  );
+
+  useEffect(() => {
+    removeSharedPlaygroundStorage();
+  }, []);
 
   if (!transport || !endpoint || !adminSecret) {
     return <LoadingScreen />;
