@@ -21,6 +21,7 @@
   .divider::after {
     content: '';
     flex: 1;
-    border-top: 1px solid var(--sl-color-hairline-light);
+    /* A third of the secondary text color: visible on both themes, still quieter than the label. */
+    border-top: 1px solid color-mix(in srgb, var(--sl-color-gray-3) 35%, transparent);
   }
 </style>
