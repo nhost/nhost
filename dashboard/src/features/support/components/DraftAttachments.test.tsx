@@ -1209,14 +1209,15 @@ describe('new ticket attachment drafts', () => {
     expect(records[0].discarded).toBe(true);
     expect(draft?.id).toBe(draftID);
     await waitFor(() =>
-      expectInputValue(
-        screen.getByRole('textbox', { name: 'Description' }),
-        '**Diagnostic details**\n\n',
-      ),
+      expect(
+        screen.getByRole('combobox', { name: 'Organization' }),
+      ).toHaveTextContent('Other org'),
     );
-    expect(
-      screen.getByRole('combobox', { name: 'Organization' }),
-    ).toHaveTextContent('Other org');
+    // The old organization's attachment must be gone as soon as the new one is active.
+    expectInputValue(
+      screen.getByRole('textbox', { name: 'Description' }),
+      '**Diagnostic details**\n\n',
+    );
   });
 
   it('does not expire immutable drafts based on their creation time', async () => {
