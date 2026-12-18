@@ -16,6 +16,7 @@ export interface UseOrgsReturnType {
   orgs: Org[];
   currentOrg?: Org;
   loading?: boolean;
+  refreshing: boolean;
   error: Error | null;
   refetch: (
     variables?: Partial<
@@ -50,6 +51,7 @@ export default function useOrgs(): UseOrgsReturnType {
       orgs,
       currentOrg,
       loading: data ? false : loading || isLoading,
+      refreshing: !!data && loading,
       error: error
         ? new Error(error?.message || 'Unknown error occurred.')
         : null,
@@ -60,6 +62,7 @@ export default function useOrgs(): UseOrgsReturnType {
   return {
     orgs: [localOrganization],
     currentOrg: localOrganization,
+    refreshing: false,
     loading: data ? false : loading || isLoading,
     error: error
       ? new Error(error?.message || 'Unknown error occurred.')

@@ -58,7 +58,9 @@ test('user should be able to finish onboarding', async () => {
     timeout: 30000,
   });
 
-  await expect(page.getByText('Internal info')).toBeVisible();
+  await expect(
+    page.getByRole('log', { name: 'Provisioning progress' }),
+  ).toBeVisible();
 
   await expect(
     page.getByRole('heading', { name: 'Project Health' }),
