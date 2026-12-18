@@ -199,9 +199,6 @@ rec {
     old:
     {
       nativeBuildInputs = old.nativeBuildInputs ++ [ (pkgs.python3.withPackages (p: [ p.pillow ])) ];
-      FONTCONFIG_FILE = pkgs.makeFontsConf {
-        fontDirectories = [ pkgs.dejavu_fonts.minimal ];
-      };
       # Use the Configserver image that matches the pinned Nhost CLI.
       NHOST_CONFIGSERVER_IMAGE = "";
     }
