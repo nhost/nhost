@@ -21,6 +21,7 @@ let
 
       buildInputs = [
         final.openssl
+        final.zstd
       ];
 
       preCheck = ''
