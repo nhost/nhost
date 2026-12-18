@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "grouped",
+    "SQL": "WITH \"_root.base\" AS MATERIALIZED (SELECT \"public\".\"limit_items\".*, \"__cs_grp_keys\".\"_join_key\" AS \"__cs_join_key\" FROM unnest($1::text[]) AS \"__cs_grp_keys\"(\"_join_key\") LEFT JOIN \"public\".\"limit_items\" ON \"public\".\"limit_items\".\"owner\" = \"__cs_grp_keys\".\"_join_key\") , \"_root.windowed\" AS MATERIALIZED (SELECT \"_root.base\".*, row_number() OVER (PARTITION BY \"__cs_join_key\" ORDER BY \"_root.base\".\"score\" DESC, \"_root.base\".\"id\" ASC) AS \"__cs_rn\" FROM \"_root.base\") SELECT coalesce(json_agg(\"per_group\"), '[]'::json) AS \"grouped\" FROM (SELECT json_build_object('_join_key', \"_root.keys\".\"__cs_join_key\", 'aggregate', json_build_object('count', COUNT(\"_root.windowed\".\"owner\"), 'sum', json_build_object('score', SUM(\"_root.windowed\".\"score\"))), 'nodes', coalesce(json_agg(row_to_json((SELECT \"_e\" FROM (SELECT \"_root.windowed\".\"id\" AS \"id\") AS \"_e\")) ORDER BY \"_root.windowed\".\"score\" DESC, \"_root.windowed\".\"id\" ASC) FILTER (WHERE \"_root.windowed\".\"owner\" IS NOT NULL AND \"_root.windowed\".\"__cs_rn\" <= $2), '[]'::json)) AS \"per_group\" FROM (SELECT DISTINCT \"__cs_join_key\" FROM \"_root.windowed\") AS \"_root.keys\" LEFT JOIN \"_root.windowed\" ON \"_root.keys\".\"__cs_join_key\" = \"_root.windowed\".\"__cs_join_key\" AND \"_root.windowed\".\"owner\" IS NOT NULL AND \"__cs_rn\" > $3 AND \"__cs_rn\" <= $4 GROUP BY \"_root.keys\".\"__cs_join_key\") AS \"_groups\"",
+    "Parameters": [
+      [
+        "a",
+        "b",
+        "missing"
+      ],
+      3,
+      1,
+      4
+    ],
+    "StreamCursors": null
+  }
+]

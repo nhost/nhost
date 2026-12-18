@@ -1,0 +1,20 @@
+[
+  {
+    "Name": "limit_items",
+    "SQL": "SELECT coalesce(json_agg(\"_root\"), '[]') AS \"_root\" FROM (WITH \"_root.base\" AS (SELECT DISTINCT ON (\"owner\") * FROM \"public\".\"limit_items\" ORDER BY \"owner\" DESC, \"score\" DESC, \"id\" ASC LIMIT 2) SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\" FROM \"_root.base\") AS \"_root\"",
+    "Parameters": [],
+    "StreamCursors": null
+  },
+  {
+    "Name": "limit_items_aggregate",
+    "SQL": "WITH \"_root.base\" AS MATERIALIZED (SELECT DISTINCT ON (\"owner\") * FROM \"public\".\"limit_items\" ORDER BY \"owner\" DESC, \"score\" DESC, \"id\" ASC) SELECT json_build_object('nodes', (SELECT coalesce(json_agg(\"_root\" ORDER BY \"_root.pg.owner\" ASC NULLS LAST), '[]') FROM (SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\", \"_root.base\".\"owner\" AS \"_root.pg.owner\" FROM \"_root.base\" ORDER BY \"_root.pg.owner\" DESC LIMIT 2) AS \"_root\")) AS \"limit_items_aggregate\"",
+    "Parameters": [],
+    "StreamCursors": null
+  },
+  {
+    "Name": "permuted",
+    "SQL": "WITH \"_root.base\" AS MATERIALIZED (SELECT DISTINCT ON (\"owner\", \"score\") * FROM \"public\".\"limit_items\" ORDER BY \"score\" DESC NULLS LAST, \"owner\" ASC, \"id\" ASC OFFSET 1) SELECT json_build_object('nodes', (SELECT coalesce(json_agg(\"_root\" ORDER BY \"_root.pg.owner\" ASC NULLS LAST, \"_root.pg.score\" ASC NULLS LAST), '[]') FROM (SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\", \"_root.base\".\"owner\" AS \"_root.pg.owner\", \"_root.base\".\"score\" AS \"_root.pg.score\" FROM \"_root.base\" ORDER BY \"_root.pg.score\" DESC NULLS LAST, \"_root.pg.owner\" ASC LIMIT 2) AS \"_root\")) AS \"permuted\"",
+    "Parameters": [],
+    "StreamCursors": null
+  }
+]

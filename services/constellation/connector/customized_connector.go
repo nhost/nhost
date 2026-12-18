@@ -149,9 +149,18 @@ func (c *customizedConnector) HasSelectableJoinColumn(identifier, role, name str
 	return provider.HasSelectableJoinColumn(identifier, role, name)
 }
 
-// ExecuteGroupedCollection forwards target-side per-parent array windows to a
-// capable inner connector. Grouped SQL uses native table identity and nested
-// field names rather than a customized root.
+// HasSelectRowLimit forwards the role's row-limit lookup using native table identity.
+func (c *customizedConnector) HasSelectRowLimit(tableSchema, tableName, role string) bool {
+	provider, ok := c.inner.(interface {
+		HasSelectRowLimit(tableSchema, tableName, role string) bool
+	})
+
+	return ok && provider.HasSelectRowLimit(tableSchema, tableName, role)
+}
+
+// ExecuteGroupedCollection forwards per-key relationship fetches to a capable
+// inner connector. Grouped SQL uses native table identity and nested field
+// names rather than a customized root.
 func (c *customizedConnector) ExecuteGroupedCollection(
 	ctx context.Context,
 	req groupedaggregate.Request,

@@ -116,6 +116,10 @@ func FromYAML(ctx context.Context, metadataPath string) (*Metadata, error) {
 		return nil, fmt.Errorf("failed to unmarshal yaml: %w", err)
 	}
 
+	if err := restoreYAMLSelectLimits(b, &databases); err != nil {
+		return nil, err
+	}
+
 	var remoteSchemas []RemoteSchemaMetadata
 
 	remoteSchemasPath := filepath.Join(baseDir, "remote_schemas.yaml")
@@ -170,6 +174,13 @@ func loadIncludedFile(ctx context.Context, path string, v any) error {
 	child := withBaseDir(ctx, filepath.Dir(fullPath))
 	if err := yaml.UnmarshalContext(child, data, v); err != nil {
 		return fmt.Errorf("failed to unmarshal included file %s: %w", fullPath, err)
+	}
+
+	switch v.(type) {
+	case *TableMetadata, *[]TableMetadata:
+		if err := restoreYAMLSelectLimits(data, v); err != nil {
+			return fmt.Errorf("restoring limits in included file %s: %w", fullPath, err)
+		}
 	}
 
 	return nil

@@ -109,7 +109,7 @@ func buildRemoteQueryFromPlan(
 }
 
 func collectionInfoFromPlan(rqp *planner.RemoteQueryPlan) *aggregateInfo {
-	if !rqp.IsArray || rqp.ResolverType != planner.ResolverKindDatabase {
+	if rqp.ResolverType != planner.ResolverKindDatabase {
 		return nil
 	}
 

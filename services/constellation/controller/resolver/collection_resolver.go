@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/nhost/nhost/services/constellation/connector/groupedaggregate"
+	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/values"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -20,9 +21,8 @@ var (
 	errInvalidCollectionResult = errors.New("invalid grouped remote array result")
 )
 
-// groupedCollectionExecutor is the SQL connector's target-side batched array
-// extension. It is defined at the consumer boundary; non-SQL connectors never
-// claim to support the operation.
+// groupedCollectionExecutor is the SQL connector's target-side per-key
+// relationship fetch extension.
 //
 //go:generate mockgen -package mock -destination mock/grouped_collection_executor.go . groupedCollectionExecutor
 type groupedCollectionExecutor interface {
@@ -32,9 +32,36 @@ type groupedCollectionExecutor interface {
 	) (map[string]any, error)
 }
 
-func hasPerParentCollectionModifiers(field *ast.Field, variables map[string]any) bool {
-	// Invalid negative pagination never executes a collection. Preserve the
-	// target connector's existing GraphQL validation/error-path handling.
+//go:generate mockgen -package mock -destination mock/select_row_limiter.go . selectRowLimiter
+type selectRowLimiter interface {
+	HasSelectRowLimit(tableSchema, tableName, role string) bool
+}
+
+// collectionRouting reports whether to group the request and whether the
+// grouped target has a select-permission cap.
+func (r *RemoteRelationshipResolver) collectionRouting(
+	rq *remoteQuery, variables map[string]any, role string,
+) (bool, bool) {
+	info := rq.collectionInfo
+	if info == nil || hasNegativePagination(rq.sourceField, variables) {
+		return false, false
+	}
+
+	// A capped single-key array also needs the grouped path: a collation-only
+	// match must not consume the cap before projected-key stitching. Objects
+	// use it to bypass the cap without bypassing the select filter.
+	limiter, ok := r.connectors[rq.targetConnector].(selectRowLimiter)
+
+	capped := ok && limiter.HasSelectRowLimit(info.targetTableSchema, info.targetTableName, role)
+	grouped := capped || rq.isArray && len(rq.joinArguments) > 1 &&
+		hasPerParentCollectionModifiers(rq.sourceField)
+
+	return grouped, capped
+}
+
+func hasNegativePagination(field *ast.Field, variables map[string]any) bool {
+	// Leave invalid negative pagination to the target's ordinary GraphQL
+	// validation and error-path handling.
 	for _, name := range []string{"limit", "offset"} {
 		if arg := field.Arguments.ForName(name); arg != nil && arg.Value != nil {
 			value, err := arg.Value.Value(variables)
@@ -42,31 +69,26 @@ func hasPerParentCollectionModifiers(field *ast.Field, variables map[string]any)
 				if number, parseErr := strconv.ParseFloat(
 					fmt.Sprint(value), 64,
 				); parseErr == nil && number < 0 {
-					return false
+					return true
 				}
 			}
 		}
 	}
 
+	return false
+}
+
+func hasPerParentCollectionModifiers(field *ast.Field) bool {
 	return field.Arguments.ForName("limit") != nil ||
 		field.Arguments.ForName("offset") != nil ||
 		field.Arguments.ForName("distinct_on") != nil
 }
 
-//nolint:funlen // Request preparation and key transport remain one ordered path.
 func (r *RemoteRelationshipResolver) executeAndStitchCollection(
 	ctx context.Context, results map[string]any, rq *remoteQuery,
 	fragments ast.FragmentDefinitionList, variables map[string]any,
 	role string, sessionVariables map[string]any, logger *slog.Logger,
 ) error {
-	// buildJoinArguments has already removed every tuple containing a null
-	// component and deduplicated complete tuples. A single effective key has
-	// exactly the same window in the ordinary target operation on any backend.
-	if len(rq.joinArguments) == 1 {
-		return r.executeAndStitchOperation(ctx, results, rq, fragments, variables,
-			role, sessionVariables, logger)
-	}
-
 	info := rq.collectionInfo
 
 	target := r.connectors[rq.targetConnector]
@@ -175,7 +197,7 @@ func buildGroupedCollectionRequest(
 	// retaining _in would repeat unbounded placeholders in every SQLite chunk.
 	// Preserve only the client's where predicate (and its variables) here.
 	args := make(ast.ArgumentList, 0, len(field.Arguments))
-	if userWhere := findWhereArgument(rq.sourceField.Arguments); userWhere != nil {
+	if userWhere := findWhereArgument(rq.sourceField.Arguments); rq.isArray && userWhere != nil {
 		args = append(args, userWhere)
 	}
 
@@ -190,12 +212,47 @@ func buildGroupedCollectionRequest(
 	selectedFragments := collectReferencedFragments(operation, fragments)
 
 	return groupedaggregate.Request{
-		TableSchema: info.targetTableSchema, AllowEmptySchema: true,
-		TableName: info.targetTableName, Field: field, ArgumentPath: rq.argumentPath(),
+		TableSchema: info.targetTableSchema, AllowEmptySchema: true, SkipSelectLimit: !rq.isArray,
+		MatchProjectedKeys: matchProjectedKeysBeforeLimit(rq, variables),
+		TableName:          info.targetTableName, Field: field, ArgumentPath: rq.argumentPath(),
 		Fragments: selectedFragments, Variables: variables,
 		JoinColumnSQLName: "", JoinValues: nil, JoinColumns: nil, JoinTuples: nil,
 		JSONTargets: nil, JSONTarget: false,
 	}, nil
+}
+
+// A collation-only match must not consume a permission slot if stitching
+// will discard it. A real client window, however, pages before stitching.
+func matchProjectedKeysBeforeLimit(rq *remoteQuery, variables map[string]any) bool {
+	if !rq.isArray || !matchesProjectedCollectionKeys(rq) {
+		return false
+	}
+
+	for _, name := range []string{"limit", "offset", "distinct_on"} {
+		arg := rq.sourceField.Arguments.ForName(name)
+		if arg == nil {
+			continue
+		}
+
+		value, err := values.ResolveVariable(arg.Value, variables)
+		if err != nil {
+			return false // Leave unresolved arguments intact for SQL validation.
+		}
+
+		if value.Kind == ast.NullValue ||
+			(name == "distinct_on" && value.Kind == ast.ListValue && len(value.Children) == 0) {
+			continue
+		}
+
+		return false
+	}
+
+	return true
+}
+
+func matchesProjectedCollectionKeys(rq *remoteQuery) bool {
+	return !rq.isArray || len(rq.joinArguments) == 1 ||
+		!hasPerParentCollectionModifiers(rq.sourceField)
 }
 
 func stitchGroupedCollection(
@@ -203,6 +260,7 @@ func stitchGroupedCollection(
 	sourceCols []string, jsonTargets []bool,
 ) error {
 	lookup := make(map[string][]any, len(rq.joinArguments))
+	matchTargetKeys := matchesProjectedCollectionKeys(rq)
 
 	var selectedRows []any
 	for _, arg := range rq.joinArguments {
@@ -234,6 +292,12 @@ func stitchGroupedCollection(
 		rows, ok := entry["nodes"].([]any)
 		if !ok {
 			return fmt.Errorf("%w: nodes %T", errInvalidCollectionResult, entry["nodes"])
+		}
+
+		if matchTargetKeys {
+			// Match the projected join key, independent of the target's SQL
+			// notion of equality (e.g. SQLite NOCASE).
+			rows = rq.buildResultLookup(rows)[key]
 		}
 
 		lookup[key] = rows

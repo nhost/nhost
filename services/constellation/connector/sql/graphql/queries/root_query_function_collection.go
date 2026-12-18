@@ -9,7 +9,7 @@ import (
 )
 
 // buildQueryFunctionCollectionSQL builds the SQL for a function select query.
-func (t *table) buildQueryFunctionCollectionSQL( //nolint:funlen
+func (t *table) buildQueryFunctionCollectionSQL(
 	fn *function,
 	field *ast.Field,
 	fragments ast.FragmentDefinitionList,
@@ -23,32 +23,20 @@ func (t *table) buildQueryFunctionCollectionSQL( //nolint:funlen
 		alias = field.Name
 	}
 
-	b := getBuilder()
-
-	// Parse function arguments
 	fnArgs, err := fn.parseFunctionArguments(field.Arguments, variables)
 	if err != nil {
-		putBuilder(b)
-
 		return core.SQLOperation{}, fmt.Errorf("failed to parse function arguments: %w", err)
 	}
 
-	// Build the function call FROM clause
 	fnCall, err := fn.buildFunctionFromClause(fnArgs, sessionVariables, []any{}, 1)
 	if err != nil {
-		putBuilder(b)
-
 		return core.SQLOperation{}, fmt.Errorf("failed to build function FROM clause: %w", err)
 	}
 
-	// Outer aggregation: SELECT coalesce(json_agg("_root"), '[]') AS "alias" FROM (
-	b.WriteString("SELECT ")
-	b.WriteString(t.dialect.CoalesceJSONArray("_root"))
-	b.WriteString(` AS "`)
-	b.WriteString(alias)
-	b.WriteString(`" FROM (`)
+	b := getBuilder()
+	defer putBuilder(b)
 
-	params, _, err := t.buildQuerySQL(
+	params, _, err := t.writeQueryCollectionSQLFromSource(
 		b,
 		field,
 		fragments,
@@ -59,25 +47,19 @@ func (t *table) buildQueryFunctionCollectionSQL( //nolint:funlen
 		fnCall.params,
 		fnCall.paramIndex,
 		"_root",
-		"_root",
+		alias,
 		fnCall.fromClause,
 		fnCall.sourceRef,
 		errorFieldName(field),
+		t.selectLimitModifiers(role),
 	)
 	if err != nil {
-		putBuilder(b)
-
 		return core.SQLOperation{}, fmt.Errorf("failed to build function query SQL: %w", err)
 	}
 
-	b.WriteString(") AS \"_root\"")
-
-	sql := b.String()
-	putBuilder(b)
-
 	return core.SQLOperation{
 		Name:          alias,
-		SQL:           sql,
+		SQL:           b.String(),
 		Parameters:    params,
 		StreamCursors: nil,
 		Sequential:    nil,

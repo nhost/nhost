@@ -56,8 +56,8 @@ type remoteQuery struct {
 	// aggregateInfo fields below instead of going through resolver.
 	resolver remoteQueryResolver
 
-	// collectionInfo routes paginated and distinct remote arrays through one
-	// target-side LATERAL batch instead of applying modifiers to all keys at once.
+	// collectionInfo identifies the database target for per-key fetches, used
+	// for array modifiers and relationships to row-limited targets.
 	collectionInfo *aggregateInfo
 
 	// aggregateInfo, when non-nil, marks this remoteQuery as a cross-database

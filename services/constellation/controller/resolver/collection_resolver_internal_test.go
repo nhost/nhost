@@ -103,3 +103,61 @@ func TestExecuteAndStitchCollectionBranches(t *testing.T) {
 		})
 	}
 }
+
+func TestGroupedCollectionProjectedKeys(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name, argument   string
+		variables        map[string]any
+		batch, wantMatch bool
+	}{
+		{"null limit", "limit", map[string]any{"v": nil}, false, true},
+		{"null offset", "offset", map[string]any{"v": nil}, false, true},
+		{"null distinct", "distinct_on", map[string]any{"v": nil}, false, true},
+		{"empty distinct", "distinct_on", map[string]any{"v": []any{}}, false, true},
+		{"distinct", "distinct_on", map[string]any{"v": []any{"name"}}, false, false},
+		{"zero limit", "limit", map[string]any{"v": 0}, false, false},
+		{"zero offset", "offset", map[string]any{"v": 0}, false, false},
+		{"invalid limit", "limit", map[string]any{"v": []any{}}, false, false},
+		{"unresolved", "offset", nil, false, false},
+		{"batch keeps target equality", "limit", map[string]any{"v": nil}, true, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			mapping := map[string]string{"id": "id"}
+			arg := &ast.Argument{Name: tt.argument, Value: &ast.Value{Kind: ast.Variable, Raw: "v"}}
+
+			rq := &remoteQuery{
+				isArray:     true,
+				resolver:    newDatabaseResolver(mapping, "kids"),
+				sourceField: &ast.Field{Name: "kids", Arguments: ast.ArgumentList{arg}},
+				joinArguments: []*remoteJoinArgument{
+					newRemoteJoinArgument(map[string]any{"id": 1}),
+				},
+				collectionInfo: &aggregateInfo{targetTableName: "kids", joinMapping: mapping},
+			}
+			if tt.batch {
+				rq.joinArguments = append(
+					rq.joinArguments,
+					newRemoteJoinArgument(map[string]any{"id": 2}),
+				)
+			}
+
+			req, err := buildGroupedCollectionRequest(rq, rq.collectionInfo, nil, tt.variables)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if req.MatchProjectedKeys != tt.wantMatch {
+				t.Errorf("MatchProjectedKeys = %t, want %t", req.MatchProjectedKeys, tt.wantMatch)
+			}
+
+			got := req.Field.Arguments.ForName(tt.argument)
+			if got == nil || got.Value.Kind != ast.Variable || got.Value.Raw != "v" {
+				t.Errorf("expected unresolved argument for SQL validation, got %+v", got)
+			}
+		})
+	}
+}

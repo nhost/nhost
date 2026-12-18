@@ -129,6 +129,7 @@ func (selected relationshipSelection) buildSelectionSQL(
 	params, paramIndex, err = computed.table.writeQueryCollectionSQLFromSource(
 		b, field, fragments, variables, role, sessionVariables, roots,
 		params, paramIndex, alias, rootFieldName(field), from, sourceRef, argumentPath,
+		computed.table.selectLimitModifiers(role),
 	)
 	if err != nil {
 		return nil, 0, fmt.Errorf("building computed table selection %s: %w", field.Name, err)

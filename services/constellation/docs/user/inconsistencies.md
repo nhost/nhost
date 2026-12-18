@@ -105,12 +105,16 @@ A filter key counts as a computed field only if the table defines or grants it. 
 
 SQLite sources ignore computed fields and do not record computed-field or predicate inconsistencies.
 
-### `select_permission` for root allowlists (PostgreSQL / SQLite source)
+### `select_permission` for root allowlists and row limits (PostgreSQL / SQLite source)
 
-An explicit `query_root_fields` or `subscription_root_fields` allowlist can include
-`select_by_pk` only if the table has a primary key and the role can select every
-primary-key column. It can include `select_aggregate` only if
-`allow_aggregations` is `true`. These checks do not apply to omitted or null lists.
+* **Root allowlists:** `query_root_fields` and `subscription_root_fields` can
+  include `select_by_pk` only if the table has a primary key and the role can
+  select every primary-key column. They can include `select_aggregate` only
+  if `allow_aggregations` is `true`. These checks do not apply to omitted or
+  null lists.
+* **Row limit:** a negative `limit` in any format, or a Hasura `limit` that is
+  neither an integer that fits in the supported range nor `null`. Zero is
+  valid. A TOML `limit` of the wrong type is a metadata parse error instead.
 
 **Effect:** Constellation removes the role's entire select permission for the
 table. The role loses read access through both root fields and relationships.
@@ -234,7 +238,7 @@ produce.
 | `column` | ✅ | ✅ | — |
 | `function` | ✅ | — | — |
 | `computed_field` | ✅ | — | — |
-| `select_permission` (invalid root allowlists) | ✅ | ✅ | — |
+| `select_permission` (invalid root allowlists or row limits) | ✅ | ✅ | — |
 | `select_permission` / `insert_permission` / `update_permission` / `delete_permission` (computed references or invalid PostgreSQL `_exists`) | ✅ | — | — |
 | `relationship` | ✅ | ✅ | — |
 | `enum_values` | ✅ | ✅ | — |

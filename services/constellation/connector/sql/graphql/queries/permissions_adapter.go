@@ -3,7 +3,9 @@ package queries
 import (
 	"strings"
 
+	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/arguments"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/permissions"
+	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/where"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
 
@@ -70,6 +72,17 @@ func (t *table) InitializePermissions(md metadata.TableMetadata) error {
 
 func (t *table) hasRowLevelPermissions(role string) bool {
 	return t.permissions.HasRowLevel(role)
+}
+
+func (t *table) selectLimitModifiers(role string) queryModifierFunc {
+	maxRows, found := t.permissions.SelectLimit(role)
+	if !found {
+		return nil
+	}
+
+	return func(clause where.Clause, modifiers []arguments.QueryModifier) (where.Clause, []arguments.QueryModifier) {
+		return clause, arguments.CapLimit(modifiers, maxRows)
+	}
 }
 
 // writeRowLevelPermissions defaults sourceRef to the fully-qualified table

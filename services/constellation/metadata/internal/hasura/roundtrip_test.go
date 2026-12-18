@@ -141,8 +141,8 @@ func TestRoundTripJSON_PreservesUnknownFields(t *testing.T) {
 // from the EquateEmpty round-trip above, which re-parses both sides and so
 // cannot see a dropped empty field). It asserts the bytes ToJSON emits are
 // Hasura-valid: a present-but-empty `filter: {}` survives (required by Hasura
-// on select/delete permissions), and unmodeled permission keys the engine does
-// not model (`limit`, `backend_only`) are not silently dropped.
+// on select/delete permissions), a raw `limit` survives, and unmodeled
+// permission keys such as `backend_only` are not silently dropped.
 func TestRoundTripJSON_PreservesPermissionShape(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +161,7 @@ func TestRoundTripJSON_PreservesPermissionShape(t *testing.T) {
 							{"role": "user", "permission": {
 								"columns": ["id"],
 								"filter": {},
-								"limit": 10,
+								"limit": 10.0,
 								"backend_only": true
 							}}
 						],
@@ -177,6 +177,16 @@ func TestRoundTripJSON_PreservesPermissionShape(t *testing.T) {
 	parsed, err := hasura.FromJSON(blob)
 	if err != nil {
 		t.Fatalf("FromJSON: %v", err)
+	}
+
+	permission := parsed.Databases[0].Tables[0].SelectPermissions[0].Permission
+	if string(permission.Limit) != "10.0" ||
+		strings.Contains(string(permission.Unknown), `"limit"`) {
+		t.Fatalf(
+			"limit was not decoded separately: raw %s, unknown %s",
+			permission.Limit,
+			permission.Unknown,
+		)
 	}
 
 	out, err := hasura.ToJSON(parsed)
@@ -214,7 +224,7 @@ func TestRoundTripJSON_PreservesPermissionShape(t *testing.T) {
 
 	for key, want := range map[string]string{
 		"filter":       "{}",
-		"limit":        "10",
+		"limit":        "10.0",
 		"backend_only": "true",
 	} {
 		got, ok := sel[key]

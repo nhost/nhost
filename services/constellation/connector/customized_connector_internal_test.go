@@ -203,6 +203,45 @@ func (f *groupedCollectionFake) HasSelectableJoinColumn(_, _, name string) bool 
 	return name == "itemLabel"
 }
 
+func (f *groupedCollectionFake) HasSelectRowLimit(schema, table, role string) bool {
+	return schema == "public" && table == "kids" && role == "reader"
+}
+
+func TestCustomizedConnectorForwardsSelectRowLimit(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name, schema, table, role string
+		capable, want             bool
+	}{
+		{"native table", "public", "kids", "reader", true, true},
+		{"wrong schema", "other", "kids", "reader", true, false},
+		{"prefixed name", "public", "pfx_kids", "reader", true, false},
+		{"different role", "public", "kids", "admin", true, false},
+		{"no inner capability", "public", "kids", "reader", false, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var inner Connector = &fakeConnector{schema: teamSchema()}
+			if tt.capable {
+				inner = &groupedCollectionFake{Connector: inner}
+			}
+
+			wrapper, err := newCustomizedConnector("target", inner,
+				metadata.Customization{RootFieldsPrefix: "pfx_"}, customization.FlavorDatabase)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got := wrapper.HasSelectRowLimit(tt.schema, tt.table, tt.role); got != tt.want {
+				t.Errorf("HasSelectRowLimit(%q, %q, %q) = %t, want %t",
+					tt.schema, tt.table, tt.role, got, tt.want)
+			}
+		})
+	}
+}
+
 func (f *groupedCollectionFake) ExecuteGroupedCollection(
 	_ context.Context, req groupedaggregate.Request, role string,
 	session map[string]any, logger *slog.Logger,
@@ -252,7 +291,7 @@ func TestCustomizedConnectorForwardsTargetCapabilities(t *testing.T) {
 	}
 
 	req := groupedaggregate.Request{
-		TableSchema: "public", TableName: "kids",
+		TableSchema: "public", TableName: "kids", SkipSelectLimit: true,
 		JoinColumns: []string{"itemLabel"}, JoinTuples: [][]any{{"first"}, {"second"}},
 	}
 	session := map[string]any{"x-hasura-user-id": "1"}
