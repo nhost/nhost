@@ -76,7 +76,9 @@ test('should create and delete a cron trigger with transforms', async ({
   await page.waitForURL(cronTriggersRoute);
 
   await page.getByRole('button', { name: /new webhook job/i }).click();
-  await expect(page.getByText(/create webhook job/i)).toBeVisible();
+  await expect(
+    page.getByRole('dialog', { name: 'Create webhook job', exact: true }),
+  ).toBeVisible();
 
   await fillBasicFields({ page, triggerName: cronTriggerName });
 
