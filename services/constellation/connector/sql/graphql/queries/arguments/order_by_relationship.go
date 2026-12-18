@@ -148,28 +148,6 @@ func buildRelationshipOrderItems(
 			continue
 		}
 
-		if name, ok := strings.CutSuffix(child.Name, "_aggregate"); ok {
-			if computed := target.ComputedTableFromGraphqlName(name, role); computed != nil {
-				computedItems, err := appendComputedTableOrderBy(
-					target, computed, child.Value, alias, role, sessionVariables, gen,
-				)
-				if err != nil {
-					return nil, err
-				}
-
-				for _, item := range computedItems {
-					items = append(items, OrderByItem{
-						Column: "", Direction: item.Direction,
-						term: newRelationshipOrderTerm(
-							rel, target, parentSource, alias, item.term, role, sessionVariables,
-						),
-					})
-				}
-
-				continue
-			}
-		}
-
 		nested, err := buildNestedRelationshipOrderItems(
 			target, child, alias, role, sessionVariables, gen,
 		)
@@ -202,6 +180,14 @@ func buildNestedRelationshipOrderItems(
 	sessionVariables map[string]any,
 	gen *orderByAliasGen,
 ) ([]OrderByItem, error) {
+	if name, ok := strings.CutSuffix(child.Name, "_aggregate"); ok {
+		if computed := target.ComputedTableFromGraphqlName(name, role); computed != nil {
+			return appendComputedTableOrderBy(
+				target, computed, child.Value, parentAlias, role, sessionVariables, gen,
+			)
+		}
+	}
+
 	childRel := target.Relationship(child.Name)
 	if childRel == nil ||
 		(child.Value.Kind != ast.ObjectValue && child.Value.Kind != ast.NullValue) {
