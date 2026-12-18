@@ -18,6 +18,8 @@ capacity; the fleet can allocate larger instances.
   Browser suites select full labels from their matrix's `runner` field:
   `nhost-x86_64-2c4g` for main/onboarding and `nhost-x86_64-4c8g` for the local
   container stack. Runner labels are used verbatim, not built from size suffixes.
+- The documentation screenshot check uses `nhost-x86_64-4c8g` as its reference
+  environment. The capture runner starts and removes its own Docker stacks.
 - CLI new-project tests stay on x86_64 to consume their x86_64 artifacts.
   CLI `build-multiplatform` also stays on x86_64 to share its cached
   `cli-multiplatform` derivation with `publish-npm` on `ubuntu-latest`.
@@ -264,15 +266,18 @@ nix build "path:.#checks.$system.ci" --no-link --print-build-logs
 nix build "path:.#checks.$system.nixops" --no-link --print-build-logs
 ```
 
-`path:` includes untracked files. The CI check supplies PyYAML and the
-`CI_FILES`/`SYNC_CI` fixtures; a bare host Python invocation may lack them.
+`path:` includes untracked files. The CI check supplies PyYAML, Pillow,
+diffutils, and the `CI_FILES`/`SYNC_CI` fixtures. A bare host Python
+invocation may lack those dependencies.
 It is also part of the nixops check. `ci/`-only changes trigger nixops checks
 without changing the shared `packages.<system>.nixops` toolchain cache gate.
 Tests run offline with mocked Nix/AWS/Docker interfaces; they do not exercise
 runner availability, OIDC, registry access, or platform integration tests.
 
-For targeted Python runs, use a Nix interpreter built with PyYAML; adding
-`nixpkgs#python3Packages.pyyaml` to `nix shell` alone does not extend its import path.
+For targeted runs of `ci/tests`, use a Nix Python interpreter built with
+PyYAML and Pillow, and put `cmp` from diffutils on `PATH`. Adding a Python
+package to `nix shell` on its own does not extend the interpreter's import
+path.
 
 When verifying cached derivation handoffs with `nix derivation show`, Nix 2.34
 wraps results in `derivations` and uses store basenames in `inputs.drvs`.

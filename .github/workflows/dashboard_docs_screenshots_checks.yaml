@@ -1,0 +1,130 @@
+---
+name: "dashboard: documentation screenshots"
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/dashboard_docs_screenshots_checks.yaml"
+      - ".github/workflows/wf_detect_changes.yaml"
+      - ".github/actions/check-permissions/**"
+      - ".github/actions/setup-nix/**"
+      - ".github/actions/cache-nix/**"
+      - "flake.nix"
+      - "flake.lock"
+      - "nixops/**"
+      - "build/**"
+      - ".npmrc"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "dashboard/**"
+      - "packages/nhost-js/**"
+      - "docs/src/content/docs/**"
+      - "docs/public/images/**"
+      - "services/storage/Makefile"
+      - "services/storage/project.nix"
+      - "services/storage/build/clamav/**"
+  merge_group:
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name == 'pull_request_target' &&
+    format('pr-{0}', github.event.pull_request.number) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+
+jobs:
+  detect-changes:
+    uses: ./.github/workflows/wf_detect_changes.yaml
+    with:
+      patterns: |
+        .github/workflows/dashboard_docs_screenshots_checks.yaml
+        .github/workflows/wf_detect_changes.yaml
+        .github/actions/check-permissions/**
+        .github/actions/setup-nix/**
+        .github/actions/cache-nix/**
+        flake.nix
+        flake.lock
+        nixops/**
+        build/**
+        .npmrc
+        package.json
+        pnpm-lock.yaml
+        pnpm-workspace.yaml
+        dashboard/**
+        packages/nhost-js/**
+        docs/src/content/docs/**
+        docs/public/images/**
+        services/storage/Makefile
+        services/storage/project.nix
+        services/storage/build/clamav/**
+
+  check-permissions:
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: nhost-aarch64-1c1g
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/check-permissions
+
+  screenshots:
+    needs: [detect-changes, check-permissions]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: nhost-x86_64-4c8g
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out approved revision
+        uses: actions/checkout@v7
+        with:
+          ref: >-
+            ${{ github.event_name == 'pull_request_target' &&
+            github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+
+      - name: Configure AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: >-
+            ${{ format('arn:aws:iam::{0}:role/github-actions-nhost-{1}',
+            secrets.AWS_PRODUCTION_CORE_ACCOUNT_ID, github.event.repository.name) }}
+          aws-region: eu-central-1
+
+      - name: Set up Nix with cache
+        uses: ./.github/actions/setup-nix
+        with:
+          NAME: dashboard
+          NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
+          NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and load local images
+        run: |
+          nix path-info --derivation .#devShells.x86_64-linux.dashboard-docs-screenshots >> "$NIX_CACHE_ROOTS"
+          nix develop .#dashboard-docs-screenshots -c make -C dashboard dev-env-docs-screenshots-build
+
+      - name: Verify the checked-in dashboard screenshots
+        id: capture
+        env:
+          DOCS_SCREENSHOT_REPORT_DIR: ${{ runner.temp }}/dashboard-doc-screenshots
+        run: nix develop .#dashboard-docs-screenshots -c pnpm --dir dashboard capture:check
+
+      - name: Upload screenshots and traces
+        if: failure() && steps.capture.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-doc-screenshot-differences
+          path: ${{ runner.temp }}/dashboard-doc-screenshots/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Store Nix cache
+        if: always() && env.NIX_CACHE_ROOTS != ''
+        uses: ./.github/actions/cache-nix
+        with:
+          ROOTS_FILE: ${{ env.NIX_CACHE_ROOTS }}
+          NIX_CACHE_PRIV_KEY: ${{ secrets.NIX_CACHE_PRIV_KEY }}
+          NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
