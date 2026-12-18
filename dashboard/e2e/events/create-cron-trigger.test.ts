@@ -21,17 +21,17 @@ async function fillBasicFields({
 }) {
   await page.getByPlaceholder('cron_trigger_name').fill(triggerName);
   await page
-    .getByPlaceholder(/describe what this webhook job does/i)
+    .getByRole('textbox', { name: 'Description', exact: true })
     .fill('E2E test cron trigger');
   await page
-    .getByPlaceholder(/httpbin\.org/i)
+    .getByPlaceholder('Paste a URL or search your functions')
     .fill(
       `https://${TEST_PROJECT_SUBDOMAIN}.hasura.eu-central-1.staging.nhost.run/healthz`,
     );
 
   const dialog = page.getByRole('dialog');
   const scheduleInput = dialog.getByRole('textbox', {
-    name: 'Schedule (Cron Expression)',
+    name: 'Schedule',
     exact: true,
   });
   await dialog
@@ -53,8 +53,8 @@ async function deleteCronTrigger({
   page: Page;
   triggerName: string;
 }) {
-  await page.getByRole('button', { name: `${triggerName} actions` }).click();
-  await page.getByRole('menuitem', { name: /^delete$/i }).click();
+  await expect(page.getByRole('heading', { name: triggerName, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete job', exact: true }).click();
 
   await expect(
     page.getByRole('heading', { name: /delete webhook job/i }),
@@ -82,7 +82,7 @@ test('should create and delete a cron trigger with transforms', async ({
 
   await fillBasicFields({ page, triggerName: cronTriggerName });
 
-  await page.getByText('Retry and Headers Settings').click();
+  await page.getByRole('tab', { name: 'Delivery', exact: true }).click();
 
   await page.getByPlaceholder(/number of retries/i).fill('3');
   await page.getByPlaceholder(/retry interval/i).fill('15');
@@ -93,13 +93,15 @@ test('should create and delete a cron trigger with transforms', async ({
   await page.getByPlaceholder('Header name').fill('X-Custom-Header');
   await page.getByPlaceholder('Header value').fill('test-value');
 
-  await page.getByText('Request Options').click();
+  await page.getByRole('tab', { name: 'Request', exact: true }).click();
 
-  await page.getByRole('button', { name: /add options transform/i }).click();
-  await page.getByRole('radio', { name: 'PUT' }).click();
-  await page.getByPlaceholder(/url template/i).fill('/api/webhook');
+  await page.getByRole('switch', { name: 'Transform request options' }).click();
+  await page.getByRole('combobox', { name: 'Request method' }).click();
+  await page.getByRole('option', { name: 'PUT', exact: true }).click();
+  await page.getByPlaceholder('/path (optional)').fill('/api/webhook');
 
-  await page.getByRole('button', { name: /add payload transform/i }).click();
+  await page.getByRole('tab', { name: 'Payload', exact: true }).click();
+  await page.getByRole('switch', { name: 'Transform payload' }).click();
 
   await page.getByRole('button', { name: /^create$/i }).click();
 
