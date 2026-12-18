@@ -1,4 +1,4 @@
-import { getCronScheduleKind } from '@/features/orgs/projects/events/common/components/CronScheduleInput/cron-schedule';
+import { getCronScheduleKind } from './CronScheduleInput/cron-schedule';
 
 const SCHEDULE_FIELDS = ['Minute', 'Hour', 'Day', 'Month', 'Weekday'];
 

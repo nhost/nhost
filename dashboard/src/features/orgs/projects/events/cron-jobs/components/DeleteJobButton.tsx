@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import JobIconButton from '@/features/orgs/projects/events/cron-jobs/components/JobIconButton';
+import JobIconButton from './JobIconButton';
 
 export default function DeleteJobButton({
   onClick,

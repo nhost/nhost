@@ -48,32 +48,21 @@ export function describeCronSchedule(schedule: string): string {
   if (!weekday || rest.length || month !== '*') {
     return schedule;
   }
-  if (weekday === '*' && minute === '0') {
-    const hourlyStep = /^\*\/(\d+)$/.exec(hour);
-    if (day === '*' && hourlyStep) {
-      return `Every ${hourlyStep[1]} hours`;
-    }
-    if (hour === '0' && /^\d{1,2}$/.test(day)) {
-      return `Monthly, on day ${Number(day)}`;
-    }
-  }
-  if (day !== '*') {
-    return schedule;
+  return describeFields(minute, hour, day, weekday) ?? schedule;
+}
+
+function describeFields(
+  minute: string,
+  hour: string,
+  day: string,
+  weekday: string,
+) {
+  const recurring = describeRecurring(minute, hour, day, weekday);
+  if (recurring || day !== '*') {
+    return recurring;
   }
   if (weekday === '*' && hour === '*') {
-    if (minute === '*') {
-      return 'Every minute';
-    }
-    const step = /^\*\/(\d+)$/.exec(minute);
-    if (step) {
-      return `Every ${step[1]} minutes`;
-    }
-    if (minute === '0') {
-      return 'Every hour';
-    }
-    if (/^\d{1,2}$/.test(minute)) {
-      return `At minute ${minute} of every hour`;
-    }
+    return describeMinute(minute);
   }
   if (/^\d{1,2}$/.test(minute) && /^\d{1,2}$/.test(hour)) {
     const time = `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`;
@@ -84,5 +73,40 @@ export function describeCronSchedule(schedule: string): string {
       return `Weekdays at ${time}`;
     }
   }
-  return schedule;
+  return undefined;
+}
+
+function describeRecurring(
+  minute: string,
+  hour: string,
+  day: string,
+  weekday: string,
+) {
+  if (weekday === '*' && minute === '0') {
+    const hourlyStep = /^\*\/(\d+)$/.exec(hour);
+    if (day === '*' && hourlyStep) {
+      return `Every ${hourlyStep[1]} hours`;
+    }
+    if (hour === '0' && /^\d{1,2}$/.test(day)) {
+      return `Monthly, on day ${Number(day)}`;
+    }
+  }
+  return undefined;
+}
+
+function describeMinute(minute: string) {
+  if (minute === '*') {
+    return 'Every minute';
+  }
+  const step = /^\*\/(\d+)$/.exec(minute);
+  if (step) {
+    return `Every ${step[1]} minutes`;
+  }
+  if (minute === '0') {
+    return 'Every hour';
+  }
+  if (/^\d{1,2}$/.test(minute)) {
+    return `At minute ${minute} of every hour`;
+  }
+  return undefined;
 }

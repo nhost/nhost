@@ -1,1 +1,1 @@
-export { default } from '@/pages/orgs/[orgSlug]/projects/[appSubdomain]/events/cron-jobs';
+export { default } from './index';
