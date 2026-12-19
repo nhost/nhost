@@ -57,6 +57,21 @@ connection. Handle `stop_reason` separately for truncated replies or refusals.
 Let the iterator finish before sending another request on the same session;
 the service can still hold the session lock when it sends `done`.
 
+# Context and usage
+
+With [context management](/products/ai/agents/context-management), each model
+request starts with a `context_usage` estimate. A `context_compacted` event
+comes first if the service compacted more history. Use the latest estimate
+for a context meter. A separate `usage` event reports provider metrics when
+available, even without context management. A single turn can include several
+model requests, including after tool approval.
+
+Call `session.getContextUsage()` to restore the most recent saved estimate.
+Use `session.getUsageSummary()` for totals with reporting coverage and
+`session.getTurnMetrics()` for individual requests and tools. These opt-in
+[GraphQL reads](/products/ai/agents/sessions-and-streaming#saved-session-metrics)
+don't change the permissions required to resume a session.
+
 # Tool approval
 
 If any tool call requires approval, the service pauses the entire batch.
@@ -90,8 +105,9 @@ for await (const event of session.sendMessage("Search for X")) {
 # Resuming an existing session
 
 Use `resumeSession` to fetch the stored messages of a session and continue
-the conversation. The returned session has a populated `history` field
-plus the same `sendMessage` as a new session:
+the conversation. This requires [permission to read `tool_calls`](/products/ai/agents#aiagent_messages).
+The returned session has a populated `history` field plus the same
+`sendMessage` as a new session:
 
 ```ts
 const nhost = createClient({
@@ -184,15 +200,16 @@ new AgentSession(params: object): AgentSession;
 
 ##### Parameters
 
-| Parameter              | Type                                                                                                                                                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `params`               | \{ `agentID?`: `string`; `baseURL`: `string`; `enhancedFetch`: [`FetchFunction`](./fetch#fetchfunction); `history?`: [`AgentHistoryMessage`](#agenthistorymessage)[]; `id`: `string`; `userID?`: `string`; \} |
-| `params.agentID?`      | `string`                                                                                                                                                                                                       |
-| `params.baseURL`       | `string`                                                                                                                                                                                                       |
-| `params.enhancedFetch` | [`FetchFunction`](./fetch#fetchfunction)                                                                                                                                                                      |
-| `params.history?`      | [`AgentHistoryMessage`](#agenthistorymessage)[]                                                                                                                                                                |
-| `params.id`            | `string`                                                                                                                                                                                                       |
-| `params.userID?`       | `string`                                                                                                                                                                                                       |
+| Parameter               | Type                                                                                                                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `params`                | \{ `agentID?`: `string`; `baseURL`: `string`; `enhancedFetch`: [`FetchFunction`](./fetch#fetchfunction); `graphqlClient?`: [`Client`](./graphql#client); `history?`: [`AgentHistoryMessage`](#agenthistorymessage)[]; `id`: `string`; `userID?`: `string`; \} |
+| `params.agentID?`       | `string`                                                                                                                                                                                                                                                        |
+| `params.baseURL`        | `string`                                                                                                                                                                                                                                                        |
+| `params.enhancedFetch`  | [`FetchFunction`](./fetch#fetchfunction)                                                                                                                                                                                                                       |
+| `params.graphqlClient?` | [`Client`](./graphql#client)                                                                                                                                                                                                                                   |
+| `params.history?`       | [`AgentHistoryMessage`](#agenthistorymessage)[]                                                                                                                                                                                                                 |
+| `params.id`             | `string`                                                                                                                                                                                                                                                        |
+| `params.userID?`        | `string`                                                                                                                                                                                                                                                        |
 
 ##### Returns
 
@@ -208,6 +225,64 @@ new AgentSession(params: object): AgentSession;
 | <a id="property-userid"></a> `userID?`   | `readonly` | `string`                                        | Hasura user id stored on the session row, when available.                                                                                                                                                        |
 
 ### Methods
+
+#### getContextUsage()
+
+```ts
+getContextUsage(options?: RequestInit): Promise<ContextUsageEvent | null>;
+```
+
+Read the last saved assistant request's pre-request estimate. Returns null
+when no request is visible or the latest one has no snapshot.
+
+##### Parameters
+
+| Parameter  | Type          |
+| ---------- | ------------- |
+| `options?` | `RequestInit` |
+
+##### Returns
+
+`Promise`&lt;[`ContextUsageEvent`](#contextusageevent) \| `null`&gt;
+
+#### getTurnMetrics()
+
+```ts
+getTurnMetrics(input?: TurnMetricsOptions, options?: RequestInit): Promise<TurnMetricsPage>;
+```
+
+Read saved model and tool steps newest first. A turn can span pages.
+Group steps by turnID, not by assistant message or approval request.
+
+##### Parameters
+
+| Parameter  | Type                                        |
+| ---------- | ------------------------------------------- |
+| `input?`   | [`TurnMetricsOptions`](#turnmetricsoptions) |
+| `options?` | `RequestInit`                               |
+
+##### Returns
+
+`Promise`&lt;[`TurnMetricsPage`](#turnmetricspage)&gt;
+
+#### getUsageSummary()
+
+```ts
+getUsageSummary(options?: RequestInit): Promise<SessionUsageSummary>;
+```
+
+Sum reported usage across visible saved requests, without reading message
+content. Requires aggregation permission on ai.agent_messages.
+
+##### Parameters
+
+| Parameter  | Type          |
+| ---------- | ------------- |
+| `options?` | `RequestInit` |
+
+##### Returns
+
+`Promise`&lt;[`SessionUsageSummary`](#sessionusagesummary)&gt;
 
 #### resumeToolDecisions()
 
@@ -534,6 +609,12 @@ the same conversation. If the last history entry is a `tool_call`, all
 tool calls with the same `id` are the pending batch. Review them and use
 `resumeToolDecisions` before sending a new message.
 
+The role needs `select` on the [message history columns](/products/ai/agents#aiagent_messages),
+including `seq` for ordering, plus `ai.agent_messages.tool_calls` for tool calls
+and pending approvals. Only grant access to `tool_calls` to trusted clients:
+it can contain private provider data. Otherwise, use `agentSession(sessionID)`
+and query only the history fields you need.
+
 `options` is forwarded to the GraphQL query — useful for per-call role
 impersonation or an `AbortSignal`. Pass request options separately to
 `sendMessage` or `resumeToolDecisions` for streaming requests.
@@ -567,6 +648,99 @@ content: string;
 
 ```ts
 type: "content_delta";
+```
+
+---
+
+## ContextCompactedEvent
+
+The service compacted earlier turns before this request's `context_usage`.
+Reusing an existing checkpoint alone does not produce this event.
+
+### Properties
+
+#### durationMs
+
+```ts
+durationMs: number;
+```
+
+#### estimatedTokensAfter
+
+```ts
+estimatedTokensAfter: number;
+```
+
+#### estimatedTokensBefore
+
+```ts
+estimatedTokensBefore: number;
+```
+
+#### messagesCompacted
+
+```ts
+messagesCompacted: number;
+```
+
+Messages newly compacted for this request, not a session total.
+
+#### messagesRetained
+
+```ts
+messagesRetained: number;
+```
+
+#### strategy
+
+```ts
+strategy: "vcc";
+```
+
+#### type
+
+```ts
+type: "context_compacted";
+```
+
+---
+
+## ContextUsageEvent
+
+Estimated input for one model request, sent when the agent has a context window.
+
+### Properties
+
+#### availableTokens
+
+```ts
+availableTokens: number;
+```
+
+Remaining input budget after reserving space for the reply.
+
+#### contextWindow
+
+```ts
+contextWindow: number;
+```
+
+#### estimatedInputTokens
+
+```ts
+estimatedInputTokens: number;
+```
+
+#### reservedOutputTokens
+
+```ts
+reservedOutputTokens: number;
+```
+
+#### type
+
+```ts
+type: "context_usage";
 ```
 
 ---
@@ -612,6 +786,36 @@ type: "error";
 
 ---
 
+## MetricTotal
+
+A sum over just the requests that reported this field.
+
+### Type Parameters
+
+| Type Parameter                    | Default type |
+| --------------------------------- | ------------ |
+| <a id="type-parameter-t"></a> `T` | `number`     |
+
+### Properties
+
+#### reported
+
+```ts
+reported: number;
+```
+
+Compare with SessionUsageSummary.requests to identify partial sums.
+
+#### total
+
+```ts
+total: T | null;
+```
+
+Null if no request reported this metric. A reported zero counts.
+
+---
+
 ## NewAgentSessionInput
 
 Input for [Client.newAgentSession](#newagentsession).
@@ -641,6 +845,70 @@ sessionID: string;
 ```
 
 The existing session to resume.
+
+---
+
+## SessionUsageSummary
+
+Consumption across saved requests, not the current context size or a billing ledger.
+
+### Properties
+
+#### cacheReadTokens
+
+```ts
+cacheReadTokens: MetricTotal;
+```
+
+#### cacheWriteTokens
+
+```ts
+cacheWriteTokens: MetricTotal;
+```
+
+#### costUSD
+
+```ts
+costUSD: MetricTotal<string>;
+```
+
+#### inputTokens
+
+```ts
+inputTokens: MetricTotal;
+```
+
+#### outputTokens
+
+```ts
+outputTokens: MetricTotal;
+```
+
+#### reasoningTokens
+
+```ts
+reasoningTokens: MetricTotal;
+```
+
+#### requests
+
+```ts
+requests: number;
+```
+
+#### toolCalls
+
+```ts
+toolCalls: number;
+```
+
+Saved tool results, including denied and skipped calls.
+
+#### totalTokens
+
+```ts
+totalTokens: MetricTotal;
+```
 
 ---
 
@@ -890,6 +1158,221 @@ type: "tool_use_start";
 
 ---
 
+## TurnMetric
+
+One saved model request or tool result. Does not include message content.
+
+### Properties
+
+#### compaction
+
+```ts
+compaction: ContextCompactedEvent | null;
+```
+
+#### context
+
+```ts
+context: ContextUsageEvent | null;
+```
+
+#### createdAt
+
+```ts
+createdAt: string;
+```
+
+#### durationMs
+
+```ts
+durationMs: number | null;
+```
+
+#### id
+
+```ts
+id: string;
+```
+
+#### model
+
+```ts
+model: string | null;
+```
+
+#### provider
+
+```ts
+provider: string | null;
+```
+
+#### role
+
+```ts
+role: "assistant" | "tool";
+```
+
+#### status
+
+```ts
+status: string | null;
+```
+
+#### stopReason
+
+```ts
+stopReason: string | null;
+```
+
+#### timeToFirstTokenMs
+
+```ts
+timeToFirstTokenMs: number | null;
+```
+
+#### toolName
+
+```ts
+toolName: string | null;
+```
+
+#### turnID
+
+```ts
+turnID: string;
+```
+
+#### usage
+
+```ts
+usage: UsageEvent | null;
+```
+
+---
+
+## TurnMetricsCursor
+
+Position in the session's message order. Keep the sequence as a decimal string.
+
+### Properties
+
+#### createdAt
+
+```ts
+createdAt: string;
+```
+
+#### seq
+
+```ts
+seq: string;
+```
+
+---
+
+## TurnMetricsOptions
+
+### Properties
+
+#### before?
+
+```ts
+before?: TurnMetricsCursor;
+```
+
+Pass the previous page's nextCursor to load older steps.
+
+#### limit?
+
+```ts
+limit?: number;
+```
+
+Maximum number of steps, not turns. Defaults to 20, at most 100.
+
+---
+
+## TurnMetricsPage
+
+### Properties
+
+#### nextCursor
+
+```ts
+nextCursor: TurnMetricsCursor | null;
+```
+
+#### steps
+
+```ts
+steps: TurnMetric[];
+```
+
+---
+
+## UsageEvent
+
+Provider-reported usage for one model request. A turn can make several
+requests. Missing fields mean the provider did not report those metrics.
+
+### Properties
+
+#### cacheReadTokens?
+
+```ts
+cacheReadTokens?: number;
+```
+
+#### cacheWriteTokens?
+
+```ts
+cacheWriteTokens?: number;
+```
+
+#### costUSD?
+
+```ts
+costUSD?: string;
+```
+
+Reported USD cost as a decimal string, without rounding.
+
+#### inputTokens?
+
+```ts
+inputTokens?: number;
+```
+
+Includes cache reads and writes.
+
+#### outputTokens?
+
+```ts
+outputTokens?: number;
+```
+
+Includes reasoning tokens.
+
+#### reasoningTokens?
+
+```ts
+reasoningTokens?: number;
+```
+
+#### totalTokens?
+
+```ts
+totalTokens?: number;
+```
+
+#### type
+
+```ts
+type: "usage";
+```
+
+---
+
 ## UserHistoryMessage
 
 A user message already persisted in an agent session.
@@ -926,7 +1409,10 @@ type: "user";
 
 ```ts
 type AgentEvent =
+  | ContextUsageEvent
+  | ContextCompactedEvent
   | ContentDeltaEvent
+  | UsageEvent
   | ToolUseStartEvent
   | ToolCallEvent
   | ToolResultEvent

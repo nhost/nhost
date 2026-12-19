@@ -459,6 +459,27 @@ query: string;
 
 The GraphQL query or mutation string
 
+#### responseReviver?
+
+```ts
+responseReviver?: (key: string, value: unknown, context?: object) => unknown;
+```
+
+Optional JSON.parse reviver for response scalars such as high-precision decimals.
+
+##### Parameters
+
+| Parameter         | Type                       |
+| ----------------- | -------------------------- |
+| `key`             | `string`                   |
+| `value`           | `unknown`                  |
+| `context?`        | \{ `source?`: `string`; \} |
+| `context.source?` | `string`                   |
+
+##### Returns
+
+`unknown`
+
 #### variables?
 
 ```ts

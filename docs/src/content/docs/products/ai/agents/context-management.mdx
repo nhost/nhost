@@ -1,0 +1,271 @@
+---
+title: Context Management
+description: Set an input budget for an AI agent, keep long conversations usable with compaction and recall, and monitor context and token usage in JavaScript.
+keywords: ["AI agents", "context window", "compaction", "recall", "tokens", "checkpoints", "JavaScript"]
+---
+
+A session can outgrow the amount of text a model can read in one request. **Context management
+limits what the model sees without shortening the conversation in your app.** You keep sending
+messages to the same session. The AI service shortens large tool results, replaces older turns
+with excerpts, and lets the model look up details when it needs them.
+
+For example, a support agent might look up hundreds of invoices early in a conversation. Later,
+the model might see only that the lookup succeeded and the ID of the result. If the user asks
+about a specific invoice, the model can use `recall` to read the original result. It doesn't
+have to run the lookup again. To get the **current** invoice status, it should query the source
+instead.
+
+## Enable context management
+
+[Deploy the AI service](/products/ai#deploy-the-current-service) with `nhost/ai:0.2.0` or later.
+Version 0.1.0 doesn't support `contextConfig`.
+
+Choose a window that both your model and gateway support. As an agent administrator, run this
+mutation with the agent's UUID in `$id`:
+
+```graphql
+mutation SetAgentContext($id: uuid!) {
+  updateAiAgent(
+    pk_columns: { id: $id }
+    _set: { contextConfig: { context_window: 128000 } }
+  ) {
+    id
+    contextConfig
+  }
+}
+```
+
+You can also pass `contextConfig` to [`insertAiAgent`](/products/ai/agents/managing-agents#create-an-agent).
+The field maps to `ai.agents.context_config`. Grant the managing role permission to update that
+column and select the fields the mutation returns. Chat users don't need those permissions.
+
+The setting applies to the agent's sessions, including existing ones, on the next message or
+approval request. You don't need to send history or settings with each message. To turn context
+management off, set `contextConfig` to `{}`. This default replays the full conversation without
+pruning, compaction, or recall.
+
+To check the setting, send a short message and look for `context_usage` in the stream. You don't
+need a long conversation to see this event. `context_compacted` appears only when the service
+actually replaces older turns.
+
+## How the budget works
+
+The **context window** covers input and output. The service reserves space for the reply and uses
+the rest as the **input budget**. In the example, it reserves 16,000 of 128,000 tokens, leaving
+112,000 for instructions, tool definitions, messages, tool arguments, and results. The reserve
+doesn't set the provider's output limit.
+
+A **turn** starts with a user message. It can include several model requests, tool calls, and
+approval pauses. Before each model request, the service estimates the input size and applies
+these rules with the default settings:
+
+1. **Cap tool results.** Each result contributes at most 8,000 tokens of text, even in a short
+   conversation. The shortened text points to the original message.
+2. **Prune older results.** Above 60% of the budget (67,200 tokens), the service shortens eligible
+   results to 64 tokens, oldest first. A result becomes eligible after three newer user messages.
+3. **Compact earlier turns.** At 85% (95,200 tokens), the service aims to bring the input down to
+   35% (39,200 tokens). It keeps recent turns together and never splits the current turn, even
+   across an approval. The target isn't a hard limit.
+4. **Fit the current turn.** If the input still exceeds the budget, the service can shorten tool
+   results regardless of age and omit the excerpts. If the request still doesn't fit, it stops
+   before calling the model. See [Troubleshooting](#troubleshooting).
+
+Estimates start at about three bytes per token plus message overhead. If the provider reports
+more input tokens, the service adjusts the next estimate in the same request loop. Different
+models count tokens differently. Leave some headroom if your provider rejects large requests.
+
+### What compaction keeps
+
+The `vcc` strategy quotes earlier user and assistant text, tool names, outcomes, and original
+message IDs. It omits tool output and labels the excerpts as untrusted history. Compaction
+doesn't call a second model. The excerpts take at most one eighth of the input budget, up to
+`max_summary_tokens`. Older details can drop out. Put rules the agent must always follow in
+its `instructions`, not in an early chat message.
+
+After compaction the service can save one **checkpoint** per session. A checkpoint caches the
+excerpts so later requests can read just the newer messages. If the cache is unavailable or you
+change the agent's provider, model, instructions, tools, or context settings, the service can
+rebuild the context from history. Editing, deleting, or inserting messages earlier in the
+conversation invalidates the checkpoint. Deleting a session removes its checkpoint.
+
+Your app still receives the original tool results over the stream and can read the original
+messages through [GraphQL](/products/ai/agents/sessions-and-streaming#retrieve-messages). Don't
+use compaction to delete sensitive data. Keep `ai.agent_context_checkpoints` private to the
+service because its excerpts can contain user data.
+
+## Recall earlier messages
+
+With a context window, the service adds the `recall` tool by default. The model decides when to
+use it. Your app doesn't need a recall endpoint, embeddings, or a `toolsConfig` entry. If exact
+wording matters, ask the agent to look up the original message or read it through GraphQL.
+
+The model can use one of these arguments per call:
+
+| Example tool input | What the model gets |
+| --- | --- |
+| `{"query":"invoice overdue"}` | Messages containing both terms, newest first. Search ignores case. |
+| `{"expand":["<message UUID>"]}` | Original text for the specified IDs, including public tool arguments. |
+| `{"range":["<first UUID>","<last UUID>"]}` | Messages in chronological order, including both endpoints. |
+
+`page` starts at 1. For a long message, the model can expand a single UUID with a byte `offset`
+(starting at 0) and `limit`. A clipped response gives the next offset. Each page fits the smaller
+of the recall and tool result limits. A further cap of one quarter of the input budget applies,
+with a minimum of 64 tokens for that cap. After the next user message, earlier recall results
+contribute at most 64 tokens each to model input, even below the pruning threshold.
+
+Recall can read only the current session, including compacted messages and results from the
+current turn. It excludes previous recall output and private provider state. Your app receives
+ordinary `tool_call` and `tool_result` events for `recall`. Each lookup can add a model request
+and incur more token charges.
+
+:::caution[Protect session access]
+Anyone who can chat in a session could ask the agent to recall earlier content. Restrict
+[session access](/products/ai/agents#permissions) even if the caller can't query messages directly.
+To keep compaction but disable lookups, set `recall.enabled` to `false` in `contextConfig`.
+:::
+
+## Tune the settings
+
+Start with `context_window` alone. If tool output crowds out the conversation, lower
+`tool_results.max_tokens`. If the agent loses recent details too soon, increase
+`keep_recent_tokens` and leave enough room in `target_ratio` for those turns.
+
+For example, use this `contextConfig` to limit each tool result to 2,000 tokens, compact earlier,
+and disable recall. `_set` replaces the whole JSON object. Include any overrides you want to keep.
+
+```json
+{
+  "context_window": 128000,
+  "tool_results": { "max_tokens": 2000 },
+  "compaction": { "trigger_ratio": 0.75 },
+  "recall": { "enabled": false }
+}
+```
+
+Use the nested keys below. Only the two ratios accept decimals. Enter counts as whole numbers
+without decimal points. PostgreSQL rejects unknown keys and invalid combinations. It checks the
+recall limits even when `recall.enabled` is `false`. Defaults apply to omitted keys, including
+when you override only one ratio.
+
+| Setting | Default | Allowed values and effect |
+| --- | --- | --- |
+| `context_window` | Off | 1,024 to 100,000,000 tokens. Required unless the object is empty. |
+| `reserve_tokens` | One eighth of the window | At least 1 and less than `context_window`. Leaves space for output. |
+| `tool_results.max_tokens` | 8,000 | 64 to 100,000,000 tokens per result. |
+| `tool_results.prune_after_turns` | 3 | 1 to 2,147,483,647 newer user messages before early pruning. |
+| `compaction.strategy` | `vcc` | Only `vcc` is available. |
+| `compaction.trigger_ratio` | 0.85 | Greater than `target_ratio` and at most 1. Fraction of the input budget that triggers compaction. |
+| `compaction.target_ratio` | 0.35 | Greater than 0 and below `trigger_ratio`. Fraction to aim for after compaction. |
+| `compaction.keep_recent_tokens` | 24,000 | 1 to 100,000,000 tokens of recent turns. The current turn can exceed this cap. |
+| `compaction.max_summary_tokens` | 4,000 | 64 to 32,000 tokens of excerpts. |
+| `recall.enabled` | `true` | `true` or `false`. Controls the built-in recall tool. |
+| `recall.max_results` | 5 | 1 to 20 messages per page. |
+| `recall.max_tokens` | 8,000 | 64 to 16,000 tokens per page. |
+
+## Monitor context in JavaScript
+
+Use the latest `context_usage` event for a context meter. Don't add the estimates across model
+requests. For consumption, track the separate `usage` events that the provider reports. These
+can arrive even when context management is off.
+
+With the [JavaScript SDK](/reference/javascript/nhost-js/ai), pass the public AI URL including
+`/v1`. This browser example uses an existing session for a signed-in user. It shows the remaining
+budget in a `<meter>` and the latest compaction in an `<output>`. It declines any tool batch
+that requires approval. Replace `denyAll()` with your [approval flow](/reference/javascript/nhost-js/ai#tool-approval)
+if users should review calls.
+
+```html
+<label>Input tokens left <meter id="budget"></meter></label>
+<output id="compaction"></output>
+<p id="reply"></p>
+```
+
+```ts
+import { createClient } from '@nhost/nhost-js';
+import type { UsageEvent } from '@nhost/nhost-js/ai';
+
+const nhost = createClient({
+  subdomain: 'your-subdomain',
+  region: 'your-region',
+  aiUrl: 'https://ai.example.com/v1',
+});
+
+const session = nhost.ai.agentSession('session-uuid');
+const usageReports: UsageEvent[] = [];
+const budget = document.querySelector<HTMLMeterElement>('#budget')!;
+const compaction = document.querySelector<HTMLOutputElement>('#compaction')!;
+const reply = document.querySelector('#reply')!;
+
+for await (const event of session.sendMessage('Which invoice was overdue?')) {
+  switch (event.type) {
+    case 'context_compacted':
+      compaction.value = `Compacted ${event.messagesCompacted} messages`;
+      break;
+    case 'context_usage':
+      budget.max = event.contextWindow - event.reservedOutputTokens;
+      budget.value = event.availableTokens;
+      break;
+    case 'usage':
+      usageReports.push(event);
+      break;
+    case 'content_delta':
+      reply.append(event.content);
+      break;
+    case 'approval_required':
+      await event.denyAll();
+      break;
+    case 'error':
+      console.error(event.error);
+      break;
+  }
+}
+```
+
+Let the iterator finish before sending another message. Handle [stream completion and errors](/products/ai/agents/sessions-and-streaming#sse-events)
+separately from usage reports. Neither a usage report nor a closed connection confirms success.
+
+The SDK adds `ContextCompactedEvent`, `ContextUsageEvent`, and `UsageEvent` to
+[`AgentEvent`](/reference/javascript/nhost-js/ai#agentevent). If your app checks every event type
+in a `switch`, handle the three new cases. Both `sendMessage` and `resumeToolDecisions` yield
+them. See [Context and usage events](/products/ai/agents/sessions-and-streaming#context-and-usage-events)
+for the raw SSE fields, event order, and cost reporting.
+
+## Restore a context meter
+
+When a user reopens a session, call `getContextUsage()` before starting the next stream.
+The AI service saves the same estimate it sent in `context_usage` on each assistant row,
+even when the provider doesn't report usage. This requires migration
+`000011_agent_context_metrics`, the matching Hasura metadata, and
+[read access to the snapshot columns](/products/ai/agents#optional-metric-permissions).
+
+```ts
+const session = nhost.ai.agentSession(sessionID);
+const last = await session.getContextUsage();
+if (last) {
+  const budget = last.contextWindow - last.reservedOutputTokens;
+  const used = budget - last.availableTokens;
+  console.log(`${used} of ${budget} input tokens used on the last saved request`);
+}
+```
+
+The snapshot uses the window and reserve from that request. It excludes the reply and
+doesn't predict how much input will fit next time. Replace it with the next live
+`context_usage` event. If the latest saved request has no snapshot, the SDK returns
+`null`. Don't substitute an older estimate or sum provider usage.
+
+To see which requests compacted messages, read the
+[saved steps](/products/ai/agents/sessions-and-streaming#saved-session-metrics).
+Reusing a checkpoint alone leaves `compaction` set to `null`.
+
+## Troubleshooting
+
+- **GraphQL doesn't recognize `contextConfig`.** First check that you're running `nhost/ai:0.2.0`
+  or later. Then check that the service applied its migrations and metadata and that the managing
+  role has access to `context_config`.
+- **HTTP 400 `invalid context configuration`.** The service rejected the stored settings before
+  streaming a message or approval. The SDK throws a `FetchError` during iteration. Correct the
+  settings or reset `contextConfig` to `{}`.
+- **Stream `error` with `context budget exceeded`.** The service couldn't fit the next request.
+  The user message stays in history. Try a shorter follow-up in the same session so the service
+  can compact the oversized turn. If that fails, shorten the instructions, remove unused tools,
+  or increase the window within the model's limit. Don't resend the same message automatically.

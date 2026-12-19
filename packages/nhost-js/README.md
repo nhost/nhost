@@ -1,6 +1,6 @@
 # Nhost JavaScript SDK
 
-The Nhost JavaScript SDK provides a client-side interface to interact with Nhost services, including authentication, storage, and GraphQL operations.
+Use the Nhost JavaScript SDK to chat with AI agents, authenticate users, manage files, run GraphQL queries and mutations, and call serverless functions.
 
 ## Installation
 
@@ -77,6 +77,11 @@ The Nhost SDK consists of several modules:
 - **Storage**: File upload, download, and management
 - **GraphQL**: Executing queries and mutations against your Hasura GraphQL API
 - **Functions**: Invoking serverless functions
+- **AI**: Managing agent sessions, streaming typed events, approving tool calls, and reading saved context, usage, and turn metrics
+
+To use `nhost.ai`, pass `aiUrl` to `createClient` or `createServerClient`. Use the public URL of your [AI service](https://docs.nhost.io/products/ai/agents), including the API prefix (for example, `https://ai.example.com/v1`). The project subdomain and region alone don't point to this service.
+
+Import types such as `AgentEvent` from `@nhost/nhost-js/ai`. See the [AI SDK reference](https://docs.nhost.io/reference/javascript/nhost-js/ai) for examples.
 
 ## Documentation
 

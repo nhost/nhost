@@ -30,7 +30,9 @@ discovery query. Using a provider name in a mutation does not register that prov
 | Update by primary key | `updateAiAgent` |
 | Delete by primary key | `deleteAiAgent` |
 
-See [Managing Agents](/products/ai/agents/managing-agents) for operation examples and field details.
+Set the `contextConfig` JSON field on `insertAiAgent` or `updateAiAgent` to control the context
+window, compaction, and recall. See [Context Management](/products/ai/agents/context-management)
+for settings and [Managing Agents](/products/ai/agents/managing-agents) for other fields.
 
 ## Agent sessions
 
@@ -59,6 +61,11 @@ examples.
 Applications normally need only `select` permission on the columns they display. The AI service
 writes conversation messages through its internal connection. Keep the raw `toolCalls` field
 restricted if the application does not need tool arguments or opaque provider continuation data.
+
+Use `turnID` to group messages for one user turn. Query assistant rows for provider usage and tool
+rows for execution status. See [Inspect a turn](/products/ai/agents/sessions-and-streaming#inspect-a-turn)
+for an example. The service uses `ai.agent_context_checkpoints` and `ai.agent_sessions.context_revision`
+internally. Don't grant application roles access to them.
 
 ## Auto-embedding configuration
 

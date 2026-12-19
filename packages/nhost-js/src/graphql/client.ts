@@ -29,6 +29,12 @@ export interface GraphQLRequest<TVariables = GraphQLVariables> {
   variables?: TVariables;
   /** Optional name of the operation to execute */
   operationName?: string;
+  /** Optional JSON.parse reviver for response scalars such as high-precision decimals. */
+  responseReviver?: (
+    key: string,
+    value: unknown,
+    context?: { source?: string },
+  ) => unknown;
 }
 
 /**
@@ -170,16 +176,17 @@ export const createAPIClient = (
       headers.set('Content-Type', 'application/json');
     }
 
+    const { responseReviver, ...payload } = request;
     const response = await enhancedFetch(`${url}`, {
       ...options,
       method: 'POST',
       headers,
-      body: JSON.stringify(request),
+      body: JSON.stringify(payload),
     });
 
     const body = await response.text();
     const data: GraphQLResponse<TResponseData> = (
-      body ? JSON.parse(body) : {}
+      body ? JSON.parse(body, responseReviver) : {}
     ) as GraphQLResponse<TResponseData>;
 
     const resp = {

@@ -78,6 +78,10 @@ in agent rows or application code. `OPENAI_API_KEY` and `OPENAI_ORG` configure o
 [auto-embeddings](/products/ai/auto-embeddings), and adapter SDK environment variables do not
 register or configure agent providers.
 
+Starting with `nhost/ai:0.2.0`, the service sends `stream_options.include_usage: true` on Chat
+Completions requests. Your gateway must accept or ignore this option.
+If the provider omits usage, the service sends no [usage event](/products/ai/agents/sessions-and-streaming#context-and-usage-events).
+
 The service validates declarations at startup and refuses to start if any are invalid. An unset,
 empty, or whitespace-only value means no providers. The streaming and approval routes still exist;
 if an otherwise valid request selects an unconfigured provider, it returns HTTP `400` with
@@ -109,8 +113,10 @@ services:
 
 ## Permissions
 
-The AI service creates and tracks the three agent data tables below. It does not install role
-permissions. Configure the operations, column access, and row filters your roles need.
+Configure operations, column access, and row filters for the three application tables below.
+The AI service doesn't install role permissions. Keep the `ai.agent_context_checkpoints` table
+and the `agent_sessions.context_revision` column private to the service. Chat clients don't need
+access to either one.
 
 ### `ai.agents`
 
@@ -124,6 +130,9 @@ permissions. Configure the operations, column access, and row filters your roles
 Restrict writes to `tools_config` to trusted administrators or a server that validates the
 configuration. Tools can send data to external services or run actions with the streaming caller's
 credentials.
+
+Grant access to `context_config` to roles that manage [context budgets and recall](/products/ai/agents/context-management).
+The streaming endpoints read the settings internally.
 
 ### `ai.agent_sessions`
 
@@ -142,9 +151,37 @@ and select all five columns listed above. Apply a row filter to limit which sess
 | --- | --- | --- |
 | `select` | `id`, `seq`, `session_id`, `role`, `content`, `tool_call_id`, `tool_name`, `created_at` | Read conversation history |
 
+The JavaScript SDK's [`resumeSession`](/reference/javascript/nhost-js/ai#resumesession) also
+requires `select` on `tool_calls` to reconstruct tool calls and identify pending approvals.
+Without that permission, GraphQL rejects the history query.
+
+Grant access to `tool_calls` only to trusted clients. It can contain tool arguments and private
+provider data. For other clients, use `nhost.ai.agentSession(sessionID)` to continue the session
+and [query only the messages and fields you display](/products/ai/agents/sessions-and-streaming#retrieve-messages).
+
 The service persists messages through its internal connection. Do not grant application roles
-message write permissions. Grant access to `tool_calls` only if a trusted client needs the raw
-record: it can include tool arguments and opaque provider continuation data.
+message write permissions.
+
+#### Optional metric permissions
+
+For [saved session metrics](/products/ai/agents/sessions-and-streaming#saved-session-metrics),
+grant `select` on `session_id` and `role`, plus the columns for each method you use. Keep the
+same [row filter](#restrict-access-by-user) as for message history.
+
+| Method | Additional columns on `ai.agent_messages` |
+| --- | --- |
+| `getContextUsage()` | `created_at`, `seq`, `context_window`, `estimated_input_tokens`, `reserved_output_tokens`, `available_tokens` |
+| `getUsageSummary()` | `turn_id`, `input_tokens`, `output_tokens`, `total_tokens`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens`, `cost_usd` |
+| `getTurnMetrics()` | All columns in both rows above, plus `id`, `context_compaction`, `provider`, `model`, `tool_name`, `status`, `stop_reason`, `duration_ms`, `time_to_first_token_ms` |
+
+Only `getUsageSummary()` requires **Allow aggregations** (`allow_aggregations: true`) on
+the message table. It queries `aiAgentMessageAggregate`. The other methods query
+`aiAgentMessages`. If you set a row limit, allow one more row than the requested page size
+so the SDK can detect the next page.
+
+None of these methods needs the message content, tool arguments, raw provider usage,
+agent settings, or checkpoint data. If a role shouldn't see costs or model names, use a
+custom GraphQL query that selects only the fields you need.
 
 ### Restrict access by user
 
@@ -238,12 +275,15 @@ instead of bypassing them.
 
 ## Guides
 
-<CardGroup cols={3}>
+<CardGroup cols={2}>
   <Card title="Managing Agents" icon="gear" href="/products/ai/agents/managing-agents">
     Create, update, list, and delete agents through GraphQL.
   </Card>
   <Card title="Sessions & Streaming" icon="headset" href="/products/ai/agents/sessions-and-streaming">
     Start sessions, consume SSE events, and approve tool calls.
+  </Card>
+  <Card title="Context Management" icon="book" href="/products/ai/agents/context-management">
+    Budget tokens, compact long conversations, and recall earlier messages.
   </Card>
   <Card title="Tools" icon="gears" href="/products/ai/agents/tools">
     Configure web search, web fetch, GraphQL, and MCP tools.

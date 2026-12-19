@@ -25,6 +25,8 @@ export type {
   ApprovalDecision,
   ApprovalRequiredEvent,
   ContentDeltaEvent,
+  ContextCompactedEvent,
+  ContextUsageEvent,
   DoneEvent,
   ErrorEvent,
   StopReasonEvent,
@@ -32,6 +34,7 @@ export type {
   ToolDeniedEvent,
   ToolResultEvent,
   ToolUseStartEvent,
+  UsageEvent,
 } from './events';
 export type {
   AgentHistoryMessage,
@@ -80,6 +83,12 @@ export interface Client {
    * the same conversation. If the last history entry is a `tool_call`, all
    * tool calls with the same `id` are the pending batch. Review them and use
    * `resumeToolDecisions` before sending a new message.
+   *
+   * The role needs `select` on the [message history columns](/products/ai/agents#aiagent_messages),
+   * including `seq` for ordering, plus `ai.agent_messages.tool_calls` for tool calls
+   * and pending approvals. Only grant access to `tool_calls` to trusted clients:
+   * it can contain private provider data. Otherwise, use `agentSession(sessionID)`
+   * and query only the history fields you need.
    *
    * `options` is forwarded to the GraphQL query — useful for per-call role
    * impersonation or an `AbortSignal`. Pass request options separately to
@@ -149,6 +158,7 @@ export const createAPIClient = (
     return new AgentSession({
       id,
       agentID: input.agentID,
+      graphqlClient,
       baseURL,
       enhancedFetch: (url, opts) => enhancedFetch(url, opts),
     });
@@ -181,6 +191,7 @@ export const createAPIClient = (
       id: raw.id,
       agentID: raw.agentID,
       userID: raw.userID ?? undefined,
+      graphqlClient,
       baseURL,
       enhancedFetch: (url, opts) => enhancedFetch(url, opts),
       history,
@@ -191,6 +202,7 @@ export const createAPIClient = (
     new AgentSession({
       id: sessionID,
       agentID,
+      graphqlClient,
       baseURL,
       enhancedFetch: (url, options) => enhancedFetch(url, options),
     });

@@ -2,8 +2,51 @@
  * Event types yielded while iterating an agent response stream.
  *
  * The AI service sends raw text for content, tool-start, and error events,
- * and JSON objects for tool calls, tool results, approvals, and stop reasons.
+ * and JSON objects for tools, approvals, stop reasons, context, and usage.
  */
+
+/** Estimated input for one model request, sent when the agent has a context window. */
+export interface ContextUsageEvent {
+  type: 'context_usage';
+  contextWindow: number;
+  estimatedInputTokens: number;
+  reservedOutputTokens: number;
+  /** Remaining input budget after reserving space for the reply. */
+  availableTokens: number;
+}
+
+/**
+ * The service compacted earlier turns before this request's `context_usage`.
+ * Reusing an existing checkpoint alone does not produce this event.
+ */
+export interface ContextCompactedEvent {
+  type: 'context_compacted';
+  strategy: 'vcc';
+  estimatedTokensBefore: number;
+  estimatedTokensAfter: number;
+  /** Messages newly compacted for this request, not a session total. */
+  messagesCompacted: number;
+  messagesRetained: number;
+  durationMs: number;
+}
+
+/**
+ * Provider-reported usage for one model request. A turn can make several
+ * requests. Missing fields mean the provider did not report those metrics.
+ */
+export interface UsageEvent {
+  type: 'usage';
+  /** Includes cache reads and writes. */
+  inputTokens?: number;
+  /** Includes reasoning tokens. */
+  outputTokens?: number;
+  totalTokens?: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  reasoningTokens?: number;
+  /** Reported USD cost as a decimal string, without rounding. */
+  costUSD?: string;
+}
 
 /** A chunk of streamed text from the agent's reply. */
 export interface ContentDeltaEvent {
@@ -117,7 +160,10 @@ export interface ApprovalRequiredEvent {
 }
 
 export type AgentEvent =
+  | ContextUsageEvent
+  | ContextCompactedEvent
   | ContentDeltaEvent
+  | UsageEvent
   | ToolUseStartEvent
   | ToolCallEvent
   | ToolResultEvent
@@ -144,6 +190,91 @@ export const extractToolInput = (raw: unknown): unknown => {
   }
 };
 
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** @internal */
+export function mapContextUsage({
+  context_window: contextWindow,
+  estimated_input_tokens: estimatedInputTokens,
+  reserved_output_tokens: reservedOutputTokens,
+  available_tokens: availableTokens,
+}: Record<string, unknown>): ContextUsageEvent | null {
+  if (
+    !isCount(contextWindow) ||
+    !isCount(estimatedInputTokens) ||
+    !isCount(reservedOutputTokens) ||
+    !isCount(availableTokens)
+  ) {
+    return null;
+  }
+  return {
+    type: 'context_usage',
+    contextWindow,
+    estimatedInputTokens,
+    reservedOutputTokens,
+    availableTokens,
+  };
+}
+
+/** @internal */
+export function mapContextCompacted({
+  strategy,
+  estimated_tokens_before: estimatedTokensBefore,
+  estimated_tokens_after: estimatedTokensAfter,
+  messages_compacted: messagesCompacted,
+  messages_retained: messagesRetained,
+  duration_ms: durationMs,
+}: Record<string, unknown>): ContextCompactedEvent | null {
+  if (
+    strategy !== 'vcc' ||
+    !isCount(estimatedTokensBefore) ||
+    !isCount(estimatedTokensAfter) ||
+    !isCount(messagesCompacted) ||
+    !isCount(messagesRetained) ||
+    !isCount(durationMs)
+  ) {
+    return null;
+  }
+  return {
+    type: 'context_compacted',
+    strategy,
+    estimatedTokensBefore,
+    estimatedTokensAfter,
+    messagesCompacted,
+    messagesRetained,
+    durationMs,
+  };
+}
+
+const usageCounters = {
+  input_tokens: 'inputTokens',
+  output_tokens: 'outputTokens',
+  total_tokens: 'totalTokens',
+  cache_read_tokens: 'cacheReadTokens',
+  cache_write_tokens: 'cacheWriteTokens',
+  reasoning_tokens: 'reasoningTokens',
+} as const;
+
+/** @internal */
+export function mapUsage(parsed: Record<string, unknown>): UsageEvent | null {
+  const metrics: Omit<UsageEvent, 'type'> = {};
+  for (const [wireName, field] of Object.entries(usageCounters)) {
+    const value = parsed[wireName];
+    if (isCount(value)) {
+      metrics[field] = value;
+    }
+  }
+
+  const cost = asString(parsed['cost_usd']);
+  if (cost && /^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(cost)) {
+    metrics.costUSD = cost;
+  }
+
+  return Object.keys(metrics).length ? { type: 'usage', ...metrics } : null;
+}
+
 /**
  * Maps a JSON SSE payload to a typed event. Raw-text event types are handled
  * before JSON parsing in the stream reader.
@@ -160,6 +291,15 @@ export function mapPlainEvent(
   | ToolUseStartEvent
 > | null {
   switch (eventType) {
+    case 'context_usage':
+      return mapContextUsage(parsed);
+
+    case 'context_compacted':
+      return mapContextCompacted(parsed);
+
+    case 'usage':
+      return mapUsage(parsed);
+
     case 'tool_call':
       return {
         type: 'tool_call',
