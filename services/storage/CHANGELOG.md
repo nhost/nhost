@@ -1,3 +1,10 @@
+## [storage@0.17.1] - 2026-12-19
+
+### ⚙️ Miscellaneous Tasks
+
+- *(storage)* Fix clamd image build (#5439)
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [storage@0.17.0] - 2026-11-23
 
 ### 🚀 Features
