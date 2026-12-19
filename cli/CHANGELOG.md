@@ -1,3 +1,15 @@
+## [cli@1.55.1] - 2026-12-19
+
+### 🐛 Bug Fixes
+
+- *(cli)* Document the MCP migrate body and reject malformed ones (#5580)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.55.0
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [cli@1.55.0] - 2026-12-15
 
 ### 🚀 Features
