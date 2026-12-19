@@ -1,11 +1,13 @@
 package websocket
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
+	"io"
 	"log/slog"
 	"strings"
 	"sync"
@@ -46,22 +48,31 @@ type fakeWriteControlCall struct {
 	deadline    time.Time
 }
 
-func (f *fakeWSConn) ReadMessage() (int, []byte, error) {
+// NextReader serves each whole message scripted by readFn.
+func (f *fakeWSConn) NextReader() (int, io.Reader, error) {
 	if f.readFn == nil {
 		return 0, nil, errFakeWSReadUnused
 	}
 
-	return f.readFn()
+	messageType, data, err := f.readFn()
+	if err != nil {
+		return messageType, nil, err
+	}
+
+	return messageType, bytes.NewReader(data), nil
 }
 
-// errFakeWSReadUnused is returned by fakeWSConn.ReadMessage when no readFn is
-// installed. Tests that drive writePump in isolation never invoke ReadMessage,
+// errFakeWSReadUnused is returned by fakeWSConn.NextReader when no readFn is
+// installed. Tests that drive writePump in isolation never invoke NextReader,
 // but a nil-safe default is friendlier than a panic if the test is reorganised.
-var errFakeWSReadUnused = errors.New("fakeWSConn: ReadMessage called without a configured readFn")
+var errFakeWSReadUnused = errors.New("fakeWSConn: NextReader called without a configured readFn")
 
 var errFakeWSPongHandlerUnused = errors.New(
 	"fakeWSConn: pong handler invoked before SetPongHandler",
 )
+
+// testMaxMessageBytes is a message limit no scripted message reaches.
+const testMaxMessageBytes int64 = 1 << 20
 
 type fakeTimeoutError struct{}
 
@@ -364,8 +375,13 @@ func TestSetReadDeadlineSuppressesCancellation(t *testing.T) {
 				},
 			}
 			conn := &Connection{
-				conn:        fake,
-				handler:     &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
+				conn: fake,
+				handler: &nopHandler{
+					onInit:     nil,
+					onSub:      nil,
+					onComplete: nil,
+					onClose:    nil,
+				},
 				sendCh:      make(chan *Message, 1),
 				initialized: false,
 				expiresAt:   time.Time{},
@@ -401,7 +417,7 @@ func TestReadPumpInitialDeadlineCancellationReturnsNil(t *testing.T) {
 	deadlineCalled := false
 	fake := &fakeWSConn{
 		readFn: func() (int, []byte, error) {
-			t.Fatal("ReadMessage should not be called after context cancellation")
+			t.Fatal("NextReader should not be called after context cancellation")
 
 			return 0, nil, nil
 		},
@@ -496,7 +512,8 @@ func TestLoopWritesConnectionAckBeforeExpirationDeadline(t *testing.T) {
 		},
 	}
 	conn := &Connection{
-		conn: fake,
+		conn:            fake,
+		maxMessageBytes: testMaxMessageBytes,
 		handler: &expiringNopHandler{
 			onInit: nil, onSub: nil, onComplete: nil, onClose: nil,
 			expiresAt: func() time.Time {
@@ -611,7 +628,7 @@ func TestReadPumpPostInitDeadlineCancellationReturnsNil(t *testing.T) {
 		readFn: func() (int, []byte, error) {
 			readCalls++
 			if readCalls > 1 {
-				t.Fatal("ReadMessage should not be called again after context cancellation")
+				t.Fatal("NextReader should not be called again after context cancellation")
 			}
 
 			return websocket.TextMessage, initBytes, nil
@@ -626,7 +643,8 @@ func TestReadPumpPostInitDeadlineCancellationReturnsNil(t *testing.T) {
 		},
 	}
 	conn := &Connection{
-		conn: fake,
+		conn:            fake,
+		maxMessageBytes: testMaxMessageBytes,
 		handler: &nopHandler{
 			onInit: func(_ context.Context, _ jsontext.Value) error {
 				cancel()
@@ -706,11 +724,12 @@ func TestReadPump_RefreshesLivenessOnPostInitAppFrames(t *testing.T) {
 		},
 	}
 	conn := &Connection{
-		conn:        fake,
-		handler:     &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
-		sendCh:      make(chan *Message, 4),
-		initialized: false,
-		expiresAt:   time.Time{},
+		conn:            fake,
+		maxMessageBytes: testMaxMessageBytes,
+		handler:         &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
+		sendCh:          make(chan *Message, 4),
+		initialized:     false,
+		expiresAt:       time.Time{},
 	}
 
 	errCh := make(chan error, 1)
@@ -796,11 +815,12 @@ func TestReadPump_ControlPongRefreshesAfterInitOnly(t *testing.T) {
 		},
 	}
 	conn := &Connection{
-		conn:        fake,
-		handler:     &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
-		sendCh:      make(chan *Message, 4),
-		initialized: false,
-		expiresAt:   time.Time{},
+		conn:            fake,
+		maxMessageBytes: testMaxMessageBytes,
+		handler:         &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
+		sendCh:          make(chan *Message, 4),
+		initialized:     false,
+		expiresAt:       time.Time{},
 	}
 
 	errCh := make(chan error, 1)
@@ -871,11 +891,12 @@ func TestReadPump_LivenessTimeoutReturnsSentinel(t *testing.T) {
 		},
 	}
 	conn := &Connection{
-		conn:        fake,
-		handler:     &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
-		sendCh:      make(chan *Message, 4),
-		initialized: false,
-		expiresAt:   time.Time{},
+		conn:            fake,
+		maxMessageBytes: testMaxMessageBytes,
+		handler:         &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
+		sendCh:          make(chan *Message, 4),
+		initialized:     false,
+		expiresAt:       time.Time{},
 	}
 
 	err = conn.readPump(t.Context(), slog.New(slog.DiscardHandler))
@@ -917,7 +938,7 @@ func TestPostInitReadDeadlineCappedByJWTExpiry(t *testing.T) {
 // connection_init, Loop must return errConnectionInitTimeout.
 //
 // The current readPump uses `select { case <-ctx.Done(); case <-initTimer.C;
-// default: ReadMessage }`, so ReadMessage must return periodically for the
+// default: read }`, so each read must return periodically for the
 // timer case to be observed. The fake here returns a stream of `pong`
 // messages (a no-op in handleMessage), which keeps the loop spinning fast
 // enough that the init timer is sampled.
@@ -943,10 +964,11 @@ func TestLoop_ConnectionInitTimeout(t *testing.T) {
 	}
 
 	conn := &Connection{
-		conn:        fake,
-		handler:     &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
-		sendCh:      make(chan *Message, 16),
-		initialized: false,
+		conn:            fake,
+		maxMessageBytes: testMaxMessageBytes,
+		handler:         &nopHandler{onInit: nil, onSub: nil, onComplete: nil, onClose: nil},
+		sendCh:          make(chan *Message, 16),
+		initialized:     false,
 	}
 
 	errCh := make(chan error, 1)
