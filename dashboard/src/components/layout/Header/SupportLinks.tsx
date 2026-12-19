@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AskAIMenuItem } from '@/features/ask-ai/components/AskAI';
 import { PlatformOnly } from '@/features/orgs/projects/common/components/PlatformOnly';
 
 const DOCS_URL = 'https://docs.nhost.io';
@@ -37,10 +38,11 @@ function SupportLink({ href, icon, children }: SupportLinkProps) {
   );
 }
 
-/** The Support, Docs and Status rows. The host provides the list container. */
+/** Shared by the help popover and the mobile account menu. */
 export default function SupportLinks() {
   return (
     <>
+      <AskAIMenuItem />
       <PlatformOnly>
         <SupportLink href="/support" icon={<LifeBuoyIcon className="size-4" />}>
           Support

@@ -35,7 +35,7 @@ export default function CookieConsent({ onAccept }: CookieConsentProps) {
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 w-96">
+    <div className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-sm md:bottom-4">
       <div className="rounded-lg border bg-black/95 p-6 shadow-lg backdrop-blur-sm">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
@@ -50,7 +50,7 @@ export default function CookieConsent({ onAccept }: CookieConsentProps) {
                 Learn more
               </NextLink>
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 onClick={handleAccept}
                 size="sm"
