@@ -3,6 +3,7 @@
 package index
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log/slog"
@@ -10,7 +11,10 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/nhost/nhost/internal/lib/pgmigrate"
 	"github.com/nhost/nhost/services/ai/knowledge/knowledgetest"
 )
@@ -19,6 +23,70 @@ type fileResponse func(*http.Request) (*http.Response, error)
 
 func (r fileResponse) Do(req *http.Request) (*http.Response, error) {
 	return r(req)
+}
+
+func TestKnowledgeFilePermissionsPool(t *testing.T) {
+	t.Parallel()
+
+	// Hold the only connection so Stats counts each verification reaching SQL.
+	db := knowledgetest.New(t).DB
+	db.SetMaxOpenConns(1)
+
+	conn, err := db.Conn(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	worker, err := NewFiles(db, "https://storage.invalid", "worker")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	synctest.Test(t, func(t *testing.T) {
+		const body = "hello"
+
+		v := FileVersion{
+			ID: uuid.NewString(), Uploaded: true, Size: len(body), Updated: time.Now(),
+			ETag: fileETag([]byte(body)), MIME: "text/plain",
+		}
+		reader := worker.Reader()
+		downloads := make(chan struct{}, 3)
+		reader.http = fileResponse(func(*http.Request) (*http.Response, error) {
+			downloads <- struct{}{}
+
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Etag": {v.ETag}, "Content-Type": {v.MIME}},
+				Body:       io.NopCloser(strings.NewReader(body)),
+			}, nil
+		})
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		for range cap(downloads) {
+			go func() {
+				text, err := reader.Read(ctx, nil, v)
+				if text != "" || !errors.Is(err, errFileDownload) {
+					t.Error("canceled verification did not fail closed")
+				}
+			}()
+		}
+
+		synctest.Wait()
+
+		if len(downloads) != 3 || db.Stats().WaitCount != 2 {
+			t.Error("expected three downloads but only two database checks")
+		}
+
+		cancel()
+		synctest.Wait()
+
+		if len(reader.checks) != 0 {
+			t.Error("canceled checks held verification slots")
+		}
+	})
 }
 
 func TestKnowledgeFileLifecycle(t *testing.T) {
@@ -216,6 +284,7 @@ INSERT INTO storage.files (is_uploaded) VALUES (false)`)
 	worker.http = fileResponse(func(*http.Request) (*http.Response, error) {
 		return nil, io.ErrUnexpectedEOF
 	})
+
 	for range maxFileMismatches + 1 {
 		step(true, errFileDownload)
 		check(`SELECT mismatches=0 AND ready_at>now() AND content IS NULL AND digest IS NULL

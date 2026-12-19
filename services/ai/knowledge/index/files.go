@@ -57,17 +57,21 @@ func NewFiles(db database, endpoint, secret string) (*Files, error) {
 
 	return &Files{
 		db: db, endpoint: endpoint, fingerprint: sha256.Sum256([]byte(endpoint)), secret: secret,
-		http: &http.Client{ //nolint:exhaustruct // No cookie jar or ambient proxy.
-			Timeout: fileTimeout,
-			Transport: &http.Transport{ //nolint:exhaustruct // Connect directly to the trusted origin.
-				DisableCompression:     true,
-				MaxConnsPerHost:        1,
-				MaxResponseHeaderBytes: fileHeaderBytes,
-				IdleConnTimeout:        fileTimeout,
-			},
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		},
+		http: fileClient(1),
 	}, nil
+}
+
+func fileClient(connections int) *http.Client {
+	return &http.Client{ //nolint:exhaustruct // No cookie jar or ambient proxy.
+		Timeout: fileTimeout,
+		Transport: &http.Transport{ //nolint:exhaustruct // Connect directly to the trusted origin.
+			DisableCompression:     true,
+			MaxConnsPerHost:        connections,
+			MaxResponseHeaderBytes: fileHeaderBytes,
+			IdleConnTimeout:        fileTimeout,
+		},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 }
 
 // Run reconciles metadata independently so a slow download or a large backlog
@@ -127,6 +131,10 @@ func (f *Files) download(ctx context.Context, j fileJob) (string, error) {
 	}
 	defer resp.Body.Close()
 
+	return j.text(resp)
+}
+
+func (j fileJob) text(resp *http.Response) (string, error) {
 	if !j.matches(resp) {
 		return "", errFileDownload
 	}

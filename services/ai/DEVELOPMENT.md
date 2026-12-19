@@ -22,11 +22,11 @@ AI_KNOWLEDGE_TEST_REQUIRED=1 go test -tags=integration -run 'TestKnowledge(Agent
 
 The fixtures create temporary databases, Hasura sources, and JWT roles. They serialize metadata edits across test packages. The scripted agent checks fresh pins after writes and approvals without an external model or embedding provider.
 
-`TestKnowledgeFileLifecycleStorage` uploads and deletes a test file through Storage. If you used `make dev-env-up-short`, start MinIO before running the file tests:
+`TestKnowledgeFileLifecycleStorage` and `TestKnowledgeFilePermissions` use real Storage uploads. The permission test grants a temporary role access only to its own uploads on the default source. If you used `make dev-env-up-short`, start MinIO before running the file tests:
 
 ```bash
 env -u S3_ACCESS_KEY -u S3_SECRET_KEY docker compose -f build/dev/docker/docker-compose.yaml --project-name ai-dev up -d --wait minio
-AI_KNOWLEDGE_TEST_REQUIRED=1 go test -tags=integration -run TestKnowledgeFileLifecycle ./...
+AI_KNOWLEDGE_TEST_REQUIRED=1 go test -tags=integration -run 'TestKnowledgeFile(Lifecycle|Permissions)' ./...
 ```
 
 ## Hasura client generation

@@ -65,7 +65,7 @@ func respond(c *gin.Context, result any, err error) {
 func defaultSearchRequest() searchRequest {
 	return searchRequest{
 		Query:   "",
-		Sources: []string{document, memory, autoEmbeddings},
+		Sources: []string{document, memory, autoEmbeddings, storage},
 		Limit:   defaultLimit,
 	}
 }
@@ -131,7 +131,7 @@ func (s *Service) read(
 		return nil, errInvalid
 	}
 
-	caps, err := s.discover(ctx, headers, q.Ref.Source == autoEmbeddings)
+	caps, err := s.discover(ctx, headers, q.Ref.Source)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +143,10 @@ func (s *Service) read(
 	a := caps.sources[q.Ref.Source]
 	if !a.byPK && !a.byFilter {
 		return nil, errNotFound
+	}
+
+	if q.Ref.Source == storage {
+		return s.readFile(ctx, headers, q)
 	}
 
 	n := nativeSource{access: a, transfer: s.client.transfer(headers)}

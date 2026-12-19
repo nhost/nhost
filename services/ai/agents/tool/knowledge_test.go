@@ -82,6 +82,16 @@ func TestNewKnowledge(t *testing.T) {
 					t.Fatalf("open schema for %s", def.Name)
 				}
 
+				if def.Name == tool.KnowledgeSearch {
+					filter, _ := props["source_types"].(map[string]any)
+					items, _ := filter["items"].(map[string]any)
+
+					want := []string{"document", "memory", "auto_embeddings", "storage"}
+					if diff := cmp.Diff(want, items["enum"]); diff != "" {
+						t.Fatalf("search sources (-want +got): %s", diff)
+					}
+				}
+
 				got[def.Name] = slices.Sorted(maps.Keys(props))
 
 				result, err := builtin.Execute(t.Context(), "{}", slog.Default())

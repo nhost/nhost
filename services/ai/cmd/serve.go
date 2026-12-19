@@ -132,7 +132,7 @@ func CommandServe() *cli.Command { //nolint:funlen
 			},
 			&cli.StringFlag{ //nolint:exhaustruct // Optional flag, disabled by default.
 				Name:     flagKnowledgeStorageURL,
-				Usage:    "Trusted Storage API base URL for private Knowledge file indexing",
+				Usage:    "Trusted Storage API base URL for Knowledge file indexing and retrieval",
 				Category: "ai",
 				EnvVars:  []string{"KNOWLEDGE_STORAGE_URL"},
 			},
@@ -302,15 +302,6 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		defer indexDB.Close()
 	}
 
-	files, fileDB, err := buildKnowledgeFiles(cCtx)
-	if err != nil {
-		return fmt.Errorf("configuring Knowledge file index: %w", err)
-	}
-
-	if fileDB != nil {
-		defer fileDB.Close()
-	}
-
 	knowledgeService, err := knowledge.NewService(
 		cCtx.String(flagNhostGraphqlURL),
 		managed,
@@ -318,6 +309,17 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 	)
 	if err != nil {
 		return fmt.Errorf("initializing Knowledge: %w", err)
+	}
+
+	files, fileDB, err := buildKnowledgeFiles(cCtx)
+	if err != nil {
+		return fmt.Errorf("configuring Knowledge file index: %w", err)
+	}
+
+	if fileDB != nil {
+		defer fileDB.Close()
+
+		knowledgeService.SetFileReader(files.Reader())
 	}
 
 	hc := getHasuraClient(cCtx)
@@ -422,7 +424,7 @@ func buildKnowledgeFiles(cCtx *cli.Context) (*index.Files, *sql.DB, error) {
 		return nil, nil, fmt.Errorf("opening file index pool: %w", err)
 	}
 
-	const connections = 2 // Reconciliation and one downloader.
+	const connections = 4 // Reconciliation, one downloader and bounded caller verification.
 	db.SetMaxOpenConns(connections)
 	db.SetMaxIdleConns(connections)
 

@@ -50,7 +50,7 @@ const reconcileFilesSQL = `WITH active AS (
   SELECT s.id, s.updated_at, s.etag, s.size, s.mime_type FROM page JOIN storage.files s USING (id)
   WHERE s.is_uploaded AND s.size BETWEEN 1 AND $4 AND octet_length(s.etag) = 34
     AND s.etag ~ '^"[0-9a-f]{32}"$' AND octet_length(s.mime_type) <= 64
-    AND lower(s.mime_type) ~ '^text/(plain|markdown)(; *charset=utf-8)?$'
+    AND lower(s.mime_type) ~ '` + FileMIMEPattern + `'
 ), removed AS (
   DELETE FROM ai.knowledge_file_jobs j USING page p
   WHERE j.id = p.id AND NOT EXISTS (SELECT FROM eligible e WHERE e.id = p.id)

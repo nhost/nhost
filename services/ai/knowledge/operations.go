@@ -38,7 +38,7 @@ func (s *Service) Operations(
 	caller := make(http.Header)
 	callerheaders.Forward(caller, headers)
 
-	caps, err := s.discover(ctx, caller, true)
+	caps, err := s.discover(ctx, caller, autoEmbeddings, storage)
 	if err != nil {
 		return Operations{}, err
 	}

@@ -45,7 +45,7 @@ func (q searchRequest) valid() bool {
 	}
 
 	for i, source := range q.Sources {
-		if (source != document && source != memory && source != autoEmbeddings) ||
+		if (source != document && source != memory && source != autoEmbeddings && source != storage) ||
 			slices.Contains(q.Sources[:i], source) {
 			return false
 		}
@@ -86,7 +86,7 @@ func (s *Service) search(
 		return nil, errInvalid
 	}
 
-	caps, err := s.discover(ctx, headers, slices.Contains(q.Sources, autoEmbeddings))
+	caps, err := s.discover(ctx, headers, q.Sources...)
 	if err != nil {
 		return nil, err
 	}
@@ -119,8 +119,12 @@ func (s *Service) search(
 		}
 
 		wg.Go(func() {
-			n := nativeSource{access: a, transfer: s.client.transfer(headers)}
-			keywords[i], semantic[i] = n.rank(ctx, source, q, scorer)
+			if source == storage {
+				keywords[i] = s.rankFiles(ctx, headers, q, a.mimeFilter)
+			} else {
+				n := nativeSource{access: a, transfer: s.client.transfer(headers)}
+				keywords[i], semantic[i] = n.rank(ctx, source, q, scorer)
+			}
 		})
 	}
 

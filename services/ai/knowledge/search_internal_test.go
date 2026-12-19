@@ -37,7 +37,7 @@ func TestDiscoveryDeadline(t *testing.T) {
 	}
 	if caps, err := s.discover(
 		t.Context(),
-		nil, true,
+		nil, autoEmbeddings,
 	); caps != nil ||
 		!errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("unexpected capabilities or timeout: %+v, %v", caps, err)

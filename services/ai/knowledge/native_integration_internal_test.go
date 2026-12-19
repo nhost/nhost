@@ -394,7 +394,7 @@ func checkNativeReads(
 func checkNativeCapabilities(t *testing.T, s *Service, member, basic, writer, ids http.Header) {
 	t.Helper()
 
-	caps, err := s.discover(t.Context(), member, false)
+	caps, err := s.discover(t.Context(), member)
 	if err != nil || !caps.sources[document].search || !caps.sources[memory].byPK ||
 		caps.insert != nil ||
 		!caps.update.scalar("alwaysPresent", "Boolean") ||
@@ -403,7 +403,7 @@ func checkNativeCapabilities(t *testing.T, s *Service, member, basic, writer, id
 		t.Fatalf("member capabilities: %+v, %v", caps, err)
 	}
 
-	caps, err = s.discover(t.Context(), writer, false)
+	caps, err = s.discover(t.Context(), writer)
 	if err != nil || caps.sources[memory].search || !caps.insert.scalar("content", "String") ||
 		!caps.insert.scalar("sessionID", "uuid") ||
 		caps.insert.scalar("owner", "uuid") ||
@@ -412,13 +412,13 @@ func checkNativeCapabilities(t *testing.T, s *Service, member, basic, writer, id
 		t.Fatalf("insert-only capabilities: %+v, %v", caps, err)
 	}
 
-	caps, err = s.discover(t.Context(), basic, false)
+	caps, err = s.discover(t.Context(), basic)
 	if err != nil || !caps.sources[document].search || caps.sources[document].byPK ||
 		caps.sources[document].title {
 		t.Fatalf("list-only capabilities: %+v, %v", caps, err)
 	}
 
-	caps, err = s.discover(t.Context(), ids, false)
+	caps, err = s.discover(t.Context(), ids)
 	if err != nil || caps.sources[document].search || caps.sources[document].byPK {
 		t.Fatalf("id-only capabilities: %+v, %v", caps, err)
 	}

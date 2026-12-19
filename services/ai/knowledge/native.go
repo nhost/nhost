@@ -48,7 +48,8 @@ func (r reference) valid() bool {
 		return ok && r.Root != "" && len(r.Root) <= maxAutoKeyBytes
 	}
 
-	return (r.Source == document || r.Source == memory) && r.Root == "" && r.KeyType == "" &&
+	return (r.Source == document || r.Source == memory || r.Source == storage) && r.Root == "" &&
+		r.KeyType == "" &&
 		validID(r.ID)
 }
 

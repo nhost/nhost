@@ -146,7 +146,7 @@ func TestKnowledgeFileWorker(t *testing.T) {
 			if db != nil {
 				defer db.Close()
 
-				if db.Stats().MaxOpenConnections != 2 {
+				if db.Stats().MaxOpenConnections != 4 {
 					t.Fatal("expected bounded file index pool")
 				}
 			}

@@ -7,7 +7,7 @@ This file provides project-specific guidance for the Nhost AI service.
 The service is written in Go and provides three features:
 
 - **Auto-embeddings** — generates embeddings for database rows with each configuration's `provider` (`openai` by default, `gemini`, or any other name for an OpenAI-compatible server; providers are declared in `EMBEDDING_PROVIDERS`), keeps vector columns synchronized, and deploys permission-aware search functions.
-- **Knowledge** — searches documents, memories, and existing auto-embedded rows with caller permissions. Agents can also edit memories and receive pinned notes.
+- **Knowledge** — searches documents, memories, existing auto-embedded rows, and optional Storage files with caller permissions. Agents can also edit memories and receive pinned notes.
 - **Multi-provider agents** — streams agent responses through explicitly configured OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapter instances and supports GraphQL, MCP, web search, and web fetch tools.
 
 ## Build and development commands
@@ -49,7 +49,7 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 - `agents/` — multi-provider agent orchestration, SSE streaming, approval flow, and tools.
 - `agents/provider/` — strict aggregate configuration plus OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapters. Each instance owns one trusted startup endpoint and header set and never supplies auto-embedding configuration.
 - `agents/tool/` — GraphQL, MCP, web search, and web fetch tools.
-- `knowledge/` — caller-only Hasura discovery, retrieval, and memory operations. `knowledge/index/` optionally embeds documents and memories and extracts text from Storage files. Extracted text stays private and never grants access.
+- `knowledge/` — caller-only Hasura discovery, retrieval, and memory operations. `knowledge/index/` optionally embeds documents and memories and extracts text from Storage files. Extracted text stays private. Storage returns the metadata ETag, so check the caller's downloaded bytes against the current extraction after each GET. Never use the worker credentials for retrieval.
 - `autoai/` — auto-embeddings configuration and database functionality.
 - `autoai/embeddings/` — background embedding synchronization.
 - `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`. `NewCompatible` points the same client at an OpenAI-compatible server and sends `dimensions` for any model.

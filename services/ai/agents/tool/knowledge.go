@@ -109,7 +109,7 @@ func searchProperties() map[string]any {
 			"minItems": 1,
 			"items": map[string]any{
 				"type": "string",
-				"enum": []string{"document", "memory", "auto_embeddings"},
+				"enum": []string{"document", "memory", "auto_embeddings", "storage"},
 			},
 		},
 	}

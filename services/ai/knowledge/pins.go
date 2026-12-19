@@ -72,7 +72,7 @@ func (s *Service) pins(ctx context.Context, caller http.Header) []string {
 	ctx, cancel := context.WithTimeout(ctx, discoveryTimeout)
 	defer cancel()
 
-	caps, err := s.discover(ctx, caller, false)
+	caps, err := s.discover(ctx, caller)
 	if err != nil || caps.pinOrder == "" {
 		return nil
 	}

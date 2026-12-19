@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ const (
 	document         = "document"
 	memory           = "memory"
 	autoEmbeddings   = "auto_embeddings"
+	storage          = "storage"
 	discoveryTimeout = 2 * time.Second
 )
 
@@ -26,6 +28,7 @@ type Service struct {
 	client    *graphqlClient
 	tables    map[string]table
 	managed   *index.Index
+	files     fileReader
 	auto      autoCatalog
 	providers map[string]embeddings.EmbeddingsGenerator
 }
@@ -86,7 +89,7 @@ const discoveryQuery = `query KnowledgeSchema {
   memOrder: __type(name:%q) { ...Inputs }
   insert: __type(name:%q) { ...Inputs }
   set: __type(name:%q) { ...Inputs }
-  result: __type(name:%q) { ...Columns }
+  result: __type(name:%q) { ...Columns }%s
 }
 fragment Roots on __Type { fields { name type { ...Ref } args { name type { ...Ref } } } }
 ` + fieldFragments
@@ -150,26 +153,30 @@ type schema struct {
 		Query    schemaType `json:"queryType"`
 		Mutation schemaType `json:"mutationType"`
 	} `json:"__schema"`
-	Key       schemaType `json:"key"`
-	Text      schemaType `json:"text"`
-	Version   schemaType `json:"version"`
-	Boolean   schemaType `json:"boolean"`
-	Direction schemaType `json:"direction"`
-	Documents schemaType `json:"documents"`
-	DocFilter schemaType `json:"docFilter"`
-	DocOrder  schemaType `json:"docOrder"`
-	Memories  schemaType `json:"memories"`
-	MemFilter schemaType `json:"memFilter"`
-	MemOrder  schemaType `json:"memOrder"`
-	Insert    schemaType `json:"insert"`
-	Set       schemaType `json:"set"`
-	Result    schemaType `json:"result"`
+	Key        schemaType `json:"key"`
+	Text       schemaType `json:"text"`
+	Version    schemaType `json:"version"`
+	Boolean    schemaType `json:"boolean"`
+	Direction  schemaType `json:"direction"`
+	Documents  schemaType `json:"documents"`
+	DocFilter  schemaType `json:"docFilter"`
+	DocOrder   schemaType `json:"docOrder"`
+	Memories   schemaType `json:"memories"`
+	MemFilter  schemaType `json:"memFilter"`
+	MemOrder   schemaType `json:"memOrder"`
+	Insert     schemaType `json:"insert"`
+	Set        schemaType `json:"set"`
+	Result     schemaType `json:"result"`
+	Files      schemaType `json:"files"`
+	FileFilter schemaType `json:"fileFilter"`
+	FileOrder  schemaType `json:"fileOrder"`
 }
 
 type access struct {
 	table                                   table
 	byPK, byFilter, search, semantic, batch bool
 	title, created, updated                 bool
+	mimeFilter                              map[string]string
 }
 
 type capabilities struct {
@@ -186,16 +193,21 @@ type capabilities struct {
 func (s *Service) discover(
 	ctx context.Context,
 	headers http.Header,
-	includeAuto bool,
+	sources ...string,
 ) (*capabilities, error) {
 	ctx, cancel := context.WithTimeout(ctx, discoveryTimeout)
 	defer cancel()
+
+	fileTypes := ""
+	if s.files != nil && slices.Contains(sources, storage) {
+		fileTypes = storageTypes
+	}
 
 	docs, mem := s.tables[document], s.tables[memory]
 	query := fmt.Sprintf(discoveryQuery,
 		docs.list, docs.list+"_bool_exp", docs.list+"_order_by",
 		mem.list, mem.list+"_bool_exp", mem.list+"_order_by",
-		mem.list+"_insert_input", mem.list+"_set_input", mem.list+"_mutation_response",
+		mem.list+"_insert_input", mem.list+"_set_input", mem.list+"_mutation_response", fileTypes,
 	)
 
 	data, err := s.client.execute(ctx, headers, query, nil)
@@ -217,7 +229,14 @@ func (s *Service) discover(
 	caps.pinOrder = sc.pinOrder(mem)
 	sc.memoryMutations(mem, &caps)
 
-	if !includeAuto {
+	if fileTypes != "" {
+		caps.sources[storage], err = sc.fileAccess()
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if !slices.Contains(sources, autoEmbeddings) {
 		return &caps, nil
 	}
 
@@ -264,11 +283,10 @@ func (t table) listable(list field) bool {
 		list.Args.get("where").Type.matches(t.list+"_bool_exp", "INPUT_OBJECT")
 }
 
-func (sc *schema) pageable(t table, list field, filter, order fields) bool {
+func (sc *schema) idOrder(t table, list field, order fields) bool {
 	return list.Args.get("order_by").Type.matches("[]"+t.list+"_order_by", "INPUT_OBJECT") &&
 		order.get("id").Type.matches("order_by", "ENUM") &&
-		sc.Direction.Values.get("asc").Name != "" && sc.Key.Inputs.scalar("_gt", "uuid") &&
-		filter.get("content").Type.matches("String_comparison_exp", "INPUT_OBJECT")
+		sc.Direction.Values.get("asc").Name != "" && sc.Key.Inputs.scalar("_gt", "uuid")
 }
 
 func (sc *schema) access(t table, columns, filter, order fields) access {
@@ -276,7 +294,8 @@ func (sc *schema) access(t table, columns, filter, order fields) access {
 	one := sc.Roots.Query.Fields.get(t.one)
 	readable := columns.scalar("id", "uuid") && columns.scalar("content", "String")
 	byFilter := readable && t.listable(list) && sc.idFilter(filter)
-	pageable := byFilter && sc.pageable(t, list, filter, order)
+	pageable := byFilter && sc.idOrder(t, list, order) &&
+		filter.get("content").Type.matches("String_comparison_exp", "INPUT_OBJECT")
 
 	return access{
 		table:    t,
@@ -288,9 +307,10 @@ func (sc *schema) access(t table, columns, filter, order fields) access {
 			filter.get("contentVersion").Type.matches("bigint_comparison_exp", "INPUT_OBJECT") &&
 			sc.Text.Inputs.scalar("_is_null", "Boolean") &&
 			sc.Version.Inputs.scalar("_is_null", "Boolean"),
-		title:   columns.scalar("title", "String"),
-		created: columns.scalar("createdAt", "timestamptz"),
-		updated: columns.scalar("updatedAt", "timestamptz"),
+		title:      columns.scalar("title", "String"),
+		created:    columns.scalar("createdAt", "timestamptz"),
+		updated:    columns.scalar("updatedAt", "timestamptz"),
+		mimeFilter: nil,
 	}
 }
 
