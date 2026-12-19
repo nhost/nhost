@@ -33,8 +33,10 @@ func TestGraphQLGetSchemaDefinition(t *testing.T) {
 		t.Fatal("expected properties to be a map")
 	}
 
-	if _, ok := props["summary"]; !ok {
-		t.Error("expected 'summary' property")
+	for _, name := range []string{"summary", "queries", "mutations", "types", "depth"} {
+		if _, ok := props[name]; !ok {
+			t.Errorf("expected %q property", name)
+		}
 	}
 }
 

@@ -72,7 +72,9 @@ fragment InputValue on __InputValue {
   defaultValue
 }
 
-fragment TypeRef on __Type {
+` + typeRefFragment
+
+const typeRefFragment = `fragment TypeRef on __Type {
   kind
   name
   ofType {

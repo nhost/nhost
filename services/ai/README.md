@@ -49,6 +49,14 @@ POST /v1/agents/sessions/:sessionID/approve-tools
 
 Both routes remain registered when no providers are configured. An authorized, resolvable session whose selected provider is unavailable receives the secret-free HTTP 400 response `provider not available`.
 
+### GraphQL schema discovery
+
+Use `graphql_get_schema` to inspect the schema visible to the signed-in user. Start with `{}` to list query and mutation names. Then pass the names you need in `queries`, `mutations`, or `types`. You can combine the three lists in one call. Looking up a mutation doesn't run it.
+
+The tool returns GraphQL schema excerpts with argument names, defaults, return types, and fields. It accepts up to 16 names per call. Set `depth` to 1 for just the named types and the operations' direct input and output types. The default is 2 levels, and the maximum is 5. The tool expands at most 16 type definitions. If a definition is missing or the result is too long, request that type by name with `depth` set to 1.
+
+When you pass names, they take precedence over `summary`. Without names, `{"summary": false}` still requests the full schema, which can exceed the tool result budget.
+
 ### Turn usage and tool execution
 
 Each user message starts a turn. In `ai.agent_messages`, the user message, assistant responses and tool results share a `turn_id` (`turnID` in Hasura), even when a tool needs approval. Older rows keep `NULL` values. If an approval predates the migration, the service assigns a turn ID when it resumes.
