@@ -4,16 +4,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/trace"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
 
+	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/constellation/controller"
 	"github.com/urfave/cli/v3"
 )
@@ -596,5 +601,157 @@ func assertCORSPreflight(t *testing.T, client *http.Client, baseURL, origin, wan
 
 	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != want {
 		t.Errorf("Access-Control-Allow-Origin = %q; want %q", got, want)
+	}
+}
+
+//nolint:paralleltest // Runtime tracing is process-wide.
+func TestProfilingLifecycle(t *testing.T) {
+	if trace.IsEnabled() {
+		t.Skip("runtime tracing already enabled")
+	}
+
+	tests := []struct {
+		name     string
+		rollback bool
+	}{
+		{"shutdown", false},
+		{"public bind failure", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			publicAddr := "127.0.0.1:0"
+			if tt.rollback {
+				publicAddr = standaloneListener(t).Addr().String()
+			}
+
+			profile := standaloneListener(t)
+
+			addr := profile.Addr().String()
+			if err := profile.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			definition := serveutil.Definition{
+				Name:     "profiled",
+				Patterns: []string{"/"},
+				Build: func(context.Context, *slog.Logger) (*serveutil.Service, error) {
+					return &serveutil.Service{
+						Handler:    http.NotFoundHandler(),
+						Background: func(context.Context) error { cancel(); return nil },
+						Close:      func(context.Context) error { return nil },
+					}, nil
+				},
+			}
+
+			// Run this after the profiled Build returns, but before the public bind.
+			probe := serveutil.Definition{
+				Name: "probe",
+				Build: func(ctx context.Context, _ *slog.Logger) (*serveutil.Service, error) {
+					startTimedTrace(ctx, t, addr)
+
+					return &serveutil.Service{}, nil
+				},
+			}
+
+			var expired atomic.Bool
+
+			err := serveutil.Run(ctx, &http.Server{Addr: publicAddr}, serveutil.Options{
+				Logger:          slog.New(slog.DiscardHandler),
+				ShutdownTimeout: 500 * time.Millisecond,
+				Expire:          func() { expired.Store(true) },
+			}, withProfiling(definition, addr), probe)
+			if tt.rollback {
+				if !errors.Is(err, syscall.EADDRINUSE) ||
+					errors.Is(err, serveutil.ErrShutdownTimeout) {
+					t.Errorf("rollback error = %v; want public bind failure only", err)
+				}
+			} else if err != nil {
+				t.Errorf("shutdown: %v", err)
+			}
+
+			if expired.Load() {
+				t.Error("profiling exhausted the shutdown budget")
+			}
+
+			var config net.ListenConfig
+
+			rebound, err := config.Listen(t.Context(), "tcp", addr)
+			if err != nil {
+				t.Fatalf("rebinding profiling listener: %v", err)
+			}
+
+			if err := rebound.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}
+
+func startTimedTrace(stopping context.Context, t *testing.T, addr string) {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(stopping, 5*time.Second)
+	defer cancel()
+
+	// Reusing the probe connection can leave a spare dial in StateNew.
+	// Shutdown would wait for it past the test's 500ms budget.
+	client := &http.Client{
+		Transport: &http.Transport{DisableKeepAlives: true},
+		Timeout:   5 * time.Second,
+	}
+
+	url := "http://" + addr + "/debug/pprof/"
+	waitForHealth(ctx, t, client, url, nil)
+
+	// The client must not cancel the trace when the runner stops.
+	req, err := http.NewRequestWithContext(
+		context.WithoutCancel(stopping),
+		http.MethodGet,
+		url+"trace?seconds=3",
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+
+		if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+			t.Error(err)
+		}
+
+		if err := resp.Body.Close(); err != nil {
+			t.Error(err)
+		}
+
+		if resp.StatusCode != http.StatusOK {
+			t.Errorf("trace: %s", resp.Status)
+		}
+	}()
+
+	t.Cleanup(func() { <-done })
+
+	ticker := time.NewTicker(time.Millisecond)
+	defer ticker.Stop()
+
+	for !trace.IsEnabled() {
+		select {
+		case <-done:
+			t.Fatal("trace ended before shutdown")
+		case <-ctx.Done():
+			t.Fatal("waiting for trace to start")
+		case <-ticker.C:
+		}
 	}
 }

@@ -28,7 +28,9 @@ func (progress *shutdownProgress) logDeadline(opts Options) {
 		stage = progress.stage
 		for i := range progress.services {
 			service := &progress.services[i]
-			if !service.cleanupDone.Load() {
+			select {
+			case <-service.cleanupDone:
+			default:
 				pending = append(pending, service.name)
 			}
 		}
@@ -41,15 +43,19 @@ func (progress *shutdownProgress) logDeadline(opts Options) {
 }
 
 // Start the shutdown clock even if a Build has not returned. Rollback and
-// HTTP shutdown use the same budget. A successful stop disarms Expire.
+// HTTP shutdown use the same budget. Finishing early disarms Expire.
 func shutdownBudget(
 	stopping context.Context, limit time.Duration, report, expire func(),
 ) (func() context.Context, func()) {
 	lifetime, cancelLifetime := context.WithCancel(context.WithoutCancel(stopping))
 	report = sync.OnceFunc(report)
 
-	budget := sync.OnceValue(func() context.Context {
+	var once sync.Once
+
+	ctx := lifetime
+	start := func() {
 		budget, cancel := context.WithTimeout(lifetime, limit)
+		ctx = budget //nolint:fatcontext // sync.Once publishes the shared budget to the collector and finalizer.
 		context.AfterFunc(budget, func() {
 			defer cancel()
 
@@ -61,18 +67,34 @@ func shutdownBudget(
 				}
 			}
 		})
-
-		return budget
-	})
-	start := context.AfterFunc(stopping, func() { budget() })
+	}
+	budget := func() context.Context {
+		once.Do(start)
+		return ctx
+	}
+	stopStart := context.AfterFunc(stopping, func() { once.Do(start) })
 
 	return budget, func() {
-		start()
+		stopStart()
+		// A canceled startup can finish before the stop callback runs.
+		// Disarm an unused budget without starting a new timer.
+		once.Do(cancelLifetime)
+
+		if stopping.Err() == nil {
+			cancelLifetime()
+			return
+		}
+
+		if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= 0 {
+			// Let the timer publish DeadlineExceeded before disarming the clock.
+			<-ctx.Done()
+		}
+
 		cancelLifetime()
 
 		// A caller can exit on Run's error before AfterFunc is scheduled.
 		// Join only the report, never the caller's expiry hook.
-		if stopping.Err() != nil && errors.Is(budget().Err(), context.DeadlineExceeded) {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			report()
 		}
 	}

@@ -55,6 +55,8 @@ func prepareRoutes(
 		service := &services[i]
 		service.name = def.Name
 		service.stopping = stopping
+		// Deadline reporting can inspect this entry while Build is still running.
+		service.cleanupDone = make(chan struct{})
 
 		if err := registerService(mux, def.Patterns, service); err != nil {
 			return nil, nil, err
@@ -159,7 +161,6 @@ func buildService(
 	}
 
 	service.Service = *hooks
-	service.closeResult = make(chan error, 1)
 
 	return nil
 }
