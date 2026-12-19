@@ -993,17 +993,17 @@ func TestIntrospect_FunctionMissingIsElided(t *testing.T) {
 }
 
 // functionScan mirrors the row layout produced by the introspectFunction
-// query (pg_proc), in scan order: arg_names, arg_types, num_defaults,
-// return_type, is_setof, return_table_name, return_table_schema, volatility.
+// query (pg_proc).
 type functionScan struct {
-	argNames     []string
-	argTypes     []string
-	numDefaults  int
-	returnType   string
-	isSetOf      bool
-	returnTable  *string
-	returnSchema *string
-	volatility   string
+	argNames        []string
+	argTypes        []string
+	argCatalogTypes []string
+	numDefaults     int
+	returnType      string
+	isSetOf         bool
+	returnTable     *string
+	returnSchema    *string
+	volatility      string
 }
 
 func functionRow(t *testing.T, ctrl *gomock.Controller, fs functionScan) *mock.MockRow {
@@ -1011,18 +1011,19 @@ func functionRow(t *testing.T, ctrl *gomock.Controller, fs functionScan) *mock.M
 
 	row := mock.NewMockRow(ctrl)
 	row.EXPECT().Scan(gomock.Any()).DoAndReturn(func(dest ...any) error {
-		if len(dest) != 8 {
-			t.Fatalf("expected 8 dest, got %d", len(dest))
+		if len(dest) != 9 {
+			t.Fatalf("expected 9 dest, got %d", len(dest))
 		}
 
 		assignDest(t, dest[0], fs.argNames)
 		assignDest(t, dest[1], fs.argTypes)
-		assignDest(t, dest[2], fs.numDefaults)
-		assignDest(t, dest[3], fs.returnType)
-		assignDest(t, dest[4], fs.isSetOf)
-		assignDest(t, dest[5], fs.returnTable)
-		assignDest(t, dest[6], fs.returnSchema)
-		assignDest(t, dest[7], fs.volatility)
+		assignDest(t, dest[2], fs.argCatalogTypes)
+		assignDest(t, dest[3], fs.numDefaults)
+		assignDest(t, dest[4], fs.returnType)
+		assignDest(t, dest[5], fs.isSetOf)
+		assignDest(t, dest[6], fs.returnTable)
+		assignDest(t, dest[7], fs.returnSchema)
+		assignDest(t, dest[8], fs.volatility)
 
 		return nil
 	})
