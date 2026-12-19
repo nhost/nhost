@@ -3,7 +3,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/v3/button';
-import type { useAskAI } from '@/features/ask-ai/hooks/useAskAI';
+import type { SavedChat, useAskAI } from '@/features/ask-ai/hooks/useAskAI';
 import Question from './TurnDetails';
 
 interface TranscriptProps {
@@ -38,6 +38,16 @@ function AssistantReply({ content }: ReplyProps) {
 }
 
 const Reply = memo(AssistantReply);
+
+export function Messages({ messages }: Pick<SavedChat, 'messages'>) {
+  return messages.map((message) =>
+    message.role === 'user' ? (
+      <Question key={message.id} {...message} />
+    ) : (
+      <Reply key={message.id} content={message.content} />
+    ),
+  );
+}
 
 function Approval({ chat: { calls, decide, activity } }: TranscriptProps) {
   return (
@@ -135,13 +145,7 @@ export default function Transcript({ chat }: TranscriptProps) {
       }}
     >
       {!messages.length && <Welcome />}
-      {messages.map((message) =>
-        message.role === 'user' ? (
-          <Question key={message.id} {...message} />
-        ) : (
-          <Reply key={message.id} content={message.content} />
-        ),
-      )}
+      <Messages messages={messages} />
       {activity && (
         <div
           role="status"

@@ -1,6 +1,10 @@
 import type { NhostClient } from '@nhost/nhost-js';
 import { chatHistory, recentChats } from '@/features/ask-ai/gql/history';
-import { readChatMessage } from '@/features/ask-ai/utils/buildChatMessage';
+import {
+  type DashboardScope,
+  readChatMessage,
+  sameScope,
+} from '@/features/ask-ai/utils/buildChatMessage';
 import { AGENT_ID, type ChatMessage, userOptions } from './agent';
 import type { ChatOptions } from './useAskAI';
 
@@ -10,6 +14,13 @@ interface SessionPreview {
   id: string;
   updatedAt: string;
   agentMessages: { content: string }[];
+}
+
+export interface ChatSummary {
+  id: string;
+  updatedAt: string;
+  title: string;
+  scope?: DashboardScope;
 }
 
 interface StoredChat {
@@ -24,13 +35,12 @@ export interface SavedChat {
   messages: ChatMessage[];
 }
 
-export async function listChats(
+async function fetchPage(
   nhost: NhostClient,
-  { userId, scope }: ChatOptions,
+  userId: string,
   offset: number,
-  signal?: AbortSignal,
+  options: RequestInit,
 ) {
-  const options = await userOptions(nhost, userId, signal);
   const { body } = await nhost.graphql.request<{
     aiAgentSessions: SessionPreview[];
   }>(
@@ -50,19 +60,45 @@ export async function listChats(
     throw new Error('Missing chat list.');
   }
 
-  return {
-    items: rows.flatMap(({ id, updatedAt, agentMessages }) => {
-      const first = readChatMessage(agentMessages[0]?.content ?? '', scope);
-      return first ? [{ id, updatedAt, title: first.content }] : [];
-    }),
-    next: rows.length === PAGE_SIZE ? offset + PAGE_SIZE : undefined,
-  };
+  return rows.map(({ id, updatedAt, agentMessages }): ChatSummary => {
+    const first = readChatMessage(agentMessages[0]?.content ?? '');
+    return {
+      id,
+      updatedAt,
+      title: first.content || 'Untitled chat',
+      scope: first.context,
+    };
+  });
+}
+
+// The service pages across scopes. Look ahead for a local session on open,
+// but bound requests for users with a large history in other projects.
+export async function listChats(
+  nhost: NhostClient,
+  { userId, scope }: ChatOptions,
+  offset: number,
+  signal?: AbortSignal,
+) {
+  const options = await userOptions(nhost, userId, signal);
+  const items: ChatSummary[] = [];
+  const pageLimit = offset === 0 ? 3 : 1;
+  for (let page = 0; page < pageLimit; page += 1) {
+    const rows = await fetchPage(nhost, userId, offset + items.length, options);
+    items.push(...rows);
+    if (rows.length < PAGE_SIZE) {
+      return { items, next: undefined };
+    }
+    if (rows.some((item) => sameScope(item.scope, scope))) {
+      break;
+    }
+  }
+  return { items, next: offset + items.length };
 }
 
 export async function loadChat(
   nhost: NhostClient,
-  { userId, scope }: ChatOptions,
-  sessionID: string,
+  { userId }: ChatOptions,
+  { id: sessionID, scope }: ChatSummary,
   signal?: AbortSignal,
 ): Promise<SavedChat> {
   const options = await userOptions(nhost, userId, signal);
@@ -82,8 +118,8 @@ export async function loadChat(
   const messages: ChatMessage[] = [];
   for (const { id, role, content } of row.agentMessages) {
     if (role === 'user') {
-      const question = readChatMessage(content ?? '', scope);
-      if (!question) {
+      const question = readChatMessage(content ?? '');
+      if (!sameScope(question.context, scope)) {
         throw new Error('Chat belongs to another page context.');
       }
       messages.push({ id, role, ...question });

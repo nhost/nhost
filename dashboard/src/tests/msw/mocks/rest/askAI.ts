@@ -19,6 +19,13 @@ export function savedChatHandlers(
   userID = mockSession.user?.id,
 ) {
   const id = 'chat-1';
+  const other = first
+    .replace('"projectId":"1"', '"projectId":"other"')
+    .replace(
+      '"projectSubdomain":"test-project"',
+      '"projectSubdomain":"older-project"',
+    )
+    .replace('Past question', 'Other project');
   const updatedAt = '2026-01-15T12:00:00Z';
   return [
     nhostGraphQLLink.query('DashboardChats', ({ request, variables }) => {
@@ -26,32 +33,23 @@ export function savedChatHandlers(
       return HttpResponse.json({
         data: {
           aiAgentSessions: [
+            { id: 'foreign', updatedAt, agentMessages: [{ content: other }] },
             { id, updatedAt, agentMessages: [{ content: first }] },
-            {
-              id: 'foreign',
-              updatedAt,
-              agentMessages: [
-                {
-                  content: first
-                    .replace('"projectId":"1"', '"projectId":"other"')
-                    .replace('Past question', 'Other project'),
-                },
-              ],
-            },
           ],
         },
       });
     }),
     nhostGraphQLLink.query('DashboardChat', ({ request, variables }) => {
       onRead(request, variables);
+      const foreign = variables.sessionID === 'foreign';
       return HttpResponse.json({
         data: {
           aiAgentSession: {
-            id,
+            id: foreign ? 'foreign' : id,
             agentID: 'e412de63-afb8-45bc-80dd-bdbc30189d5d',
             userID,
             agentMessages: [
-              { id: 'one', role: 'user', content: last },
+              { id: 'one', role: 'user', content: foreign ? other : last },
               { id: 'two', role: 'assistant', content: '**Saved answer**' },
             ],
           },

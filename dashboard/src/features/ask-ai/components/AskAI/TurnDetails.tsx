@@ -171,8 +171,9 @@ function ActivityDetails({
   );
 }
 
-interface QuestionProps extends ContextProps {
+interface QuestionProps {
   content: string;
+  context?: PageContext;
   details?: TurnActivity;
 }
 
@@ -182,9 +183,11 @@ function Question({ content, context, details }: QuestionProps) {
       <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-muted px-4 py-2 [overflow-wrap:anywhere]">
         {content}
       </p>
-      <div className="mt-1 text-right">
-        <PageDetails context={context} />
-      </div>
+      {context && (
+        <div className="mt-1 text-right">
+          <PageDetails context={context} />
+        </div>
+      )}
       {details && <ActivityDetails {...details} />}
     </div>
   );

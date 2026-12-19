@@ -1,4 +1,8 @@
-import { buildChatMessage, readChatMessage } from './buildChatMessage';
+import {
+  buildChatMessage,
+  readChatMessage,
+  sameScope,
+} from './buildChatMessage';
 
 const context = {
   title: 'Usage - Nhost',
@@ -18,16 +22,19 @@ it('preserves the absolute navigation URL and delimits the user question', () =>
   expect(message).toContain(JSON.stringify(page));
   expect(message.endsWith(`\n\nUser message:\n${question}`)).toBe(true);
   expect(message).not.toContain('projectId');
-  expect(readChatMessage(message, page)).toEqual({
+  expect(readChatMessage(message)).toEqual({
     context: page,
     content: question,
   });
-  expect(readChatMessage(message, {})).toBeNull();
-  expect(
-    readChatMessage(message, { ...page, projectId: 'another' }),
-  ).toBeNull();
-  expect(readChatMessage('Old question without a scope', page)).toBeNull();
-  expect(readChatMessage(message.replace('{', '!'), page)).toBeNull();
+  expect(sameScope(page, {})).toBe(false);
+  expect(sameScope(page, { ...page, projectId: 'another' })).toBe(false);
+  expect(sameScope(page, { ...page, organizationSlug: 'renamed' })).toBe(true);
+  expect(sameScope({}, {})).toBe(true);
+  expect(sameScope(readChatMessage('Old question').context, {})).toBe(false);
+  expect(readChatMessage(message.replace('{', '!'))).toEqual({
+    content: question,
+    context: undefined,
+  });
 });
 
 it('excludes credentials, callback parameters, editor contents and token fragments', () => {

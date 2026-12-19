@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
 import { mockApplication, mockOrganization, mockSession } from '@/tests/mocks';
+import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import {
   AI_URL,
   chatHandlers,
@@ -202,7 +203,14 @@ it('loads chat history on demand, checks its scope and continues the saved sessi
   expect(read).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Chat history' }));
   const previous = await screen.findByRole('button', { name: /Past question/ });
-  expect(screen.queryByText('Other project')).not.toBeInTheDocument();
+  expect(screen.getByText('Sessions for this context')).toBeVisible();
+  expect(screen.getByText('Other sessions')).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: /Other project.*older-project/ }),
+  ).toBeVisible();
+  expect(
+    screen.getAllByRole('button', { name: /Past question|Other project/ })[0],
+  ).toBe(previous);
   expect(screen.queryByText(/Dashboard context/)).not.toBeInTheDocument();
   await user.click(previous);
   expect(await screen.findByText('Saved answer')).toBeVisible();
@@ -222,6 +230,67 @@ it('loads chat history on demand, checks its scope and continues the saved sessi
   expect(created).toHaveBeenCalledOnce();
   expect(requests[1].url).toBe(requests[0].url);
   expect(messages[1]).toContain('New page');
+});
+
+it('previews another project without replacing the active chat or draft', async () => {
+  const user = new TestUserEvent();
+  render(<AskAI {...scope} />);
+  const input = await openChat(user);
+  await user.type(input, 'Past question{Enter}');
+  await screen.findByText('Answer 1');
+  await user.type(input, 'Keep me');
+  server.use(...savedChatHandlers(messages[0], vi.fn()));
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Other project/ }),
+  );
+  expect(await screen.findByText('Saved answer')).toBeVisible();
+  expect(screen.getByText(/Read-only.*older-project/)).toBeVisible();
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Back to history' }));
+  await user.click(
+    screen.getByRole('button', { name: /Past question.*Current/ }),
+  );
+  expect(screen.getByRole('textbox')).toHaveValue('Keep me');
+  expect(screen.getByText('Answer 1')).toBeVisible();
+  expect(messages).toHaveLength(1);
+});
+
+it('finds this project on the next page while keeping all other sessions visible', async () => {
+  const user = new TestUserEvent();
+  render(<AskAI {...scope} />);
+  await user.type(await openChat(user), 'Past question{Enter}');
+  await screen.findByText('Answer 1');
+  const offsets: number[] = [];
+  server.use(
+    nhostGraphQLLink.query('DashboardChats', ({ variables }) => {
+      offsets.push(variables.offset);
+      const updatedAt = '2026-01-15T12:00:00Z';
+      const rows =
+        variables.offset === 0
+          ? Array.from({ length: 30 }, (_, index) => ({
+              id: `legacy-${index}`,
+              updatedAt,
+              agentMessages: [{ content: `Legacy chat ${index}` }],
+            }))
+          : [
+              {
+                id: 'chat-1',
+                updatedAt,
+                agentMessages: [{ content: messages[0] }],
+              },
+            ];
+      return HttpResponse.json({ data: { aiAgentSessions: rows } });
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  expect(
+    await screen.findByRole('button', { name: /Past question/ }),
+  ).toBeVisible();
+  expect(offsets).toEqual([0, 30]);
+  expect(screen.getAllByText(/Legacy chat/)).toHaveLength(30);
+  expect(screen.queryByText(/No sessions/)).not.toBeInTheDocument();
+  expect(screen.queryByText('Load older chats')).not.toBeInTheDocument();
 });
 
 it.each(['scope', 'user'])(

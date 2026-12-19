@@ -70,24 +70,29 @@ export function buildChatMessage(message: string, context: PageContext) {
   return `${PREFIX}${JSON.stringify(page)}${QUESTION}${message}`;
 }
 
-// History is scoped by stable IDs, not by a slug or a substring in the question.
-export function readChatMessage(raw: string, scope: DashboardScope) {
-  const end = raw.indexOf(QUESTION);
-  if (!raw.startsWith(PREFIX) || end < 0) {
-    return null;
+// Match stable IDs, not slugs. A legacy message without a snapshot is
+// distinct from a known dashboard page outside any organization.
+export function sameScope(a?: DashboardScope, b?: DashboardScope) {
+  if (!a || !b) {
+    return a === b;
   }
+  return a.organizationId === b.organizationId && a.projectId === b.projectId;
+}
 
+export function readChatMessage(raw: string) {
+  if (!raw.startsWith(PREFIX)) {
+    return { content: raw, context: undefined };
+  }
+  const end = raw.indexOf(QUESTION);
+  if (end < 0) {
+    return { content: 'Message unavailable', context: undefined };
+  }
+  const content = raw.slice(end + QUESTION.length);
   try {
     const context = pageSchema.parse(JSON.parse(raw.slice(PREFIX.length, end)));
-    if (
-      context.organizationId !== scope.organizationId ||
-      context.projectId !== scope.projectId
-    ) {
-      return null;
-    }
     context.url = pageUrl(context.url);
-    return { context, content: raw.slice(end + QUESTION.length) };
+    return { content, context };
   } catch {
-    return null;
+    return { content, context: undefined };
   }
 }

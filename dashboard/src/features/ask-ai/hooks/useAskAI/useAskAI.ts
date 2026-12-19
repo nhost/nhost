@@ -129,7 +129,7 @@ function useSessionActivity(
     if (currentId) {
       const details = new Map<string, TurnActivity>();
       for (const message of messages) {
-        if (message.role === 'user' && message.details) {
+        if (message.role === 'user' && message.context && message.details) {
           details.set(message.context.timestamp, message.details);
         }
       }
@@ -140,7 +140,7 @@ function useSessionActivity(
     }
     setMessages(
       saved?.messages.map((item) =>
-        item.role === 'user'
+        item.role === 'user' && item.context
           ? {
               ...item,
               details: cache.get(saved.id)?.get(item.context.timestamp),
