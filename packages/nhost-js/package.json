@@ -101,7 +101,7 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@graphql-typed-document-node/core": "^3.2.0",
+    "@graphql-typed-document-node/core": "^3.3.0",
     "@jest/globals": "^30.5.2",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.8",
