@@ -5,12 +5,13 @@ import {
   TableCell,
   TableRow,
 } from '@/components/ui/v3/table';
+import type { PostgresExtension } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
 import type { ExtensionAction } from '@/features/orgs/projects/database/extensions/components/ExtensionActionControl';
 import { ExtensionActionControl } from '@/features/orgs/projects/database/extensions/components/ExtensionActionControl';
 import { ExtensionName } from '@/features/orgs/projects/database/extensions/components/ExtensionName';
 import { ExtensionPreloadStatus } from '@/features/orgs/projects/database/extensions/components/ExtensionPreloadStatus';
 import { InstalledBadge } from '@/features/orgs/projects/database/extensions/components/InstalledBadge';
-import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
+import { SqlJobsLink } from '@/features/orgs/projects/database/extensions/components/SqlJobsLink';
 import { isExtensionBuiltIn } from '@/features/orgs/projects/database/extensions/utils/isExtensionBuiltIn';
 import { cn } from '@/lib/utils';
 
@@ -53,7 +54,10 @@ function ExtensionRow({
         </div>
       </TableCell>
       <TableCell>
-        <span className="text-muted-foreground">{extension.comment}</span>
+        <div className="space-y-1">
+          <p className="text-muted-foreground">{extension.comment}</p>
+          {extension.name === 'pg_cron' && <SqlJobsLink />}
+        </div>
       </TableCell>
       <TableCell className="w-56">
         <div className="flex items-center justify-end gap-2">

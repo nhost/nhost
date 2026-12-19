@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { FeatureSidebar } from '@/components/layout/FeatureSidebar';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { useGetNhostFunctions } from '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions';
+import { useGetNhostFunctions } from '@/features/orgs/projects/hooks/useGetNhostFunctions';
 import FunctionListItem from './FunctionListItem';
 
 function FunctionsBrowserSidebarContent() {

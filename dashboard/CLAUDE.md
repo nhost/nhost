@@ -61,6 +61,11 @@ pnpm codegen-hasura-api     # Generate Hasura API client with Orval
 pnpm format                 # Format code with Biome
 ```
 
+The `CODEGEN_GRAPHQL_URL` and `CODEGEN_HASURA_ADMIN_SECRET` values in
+`.env.local` must target the dashboard's platform backend, not a managed
+project's GraphQL endpoint. Runtime `NEXT_PUBLIC_NHOST_*` values can still
+point at a local project.
+
 ## Project Structure
 
 The layers of `src/`, what each folder holds, where new code goes, and the import rules between folders are in the **Folder structure** section of `.claude/docs/javascript-design-rules.md`, including the moves still in progress. dependency-cruiser enforces the import rules in `pnpm test`.
@@ -71,6 +76,35 @@ Some features keep notes for agents next to their code. Read them before changin
 
 - Native support: `src/features/support/CLAUDE.md`.
 - Metrics charts: `src/features/orgs/projects/common/metrics/CLAUDE.md`.
+
+### SQL Jobs
+
+Events → SQL Jobs manages pg_cron through the default database source. Job and
+extension writes use Hasura migrations locally and plain SQL on hosted projects.
+Migrations identify named jobs by name and role, not by database-specific numeric
+IDs. Jobs targeting the current source database use `current_database()` so local
+migrations replay on hosted databases with different names. Explicit cross-database
+targets keep their quoted database names and depend on those databases existing
+in the destination environment. Legacy unnamed jobs must match their saved
+definition, with the same database-relative resolution.
+
+The schedule control and cursor helpers live in
+`events/common/components/CronScheduleInput`, shared by SQL Jobs and Cron
+Triggers. Select the scheduler explicitly: `hasura` shows five-field expressions
+in UTC; `pg_cron` also shows shortcuts, seconds-based intervals, and the
+scheduler's configured timezone. Keep syntax help and presets specific to each
+scheduler.
+
+Scheduler settings and preloaded libraries use the project configuration API so
+changes persist in `nhost.toml` locally and survive hosted redeployments. These
+server settings are not SQL migrations and need a Postgres restart. Settings
+operations use the normal `pnpm codegen` pipeline and `@/generated/graphql`.
+
+The real-Postgres tests are opt-in: set `PGCRON_TEST_CONTAINER` to a disposable
+Nhost Postgres container with `cron.database_name=postgres` and
+`cron.launch_active_jobs=off`, then run
+`pnpm exec vitest run src/features/orgs/projects/events/sql-jobs/sql.integration.test.ts`.
+Never point them at a project database.
 
 ## Tool Usage
 

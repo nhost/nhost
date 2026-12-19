@@ -1,11 +1,11 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
-import { DEFAULT_PRELOADED_LIBRARIES } from '@/features/orgs/projects/database/extensions/constants';
-import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
-import { buildExtensionMigration } from '@/features/orgs/projects/database/extensions/hooks/useSetExtensionInstalledMutation';
-import { getInstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getInstallExtensionSQL';
-import { getUninstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getUninstallExtensionSQL';
+import { DEFAULT_PRELOADED_LIBRARIES } from '@/features/orgs/projects/common/extensions/constants';
+import type { PostgresExtension } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { buildExtensionMigration } from '@/features/orgs/projects/common/extensions/hooks/useSetExtensionInstalledMutation';
+import { getInstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getInstallExtensionSQL';
+import { getUninstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getUninstallExtensionSQL';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import {
@@ -309,6 +309,52 @@ describe('DatabaseExtensions', () => {
         'Installing or uninstalling an extension creates a migration in your project.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it.each([false, true])(
+    'shows a visible SQL Jobs link for pg_cron in both views (installed=%s)',
+    async (installed) => {
+      setInstalledInCatalog('pg_cron', installed);
+      mocks.useRouter.mockReturnValue({
+        query: {
+          orgSlug: 'acme',
+          appSubdomain: 'project-one',
+          dataSourceSlug: 'default',
+        },
+      });
+      const all = await renderPage();
+      const card = screen.getByTestId('extension-card-pg_cron');
+      for (const container of [card, getRow(all, 'pg_cron')]) {
+        const link = within(container).getByRole('link', {
+          name: 'Manage cron jobs',
+        });
+        expect(link).toBeVisible();
+        expect(link).toHaveAttribute(
+          'href',
+          '/orgs/acme/projects/project-one/events/cron-jobs',
+        );
+        expect(link.querySelector('.sr-only')).toBeNull();
+      }
+      expect(
+        within(getRow(all, 'cube')).queryByRole('link', {
+          name: 'Manage cron jobs',
+        }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it('does not link a non-default database to the default-source SQL Jobs page', async () => {
+    mocks.useRouter.mockReturnValue({
+      query: {
+        orgSlug: 'local',
+        appSubdomain: 'local',
+        dataSourceSlug: 'other',
+      },
+    });
+    await renderPage();
+    expect(
+      screen.queryByRole('link', { name: 'Manage cron jobs' }),
+    ).not.toBeInTheDocument();
   });
 
   it('filters the table by name, comment, and display name while popular cards stay', async () => {

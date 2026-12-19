@@ -1,9 +1,8 @@
 import { StatusCodes } from 'http-status-codes';
 import * as jose from 'jose';
 import { Client } from 'pg';
-
-import { ENV } from '../../src/env';
 import { request, resetEnvironment } from '../../server';
+import { ENV } from '../../src/env';
 import { isValidAccessToken } from '../../utils';
 
 describe('token', () => {
@@ -61,7 +60,8 @@ describe('token', () => {
       .send()
       .expect(StatusCodes.OK);
 
-    const sessionQuery = 'SELECT type, metadata FROM auth.refresh_tokens WHERE id = $1;';
+    const sessionQuery =
+      'SELECT type, metadata FROM auth.refresh_tokens WHERE id = $1;';
     const sessionID = body.session.refreshTokenId;
     const initial = await client.query(sessionQuery, [sessionID]);
     expect(initial.rows).toEqual([
