@@ -2,33 +2,19 @@ package cmd
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"log/slog"
 	"net/http"
-	_ "net/http/pprof" //nolint:gosec
-	"runtime"
+	"os"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/credentials"
-	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/cshum/vipsgen/vips"
-	"github.com/gin-gonic/gin"
-	"github.com/nhost/nhost/internal/lib/oapi"
-	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
-	"github.com/nhost/nhost/services/storage/api"
-	"github.com/nhost/nhost/services/storage/controller"
+	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/storage/image"
-	"github.com/nhost/nhost/services/storage/metadata"
-	"github.com/nhost/nhost/services/storage/middleware"
-	"github.com/nhost/nhost/services/storage/middleware/cdn/cdncachecontrol"
-	"github.com/nhost/nhost/services/storage/middleware/cdn/fastly"
-	"github.com/nhost/nhost/services/storage/middleware/securityheaders"
-	"github.com/nhost/nhost/services/storage/migrations"
-	"github.com/nhost/nhost/services/storage/storage"
+	"github.com/nhost/nhost/services/storage/server"
 	"github.com/urfave/cli/v3"
+)
+
+const (
+	shutdownTimeout = 30 * time.Second
 )
 
 const (
@@ -62,214 +48,7 @@ const (
 	flagImageTransformerMaxBlur  = "image-transformer-max-blur-sigma"
 )
 
-func getCORSOptions(cmd *cli.Command) oapimw.CORSOptions {
-	return oapimw.CORSOptions{
-		AllowOriginFunc:  nil,
-		AllowedOrigins:   cmd.StringSlice(flagCorsAllowOrigins),
-		AllowedMethods:   []string{"GET", "PUT", "POST", "HEAD", "DELETE"},
-		AllowHeadersFunc: nil,
-		AllowedHeaders: []string{
-			"Authorization",
-			"Origin",
-			"if-match",
-			"if-none-match",
-			"if-modified-since",
-			"if-unmodified-since",
-			"x-hasura-admin-secret",
-			"x-nhost-bucket-id",
-			"x-nhost-file-name",
-			"x-nhost-file-id",
-			"x-hasura-role",
-		},
-		ExposedHeaders: []string{
-			"Content-Length",
-			"Content-Type",
-			"Cache-Control",
-			"CDN-Cache-Control",
-			"ETag",
-			"Last-Modified",
-			"X-Error",
-		},
-		AllowCredentials: cmd.Bool(flagCorsAllowCredentials),
-		// Conditionally required: the shared CORS middleware is fail-closed and
-		// rejects allow-all origins combined with credentials, so without this
-		// flag NewRouter would error at startup for any deployment that runs the
-		// default ["*"] origins together with --cors-allow-credentials. Because
-		// both AllowedOrigins and AllowCredentials are config-driven here,
-		// deployments with explicit origins are unaffected; the flag only
-		// preserves boot for the legacy allow-all + credentials combination.
-		// Replace with explicit allowed origins in a follow-up migration.
-		UnsafeAllowAllOriginsWithCredentials: true,
-		MaxAge:                               "86400",
-	}
-}
-
-func configureMiddleware(cmd *cli.Command, router *gin.Engine, logger *slog.Logger) {
-	// Always set standard security headers on every response. Not behind a flag.
-	router.Use(securityheaders.New())
-
-	if cmd.Bool(flagCDNCacheControl) {
-		logger.InfoContext(context.Background(), "enabling cdn-cache-control middleware")
-		router.Use(cdncachecontrol.New())
-	}
-
-	if cmd.String(flagFastlyService) != "" {
-		logger.InfoContext(context.Background(), "enabling fastly middleware")
-		router.Use(
-			fastly.New(cmd.String(flagFastlyService), cmd.String(flagFastlyKey), logger),
-		)
-	}
-}
-
-func getServer(
-	cmd *cli.Command,
-	metadataStorage controller.MetadataStorage,
-	contentStorage controller.ContentStorage,
-	imageTransformer *image.Transformer,
-	logger *slog.Logger,
-) (*http.Server, *controller.Controller, error) {
-	av, err := getAv(cmd.String(flagClamavServer))
-	if err != nil {
-		return nil, nil, fmt.Errorf("problem trying to get av: %w", err)
-	}
-
-	ctrl := controller.New(
-		cmd.String(flagPublicURL),
-		cmd.String(flagAPIRootPrefix),
-		cmd.String(flagHasuraAdminSecret),
-		metadataStorage,
-		contentStorage,
-		imageTransformer,
-		av,
-		logger,
-	)
-
-	handler := api.NewStrictHandler(ctrl, []api.StrictMiddlewareFunc{})
-
-	swagger, err := api.GetSpec()
-	if err != nil {
-		return nil, nil, fmt.Errorf("loading OpenAPI schema: %w", err)
-	}
-
-	router, mw, err := oapi.NewRouter(
-		swagger,
-		cmd.String(flagAPIRootPrefix),
-		middleware.AuthenticationFunc(cmd.String(flagHasuraAdminSecret)),
-		getCORSOptions(cmd),
-		logger,
-	)
-	if err != nil {
-		return nil, nil, fmt.Errorf("failed to create router: %w", err)
-	}
-
-	router.GET("/healthz", func(c *gin.Context) {
-		c.String(http.StatusOK, "ok")
-	})
-
-	configureMiddleware(cmd, router, logger)
-
-	api.RegisterHandlersWithOptions(
-		router,
-		handler,
-		api.GinServerOptions{
-			BaseURL:      cmd.String(flagAPIRootPrefix),
-			Middlewares:  []api.MiddlewareFunc{mw},
-			ErrorHandler: oapi.RecordError,
-		},
-	)
-
-	server := &http.Server{ //nolint:exhaustruct
-		Addr:              cmd.String(flagBind),
-		Handler:           router,
-		ReadHeaderTimeout: 5 * time.Second, //nolint:mnd
-	}
-
-	return server, ctrl, nil
-}
-
-func getMetadataStorage(endpoint string) *metadata.Hasura {
-	return metadata.NewHasura(endpoint)
-}
-
-func getContentStorage(
-	ctx context.Context,
-	s3Endpoint, region, s3AccessKey, s3SecretKey, bucket, rootFolder string,
-	disableHTTPS bool,
-	logger *slog.Logger,
-) *storage.S3 {
-	var (
-		cfg aws.Config
-		err error
-	)
-
-	if region == "" {
-		region = "no-region"
-	}
-
-	if s3AccessKey != "" && s3SecretKey != "" {
-		logger.InfoContext(ctx, "Using static aws credentials")
-
-		cfg, err = config.LoadDefaultConfig(
-			ctx,
-			config.WithRegion(region),
-			config.WithCredentialsProvider(
-				credentials.NewStaticCredentialsProvider(s3AccessKey, s3SecretKey, ""),
-			),
-		)
-	} else {
-		logger.InfoContext(ctx, "Using default configuration for aws credentials")
-
-		cfg, err = config.LoadDefaultConfig(ctx, config.WithRegion(region))
-	}
-
-	if err != nil {
-		panic(err)
-	}
-
-	client := s3.NewFromConfig(
-		cfg,
-		func(o *s3.Options) {
-			o.BaseEndpoint = aws.String(s3Endpoint)
-			o.UsePathStyle = true
-			o.EndpointOptions.DisableHTTPS = disableHTTPS
-		},
-	)
-	st := storage.NewS3(client, bucket, rootFolder, s3Endpoint, logger)
-
-	return st
-}
-
-func applyMigrations(
-	ctx context.Context,
-	postgresMigrations bool,
-	postgresSource string,
-	hasuraMetadata bool,
-	hasuraEndpoint string,
-	hasuraSecret string,
-	hasuraDBName string,
-	logger *slog.Logger,
-) error {
-	if postgresMigrations {
-		logger.InfoContext(ctx, "applying postgres migrations")
-
-		if err := migrations.ApplyPostgresMigration(ctx, postgresSource, logger); err != nil {
-			return fmt.Errorf("problem applying postgres migrations: %w", err)
-		}
-	}
-
-	if hasuraMetadata {
-		logger.InfoContext(ctx, "applying hasura metadata")
-
-		if err := migrations.ApplyHasuraMetadata(
-			ctx, hasuraEndpoint, hasuraSecret, hasuraDBName, logger,
-		); err != nil {
-			return fmt.Errorf("problem applying hasura metadata: %w", err)
-		}
-	}
-
-	return nil
-}
-
+// CommandServe returns the flags and action used to start the Storage server.
 func CommandServe() *cli.Command { //nolint:funlen
 	return &cli.Command{ //nolint:exhaustruct
 		Name:  "serve",
@@ -463,127 +242,57 @@ func CommandServe() *cli.Command { //nolint:funlen
 	}
 }
 
-func startPprofServer(ctx context.Context, bind string, logger *slog.Logger) {
-	if bind == "" {
-		return
-	}
-
-	http.HandleFunc("/debug/vips", func(w http.ResponseWriter, _ *http.Request) {
-		var stats vips.MemoryStats
-		vips.ReadVipsMemStats(&stats)
-
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(stats) //nolint:errcheck
-	})
-
-	logger.InfoContext(ctx, "starting pprof server", slog.String("bind", bind))
-
-	pprofServer := &http.Server{ //nolint:exhaustruct
-		Addr:              bind,
-		Handler:           http.DefaultServeMux,
-		ReadHeaderTimeout: 5 * time.Second, //nolint:mnd
-	}
-
-	go func() {
-		if err := pprofServer.ListenAndServe(); err != nil {
-			logger.ErrorContext(ctx, "pprof server failed", slog.String("error", err.Error()))
-		}
-	}()
-}
-
-func serve(ctx context.Context, cmd *cli.Command) error { //nolint:funlen
+func serve(ctx context.Context, cmd *cli.Command) error {
 	logger := getLogger(cmd.Bool(flagDebug), cmd.Bool(flagLogFormatTEXT))
 	logger.InfoContext(ctx, cmd.Root().Name+" v"+cmd.Root().Version)
 	logFlags(ctx, logger, cmd)
 
-	imageTransformerWorkers := cmd.Int(flagImageTransformerWorkers)
-	if imageTransformerWorkers <= 0 {
-		imageTransformerWorkers = 2 * runtime.GOMAXPROCS(0) //nolint:mnd
-		logger.InfoContext(
-			ctx,
-			"calculating number of image transformer workers based on GOMAXPROCS",
-			slog.Int("workers", imageTransformerWorkers),
-		)
+	definition := server.Definition(serviceConfig(cmd))
+	definition.Patterns = []string{"/"}
+
+	if addr := cmd.String(flagPprofBind); addr != "" {
+		definition = withProfiling(definition, addr)
 	}
 
-	imageTransformer := image.NewTransformer(
-		imageTransformerWorkers,
-		cmd.Int(flagImageTransformerMaxDim),
-		cmd.Float(flagImageTransformerMaxBlur),
-	)
-	defer imageTransformer.Shutdown()
-
-	servCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	contentStorage := getContentStorage(
-		servCtx,
-		cmd.String(flagS3Endpoint),
-		cmd.String(flagS3Region),
-		cmd.String(flagS3AccessKey),
-		cmd.String(flagS3SecretKey),
-		cmd.String(flagS3Bucket),
-		cmd.String(flagS3RootFolder),
-		cmd.Bool(flagS3DisableHTTPS),
-		logger,
-	)
-
-	if err := applyMigrations(
-		ctx,
-		cmd.Bool(flagPostgresMigrations),
-		cmd.String(flagPostgresMigrationsSource),
-		cmd.Bool(flagHasuraMetadata),
-		cmd.String(flagHasuraEndpoint),
-		cmd.String(flagHasuraAdminSecret),
-		cmd.String(flagHasuraDBName),
-		logger,
-	); err != nil {
-		return err
+	httpServer := &http.Server{ //nolint:exhaustruct // Other settings use net/http defaults.
+		Addr:              cmd.String(flagBind),
+		ReadHeaderTimeout: readHeaderTimeout,
 	}
-
-	metadataStorage := getMetadataStorage(
-		cmd.String(flagHasuraEndpoint) + "/graphql",
-	)
-
-	server, ctrl, err := getServer( //nolint: contextcheck
-		cmd,
-		metadataStorage,
-		contentStorage,
-		imageTransformer,
-		logger,
-	)
-	if err != nil {
-		return err
+	if err := serveutil.Run(ctx, httpServer, serveutil.Options{
+		Logger: logger, ShutdownTimeout: shutdownTimeout, CleanupReserve: 0,
+		Expire: func() { os.Exit(1) },
+	}, definition); err != nil {
+		return fmt.Errorf("serving Storage: %w", err)
 	}
-
-	startPprofServer(servCtx, cmd.String(flagPprofBind), logger)
-
-	cleanupDone := make(chan struct{})
-	go func() {
-		defer close(cleanupDone)
-
-		ctrl.RunCleanup(servCtx)
-	}()
-
-	go func() {
-		defer cancel()
-
-		logger.InfoContext(servCtx, "starting server")
-
-		if err := server.ListenAndServe(); err != nil {
-			logger.ErrorContext(servCtx, "server failed", slog.String("error", err.Error()))
-		}
-	}()
-
-	<-servCtx.Done()
-
-	logger.InfoContext(ctx, "shutting down server")
-
-	if err := server.Shutdown(ctx); err != nil {
-		logger.ErrorContext(ctx, "problem shutting down server", slog.String("error", err.Error()))
-	}
-
-	<-cleanupDone
 
 	return nil
+}
+
+func serviceConfig(cmd *cli.Command) server.Config {
+	return server.Config{
+		PublicURL:                cmd.String(flagPublicURL),
+		APIRootPrefix:            cmd.String(flagAPIRootPrefix),
+		HasuraEndpoint:           cmd.String(flagHasuraEndpoint),
+		HasuraMetadata:           cmd.Bool(flagHasuraMetadata),
+		HasuraAdminSecret:        cmd.String(flagHasuraAdminSecret),
+		HasuraDBName:             cmd.String(flagHasuraDBName),
+		S3Endpoint:               cmd.String(flagS3Endpoint),
+		S3AccessKey:              cmd.String(flagS3AccessKey),
+		S3SecretKey:              cmd.String(flagS3SecretKey),
+		S3Region:                 cmd.String(flagS3Region),
+		S3Bucket:                 cmd.String(flagS3Bucket),
+		S3RootFolder:             cmd.String(flagS3RootFolder),
+		S3DisableHTTPS:           cmd.Bool(flagS3DisableHTTPS),
+		PostgresMigrations:       cmd.Bool(flagPostgresMigrations),
+		PostgresMigrationsSource: cmd.String(flagPostgresMigrationsSource),
+		CDNCacheControl:          cmd.Bool(flagCDNCacheControl),
+		FastlyService:            cmd.String(flagFastlyService),
+		FastlyKey:                cmd.String(flagFastlyKey),
+		CORSAllowOrigins:         cmd.StringSlice(flagCorsAllowOrigins),
+		CORSAllowCredentials:     cmd.Bool(flagCorsAllowCredentials),
+		ClamavServer:             cmd.String(flagClamavServer),
+		ImageTransformerWorkers:  cmd.Int(flagImageTransformerWorkers),
+		ImageTransformerMaxDim:   cmd.Int(flagImageTransformerMaxDim),
+		ImageTransformerMaxBlur:  cmd.Float(flagImageTransformerMaxBlur),
+	}
 }
