@@ -74,22 +74,46 @@ func newTrustedGraphQLClient() *http.Client {
 func (g *GraphQLGetSchema) Definition() provider.ToolDefinition {
 	return provider.ToolDefinition{
 		Name: "graphql_get_schema",
-		Description: "Retrieve the GraphQL schema via introspection. " +
-			"Use summary mode first for an overview, then full mode for specific details.",
+		Description: "List GraphQL operations with {}. Batch up to 16 names across queries, mutations " +
+			"and types for compact SDL with exact arguments, return types and fields. " +
+			"Reuse known signatures and follow references with types instead of guessing or " +
+			"dumping __schema or query_root. If truncated, request fewer names at depth 1.",
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"summary": map[string]any{
 					"type":        "boolean",
-					"description": "If true, return a JSON summary of query/mutation names. If false, return the full SDL schema.",
+					"description": "Without selectors, list names (default) or return full SDL (false).",
 					"default":     true,
+				},
+				"queries":   schemaNames("Exact query field names to inspect."),
+				"mutations": schemaNames("Exact mutation field names to inspect, not execute."),
+				"types": schemaNames(
+					"Exact GraphQL type names, including input types and enums.",
+				),
+				"depth": map[string]any{
+					"type": "integer",
+					"description": "Type levels for selected names (default 2, up to 16 definitions). " +
+						"Use 1 for direct types only.",
+					"minimum": 1,
+					"maximum": graphqlutil.MaxDepth,
 				},
 			},
 		},
 	}
 }
 
+func schemaNames(description string) map[string]any {
+	return map[string]any{
+		"type":        "array",
+		"items":       map[string]any{"type": "string"},
+		"description": description,
+	}
+}
+
 type graphqlGetSchemaArgs struct {
+	graphqlutil.Selection
+
 	Summary *bool `json:"summary"`
 }
 
@@ -104,20 +128,35 @@ func (g *GraphQLGetSchema) Execute(
 		return "", fmt.Errorf("failed to parse arguments: %w", err)
 	}
 
+	// A selector takes precedence even if a provider populated the summary default.
+	if args.Queries != nil || args.Mutations != nil || args.Types != nil || args.Depth != nil {
+		ctx, cancel := context.WithTimeout(ctx, graphqlTimeout)
+		defer cancel()
+
+		result, err := args.Lookup(func(query string, variables map[string]any, data any) error {
+			return g.doIntrospection(ctx, query, variables, data)
+		})
+		if err != nil {
+			return "", fmt.Errorf("looking up GraphQL schema: %w", err)
+		}
+
+		return result, nil
+	}
+
 	summary := args.Summary == nil || *args.Summary
 
 	logger.InfoContext(ctx, "introspecting GraphQL schema", slog.Bool("summary", summary))
 
-	response, err := g.doIntrospection(ctx, summary)
-	if err != nil {
+	var response graphqlutil.ResponseIntrospection
+	if err := g.doIntrospection(ctx, introspectionQuery(summary), nil, &response.Data); err != nil {
 		return "", err
 	}
 
 	if summary {
-		return graphqlutil.SummarizeSchema(*response), nil
+		return graphqlutil.SummarizeSchema(response), nil
 	}
 
-	return graphqlutil.ParseSchema(*response), nil
+	return graphqlutil.ParseSchema(response), nil
 }
 
 func introspectionQuery(summary bool) string {
@@ -144,13 +183,16 @@ func introspectionResponseTooLargeError(summary bool) error {
 
 func (g *GraphQLGetSchema) doIntrospection(
 	ctx context.Context,
-	summary bool,
-) (*graphqlutil.ResponseIntrospection, error) {
-	body, err := json.Marshal(map[string]any{
-		"query": introspectionQuery(summary),
-	})
+	query string,
+	variables map[string]any,
+	data any,
+) error {
+	body, err := json.Marshal(struct {
+		Query     string         `json:"query"`
+		Variables map[string]any `json:"variables,omitempty"`
+	}{Query: query, Variables: variables})
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal introspection query: %w", err)
+		return fmt.Errorf("failed to marshal introspection query: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(
@@ -160,7 +202,7 @@ func (g *GraphQLGetSchema) doIntrospection(
 		bytes.NewReader(body),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
+		return fmt.Errorf("failed to create request: %w", err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -168,17 +210,17 @@ func (g *GraphQLGetSchema) doIntrospection(
 
 	resp, err := g.client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute introspection query: %w", err)
+		return fmt.Errorf("failed to execute introspection query: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		respBody, err := io.ReadAll(io.LimitReader(resp.Body, graphqlMaxResponseSize))
 		if err != nil {
-			return nil, fmt.Errorf("failed to read error response: %w", err)
+			return fmt.Errorf("failed to read error response: %w", err)
 		}
 
-		return nil, fmt.Errorf(
+		return fmt.Errorf(
 			"%w with status %d: %s",
 			errIntrospectionFailed,
 			resp.StatusCode,
@@ -186,22 +228,24 @@ func (g *GraphQLGetSchema) doIntrospection(
 		)
 	}
 
-	var response graphqlutil.ResponseIntrospection
+	response := graphqlutil.Response[any]{Data: data, Errors: nil}
 
 	lr := &io.LimitedReader{R: resp.Body, N: graphqlMaxIntrospectionSize}
 	if err := json.NewDecoder(lr).Decode(&response); err != nil {
 		if lr.N == 0 {
-			return nil, introspectionResponseTooLargeError(summary)
+			return introspectionResponseTooLargeError(
+				query == graphqlutil.SummaryIntrospectionQuery,
+			)
 		}
 
-		return nil, fmt.Errorf("failed to decode introspection response: %w", err)
+		return fmt.Errorf("failed to decode introspection response: %w", err)
 	}
 
 	if len(response.Errors) > 0 {
-		return nil, fmt.Errorf("%w: %s", errIntrospectionErrors, response.Errors[0].Message)
+		return fmt.Errorf("%w: %s", errIntrospectionErrors, response.Errors[0].Message)
 	}
 
-	return &response, nil
+	return nil
 }
 
 // GraphQLQuery implements the Tool interface for executing GraphQL queries.
@@ -222,9 +266,11 @@ func NewGraphQLQuery(config GraphQLConfig) *GraphQLQuery {
 func (g *GraphQLQuery) Definition() provider.ToolDefinition {
 	return provider.ToolDefinition{
 		Name: "graphql_query",
-		Description: "Execute a GraphQL query (read-only). " +
-			"For mutations, use graphql_mutation. " +
-			"Retrieve the schema first to know available operations.",
+		Description: "Execute a read-only GraphQL query. For writes, use graphql_mutation. " +
+			"Check unfamiliar fields with graphql_get_schema (queries or types) before querying. " +
+			"After a validation error, inspect the affected field or type before retrying. " +
+			"Select only needed fields. Use filters, time ranges and limits where supported. " +
+			"If truncated, narrow the request instead of repeating it.",
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -289,9 +335,10 @@ func NewGraphQLMutation(config GraphQLConfig) *GraphQLMutation {
 func (g *GraphQLMutation) Definition() provider.ToolDefinition {
 	return provider.ToolDefinition{
 		Name: "graphql_mutation",
-		Description: "Execute a GraphQL mutation. " +
-			"For read-only queries, use graphql_query. " +
-			"Retrieve the schema first to know available operations.",
+		Description: "Execute a GraphQL mutation. For reads, use graphql_query. " +
+			"Use graphql_get_schema (mutations or types) to check unfamiliar inputs and " +
+			"resolve validation errors. Never repeat a write to recover a truncated result. " +
+			"After a tool failure, check whether the write succeeded before retrying.",
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
