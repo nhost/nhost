@@ -74,7 +74,7 @@ export default function AskAI({ children, ...scope }: AskAIProps) {
         >
           <div
             hidden={open}
-            className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[45] rounded-full shadow-lg sm:right-6 sm:bottom-6"
+            className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 rounded-full shadow-lg sm:right-6 sm:bottom-6"
           >
             <DialogTrigger asChild>
               <Button size="lg" className="h-12 gap-2 rounded-full px-5">
