@@ -8,13 +8,19 @@ import {
   type SavedChat,
   useAskAI,
 } from '@/features/ask-ai/hooks/useAskAI';
-import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
+import {
+  type ChatTransfer,
+  useConsumeChat,
+} from '@/features/ask-ai/hooks/useChatNavigation';
+import { sameScope } from '@/features/ask-ai/utils/buildChatMessage';
+import { type Org, useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import ChatComposer from './ChatComposer';
 import ChatHistory from './ChatHistory';
 import ChatWindow, { type WindowControls } from './ChatWindow';
 import Transcript from './Transcript';
 
 interface AskAIChatProps extends WindowControls {
+  transfer?: ChatTransfer;
   orgSlug?: string;
   appSubdomain?: string;
   aiUrl: string;
@@ -26,9 +32,10 @@ export default function AskAIChat({
   appSubdomain,
   aiUrl,
   userId,
+  transfer,
   ...controls
 }: AskAIChatProps) {
-  const { currentOrg, loading } = useOrgs();
+  const { currentOrg, orgs, loading } = useOrgs();
   const org = orgSlug && currentOrg?.slug === orgSlug ? currentOrg : undefined;
   const project = org?.apps.find((app) => app.subdomain === appSubdomain);
 
@@ -48,6 +55,8 @@ export default function AskAIChat({
     <Conversation
       key={JSON.stringify([org?.id, project?.id])}
       controls={controls}
+      orgs={orgs}
+      transfer={transfer}
       aiUrl={aiUrl}
       userId={userId}
       scope={{
@@ -63,6 +72,8 @@ export default function AskAIChat({
 
 interface ConversationProps extends ChatOptions {
   controls: WindowControls;
+  orgs: Org[];
+  transfer?: ChatTransfer;
 }
 
 const messageSchema = z.object({ message: z.string().trim().min(1) });
@@ -83,8 +94,18 @@ function ContextNote({
 }
 
 // Keep the session, stream and draft alive while the window is minimized.
-function Conversation({ controls, ...options }: ConversationProps) {
-  const chat = useAskAI(options);
+function Conversation({
+  controls,
+  orgs,
+  transfer,
+  ...options
+}: ConversationProps) {
+  const initial =
+    transfer && sameScope(transfer.destination.scope, options.scope)
+      ? transfer.chat
+      : undefined;
+  const chat = useAskAI(options, initial);
+  useConsumeChat(transfer);
   const [history, setHistory] = useState(false);
   const form = useForm({
     defaultValues: { message: '' },
@@ -121,6 +142,8 @@ function Conversation({ controls, ...options }: ConversationProps) {
       {history ? (
         <ChatHistory
           options={options}
+          orgs={orgs}
+          maximized={controls.maximized}
           currentId={chat.sessionId}
           onOpen={switchChat}
           onBack={() => setHistory(false)}
