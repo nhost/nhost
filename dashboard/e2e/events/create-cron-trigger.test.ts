@@ -4,6 +4,7 @@ import { snakeCase } from 'snake-case';
 import { TEST_ORGANIZATION_SLUG, TEST_PROJECT_SUBDOMAIN } from '@/e2e/env';
 import { expect, test } from '@/e2e/fixtures/auth-hook';
 import { cleanupTriggerTestIfNeeded } from '@/e2e/utils';
+import { setWebhookRequestTransform } from './request-transform';
 
 const cronTriggersRoute = `/orgs/${TEST_ORGANIZATION_SLUG}/projects/${TEST_PROJECT_SUBDOMAIN}/events/cron-jobs`;
 const cronTriggerName = `e2e_dashboard_cron_${snakeCase(faker.lorem.words(2)).slice(0, 16)}`;
@@ -98,9 +99,7 @@ test('should create and delete a cron trigger with transforms', async ({
   await page.getByRole('tab', { name: 'Request', exact: true }).click();
 
   await page.getByRole('switch', { name: 'Transform request options' }).click();
-  await page.getByRole('combobox', { name: 'Request method' }).click();
-  await page.getByRole('option', { name: 'PUT', exact: true }).click();
-  await page.getByPlaceholder('/path (optional)').fill('/api/webhook');
+  await setWebhookRequestTransform(page);
 
   await page.getByRole('tab', { name: 'Payload', exact: true }).click();
   await page.getByRole('switch', { name: 'Transform payload' }).click();

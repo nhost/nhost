@@ -4,6 +4,7 @@ import { snakeCase } from 'snake-case';
 import { TEST_ORGANIZATION_SLUG, TEST_PROJECT_SUBDOMAIN } from '@/e2e/env';
 import { expect, test } from '@/e2e/fixtures/auth-hook';
 import { cleanupTriggerTestIfNeeded } from '@/e2e/utils';
+import { setWebhookRequestTransform } from './request-transform';
 
 const eventTriggersRoute = `/orgs/${TEST_ORGANIZATION_SLUG}/projects/${TEST_PROJECT_SUBDOMAIN}/events/event-triggers`;
 const eventTriggerName = `e2e_dashboard_event_${snakeCase(faker.lorem.words(2)).slice(0, 16)}`;
@@ -86,8 +87,7 @@ test('should create and delete an event trigger with transforms', async ({
   await page.getByText('Configure Transformation').click();
 
   await page.getByRole('button', { name: /add options transform/i }).click();
-  await page.getByRole('radio', { name: 'PUT' }).click();
-  await page.getByPlaceholder(/url template/i).fill('/api/webhook');
+  await setWebhookRequestTransform(page);
 
   await page.getByRole('button', { name: /add payload transform/i }).click();
 
