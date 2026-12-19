@@ -1,3 +1,32 @@
+## [@nhost/nhost-js@4.11.0] - 2026-12-19
+
+### 🚀 Features
+
+- *(auth)* Return state and issuer to OAuth2 consent pages (#5474)
+- *(auth)* Let OAuth2 consent pages grant a subset of scopes (#5479)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Keep PATs and OAuth2 grants on sign-out-all (#5442)
+- *(dashboard)* Upgrade the GraphQL playground to GraphiQL 6 and redesign it (#5446)
+- *(nhost-js)* Return the decoded session after a token refresh (#5460)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5410)
+- *(deps)* Update vulnerable dependencies (#5495)
+- *(deps)* Update vulnerable dependencies (#5506)
+- *(deps)* Update vulnerable dependencies (#5527)
+- *(deps)* Update vulnerable dependencies (#5557)
+- *(deps)* Update vulnerable dependencies (#5567)
+
 ## [@nhost/nhost-js@4.10.0] - 2026-11-27
 
 ### 🚀 Features
