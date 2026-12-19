@@ -55,7 +55,9 @@ Use `graphql_get_schema` to inspect the schema visible to the signed-in user. St
 
 The tool returns GraphQL schema excerpts with argument names, defaults, return types, and fields. It accepts up to 16 names per call. Set `depth` to 1 for just the named types and the operations' direct input and output types. The default is 2 levels, and the maximum is 5. The tool expands at most 16 type definitions. If a definition is missing or the result is too long, request that type by name with `depth` set to 1.
 
-When you pass names, they take precedence over `summary`. Without names, `{"summary": false}` still requests the full schema, which can exceed the tool result budget.
+If you pass `queries`, `mutations`, `types`, or `depth`, the tool ignores `summary` and requires at least one name across the three lists. Use bare names like `Item` or `users`, not `[Item]!` or `users(limit: 5)`. If the selection is invalid, the tool returns a comment explaining how to correct it without contacting the GraphQL endpoint.
+
+To request the full schema, send `{"summary": false}` on its own. The full schema can exceed the tool result budget.
 
 ### Turn usage and tool execution
 

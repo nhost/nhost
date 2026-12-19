@@ -111,18 +111,32 @@ func TestGraphQLGetSchemaSelection(t *testing.T) {
 func TestGraphQLGetSchemaInvalidSelection(t *testing.T) {
 	t.Parallel()
 
+	const (
+		missing = "pass at least one name in queries, mutations or types, or send {} for a summary."
+		depth   = "set depth to a value between 1 and 5."
+		bare    = "use bare names like Item or users, not [Item]! or users(limit: 5)."
+	)
+
 	cases := []struct {
 		name string
 		args string
+		want string
 	}{
-		{name: "empty", args: `{"queries":[],"summary":false}`},
-		{name: "depth alone", args: `{"depth":1}`},
-		{name: "zero depth", args: `{"queries":["entry"],"depth":0}`},
-		{name: "excessive depth", args: `{"types":["Entry"],"depth":6}`},
-		{name: "not a field name", args: `{"mutations":["save(id: 1)"]}`},
+		{name: "empty", args: `{"queries":[],"summary":false}`, want: missing},
+		{
+			name: "empty lists with summary default",
+			args: `{"summary":true,"queries":[],"mutations":[],"types":[]}`,
+			want: missing,
+		},
+		{name: "depth alone", args: `{"depth":1}`, want: missing},
+		{name: "zero depth", args: `{"queries":["entry"],"depth":0}`, want: depth},
+		{name: "excessive depth", args: `{"types":["Entry"],"depth":6}`, want: depth},
+		{name: "not a field name", args: `{"mutations":["save(id: 1)"]}`, want: bare},
+		{name: "wrapped type", args: `{"types":["[Entry]!"]}`, want: bare},
 		{
 			name: "too many names",
 			args: `{"queries":["entry"],"types":[` + strings.Repeat(`"T",`, 15) + `"T"]}`,
+			want: "pass at most 16 names total across queries, mutations and types.",
 		},
 	}
 
@@ -132,9 +146,13 @@ func TestGraphQLGetSchemaInvalidSelection(t *testing.T) {
 
 			schema := tool.NewGraphQLGetSchema(tool.GraphQLConfig{URL: "", Headers: nil})
 
-			_, err := schema.Execute(t.Context(), tc.args, slog.Default())
-			if err == nil || !strings.Contains(err.Error(), "invalid GraphQL schema selection") {
-				t.Errorf("expected validation before any request, got %v", err)
+			got, err := schema.Execute(t.Context(), tc.args, slog.Default())
+			if err != nil {
+				t.Fatalf("expected guidance before any request, got %v", err)
+			}
+
+			if diff := cmp.Diff("# Invalid selection: "+tc.want+"\n", got); diff != "" {
+				t.Errorf("guidance (-want +got):\n%s", diff)
 			}
 		})
 	}

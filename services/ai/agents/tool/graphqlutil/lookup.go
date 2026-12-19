@@ -1,7 +1,6 @@
 package graphqlutil
 
 import (
-	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -17,10 +16,7 @@ const (
 	maxNames     = 16
 )
 
-var (
-	errSelection = errors.New("invalid GraphQL schema selection")
-	graphQLName  = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
-)
+var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 
 // Selection requests an SDL excerpt rather than a standalone schema.
 type Selection struct {
@@ -63,12 +59,15 @@ fragment Argument on __InputValue {
 }
 ` + typeRefFragment
 
-func (s Selection) validate() error {
+func (s Selection) validationHint() string {
 	count := len(s.Queries) + len(s.Mutations) + len(s.Types)
-	if count == 0 || count > maxNames {
-		return fmt.Errorf(
-			"%w: pass 1 to %d names across queries, mutations and types",
-			errSelection,
+	if count == 0 {
+		return "pass at least one name in queries, mutations or types, or send {} for a summary."
+	}
+
+	if count > maxNames {
+		return fmt.Sprintf(
+			"pass at most %d names total across queries, mutations and types.",
 			maxNames,
 		)
 	}
@@ -76,16 +75,16 @@ func (s Selection) validate() error {
 	for _, group := range [][]string{s.Queries, s.Mutations, s.Types} {
 		for _, name := range group {
 			if !graphQLName.MatchString(name) {
-				return fmt.Errorf("%w: expected bare GraphQL names", errSelection)
+				return "use bare names like Item or users, not [Item]! or users(limit: 5)."
 			}
 		}
 	}
 
 	if s.Depth != nil && (*s.Depth < 1 || *s.Depth > MaxDepth) {
-		return fmt.Errorf("%w: depth must be between 1 and %d", errSelection, MaxDepth)
+		return fmt.Sprintf("set depth to a value between 1 and %d.", MaxDepth)
 	}
 
-	return nil
+	return ""
 }
 
 // Lookup renders root signatures first, then explicit types and their references
@@ -93,8 +92,10 @@ func (s Selection) validate() error {
 func (s Selection) Lookup(
 	fetch func(query string, variables map[string]any, dst any) error,
 ) (string, error) {
-	if err := s.validate(); err != nil {
-		return "", err
+	// The agent loop masks tool errors. Only return local guidance as SDL comments,
+	// never fetch errors, which may contain private endpoint data.
+	if hint := s.validationHint(); hint != "" {
+		return "# Invalid selection: " + hint + "\n", nil
 	}
 
 	var (
