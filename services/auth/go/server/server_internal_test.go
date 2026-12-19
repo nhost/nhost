@@ -76,17 +76,17 @@ func TestBuildRejectsShortRateLimitIntervals(t *testing.T) {
 	valid := RateLimitBucket{Burst: 1, Interval: time.Millisecond}
 
 	for _, tc := range []struct {
-		setting string
-		set     func(*RateLimitConfig, RateLimitBucket)
+		setting, env string
+		set          func(*RateLimitConfig, RateLimitBucket)
 	}{
-		{"global", func(c *RateLimitConfig, b RateLimitBucket) { c.Global = b }},
-		{"email", func(c *RateLimitConfig, b RateLimitBucket) { c.Email = b }},
-		{"sms", func(c *RateLimitConfig, b RateLimitBucket) { c.SMS = b }},
-		{"brute-force", func(c *RateLimitConfig, b RateLimitBucket) { c.BruteForce = b }},
-		{"signups", func(c *RateLimitConfig, b RateLimitBucket) { c.Signups = b }},
-		{"oauth2-server", func(c *RateLimitConfig, b RateLimitBucket) { c.OAuth2Server = b }},
+		{"global", "AUTH_RATE_LIMIT_GLOBAL_INTERVAL", func(c *RateLimitConfig, b RateLimitBucket) { c.Global = b }},
+		{"email", "AUTH_RATE_LIMIT_EMAIL_INTERVAL", func(c *RateLimitConfig, b RateLimitBucket) { c.Email = b }},
+		{"sms", "AUTH_RATE_LIMIT_SMS_INTERVAL", func(c *RateLimitConfig, b RateLimitBucket) { c.SMS = b }},
+		{"brute-force", "AUTH_RATE_LIMIT_BRUTE_FORCE_INTERVAL", func(c *RateLimitConfig, b RateLimitBucket) { c.BruteForce = b }},
+		{"signups", "AUTH_RATE_LIMIT_SIGNUPS_INTERVAL", func(c *RateLimitConfig, b RateLimitBucket) { c.Signups = b }},
+		{"oauth2-server", "AUTH_RATE_LIMIT_OAUTH2_SERVER_INTERVAL", func(c *RateLimitConfig, b RateLimitBucket) { c.OAuth2Server = b }},
 	} {
-		for _, interval := range []time.Duration{0, time.Millisecond - 1} {
+		for _, interval := range []time.Duration{-time.Second, 0, time.Millisecond - time.Nanosecond} {
 			t.Run(fmt.Sprintf("%s %s", tc.setting, interval), func(t *testing.T) {
 				t.Parallel()
 
@@ -106,17 +106,49 @@ func TestBuildRejectsShortRateLimitIntervals(t *testing.T) {
 
 				service, err := build(t.Context(), &cfg, slog.New(slog.DiscardHandler), deps)
 
-				want := "(--rate-limit-" + tc.setting + "-interval)"
-				if service != nil || err == nil || !strings.Contains(err.Error(), want) {
+				want := fmt.Sprintf(
+					"%s (--rate-limit-%s-interval, %s): interval must be at least 1ms",
+					interval,
+					tc.setting,
+					tc.env,
+				)
+				if service != nil || !errors.Is(err, errRateLimitInterval) ||
+					!strings.Contains(err.Error(), want) {
 					t.Fatalf("Build() = %v, %v; want an error naming %s", service, err, want)
 				}
 			})
 		}
 	}
+}
 
-	// Disabled rate limiting ignores unset intervals.
-	if err := validateRateLimits(&RateLimitConfig{}); err != nil {
-		t.Errorf("disabled rate limiting = %v; want no error", err)
+func TestValidateConfigAcceptsRateLimitIntervals(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		enabled  bool
+		interval time.Duration
+	}{
+		{true, time.Millisecond},
+		{false, -time.Second},
+		{false, 0},
+		{false, time.Millisecond - time.Nanosecond},
+		{false, time.Second},
+	}
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%s enabled=%t", tt.interval, tt.enabled), func(t *testing.T) {
+			t.Parallel()
+
+			bucket := RateLimitBucket{Burst: 1, Interval: tt.interval}
+			cfg := Config{}
+
+			cfg.RateLimit = RateLimitConfig{
+				Enabled: tt.enabled, Global: bucket, Email: bucket, SMS: bucket,
+				BruteForce: bucket, Signups: bucket, OAuth2Server: bucket,
+			}
+			if _, err := validateConfig(&cfg); err != nil {
+				t.Fatalf("validateConfig() = %v; want no error", err)
+			}
+		})
 	}
 }
 

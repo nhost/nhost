@@ -588,7 +588,7 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 			},
 			&cli.DurationFlag{ //nolint: exhaustruct
 				Name:     flagRateLimitGlobalInterval,
-				Usage:    "Global rate limit interval",
+				Usage:    "Global rate limit interval (must be at least 1ms when rate limiting is enabled)",
 				Value:    time.Minute,
 				Category: "rate-limit",
 				Sources:  cli.EnvVars("AUTH_RATE_LIMIT_GLOBAL_INTERVAL"),
@@ -602,7 +602,7 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 			},
 			&cli.DurationFlag{ //nolint: exhaustruct
 				Name:     flagRateLimitEmailInterval,
-				Usage:    "Email rate limit interval",
+				Usage:    "Email rate limit interval (must be at least 1ms when rate limiting is enabled)",
 				Value:    time.Hour,
 				Category: "rate-limit",
 				Sources:  cli.EnvVars("AUTH_RATE_LIMIT_EMAIL_INTERVAL"),
@@ -623,7 +623,7 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 			},
 			&cli.DurationFlag{ //nolint: exhaustruct
 				Name:     flagRateLimitSMSInterval,
-				Usage:    "SMS rate limit interval",
+				Usage:    "SMS rate limit interval (must be at least 1ms when rate limiting is enabled)",
 				Value:    time.Hour,
 				Category: "rate-limit",
 				Sources:  cli.EnvVars("AUTH_RATE_LIMIT_SMS_INTERVAL"),
@@ -637,7 +637,7 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 			},
 			&cli.DurationFlag{ //nolint: exhaustruct
 				Name:     flagRateLimitBruteForceInterval,
-				Usage:    "Brute force rate limit interval",
+				Usage:    "Brute force rate limit interval (must be at least 1ms when rate limiting is enabled)",
 				Value:    5 * time.Minute, //nolint:mnd
 				Category: "rate-limit",
 				Sources:  cli.EnvVars("AUTH_RATE_LIMIT_BRUTE_FORCE_INTERVAL"),
@@ -651,7 +651,7 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 			},
 			&cli.DurationFlag{ //nolint: exhaustruct
 				Name:     flagRateLimitSignupsInterval,
-				Usage:    "Signups rate limit interval",
+				Usage:    "Signups rate limit interval (must be at least 1ms when rate limiting is enabled)",
 				Value:    5 * time.Minute, //nolint:mnd
 				Category: "rate-limit",
 				Sources:  cli.EnvVars("AUTH_RATE_LIMIT_SIGNUPS_INTERVAL"),
@@ -665,7 +665,7 @@ func CommandServe() *cli.Command { //nolint:funlen,maintidx
 			},
 			&cli.DurationFlag{ //nolint: exhaustruct
 				Name:     flagRateLimitOAuth2ServerInterval,
-				Usage:    "OAuth2 server-to-server rate limit interval",
+				Usage:    "OAuth2 server-to-server rate limit interval (must be at least 1ms when rate limiting is enabled)",
 				Value:    5 * time.Minute, //nolint:mnd
 				Category: "rate-limit",
 				Sources:  cli.EnvVars("AUTH_RATE_LIMIT_OAUTH2_SERVER_INTERVAL"),

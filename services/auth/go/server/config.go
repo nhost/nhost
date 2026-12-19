@@ -164,6 +164,7 @@ type OAuth2ProviderConfig struct {
 }
 
 // RateLimitConfig configures the request rate limits and optional Memcached store.
+// When enabled, Auth refuses to start if any bucket interval is below 1ms.
 type RateLimitConfig struct {
 	Enabled        bool
 	EmailIsGlobal  bool
@@ -258,6 +259,7 @@ type OAuthProvider struct {
 }
 
 // RateLimitBucket sets the burst and interval for one rate-limited request category.
+// Interval must be at least 1ms when rate limiting is enabled.
 type RateLimitBucket struct {
 	Burst    int
 	Interval time.Duration

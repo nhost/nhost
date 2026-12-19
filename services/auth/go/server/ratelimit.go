@@ -3,11 +3,12 @@ package server
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
-// minRateLimitInterval is the shortest refill interval a rate-limit bucket can
-// use. A shorter one, including an unset zero, can't refill tokens.
+// minRateLimitInterval is the smallest positive window in whole milliseconds.
+// The sliding window divides by the interval in milliseconds.
 const minRateLimitInterval = time.Millisecond
 
 var errRateLimitInterval = errors.New("interval must be at least 1ms")
@@ -34,8 +35,12 @@ func validateRateLimits(cfg *RateLimitConfig) error {
 	} {
 		if bucket.interval < minRateLimitInterval {
 			return fmt.Errorf(
-				"invalid %s rate limit interval %s (--rate-limit-%s-interval): %w",
-				bucket.name, bucket.interval, bucket.setting, errRateLimitInterval,
+				"invalid %s rate limit interval %s (--rate-limit-%s-interval, AUTH_RATE_LIMIT_%s_INTERVAL): %w",
+				bucket.name,
+				bucket.interval,
+				bucket.setting,
+				strings.ToUpper(strings.ReplaceAll(bucket.setting, "-", "_")),
+				errRateLimitInterval,
 			)
 		}
 	}

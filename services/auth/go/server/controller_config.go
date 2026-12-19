@@ -74,7 +74,6 @@ func getConfig(cfg *Config) (controller.Config, error) { //nolint:funlen
 		webauhtnRPOrigins = append(webauhtnRPOrigins, cfg.ClientURL)
 	}
 
-	// Preserve the CLI behavior: reading the integer attestation timeout via cmd.Duration returned zero.
 	return controller.Config{
 		AnonymousUsersEnabled:                    cfg.Users.AnonymousUsersEnabled,
 		HasuraGraphqlURL:                         cfg.Hasura.GraphQLURL,

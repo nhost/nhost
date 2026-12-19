@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"encoding/json"
@@ -8,8 +8,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nhost/nhost/internal/lib/serve"
+	"github.com/nhost/nhost/services/auth/go/server"
 )
+
+func TestDefinition(t *testing.T) {
+	t.Parallel()
+
+	def := server.Definition(server.Config{})
+	if def.Name != "auth" {
+		t.Fatalf("unexpected Auth definition name: %q", def.Name)
+	}
+
+	if def.Patterns != nil {
+		t.Fatalf("Auth patterns = %q; want nil so the caller chooses the mount", def.Patterns)
+	}
+}
 
 func TestDefinitionRoutes(t *testing.T) {
 	t.Parallel()
@@ -25,14 +38,9 @@ func TestDefinitionRoutes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := testConfig(t, tt.prefix, http.StatusOK)
+			cfg := testConfig(t, tt.prefix)
 
-			def := Definition(cfg)
-			if def.Name != "auth" {
-				t.Fatalf("unexpected Auth definition name: %q", def.Name)
-			}
-
-			base := serveRoutes(t, def)
+			base := serveRoutes(t, cfg)
 			client := &http.Client{
 				CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 				Timeout:       waitLimit,
@@ -84,16 +92,16 @@ func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := testConfig(t, tt.apiPrefix, http.StatusOK)
+			cfg := testConfig(t, tt.apiPrefix)
 			cfg.TurnstileSecret = "fixture-turnstile"
 			cfg.RateLimit.Enabled = true
 			// Every enabled bucket needs an interval; only the global one is exercised.
-			other := RateLimitBucket{Burst: 100, Interval: time.Minute}
-			cfg.RateLimit.Global = RateLimitBucket{Burst: 1, Interval: time.Minute}
+			other := server.RateLimitBucket{Burst: 100, Interval: time.Minute}
+			cfg.RateLimit.Global = server.RateLimitBucket{Burst: 1, Interval: time.Minute}
 			cfg.RateLimit.Email, cfg.RateLimit.SMS, cfg.RateLimit.BruteForce = other, other, other
 			cfg.RateLimit.Signups, cfg.RateLimit.OAuth2Server = other, other
 
-			base := serveRoutes(t, Definition(cfg))
+			base := serveRoutes(t, cfg)
 			client := &http.Client{
 				Timeout: waitLimit,
 			}
@@ -127,15 +135,14 @@ func TestDefinitionEndpointRateLimiting(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := testConfig(t, tt.apiPrefix, http.StatusOK)
-			cfg.Users.DefaultAllowedRoles = []string{cfg.Users.DefaultRole}
+			cfg := testConfig(t, tt.apiPrefix)
 			cfg.RateLimit.Enabled = true // No Memcached server or Turnstile secret.
-			roomy := RateLimitBucket{Burst: 100, Interval: time.Minute}
+			roomy := server.RateLimitBucket{Burst: 100, Interval: time.Minute}
 			cfg.RateLimit.Global, cfg.RateLimit.Email, cfg.RateLimit.SMS = roomy, roomy, roomy
 			cfg.RateLimit.Signups, cfg.RateLimit.OAuth2Server = roomy, roomy
-			cfg.RateLimit.BruteForce = RateLimitBucket{Burst: 1, Interval: time.Minute}
+			cfg.RateLimit.BruteForce = server.RateLimitBucket{Burst: 1, Interval: time.Minute}
 
-			base := serveRoutes(t, Definition(cfg)) + "/v1"
+			base := serveRoutes(t, cfg) + "/v1"
 			client := &http.Client{
 				CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 				Timeout:       waitLimit,
@@ -227,18 +234,4 @@ func assertStatus(t *testing.T, method, target string, got response, want int) {
 	if got.status != want {
 		t.Fatalf("%s %s = %d %s; want %d", method, target, got.status, got.body, want)
 	}
-}
-
-// serveRoutes runs def and returns its base URL. Cleanup requires a clean stop.
-func serveRoutes(t *testing.T, def serve.Definition) string {
-	t.Helper()
-
-	def.Patterns = []string{"/"}
-	running := runService(t, def, time.Second)
-	t.Cleanup(func() {
-		running.cancel()
-		checkError(t, running.result(t))
-	})
-
-	return running.base
 }

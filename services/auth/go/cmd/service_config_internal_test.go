@@ -487,7 +487,7 @@ func TestServeRejectsShortRateLimitInterval(t *testing.T) {
 		{
 			"enabled",
 			[]string{"--" + flagRateLimitEnable, "--" + flagRateLimitEmailInterval + "=0s"},
-			"invalid email rate limit interval 0s (--rate-limit-email-interval)",
+			"invalid email rate limit interval 0s (--rate-limit-email-interval, AUTH_RATE_LIMIT_EMAIL_INTERVAL)",
 		},
 		// Disabled rate limiting ignores the zero interval, so startup gets as
 		// far as the unreachable migration database.
