@@ -232,6 +232,43 @@ it('loads chat history on demand, checks its scope and continues the saved sessi
   expect(messages[1]).toContain('New page');
 });
 
+it('keeps a rejected follow-up for a new chat when a saved approval is unavailable', async () => {
+  const user = new TestUserEvent();
+  render(<AskAI {...scope} />);
+  await user.type(await openChat(user), 'Past question{Enter}');
+  await screen.findByText('Answer 1');
+  server.use(
+    ...savedChatHandlers(messages[0], vi.fn()),
+    http.post(`${AI_URL}/agents/sessions/chat-1/messages`, () =>
+      HttpResponse.json(
+        { error: 'session has pending tool approvals' },
+        { status: 409 },
+      ),
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Past question/ }),
+  );
+  await screen.findByText('Saved answer');
+  await user.type(screen.getByRole('textbox'), 'Follow up{Enter}');
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    /Message not sent.*tool approval.*New chat/,
+  );
+  expect(screen.queryByText('Follow up')).not.toBeInTheDocument();
+  expect(screen.getByRole('textbox')).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
+  expect(screen.getByRole('textbox')).toHaveValue('Follow up');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(messages).toHaveLength(1);
+  await user.click(screen.getByRole('button', { name: 'Send message' }));
+  expect(await screen.findByText('Answer 2')).toBeVisible();
+  expect(requests[1].url).toBe(`${AI_URL}/agents/sessions/chat-2/messages`);
+  expect(screen.getByRole('textbox')).toHaveValue('');
+});
+
 it('previews another project without replacing the active chat or draft', async () => {
   const user = new TestUserEvent();
   render(<AskAI {...scope} />);
@@ -497,6 +534,111 @@ it.each([true, false])(
   },
 );
 
+async function requestApproval(user: TestUserEvent) {
+  const call = {
+    id: 'one',
+    name: 'graphql_mutation',
+    arguments: '{"query":"mutation { updateProject }"}',
+    requires_approval: true,
+  };
+  server.use(
+    http.post(`${SESSION_URL}/messages`, () =>
+      stream([
+        'tool_approval_required',
+        JSON.stringify({ tool_calls: [call] }),
+      ]),
+    ),
+  );
+  render(<AskAI />);
+  await user.type(await openChat(user), 'Change my project{Enter}');
+  return screen.findByRole('button', { name: 'Approve all' });
+}
+
+it.each(['accepted', 'already resolved'])(
+  'keeps failed tool decisions for manual retry until %s',
+  async (outcome) => {
+    const user = new TestUserEvent();
+    const decisions = vi.fn();
+    server.use(
+      http.post(`${SESSION_URL}/approve-tools`, async ({ request }) => {
+        decisions(await request.json());
+        if (decisions.mock.calls.length === 1) {
+          return new HttpResponse(null, { status: 502 });
+        }
+        return outcome === 'accepted'
+          ? stream(['content_delta', 'Finished'], ['done', ''])
+          : HttpResponse.json(
+              { error: 'no pending tool approvals' },
+              { status: 400 },
+            );
+      }),
+    );
+    await user.click(await requestApproval(user));
+    expect(await screen.findByRole('alert')).toHaveTextContent('may have run');
+    expect(decisions).toHaveBeenCalledOnce();
+    expect(screen.getByRole('textbox')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Deny all' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Approve all' }));
+    if (outcome === 'accepted') {
+      expect(await screen.findByText('Finished')).toBeVisible();
+    } else {
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'already resolved',
+      );
+    }
+    expect(decisions.mock.calls).toEqual([
+      [{ decisions: [{ tool_call_id: 'one', approved: true }] }],
+      [{ decisions: [{ tool_call_id: 'one', approved: true }] }],
+    ]);
+    expect(
+      screen.queryByRole('button', { name: 'Approve all' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBeEnabled();
+  },
+);
+
+it('keeps the batch if a decision is stopped before the first event', async () => {
+  const user = new TestUserEvent();
+  const started = vi.fn();
+  server.use(
+    http.post(`${SESSION_URL}/approve-tools`, ({ request }) => {
+      const body = new ReadableStream({
+        start(controller) {
+          request.signal.addEventListener('abort', () => controller.close());
+          started();
+        },
+      });
+      return new HttpResponse(body, {
+        headers: { 'Content-Type': 'text/event-stream' },
+      });
+    }),
+  );
+  await requestApproval(user);
+  await user.click(screen.getByRole('button', { name: 'Deny all' }));
+  await waitFor(() => expect(started).toHaveBeenCalledOnce());
+  expect(screen.getByRole('button', { name: 'Approve all' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Stop reply' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Reply stopped');
+  expect(screen.getByRole('button', { name: 'Deny all' })).toBeEnabled();
+  expect(screen.getByRole('textbox')).toBeDisabled();
+});
+
+it('does not offer to repeat accepted decisions after a mid-reply disconnect', async () => {
+  const user = new TestUserEvent();
+  server.use(
+    http.post(`${SESSION_URL}/approve-tools`, () =>
+      stream(['content_delta', 'Partial']),
+    ),
+  );
+  await user.click(await requestApproval(user));
+  expect(await screen.findByRole('alert')).toHaveTextContent('may have run');
+  expect(screen.getByText('Partial')).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: 'Approve all' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('textbox')).toBeEnabled();
+});
+
 it('shows partial text, prevents concurrent sends and lets the user stop a reply', async () => {
   const user = new TestUserEvent();
   const aborted = vi.fn();
@@ -538,7 +680,7 @@ it('shows partial text, prevents concurrent sends and lets the user stop a reply
   expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
 });
 
-it.each(['error', 'disconnect', 'http'])(
+it.each(['error', 'disconnect', 'http', 'busy'])(
   'reports %s failures without replaying the message',
   async (failure) => {
     const user = new TestUserEvent();
@@ -546,6 +688,12 @@ it.each(['error', 'disconnect', 'http'])(
     server.use(
       http.post(`${SESSION_URL}/messages`, () => {
         attempts();
+        if (failure === 'busy') {
+          return HttpResponse.json(
+            { error: 'session is busy' },
+            { status: 409 },
+          );
+        }
         if (failure === 'http') {
           return new HttpResponse(null, { status: 403 });
         }

@@ -12,6 +12,7 @@ import {
 } from '@/features/ask-ai/utils/turnActivity';
 import { useNhostClient } from '@/providers/nhost';
 import {
+  approvalError,
   type ChatAction,
   type ChatMessage,
   type PendingCalls,
@@ -26,6 +27,44 @@ export interface ChatOptions {
   scope: DashboardScope;
 }
 
+interface TurnFailure {
+  message: string;
+  approval?: 'pending' | 'resolved';
+}
+
+function turnFailure(
+  cause: unknown,
+  action: ChatAction,
+  aborted: boolean,
+): TurnFailure {
+  const approval = approvalError(cause);
+  if ('message' in action && approval === 'pending') {
+    return {
+      approval,
+      message:
+        'Message not sent. This chat is waiting for a tool approval that isn’t available here. Choose New chat to continue.',
+    };
+  }
+  if ('calls' in action && approval === 'resolved') {
+    return {
+      approval,
+      message:
+        'This decision was already resolved. Check the result before requesting another change.',
+    };
+  }
+  if ('approved' in action && action.approved) {
+    return {
+      message:
+        'The changes may have run. Check the result before trying again.',
+    };
+  }
+  return {
+    message: aborted
+      ? 'Reply stopped.'
+      : 'Could not finish the reply. Check your connection or start a new chat.',
+  };
+}
+
 function useAgent(
   { aiUrl, userId }: ChatOptions,
   append: (message: ChatMessage) => void,
@@ -36,7 +75,7 @@ function useAgent(
   const request = useRef<AbortController | null>(null);
   const [calls, setCalls] = useState<PendingCalls>([]);
   const [activity, setActivity] = useState('');
-  const [error, setError] = useState('');
+  const [failure, setFailure] = useState<TurnFailure>();
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -44,7 +83,7 @@ function useAgent(
     const controller = new AbortController();
     request.current = controller;
     const { signal } = controller;
-    setError('');
+    setFailure(undefined);
     setActivity('Thinking…');
     try {
       const turn = await startTurn({
@@ -56,21 +95,22 @@ function useAgent(
         action,
       });
       setSessionId(turn.agent.id);
-      setCalls([]);
-      const pending = await readReply(turn.stream, append, setActivity, record);
+      // The SDK starts the decision POST on iteration. Keep the batch until
+      // the stream actually responds; a failed connection must not lose it.
+      const pending = await readReply(
+        turn.stream,
+        append,
+        setActivity,
+        record,
+        'calls' in action ? () => setCalls([]) : undefined,
+      );
       setCalls(pending);
-    } catch {
-      if ('approved' in action && action.approved) {
-        setError(
-          'The changes may have run. Check the result before trying again.',
-        );
-      } else {
-        setError(
-          signal.aborted
-            ? 'Reply stopped.'
-            : 'Could not finish the reply. Check your connection or start a new chat.',
-        );
+    } catch (cause: unknown) {
+      const problem = turnFailure(cause, action, signal.aborted);
+      if (problem.approval === 'resolved') {
+        setCalls([]);
       }
+      setFailure(problem);
     } finally {
       request.current = null;
       setActivity('');
@@ -80,10 +120,10 @@ function useAgent(
   function reset(id?: string) {
     setSessionId(id);
     setCalls([]);
-    setError('');
+    setFailure(undefined);
   }
 
-  return { calls, activity, error, sessionId, reset, run, request };
+  return { calls, activity, failure, sessionId, reset, run, request };
 }
 
 function useTranscript() {
@@ -153,10 +193,15 @@ function useSessionActivity(
 
 export function useAskAI(options: ChatOptions) {
   const { append, record, messages, replace } = useTranscript();
-  const { run, request, reset, ...chat } = useAgent(options, append, record);
+  const { run, request, reset, failure, ...chat } = useAgent(
+    options,
+    append,
+    record,
+  );
+  const blocked = failure?.approval === 'pending';
 
   function send(content: string) {
-    if (request.current || chat.calls.length || !content.trim()) {
+    if (request.current || blocked || chat.calls.length || !content.trim()) {
       return;
     }
     const context = currentPage(options.scope);
@@ -171,9 +216,17 @@ export function useAskAI(options: ChatOptions) {
     }
   }
 
+  // A pending-approval conflict rejects the question before the stream starts.
+  // Keep the text for New chat, not as a sent message in the transcript.
+  const last = messages.at(-1);
+  const unsent = blocked && last?.role === 'user' ? last.content : undefined;
+
   return {
     ...chat,
-    messages,
+    error: failure?.message,
+    blocked,
+    unsent,
+    messages: unsent ? messages.slice(0, -1) : messages,
     switchChat(saved?: SavedChat) {
       reset(saved?.id);
       replace(chat.sessionId, saved);

@@ -11,7 +11,7 @@ interface ChatComposerProps {
 
 export default function ChatComposer({ form, chat }: ChatComposerProps) {
   const draft = useWatch({ control: form.control, name: 'message' });
-  const pending = chat.calls.length > 0;
+  const pending = chat.calls.length > 0 || chat.blocked;
   const busy = !!chat.activity;
   const submit = form.handleSubmit(({ message }) => {
     if (!pending && !busy) {
@@ -30,7 +30,11 @@ export default function ChatComposer({ form, chat }: ChatComposerProps) {
         {...form.register('message')}
         aria-label="Message"
         placeholder={
-          pending ? 'Review the proposed changes first' : 'Ask about Nhost…'
+          chat.blocked
+            ? 'Start a new chat to continue'
+            : pending
+              ? 'Review the proposed changes first'
+              : 'Ask about Nhost…'
         }
         disabled={pending}
         rows={2}
