@@ -1,3 +1,20 @@
+## [mcp@0.5.0] - 2026-12-19
+
+### 🚀 Features
+
+- *(auth)* Type JWTs by purpose and add audience, sid and jti claims (#5240)
+- *(docs)* Document how to allow only pre-registered OAuth2 clients (#5504)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Type JWTs by purpose (#5114)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [mcp@0.4.0] - 2026-11-26
 
 ### 🚀 Features
