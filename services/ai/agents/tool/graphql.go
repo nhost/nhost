@@ -74,9 +74,10 @@ func newTrustedGraphQLClient() *http.Client {
 func (g *GraphQLGetSchema) Definition() provider.ToolDefinition {
 	return provider.ToolDefinition{
 		Name: "graphql_get_schema",
-		Description: "List GraphQL operations with {}. Pass up to 16 names across queries, mutations " +
+		Description: "List GraphQL operations with {}. Batch up to 16 names across queries, mutations " +
 			"and types for compact SDL with exact arguments, return types and fields. " +
-			"Follow references with types; don't guess fields or dump __schema or query_root.",
+			"Reuse known signatures and follow references with types instead of guessing or " +
+			"dumping __schema or query_root. If truncated, request fewer names at depth 1.",
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -265,9 +266,11 @@ func NewGraphQLQuery(config GraphQLConfig) *GraphQLQuery {
 func (g *GraphQLQuery) Definition() provider.ToolDefinition {
 	return provider.ToolDefinition{
 		Name: "graphql_query",
-		Description: "Execute a GraphQL query (read-only). " +
-			"For mutations, use graphql_mutation. " +
-			"Check unfamiliar fields with graphql_get_schema (queries or types) before querying.",
+		Description: "Execute a read-only GraphQL query. For writes, use graphql_mutation. " +
+			"Check unfamiliar fields with graphql_get_schema (queries or types) before querying. " +
+			"After a validation error, inspect the affected field or type before retrying. " +
+			"Select only needed fields. Use filters, time ranges and limits where supported. " +
+			"If truncated, narrow the request instead of repeating it.",
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -332,9 +335,10 @@ func NewGraphQLMutation(config GraphQLConfig) *GraphQLMutation {
 func (g *GraphQLMutation) Definition() provider.ToolDefinition {
 	return provider.ToolDefinition{
 		Name: "graphql_mutation",
-		Description: "Execute a GraphQL mutation. " +
-			"For read-only queries, use graphql_query. " +
-			"Check unfamiliar fields with graphql_get_schema (mutations or types) first.",
+		Description: "Execute a GraphQL mutation. For reads, use graphql_query. " +
+			"Use graphql_get_schema (mutations or types) to check unfamiliar inputs and " +
+			"resolve validation errors. Never repeat a write to recover a truncated result. " +
+			"After a tool failure, check whether the write succeeded before retrying.",
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
