@@ -29,7 +29,7 @@ func TestOauth2Token(t *testing.T) {
 			},
 			request: api.Oauth2TokenRequestObject{
 				Body: &api.OAuth2TokenRequest{
-					GrantType: api.AuthorizationCode,
+					GrantType: api.OAuth2TokenRequestGrantTypeAuthorizationCode,
 				},
 			},
 			expectedResponse: controller.OAuth2ErrorResponse{
@@ -84,7 +84,7 @@ func TestOauth2Token(t *testing.T) {
 			},
 			request: api.Oauth2TokenRequestObject{
 				Body: &api.OAuth2TokenRequest{
-					GrantType: api.AuthorizationCode,
+					GrantType: api.OAuth2TokenRequestGrantTypeAuthorizationCode,
 				},
 			},
 			expectedResponse: controller.OAuth2ErrorResponse{
@@ -108,7 +108,7 @@ func TestOauth2Token(t *testing.T) {
 			},
 			request: api.Oauth2TokenRequestObject{
 				Body: &api.OAuth2TokenRequest{
-					GrantType: api.AuthorizationCode,
+					GrantType: api.OAuth2TokenRequestGrantTypeAuthorizationCode,
 					Code:      ptr("invalid-code"),
 				},
 			},
@@ -128,7 +128,7 @@ func TestOauth2Token(t *testing.T) {
 			},
 			request: api.Oauth2TokenRequestObject{
 				Body: &api.OAuth2TokenRequest{
-					GrantType: api.RefreshToken,
+					GrantType: api.OAuth2TokenRequestGrantTypeRefreshToken,
 				},
 			},
 			expectedResponse: controller.OAuth2ErrorResponse{
@@ -152,7 +152,7 @@ func TestOauth2Token(t *testing.T) {
 			},
 			request: api.Oauth2TokenRequestObject{
 				Body: &api.OAuth2TokenRequest{
-					GrantType:    api.RefreshToken,
+					GrantType:    api.OAuth2TokenRequestGrantTypeRefreshToken,
 					RefreshToken: ptr("invalid-token"),
 				},
 			},
@@ -206,7 +206,7 @@ func TestOauth2Token(t *testing.T) {
 			ginCtx, t, c.Oauth2Token,
 			api.Oauth2TokenRequestObject{
 				Body: &api.OAuth2TokenRequest{
-					GrantType: api.AuthorizationCode,
+					GrantType: api.OAuth2TokenRequestGrantTypeAuthorizationCode,
 					ClientId:  &clientID,
 				},
 			},
@@ -244,7 +244,7 @@ func TestOauth2Token(t *testing.T) {
 
 		resp, err := c.Oauth2Token(ginCtx, api.Oauth2TokenRequestObject{
 			Body: &api.OAuth2TokenRequest{
-				GrantType: api.AuthorizationCode,
+				GrantType: api.OAuth2TokenRequestGrantTypeAuthorizationCode,
 			},
 		})
 		if err != nil {
@@ -310,7 +310,7 @@ func TestOauth2TokenSessionMetadata(t *testing.T) {
 
 	resp, err := c.Oauth2Token(ctx, api.Oauth2TokenRequestObject{
 		Body: &api.OAuth2TokenRequest{
-			GrantType:    api.AuthorizationCode,
+			GrantType:    api.OAuth2TokenRequestGrantTypeAuthorizationCode,
 			ClientId:     &clientID,
 			Code:         &code,
 			CodeVerifier: &verifier,

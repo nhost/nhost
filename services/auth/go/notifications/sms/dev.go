@@ -62,6 +62,7 @@ func (s *Dev) SendSMS(to string, body string) error {
 	}
 
 	path := filepath.Join(s.outputDir, name+".txt")
+	//nolint:gosec // G306: the dev SMS reader runs as a different UID.
 	if err := os.WriteFile(path, []byte(body), filePerm); err != nil {
 		return err //nolint:wrapcheck
 	}

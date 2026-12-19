@@ -2,6 +2,6 @@
   "name": "nhost-pi-agent",
   "private": true,
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "0.75.4"
+    "@earendil-works/pi-coding-agent": "1.10.0"
   }
 }

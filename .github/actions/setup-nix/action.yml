@@ -80,6 +80,26 @@ runs:
           sudo systemctl restart nix-daemon
         fi
 
+    - name: Limit concurrent Linux cache builds
+      # The caller also runs nix develop before make check. Bound both that
+      # shell and the artifact build, not just the Makefile targets.
+      if: >-
+        runner.os == 'Linux' && github.workflow == 'nixops: check and build'
+      shell: bash
+      run: |
+        # Allow one six-core build per 16 GiB for Node, Rust and PostgreSQL.
+        jobs=1
+        if [ "$RUNNER_ARCH" = ARM64 ]; then
+          jobs=2
+        fi
+        {
+          echo 'NIX_CONFIG<<EOF'
+          printf '%s\n' "${NIX_CONFIG:-}"
+          echo "max-jobs = $jobs"
+          echo 'cores = 6'
+          echo 'EOF'
+        } >> "$GITHUB_ENV"
+
     - name: Initialize Nix cache roots
       shell: bash
       run: |

@@ -376,7 +376,11 @@ func getRouter(
 
 	proxyBodyLimit := cmd.Int64(flagHasuraProxyRequestBodyLimitBytes)
 
-	handler := api.NewStrictHandler(ctrl, nil)
+	handler := api.NewStrictHandlerWithOptions(ctrl, nil, api.StrictGinServerOptions{
+		RequestErrorHandlerFunc:  oapi.RecordRequestError,
+		HandlerErrorFunc:         oapi.RecordInternalError,
+		ResponseErrorHandlerFunc: oapi.RecordInternalError,
+	})
 	api.RegisterHandlersWithOptions(router, handler, api.GinServerOptions{
 		BaseURL: "",
 		// Order matters: CaptureRawBody rejects unauthenticated metadata

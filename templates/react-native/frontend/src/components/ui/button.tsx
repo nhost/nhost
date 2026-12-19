@@ -11,12 +11,7 @@ import {
 import { colors, fontSize, minTouch, radius } from '@/theme';
 
 type Variant =
-  | 'default'
-  | 'destructive'
-  | 'outline'
-  | 'secondary'
-  | 'ghost'
-  | 'link';
+  'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
 
 // `default` is the full-width action of a form or sheet; `sm` is a secondary
 // one, still tall enough to hit with a thumb.
