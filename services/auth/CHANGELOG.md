@@ -1,3 +1,16 @@
+## [auth@0.55.0] - 2026-12-17
+
+### 🚀 Features
+
+- *(auth)* Return state and issuer to OAuth2 consent pages (#5474)
+- *(auth)* Let OAuth2 consent pages grant a subset of scopes (#5479)
+- *(auth)* Store client IP and user agent in session metadata (#5509)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Limit TOTP attempts per user (#5526)
+
 ## [auth@0.54.1] - 2026-12-14
 
 ### 🐛 Bug Fixes
