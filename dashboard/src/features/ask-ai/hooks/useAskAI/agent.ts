@@ -23,7 +23,7 @@ export type ChatMessage =
       id: string;
       role: 'user';
       content: string;
-      context: PageContext;
+      context?: PageContext;
       details?: TurnActivity;
     }
   | { id: string; role: 'assistant'; content: string };

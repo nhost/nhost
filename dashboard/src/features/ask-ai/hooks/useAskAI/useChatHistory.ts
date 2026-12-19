@@ -1,8 +1,14 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { sameScope } from '@/features/ask-ai/utils/buildChatMessage';
 import { useNhostClient } from '@/providers/nhost';
 import { AGENT_ID } from './agent';
-import { listChats, loadChat, type SavedChat } from './history';
+import {
+  type ChatSummary,
+  listChats,
+  loadChat,
+  type SavedChat,
+} from './history';
 import type { ChatOptions } from './useAskAI';
 
 export function useChatHistory(
@@ -10,7 +16,7 @@ export function useChatHistory(
   onOpen: (chat: SavedChat) => void,
 ) {
   const nhost = useNhostClient();
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState<ChatSummary>();
   const { userId, scope } = options;
   const key = [
     'ask-ai',
@@ -29,22 +35,21 @@ export function useChatHistory(
   });
   const session = useQuery({
     ...common,
-    queryKey: [...key, 'messages', selected],
-    queryFn: ({ signal }) => loadChat(nhost, options, selected, signal),
+    queryKey: [...key, 'messages', selected?.id],
+    queryFn: selected
+      ? ({ signal }) => loadChat(nhost, options, selected, signal)
+      : undefined,
     enabled: !!selected,
-    onSuccess: onOpen,
+    onSuccess: sameScope(selected?.scope, scope) ? onOpen : undefined,
   });
 
-  return {
-    chats,
-    session,
-    selected,
-    open: (id: string) => {
-      if (id === selected) {
-        void session.refetch();
-      } else {
-        setSelected(id);
-      }
-    },
-  };
+  function open(item?: ChatSummary) {
+    if (item && item.id === selected?.id) {
+      void session.refetch();
+    } else {
+      setSelected(item);
+    }
+  }
+
+  return { chats, session, selected, open };
 }
