@@ -9,6 +9,7 @@ import {
   screen,
   TestUserEvent,
   waitFor,
+  within,
 } from '@/tests/testUtils';
 import Header, { type HeaderProps } from './Header';
 
@@ -192,6 +193,52 @@ const renderHeader = (props: HeaderProps = {}) => render(<Header {...props} />);
 mockScrollIntoViewAndPointerCapture();
 
 describe('Header', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['desktop', 'mobile'] as const)(
+    'shows the configured Ask AI bubble outside the header on %s',
+    async (viewport) => {
+      vi.stubEnv(
+        'NEXT_PUBLIC_NHOST_AI_URL',
+        'https://companion.example.com/v1',
+      );
+      mockViewport(viewport);
+      renderHeader();
+      const bubble = await screen.findByRole('button', { name: 'Ask AI' });
+      expect(bubble).toBeVisible();
+      expect(bubble).toHaveTextContent('Ask AI');
+      expect(screen.getByRole('banner')).not.toContainElement(bubble);
+    },
+  );
+
+  it('opens the same chat from Help and the floating button', async () => {
+    vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', 'https://companion.example.com/v1');
+    const user = new TestUserEvent();
+    renderHeader();
+
+    await user.click(screen.getByRole('button', { name: 'Help and support' }));
+    const help = await screen.findByRole('dialog');
+    await user.click(within(help).getByRole('button', { name: 'Ask AI' }));
+    const input = await screen.findByRole('textbox', { name: 'Message' });
+    expect(
+      screen.queryByText('Resources to keep you shipping.'),
+    ).not.toBeInTheDocument();
+    await user.type(input, 'Draft from Help');
+    await user.click(screen.getByRole('button', { name: 'Minimize chat' }));
+    await user.click(screen.getByRole('button', { name: 'Ask AI' }));
+    expect(await screen.findByRole('textbox', { name: 'Message' })).toHaveValue(
+      'Draft from Help',
+    );
+  });
+
+  it('hides Ask AI without a configured service', () => {
+    vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', '');
+    renderHeader();
+    expect(
+      screen.queryByRole('button', { name: 'Ask AI' }),
+    ).not.toBeInTheDocument();
+  });
+
   it.each(['desktop', 'mobile'] as const)(
     'can hide the organization switcher while keeping the dashboard logo on %s',
     (viewport) => {
@@ -234,9 +281,13 @@ describe('Header', () => {
   });
 
   it('hides the platform actions outside the platform', () => {
+    vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', 'https://companion.example.com/v1');
     useIsPlatformMock.mockReturnValue(false);
 
     renderHeader();
+    expect(
+      screen.queryByRole('button', { name: 'Ask AI' }),
+    ).not.toBeInTheDocument();
 
     expect(
       screen.queryByRole('link', { name: 'Upgrade' }),

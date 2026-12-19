@@ -1,0 +1,502 @@
+import { HttpResponse, http } from 'msw';
+import { setupServer } from 'msw/node';
+import { vi } from 'vitest';
+import { mockApplication, mockOrganization, mockSession } from '@/tests/mocks';
+import {
+  AI_URL,
+  chatHandlers,
+  SESSION_URL,
+  savedChatHandlers,
+  stream,
+} from '@/tests/msw/mocks/rest/askAI';
+import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
+import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
+import AskAI from './AskAI';
+
+const server = setupServer(tokenQuery);
+const created = vi.fn();
+const messages: string[] = [];
+const requests: Request[] = [];
+const scope = { orgSlug: 'xyz', appSubdomain: 'test-project' };
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterAll(() => server.close());
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_NHOST_PLATFORM', 'true');
+  vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', `${AI_URL}/`);
+  created.mockClear();
+  messages.length = 0;
+  requests.length = 0;
+  server.use(
+    ...chatHandlers(created, async (request) => {
+      requests.push(request);
+      messages.push((await request.json()).message);
+      return stream(
+        ['content_delta', '**Answer'],
+        [
+          'content_delta',
+          ` ${messages.length}** ![tracking](https://example.com/image)`,
+        ],
+        ['done', ''],
+      );
+    }),
+  );
+});
+
+afterEach(() => {
+  server.resetHandlers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+  document.title = '';
+});
+
+async function openChat(user: TestUserEvent) {
+  await user.click(await screen.findByRole('button', { name: 'Ask AI' }));
+  // The chat chunk is lazy-loaded on the first click.
+  return screen.findByRole('textbox', { name: 'Message' }, { timeout: 4000 });
+}
+
+function expectUserAuth(headers: Headers) {
+  expect(headers.get('Authorization')).toBe(
+    `Bearer ${mockSession.accessToken}`,
+  );
+  expect(headers.get('x-hasura-role')).toBe('user');
+  expect(headers.has('x-hasura-admin-secret')).toBe(false);
+}
+
+it('floats over the dashboard and preserves a draft across maximize, restore and minimize', async () => {
+  const user = new TestUserEvent();
+  const onClick = vi.fn();
+  render(
+    <>
+      <button type="button" onClick={onClick}>
+        Dashboard action
+      </button>
+      <AskAI />
+    </>,
+  );
+  const input = await openChat(user);
+  expect(screen.getByRole('dialog', { name: 'Ask AI' })).toHaveAttribute(
+    'aria-modal',
+    'false',
+  );
+  expect(
+    screen.queryByRole('button', { name: 'Ask AI' }),
+  ).not.toBeInTheDocument();
+  await user.type(input, 'Unsent question');
+  await user.click(screen.getByRole('button', { name: 'Dashboard action' }));
+  expect(onClick).toHaveBeenCalledOnce();
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('dialog')).toBeVisible();
+
+  await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
+  expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
+  expect(screen.getByRole('textbox')).toHaveValue('Unsent question');
+  await user.click(screen.getByRole('button', { name: 'Restore chat' }));
+  expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'false');
+  await user.click(screen.getByRole('textbox'));
+  await user.keyboard('{Escape}');
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Ask AI' })).toHaveFocus(),
+  );
+  expect(await openChat(user)).toHaveValue('Unsent question');
+  expect(created).not.toHaveBeenCalled();
+});
+
+it('sends and displays replies on HTTP previews without crypto.randomUUID', async () => {
+  const user = new TestUserEvent();
+  render(<AskAI />);
+  const input = await openChat(user);
+  vi.stubGlobal('crypto', {
+    getRandomValues: crypto.getRandomValues.bind(crypto),
+  });
+  await user.type(input, 'Question{Enter}');
+  expect(await screen.findByText('Answer 1')).toBeVisible();
+  expect(screen.getByText('Question')).toBeVisible();
+});
+
+it('shares the current page on each turn and keeps its details collapsed', async () => {
+  const user = new TestUserEvent();
+  render(<AskAI {...scope} />);
+  window.history.replaceState(null, '', '/orgs/xyz/projects/test-project/logs');
+  document.title = 'Logs';
+  const input = await openChat(user);
+  expect(created).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+  await user.type(input, 'What failed?{Enter}');
+  expect(await screen.findByText('Answer 1')).toBeInTheDocument();
+  expect(screen.getByText('What failed?')).toBeInTheDocument();
+  expect(screen.queryByText(/Dashboard context/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  expect(created.mock.calls[0][1]).toEqual({
+    object: { agentID: 'e412de63-afb8-45bc-80dd-bdbc30189d5d' },
+  });
+  expectUserAuth(created.mock.calls[0][0]);
+  expectUserAuth(requests[0].headers);
+  expect(messages[0]).toContain(window.location.href);
+  expect(messages[0]).toContain('"title":"Logs"');
+
+  await user.click(screen.getByRole('button', { name: 'Minimize chat' }));
+  window.history.replaceState(
+    null,
+    '',
+    '/orgs/xyz/projects/test-project/metrics?metricRange=24h',
+  );
+  document.title = 'Metrics';
+  await user.type(await openChat(user), 'What about here?');
+  await user.click(screen.getByRole('button', { name: 'Send message' }));
+  expect(await screen.findByText('Answer 2')).toBeInTheDocument();
+  expect(created).toHaveBeenCalledTimes(1);
+  expect(messages[1]).toContain(window.location.href);
+  expect(messages[1]).toContain('"title":"Metrics"');
+  const pages = screen.getAllByRole('button', { name: 'Page context' });
+  await user.click(pages[0]);
+  expect(screen.getByText('Logs')).toBeVisible();
+  expect(screen.getByText(mockOrganization.id)).toBeVisible();
+  expect(screen.queryByText('Metrics')).not.toBeInTheDocument();
+  await user.click(pages[1]);
+  expect(screen.getByText('Metrics')).toBeVisible();
+  for (const message of messages) {
+    expect(message).toContain(`"organizationId":"${mockOrganization.id}"`);
+    expect(message).toContain(`"projectId":"${mockApplication.id}"`);
+    expect(message).toContain('"region":"us-east-1"');
+    expect(message).not.toContain('admin-secret');
+  }
+});
+
+it('resets the conversation and scope when leaving a project or starting a new chat', async () => {
+  const user = new TestUserEvent();
+  const view = render(<AskAI {...scope} />);
+  await user.type(await openChat(user), 'Project question{Enter}');
+  await screen.findByText('Answer 1');
+
+  view.rerender(<AskAI orgSlug="xyz" />);
+  const input = await screen.findByRole('textbox', { name: 'Message' });
+  expect(screen.queryByText('Project question')).not.toBeInTheDocument();
+  await user.type(input, 'Org question{Enter}');
+  await screen.findByText('Answer 2');
+  expect(messages[1]).toContain(mockOrganization.id);
+  expect(messages[1]).not.toContain('projectId');
+
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
+  expect(screen.queryByText('Org question')).not.toBeInTheDocument();
+  await user.type(screen.getByRole('textbox'), 'New question{Enter}');
+  await screen.findByText('Answer 3');
+  expect(requests.map(({ url }) => url)).toEqual(
+    [1, 2, 3].map((id) => `${AI_URL}/agents/sessions/chat-${id}/messages`),
+  );
+});
+
+it('loads chat history on demand, checks its scope and continues the saved session', async () => {
+  const user = new TestUserEvent();
+  const read = vi.fn();
+  render(<AskAI {...scope} />);
+  await user.type(await openChat(user), 'Past question{Enter}');
+  await screen.findByText('Answer 1');
+  server.use(...savedChatHandlers(messages[0], read));
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
+  expect(read).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  const previous = await screen.findByRole('button', { name: /Past question/ });
+  expect(screen.queryByText('Other project')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Dashboard context/)).not.toBeInTheDocument();
+  await user.click(previous);
+  expect(await screen.findByText('Saved answer')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Page context' }));
+  expect(screen.getByText(mockOrganization.id)).toBeVisible();
+  expect(read.mock.calls[0][1]).toMatchObject({
+    agentID: 'e412de63-afb8-45bc-80dd-bdbc30189d5d',
+    userID: mockSession.user?.id,
+  });
+  expect(read.mock.calls[1][1]).toEqual({ sessionID: 'chat-1' });
+  for (const [request] of read.mock.calls) {
+    expectUserAuth(request.headers);
+  }
+  document.title = 'New page';
+  await user.type(screen.getByRole('textbox'), 'Follow-up{Enter}');
+  await screen.findByText('Answer 2');
+  expect(created).toHaveBeenCalledOnce();
+  expect(requests[1].url).toBe(requests[0].url);
+  expect(messages[1]).toContain('New page');
+});
+
+it.each(['scope', 'user'])(
+  'rejects mismatched %s in a saved chat without replacing the draft',
+  async (mismatch) => {
+    const user = new TestUserEvent();
+    render(<AskAI {...scope} />);
+    const input = await openChat(user);
+    await user.type(input, 'Past question{Enter}');
+    await screen.findByText('Answer 1');
+    await user.click(screen.getByRole('button', { name: 'New chat' }));
+    await user.type(screen.getByRole('textbox'), 'Draft');
+    server.use(
+      ...savedChatHandlers(
+        messages[0],
+        vi.fn(),
+        mismatch === 'scope'
+          ? messages[0].replace('"projectId":"1"', '"projectId":"other"')
+          : messages[0],
+        mismatch === 'user' ? 'other' : undefined,
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Chat history' }));
+    await user.click(
+      await screen.findByRole('button', { name: /Past question/ }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t open');
+    expect(screen.queryByText('Saved answer')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to chat' }));
+    expect(screen.getByRole('textbox')).toHaveValue('Draft');
+  },
+);
+
+it('shows context usage, reasoning counts and tool details without executing returned markup', async () => {
+  const user = new TestUserEvent();
+  server.use(
+    http.post<{ sessionId: string }, { message: string }>(
+      `${SESSION_URL}/messages`,
+      async ({ request }) => {
+        messages.push((await request.json()).message);
+        return stream(
+          [
+            'context_compacted',
+            JSON.stringify({
+              strategy: 'vcc',
+              estimated_tokens_before: 74,
+              estimated_tokens_after: 55,
+              messages_compacted: 3,
+              messages_retained: 8,
+              duration_ms: 20,
+            }),
+          ],
+          [
+            'context_usage',
+            JSON.stringify({
+              context_window: 200,
+              estimated_input_tokens: 55,
+              reserved_output_tokens: 40,
+              available_tokens: 105,
+            }),
+          ],
+          ['content_delta', 'I will check.'],
+          ['tool_use_start', 'graphql_query'],
+          [
+            'tool_call',
+            JSON.stringify({
+              id: 'tc',
+              name: 'graphql_query',
+              arguments: '{"query":"{ apps { id } }"}',
+            }),
+          ],
+          [
+            'usage',
+            JSON.stringify({
+              input_tokens: 55,
+              output_tokens: 13,
+              reasoning_tokens: 4,
+            }),
+          ],
+          [
+            'tool_result',
+            JSON.stringify({
+              tool_call_id: 'tc',
+              tool_name: 'graphql_query',
+              content: '<img src="https://example.com/hidden">',
+            }),
+          ],
+          ['content_delta', 'Everything looks good.'],
+          [
+            'usage',
+            JSON.stringify({
+              input_tokens: 87,
+              output_tokens: 11,
+              reasoning_tokens: 2,
+            }),
+          ],
+          ['done', ''],
+        );
+      },
+    ),
+  );
+  render(<AskAI {...scope} />);
+  await user.type(await openChat(user), 'Past question{Enter}');
+  await screen.findByText('Everything looks good.');
+  expect(screen.getByText('I will check.')).toBeVisible();
+  expect(screen.queryByText(/hidden/)).not.toBeInTheDocument();
+  const activity = { name: /Activity · 1 tool call · 6 reasoning tokens/ };
+  await user.click(screen.getByRole('button', activity));
+  expect(screen.getByText('105')).toBeVisible();
+  expect(screen.getByText('Messages compacted')).toBeVisible();
+  expect(screen.getByText('142')).toBeVisible();
+  expect(screen.getByText('24')).toBeVisible();
+  await user.click(
+    screen.getByRole('button', { name: /graphql_query · Result received/ }),
+  );
+  expect(screen.getByText(/apps.*id/)).toBeVisible();
+  expect(screen.getByText(/<img src/)).toBeVisible();
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+
+  server.use(...savedChatHandlers(messages[0], vi.fn()));
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
+  expect(screen.queryByRole('button', activity)).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Past question/ }),
+  );
+  await user.click(await screen.findByRole('button', activity));
+  expect(screen.getByRole('button', { name: /graphql_query/ })).toBeVisible();
+});
+
+it.each([true, false])(
+  'waits for a decision on the whole tool batch (approved: %s)',
+  async (approved) => {
+    const user = new TestUserEvent();
+    const decisions = vi.fn();
+    const calls = [
+      {
+        id: 'one',
+        name: 'graphql_mutation',
+        arguments: '{"query":"mutation { updateProject }"}',
+        requires_approval: true,
+      },
+      {
+        id: 'two',
+        name: 'graphql_query',
+        arguments: '{}',
+        requires_approval: false,
+      },
+    ];
+    server.use(
+      http.post(`${SESSION_URL}/messages`, () =>
+        stream([
+          'tool_approval_required',
+          JSON.stringify({ tool_calls: calls }),
+        ]),
+      ),
+      http.post(`${SESSION_URL}/approve-tools`, async ({ request }) => {
+        decisions(await request.json(), request.headers);
+        return stream(
+          [
+            approved ? 'tool_result' : 'tool_denied',
+            JSON.stringify({
+              tool_call_id: 'one',
+              tool_name: 'graphql_mutation',
+              content: approved ? 'Updated' : 'Skipped',
+            }),
+          ],
+          ['content_delta', 'Finished'],
+          ['done', ''],
+        );
+      }),
+    );
+    render(<AskAI />);
+    await user.type(await openChat(user), 'Change my project{Enter}');
+    await screen.findByText(/updateProject/);
+    expect(screen.getByRole('textbox')).toBeDisabled();
+    expect(decisions).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Chat history' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /Activity · 2 tool calls/ }),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole('button', {
+        name: approved ? 'Approve all' : 'Deny all',
+      }),
+    );
+    await screen.findByText('Finished');
+    expect(decisions).toHaveBeenCalledTimes(1);
+    expect(decisions.mock.calls[0][0]).toEqual({
+      decisions: calls.map(({ id }) => ({ tool_call_id: id, approved })),
+    });
+    expectUserAuth(decisions.mock.calls[0][1]);
+    expect(screen.getByRole('textbox')).toBeEnabled();
+    await user.click(
+      screen.getByRole('button', { name: /Activity · 2 tool calls/ }),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: approved
+          ? /graphql_mutation · Result received/
+          : /graphql_mutation · Denied/,
+      }),
+    ).toBeVisible();
+  },
+);
+
+it('shows partial text, prevents concurrent sends and lets the user stop a reply', async () => {
+  const user = new TestUserEvent();
+  const aborted = vi.fn();
+  server.use(
+    http.post(`${SESSION_URL}/messages`, ({ request }) => {
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              'event: content_delta\ndata: First words\n\n',
+            ),
+          );
+          request.signal.addEventListener('abort', () => {
+            aborted();
+            controller.close();
+          });
+        },
+      });
+      return new HttpResponse(body, {
+        headers: { 'Content-Type': 'text/event-stream' },
+      });
+    }),
+  );
+  render(<AskAI />);
+  const input = await openChat(user);
+  await user.type(input, 'Help{Enter}');
+  await screen.findByText('First words');
+  expect(screen.getByRole('button', { name: 'Chat history' })).toBeDisabled();
+  await user.type(input, 'Follow up{Enter}');
+  expect(input).toHaveValue('Follow up');
+  await user.click(screen.getByRole('button', { name: 'Minimize chat' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(await openChat(user)).toHaveValue('Follow up');
+  expect(screen.getByText('First words')).toBeVisible();
+  expect(aborted).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Stop reply' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Reply stopped');
+  expect(aborted).toHaveBeenCalledOnce();
+  expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+});
+
+it.each(['error', 'disconnect', 'http'])(
+  'reports %s failures without replaying the message',
+  async (failure) => {
+    const user = new TestUserEvent();
+    const attempts = vi.fn();
+    server.use(
+      http.post(`${SESSION_URL}/messages`, () => {
+        attempts();
+        if (failure === 'http') {
+          return new HttpResponse(null, { status: 403 });
+        }
+        return failure === 'error'
+          ? stream(['error', 'internal details'], ['done', ''])
+          : stream(['content_delta', 'Partial']);
+      }),
+    );
+    render(<AskAI />);
+    await user.type(await openChat(user), 'Help{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not finish',
+    );
+    expect(attempts).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('internal details')).not.toBeInTheDocument();
+    await user.type(screen.getByRole('textbox'), 'Next question');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Send message' }),
+      ).toBeEnabled(),
+    );
+  },
+);
