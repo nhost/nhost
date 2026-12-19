@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -102,6 +103,51 @@ func TestRunStopsOnWorkerExit(t *testing.T) {
 	}
 }
 
+func TestRunWorkerErrorDuringCancellation(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		failure error
+	}{
+		{"joined cancellation alone", nil},
+		{"cancellation and failure", errTestWorker},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			def := serviceWithHooks(
+				"indexer",
+				http.NotFoundHandler(),
+				func(ctx context.Context) error {
+					<-ctx.Done()
+
+					return fmt.Errorf("flushing: %w", errors.Join(ctx.Err(), tt.failure))
+				},
+				nil,
+			)
+			run := startTestServer(t, time.Second, def)
+			run.addr(t)
+			run.cancel()
+
+			err := run.wait(t)
+			if tt.failure == nil {
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				return
+			}
+
+			if !errors.Is(err, tt.failure) || !errors.Is(err, context.Canceled) ||
+				!strings.Contains(err.Error(), "running background for indexer") {
+				t.Fatalf("Run = %v, want service, failure and cancellation", err)
+			}
+		})
+	}
+}
+
 var errTestClose = errors.New("cleanup failed")
 
 func TestShutdownBudgetStartsAtCancellationAndDisarmsOnExit(t *testing.T) {
@@ -127,6 +173,73 @@ func TestShutdownBudgetStartsAtCancellationAndDisarmsOnExit(t *testing.T) {
 		<-budget.Done()
 		time.Sleep(2 * time.Second)
 	})
+}
+
+func TestShutdownBudgetReportsExpiryAtCleanupBoundary(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		// Each iteration wakes at the deadline without waiting for the timer
+		// callback, so the scheduler picks which runs first. A missing wait in
+		// the finalizer fails only when the test goroutine wins; repeating the
+		// scenario makes that order, and the regression, near certain.
+		for i := range 32 {
+			if !shutdownBudgetReportsExpiryAtCleanupBoundary(t, i) {
+				return
+			}
+		}
+	})
+}
+
+func shutdownBudgetReportsExpiryAtCleanupBoundary(t *testing.T, iteration int) bool {
+	t.Helper()
+
+	stopping, stop := context.WithCancel(t.Context())
+
+	release := make(chan struct{})
+	defer close(release)
+
+	reported := make(chan struct{})
+	expired := make(chan struct{})
+	budget, finish := shutdownBudget(stopping, time.Second,
+		func() { close(reported) },
+		func() {
+			close(expired)
+			<-release
+		},
+	)
+
+	services := []runningService{runningTestService("first", &Service{})}
+
+	stop()
+
+	ctx := budget()
+
+	time.Sleep(time.Second)
+	services[0].completeCleanup(errTestClose)
+
+	err := awaitServiceCleanup(ctx, services, nil)
+	if !errors.Is(err, ErrShutdownTimeout) || !errors.Is(err, errTestClose) {
+		t.Fatalf("iteration %d: %v", iteration, err)
+	}
+
+	finish()
+
+	select {
+	case <-reported:
+	default:
+		t.Errorf("iteration %d: missing deadline record on return", iteration)
+	}
+
+	synctest.Wait()
+
+	select {
+	case <-expired:
+	default:
+		t.Errorf("iteration %d: disarmed expiry after timeout", iteration)
+	}
+
+	return !t.Failed()
 }
 
 func TestRunLogsDeadlineBeforeExpire(t *testing.T) {
@@ -486,6 +599,6 @@ func TestShutdownAndRollbackKeepCompletedCloseErrors(t *testing.T) {
 
 func runningTestService(name string, hooks *Service) runningService {
 	return runningService{
-		Service: *hooks, name: name, closeResult: make(chan error, 1),
+		Service: *hooks, name: name, cleanupDone: make(chan struct{}),
 	}
 }
