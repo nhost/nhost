@@ -117,7 +117,7 @@ export default function ChatWindow({
         'fixed z-[45] flex flex-col overflow-hidden bg-background text-foreground shadow-overlay outline-none',
         controls.maximized
           ? 'inset-0 h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
-          : 'right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] h-[min(40rem,calc(100dvh-2rem-env(safe-area-inset-bottom)))] w-[min(max(30rem,25vw),calc(100vw-2rem))] origin-bottom-right rounded-2xl border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-3rem)]',
+          : 'right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] h-[min(48rem,calc(100dvh-2rem-env(safe-area-inset-bottom)))] w-[min(max(36rem,30vw),calc(100vw-2rem))] origin-bottom-right rounded-2xl border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-3rem)]',
       )}
     >
       <ChatHeader {...controls} />
