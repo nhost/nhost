@@ -2,8 +2,8 @@ package subscription
 
 import (
 	json "encoding/json/v2"
+	"fmt"
 	"maps"
-	"sort"
 	"strconv"
 	"sync"
 
@@ -37,43 +37,28 @@ func (k cohortKey) String() string {
 	return k.role + ":" + k.operationName + ":" + k.queryHash + ":" + k.variablesHash
 }
 
-func newCohortKey(query, role, operationName string, variables map[string]any) cohortKey {
+func newCohortKey(query, role, operationName, variablesHash string) cohortKey {
 	return cohortKey{
 		queryHash:     strconv.FormatUint(xxhash.Sum64String(query), 16),
 		role:          role,
 		operationName: operationName,
-		variablesHash: hashVariables(variables),
+		variablesHash: variablesHash,
 	}
 }
 
-// hashVariables produces a deterministic hash of variable key-value pairs.
-func hashVariables(vars map[string]any) string {
+// hashVariables includes nested object keys in deterministic order. Never batch
+// a subscription using an incomplete key when a variable cannot be encoded.
+func hashVariables(vars map[string]any) (string, error) {
 	if len(vars) == 0 {
-		return ""
+		return "", nil
 	}
 
-	// Sort keys for deterministic ordering.
-	keys := make([]string, 0, len(vars))
-	for k := range vars {
-		keys = append(keys, k)
+	data, err := json.Marshal(vars, json.Deterministic(true))
+	if err != nil {
+		return "", fmt.Errorf("encoding subscription variables: %w", err)
 	}
 
-	sort.Strings(keys)
-
-	h := xxhash.New()
-
-	// xxhash.Digest.Write/WriteString never return an error per its documented
-	// contract, so the (_, _) discards are intentional — not lint suppressions.
-	for _, k := range keys {
-		_, _ = h.WriteString(k)
-		_, _ = h.WriteString("=")
-
-		b, _ := json.Marshal(vars[k])
-		_, _ = h.Write(b)
-		_, _ = h.WriteString(";")
-	}
-
-	return strconv.FormatUint(h.Sum64(), 16)
+	return strconv.FormatUint(xxhash.Sum64(data), 16), nil
 }
 
 // cohortSubscription tracks a subscription within a cohort.

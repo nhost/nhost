@@ -17,8 +17,7 @@ enum ToReferenceSourceTypePrefix {
 }
 
 export type ToReferenceSourceValue =
-  | `${ToReferenceSourceTypePrefix}${string}`
-  | '';
+  `${ToReferenceSourceTypePrefix}${string}` | '';
 
 export class ReferenceSource {
   private prefix: ToReferenceSourceTypePrefix;

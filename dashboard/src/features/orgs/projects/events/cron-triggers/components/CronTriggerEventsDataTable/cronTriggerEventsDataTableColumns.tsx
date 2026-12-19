@@ -8,10 +8,7 @@ import type { ScheduledEventLogEntry } from '@/utils/hasura-api/generated/schema
 import CronTriggerEventsLogActionsCell from './CronTriggerEventsLogActionsCell';
 
 export type CronTriggerEventsSection =
-  | 'scheduled'
-  | 'processed'
-  | 'failed'
-  | 'all';
+  'scheduled' | 'processed' | 'failed' | 'all';
 
 interface CreateCronTriggerEventsDataTableColumnsOptions {
   eventLogsSection: CronTriggerEventsSection;

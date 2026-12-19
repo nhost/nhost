@@ -54,6 +54,10 @@ and pass the **approved head SHA**, never a moving PR ref.
 
 - `BUILD` defaults to false; `CHECKS` defaults to true. Release callers set
   `BUILD: true` and `CHECKS: false`.
+- `FAIL_FAST` defaults to true. The Nixops check sets it to false so each
+  Linux runner can finish warming its cache if the other runner fails.
+  To limit memory use, `setup-nix` lets this workflow build two derivations
+  at once on ARM64 and one on x86_64, with six cores per derivation.
 - `VERSION` defaults to `0.0.0-dev`; `DOCKER` defaults to false.
 - `CACHE_TARGET` defaults to `.#packages.{system}.nixops`; `{system}` expands to
   the native Nix system. Receivers can select another cached installable, such

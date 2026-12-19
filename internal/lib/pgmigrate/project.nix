@@ -27,7 +27,8 @@ let
 
   checkDeps = with pkgs; [
     nhost.mockgen
-    nhost.postgresql_18
+    # The isolated cluster needs initdb and pg_ctl, not the server headers.
+    nhost.postgresql_18.out
   ];
 
   buildInputs = [ ];

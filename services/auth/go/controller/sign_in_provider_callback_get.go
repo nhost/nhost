@@ -432,7 +432,7 @@ func (ctrl *Controller) createPKCEAuthorizationCode(
 			CodeHash:      pkce.HashCode(code),
 			CodeChallenge: codeChallenge,
 			RedirectTo:    sql.Text(redirectTo.String()),
-			ExpiresAt:     sql.TimestampTz(time.Now().Add(In5Minutes)),
+			ExpiresAt:     sql.TimestampTz(time.Now().Add(ShortCodeValidity)),
 		},
 	); err != nil {
 		logger.ErrorContext(ctx, "error inserting PKCE authorization code", logError(err))

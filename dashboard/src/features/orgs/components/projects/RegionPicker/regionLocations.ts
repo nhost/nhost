@@ -1,8 +1,5 @@
 export type Continent =
-  | 'Americas'
-  | 'Europe'
-  | 'Asia Pacific'
-  | 'Middle East & Africa';
+  'Americas' | 'Europe' | 'Asia Pacific' | 'Middle East & Africa';
 
 export interface RegionLocation {
   lat: number;
