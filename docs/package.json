@@ -27,7 +27,7 @@
     "@astrojs/vercel": "^11.0.22",
     "@babel/parser": "^7.29.20",
     "@expressive-code/plugin-line-numbers": "^0.41.7",
-    "@lucide/astro": "^1.92.0",
+    "@lucide/astro": "^1.94.0",
     "@readme/openapi-parser": "^6.3.1",
     "@resvg/resvg-js": "^2.6.2",
     "asciinema-player": "^3.19.0",
@@ -49,7 +49,7 @@
     "starlight-sidebar-topics": "^0.8.0",
     "tsx": "^4.23.16",
     "unified": "^11.0.5",
-    "url-template": "^3.1.1"
+    "url-template": "^3.3.0"
   },
   "devDependencies": {
     "@types/hast": "^3.0.5",
