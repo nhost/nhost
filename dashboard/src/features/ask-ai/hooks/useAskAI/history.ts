@@ -1,11 +1,23 @@
 import type { NhostClient } from '@nhost/nhost-js';
+import { FetchError } from '@nhost/nhost-js/fetch';
+import type { GraphQLResponse } from '@nhost/nhost-js/graphql';
 import { chatHistory, recentChats } from '@/features/ask-ai/gql/history';
 import {
   type DashboardScope,
   readChatMessage,
   sameScope,
 } from '@/features/ask-ai/utils/buildChatMessage';
-import { AGENT_ID, type ChatMessage, userOptions } from './agent';
+import {
+  pendingCalls,
+  restoreActivity,
+  type StoredMessage,
+} from '@/features/ask-ai/utils/restoreActivity';
+import {
+  AGENT_ID,
+  type ChatMessage,
+  type PendingCalls,
+  userOptions,
+} from './agent';
 import type { ChatOptions } from './useAskAI';
 
 const PAGE_SIZE = 30;
@@ -27,12 +39,13 @@ interface StoredChat {
   id: string;
   agentID: string;
   userID: string;
-  agentMessages: { id: string; role: string; content: string | null }[];
+  agentMessages: StoredMessage[];
 }
 
 export interface SavedChat {
   id: string;
   messages: ChatMessage[];
+  calls: PendingCalls;
 }
 
 async function fetchPage(
@@ -95,6 +108,44 @@ export async function listChats(
   return { items, next: offset + items.length };
 }
 
+// Older deployments only expose text. Fall back on missing activity fields,
+// never on authentication, transport or other GraphQL errors.
+async function fetchChat(
+  nhost: NhostClient,
+  sessionID: string,
+  options: RequestInit,
+) {
+  function request(withActivity: boolean) {
+    return nhost.graphql.request<{ aiAgentSession: StoredChat | null }>(
+      { query: chatHistory(withActivity), variables: { sessionID } },
+      options,
+    );
+  }
+  try {
+    return await request(true);
+  } catch (error: unknown) {
+    if (
+      !(error instanceof FetchError) ||
+      error.status === 401 ||
+      error.status === 403
+    ) {
+      throw error;
+    }
+    const body: GraphQLResponse = error.body;
+    if (
+      !body?.errors?.length ||
+      !body.errors.every(({ message }) =>
+        /(?:cannot query field|field .* not found in type).*aiAgentMessages/i.test(
+          message,
+        ),
+      )
+    ) {
+      throw error;
+    }
+    return request(false);
+  }
+}
+
 export async function loadChat(
   nhost: NhostClient,
   { userId }: ChatOptions,
@@ -102,9 +153,7 @@ export async function loadChat(
   signal?: AbortSignal,
 ): Promise<SavedChat> {
   const options = await userOptions(nhost, userId, signal);
-  const { body } = await nhost.graphql.request<{
-    aiAgentSession: StoredChat | null;
-  }>({ query: chatHistory, variables: { sessionID } }, options);
+  const { body } = await fetchChat(nhost, sessionID, options);
   const row = body.data?.aiAgentSession;
   if (
     !row ||
@@ -115,6 +164,7 @@ export async function loadChat(
     throw new Error('Chat unavailable.');
   }
 
+  const activity = restoreActivity(row.agentMessages);
   const messages: ChatMessage[] = [];
   for (const { id, role, content } of row.agentMessages) {
     if (role === 'user') {
@@ -122,7 +172,7 @@ export async function loadChat(
       if (!sameScope(question.context, scope)) {
         throw new Error('Chat belongs to another page context.');
       }
-      messages.push({ id, role, ...question });
+      messages.push({ id, role, ...question, details: activity.get(id) });
     } else if (role === 'assistant' && content) {
       messages.push({ id, role, content });
     }
@@ -130,5 +180,5 @@ export async function loadChat(
   if (messages[0]?.role !== 'user') {
     throw new Error('No questions in this chat.');
   }
-  return { id: row.id, messages };
+  return { id: row.id, messages, calls: pendingCalls(row.agentMessages) };
 }

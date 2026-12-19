@@ -1,7 +1,16 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
-import { mockApplication, mockOrganization, mockSession } from '@/tests/mocks';
+import {
+  buildChatMessage,
+  currentPage,
+} from '@/features/ask-ai/utils/buildChatMessage';
+import {
+  mockApplication,
+  mockOrganization,
+  mockRouter,
+  mockSession,
+} from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import {
   AI_URL,
@@ -11,7 +20,7 @@ import {
   stream,
 } from '@/tests/msw/mocks/rest/askAI';
 import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
-import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
+import { act, render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
 import AskAI from './AskAI';
 
 const server = setupServer(tokenQuery);
@@ -26,6 +35,7 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_NHOST_PLATFORM', 'true');
   vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', `${AI_URL}/`);
   created.mockClear();
+  vi.mocked(mockRouter.push).mockReset();
   messages.length = 0;
   requests.length = 0;
   server.use(
@@ -54,8 +64,8 @@ afterEach(() => {
 
 async function openChat(user: TestUserEvent) {
   await user.click(await screen.findByRole('button', { name: 'Ask AI' }));
-  // The chat chunk is lazy-loaded on the first click.
-  return screen.findByRole('textbox', { name: 'Message' }, { timeout: 4000 });
+  await act(() => vi.dynamicImportSettled());
+  return screen.findByRole('textbox', { name: 'Message' });
 }
 
 function expectUserAuth(headers: Headers) {
@@ -232,6 +242,205 @@ it('loads chat history on demand, checks its scope and continues the saved sessi
   expect(messages[1]).toContain('New page');
 });
 
+it('restores full activity without a previous live stream or a pending-approval field', async () => {
+  const user = new TestUserEvent();
+  const first = buildChatMessage('Past question', currentPage({}));
+  const calls = [
+    {
+      id: 'read',
+      name: 'graphql_query',
+      arguments: '{"query":"{ apps { id } }"}',
+      provider_metadata: { internal: 'opaque' },
+    },
+    {
+      id: 'write',
+      name: 'graphql_mutation',
+      arguments: '{"query":"mutation { updateProject }"}',
+    },
+  ];
+  const queries: string[] = [];
+  server.use(...savedChatHandlers(first, vi.fn()));
+  server.use(
+    nhostGraphQLLink.query('DashboardChat', ({ query }) => {
+      queries.push(query);
+      return HttpResponse.json({
+        data: {
+          aiAgentSession: {
+            id: 'chat-1',
+            agentID: 'e412de63-afb8-45bc-80dd-bdbc30189d5d',
+            userID: mockSession.user?.id,
+            agentMessages: [
+              { role: 'user', id: 'user', content: first },
+              {
+                role: 'assistant',
+                id: 'call',
+                content: '',
+                toolCalls: calls,
+                inputTokens: '31',
+                outputTokens: 5,
+                timeToFirstTokenMs: '730',
+                cacheWriteTokens: 12,
+              },
+              {
+                role: 'tool',
+                id: 't2',
+                toolCallID: 'write',
+                toolName: 'graphql_mutation',
+                status: 'denied',
+                content: 'Declined',
+              },
+              {
+                role: 'tool',
+                id: 't1',
+                toolCallID: 'read',
+                toolName: 'graphql_query',
+                status: 'completed',
+                durationMs: 88,
+                content: '<img src="https://example.com/raw-result">',
+              },
+              {
+                role: 'assistant',
+                id: 'reply',
+                content: 'Saved answer',
+                inputTokens: '50',
+                outputTokens: '9',
+                reasoningTokens: 6,
+                costUSD: '0.0123',
+                contextWindow: 500,
+                estimatedInputTokens: 75,
+                reservedOutputTokens: 25,
+                availableTokens: 400,
+                contextCompaction: { messages_compacted: 7 },
+              },
+            ],
+          },
+        },
+      });
+    }),
+  );
+  render(<AskAI />);
+  await openChat(user);
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Past question/ }),
+  );
+  await screen.findByText('Saved answer');
+  expect(screen.queryByText(/raw-result/)).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Approve all' }),
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole('button', {
+      name: /Activity · 2 tool calls · 6 reasoning tokens/,
+    }),
+  );
+  for (const value of ['81', '14', '0.7 s', '12', '0.0123', '400', '7']) {
+    expect(screen.getByText(value)).toBeVisible();
+  }
+  await user.click(
+    screen.getByRole('button', { name: /graphql_query · Result received/ }),
+  );
+  expect(screen.getByText(/apps.*id/)).toBeVisible();
+  expect(screen.getByText(/Duration: 88 ms/)).toBeVisible();
+  expect(screen.getByText(/<img.*raw-result/)).toBeVisible();
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  expect(screen.queryByText(/opaque/)).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole('button', { name: /graphql_mutation · Denied/ }),
+  );
+  expect(screen.getByText('Declined')).toBeVisible();
+  expect(queries).toHaveLength(1);
+  expect(queries[0]).not.toContain('pendingToolCalls');
+  expect(queries[0]).toContain('toolCalls');
+  expect(queries[0]).toContain('inputTokens');
+  expect(messages).toHaveLength(0);
+});
+
+it('restores pending changes for review without running them on open', async () => {
+  const user = new TestUserEvent();
+  const first = buildChatMessage('Past question', currentPage({}));
+  const pending = [
+    {
+      id: 'approval',
+      name: 'graphql_mutation',
+      arguments: '{"query":"mutation { updateProject }"}',
+    },
+  ];
+  const decisions = vi.fn();
+  server.use(...savedChatHandlers(first, vi.fn()));
+  server.use(
+    nhostGraphQLLink.query('DashboardChat', () =>
+      HttpResponse.json({
+        data: {
+          aiAgentSession: {
+            id: 'chat-1',
+            agentID: 'e412de63-afb8-45bc-80dd-bdbc30189d5d',
+            userID: mockSession.user?.id,
+            agentMessages: [
+              { id: 'one', role: 'user', content: first },
+              { id: 'two', role: 'assistant', content: '', toolCalls: pending },
+            ],
+          },
+        },
+      }),
+    ),
+    http.post(
+      `${AI_URL}/agents/sessions/chat-1/approve-tools`,
+      async ({ request }) => {
+        decisions(await request.json());
+        return stream(['content_delta', 'Denied change'], ['done', '']);
+      },
+    ),
+  );
+  render(<AskAI />);
+  await openChat(user);
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Past question/ }),
+  );
+  await screen.findByText(/updateProject/);
+  expect(screen.getByRole('textbox')).toBeDisabled();
+  expect(decisions).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Deny all' }));
+  await screen.findByText('Denied change');
+  expect(decisions).toHaveBeenCalledWith({
+    decisions: [{ tool_call_id: 'approval', approved: false }],
+  });
+  expect(screen.getByRole('textbox')).toBeEnabled();
+});
+
+it('keeps history readable on an older text-only schema', async () => {
+  const user = new TestUserEvent();
+  const first = buildChatMessage('Past question', currentPage({}));
+  const requestsSeen: string[] = [];
+  server.use(...savedChatHandlers(first, vi.fn()));
+  server.use(
+    nhostGraphQLLink.query('DashboardChat', ({ query }) => {
+      requestsSeen.push(query);
+      if (query.includes('toolCalls')) {
+        return HttpResponse.json({
+          errors: [
+            {
+              message:
+                'Cannot query field "toolCalls" on type "aiAgentMessages".',
+            },
+          ],
+        });
+      }
+      return undefined;
+    }),
+  );
+  render(<AskAI />);
+  await openChat(user);
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Past question/ }),
+  );
+  expect(await screen.findByText('Saved answer')).toBeVisible();
+  expect(requestsSeen).toHaveLength(2);
+  expect(requestsSeen[1]).not.toContain('toolCalls');
+});
+
 it('keeps a rejected follow-up for a new chat when a saved approval is unavailable', async () => {
   const user = new TestUserEvent();
   render(<AskAI {...scope} />);
@@ -269,6 +478,85 @@ it('keeps a rejected follow-up for a new chat when a saved approval is unavailab
   expect(screen.getByRole('textbox')).toHaveValue('');
 });
 
+it.each([true, false])(
+  'opens the project overview and restores the verified chat (navigation succeeds: %s)',
+  async (success) => {
+    const user = new TestUserEvent();
+    const first = buildChatMessage('Past question', {
+      ...currentPage({
+        organizationId: mockOrganization.id,
+        projectId: mockApplication.id,
+      }),
+      organizationSlug: 'old-name',
+      projectSubdomain: 'old-project',
+      url: 'https://example.com/do-not-follow',
+    });
+    server.use(...savedChatHandlers(first, vi.fn()));
+    vi.mocked(mockRouter.push).mockResolvedValueOnce(success);
+    const view = render(<AskAI key="account" />);
+    await openChat(user);
+    await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
+    await user.click(screen.getByRole('button', { name: 'Chat history' }));
+    const target = await screen.findByRole('button', { name: /Past question/ });
+    expect(
+      target.querySelector('[aria-label="Switch context"]'),
+    ).not.toBeNull();
+    await user.click(target);
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        '/orgs/xyz/projects/test-project',
+      ),
+    );
+    if (!success) {
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Couldn’t open',
+      );
+      expect(target).toBeEnabled();
+    }
+    view.rerender(<AskAI key="project" {...scope} />);
+    if (!success) {
+      expect(await openChat(user)).toHaveValue('');
+      expect(screen.queryByText('Saved answer')).not.toBeInTheDocument();
+      return;
+    }
+    expect(await screen.findByText('Saved answer')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Restore chat' })).toBeVisible();
+    expect(requests).toHaveLength(0);
+    await user.type(screen.getByRole('textbox'), 'Follow up{Enter}');
+    await screen.findByText('Answer 1');
+    expect(requests[0].url).toBe(`${AI_URL}/agents/sessions/chat-1/messages`);
+    expect(messages[0]).toContain('"projectSubdomain":"test-project"');
+    expect(created).not.toHaveBeenCalled();
+    view.rerender(<AskAI key="another-instance" {...scope} />);
+    expect(await openChat(user)).toHaveValue('');
+    expect(screen.queryByText('Saved answer')).not.toBeInTheDocument();
+  },
+);
+
+it('switches to an organization chat under the same header', async () => {
+  const user = new TestUserEvent();
+  const view = render(<AskAI {...scope} />);
+  const first = buildChatMessage(
+    'Past question',
+    currentPage({ organizationId: mockOrganization.id }),
+  );
+  server.use(...savedChatHandlers(first, vi.fn()));
+  vi.mocked(mockRouter.push).mockResolvedValueOnce(true);
+  await openChat(user);
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Past question/ }),
+  );
+  await waitFor(() =>
+    expect(mockRouter.push).toHaveBeenCalledWith('/orgs/xyz/projects'),
+  );
+  view.rerender(<AskAI orgSlug="xyz" />);
+  expect(await screen.findByText('Saved answer')).toBeVisible();
+  await user.type(screen.getByRole('textbox'), 'Follow up{Enter}');
+  await screen.findByText('Answer 1');
+  expect(messages[0]).not.toContain('projectId');
+});
+
 it('previews another project without replacing the active chat or draft', async () => {
   const user = new TestUserEvent();
   render(<AskAI {...scope} />);
@@ -283,6 +571,7 @@ it('previews another project without replacing the active chat or draft', async 
   );
   expect(await screen.findByText('Saved answer')).toBeVisible();
   expect(screen.getByText(/Read-only.*older-project/)).toBeVisible();
+  expect(mockRouter.push).not.toHaveBeenCalled();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Back to history' }));
   await user.click(

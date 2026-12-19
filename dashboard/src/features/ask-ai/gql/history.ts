@@ -1,5 +1,4 @@
-// The console user role can read text, not the tool columns requested by
-// the SDK's resumeSession query. Resume the verified ID with agentSession.
+// Load activity only for the selected chat, never for history previews.
 export const recentChats = `
   query DashboardChats($agentID: uuid!, $userID: uuid!, $limit: Int!, $offset: Int!) {
     aiAgentSessions(
@@ -25,7 +24,30 @@ export const recentChats = `
   }
 `;
 
-export const chatHistory = `
+const activityFields = `
+  turnID
+  toolCalls
+  toolCallID
+  toolName
+  status
+  durationMs
+  timeToFirstTokenMs
+  inputTokens
+  outputTokens
+  totalTokens
+  reasoningTokens
+  cacheReadTokens
+  cacheWriteTokens
+  costUSD
+  contextWindow
+  estimatedInputTokens
+  reservedOutputTokens
+  availableTokens
+  contextCompaction
+`;
+
+export function chatHistory(withActivity: boolean) {
+  return `
   query DashboardChat($sessionID: uuid!) {
     aiAgentSession(id: $sessionID) {
       id
@@ -35,7 +57,9 @@ export const chatHistory = `
         id
         role
         content
+        ${withActivity ? activityFields : ''}
       }
     }
   }
 `;
+}

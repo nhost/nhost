@@ -102,11 +102,33 @@ function Payload({ label, text }: PayloadProps) {
   );
 }
 
+function toolStatus(result: ToolActivity['result']) {
+  if (!result) {
+    return 'Requested';
+  }
+  if (result.type === 'tool_denied') {
+    return 'Denied';
+  }
+  switch (result.status) {
+    case 'failed':
+      return 'Failed';
+    case 'interrupted':
+      return 'Interrupted';
+    case 'skipped':
+      return 'Skipped';
+    default:
+      return 'Result received';
+  }
+}
+
 function ToolDetails({ name, args, result }: ToolActivity) {
   const denied = result?.type === 'tool_denied';
-  const status = denied ? 'Denied' : result ? 'Result received' : 'Requested';
+  const status = toolStatus(result);
   return (
     <Disclosure icon={<Wrench />} label={`${name} · ${status}`}>
+      {result?.durationMs !== undefined && (
+        <p>Duration: {result.durationMs.toLocaleString()} ms</p>
+      )}
       <Payload label="Arguments" text={args || 'Arguments unavailable'} />
       {result && (
         <Payload
@@ -118,13 +140,42 @@ function ToolDetails({ name, args, result }: ToolActivity) {
   );
 }
 
-function ActivityDetails({
+function UsageDetails({
   elapsedMs,
+  durationMs,
   usage,
-  context,
   compacted,
-  tools,
 }: TurnActivity) {
+  return (
+    <Fields
+      rows={[
+        [
+          'First response',
+          elapsedMs !== undefined
+            ? `${(elapsedMs / 1000).toFixed(1)} s`
+            : undefined,
+        ],
+        ['Model time (ms)', durationMs],
+        ['Input tokens', usage?.inputTokens],
+        ['Cached input', usage?.cacheReadTokens],
+        ['Cache writes', usage?.cacheWriteTokens],
+        ['Output tokens', usage?.outputTokens],
+        ['Reasoning tokens', usage?.reasoningTokens],
+        ['Total tokens', usage?.totalTokens],
+        [
+          'Reported cost (USD)',
+          usage?.costUSD?.toLocaleString(undefined, {
+            maximumFractionDigits: 12,
+          }),
+        ],
+        ['Messages compacted', compacted],
+      ]}
+    />
+  );
+}
+
+function ActivityDetails({ tools, context, ...details }: TurnActivity) {
+  const { usage } = details;
   const label = [
     'Activity',
     !!tools?.length &&
@@ -136,21 +187,7 @@ function ActivityDetails({
     .join(' · ');
   return (
     <Disclosure icon={<Activity />} label={label}>
-      <Fields
-        rows={[
-          [
-            'First response',
-            elapsedMs !== undefined
-              ? `${(elapsedMs / 1000).toFixed(1)} s`
-              : undefined,
-          ],
-          ['Input tokens', usage?.inputTokens],
-          ['Cached input', usage?.cacheReadTokens],
-          ['Output tokens', usage?.outputTokens],
-          ['Reasoning tokens', usage?.reasoningTokens],
-          ['Messages compacted', compacted],
-        ]}
-      />
+      <UsageDetails {...details} />
       {context && (
         <>
           <p className="font-medium">Latest context window (tokens)</p>

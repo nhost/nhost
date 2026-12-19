@@ -219,6 +219,7 @@ describe('Header', () => {
     await user.click(screen.getByRole('button', { name: 'Help and support' }));
     const help = await screen.findByRole('dialog');
     await user.click(within(help).getByRole('button', { name: 'Ask AI' }));
+    await act(() => vi.dynamicImportSettled());
     const input = await screen.findByRole('textbox', { name: 'Message' });
     expect(
       screen.queryByText('Resources to keep you shipping.'),

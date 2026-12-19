@@ -1,4 +1,10 @@
-import { ArrowLeft, ChevronRight, Loader2, MessageSquare } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  ChevronRight,
+  Loader2,
+  MessageSquare,
+} from 'lucide-react';
 import { Button } from '@/components/ui/v3/button';
 import { DialogDescription } from '@/components/ui/v3/dialog';
 import {
@@ -11,10 +17,14 @@ import {
   type DashboardScope,
   sameScope,
 } from '@/features/ask-ai/utils/buildChatMessage';
+import { chatDestination } from '@/features/ask-ai/utils/chatDestination';
+import type { Org } from '@/features/orgs/projects/hooks/useOrgs';
 import { Messages } from './Transcript';
 
 interface ChatHistoryProps {
   options: ChatOptions;
+  orgs: Org[];
+  maximized: boolean;
   currentId?: string;
   onOpen: (chat: SavedChat) => void;
   onBack: VoidFunction;
@@ -37,6 +47,7 @@ function scopeLabel(scope?: DashboardScope) {
 interface SessionRowProps {
   item: ChatSummary;
   current: boolean;
+  navigates: boolean;
   loading: boolean;
   disabled: boolean;
   onClick: VoidFunction;
@@ -45,6 +56,7 @@ interface SessionRowProps {
 function SessionRow({
   item,
   current,
+  navigates,
   loading,
   disabled,
   onClick,
@@ -66,7 +78,13 @@ function SessionRow({
           {scopeLabel(item.scope)} · {new Date(item.updatedAt).toLocaleString()}
         </span>
       </span>
-      {loading ? <Loader2 className="animate-spin" /> : <ChevronRight />}
+      {loading ? (
+        <Loader2 className="animate-spin" />
+      ) : navigates ? (
+        <ArrowUpRight aria-label="Switch context" />
+      ) : (
+        <ChevronRight />
+      )}
     </Button>
   );
 }
@@ -75,8 +93,9 @@ interface ListProps extends ChatHistoryProps {
   history: ReturnType<typeof useChatHistory>;
 }
 
-function ChatList({ options, currentId, onBack, history }: ListProps) {
-  const { chats, session, selected, open } = history;
+function ChatList({ options, currentId, onBack, history, orgs }: ListProps) {
+  const { chats, session, selected, open, navigation } = history;
+  const busy = session.isFetching || navigation === 'pending';
   const items = chats.data?.pages.flatMap((page) => page.items) ?? [];
 
   function row(item: ChatSummary) {
@@ -87,8 +106,12 @@ function ChatList({ options, currentId, onBack, history }: ListProps) {
         item={item}
         current={current}
         onClick={() => (current ? onBack() : open(item))}
-        disabled={session.isFetching}
-        loading={selected?.id === item.id && session.isFetching}
+        navigates={
+          !sameScope(item.scope, options.scope) &&
+          !!chatDestination(item.scope, orgs)
+        }
+        disabled={busy}
+        loading={selected?.id === item.id && busy}
       />
     );
   }
@@ -97,7 +120,7 @@ function ChatList({ options, currentId, onBack, history }: ListProps) {
   const others = items.filter((item) => !sameScope(item.scope, options.scope));
   return (
     <>
-      {session.isError && (
+      {(session.isError || navigation === 'failed') && (
         <p role="alert" className="p-2 text-destructive">
           Couldn’t open this chat. Select it to try again.
         </p>
@@ -153,13 +176,14 @@ function HistoryPager({ chats }: PagerProps) {
 }
 
 export default function ChatHistory(props: ChatHistoryProps) {
-  const history = useChatHistory(props.options, props.onOpen);
+  const history = useChatHistory(
+    props.options,
+    props.onOpen,
+    props.orgs,
+    props.maximized,
+  );
   const { chats, session, selected, open } = history;
-  if (
-    selected &&
-    session.data &&
-    !sameScope(selected.scope, props.options.scope)
-  ) {
+  if (selected && session.data && history.navigation === 'preview') {
     return (
       <>
         <div className="p-4">
@@ -169,7 +193,7 @@ export default function ChatHistory(props: ChatHistoryProps) {
           <DialogDescription className="mt-2 text-xs [overflow-wrap:anywhere]">
             Read-only.{' '}
             {selected.scope
-              ? `Return to ${scopeLabel(selected.scope)} to continue this chat.`
+              ? `You no longer have access to ${scopeLabel(selected.scope)}.`
               : 'This chat has no saved context.'}
           </DialogDescription>
         </div>
@@ -184,7 +208,7 @@ export default function ChatHistory(props: ChatHistoryProps) {
     <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm">
       <h3 className="font-semibold">Chat history</h3>
       <DialogDescription className="mb-4 text-xs">
-        Tool activity and token counts are only available during this visit.
+        Chats marked with an arrow (↗) open in their original context.
       </DialogDescription>
       {chats.isLoading ? (
         <p role="status">Loading chats…</p>

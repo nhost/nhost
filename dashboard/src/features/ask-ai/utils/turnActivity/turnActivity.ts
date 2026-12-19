@@ -21,11 +21,16 @@ export type DetailEvent =
     >
   | { type: 'first_response'; elapsedMs: number };
 
+export type ToolOutcome = (ToolDeniedEvent | ToolResultEvent) & {
+  status?: string;
+  durationMs?: number;
+};
+
 export interface ToolActivity {
   toolCallID: string;
   name: string;
   args?: string;
-  result?: ToolDeniedEvent | ToolResultEvent;
+  result?: ToolOutcome;
 }
 
 export interface TurnActivity {
@@ -33,10 +38,8 @@ export interface TurnActivity {
   context?: ContextUsageEvent;
   compacted?: number;
   tools?: ToolActivity[];
-  usage?: Pick<
-    UsageEvent,
-    'inputTokens' | 'outputTokens' | 'reasoningTokens' | 'cacheReadTokens'
-  >;
+  durationMs?: number;
+  usage?: Omit<UsageEvent, 'type' | 'costUSD'> & { costUSD?: number };
 }
 
 // A turn can span several model requests. Don't treat unreported counts as
@@ -56,10 +59,7 @@ function recordCall(tools: ToolActivity[], call: ToolCallEvent) {
   ];
 }
 
-function recordResult(
-  tools: ToolActivity[],
-  result: ToolDeniedEvent | ToolResultEvent,
-) {
+function recordResult(tools: ToolActivity[], result: ToolOutcome) {
   const { toolCallID, toolName: name } = result;
   const index = tools.findIndex((tool) => tool.toolCallID === toolCallID);
   if (index < 0) {
@@ -91,6 +91,15 @@ export function turnActivity(
           outputTokens: add(usage?.outputTokens, event.outputTokens),
           reasoningTokens: add(usage?.reasoningTokens, event.reasoningTokens),
           cacheReadTokens: add(usage?.cacheReadTokens, event.cacheReadTokens),
+          cacheWriteTokens: add(
+            usage?.cacheWriteTokens,
+            event.cacheWriteTokens,
+          ),
+          totalTokens: add(usage?.totalTokens, event.totalTokens),
+          costUSD: add(
+            usage?.costUSD,
+            event.costUSD === undefined ? undefined : Number(event.costUSD),
+          ),
         },
       };
     case 'tool_call':

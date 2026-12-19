@@ -69,11 +69,12 @@ function useAgent(
   { aiUrl, userId }: ChatOptions,
   append: (message: ChatMessage) => void,
   record: (event: DetailEvent) => void,
+  initial?: SavedChat,
 ) {
   const nhost = useNhostClient();
-  const [sessionId, setSessionId] = useState<string>();
+  const [sessionId, setSessionId] = useState(initial?.id);
   const request = useRef<AbortController | null>(null);
-  const [calls, setCalls] = useState<PendingCalls>([]);
+  const [calls, setCalls] = useState<PendingCalls>(initial?.calls ?? []);
   const [activity, setActivity] = useState('');
   const [failure, setFailure] = useState<TurnFailure>();
 
@@ -117,17 +118,19 @@ function useAgent(
     }
   }
 
-  function reset(id?: string) {
-    setSessionId(id);
-    setCalls([]);
+  function reset(saved?: SavedChat) {
+    setSessionId(saved?.id);
+    setCalls(saved?.calls ?? []);
     setFailure(undefined);
   }
 
   return { calls, activity, failure, sessionId, reset, run, request };
 }
 
-function useTranscript() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+function useTranscript(initial?: SavedChat) {
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    initial?.messages ?? [],
+  );
   const replace = useSessionActivity(messages, setMessages);
 
   function append(message: ChatMessage) {
@@ -183,7 +186,9 @@ function useSessionActivity(
         item.role === 'user' && item.context
           ? {
               ...item,
-              details: cache.get(saved.id)?.get(item.context.timestamp),
+              details:
+                item.details ??
+                cache.get(saved.id)?.get(item.context.timestamp),
             }
           : item,
       ) ?? [],
@@ -191,12 +196,13 @@ function useSessionActivity(
   };
 }
 
-export function useAskAI(options: ChatOptions) {
-  const { append, record, messages, replace } = useTranscript();
+export function useAskAI(options: ChatOptions, initial?: SavedChat) {
+  const { append, record, messages, replace } = useTranscript(initial);
   const { run, request, reset, failure, ...chat } = useAgent(
     options,
     append,
     record,
+    initial,
   );
   const blocked = failure?.approval === 'pending';
 
@@ -228,7 +234,7 @@ export function useAskAI(options: ChatOptions) {
     unsent,
     messages: unsent ? messages.slice(0, -1) : messages,
     switchChat(saved?: SavedChat) {
-      reset(saved?.id);
+      reset(saved);
       replace(chat.sessionId, saved);
     },
     send,

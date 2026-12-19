@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useContext, useState } from 'react';
 import { Button } from '@/components/ui/v3/button';
 import { Dialog, DialogTrigger } from '@/components/ui/v3/dialog';
 import { PopoverClose } from '@/components/ui/v3/popover';
+import { useChatNavigation } from '@/features/ask-ai/hooks/useChatNavigation';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useAuth } from '@/providers/Auth';
 
@@ -45,7 +46,14 @@ export default function AskAI({ children, ...scope }: AskAIProps) {
     /\/+$/,
     '',
   );
-  const [mode, setMode] = useState<WindowMode>('initial');
+  const transfer = useChatNavigation(
+    user?.id,
+    scope.orgSlug,
+    scope.appSubdomain,
+  );
+  const [mode, setMode] = useState<WindowMode>(() =>
+    transfer ? (transfer.maximized ? 'maximized' : 'floating') : 'initial',
+  );
   const maximized = mode === 'maximized';
   const open = maximized || mode === 'floating';
   const enabled =
@@ -78,6 +86,7 @@ export default function AskAI({ children, ...scope }: AskAIProps) {
             <AskAIChat
               key={user.id}
               {...scope}
+              transfer={transfer}
               aiUrl={aiUrl}
               userId={user.id}
               maximized={maximized}
