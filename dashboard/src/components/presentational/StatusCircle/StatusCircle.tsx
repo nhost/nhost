@@ -1,13 +1,7 @@
 import { cn } from '@/lib/utils';
 
 export type PipelineRunStatus =
-  | 'pending'
-  | 'running'
-  | 'succeeded'
-  | 'failed'
-  | 'aborted'
-  | undefined
-  | null;
+  'pending' | 'running' | 'succeeded' | 'failed' | 'aborted' | undefined | null;
 
 // Legacy deployment statuses (deprecated)
 export type DeploymentStatus =

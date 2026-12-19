@@ -12,8 +12,7 @@ import getPresetDirective from './getPresetDirective';
 import getSchemaRoots from './getSchemaRoots';
 
 type DefinitionWithFields =
-  | ObjectTypeDefinitionNode
-  | InputObjectTypeDefinitionNode;
+  ObjectTypeDefinitionNode | InputObjectTypeDefinitionNode;
 
 export default function parsePresetArgTreeFromSDL(
   definition: string,

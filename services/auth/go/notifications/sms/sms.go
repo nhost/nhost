@@ -13,7 +13,7 @@ import (
 	"github.com/nhost/nhost/services/auth/go/sql"
 )
 
-const in5Minutes = 5 * 60 * time.Second
+const otpValidity = 5 * time.Minute
 
 type GenericSMSProvider interface {
 	SendSMS(to string, body string) error
@@ -65,7 +65,7 @@ func (s *SMS) SendVerificationCode(
 		return "", time.Time{}, fmt.Errorf("error sending SMS: %w", err)
 	}
 
-	return code, time.Now().Add(in5Minutes), nil
+	return code, time.Now().Add(otpValidity), nil
 }
 
 // CheckVerificationCode verifies an SMS OTP and, on 'ok', loads the user;

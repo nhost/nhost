@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 
 	"github.com/nhost/nhost/services/storage/clamd"
@@ -46,7 +47,7 @@ func getAv(addr string) (controller.Antivirus, error) { //nolint:ireturn
 
 	c, err := clamd.NewClient(addr)
 	if err != nil {
-		return nil, controller.InternalServerError(err)
+		return nil, fmt.Errorf("creating ClamAV client: %w", controller.InternalServerError(err))
 	}
 
 	return &ClamavWrapper{clamav: c}, nil

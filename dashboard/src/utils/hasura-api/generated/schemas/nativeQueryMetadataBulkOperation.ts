@@ -9,5 +9,4 @@ import type { NativeQueryAtomicMetadataOperation } from './nativeQueryAtomicMeta
 import type { NativeQueryBulkMetadataOperation } from './nativeQueryBulkMetadataOperation';
 
 export type NativeQueryMetadataBulkOperation =
-  | NativeQueryAtomicMetadataOperation
-  | NativeQueryBulkMetadataOperation;
+  NativeQueryAtomicMetadataOperation | NativeQueryBulkMetadataOperation;

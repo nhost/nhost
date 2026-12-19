@@ -821,38 +821,6 @@ type QueryRoot struct {
 }
 
 type SubscriptionRoot struct {
-	// fetch data from the table: "storage.buckets" using primary key columns
-	Bucket *Buckets `json:"bucket,omitempty"`
-	// fetch data from the table: "storage.buckets"
-	Buckets []*Buckets `json:"buckets"`
-	// fetch aggregated fields from the table: "storage.buckets"
-	BucketsAggregate *BucketsAggregate `json:"bucketsAggregate"`
-	// fetch data from the table in a streaming manner: "storage.buckets"
-	BucketsStream []*Buckets `json:"buckets_stream"`
-	// fetch data from the table: "storage.files" using primary key columns
-	File *Files `json:"file,omitempty"`
-	// fetch data from the table: "storage.files_to_delete" using primary key columns
-	FileToDelete *FilesToDelete `json:"fileToDelete,omitempty"`
-	// An array relationship
-	Files []*Files `json:"files"`
-	// fetch aggregated fields from the table: "storage.files"
-	FilesAggregate *FilesAggregate `json:"filesAggregate"`
-	// fetch data from the table: "storage.files_to_delete"
-	FilesToDelete []*FilesToDelete `json:"filesToDelete"`
-	// fetch aggregated fields from the table: "storage.files_to_delete"
-	FilesToDeleteAggregate *FilesToDeleteAggregate `json:"filesToDeleteAggregate"`
-	// fetch data from the table in a streaming manner: "storage.files_to_delete"
-	FilesToDeleteStream []*FilesToDelete `json:"filesToDelete_stream"`
-	// fetch data from the table in a streaming manner: "storage.files"
-	FilesStream []*Files `json:"files_stream"`
-	// fetch data from the table: "storage.virus" using primary key columns
-	Virus *Virus `json:"virus,omitempty"`
-	// fetch data from the table in a streaming manner: "storage.virus"
-	VirusStream []*Virus `json:"virus_stream"`
-	// fetch data from the table: "storage.virus"
-	Viruses []*Virus `json:"viruses"`
-	// fetch aggregated fields from the table: "storage.virus"
-	VirusesAggregate *VirusAggregate `json:"virusesAggregate"`
 }
 
 // Boolean expression to compare columns of type "timestamptz". All fields are combined with logical 'AND'.
@@ -1096,7 +1064,7 @@ func (e *BucketsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e BucketsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BucketsConstraint) UnmarshalJSON(b []byte) error {
@@ -1172,7 +1140,7 @@ func (e *BucketsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BucketsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BucketsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -1248,7 +1216,7 @@ func (e *BucketsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BucketsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BucketsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -1306,7 +1274,7 @@ func (e *CursorOrdering) UnmarshalGQL(v any) error {
 }
 
 func (e CursorOrdering) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CursorOrdering) UnmarshalJSON(b []byte) error {
@@ -1361,7 +1329,7 @@ func (e *FilesToDeleteConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e FilesToDeleteConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesToDeleteConstraint) UnmarshalJSON(b []byte) error {
@@ -1419,7 +1387,7 @@ func (e *FilesToDeleteSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesToDeleteSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesToDeleteSelectColumn) UnmarshalJSON(b []byte) error {
@@ -1477,7 +1445,7 @@ func (e *FilesToDeleteUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesToDeleteUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesToDeleteUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -1532,7 +1500,7 @@ func (e *FilesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e FilesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesConstraint) UnmarshalJSON(b []byte) error {
@@ -1617,7 +1585,7 @@ func (e *FilesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -1672,7 +1640,7 @@ func (e *FilesSelectColumnFilesAggregateBoolExpBoolAndArgumentsColumns) Unmarsha
 }
 
 func (e FilesSelectColumnFilesAggregateBoolExpBoolAndArgumentsColumns) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesSelectColumnFilesAggregateBoolExpBoolAndArgumentsColumns) UnmarshalJSON(b []byte) error {
@@ -1727,7 +1695,7 @@ func (e *FilesSelectColumnFilesAggregateBoolExpBoolOrArgumentsColumns) Unmarshal
 }
 
 func (e FilesSelectColumnFilesAggregateBoolExpBoolOrArgumentsColumns) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesSelectColumnFilesAggregateBoolExpBoolOrArgumentsColumns) UnmarshalJSON(b []byte) error {
@@ -1812,7 +1780,7 @@ func (e *FilesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -1882,7 +1850,7 @@ func (e *OrderBy) UnmarshalGQL(v any) error {
 }
 
 func (e OrderBy) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrderBy) UnmarshalJSON(b []byte) error {
@@ -1937,7 +1905,7 @@ func (e *VirusConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e VirusConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *VirusConstraint) UnmarshalJSON(b []byte) error {
@@ -2010,7 +1978,7 @@ func (e *VirusSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e VirusSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *VirusSelectColumn) UnmarshalJSON(b []byte) error {
@@ -2083,7 +2051,7 @@ func (e *VirusUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e VirusUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *VirusUpdateColumn) UnmarshalJSON(b []byte) error {
