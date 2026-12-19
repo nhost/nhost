@@ -1,5 +1,5 @@
-// Package index asynchronously embeds Knowledge documents and memories. Its
-// local vector cache is not an authorization source and never stores text.
+// Package index embeds Knowledge documents and memories and extracts text
+// from Storage files. Neither index is an authorization source.
 package index
 
 import (

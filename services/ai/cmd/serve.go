@@ -20,6 +20,7 @@ import (
 	"github.com/nhost/nhost/services/ai/autoai/embeddings"
 	"github.com/nhost/nhost/services/ai/hasura"
 	"github.com/nhost/nhost/services/ai/knowledge"
+	"github.com/nhost/nhost/services/ai/knowledge/index"
 	"github.com/nhost/nhost/services/ai/migrations"
 	"github.com/urfave/cli/v2"
 )
@@ -41,6 +42,7 @@ const (
 	flagAgentProviders           = "agent-providers"
 	flagEmbeddingProviders       = "embedding-providers"
 	flagKnowledgeEmbedding       = "knowledge-embedding"
+	flagKnowledgeStorageURL      = "knowledge-storage-url"
 	flagBraveKey                 = "brave-key"
 	flagTavilyKey                = "tavily-key"
 )
@@ -127,6 +129,12 @@ func CommandServe() *cli.Command { //nolint:funlen
 				Usage:    "JSON object selecting a Knowledge embedding provider, model and dimensions",
 				Category: "ai",
 				EnvVars:  []string{"KNOWLEDGE_EMBEDDING"},
+			},
+			&cli.StringFlag{ //nolint:exhaustruct // Optional flag, disabled by default.
+				Name:     flagKnowledgeStorageURL,
+				Usage:    "Trusted Storage API base URL for private Knowledge file indexing",
+				Category: "ai",
+				EnvVars:  []string{"KNOWLEDGE_STORAGE_URL"},
 			},
 			&cli.StringFlag{ //nolint:exhaustruct,gosec // local dev default connection string
 				Name:     flagPostgresConnection,
@@ -294,6 +302,15 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		defer indexDB.Close()
 	}
 
+	files, fileDB, err := buildKnowledgeFiles(cCtx)
+	if err != nil {
+		return fmt.Errorf("configuring Knowledge file index: %w", err)
+	}
+
+	if fileDB != nil {
+		defer fileDB.Close()
+	}
+
 	knowledgeService, err := knowledge.NewService(
 		cCtx.String(flagNhostGraphqlURL),
 		managed,
@@ -373,9 +390,7 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 	var workers sync.WaitGroup
 	workers.Go(func() { knowledgeService.WatchAutoEmbeddings(ctx, hc, logger) })
 
-	if managed != nil {
-		workers.Go(func() { managed.Run(ctx, logger) })
-	}
+	startKnowledgeIndexes(ctx, logger, &workers, managed, files)
 
 	logger.InfoContext(ctx, "starting auto embeddings process")
 	pool := embeddings.New(
@@ -394,6 +409,45 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 	workers.Wait()
 
 	return nil
+}
+
+func buildKnowledgeFiles(cCtx *cli.Context) (*index.Files, *sql.DB, error) {
+	endpoint := cCtx.String(flagKnowledgeStorageURL)
+	if endpoint == "" {
+		return nil, nil, nil
+	}
+
+	db, err := openPostgres(cCtx.String(flagPostgresConnection))
+	if err != nil {
+		return nil, nil, fmt.Errorf("opening file index pool: %w", err)
+	}
+
+	const connections = 2 // Reconciliation and one downloader.
+	db.SetMaxOpenConns(connections)
+	db.SetMaxIdleConns(connections)
+
+	files, err := index.NewFiles(db, endpoint, cCtx.String(flagHasuraGraphqlAdminSecret))
+	if err != nil {
+		return nil, nil, fmt.Errorf("initializing worker: %w", errors.Join(err, db.Close()))
+	}
+
+	return files, db, nil
+}
+
+func startKnowledgeIndexes(
+	ctx context.Context,
+	logger *slog.Logger,
+	workers *sync.WaitGroup,
+	managed *index.Index,
+	files *index.Files,
+) {
+	if managed != nil {
+		workers.Go(func() { managed.Run(ctx, logger) })
+	}
+
+	if files != nil {
+		workers.Go(func() { files.Run(ctx, logger) })
+	}
 }
 
 // buildAgentProviders creates all configured provider clients once at service

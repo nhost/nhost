@@ -162,9 +162,8 @@ func waitSQL(t *testing.T, db *sql.DB, query string) {
 	})
 }
 
-func TestKnowledgeIndex(t *testing.T) {
-	t.Parallel()
-	db := knowledgetest.New(t).DB
+func migrateIndex(t *testing.T, db *sql.DB) {
+	t.Helper()
 	execute(
 		t,
 		db,
@@ -181,6 +180,12 @@ func TestKnowledgeIndex(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestKnowledgeIndex(t *testing.T) {
+	t.Parallel()
+	db := knowledgetest.New(t).DB
+	migrateIndex(t, db)
 
 	// The same ID in each source must be independent.
 	id := uuid.NewString()

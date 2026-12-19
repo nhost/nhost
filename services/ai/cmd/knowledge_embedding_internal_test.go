@@ -94,12 +94,15 @@ func TestKnowledgeIndexConfiguration(t *testing.T) {
 
 func TestKnowledgeIndexFlags(t *testing.T) {
 	t.Setenv("KNOWLEDGE_EMBEDDING", "environment")
+	t.Setenv("KNOWLEDGE_STORAGE_URL", "environment")
 
 	command := CommandServe()
 	want := "environment"
 	command.Action = func(c *cli.Context) error {
-		if got := c.String(flagKnowledgeEmbedding); got != want {
-			t.Errorf("got %q, want %q", got, want)
+		for _, name := range []string{flagKnowledgeEmbedding, flagKnowledgeStorageURL} {
+			if got := c.String(name); got != want {
+				t.Errorf("%s: expected %q", name, want)
+			}
 		}
 
 		return nil
@@ -113,7 +116,45 @@ func TestKnowledgeIndexFlags(t *testing.T) {
 
 	want = "cli"
 
-	if err := app.Run([]string{"ai", "serve", "--knowledge-embedding=cli"}); err != nil {
+	if err := app.Run(
+		[]string{"ai", "serve", "--knowledge-embedding=cli", "--knowledge-storage-url=cli"},
+	); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestKnowledgeFileWorker(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, endpoint   string
+		enabled, invalid bool
+	}{
+		{name: "disabled"},
+		{name: "enabled", endpoint: "http://storage:8000/v1", enabled: true},
+		{name: "invalid", endpoint: "not a URL", invalid: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			set := flag.NewFlagSet("test", flag.ContinueOnError)
+			set.String(flagKnowledgeStorageURL, tt.endpoint, "")
+			set.String(flagHasuraGraphqlAdminSecret, "fixture", "")
+
+			worker, db, err := buildKnowledgeFiles(cli.NewContext(nil, set, nil))
+			if db != nil {
+				defer db.Close()
+
+				if db.Stats().MaxOpenConnections != 2 {
+					t.Fatal("expected bounded file index pool")
+				}
+			}
+
+			if (worker != nil) != tt.enabled || (db != nil) != tt.enabled ||
+				(err != nil) != tt.invalid {
+				t.Fatalf("file worker=%t pool=%t error=%v", worker != nil, db != nil, err)
+			}
+		})
 	}
 }

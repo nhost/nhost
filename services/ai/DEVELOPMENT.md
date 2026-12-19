@@ -22,6 +22,13 @@ AI_KNOWLEDGE_TEST_REQUIRED=1 go test -tags=integration -run 'TestKnowledge(Agent
 
 The fixtures create temporary databases, Hasura sources, and JWT roles. They serialize metadata edits across test packages. The scripted agent checks fresh pins after writes and approvals without an external model or embedding provider.
 
+`TestKnowledgeFileLifecycleStorage` uploads and deletes a test file through Storage. If you used `make dev-env-up-short`, start MinIO before running the file tests:
+
+```bash
+env -u S3_ACCESS_KEY -u S3_SECRET_KEY docker compose -f build/dev/docker/docker-compose.yaml --project-name ai-dev up -d --wait minio
+AI_KNOWLEDGE_TEST_REQUIRED=1 go test -tags=integration -run TestKnowledgeFileLifecycle ./...
+```
+
 ## Hasura client generation
 
 Generate the Hasura client only against a clean, migrated live development schema. Nix's Git-flake source excludes new untracked files, so mark new source and migration files with `git add -N <paths>` (or stage them) before building the image.

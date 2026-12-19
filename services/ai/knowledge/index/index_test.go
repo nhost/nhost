@@ -10,6 +10,36 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
+func TestKnowledgeFileConfiguration(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		endpoint, secret string
+		valid            bool
+	}{
+		{"https://storage.example/v1", "fixture", true},
+		{"http://storage:8000/v1/", "fixture", true},
+		{"https://storage.example/v1", "", false},
+		{"", "fixture", false},
+		{"file:///tmp/storage", "fixture", false},
+		{"https://user:fixture@storage.example", "fixture", false},
+		{"https://storage.example?key=fixture", "fixture", false},
+		{"https://storage.example#fixture", "fixture", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.endpoint, func(t *testing.T) {
+			t.Parallel()
+			db := mock.NewMockdatabase(gomock.NewController(t))
+
+			worker, err := index.NewFiles(db, tt.endpoint, tt.secret)
+			if (worker != nil) != tt.valid || (err == nil) != tt.valid ||
+				err != nil && strings.Contains(err.Error(), "fixture") {
+				t.Fatal("unexpected Storage URL validation or leaked setting")
+			}
+		})
+	}
+}
+
 func TestKnowledgeIndexNew(t *testing.T) {
 	t.Parallel()
 

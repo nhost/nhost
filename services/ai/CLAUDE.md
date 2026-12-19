@@ -49,7 +49,7 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 - `agents/` — multi-provider agent orchestration, SSE streaming, approval flow, and tools.
 - `agents/provider/` — strict aggregate configuration plus OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapters. Each instance owns one trusted startup endpoint and header set and never supplies auto-embedding configuration.
 - `agents/tool/` — GraphQL, MCP, web search, and web fetch tools.
-- `knowledge/` — caller-only Hasura discovery, retrieval, and memory operations. `knowledge/index/` manages optional background indexing for documents and memories.
+- `knowledge/` — caller-only Hasura discovery, retrieval, and memory operations. `knowledge/index/` optionally embeds documents and memories and extracts text from Storage files. Extracted text stays private and never grants access.
 - `autoai/` — auto-embeddings configuration and database functionality.
 - `autoai/embeddings/` — background embedding synchronization.
 - `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`. `NewCompatible` points the same client at an OpenAI-compatible server and sends `dimensions` for any model.

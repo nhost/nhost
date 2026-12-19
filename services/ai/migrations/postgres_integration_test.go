@@ -27,7 +27,7 @@ import (
 
 //nolint:paralleltest // These integration cases intentionally replace the shared AI schema serially.
 func TestPostgresMigrationIntegration(t *testing.T) {
-	const latestVersion = 15
+	const latestVersion = 16
 
 	database, dsn := openAIMigrationTestDatabase(t)
 
@@ -337,7 +337,9 @@ INSERT INTO ai.knowledge_memories (user_id, content) SELECT id, 'another memory'
 
 	migrateAIThrough(t, database, 12)
 	assertAIMigrationState(t, database, 12)
-	assertKnowledgeSQL(t, database, `SELECT to_regclass('ai.knowledge_documents') IS NULL
+	assertKnowledgeSQL(t, database, `SELECT to_regclass('ai.knowledge_file_jobs') IS NULL
+  AND to_regclass('ai.knowledge_file_generation') IS NULL
+  AND to_regclass('ai.knowledge_documents') IS NULL
   AND to_regclass('ai.knowledge_memories') IS NULL
   AND to_regprocedure('ai.stamp_knowledge_content()') IS NULL
   AND EXISTS (SELECT FROM ai.agents WHERE name = 'old')`)
@@ -353,7 +355,9 @@ func assertLatestAISchema(t *testing.T, database *sql.DB, latestVersion int) {
 	assertExtensionsInstalled(t, database, "vector", "http", "pg_jsonschema")
 	assertExactAIMigrationLockAvailable(t, database)
 	assertKnowledgeSQL(t, database, `SELECT NOT EXISTS (SELECT FROM ai.knowledge_documents)
-  AND NOT EXISTS (SELECT FROM ai.knowledge_memories)`)
+  AND NOT EXISTS (SELECT FROM ai.knowledge_memories)
+  AND NOT EXISTS (SELECT FROM ai.knowledge_file_jobs)
+  AND NOT EXISTS (SELECT FROM ai.knowledge_file_generation)`)
 }
 
 func assertKnowledgeSQL(t *testing.T, db *sql.DB, statement string) {

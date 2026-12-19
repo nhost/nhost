@@ -47,6 +47,16 @@ The last replica to start selects the active configuration. Replicas with differ
 
 Semantic search also sends the search query to that provider when the caller can read an indexed row. Grant select access to `id`, `content` and `content_version` for semantic matches. The service checks the version and a hash of the full text that Hasura returns before ranking a passage. Without access to the version, callers can still search the text by keyword.
 
+### Optional Storage file indexing
+
+Set `KNOWLEDGE_STORAGE_URL` (or `--knowledge-storage-url`) to the trusted Storage API for the same database, for example `http://storage:8000/v1` on a private network. Use the same URL on every replica. **The background worker sends the Hasura admin secret to this endpoint.** Use HTTPS outside a trusted network. Don't point it at a CDN.
+
+The worker scans all buckets for completed UTF-8 `text/plain` and `text/markdown` uploads up to 1 MiB. It skips files with NUL bytes and requires a single-part S3 ETag that matches the content checksum. Some encrypted buckets use ETags that don't match. After eight complete downloads with checksum mismatches, the worker skips that file until its metadata, the Storage URL, or the extractor version changes. Network failures don't count toward this limit. The worker retries them with delays of up to 256 seconds.
+
+The worker stores text in a private PostgreSQL table, not with an embedding provider. It checks for replacements and deletions in batches. Unset the URL to stop processing. To remove cached text, stop all workers and truncate `ai.knowledge_file_jobs`.
+
+Indexing grants no access. Files aren't available through Knowledge search, reads, or agent tools yet.
+
 ### Multi-provider agents
 
 Agents stream model responses over server-sent events and can use GraphQL, MCP, web search, and web fetch tools. Agent providers are configured only through `AGENT_PROVIDERS` or the equivalent `--agent-providers` flag.
