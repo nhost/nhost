@@ -34,7 +34,7 @@ Hybrid Go + TypeScript monorepo containing Nhost's open-source services, SDK, CL
 
 ### JavaScript SDK (`packages/nhost-js/`)
 
-- Client SDK providing auth, storage, GraphQL, and functions helpers. Builds to ESM, CJS, and UMD
+- Client SDK providing AI, auth, storage, GraphQL, and functions helpers. Builds to ESM, CJS, and UMD
 
 ### Documentation (`docs/`)
 

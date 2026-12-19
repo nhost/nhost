@@ -18,6 +18,26 @@ describe('GraphQL client', () => {
     );
   });
 
+  test('applies the response reviver only to the requested operation', async () => {
+    const client = createAPIClient('https://api.example.com/graphql');
+    const query = 'query Price { price }';
+    mockFetch.mockImplementation(() =>
+      Promise.resolve(new Response('{"data":{"price":1.2300}}')),
+    );
+
+    const result = await client.request({
+      query,
+      responseReviver: (key, value, context) =>
+        key === 'price' ? context?.source : value,
+    });
+    expect(result.body.data).toEqual({ price: '1.2300' });
+    const [, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+    expect(options.body).toBe(JSON.stringify({ query }));
+    expect((await client.request({ query })).body.data).toEqual({
+      price: 1.23,
+    });
+  });
+
   test('keeps the JSON content type when request options include headers', async () => {
     const client = createAPIClient('https://api.example.com/graphql');
 

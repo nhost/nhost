@@ -1,12 +1,22 @@
 import { FetchError, type FetchFunction } from '../fetch';
+import type { Client as GraphQLClient } from '../graphql';
 import {
   type AgentEvent,
   type ApprovalDecision,
   type ApprovalRequiredEvent,
+  type ContextUsageEvent,
   mapPlainEvent,
   parseApprovalToolCalls,
 } from './events';
 import type { AgentHistoryMessage } from './history';
+import {
+  getContextUsage,
+  getTurnMetrics,
+  getUsageSummary,
+  type SessionUsageSummary,
+  type TurnMetricsOptions,
+  type TurnMetricsPage,
+} from './metrics';
 
 /** The stream returned by {@link AgentSession.sendMessage} or {@link AgentSession.resumeToolDecisions}. */
 export interface AgentResponseStream extends AsyncIterable<AgentEvent> {}
@@ -36,6 +46,7 @@ export class AgentSession {
 
   private readonly enhancedFetch: FetchFunction;
   private readonly baseURL: string;
+  private readonly graphqlClient?: GraphQLClient;
 
   constructor(params: {
     id: string;
@@ -44,6 +55,7 @@ export class AgentSession {
     baseURL: string;
     enhancedFetch: FetchFunction;
     history?: AgentHistoryMessage[];
+    graphqlClient?: GraphQLClient;
   }) {
     this.id = params.id;
     this.agentID = params.agentID;
@@ -51,6 +63,34 @@ export class AgentSession {
     this.baseURL = params.baseURL;
     this.enhancedFetch = params.enhancedFetch;
     this.history = params.history ?? [];
+    this.graphqlClient = params.graphqlClient;
+  }
+
+  /**
+   * Read the last saved assistant request's pre-request estimate. Returns null
+   * when no request is visible or the latest one has no snapshot.
+   */
+  getContextUsage(options?: RequestInit): Promise<ContextUsageEvent | null> {
+    return getContextUsage(this.graphqlClient, this.id, options);
+  }
+
+  /**
+   * Sum reported usage across visible saved requests, without reading message
+   * content. Requires aggregation permission on ai.agent_messages.
+   */
+  getUsageSummary(options?: RequestInit): Promise<SessionUsageSummary> {
+    return getUsageSummary(this.graphqlClient, this.id, options);
+  }
+
+  /**
+   * Read saved model and tool steps newest first. A turn can span pages.
+   * Group steps by turnID, not by assistant message or approval request.
+   */
+  getTurnMetrics(
+    input: TurnMetricsOptions = {},
+    options?: RequestInit,
+  ): Promise<TurnMetricsPage> {
+    return getTurnMetrics(this.graphqlClient, this.id, input, options);
   }
 
   /**

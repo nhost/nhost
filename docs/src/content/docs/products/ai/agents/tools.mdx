@@ -14,6 +14,13 @@ Configure tools in the `toolsConfig` JSON field when you
 object and rejects unsupported keys or invalid value types. Run these examples as a trusted agent
 administrator. They use the `openai` instance from the [provider configuration](/products/ai/agents#providers).
 
+## Session recall
+
+The built-in `recall` tool uses [`contextConfig`](/products/ai/agents/context-management#recall-earlier-messages),
+not `toolsConfig`. Setting a context window enables it by default. It lets the model search the
+current session or read a message by ID, including an earlier tool result. If a batch includes
+another tool that requires approval, your app must also submit a decision for the recall call.
+
 ## Web search
 
 The `web_search` tool supports Brave Search and Tavily. Set the matching runtime key before using a

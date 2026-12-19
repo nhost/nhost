@@ -31,6 +31,21 @@
  * Let the iterator finish before sending another request on the same session;
  * the service can still hold the session lock when it sends `done`.
  *
+ * ## Context and usage
+ *
+ * With [context management](/products/ai/agents/context-management), each model
+ * request starts with a `context_usage` estimate. A `context_compacted` event
+ * comes first if the service compacted more history. Use the latest estimate
+ * for a context meter. A separate `usage` event reports provider metrics when
+ * available, even without context management. A single turn can include several
+ * model requests, including after tool approval.
+ *
+ * Call `session.getContextUsage()` to restore the most recent saved estimate.
+ * Use `session.getUsageSummary()` for totals with reporting coverage and
+ * `session.getTurnMetrics()` for individual requests and tools. These opt-in
+ * [GraphQL reads](/products/ai/agents/sessions-and-streaming#saved-session-metrics)
+ * don't change the permissions required to resume a session.
+ *
  * ## Tool approval
  *
  * If any tool call requires approval, the service pauses the entire batch.
@@ -43,8 +58,9 @@
  * ## Resuming an existing session
  *
  * Use `resumeSession` to fetch the stored messages of a session and continue
- * the conversation. The returned session has a populated `history` field
- * plus the same `sendMessage` as a new session:
+ * the conversation. This requires [permission to read `tool_calls`](/products/ai/agents#aiagent_messages).
+ * The returned session has a populated `history` field plus the same
+ * `sendMessage` as a new session:
  *
  * {@includeCode ./__tests__/docstrings.test.ts:276-305}
  *
@@ -69,6 +85,8 @@ export type {
   AssistantHistoryMessage,
   Client,
   ContentDeltaEvent,
+  ContextCompactedEvent,
+  ContextUsageEvent,
   DoneEvent,
   ErrorEvent,
   NewAgentSessionInput,
@@ -80,6 +98,15 @@ export type {
   ToolResultEvent,
   ToolResultHistoryMessage,
   ToolUseStartEvent,
+  UsageEvent,
   UserHistoryMessage,
 } from './client';
 export { AgentSession, createAPIClient } from './client';
+export type {
+  MetricTotal,
+  SessionUsageSummary,
+  TurnMetric,
+  TurnMetricsCursor,
+  TurnMetricsOptions,
+  TurnMetricsPage,
+} from './metrics';
