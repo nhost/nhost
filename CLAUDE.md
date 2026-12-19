@@ -23,6 +23,7 @@ Hybrid Go + TypeScript monorepo containing Nhost's open-source services, SDK, CL
 ### Shared Libraries (`internal/lib/`)
 
 - `internal/lib/oapi` - shared OpenAPI middleware and utilities
+- `internal/lib/serve` - runs standalone and combined services on one HTTP server. On shutdown, services drain independently under a shared budget. Each service waits for its handlers, stops its worker, and closes its resources.
 - `internal/lib/clidocs` - CLI documentation generation
 - `internal/lib/pgmigrate` - target-oriented PostgreSQL migrations with immutable database-backed SQL catalogs
 - `internal/lib/syncmap` - typed generic map safe for concurrent use

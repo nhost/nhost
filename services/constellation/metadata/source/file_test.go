@@ -1,11 +1,15 @@
 package source_test
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
+	"time"
 
+	"github.com/nhost/nhost/services/constellation/metadata"
 	"github.com/nhost/nhost/services/constellation/metadata/source"
 )
 
@@ -149,25 +153,102 @@ func TestFileMetadataSource_InitialLoad_MissingFile(t *testing.T) {
 	}
 }
 
-func TestFileMetadataSource_Watch_ChannelClosesOnClose(t *testing.T) {
+func TestFileMetadataSource_WatchStops(t *testing.T) {
 	t.Parallel()
 
-	src := source.NewFileMetadataSource("/irrelevant")
+	for _, order := range []string{"cancel", "close", "cancel then close", "close then cancel"} {
+		t.Run(order, func(t *testing.T) {
+			t.Parallel()
 
-	ch := src.Watch(t.Context())
+			src := source.NewFileMetadataSource("/irrelevant")
+			t.Cleanup(src.Close)
 
-	src.Close()
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
 
-	if _, ok := <-ch; ok {
-		t.Error("expected channel to be closed after Close")
+			updates := src.Watch(ctx)
+
+			if order == "cancel" || order == "cancel then close" {
+				cancel()
+			} else {
+				src.Close()
+			}
+
+			assertWatchClosed(t, updates)
+
+			switch order {
+			case "cancel then close":
+				src.Close()
+			case "close then cancel":
+				cancel()
+			}
+		})
 	}
 }
 
-func TestFileMetadataSource_Close_Idempotent(t *testing.T) {
+func TestFileMetadataSource_WatchIndependentCancellation(t *testing.T) {
 	t.Parallel()
 
 	src := source.NewFileMetadataSource("/irrelevant")
+	t.Cleanup(src.Close)
 
+	first, cancelFirst := context.WithCancel(t.Context())
+	defer cancelFirst()
+
+	second, cancelSecond := context.WithCancel(t.Context())
+	defer cancelSecond()
+
+	firstWatch := src.Watch(first)
+	secondWatch := src.Watch(second)
+	thirdWatch := src.Watch(t.Context())
+
+	cancelFirst()
+	assertWatchClosed(t, firstWatch)
+	assertWatchClosed(t, src.Watch(first))
+	assertWatchOpen(t, secondWatch)
+	cancelSecond()
+	assertWatchClosed(t, secondWatch)
+	assertWatchOpen(t, thirdWatch)
 	src.Close()
-	src.Close() // must not panic
+	assertWatchClosed(t, thirdWatch)
+}
+
+func TestFileMetadataSource_ConcurrentClose(t *testing.T) {
+	t.Parallel()
+
+	src := source.NewFileMetadataSource("/irrelevant")
+	updates := src.Watch(t.Context())
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(src.Close)
+	}
+
+	wg.Wait()
+	src.Close()
+	assertWatchClosed(t, updates)
+	assertWatchClosed(t, src.Watch(t.Context()))
+}
+
+func assertWatchClosed(t *testing.T, updates <-chan metadata.Update) {
+	t.Helper()
+
+	select {
+	case _, ok := <-updates:
+		if ok {
+			t.Fatal("file watch sent an update")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("file watch did not close")
+	}
+}
+
+func assertWatchOpen(t *testing.T, updates <-chan metadata.Update) {
+	t.Helper()
+
+	select {
+	case _, ok := <-updates:
+		t.Fatalf("file watch should remain open without updates; received value: %t", ok)
+	case <-time.After(10 * time.Millisecond):
+	}
 }

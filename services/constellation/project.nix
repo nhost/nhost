@@ -21,6 +21,8 @@ let
       ../../.golangci.yaml
       ../../govulncheck.yaml
       ../../internal/lib/oapi
+      ../../internal/lib/serve
+      ../../internal/lib/clidocs
       ../../internal/lib/syncmap
       (fs.fileFilter (f: f.hasExt "go") ./.)
       # oapi-codegen inputs consumed by `go generate` in the hermetic build.
@@ -73,6 +75,14 @@ rec {
     preCheck = ''
       export GOEXPERIMENT=jsonv2;
       export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
+    '';
+
+    extraCheck = ''
+      echo "➜ Linting the shared runner, OpenAPI and CLI docs libraries"
+      golines -l --base-formatter=gofumpt internal/lib/serve internal/lib/oapi internal/lib/clidocs | diff - /dev/null
+      golangci-lint run ./internal/lib/serve/... ./internal/lib/oapi/... ./internal/lib/clidocs/...
+      echo "➜ Running shared runner, OpenAPI and CLI docs tests"
+      go test -race -v ./internal/lib/serve ./internal/lib/oapi ./internal/lib/oapi/middleware ./internal/lib/clidocs
     '';
   };
 

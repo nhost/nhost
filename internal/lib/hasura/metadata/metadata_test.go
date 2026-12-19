@@ -893,6 +893,43 @@ func TestApplyTableCustomizationWithMerge(t *testing.T) {
 	}
 }
 
+func TestApplyTableCustomizationSkipsUnchanged(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Error("matching customization caused a metadata write")
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+
+	// Hasura omits unset root fields and can return properties managed by the project.
+	existing := json.RawMessage(`{
+		"column_config": {"id": {"comment": "primary key"}},
+		"custom_column_names": {"user_id": "userId"},
+		"custom_root_fields": {"select_stream": "userStream", "select": "users"},
+		"custom_name": "User"
+	}`)
+
+	var table TrackTable
+
+	table.Args.Configuration = Configuration{
+		CustomName:        "User",
+		CustomColumnNames: map[string]string{"user_id": "userId"},
+		CustomRootFields:  CustomRootFields{Select: "users"},
+	}
+
+	err := applyTableCustomization(
+		t.Context(),
+		Config{URL: server.URL},
+		table,
+		existing,
+		slog.Default(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestApplyTableCustomizationWithoutExistingConfig(t *testing.T) {
 	t.Parallel()
 

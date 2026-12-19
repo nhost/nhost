@@ -136,8 +136,8 @@ func (s computedStaticSource) Watch(ctx context.Context) <-chan metadata.Update 
 func (s computedStaticSource) HasuraSnapshotJSON() ([]byte, int64) { return nil, 0 }
 func (s computedStaticSource) Close()                              {}
 
-// newComputedController runs the controller so test cleanup shuts down every
-// metadata-built connector before the owning testdb database is dropped.
+// newComputedController closes the static snapshot in test cleanup before the
+// owning testdb database is dropped.
 func newComputedController(
 	t *testing.T, md *metadata.Metadata, devMode bool,
 ) (*controller.Controller, error) {
@@ -151,19 +151,7 @@ func newComputedController(
 		return nil, fmt.Errorf("building computed test controller: %w", err)
 	}
 
-	runCtx, cancel := context.WithCancel(context.Background())
-
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-
-		ctrl.Run(runCtx, logger)
-	}()
-
-	t.Cleanup(func() {
-		cancel()
-		<-done
-	})
+	t.Cleanup(func() { ctrl.Close(t.Context()) })
 
 	return ctrl, nil
 }

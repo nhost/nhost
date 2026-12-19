@@ -1,10 +1,13 @@
 package middleware_test
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -197,5 +200,153 @@ func TestAddLoggerAttrsVisibleInCompletionRecord(t *testing.T) {
 
 	if got := records[0]["role"]; got != "admin" {
 		t.Errorf("completion record role = %v; want admin", got)
+	}
+}
+
+// TestLoggerOmitsQueryAndKeepsMountedPath sends a real request with synthetic
+// credentials in its query through a handler mounted under a stripped prefix.
+// Both the handler's request-scoped record and the completion record must show
+// the client's original escaped path, mount included, and no query.
+func TestLoggerOmitsQueryAndKeepsMountedPath(t *testing.T) {
+	t.Parallel()
+
+	const (
+		secret    = "SYNTHETIC-SECRET-TOKEN"
+		signature = "SYNTHETICSIGNATURE0123"
+		wantPath  = "/storage/v1/files/a%2Fb%20c"
+	)
+
+	buf := &bytes.Buffer{}
+	logger := slog.New(slog.NewJSONHandler(buf, nil))
+
+	_, engine := gin.CreateTestContext(httptest.NewRecorder())
+	engine.UseRawPath = true
+	engine.Use(middleware.Logger(logger))
+	engine.NoRoute(func(c *gin.Context) {
+		middleware.LoggerFromContext(c.Request.Context()).InfoContext(c, "handler record")
+		c.Status(http.StatusOK)
+	})
+
+	// StripPrefix rewrites URL.Path but keeps RequestURI as the client sent it.
+	server := httptest.NewServer(http.StripPrefix("/storage", engine))
+	t.Cleanup(server.Close)
+
+	resp, err := server.Client().Get(
+		server.URL + wantPath + "?token=" + secret + "&X-Amz-Signature=" + signature,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := resp.Body.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(buf.String(), secret) || strings.Contains(buf.String(), signature) ||
+		strings.Contains(buf.String(), "?") {
+		t.Fatalf("log contains the query:\n%s", buf.String())
+	}
+
+	records := decodeLogLines(t, buf)
+	if len(records) != 2 {
+		t.Fatalf("log records = %d; want the handler and completion records", len(records))
+	}
+
+	for _, record := range records {
+		request, _ := record["request"].(map[string]any)
+		if got := request["url"]; got != wantPath {
+			t.Errorf("%v: request.url = %v; want %s", record["msg"], got, wantPath)
+		}
+	}
+}
+
+// TestLoggerAbsoluteFormTarget sends an absolute-form request, as a client
+// talking to a proxy does, with synthetic userinfo and a query. The log must
+// hold only the escaped path, mount included.
+func TestLoggerAbsoluteFormTarget(t *testing.T) {
+	t.Parallel()
+
+	const (
+		user     = "SYNTHETICUSER"
+		password = "SYNTHETICPASSWORD"
+		token    = "SYNTHETICTOKEN"
+		wantPath = "/storage/v1/files/a%2Fb"
+	)
+
+	buf := &bytes.Buffer{}
+	logger := slog.New(slog.NewJSONHandler(buf, nil))
+
+	_, engine := gin.CreateTestContext(httptest.NewRecorder())
+	engine.UseRawPath = true
+	engine.Use(middleware.Logger(logger))
+	engine.NoRoute(func(c *gin.Context) { c.Status(http.StatusOK) })
+
+	server := httptest.NewServer(http.StripPrefix("/storage", engine))
+	t.Cleanup(server.Close)
+
+	conn, err := net.Dial("tcp", server.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	_, err = fmt.Fprintf(conn, "GET http://%s:%s@example.test%s?token=%s HTTP/1.1\r\n"+
+		"Host: example.test\r\nConnection: close\r\n\r\n", user, password, wantPath, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d; want 200", resp.StatusCode)
+	}
+
+	logged := buf.String()
+	for _, secret := range []string{user, password, token, "example.test", "?"} {
+		if strings.Contains(logged, secret) {
+			t.Errorf("log contains %q:\n%s", secret, logged)
+		}
+	}
+
+	records := decodeLogLines(t, buf)
+	if len(records) != 1 {
+		t.Fatalf("log records = %d; want 1", len(records))
+	}
+
+	request, _ := records[0]["request"].(map[string]any)
+	if got := request["url"]; got != wantPath {
+		t.Errorf("request.url = %v; want %s", got, wantPath)
+	}
+}
+
+// TestLoggerEmptyRequestURI covers requests built in process, which have no
+// RequestURI: the escaped URL path is logged without the query.
+func TestLoggerEmptyRequestURI(t *testing.T) {
+	t.Parallel()
+
+	buf, rec, engine := newLoggerTestEngine(
+		t,
+		nil,
+		func(c *gin.Context) { c.Status(http.StatusOK) },
+	)
+
+	req := httptest.NewRequest(http.MethodGet, "/?token=SYNTHETIC", nil)
+	req.RequestURI = ""
+	engine.ServeHTTP(rec, req)
+
+	records := decodeLogLines(t, buf)
+	if len(records) != 1 {
+		t.Fatalf("log records = %d; want 1", len(records))
+	}
+
+	request, _ := records[0]["request"].(map[string]any)
+	if got := request["url"]; got != "/" || strings.Contains(buf.String(), "SYNTHETIC") {
+		t.Errorf("request.url = %v; want / without the query", got)
 	}
 }
