@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { type RefObject, useMemo, useRef, useState } from 'react';
 import {
   attachmentValidationError,
-  type SupportAttachmentUploaded,
+  SUPPORT_ATTACHMENT_TOKEN_PATTERN,
+  type SupportAttachmentFile,
+  supportAttachmentIds,
 } from '@/features/support/utils/attachments';
 import {
+  DashboardDiscardSupportTicketAttachmentDocument,
+  type DashboardDiscardSupportTicketAttachmentMutation,
   DashboardReserveSupportAttachmentDocument,
   type DashboardReserveSupportAttachmentMutation,
   DashboardSupportAttachmentsDocument,
@@ -14,13 +17,6 @@ import {
 import { downloadBlob } from '@/utils/downloadBlob';
 import { showErrorToast } from '@/utils/toast';
 import { useSupportSession } from './useSupportSession';
-
-interface AttachmentUpload {
-  id: number;
-  file: File;
-  status: 'pending' | 'uploading' | 'uploaded' | 'failed' | 'invalid';
-  error?: string;
-}
 
 export type SupportTicketAttachment = NonNullable<
   DashboardSupportAttachmentsQuery['supportTicket']
@@ -59,114 +55,160 @@ export function useSupportTicketAttachmentList(
   });
 }
 
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
+function useReplyFiles(ticketId: string) {
+  const [localFiles, setLocalFiles] = useState(new Map<string, File>());
+  const [rejected, setRejected] = useState<
+    { id: string; file: File; error: string }[]
+  >([]);
+  const uploaded = useRef(new Map<string, string>());
+
+  function stageFiles(files: File[]) {
+    const added = new Map<string, File>();
+    const tokens: SupportAttachmentFile[] = [];
+    for (const file of files) {
+      const id = crypto.randomUUID();
+      const error = attachmentValidationError(file);
+      if (error) {
+        showErrorToast(error);
+        setRejected((current) => [...current, { id, file, error }]);
+        continue;
+      }
+      added.set(id, file);
+      tokens.push({ id, name: file.name, mimeType: file.type });
+    }
+    setLocalFiles((current) => new Map([...current, ...added]));
+    return tokens;
+  }
+
+  return {
+    localFiles,
+    stageFiles,
+    rejected,
+    removeRejected: (id: string) =>
+      setRejected((items) => items.filter((item) => item.id !== id)),
+    clearReplyFiles() {
+      setLocalFiles(new Map());
+      setRejected([]);
+      uploaded.current.clear();
+    },
+    prepareReply: usePrepareReply(ticketId, localFiles, uploaded),
+  };
+}
+
+function usePrepareReply(
+  ticketId: string,
+  localFiles: Map<string, File>,
+  uploaded: RefObject<Map<string, string>>,
+) {
+  const client = useQueryClient();
+  const { queryKey, request, uploadAttachment } = useSupportSession();
+  return useMutation({
+    retry: false,
+    mutationFn: async (body: string) => {
+      // The document is authoritative, including keyboard deletion, undo and duplicates.
+      for (const id of supportAttachmentIds(body)) {
+        const file = localFiles.get(id);
+        if (!file || uploaded.current.has(id)) {
+          continue;
+        }
+        const reservation =
+          await request<DashboardReserveSupportAttachmentMutation>(
+            DashboardReserveSupportAttachmentDocument,
+            { ticketId },
+          );
+        const uploadId = reservation.insertSupportAttachmentUpload?.id;
+        if (!uploadId) {
+          throw new Error('Unable to reserve an upload ID.');
+        }
+        await uploadAttachment(uploadId, file);
+        uploaded.current.set(id, uploadId);
+      }
+      return body.replace(
+        SUPPORT_ATTACHMENT_TOKEN_PATTERN,
+        (token: string, _image: string, _label: string, id: string) => {
+          const uploadId = uploaded.current.get(id);
+          return uploadId
+            ? `${token.slice(0, -id.length - 1)}${uploadId})`
+            : token;
+        },
+      );
+    },
+    onSettled: () => {
+      if (uploaded.current.size > 0) {
+        return client.invalidateQueries({
+          queryKey: [...queryKey, 'attachments', ticketId],
+        });
+      }
+      return undefined;
+    },
+  });
+}
+
+function useAttachmentDeletion(
+  files: SupportTicketAttachment[] | undefined,
+  disabled: boolean,
+) {
+  const { user, role } = useSupportSession();
+  const [deletingId, setDeletingId] = useState<string>();
+  const deleteActions = useMemo(() => {
+    const actions = new Map<string, VoidFunction>();
+    if (!disabled && user) {
+      for (const attachment of files ?? []) {
+        if (
+          attachment.file &&
+          attachment.uploadedByUserID === user.id &&
+          attachment.uploadedByRole === role
+        ) {
+          actions.set(attachment.id, () => setDeletingId(attachment.id));
+        }
+      }
+    }
+    return actions;
+  }, [disabled, files, role, user]);
+  return {
+    deleteActions,
+    deleting: files?.find((file) => file.id === deletingId),
+    cancelDelete: () => setDeletingId(undefined),
+  };
+}
+
 export function useSupportTicketAttachments(
   ticketId: string,
   closed: boolean,
   disabled: boolean,
 ) {
-  const { queryKey, request, uploadAttachment, downloadAttachment } =
-    useSupportSession();
+  const { queryKey, request, downloadAttachment } = useSupportSession();
   const client = useQueryClient();
-  const nextUploadId = useRef(0);
-  const [uploads, setUploads] = useState<AttachmentUpload[]>([]);
+  const replyFiles = useReplyFiles(ticketId);
   const attachmentsKey = [...queryKey, 'attachments', ticketId];
   const attachments = useSupportTicketAttachmentList(ticketId);
-  function addUploads(files: File[]) {
-    const added = files.map((file): AttachmentUpload => {
-      const error = attachmentValidationError(file);
-      nextUploadId.current += 1;
-      return {
-        id: nextUploadId.current,
-        file,
-        status: error ? 'invalid' : 'pending',
-        error,
-      };
-    });
-    setUploads((current) => [...current, ...added]);
-    return added;
-  }
-  function updateUpload(id: number, changes: Partial<AttachmentUpload>) {
-    setUploads((current) =>
-      current.map((candidate) =>
-        candidate.id === id ? { ...candidate, ...changes } : candidate,
-      ),
-    );
-  }
-  const upload = useMutation({
-    retry: false,
-    mutationFn: async (operation: {
-      files?: File[];
-      onUploaded?: SupportAttachmentUploaded;
-      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
-    }) => {
-      const selected = operation.files;
-      if (closed || disabled || attachments.isError || attachments.isLoading) {
-        throw new Error(
-          'Attachments cannot be uploaded to this ticket right now.',
-        );
-      }
-      const candidates = selected ? addUploads(selected) : uploads;
-      let failed = 0;
-      // One file per request preserves per-file outcomes without multipart ambiguity.
-      for (const item of candidates.filter(
-        (candidate) =>
-          candidate.status === 'pending' || candidate.status === 'failed',
-      )) {
-        updateUpload(item.id, { status: 'uploading', error: undefined });
-        try {
-          const reservation =
-            await request<DashboardReserveSupportAttachmentMutation>(
-              DashboardReserveSupportAttachmentDocument,
-              { ticketId },
-            );
-          if (!reservation.insertSupportAttachmentUpload) {
-            throw new Error('Unable to reserve an upload ID.');
-          }
-          await uploadAttachment(
-            reservation.insertSupportAttachmentUpload.id,
-            item.file,
-          );
-          updateUpload(item.id, { status: 'uploaded' });
-          operation.onUploaded?.(
-            {
-              id: reservation.insertSupportAttachmentUpload.id,
-              name: item.file.name,
-              mimeType: item.file.type,
-            },
-            item.file,
-          );
-        } catch (error: unknown) {
-          console.error(
-            'Support attachment upload failed',
-            error instanceof Error ? error.message : 'Unknown error',
-          );
-          failed += 1;
-          updateUpload(item.id, {
-            status: 'failed',
-            error:
-              'Upload could not be confirmed. Check the attachment list before retrying.',
-          });
-        }
-      }
-      if (failed > 0) {
-        throw new Error(
-          `${failed} file upload(s) could not be confirmed. Successful files are kept. Check attachments before retrying the failed files.`,
-        );
-      }
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: attachmentsKey }),
-  });
   const download = useMutation({
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
       const blob = await downloadAttachment(id);
       downloadBlob(blob, name);
     },
   });
-  const uploading = upload.isPending;
+  const discard = useMutation({
+    mutationFn: async (id: string) => {
+      const result =
+        await request<DashboardDiscardSupportTicketAttachmentMutation>(
+          DashboardDiscardSupportTicketAttachmentDocument,
+          { id, at: new Date().toISOString() },
+        );
+      if (result.updateSupportAttachmentUploads?.affected_rows !== 1) {
+        throw new Error('Unable to delete this attachment.');
+      }
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: attachmentsKey }),
+  });
+  const uploading = replyFiles.prepareReply.isPending;
+  const deletion = useAttachmentDeletion(
+    attachments.data,
+    closed || disabled || attachments.isError,
+  );
   return {
     attachments,
-    uploads,
+    ...replyFiles,
     download,
     uploading,
     unavailable:
@@ -176,41 +218,8 @@ export function useSupportTicketAttachments(
       attachments.isError ||
       attachments.isLoading,
     files: attachments.data ?? [],
-    uploadFiles: async (
-      files?: File[],
-      onUploaded?: SupportAttachmentUploaded,
-    ) => {
-      if (files) {
-        let hasValidFile = false;
-        for (const file of files) {
-          const error = attachmentValidationError(file);
-          if (error) {
-            showErrorToast(error);
-          } else {
-            hasValidFile = true;
-          }
-        }
-        if (!hasValidFile) {
-          addUploads(files);
-          return;
-        }
-      }
-      return execPromiseWithErrorToast(
-        () => upload.mutateAsync({ files, onUploaded }),
-        {
-          loadingMessage: 'Uploading files…',
-          successMessage: 'Files uploaded',
-          errorMessage: 'Unable to upload files.',
-        },
-      );
-    },
-    removeUpload: (id: number) => {
-      if (!uploading) {
-        setUploads((current) =>
-          current.filter((candidate) => candidate.id !== id),
-        );
-      }
-    },
+    discard,
+    ...deletion,
   };
 }
 

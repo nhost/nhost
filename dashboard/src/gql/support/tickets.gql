@@ -144,6 +144,8 @@ query dashboardSupportAttachments($ticketId: uuid!, $offset: Int!) {
     ) {
       id
       uploaderName
+      uploadedByUserID
+      uploadedByRole
       createdAt
       file {
         id
@@ -158,6 +160,19 @@ query dashboardSupportAttachments($ticketId: uuid!, $offset: Int!) {
 mutation dashboardReserveSupportAttachment($ticketId: uuid!) {
   insertSupportAttachmentUpload(object: { ticketID: $ticketId }) {
     id
+  }
+}
+
+# The backend lets only the uploader discard, and only while the ticket is open.
+mutation dashboardDiscardSupportTicketAttachment(
+  $id: uuid!
+  $at: timestamptz!
+) {
+  updateSupportAttachmentUploads(
+    where: { id: { _eq: $id } }
+    _set: { discardedAt: $at }
+  ) {
+    affected_rows
   }
 }
 
