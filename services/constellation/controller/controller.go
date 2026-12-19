@@ -167,6 +167,10 @@ type Controller struct {
 	// dispatcher (any metadata op not yet migrated). Nil when no upstream
 	// is configured — unknown ops then return `not-supported`.
 	hasuraProxy http.Handler
+
+	// connectorOptions are applied every time connectors are built from
+	// metadata, at startup and on reload.
+	connectorOptions []connector.Option
 }
 
 // New constructs a Controller, performing the initial metadata load and
@@ -182,13 +186,14 @@ func New(
 	logger *slog.Logger,
 	version string,
 	hasuraProxy http.Handler,
+	connectorOptions ...connector.Option,
 ) (*Controller, error) {
 	meta, err := source.InitialLoad(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("initial metadata load: %w", err)
 	}
 
-	state, err := buildState(ctx, meta, subscriptionPollInterval, logger)
+	state, err := buildState(ctx, meta, subscriptionPollInterval, logger, connectorOptions...)
 	if err != nil {
 		return nil, fmt.Errorf("building initial state: %w", err)
 	}
@@ -196,15 +201,16 @@ func New(
 	logInconsistencySummary(ctx, logger, state.inconsistencies)
 
 	ctrl := &Controller{
-		state:           atomic.Pointer[controllerState]{},
-		adminSecret:     adminSecret,
-		jwtAuth:         jwtAuth,
-		pollingInterval: subscriptionPollInterval,
-		logger:          logger,
-		devMode:         devMode,
-		source:          source,
-		version:         version,
-		hasuraProxy:     hasuraProxy,
+		state:            atomic.Pointer[controllerState]{},
+		adminSecret:      adminSecret,
+		jwtAuth:          jwtAuth,
+		pollingInterval:  subscriptionPollInterval,
+		logger:           logger,
+		devMode:          devMode,
+		source:           source,
+		version:          version,
+		hasuraProxy:      hasuraProxy,
+		connectorOptions: connectorOptions,
 	}
 	ctrl.state.Store(state)
 
@@ -249,8 +255,9 @@ func buildState(
 	meta *metadata.Metadata,
 	subscriptionPollInterval time.Duration,
 	logger *slog.Logger,
+	connectorOptions ...connector.Option,
 ) (*controllerState, error) {
-	built, err := connector.BuildConnectorsFromMetadata(ctx, meta, logger)
+	built, err := connector.BuildConnectorsFromMetadata(ctx, meta, logger, connectorOptions...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build connectors from metadata: %w", err)
 	}
@@ -317,7 +324,12 @@ func (c *Controller) Run(
 			continue
 		}
 
-		newState, err := buildState(ctx, update.Metadata, c.pollingInterval, logger)
+		newState, err := buildState(
+			ctx,
+			update.Metadata,
+			c.pollingInterval,
+			logger,
+			c.connectorOptions...)
 		if err != nil {
 			logger.ErrorContext(ctx, "failed to rebuild controller state", "error", err)
 
@@ -422,15 +434,16 @@ func NewFromConnectors(
 	)
 
 	ctrl := &Controller{
-		adminSecret:     adminSecret,
-		jwtAuth:         middleware.NewNoOpJWTAuthenticator(),
-		pollingInterval: 0,
-		logger:          logger,
-		devMode:         false,
-		source:          nil,
-		hasuraProxy:     nil,
-		version:         "",
-		state:           atomic.Pointer[controllerState]{},
+		adminSecret:      adminSecret,
+		jwtAuth:          middleware.NewNoOpJWTAuthenticator(),
+		pollingInterval:  0,
+		logger:           logger,
+		devMode:          false,
+		source:           nil,
+		hasuraProxy:      nil,
+		version:          "",
+		state:            atomic.Pointer[controllerState]{},
+		connectorOptions: nil,
 	}
 	ctrl.state.Store(state)
 

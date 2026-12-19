@@ -60,3 +60,20 @@ func MutationSessionFromContext(ctx context.Context) (MutationSession, bool) {
 
 	return session, ok
 }
+
+// primaryReadsCtxKey keys the marker set by [PrimaryReadsToContext].
+type primaryReadsCtxKey struct{}
+
+// PrimaryReadsToContext marks ctx so that SQL reads run on the primary
+// database rather than on a read replica. The controller sets it after a
+// mutation, so reads made for the same request see the mutation's writes.
+func PrimaryReadsToContext(ctx context.Context) context.Context {
+	return context.WithValue(ctx, primaryReadsCtxKey{}, true)
+}
+
+// PrimaryReadsFromContext reports whether [PrimaryReadsToContext] marked ctx.
+func PrimaryReadsFromContext(ctx context.Context) bool {
+	marked, _ := ctx.Value(primaryReadsCtxKey{}).(bool)
+
+	return marked
+}
