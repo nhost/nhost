@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	_ "net/http/pprof" //nolint:gosec // pprof is gated behind a CLI flag
 	"os"
@@ -293,15 +294,10 @@ func withProfiling(definition serveutil.Definition, addr string) serveutil.Defin
 			return nil, fmt.Errorf("building profiled service: %w", err)
 		}
 
-		profile := startProfileServer(ctx, addr, logger)
+		closeProfile := startProfileServer(ctx, addr, logger)
 		closeService := service.Close
 		service.Close = func(ctx context.Context) error {
-			var profileErr error
-			if err := profile.Shutdown(ctx); err != nil {
-				profileErr = fmt.Errorf("failed to shutdown profiling server: %w", err)
-			}
-
-			return errors.Join(profileErr, closeService(ctx))
+			return errors.Join(closeProfile(ctx), closeService(ctx))
 		}
 
 		return service, nil
@@ -341,7 +337,9 @@ func configuredHTTPServer(cmd *cli.Command) (*http.Server, error) {
 	}, nil
 }
 
-// startProfileServer starts a pprof profiling server if profileAddr is non-empty.
+// startProfileServer starts a pprof server. The caller must pass a non-empty
+// profileAddr. serve checks --profile-address before calling withProfiling.
+//
 // Note: the _ "net/http/pprof" import registers handlers on http.DefaultServeMux
 // at import time. The main server must not use DefaultServeMux to avoid
 // exposing pprof endpoints unintentionally.
@@ -349,14 +347,20 @@ func startProfileServer(
 	ctx context.Context,
 	profileAddr string,
 	logger *slog.Logger,
-) *http.Server {
-	profileServer := &http.Server{ //nolint:exhaustruct
+) func(context.Context) error {
+	profileServer := &http.Server{ //nolint:exhaustruct // Only diagnostics settings are needed.
+		// The runner keeps the Build context live until shutdown or startup rollback
+		// begins. Timed pprof handlers should stop then, not drain like public requests.
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		Addr:              profileAddr,
 		Handler:           http.DefaultServeMux,
 		ReadHeaderTimeout: maxHTTPReadHeaderTimeout,
 	}
 
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
+
 		logger.InfoContext(
 			ctx, "starting profiling server", slog.String("address", profileAddr),
 		)
@@ -368,5 +372,17 @@ func startProfileServer(
 		}
 	}()
 
-	return profileServer
+	return func(ctx context.Context) error {
+		if err := profileServer.Shutdown(ctx); err != nil {
+			return fmt.Errorf("failed to shutdown profiling server: %w", err)
+		}
+
+		// Rollback can race ListenAndServe before it registers its listener with Shutdown.
+		select {
+		case <-done:
+			return nil
+		case <-ctx.Done():
+			return fmt.Errorf("waiting for profiling listener to close: %w", ctx.Err())
+		}
+	}
 }

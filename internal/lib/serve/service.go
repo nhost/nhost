@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -54,8 +53,8 @@ type runningService struct {
 	cancelWorker context.CancelFunc
 	workerDone   chan struct{}
 	workerErr    error // Read after workerDone is closed.
-	closeResult  chan error
-	cleanupDone  atomic.Bool
+	cleanupDone  chan struct{}
+	cleanupErr   error // Read after cleanupDone is closed.
 }
 
 func (service *runningService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -138,21 +137,21 @@ func (service *runningService) close(ctx context.Context) error {
 }
 
 func (service *runningService) completeCleanup(err error) {
-	service.cleanupDone.Store(true)
-
-	service.closeResult <- err
+	service.cleanupErr = err
+	close(service.cleanupDone)
 }
 
 func (service *runningService) awaitClose(ctx context.Context) error {
 	select {
-	case result := <-service.closeResult:
-		return result
+	case <-service.cleanupDone:
+		return service.cleanupErr
 	case <-ctx.Done():
 	}
 
+	// If both were ready, prefer the published result.
 	select {
-	case result := <-service.closeResult:
-		return result
+	case <-service.cleanupDone:
+		return service.cleanupErr
 	default:
 	}
 

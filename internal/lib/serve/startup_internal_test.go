@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -66,6 +67,35 @@ func TestRunRejectsInvalidConfigurationBeforeBuilding(t *testing.T) {
 				t.Fatalf("Run = %v, want configuration error mentioning %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestDeadlineReportCanRaceBuild(t *testing.T) {
+	t.Parallel()
+
+	def := testDefinition("test", http.NotFoundHandler())
+
+	_, services, err := prepareRoutes([]Definition{def}, t.Context().Done())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Under -race, guard against allocating cleanupDone after publishing build progress.
+	progress := shutdownProgress{stage: "build", services: services}
+	logger := slog.New(slog.DiscardHandler)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		progress.logDeadline(Options{Logger: logger})
+	})
+
+	err = buildService(t.Context(), def, &services[0], logger)
+
+	wg.Wait()
+
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
