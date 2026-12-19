@@ -176,6 +176,9 @@ type Store struct {
 	// means "no post-update constraint".
 	UpdateCheck map[string]where.Clause
 
+	// SelectLimits holds each role's select-permission row limit, if any.
+	SelectLimits map[string]int
+
 	// InsertPresets and UpdatePresets are role -> sql_column -> preset value.
 	// Values may be literal Go values or "x-hasura-*" session-variable markers
 	// (already lowercased by normalizePresets).
@@ -194,6 +197,7 @@ func NewStore() *Store {
 		Update:        make(map[string]where.Clause),
 		Delete:        make(map[string]where.Clause),
 		UpdateCheck:   make(map[string]where.Clause),
+		SelectLimits:  make(map[string]int),
 		InsertPresets: make(map[string]map[string]any),
 		UpdatePresets: make(map[string]map[string]any),
 	}
@@ -225,6 +229,10 @@ func Initialize(t Table, s *Store, md metadata.TableMetadata) error {
 		}
 
 		s.Select[perm.Role] = clause
+
+		if perm.Permission.Limit != nil {
+			s.SelectLimits[perm.Role] = *perm.Permission.Limit
+		}
 	}
 
 	for _, perm := range md.InsertPermissions {
@@ -927,6 +935,13 @@ func substituteSessionVariables(
 	}
 
 	return params, nil
+}
+
+// SelectLimit returns the role's select-permission row limit, if any.
+func (s *Store) SelectLimit(role string) (int, bool) {
+	limit, ok := s.SelectLimits[role]
+
+	return limit, ok
 }
 
 // HasRowLevel reports whether role has a non-empty row-level select filter.
