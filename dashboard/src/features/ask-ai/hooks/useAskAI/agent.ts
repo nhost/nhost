@@ -4,6 +4,7 @@ import {
   type ApprovalRequiredEvent,
   createAPIClient,
 } from '@nhost/nhost-js-ai/ai';
+import { FetchError } from '@nhost/nhost-js-ai/fetch';
 import { v4 as uuidv4 } from 'uuid';
 import type { PageContext } from '@/features/ask-ai/utils/buildChatMessage';
 import type {
@@ -84,6 +85,28 @@ export async function startTurn({
   return { agent, stream };
 }
 
+// The service also uses 409 for a busy session and 400 for invalid decisions.
+// Only the specific approval responses change which actions are available.
+export function approvalError(error: unknown) {
+  if (!(error instanceof FetchError)) {
+    return undefined;
+  }
+  const body: unknown = error.body;
+  if (!body || typeof body !== 'object' || !('error' in body)) {
+    return undefined;
+  }
+  if (
+    error.status === 409 &&
+    body.error === 'session has pending tool approvals'
+  ) {
+    return 'pending';
+  }
+  if (error.status === 400 && body.error === 'no pending tool approvals') {
+    return 'resolved';
+  }
+  return undefined;
+}
+
 function reportDetail(
   event: DetailEvent,
   onActivity: (status: string) => void,
@@ -121,14 +144,18 @@ export async function readReply(
   onMessage: (message: ChatMessage) => void,
   onActivity: (status: string) => void,
   onDetail: (event: DetailEvent) => void,
+  onStarted?: VoidFunction,
 ) {
   const measure = firstResponse(onDetail);
+  let notifyStarted = onStarted;
   let reply: ChatMessage | undefined;
   let calls: PendingCalls = [];
   let done = false;
   let failed = false;
 
   for await (const event of stream) {
+    notifyStarted?.();
+    notifyStarted = undefined;
     measure(event.type);
     switch (event.type) {
       case 'content_delta':

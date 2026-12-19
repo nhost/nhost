@@ -94,7 +94,14 @@ function Conversation({ controls, ...options }: ConversationProps) {
 
   function switchChat(saved?: SavedChat) {
     chat.switchChat(saved);
-    form.reset();
+    if (!saved && chat.unsent) {
+      form.reset(
+        { message: form.getValues('message') || chat.unsent },
+        { keepDefaultValues: true },
+      );
+    } else {
+      form.reset();
+    }
     setHistory(false);
   }
 
@@ -105,7 +112,7 @@ function Conversation({ controls, ...options }: ConversationProps) {
       onHistory={locked ? undefined : () => setHistory(!history)}
       onNewChat={locked ? undefined : () => switchChat()}
       onOpenAutoFocus={(event) => {
-        if (!chat.calls.length && !history) {
+        if (!chat.calls.length && !chat.blocked && !history) {
           event.preventDefault();
           form.setFocus('message');
         }
