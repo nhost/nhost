@@ -1,0 +1,27 @@
+---
+// A labelled rule between two ways through a page, e.g. "Or set up manually"
+// after a coding-agent prompt. Not a heading, so it stays out of the table of
+// contents and leaves the heading levels below it alone.
+---
+
+<p class="divider not-content"><span><slot /></span></p>
+
+<style>
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-block: 2.5rem 1.5rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+  }
+
+  .divider::before,
+  .divider::after {
+    content: '';
+    flex: 1;
+    /* A third of the secondary text color: visible on both themes, still quieter than the label. */
+    border-top: 1px solid color-mix(in srgb, var(--sl-color-gray-3) 35%, transparent);
+  }
+</style>
