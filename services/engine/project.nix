@@ -33,6 +33,13 @@ let
     ];
   };
 
+  # Shipped at share/email-templates like the standalone Auth image, so Auth
+  # finds it from / after any AUTH_EMAIL_TEMPLATES_PATH mount.
+  authEmailTemplates = fs.toSource {
+    root = ../auth;
+    fileset = ../auth/email-templates;
+  };
+
   buildInputs = [ vips ];
   nativeBuildInputs = with pkgs; [
     clang
@@ -89,6 +96,10 @@ let
       (pkgs.runCommand "engine-vips" { } ''
         mkdir -p "$out/bin"
         ln -s ${vips.bin}/bin/{vips,vipsheader} "$out/bin/"
+      '')
+      (pkgs.runCommand "engine-auth-email-templates" { } ''
+        mkdir -p "$out/share"
+        cp -r ${authEmailTemplates}/email-templates "$out/share/email-templates"
       '')
       (pkgs.runCommand "engine-user" { } ''
         mkdir -p "$out/etc"

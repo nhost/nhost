@@ -3,9 +3,11 @@ set -euo pipefail
 
 image=${1:?usage: codec-smoke.sh IMAGE}
 fixture=$(dirname "$0")/../../storage/image/testdata/nhost.jpg
+templates=$(dirname "$0")/../../auth/email-templates
 work=$(mktemp -d)
 name=engine-codec-smoke-${work##*/}
-trap 'rm -rf "$work"' EXIT
+# Files copied out of the image keep their read-only store modes.
+trap 'if [[ -d $work/email-templates ]]; then chmod -R u+w "$work/email-templates"; fi; rm -rf "$work"' EXIT
 
 fail() {
   echo "codec smoke: $*" >&2
@@ -14,6 +16,14 @@ fail() {
 
 config=$(docker image inspect --format '{{.Config.User}} {{json .Config.Entrypoint}} {{json .Config.Cmd}}' "$image")
 [[ $config == '65532:65532 ["/bin/nhost-engine"] ["serve"]' ]] || fail "unexpected image config: $config"
+
+# Auth falls back to English-only embedded templates without this tree.
+container=$(docker create "$image")
+status=0
+docker cp -q "$container:/share/email-templates" - | tar -x -C "$work" || status=$?
+docker rm "$container" >/dev/null
+[[ $status == 0 ]] || fail "missing /share/email-templates"
+diff -r "$templates" "$work/email-templates" || fail "packaged Auth email templates differ"
 
 run() {
   docker run --rm --name "$name" --network none "${options[@]}" "$@"

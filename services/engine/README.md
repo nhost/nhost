@@ -50,6 +50,8 @@ Set the container's termination grace period longer than the total shutdown time
 
 `nhost/engine:<version>` runs as UID and GID `65532` with entrypoint `/bin/nhost-engine` and default command `serve`. The image has no shell. Use an exec health check such as `["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/healthz"]`. Keep `/tmp` writable for multipart uploads, including when you override the UID.
 
+The image includes Auth's bundled email templates at `/share/email-templates`, as the standalone Auth image does. Templates mounted at `AUTH_EMAIL_TEMPLATES_PATH` (default `/app/email-templates`) take precedence.
+
 ## Build and test
 
 From the repository root, build the native image with Nix, load it into Docker, and run the codec smoke test:
