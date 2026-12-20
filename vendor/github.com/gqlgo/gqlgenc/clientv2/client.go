@@ -4,17 +4,14 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"encoding"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
-	"reflect"
-	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/99designs/gqlgen/graphql"
 
@@ -200,10 +197,6 @@ type FormField struct {
 	Value any
 }
 
-type header struct {
-	key, value string
-}
-
 // Post support send multipart form with files https://gqlgen.com/reference/file-upload/ https://github.com/jaydenseric/graphql-multipart-request-spec
 func (c *Client) Post(ctx context.Context, operationName, query string, respData any, vars map[string]any, interceptors ...RequestInterceptor) error {
 	multipartFilesGroups, mapping, vars := parseMultipartFiles(vars)
@@ -215,12 +208,90 @@ func (c *Client) Post(ctx context.Context, operationName, query string, respData
 	}
 
 	gqlInfo := NewGQLRequestInfo(r)
-	body := new(bytes.Buffer)
 
-	var headers []header
+	body, headers, err := c.requestBody(ctx, r, multipartFilesGroups, mapping)
+	if err != nil {
+		return err
+	}
 
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL, body)
+	if err != nil {
+		return fmt.Errorf("create request struct failed: %w", err)
+	}
+
+	maps.Copy(req.Header, headers)
+
+	do := c.do
+	// if custom do is set, use it instead of the default one
+	if c.CustomDo != nil {
+		do = c.CustomDo
+	}
+
+	return c.chainInterceptors(interceptors)(ctx, req, gqlInfo, respData, do)
+}
+
+// requestBodyKind is the encoding of a request body.
+type requestBodyKind int
+
+const (
+	// requestBodyKindJSON is a body holding the operation as JSON.
+	requestBodyKindJSON requestBodyKind = iota + 1
+	// requestBodyKindMultipartForm is a multipart form holding the operation, the
+	// map of the files and the files, as the GraphQL multipart request spec
+	// defines it.
+	requestBodyKindMultipartForm
+)
+
+// requestBodyKindOf decides the encoding of a request body from the variables
+// that hold files.
+//
+// Arguments:
+//   - multipartFilesGroups: the files extracted from the variables, one group per variable
+//
+// Returns:
+//   - requestBodyKind: MultipartForm when at least one variable holds a file;
+//     otherwise JSON
+//
+// Preconditions:
+//   - multipartFilesGroups was returned by parseMultipartFiles
+//
+// Postconditions:
+//   - none
+func requestBodyKindOf(multipartFilesGroups []MultipartFilesGroup) requestBodyKind {
 	if len(multipartFilesGroups) > 0 {
-		contentType, err := prepareMultipartFormBody(
+		return requestBodyKindMultipartForm
+	}
+
+	return requestBodyKindJSON
+}
+
+// requestBody encodes the request as a multipart form when files are attached, otherwise as JSON.
+//
+// Arguments:
+//   - ctx: passed to the encoder
+//   - r: the request to send
+//   - multipartFilesGroups: the files extracted from the variables
+//   - mapping: the multipart map field, from file index to variable path
+//
+// Returns:
+//   - io.Reader: the encoded body
+//   - http.Header: the headers describing the body
+//   - error: non-nil if the request cannot be encoded
+//
+// Preconditions:
+//   - r.Variables no longer contains the files listed in multipartFilesGroups
+//
+// Postconditions:
+//   - none
+func (c *Client) requestBody(ctx context.Context, r *Request, multipartFilesGroups []MultipartFilesGroup, mapping map[string][]string) (io.Reader, http.Header, error) {
+	headers := http.Header{}
+
+	switch bodyKind := requestBodyKindOf(multipartFilesGroups); bodyKind {
+	case requestBodyKindMultipartForm:
+		body := new(bytes.Buffer)
+
+		contentType, err := c.prepareMultipartFormBody(
+			ctx,
 			body,
 			[]FormField{
 				{
@@ -235,47 +306,143 @@ func (c *Client) Post(ctx context.Context, operationName, query string, respData
 			multipartFilesGroups,
 		)
 		if err != nil {
-			return fmt.Errorf("failed to prepare form body: %w", err)
+			return nil, nil, fmt.Errorf("failed to prepare form body: %w", err)
 		}
 
-		headers = append(headers, header{key: "Content-Type", value: contentType})
-	} else {
-		requestBody, err := c.marshalJSON(r)
+		headers.Set("Content-Type", contentType)
+
+		return body, headers, nil
+	case requestBodyKindJSON:
+		requestBody, err := c.marshalJSON(ctx, r)
 		if err != nil {
-			return fmt.Errorf("encode: %w", err)
+			return nil, nil, fmt.Errorf("encode: %w", err)
 		}
 
-		body = bytes.NewBuffer(requestBody)
+		headers.Set("Content-Type", "application/json; charset=utf-8")
+		headers.Set("Accept", "application/json; charset=utf-8")
 
-		headers = append(headers, header{key: "Content-Type", value: "application/json; charset=utf-8"})
-		headers = append(headers, header{key: "Accept", value: "application/json; charset=utf-8"})
+		return bytes.NewBuffer(requestBody), headers, nil
+	default:
+		panic(fmt.Sprintf("unknown request body kind %d", bodyKind))
 	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL, body)
-	if err != nil {
-		return fmt.Errorf("create request struct failed: %w", err)
-	}
-
-	for _, h := range headers {
-		req.Header.Set(h.key, h.value)
-	}
-
-	f := ChainInterceptor(append([]RequestInterceptor{c.RequestInterceptor}, interceptors...)...)
-	if c.IsUnsafeRequestInterceptor {
-		f = UnsafeChainInterceptor(append([]RequestInterceptor{c.RequestInterceptor}, interceptors...)...)
-	}
-
-	// if custom do is set, use it instead of the default one
-	if c.CustomDo != nil {
-		return f(ctx, req, gqlInfo, respData, c.CustomDo)
-	}
-
-	return f(ctx, req, gqlInfo, respData, c.do)
 }
 
+// chainInterceptors combines the client interceptor with the per-request interceptors.
+//
+// Arguments:
+//   - interceptors: the interceptors passed to Post, run after the client interceptor
+//
+// Returns:
+//   - RequestInterceptor: the combined interceptor
+//
+// Preconditions:
+//   - none
+//
+// Postconditions:
+//   - the unsafe chain is used when c.IsUnsafeRequestInterceptor is set
+func (c *Client) chainInterceptors(interceptors []RequestInterceptor) RequestInterceptor {
+	all := append([]RequestInterceptor{c.RequestInterceptor}, interceptors...)
+	if c.IsUnsafeRequestInterceptor {
+		return UnsafeChainInterceptor(all...)
+	}
+
+	return ChainInterceptor(all...)
+}
+
+// variableKind is how one variable of a request is sent. It is decided by the
+// Go type of the value alone:
+//
+//	value                         | kind
+//	graphql.Upload                | Upload
+//	non-nil *graphql.Upload       | Upload
+//	non-nil []*graphql.Upload     | UploadList
+//	anything else                 | JSON
+//
+// A file nested in another value, for example in a struct or in a slice of
+// another type, is not found: its variable is JSON.
+type variableKind int
+
+const (
+	// variableKindJSON means the value is encoded into the operation as it is.
+	variableKindJSON variableKind = iota + 1
+	// variableKindUpload means the value is one file: the variable is null in
+	// the operation and the file is a part of the multipart form.
+	variableKindUpload
+	// variableKindUploadList means the value is a list of files: the variable
+	// is a list of placeholders in the operation, null for a nil element, and
+	// every other element is a part of the multipart form.
+	variableKindUploadList
+)
+
+// classifyVariable decides how a variable is sent.
+//
+// Arguments:
+//   - value: the value of the variable
+//
+// Returns:
+//   - variableKind: see the table on variableKind
+//   - []*graphql.Upload: the file for Upload, the elements for UploadList,
+//     nil for JSON
+//
+// Preconditions:
+//   - none
+//
+// Postconditions:
+//   - for Upload the slice holds exactly one non-nil element
+//   - for UploadList the slice is not nil; it may hold no file
+//   - value is unchanged
+func classifyVariable(value any) (variableKind, []*graphql.Upload) {
+	switch item := value.(type) {
+	case graphql.Upload:
+		return variableKindUpload, []*graphql.Upload{&item}
+	case *graphql.Upload:
+		// A nil file is sent as null, like any other nil variable.
+		if item == nil {
+			return variableKindJSON, nil
+		}
+
+		return variableKindUpload, []*graphql.Upload{item}
+	case []*graphql.Upload:
+		// A nil list stays in the variables, to be encoded like any other nil slice.
+		if item == nil {
+			return variableKindJSON, nil
+		}
+
+		return variableKindUploadList, item
+	default:
+		return variableKindJSON, nil
+	}
+}
+
+// parseMultipartFiles takes the files out of the variables.
+//
+// Arguments:
+//   - vars: the variables passed to Post; may be nil
+//
+// Returns:
+//   - []MultipartFilesGroup: one group per variable that holds at least one
+//     file, in no particular order
+//   - map[string][]string: the multipart map field, from file index to the
+//     path of the variable the file belongs to
+//   - map[string]any: a copy of vars in which every file is replaced: null for
+//     an Upload, a list of placeholders for an UploadList
+//
+// Preconditions:
+//   - none
+//
+// Postconditions:
+//   - vars is unchanged
+//   - the groups are empty exactly when vars holds no file
+//   - a nil upload and a nil list of uploads are left in the returned variables as they are
+//   - the file indexes are 0 to n-1 and each appears once in the groups and
+//     once in the mapping
 func parseMultipartFiles(
 	vars map[string]any,
 ) ([]MultipartFilesGroup, map[string][]string, map[string]any) {
+	// Work on a copy: the caller may reuse its map, for example when a
+	// request interceptor retries the request.
+	vars = maps.Clone(vars)
+
 	var (
 		multipartFilesGroups []MultipartFilesGroup
 		mapping              = map[string][]string{}
@@ -283,78 +450,74 @@ func parseMultipartFiles(
 	)
 
 	for k, v := range vars {
-		switch item := v.(type) {
-		case graphql.Upload:
-			iStr := strconv.Itoa(i)
+		switch kind, uploads := classifyVariable(v); kind {
+		case variableKindJSON:
+		case variableKindUpload:
 			vars[k] = nil
-			mapping[iStr] = []string{fmt.Sprintf("variables.%s", k)}
+			mapping[strconv.Itoa(i)] = []string{fmt.Sprintf("variables.%s", k)}
 
 			multipartFilesGroups = append(multipartFilesGroups, MultipartFilesGroup{
 				Files: []MultipartFile{
 					{
 						Index: i,
-						File:  item,
+						File:  *uploads[0],
 					},
 				},
 			})
 
 			i++
-		case *graphql.Upload:
-			// continue if it is empty
-			if item == nil {
-				continue
-			}
+		case variableKindUploadList:
+			// Placeholders for the files; nil elements stay null in the operations body.
+			placeholders := make([]any, len(uploads))
+			vars[k] = placeholders
 
-			iStr := strconv.Itoa(i)
-			vars[k] = nil
-			mapping[iStr] = []string{fmt.Sprintf("variables.%s", k)}
+			groupFiles := make([]MultipartFile, 0, len(uploads))
 
-			multipartFilesGroups = append(multipartFilesGroups, MultipartFilesGroup{
-				Files: []MultipartFile{
-					{
-						Index: i,
-						File:  *item,
-					},
-				},
-			})
+			for uploadIndex, upload := range uploads {
+				if upload == nil {
+					continue
+				}
 
-			i++
-		case []*graphql.Upload:
-			vars[k] = make([]struct{}, len(item))
+				placeholders[uploadIndex] = struct{}{}
 
-			groupFiles := make([]MultipartFile, 0, len(item))
-
-			for itemI, itemV := range item {
-				iStr := strconv.Itoa(i)
-				mapping[iStr] = []string{fmt.Sprintf("variables.%s.%s", k, strconv.Itoa(itemI))}
+				mapping[strconv.Itoa(i)] = []string{fmt.Sprintf("variables.%s.%d", k, uploadIndex)}
 
 				groupFiles = append(groupFiles, MultipartFile{
 					Index: i,
-					File:  *itemV,
+					File:  *upload,
 				})
 
 				i++
+			}
+
+			// A list without a file adds no group, so that the request stays a JSON request.
+			if len(groupFiles) == 0 {
+				continue
 			}
 
 			multipartFilesGroups = append(multipartFilesGroups, MultipartFilesGroup{
 				Files:      groupFiles,
 				IsMultiple: true,
 			})
+		default:
+			panic(fmt.Sprintf("unknown variable kind %d", kind))
 		}
 	}
 
 	return multipartFilesGroups, mapping, vars
 }
 
-func prepareMultipartFormBody(
-	buffer *bytes.Buffer, formFields []FormField, files []MultipartFilesGroup,
+// prepareMultipartFormBody writes the multipart request body into buffer and
+// returns its Content-Type. Form fields are encoded with the client encoder so
+// that they follow the same rules as a JSON request body.
+func (c *Client) prepareMultipartFormBody(
+	ctx context.Context, buffer *bytes.Buffer, formFields []FormField, files []MultipartFilesGroup,
 ) (string, error) {
 	writer := multipart.NewWriter(buffer)
-	defer writer.Close()
 
 	// form fields
 	for _, field := range formFields {
-		fieldBody, err := json.Marshal(field.Value)
+		fieldBody, err := c.marshalJSON(ctx, field.Value)
 		if err != nil {
 			return "", fmt.Errorf("encode %s: %w", field.Name, err)
 		}
@@ -373,7 +536,7 @@ func prepareMultipartFormBody(
 				return "", fmt.Errorf("form file %w", err)
 			}
 
-			_, err = io.Copy(part, file.File.File)
+			err = copyUploadFile(part, file.File.File)
 			if err != nil {
 				return "", fmt.Errorf("copy file %w", err)
 			}
@@ -386,6 +549,44 @@ func prepareMultipartFormBody(
 	}
 
 	return writer.FormDataContentType(), nil
+}
+
+// copyUploadFile copies the rest of an upload file and puts the file back where it was,
+// so that the same upload can be sent again.
+//
+// Arguments:
+//   - destination: the file part of the multipart form
+//   - uploadFile: the file of the upload
+//
+// Returns:
+//   - error: non-nil if the file cannot be read, the part cannot be written,
+//     or the file cannot be put back
+//
+// Preconditions:
+//   - uploadFile is not nil
+//
+// Postconditions:
+//   - destination holds the file from its offset at the call to its end
+//   - the offset of uploadFile is the one it had at the call; a file that cannot
+//     report its offset is left at its end
+func copyUploadFile(destination io.Writer, uploadFile io.ReadSeeker) error {
+	offset, err := uploadFile.Seek(0, io.SeekCurrent)
+	if err != nil {
+		// The file cannot seek, for example a stream wrapped to satisfy
+		// io.ReadSeeker. It can be sent once.
+		_, err = io.Copy(destination, uploadFile)
+
+		return err
+	}
+
+	_, copyErr := io.Copy(destination, uploadFile)
+
+	_, err = uploadFile.Seek(offset, io.SeekStart)
+	if err != nil {
+		return errors.Join(copyErr, fmt.Errorf("restore the offset: %w", err))
+	}
+
+	return copyErr
 }
 
 func (c *Client) do(_ context.Context, req *http.Request, _ *GQLRequestInfo, res any) error {
@@ -410,25 +611,133 @@ func (c *Client) do(_ context.Context, req *http.Request, _ *GQLRequestInfo, res
 	return c.parseResponse(body, resp.StatusCode, res)
 }
 
+// httpStatusClass is the part of an HTTP status code that decides how a response is reported.
+type httpStatusClass int
+
+const (
+	// httpStatusClassSuccess is a 2xx status code.
+	httpStatusClassSuccess httpStatusClass = iota + 1
+	// httpStatusClassError is any other status code.
+	httpStatusClassError
+)
+
+// classifyHTTPStatus reports whether an HTTP status code is a success.
+//
+// Arguments:
+//   - httpCode: the status code of the response
+//
+// Returns:
+//   - httpStatusClass: httpStatusClassSuccess for 200 to 299, otherwise httpStatusClassError
+//
+// Preconditions:
+//   - none
+//
+// Postconditions:
+//   - none
+func classifyHTTPStatus(httpCode int) httpStatusClass {
+	if httpCode < 200 || 299 < httpCode {
+		return httpStatusClassError
+	}
+
+	return httpStatusClassSuccess
+}
+
+// responseBodyClass is what unmarshal found in a response body.
+type responseBodyClass int
+
+const (
+	// responseBodyClassData means the data was decoded and the body carries no GraphQL errors.
+	responseBodyClassData responseBodyClass = iota + 1
+	// responseBodyClassGraphQLErrors means the body carries a GraphQL error list.
+	// With ParseDataWhenErrors the data, if it could be decoded, is in the result as well.
+	responseBodyClassGraphQLErrors
+	// responseBodyClassUndecodable means the body is not a GraphQL response, its
+	// errors cannot be parsed, or its data does not fit the result.
+	responseBodyClassUndecodable
+)
+
+// classifyResponseBody turns the error of unmarshal into a responseBodyClass.
+//
+// Arguments:
+//   - unmarshalErr: the error returned by unmarshal, or nil
+//
+// Returns:
+//   - responseBodyClass: Data for nil, GraphQLErrors when unmarshalErr is a
+//     *GqlErrorList, otherwise Undecodable
+//   - *GqlErrorList: the error list for GraphQLErrors, otherwise nil
+//
+// Preconditions:
+//   - none
+//
+// Postconditions:
+//   - none
+func classifyResponseBody(unmarshalErr error) (responseBodyClass, *GqlErrorList) {
+	if unmarshalErr == nil {
+		return responseBodyClassData, nil
+	}
+
+	if gqlErrorList, ok := errors.AsType[*GqlErrorList](unmarshalErr); ok {
+		return responseBodyClassGraphQLErrors, gqlErrorList
+	}
+
+	return responseBodyClassUndecodable, nil
+}
+
+// parseResponse decodes a response body into result and reports the failure of the request, if any.
+//
+// The returned error is decided by the HTTP status and the body together:
+//
+//	status  | body          | error
+//	success | Data          | nil
+//	success | GraphQLErrors | *ErrorResponse with GqlErrors
+//	success | Undecodable   | the error of unmarshal
+//	error   | Data          | *ErrorResponse with NetworkError
+//	error   | GraphQLErrors | *ErrorResponse with NetworkError and GqlErrors
+//	error   | Undecodable   | *ErrorResponse with NetworkError
+//
+// Arguments:
+//   - body: the response body, already decompressed
+//   - httpCode: the status code of the response
+//   - result: a pointer to the value the data is decoded into
+//
+// Returns:
+//   - error: see the table
+//
+// Preconditions:
+//   - none
+//
+// Postconditions:
+//   - nil is returned only for a success status whose body decoded without GraphQL errors
+//   - an error status always yields an *ErrorResponse with NetworkError set
 func (c *Client) parseResponse(body []byte, httpCode int, result any) error {
 	errResponse := &ErrorResponse{}
 
-	isOKCode := httpCode < 200 || 299 < httpCode
-	if isOKCode {
+	statusClass := classifyHTTPStatus(httpCode)
+	switch statusClass {
+	case httpStatusClassSuccess:
+	case httpStatusClassError:
 		errResponse.NetworkError = &HTTPError{
 			Code:    httpCode,
 			Message: fmt.Sprintf("Response body %s", string(body)),
 		}
+	default:
+		panic(fmt.Sprintf("unknown http status class %d", statusClass))
 	}
 
 	// some servers return a graphql error with a non OK http code, try anyway to parse the body
-	err := c.unmarshal(body, result)
-	if err != nil {
-		if gqlErr, ok := errors.AsType[*GqlErrorList](err); ok {
-			errResponse.GqlErrors = &gqlErr.Errors
-		} else if !isOKCode {
-			return err
+	unmarshalErr := c.unmarshal(body, result)
+
+	bodyClass, gqlErrorList := classifyResponseBody(unmarshalErr)
+	switch bodyClass {
+	case responseBodyClassData:
+	case responseBodyClassGraphQLErrors:
+		errResponse.GqlErrors = &gqlErrorList.Errors
+	case responseBodyClassUndecodable:
+		if statusClass == httpStatusClassSuccess {
+			return unmarshalErr
 		}
+	default:
+		panic(fmt.Sprintf("unknown response body class %d", bodyClass))
 	}
 
 	if errResponse.HasErrors() {
@@ -444,6 +753,28 @@ type response struct {
 	Errors json.RawMessage `json:"errors"`
 }
 
+// unmarshal decodes a GraphQL response body: the "errors" key into the returned
+// error, and the "data" key into res.
+//
+// An "errors" key that lists no error ("errors": null or "errors": []) is the
+// same as no "errors" key: the response is a success.
+//
+// Arguments:
+//   - data: the response body, already decompressed
+//   - res: a pointer to the value the data is decoded into
+//
+// Returns:
+//   - error: nil when the body lists no error and its data was decoded; a
+//     *GqlErrorList when the body lists at least one error; otherwise the
+//     failure to decode the body, its errors or its data
+//
+// Preconditions:
+//   - none
+//
+// Postconditions:
+//   - a returned *GqlErrorList holds at least one error
+//   - res holds the data when nil is returned, and with ParseDataWhenErrors
+//     also when a *GqlErrorList is returned and the data could be decoded
 func (c *Client) unmarshal(data []byte, res any) error {
 	resp := response{}
 
@@ -452,440 +783,40 @@ func (c *Client) unmarshal(data []byte, res any) error {
 		return fmt.Errorf("failed to decode data %s: %w", string(data), err)
 	}
 
+	// gqlErrors is the standard GraphQL error list of the response, or nil.
+	var gqlErrors error
+
 	if len(resp.Errors) > 0 {
 		// try to parse standard graphql error
-		err = &GqlErrorList{}
+		gqlErrorList := &GqlErrorList{}
 
-		e := json.Unmarshal(data, err)
-		if e != nil {
-			return fmt.Errorf("faild to parse graphql errors. Response content %s - %w", string(data), e)
+		err = json.Unmarshal(data, gqlErrorList)
+		if err != nil {
+			return fmt.Errorf("faild to parse graphql errors. Response content %s - %w", string(data), err)
 		}
 
-		// if ParseDataWhenErrors is true, try to parse data as well
-		if !c.ParseDataWhenErrors {
-			return err
+		// "errors": null and "errors": [] parse into an empty list.
+		if len(gqlErrorList.Errors) > 0 {
+			gqlErrors = gqlErrorList
 		}
+	}
+
+	// if ParseDataWhenErrors is true, try to parse data as well
+	if gqlErrors != nil && !c.ParseDataWhenErrors {
+		return gqlErrors
 	}
 
 	errData := graphqljson.UnmarshalData(resp.Data, res)
 	if errData != nil {
-		// if ParseDataWhenErrors is true, and we failed to unmarshal data, return the actual error
-		if c.ParseDataWhenErrors {
-			return err
+		// With ParseDataWhenErrors, data may be partial or null when the response
+		// carries GraphQL errors, so report those errors instead of the decode
+		// failure. Without GraphQL errors the decode failure is the only error.
+		if c.ParseDataWhenErrors && gqlErrors != nil {
+			return gqlErrors
 		}
 
 		return fmt.Errorf("failed to decode data into response %s: %w", string(data), errData)
 	}
 
-	return err
-}
-
-func MarshalJSON(_ context.Context, v any) ([]byte, error) {
-	encoder := &Encoder{}
-	return encoder.Encode(reflect.ValueOf(v))
-}
-
-// marshalJSON encodes a request body honoring the client's encoder options.
-func (c *Client) marshalJSON(v any) ([]byte, error) {
-	encoder := &Encoder{NilSliceAsEmptyArray: c.EncodeNilSliceAsEmptyArray}
-	return encoder.Encode(reflect.ValueOf(v))
-}
-
-// Encoder is a struct for encoding GraphQL requests to JSON
-type Encoder struct {
-	// NilSliceAsEmptyArray encodes nil slices as [] instead of null.
-	// See Options.EncodeNilSliceAsEmptyArray for details.
-	NilSliceAsEmptyArray bool
-}
-
-// fieldInfo holds field information of a struct
-type fieldInfo struct {
-	name      string       // field name
-	jsonName  string       // field name in JSON
-	omitempty bool         // omitempty flag
-	omitzero  bool         // omitzero flag
-	typ       reflect.Type // field type
-}
-
-// Encode encodes any value to JSON
-func (e *Encoder) Encode(v reflect.Value) ([]byte, error) {
-	if !v.IsValid() || isNil(v) {
-		if e.NilSliceAsEmptyArray && v.IsValid() && v.Kind() == reflect.Slice {
-			return []byte("[]"), nil
-		}
-
-		return []byte("null"), nil
-	}
-
-	vi := v.Interface()
-	if marshaler, ok := vi.(graphql.ContextMarshaler); ok {
-		return e.encodeGQLContextMarshaler(context.Background(), marshaler)
-	}
-
-	if marshaler, ok := vi.(graphql.Marshaler); ok {
-		return e.encodeGQLMarshaler(marshaler)
-	}
-
-	if marshaler, ok := vi.(json.Marshaler); ok {
-		return e.encodeJsonMarshaler(marshaler)
-	}
-
-	if marshaler, ok := vi.(encoding.TextMarshaler); ok {
-		return e.encodeTextMarshaler(marshaler)
-	}
-
-	t := v.Type()
-
-	switch t.Kind() {
-	case reflect.Pointer:
-		return e.encodePtr(v)
-	case reflect.Struct:
-		return e.encodeStruct(v)
-	case reflect.Map:
-		return e.encodeMap(v)
-	case reflect.Slice:
-		return e.encodeSlice(v)
-	case reflect.Array:
-		return e.encodeArray(v)
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		return e.encodeInt(v)
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
-		return e.encodeUint(v)
-	case reflect.String:
-		return e.encodeString(v)
-	case reflect.Bool:
-		return e.encodeBool(v)
-	case reflect.Float32, reflect.Float64:
-		return e.encodeFloat(v)
-	case reflect.Interface:
-		return e.encodeInterface(v)
-	case reflect.Invalid, reflect.Complex64, reflect.Complex128, reflect.Chan, reflect.Func, reflect.UnsafePointer:
-		panic(fmt.Sprintf("unsupported type: %s", t))
-	default:
-		panic(fmt.Sprintf("unsupported type: %s", t))
-	}
-}
-
-// encodeGQLContextMarshaler encodes a value that implements graphql.ContextMarshaler interface
-func (e *Encoder) encodeGQLContextMarshaler(ctx context.Context, v graphql.ContextMarshaler) ([]byte, error) {
-	if isNil(reflect.ValueOf(v)) {
-		return []byte("null"), nil
-	}
-
-	var buf bytes.Buffer
-
-	err := v.MarshalGQLContext(ctx, &buf)
-	if err != nil {
-		return nil, err
-	}
-
-	return buf.Bytes(), nil
-}
-
-// encodeGQLMarshaler encodes a value that implements graphql.Marshaler interface
-func (e *Encoder) encodeGQLMarshaler(v graphql.Marshaler) ([]byte, error) {
-	if isNil(reflect.ValueOf(v)) {
-		return []byte("null"), nil
-	}
-
-	var buf bytes.Buffer
-	v.MarshalGQL(&buf)
-
-	return buf.Bytes(), nil
-}
-
-// encodeJsonMarshaler encodes a value that implements json.Marshaler interface
-func (e *Encoder) encodeJsonMarshaler(v json.Marshaler) ([]byte, error) {
-	if isNil(reflect.ValueOf(v)) {
-		return []byte("null"), nil
-	}
-
-	return v.MarshalJSON()
-}
-
-// encodeTextMarshaler encodes a value that implements encoding.TextMarshaler interface
-func (e *Encoder) encodeTextMarshaler(v encoding.TextMarshaler) ([]byte, error) {
-	if isNil(reflect.ValueOf(v)) {
-		return []byte("null"), nil
-	}
-
-	return json.Marshal(v)
-}
-
-// encodeBool encodes a boolean value
-func (e *Encoder) encodeBool(v reflect.Value) ([]byte, error) {
-	boolValue, err := json.Marshal(v.Bool())
-	if err != nil {
-		return nil, fmt.Errorf("failed to encode bool: %v", v)
-	}
-
-	return boolValue, nil
-}
-
-// encodeInt encodes an integer value
-func (e *Encoder) encodeInt(v reflect.Value) ([]byte, error) {
-	return fmt.Appendf(nil, "%d", v.Int()), nil
-}
-
-// encodeUint encodes an unsigned integer value
-func (e *Encoder) encodeUint(v reflect.Value) ([]byte, error) {
-	return fmt.Appendf(nil, "%d", v.Uint()), nil
-}
-
-// encodeFloat encodes a floating-point value
-func (e *Encoder) encodeFloat(v reflect.Value) ([]byte, error) {
-	return fmt.Appendf(nil, "%f", v.Float()), nil
-}
-
-// encodeString encodes a string value
-func (e *Encoder) encodeString(v reflect.Value) ([]byte, error) {
-	stringValue, err := json.Marshal(v.String())
-	if err != nil {
-		return nil, fmt.Errorf("failed to encode string: %v", v)
-	}
-
-	return stringValue, nil
-}
-
-// trimQuotes removes double quotes from the beginning and end of a string
-func (e *Encoder) trimQuotes(s string) string {
-	if len(s) > 1 && s[0] == '"' && s[len(s)-1] == '"' {
-		return s[1 : len(s)-1]
-	}
-
-	return s
-}
-
-func isSkipField(omitempty, omitzero bool, v reflect.Value) bool {
-	if !v.IsValid() {
-		return true
-	}
-
-	var skipByOmitEmpty bool
-	if omitempty {
-		skipByOmitEmpty = isEmptyValue(v)
-	}
-
-	var skipByOmitZero bool
-	if omitzero {
-		skipByOmitZero = isZeroValue(v)
-	}
-
-	return skipByOmitEmpty || skipByOmitZero
-}
-
-// https://cs.opensource.google/go/go/+/refs/tags/go1.24.2:src/encoding/json/encode.go;l=318-330
-func isEmptyValue(v reflect.Value) bool {
-	switch v.Kind() {
-	case reflect.Array, reflect.Map, reflect.Slice, reflect.String:
-		return v.Len() == 0
-	case reflect.Bool,
-		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
-		reflect.Float32, reflect.Float64,
-		reflect.Interface, reflect.Pointer:
-		return v.IsZero()
-	}
-
-	return false
-}
-
-type isZeroer interface {
-	IsZero() bool
-}
-
-var isZeroerType = reflect.TypeFor[isZeroer]()
-
-func isZeroValue(v reflect.Value) bool {
-	// https://cs.opensource.google/go/go/+/refs/tags/go1.24.2:src/encoding/json/encode.go;l=1187-1219
-	var isZero func(v reflect.Value) bool
-
-	t := v.Type()
-	// Provide a function that uses a type's IsZero method.
-	switch {
-	case t.Kind() == reflect.Interface && t.Implements(isZeroerType):
-		isZero = func(v reflect.Value) bool {
-			// Avoid panics calling IsZero on a nil interface or
-			// non-nil interface with nil pointer.
-			return v.IsNil() ||
-				(v.Elem().Kind() == reflect.Pointer && v.Elem().IsNil()) ||
-				//nolint:forcetypeassert
-				v.Interface().(isZeroer).IsZero()
-		}
-	case t.Kind() == reflect.Pointer && t.Implements(isZeroerType):
-		//nolint:forcetypeassert
-		isZero = func(v reflect.Value) bool {
-			// Avoid panics calling IsZero on nil pointer.
-			return v.IsNil() || v.Interface().(isZeroer).IsZero()
-		}
-	case t.Implements(isZeroerType):
-		//nolint:forcetypeassert
-		isZero = func(v reflect.Value) bool {
-			return v.Interface().(isZeroer).IsZero()
-		}
-	case reflect.PointerTo(t).Implements(isZeroerType):
-		isZero = func(v reflect.Value) bool {
-			if !v.CanAddr() {
-				// Temporarily box v so we can take the address.
-				v2 := reflect.New(v.Type()).Elem()
-				v2.Set(v)
-				v = v2
-			}
-			//nolint:forcetypeassert
-			return v.Addr().Interface().(isZeroer).IsZero()
-		}
-	}
-
-	// https://cs.opensource.google/go/go/+/refs/tags/go1.24.2:src/encoding/json/encode.go;l=716
-	return isZero == nil && v.IsZero() || (isZero != nil && isZero(v))
-}
-
-// encodeStruct encodes a struct value
-func (e *Encoder) encodeStruct(v reflect.Value) ([]byte, error) {
-	fields := e.prepareFields(v.Type())
-	result := make(map[string]json.RawMessage)
-
-	for _, field := range fields {
-		fieldValue := v.FieldByName(field.name)
-		if isSkipField(field.omitempty, field.omitzero, fieldValue) {
-			continue
-		}
-
-		encodedValue, err := e.Encode(fieldValue)
-		if err != nil {
-			return nil, err
-		}
-
-		result[field.jsonName] = encodedValue
-	}
-
-	return json.Marshal(result)
-}
-
-// encodeMap encodes a map value
-func (e *Encoder) encodeMap(v reflect.Value) ([]byte, error) {
-	if v.IsNil() {
-		return []byte("null"), nil
-	}
-
-	result := make(map[string]json.RawMessage)
-
-	for _, key := range v.MapKeys() {
-		encodedKey, err := e.Encode(key)
-		if err != nil {
-			return nil, err
-		}
-
-		keyStr := string(encodedKey)
-		keyStr = e.trimQuotes(keyStr)
-
-		value := v.MapIndex(key)
-
-		encodedValue, err := e.Encode(value)
-		if err != nil {
-			return nil, err
-		}
-
-		result[keyStr] = encodedValue
-	}
-
-	return json.Marshal(result)
-}
-
-// encodeSlice encodes a slice value
-func (e *Encoder) encodeSlice(v reflect.Value) ([]byte, error) {
-	if v.IsNil() {
-		if e.NilSliceAsEmptyArray {
-			return []byte("[]"), nil
-		}
-
-		return []byte("null"), nil
-	}
-
-	return e.encodeElements(v)
-}
-
-// encodeArray encodes an array value
-func (e *Encoder) encodeArray(v reflect.Value) ([]byte, error) {
-	return e.encodeElements(v)
-}
-
-// encodeElements encodes each element of an indexable value as a JSON array
-func (e *Encoder) encodeElements(v reflect.Value) ([]byte, error) {
-	result := make([]json.RawMessage, v.Len())
-	for i := range v.Len() {
-		encodedValue, err := e.Encode(v.Index(i))
-		if err != nil {
-			return nil, err
-		}
-
-		result[i] = encodedValue
-	}
-
-	return json.Marshal(result)
-}
-
-// encodePtr encodes a pointer value
-func (e *Encoder) encodePtr(v reflect.Value) ([]byte, error) {
-	if v.IsNil() {
-		return []byte("null"), nil
-	}
-
-	return e.Encode(v.Elem())
-}
-
-// encodeInterface encodes an interface value
-func (e *Encoder) encodeInterface(v reflect.Value) ([]byte, error) {
-	if v.IsNil() {
-		return []byte("null"), nil
-	}
-
-	return e.Encode(v.Elem())
-}
-
-// prepareFields collects field information from a struct type
-func (e *Encoder) prepareFields(t reflect.Type) []fieldInfo {
-	num := t.NumField()
-
-	fields := make([]fieldInfo, 0, num)
-	for i := range num {
-		f := t.Field(i)
-		if f.PkgPath != "" && !f.Anonymous {
-			continue
-		}
-
-		jsonTag := f.Tag.Get("json")
-		if jsonTag == "-" {
-			continue
-		}
-
-		fi := fieldInfo{
-			name:     f.Name,
-			jsonName: f.Name,
-			typ:      f.Type,
-		}
-
-		if jsonTag != "" {
-			parts := strings.Split(jsonTag, ",")
-
-			fi.jsonName = parts[0]
-			if len(parts) > 1 {
-				fi.omitempty = slices.Contains(parts[1:], "omitempty")
-				fi.omitzero = slices.Contains(parts[1:], "omitzero")
-			}
-		}
-
-		fields = append(fields, fi)
-	}
-
-	return fields
-}
-
-func isNil(v reflect.Value) bool {
-	switch v.Kind() {
-	case reflect.Pointer, reflect.Map, reflect.Slice, reflect.Chan, reflect.Func, reflect.Interface:
-		return v.IsNil()
-	default:
-		return false
-	}
+	return gqlErrors
 }

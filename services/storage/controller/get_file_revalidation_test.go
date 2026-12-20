@@ -251,7 +251,7 @@ func assertRevalidationTransform(
 ) {
 	t.Helper()
 
-	assert(t, recorder.Header().Get("Last-Modified"), api.Time(metadata.UpdatedAt).String())
+	assert(t, recorder.Header().Get("Last-Modified"), metadata.UpdatedAt.Format(time.RFC1123))
 	assert(t, recorder.Header().Get("Content-Type"), "image/png")
 	assert(t, recorder.Header().Get("Content-Disposition"), `inline; filename="nhost.jpg.png"`)
 

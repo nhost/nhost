@@ -71,9 +71,7 @@ function FieldCard({ field, snippet }: FieldCardProps) {
 }
 
 type FieldsType =
-  | GraphQLObjectType
-  | GraphQLInterfaceType
-  | GraphQLInputObjectType;
+  GraphQLObjectType | GraphQLInterfaceType | GraphQLInputObjectType;
 
 // Output fields get a snippet, except deprecated ones, which generated queries
 // leave out too. Input fields can't be selected in a query.

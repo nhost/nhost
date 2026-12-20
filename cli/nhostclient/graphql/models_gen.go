@@ -5282,288 +5282,6 @@ type SoftwareVersionsStreamCursorValueInput struct {
 }
 
 type SubscriptionRoot struct {
-	// fetch data from the table: "auth.refresh_tokens"
-	AuthRefreshTokens []*AuthRefreshTokens `json:"authRefreshTokens"`
-	// fetch data from the table: "auth.refresh_tokens" using primary key columns
-	AuthRefreshToken *AuthRefreshTokens `json:"authRefreshToken,omitempty"`
-	// fetch data from the table in a streaming manner: "auth.refresh_tokens"
-	AuthRefreshTokensStream []*AuthRefreshTokens `json:"authRefreshTokens_stream"`
-	// fetch data from the table: "auth.user_providers"
-	AuthUserProviders []*AuthUserProviders `json:"authUserProviders"`
-	// fetch data from the table: "auth.user_providers" using primary key columns
-	AuthUserProvider *AuthUserProviders `json:"authUserProvider,omitempty"`
-	// fetch data from the table in a streaming manner: "auth.user_providers"
-	AuthUserProvidersStream []*AuthUserProviders `json:"authUserProviders_stream"`
-	// fetch data from the table: "auth.user_security_keys"
-	AuthUserSecurityKeys []*AuthUserSecurityKeys `json:"authUserSecurityKeys"`
-	// fetch data from the table: "auth.user_security_keys" using primary key columns
-	AuthUserSecurityKey *AuthUserSecurityKeys `json:"authUserSecurityKey,omitempty"`
-	// fetch data from the table in a streaming manner: "auth.user_security_keys"
-	AuthUserSecurityKeysStream []*AuthUserSecurityKeys `json:"authUserSecurityKeys_stream"`
-	// fetch data from the table: "auth.users"
-	Users []*Users `json:"users"`
-	// fetch data from the table: "auth.users" using primary key columns
-	User *Users `json:"user,omitempty"`
-	// fetch data from the table in a streaming manner: "auth.users"
-	UsersStream []*Users `json:"users_stream"`
-	// fetch data from the table: "billing.reports"
-	BillingReports []*BillingReports `json:"billingReports"`
-	// fetch data from the table in a streaming manner: "billing.reports"
-	BillingReportsStream []*BillingReports `json:"billingReportsStream"`
-	// fetch data from the table: "billing.resources"
-	BillingResources []*BillingResources `json:"billingResources"`
-	// fetch data from the table in a streaming manner: "billing.resources"
-	BillingResourcesStream []*BillingResources `json:"billingResourcesStream"`
-	// fetch data from the table: "billing.time_based_usage"
-	BillingTimeBasedUsages []*BillingTimeBasedUsage `json:"billingTimeBasedUsages"`
-	// fetch data from the table in a streaming manner: "billing.time_based_usage"
-	BillingTimeBasedUsageStream []*BillingTimeBasedUsage `json:"billing_time_based_usage_stream"`
-	// fetch data from the table: "announcements"
-	Announcements []*Announcements `json:"announcements"`
-	// fetch data from the table: "announcements" using primary key columns
-	AnnouncementsByPk *Announcements `json:"announcements_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "announcements"
-	AnnouncementsStream []*Announcements `json:"announcements_stream"`
-	// fetch data from the table: "announcements_read"
-	AnnouncementsRead []*AnnouncementsRead `json:"announcementsRead"`
-	// fetch data from the table: "announcements_read" using primary key columns
-	AnnouncementRead *AnnouncementsRead `json:"announcementRead,omitempty"`
-	// fetch data from the table in a streaming manner: "announcements_read"
-	AnnouncementsReadStream []*AnnouncementsRead `json:"announcementsReadStream"`
-	// fetch data from the table: "api_key_scope_types"
-	APIKeyScopeTypes []*APIKeyScopeTypes `json:"apiKeyScopeTypes"`
-	// fetch data from the table: "api_key_scope_types" using primary key columns
-	APIKeyScopeTypesByPk *APIKeyScopeTypes `json:"apiKeyScopeTypes_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "api_key_scope_types"
-	APIKeyScopeTypesStream []*APIKeyScopeTypes `json:"apiKeyScopeTypes_stream"`
-	// fetch data from the table: "api_key_scopes"
-	APIKeyScopes []*APIKeyScopes `json:"apiKeyScopes"`
-	// fetch data from the table: "api_key_scopes" using primary key columns
-	APIKeyScope *APIKeyScopes `json:"apiKeyScope,omitempty"`
-	// fetch data from the table in a streaming manner: "api_key_scopes"
-	APIKeyScopesStream []*APIKeyScopes `json:"apiKeyScopesStream"`
-	// fetch data from the table: "api_keys"
-	APIKeys []*APIKeys `json:"apiKeys"`
-	// fetch data from the table: "api_keys" using primary key columns
-	APIKey *APIKeys `json:"apiKey,omitempty"`
-	// fetch data from the table in a streaming manner: "api_keys"
-	APIKeysStream []*APIKeys `json:"apiKeysStream"`
-	// fetch data from the table: "app_state_history"
-	AppStateHistories []*AppStateHistory `json:"appStateHistories"`
-	// fetch data from the table: "app_state_history" using primary key columns
-	AppStateHistory *AppStateHistory `json:"appStateHistory,omitempty"`
-	// fetch data from the table in a streaming manner: "app_state_history"
-	AppStateHistoryStream []*AppStateHistory `json:"appStateHistory_stream"`
-	// fetch data from the table: "apps"
-	Apps []*Apps `json:"apps"`
-	// fetch data from the table: "apps" using primary key columns
-	App *Apps `json:"app,omitempty"`
-	// fetch data from the table in a streaming manner: "apps"
-	AppsStream []*Apps `json:"apps_stream"`
-	// fetch data from the table: "backups"
-	Backups []*Backups `json:"backups"`
-	// fetch data from the table: "backups" using primary key columns
-	Backup *Backups `json:"backup,omitempty"`
-	// fetch data from the table in a streaming manner: "backups"
-	BackupsStream []*Backups `json:"backups_stream"`
-	// fetch data from the table: "branch_source_types"
-	BranchSourceTypes []*BranchSourceTypes `json:"branchSourceTypes"`
-	// fetch data from the table: "branch_source_types" using primary key columns
-	BranchSourceTypesByPk *BranchSourceTypes `json:"branchSourceTypes_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "branch_source_types"
-	BranchSourceTypesStream []*BranchSourceTypes `json:"branchSourceTypes_stream"`
-	// fetch data from the table: "cli_tokens"
-	CliTokens []*CliTokens `json:"cliTokens"`
-	// fetch data from the table: "cli_tokens" using primary key columns
-	CliToken *CliTokens `json:"cliToken,omitempty"`
-	// fetch data from the table in a streaming manner: "cli_tokens"
-	CliTokensStream []*CliTokens `json:"cliTokens_stream"`
-	// fetch data from the table: "continents"
-	Continents []*Continents `json:"continents"`
-	// fetch data from the table: "continents" using primary key columns
-	ContinentsByPk *Continents `json:"continents_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "continents"
-	ContinentsStream []*Continents `json:"continents_stream"`
-	// fetch data from the table: "countries"
-	Countries []*Countries `json:"countries"`
-	// fetch data from the table: "countries" using primary key columns
-	CountriesByPk *Countries `json:"countries_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "countries"
-	CountriesStream []*Countries `json:"countries_stream"`
-	// fetch data from the table: "deployment_logs"
-	DeploymentLogs []*DeploymentLogs `json:"deploymentLogs"`
-	// fetch data from the table: "deployment_logs" using primary key columns
-	DeploymentLog *DeploymentLogs `json:"deploymentLog,omitempty"`
-	// fetch data from the table in a streaming manner: "deployment_logs"
-	DeploymentLogsStream []*DeploymentLogs `json:"deploymentLogs_stream"`
-	// fetch data from the table: "deployments"
-	Deployments []*Deployments `json:"deployments"`
-	// fetch data from the table: "deployments" using primary key columns
-	Deployment *Deployments `json:"deployment,omitempty"`
-	// fetch data from the table in a streaming manner: "deployments"
-	DeploymentsStream []*Deployments `json:"deployments_stream"`
-	// fetch data from the table: "feature_flags"
-	FeatureFlags []*FeatureFlags `json:"featureFlags"`
-	// fetch data from the table: "feature_flags" using primary key columns
-	FeatureFlag *FeatureFlags `json:"featureFlag,omitempty"`
-	// fetch data from the table in a streaming manner: "feature_flags"
-	FeatureFlagsStream []*FeatureFlags `json:"featureFlags_stream"`
-	// fetch data from the table: "github_app_installations"
-	GithubAppInstallations []*GithubAppInstallations `json:"githubAppInstallations"`
-	// fetch data from the table: "github_app_installations" using primary key columns
-	GithubAppInstallation *GithubAppInstallations `json:"githubAppInstallation,omitempty"`
-	// fetch data from the table in a streaming manner: "github_app_installations"
-	GithubAppInstallationsStream []*GithubAppInstallations `json:"githubAppInstallations_stream"`
-	// fetch data from the table: "github_repositories"
-	GithubRepositories []*GithubRepositories `json:"githubRepositories"`
-	// fetch data from the table: "github_repositories" using primary key columns
-	GithubRepository *GithubRepositories `json:"githubRepository,omitempty"`
-	// fetch data from the table in a streaming manner: "github_repositories"
-	GithubRepositoriesStream []*GithubRepositories `json:"githubRepositories_stream"`
-	// fetch data from the table: "organization_member_invites"
-	OrganizationMemberInvites []*OrganizationMemberInvites `json:"organizationMemberInvites"`
-	// fetch data from the table: "organization_member_invites" using primary key columns
-	OrganizationMemberInvite *OrganizationMemberInvites `json:"organizationMemberInvite,omitempty"`
-	// fetch data from the table in a streaming manner: "organization_member_invites"
-	OrganizationMemberInvitesStream []*OrganizationMemberInvites `json:"organizationMemberInvitesStream"`
-	// fetch data from the table: "organization_members"
-	OrganizationMembers []*OrganizationMembers `json:"organizationMembers"`
-	// fetch data from the table: "organization_members" using primary key columns
-	OrganizationMember *OrganizationMembers `json:"organizationMember,omitempty"`
-	// fetch data from the table in a streaming manner: "organization_members"
-	OrganizationMembersStream []*OrganizationMembers `json:"organizationMembersStream"`
-	// fetch data from the table: "organization_new_request"
-	OrganizationNewRequests []*OrganizationNewRequest `json:"organizationNewRequests"`
-	// fetch data from the table: "organization_new_request" using primary key columns
-	OrganizationNewRequest *OrganizationNewRequest `json:"organizationNewRequest,omitempty"`
-	// fetch data from the table in a streaming manner: "organization_new_request"
-	OrganizationNewRequestsStream []*OrganizationNewRequest `json:"organizationNewRequestsStream"`
-	// fetch data from the table: "organizations"
-	Organizations []*Organizations `json:"organizations"`
-	// fetch data from the table: "organizations" using primary key columns
-	Organization *Organizations `json:"organization,omitempty"`
-	// fetch data from the table in a streaming manner: "organizations"
-	OrganizationsSteam []*Organizations `json:"organizationsSteam"`
-	// fetch data from the table: "pipeline_runs"
-	PipelineRuns []*PipelineRuns `json:"pipelineRuns"`
-	// fetch data from the table: "pipeline_runs" using primary key columns
-	PipelineRun *PipelineRuns `json:"pipelineRun,omitempty"`
-	// fetch data from the table in a streaming manner: "pipeline_runs"
-	PipelineRunsStream []*PipelineRuns `json:"pipelineRuns_stream"`
-	// fetch data from the table: "plans"
-	Plans []*Plans `json:"plans"`
-	// fetch data from the table: "plans" using primary key columns
-	Plan *Plans `json:"plan,omitempty"`
-	// fetch data from the table in a streaming manner: "plans"
-	PlansStream []*Plans `json:"plans_stream"`
-	// fetch data from the table: "regions"
-	Regions []*Regions `json:"regions"`
-	// fetch data from the table: "regions" using primary key columns
-	RegionsByPk *Regions `json:"regions_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "regions"
-	RegionsStream []*Regions `json:"regions_stream"`
-	// fetch data from the table: "regions_allowed_organization"
-	RegionsAllowedOrganizations []*RegionsAllowedOrganization `json:"regionsAllowedOrganizations"`
-	// fetch data from the table: "regions_allowed_organization" using primary key columns
-	RegionsAllowedOrganization *RegionsAllowedOrganization `json:"regionsAllowedOrganization,omitempty"`
-	// fetch data from the table in a streaming manner: "regions_allowed_organization"
-	RegionsAllowedOrganizationsStream []*RegionsAllowedOrganization `json:"regionsAllowedOrganizationsStream"`
-	// fetch data from the table: "run_service"
-	RunServices []*RunService `json:"runServices"`
-	// fetch data from the table: "run_service" using primary key columns
-	RunService *RunService `json:"runService,omitempty"`
-	// fetch aggregated fields from the table: "run_service"
-	RunServicesAggregate *RunServiceAggregate `json:"runServicesAggregate"`
-	// fetch data from the table in a streaming manner: "run_service"
-	RunServiceStream []*RunService `json:"run_service_stream"`
-	// fetch data from the table: "software_versions"
-	SoftwareVersions []*SoftwareVersions `json:"softwareVersions"`
-	// fetch data from the table: "software_versions" using primary key columns
-	SoftwareVersion *SoftwareVersions `json:"softwareVersion,omitempty"`
-	// fetch data from the table in a streaming manner: "software_versions"
-	SoftwareVersionsStream []*SoftwareVersions `json:"softwareVersionsStream"`
-	// fetch data from the table: "unified_deployments"
-	UnifiedDeployments []*UnifiedDeployments `json:"unifiedDeployments"`
-	// fetch data from the table in a streaming manner: "unified_deployments"
-	UnifiedDeploymentsStream []*UnifiedDeployments `json:"unifiedDeployments_stream"`
-	// fetch data from the table: "storage.files"
-	Files []*Files `json:"files"`
-	// fetch data from the table: "storage.files" using primary key columns
-	File *Files `json:"file,omitempty"`
-	// fetch data from the table in a streaming manner: "storage.files"
-	FilesStream []*Files `json:"files_stream"`
-	// fetch data from the table: "support.attachment_drafts"
-	SupportAttachmentDrafts []*SupportAttachmentDrafts `json:"supportAttachmentDrafts"`
-	// fetch data from the table: "support.attachment_drafts" using primary key columns
-	SupportAttachmentDraft *SupportAttachmentDrafts `json:"supportAttachmentDraft,omitempty"`
-	// fetch aggregated fields from the table: "support.attachment_drafts"
-	SupportAttachmentDraftsAggregate *SupportAttachmentDraftsAggregate `json:"supportAttachmentDraftsAggregate"`
-	// fetch data from the table in a streaming manner: "support.attachment_drafts"
-	SupportAttachmentDraftsStream []*SupportAttachmentDrafts `json:"supportAttachmentDraftsStream"`
-	// fetch data from the table: "support.attachment_uploads"
-	SupportAttachmentUploads []*SupportAttachmentUploads `json:"supportAttachmentUploads"`
-	// fetch data from the table: "support.attachment_uploads" using primary key columns
-	SupportAttachmentUpload *SupportAttachmentUploads `json:"supportAttachmentUpload,omitempty"`
-	// fetch aggregated fields from the table: "support.attachment_uploads"
-	SupportAttachmentUploadsAggregate *SupportAttachmentUploadsAggregate `json:"supportAttachmentUploadsAggregate"`
-	// fetch data from the table in a streaming manner: "support.attachment_uploads"
-	SupportAttachmentUploadsStream []*SupportAttachmentUploads `json:"supportAttachmentUploads_stream"`
-	// fetch data from the table: "support.comments"
-	SupportComments []*SupportComments `json:"supportComments"`
-	// fetch data from the table: "support.comments" using primary key columns
-	SupportComment *SupportComments `json:"supportComment,omitempty"`
-	// fetch aggregated fields from the table: "support.comments"
-	SupportCommentsAggregate *SupportCommentsAggregate `json:"supportCommentsAggregate"`
-	// fetch data from the table in a streaming manner: "support.comments"
-	SupportCommentsStream []*SupportComments `json:"supportCommentsStream"`
-	// fetch data from the table: "support.severities"
-	SupportSeverities []*SupportSeverities `json:"supportSeverities"`
-	// fetch data from the table: "support.severities" using primary key columns
-	SupportSeverity *SupportSeverities `json:"supportSeverity,omitempty"`
-	// fetch aggregated fields from the table: "support.severities"
-	SupportSeveritiesAggregate *SupportSeveritiesAggregate `json:"supportSeveritiesAggregate"`
-	// fetch data from the table in a streaming manner: "support.severities"
-	SupportSeveritiesStream []*SupportSeverities `json:"supportSeveritiesStream"`
-	// fetch data from the table: "support.ticket_event_kinds"
-	SupportTicketEventKinds []*SupportTicketEventKinds `json:"supportTicketEventKinds"`
-	// fetch data from the table: "support.ticket_event_kinds" using primary key columns
-	SupportTicketEventKind *SupportTicketEventKinds `json:"supportTicketEventKind,omitempty"`
-	// fetch aggregated fields from the table: "support.ticket_event_kinds"
-	SupportTicketEventKindsAggregate *SupportTicketEventKindsAggregate `json:"supportTicketEventKindsAggregate"`
-	// fetch data from the table in a streaming manner: "support.ticket_event_kinds"
-	SupportTicketEventKindsStream []*SupportTicketEventKinds `json:"supportTicketEventKindsStream"`
-	// fetch data from the table: "support.ticket_events"
-	SupportTicketEvents []*SupportTicketEvents `json:"supportTicketEvents"`
-	// fetch data from the table: "support.ticket_events" using primary key columns
-	SupportTicketEvent *SupportTicketEvents `json:"supportTicketEvent,omitempty"`
-	// fetch aggregated fields from the table: "support.ticket_events"
-	SupportTicketEventsAggregate *SupportTicketEventsAggregate `json:"supportTicketEventsAggregate"`
-	// fetch data from the table in a streaming manner: "support.ticket_events"
-	SupportTicketEventsStream []*SupportTicketEvents `json:"supportTicketEventsStream"`
-	// fetch data from the table: "support.ticket_statuses"
-	SupportTicketStatuses []*SupportTicketStatuses `json:"supportTicketStatuses"`
-	// fetch data from the table: "support.ticket_statuses" using primary key columns
-	SupportTicketStatus *SupportTicketStatuses `json:"supportTicketStatus,omitempty"`
-	// fetch aggregated fields from the table: "support.ticket_statuses"
-	SupportTicketStatusesAggregate *SupportTicketStatusesAggregate `json:"supportTicketStatusesAggregate"`
-	// fetch data from the table in a streaming manner: "support.ticket_statuses"
-	SupportTicketStatusesStream []*SupportTicketStatuses `json:"supportTicketStatusesStream"`
-	// fetch data from the table: "support.ticket_transitions"
-	SupportTicketTransitions []*SupportTicketTransitions `json:"supportTicketTransitions"`
-	// fetch data from the table: "support.ticket_transitions" using primary key columns
-	SupportTicketTransition *SupportTicketTransitions `json:"supportTicketTransition,omitempty"`
-	// fetch aggregated fields from the table: "support.ticket_transitions"
-	SupportTicketTransitionsAggregate *SupportTicketTransitionsAggregate `json:"supportTicketTransitionsAggregate"`
-	// fetch data from the table in a streaming manner: "support.ticket_transitions"
-	SupportTicketTransitionsStream []*SupportTicketTransitions `json:"supportTicketTransitionsStream"`
-	// fetch data from the table: "support.tickets"
-	SupportTickets []*SupportTickets `json:"supportTickets"`
-	// fetch data from the table: "support.tickets" using primary key columns
-	SupportTicket *SupportTickets `json:"supportTicket,omitempty"`
-	// fetch aggregated fields from the table: "support.tickets"
-	SupportTicketsAggregate *SupportTicketsAggregate `json:"supportTicketsAggregate"`
-	// fetch data from the table in a streaming manner: "support.tickets"
-	SupportTicketsStream []*SupportTickets `json:"supportTicketsStream"`
 }
 
 // columns and relationships of "support.attachment_drafts"
@@ -7000,7 +6718,7 @@ func (e *APIKeyScope) UnmarshalGQL(v any) error {
 }
 
 func (e APIKeyScope) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *APIKeyScope) UnmarshalJSON(b []byte) error {
@@ -7057,7 +6775,7 @@ func (e *CheckoutStatus) UnmarshalGQL(v any) error {
 }
 
 func (e CheckoutStatus) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CheckoutStatus) UnmarshalJSON(b []byte) error {
@@ -7116,7 +6834,7 @@ func (e *FunctionsAggregate) UnmarshalGQL(v any) error {
 }
 
 func (e FunctionsAggregate) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FunctionsAggregate) UnmarshalJSON(b []byte) error {
@@ -7169,7 +6887,7 @@ func (e *FunctionsHistogramMetric) UnmarshalGQL(v any) error {
 }
 
 func (e FunctionsHistogramMetric) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FunctionsHistogramMetric) UnmarshalJSON(b []byte) error {
@@ -7224,7 +6942,7 @@ func (e *FunctionsLabel) UnmarshalGQL(v any) error {
 }
 
 func (e FunctionsLabel) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FunctionsLabel) UnmarshalJSON(b []byte) error {
@@ -7283,7 +7001,7 @@ func (e *FunctionsMetric) UnmarshalGQL(v any) error {
 }
 
 func (e FunctionsMetric) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FunctionsMetric) UnmarshalJSON(b []byte) error {
@@ -7344,7 +7062,7 @@ func (e *ServiceState) UnmarshalGQL(v any) error {
 }
 
 func (e ServiceState) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *ServiceState) UnmarshalJSON(b []byte) error {
@@ -7402,7 +7120,7 @@ func (e *AnnouncementsReadConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AnnouncementsReadConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AnnouncementsReadConstraint) UnmarshalJSON(b []byte) error {
@@ -7466,7 +7184,7 @@ func (e *AnnouncementsReadSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AnnouncementsReadSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AnnouncementsReadSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7521,7 +7239,7 @@ func (e *AnnouncementsReadUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AnnouncementsReadUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AnnouncementsReadUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -7591,7 +7309,7 @@ func (e *AnnouncementsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AnnouncementsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AnnouncementsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7645,7 +7363,7 @@ func (e *APIKeyScopeTypesEnum) UnmarshalGQL(v any) error {
 }
 
 func (e APIKeyScopeTypesEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *APIKeyScopeTypesEnum) UnmarshalJSON(b []byte) error {
@@ -7703,7 +7421,7 @@ func (e *APIKeyScopeTypesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e APIKeyScopeTypesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *APIKeyScopeTypesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7767,7 +7485,7 @@ func (e *APIKeyScopesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e APIKeyScopesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *APIKeyScopesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7852,7 +7570,7 @@ func (e *APIKeysSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e APIKeysSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *APIKeysSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7919,7 +7637,7 @@ func (e *AppStateHistorySelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AppStateHistorySelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AppStateHistorySelectColumn) UnmarshalJSON(b []byte) error {
@@ -7977,7 +7695,7 @@ func (e *AppsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AppsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AppsConstraint) UnmarshalJSON(b []byte) error {
@@ -8086,7 +7804,7 @@ func (e *AppsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AppsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AppsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8159,7 +7877,7 @@ func (e *AppsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AppsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AppsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -8216,7 +7934,7 @@ func (e *AuthRefreshTokenTypesEnum) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokenTypesEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokenTypesEnum) UnmarshalJSON(b []byte) error {
@@ -8286,7 +8004,7 @@ func (e *AuthRefreshTokensSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokensSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokensSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8344,7 +8062,7 @@ func (e *AuthUserProvidersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserProvidersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserProvidersSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8405,7 +8123,7 @@ func (e *AuthUserSecurityKeysSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserSecurityKeysSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserSecurityKeysSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8481,7 +8199,7 @@ func (e *BackupsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BackupsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BackupsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8541,7 +8259,7 @@ func (e *BillingReportTypeEnum) UnmarshalGQL(v any) error {
 }
 
 func (e BillingReportTypeEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingReportTypeEnum) UnmarshalJSON(b []byte) error {
@@ -8608,7 +8326,7 @@ func (e *BillingReportsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BillingReportsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingReportsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8678,7 +8396,7 @@ func (e *BillingResourcesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BillingResourcesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingResourcesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8732,7 +8450,7 @@ func (e *BillingTimeBasedUsageProductTypeEnum) UnmarshalGQL(v any) error {
 }
 
 func (e BillingTimeBasedUsageProductTypeEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingTimeBasedUsageProductTypeEnum) UnmarshalJSON(b []byte) error {
@@ -8796,7 +8514,7 @@ func (e *BillingTimeBasedUsageSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BillingTimeBasedUsageSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingTimeBasedUsageSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8850,7 +8568,7 @@ func (e *BranchSourceTypesEnum) UnmarshalGQL(v any) error {
 }
 
 func (e BranchSourceTypesEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BranchSourceTypesEnum) UnmarshalJSON(b []byte) error {
@@ -8908,7 +8626,7 @@ func (e *BranchSourceTypesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BranchSourceTypesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BranchSourceTypesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8969,7 +8687,7 @@ func (e *CliTokensSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e CliTokensSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CliTokensSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9027,7 +8745,7 @@ func (e *ContinentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e ContinentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *ContinentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9091,7 +8809,7 @@ func (e *CountriesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e CountriesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CountriesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9149,7 +8867,7 @@ func (e *CursorOrdering) UnmarshalGQL(v any) error {
 }
 
 func (e CursorOrdering) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CursorOrdering) UnmarshalJSON(b []byte) error {
@@ -9213,7 +8931,7 @@ func (e *DeploymentLogsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e DeploymentLogsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *DeploymentLogsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9322,7 +9040,7 @@ func (e *DeploymentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e DeploymentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *DeploymentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9377,7 +9095,7 @@ func (e *FeatureFlagsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e FeatureFlagsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FeatureFlagsConstraint) UnmarshalJSON(b []byte) error {
@@ -9444,7 +9162,7 @@ func (e *FeatureFlagsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FeatureFlagsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FeatureFlagsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9499,7 +9217,7 @@ func (e *FeatureFlagsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FeatureFlagsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FeatureFlagsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9554,7 +9272,7 @@ func (e *FilesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e FilesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesConstraint) UnmarshalJSON(b []byte) error {
@@ -9639,7 +9357,7 @@ func (e *FilesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9694,7 +9412,7 @@ func (e *FilesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9752,7 +9470,7 @@ func (e *GithubAppInstallationsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e GithubAppInstallationsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *GithubAppInstallationsConstraint) UnmarshalJSON(b []byte) error {
@@ -9822,7 +9540,7 @@ func (e *GithubAppInstallationsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e GithubAppInstallationsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *GithubAppInstallationsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9877,7 +9595,7 @@ func (e *GithubAppInstallationsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e GithubAppInstallationsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *GithubAppInstallationsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9947,7 +9665,7 @@ func (e *GithubRepositoriesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e GithubRepositoriesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *GithubRepositoriesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10017,7 +9735,7 @@ func (e *OrderBy) UnmarshalGQL(v any) error {
 }
 
 func (e OrderBy) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrderBy) UnmarshalJSON(b []byte) error {
@@ -10080,7 +9798,7 @@ func (e *OrganizationCostsThresholdsEnum) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationCostsThresholdsEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationCostsThresholdsEnum) UnmarshalJSON(b []byte) error {
@@ -10138,7 +9856,7 @@ func (e *OrganizationMemberInvitesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMemberInvitesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMemberInvitesConstraint) UnmarshalJSON(b []byte) error {
@@ -10208,7 +9926,7 @@ func (e *OrganizationMemberInvitesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMemberInvitesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMemberInvitesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10263,7 +9981,7 @@ func (e *OrganizationMemberInvitesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMemberInvitesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMemberInvitesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -10320,7 +10038,7 @@ func (e *OrganizationMembersRoleEnum) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMembersRoleEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMembersRoleEnum) UnmarshalJSON(b []byte) error {
@@ -10390,7 +10108,7 @@ func (e *OrganizationMembersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMembersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMembersSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10460,7 +10178,7 @@ func (e *OrganizationNewRequestSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationNewRequestSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationNewRequestSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10526,7 +10244,7 @@ func (e *OrganizationStatusEnum) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationStatusEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationStatusEnum) UnmarshalJSON(b []byte) error {
@@ -10605,7 +10323,7 @@ func (e *OrganizationsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10671,7 +10389,7 @@ func (e *PipelineRunStatusEnum) UnmarshalGQL(v any) error {
 }
 
 func (e PipelineRunStatusEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PipelineRunStatusEnum) UnmarshalJSON(b []byte) error {
@@ -10726,7 +10444,7 @@ func (e *PipelineRunsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e PipelineRunsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PipelineRunsConstraint) UnmarshalJSON(b []byte) error {
@@ -10811,7 +10529,7 @@ func (e *PipelineRunsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e PipelineRunsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PipelineRunsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10866,7 +10584,7 @@ func (e *PipelineRunsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e PipelineRunsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PipelineRunsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -10966,7 +10684,7 @@ func (e *PlansSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e PlansSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PlansSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11023,7 +10741,7 @@ func (e *RegionTypeEnum) UnmarshalGQL(v any) error {
 }
 
 func (e RegionTypeEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *RegionTypeEnum) UnmarshalJSON(b []byte) error {
@@ -11093,7 +10811,7 @@ func (e *RegionsAllowedOrganizationSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e RegionsAllowedOrganizationSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *RegionsAllowedOrganizationSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11175,7 +10893,7 @@ func (e *RegionsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e RegionsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *RegionsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11242,7 +10960,7 @@ func (e *RunServiceSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e RunServiceSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *RunServiceSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11302,7 +11020,7 @@ func (e *SLALevelEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SLALevelEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SLALevelEnum) UnmarshalJSON(b []byte) error {
@@ -11368,7 +11086,7 @@ func (e *SoftwareTypeEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SoftwareTypeEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SoftwareTypeEnum) UnmarshalJSON(b []byte) error {
@@ -11429,7 +11147,7 @@ func (e *SoftwareVersionsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SoftwareVersionsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SoftwareVersionsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11484,7 +11202,7 @@ func (e *SupportAttachmentDraftsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentDraftsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentDraftsConstraint) UnmarshalJSON(b []byte) error {
@@ -11551,7 +11269,7 @@ func (e *SupportAttachmentDraftsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentDraftsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentDraftsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11606,7 +11324,7 @@ func (e *SupportAttachmentDraftsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentDraftsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentDraftsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -11661,7 +11379,7 @@ func (e *SupportAttachmentUploadsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentUploadsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentUploadsConstraint) UnmarshalJSON(b []byte) error {
@@ -11740,7 +11458,7 @@ func (e *SupportAttachmentUploadsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentUploadsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentUploadsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11795,7 +11513,7 @@ func (e *SupportAttachmentUploadsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentUploadsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentUploadsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -11850,7 +11568,7 @@ func (e *SupportCommentsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e SupportCommentsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportCommentsConstraint) UnmarshalJSON(b []byte) error {
@@ -11923,7 +11641,7 @@ func (e *SupportCommentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportCommentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportCommentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11978,7 +11696,7 @@ func (e *SupportCommentsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportCommentsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportCommentsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -12041,7 +11759,7 @@ func (e *SupportSeveritiesEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SupportSeveritiesEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportSeveritiesEnum) UnmarshalJSON(b []byte) error {
@@ -12099,7 +11817,7 @@ func (e *SupportSeveritiesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportSeveritiesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportSeveritiesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -12162,7 +11880,7 @@ func (e *SupportTicketEventKindsEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketEventKindsEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketEventKindsEnum) UnmarshalJSON(b []byte) error {
@@ -12220,7 +11938,7 @@ func (e *SupportTicketEventKindsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketEventKindsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketEventKindsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -12296,7 +12014,7 @@ func (e *SupportTicketEventsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketEventsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketEventsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -12365,7 +12083,7 @@ func (e *SupportTicketStatusesEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketStatusesEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketStatusesEnum) UnmarshalJSON(b []byte) error {
@@ -12423,7 +12141,7 @@ func (e *SupportTicketStatusesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketStatusesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketStatusesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -12484,7 +12202,7 @@ func (e *SupportTicketTransitionsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketTransitionsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketTransitionsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -12545,7 +12263,7 @@ func (e *SupportTicketsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketsConstraint) UnmarshalJSON(b []byte) error {
@@ -12660,7 +12378,7 @@ func (e *SupportTicketsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -12715,7 +12433,7 @@ func (e *SupportTicketsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -12800,7 +12518,7 @@ func (e *UnifiedDeploymentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e UnifiedDeploymentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UnifiedDeploymentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -12867,7 +12585,7 @@ func (e *UsersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e UsersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UsersSelectColumn) UnmarshalJSON(b []byte) error {

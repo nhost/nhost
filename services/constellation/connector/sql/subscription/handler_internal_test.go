@@ -92,8 +92,8 @@ func TestCohortKey(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			key1 := newCohortKey(tt.q1, tt.r1, tt.op1, tt.v1)
-			key2 := newCohortKey(tt.q2, tt.r2, tt.op2, tt.v2)
+			key1 := newCohortKey(tt.q1, tt.r1, tt.op1, mustHashVariables(t, tt.v1))
+			key2 := newCohortKey(tt.q2, tt.r2, tt.op2, mustHashVariables(t, tt.v2))
 
 			if got := (key1 == key2); got != tt.wantEqual {
 				t.Errorf("key equality = %v, want %v", got, tt.wantEqual)
@@ -109,8 +109,8 @@ func TestCohortKey_NilVsEmptyVars(t *testing.T) {
 	role := "user"
 	opName := "MyOp"
 
-	key1 := newCohortKey(query, role, opName, nil)
-	key2 := newCohortKey(query, role, opName, map[string]any{})
+	key1 := newCohortKey(query, role, opName, mustHashVariables(t, nil))
+	key2 := newCohortKey(query, role, opName, mustHashVariables(t, map[string]any{}))
 
 	if key1 != key2 {
 		t.Errorf("nil and empty vars should produce the same key, got %v and %v", key1, key2)
@@ -125,7 +125,7 @@ func TestCohortKey_StringStability(t *testing.T) {
 	opName := "MyOp"
 	vars := map[string]any{"limit": 10}
 
-	key := newCohortKey(query, role, opName, vars)
+	key := newCohortKey(query, role, opName, mustHashVariables(t, vars))
 	s1 := key.String()
 	s2 := key.String()
 
@@ -141,7 +141,7 @@ func TestCohortKey_StringStability(t *testing.T) {
 func TestCohort_NewCohort(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	op := &ast.OperationDefinition{
 		Operation: ast.Subscription,
 	}
@@ -175,7 +175,7 @@ func TestCohort_NewCohort(t *testing.T) {
 func TestCohort_AddSubscription(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	s := newCohortSubscription("sub-1", map[string]any{"x-hasura-user-id": "1"}, nil)
@@ -193,7 +193,7 @@ func TestCohort_AddSubscription(t *testing.T) {
 func TestCohort_RemoveSubscription(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	s := newCohortSubscription("sub-1", nil, nil)
@@ -213,7 +213,7 @@ func TestCohort_RemoveSubscription(t *testing.T) {
 func TestCohort_RemoveSubscription_NonExistent(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	s := newCohortSubscription("sub-1", nil, nil)
@@ -233,7 +233,7 @@ func TestCohort_RemoveSubscription_NonExistent(t *testing.T) {
 func TestCohort_IsEmpty(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	if !c.isEmpty() {
@@ -251,7 +251,7 @@ func TestCohort_IsEmpty(t *testing.T) {
 func TestCohort_Size(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	for i := range 5 {
@@ -267,7 +267,7 @@ func TestCohort_Size(t *testing.T) {
 func TestCohort_Stop(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	s := newCohortSubscription("sub-1", nil, nil)
@@ -287,7 +287,7 @@ func TestCohort_Stop(t *testing.T) {
 func TestCohort_StopIsIdempotent(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	c.stop()
@@ -297,7 +297,7 @@ func TestCohort_StopIsIdempotent(t *testing.T) {
 func TestCohort_GetSubscriptionsCopy(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	s1 := newCohortSubscription("sub-1", nil, nil)
@@ -488,8 +488,8 @@ func TestStreamCohortKey(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			key1 := newStreamCohortKey(query, role, opName, vars, tt.c1)
-			key2 := newStreamCohortKey(query, role, opName, vars, tt.c2)
+			key1 := newStreamCohortKey(query, role, opName, mustHashVariables(t, vars), tt.c1)
+			key2 := newStreamCohortKey(query, role, opName, mustHashVariables(t, vars), tt.c2)
 
 			if got := (key1 == key2); got != tt.wantEqual {
 				t.Errorf("key equality = %v, want %v", got, tt.wantEqual)
@@ -500,7 +500,7 @@ func TestStreamCohortKey(t *testing.T) {
 	t.Run("string stability", func(t *testing.T) {
 		t.Parallel()
 
-		key := newStreamCohortKey("q", "role", "op", nil, map[string]any{"id": 1})
+		key := newStreamCohortKey("q", "role", "op", "", map[string]any{"id": 1})
 		s1 := key.String()
 		s2 := key.String()
 
@@ -554,6 +554,25 @@ func TestComputeDataHash_Nil(t *testing.T) {
 	}
 }
 
+func mustHashVariables(t *testing.T, vars map[string]any) string {
+	t.Helper()
+
+	hash, err := hashVariables(vars)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return hash
+}
+
+func TestHashVariablesRejectsInvalidInput(t *testing.T) {
+	t.Parallel()
+
+	if _, err := hashVariables(map[string]any{"bad": make(chan int)}); err == nil {
+		t.Fatal("expected an error for an unencodable variable")
+	}
+}
+
 func TestHashVariables(t *testing.T) {
 	t.Parallel()
 
@@ -581,6 +600,12 @@ func TestHashVariables(t *testing.T) {
 			wantEqual: true,
 		},
 		{
+			name:      "nested object order independent",
+			v1:        map[string]any{"where": map[string]any{"a": 1, "b": 2}},
+			v2:        map[string]any{"where": map[string]any{"b": 2, "a": 1}},
+			wantEqual: true,
+		},
+		{
 			name:      "order independent",
 			v1:        map[string]any{"a": 1, "b": 2, "c": 3},
 			v2:        map[string]any{"c": 3, "a": 1, "b": 2},
@@ -592,8 +617,8 @@ func TestHashVariables(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			h1 := hashVariables(tt.v1)
-			h2 := hashVariables(tt.v2)
+			h1 := mustHashVariables(t, tt.v1)
+			h2 := mustHashVariables(t, tt.v2)
 
 			if got := (h1 == h2); got != tt.wantEqual {
 				t.Errorf("hash equality = %v, want %v (h1=%q, h2=%q)", got, tt.wantEqual, h1, h2)
@@ -604,7 +629,7 @@ func TestHashVariables(t *testing.T) {
 	t.Run("nil returns empty string", func(t *testing.T) {
 		t.Parallel()
 
-		if h := hashVariables(nil); h != "" {
+		if h := mustHashVariables(t, nil); h != "" {
 			t.Errorf("nil should return empty string, got %q", h)
 		}
 	})
@@ -613,7 +638,7 @@ func TestHashVariables(t *testing.T) {
 func TestStreamCohort_NewStreamCohort(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, map[string]any{"id": 1})
+	key := newStreamCohortKey("q", "role", "op", "", map[string]any{"id": 1})
 	op := &ast.OperationDefinition{
 		Operation: ast.Subscription,
 	}
@@ -645,7 +670,7 @@ func TestStreamCohort_NewStreamCohort(t *testing.T) {
 func TestStreamCohort_AddSubscription_NotPolling(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	s := newStreamCohortSubscription("sub-1", nil, nil, map[string]any{"id": 1})
@@ -665,7 +690,7 @@ func TestStreamCohort_AddSubscription_NotPolling(t *testing.T) {
 func TestStreamCohort_AddSubscription_WhilePolling(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	c.startPolling()
@@ -691,7 +716,7 @@ func TestStreamCohort_AddSubscription_WhilePolling(t *testing.T) {
 func TestStreamCohort_RemoveSubscription(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	s := newStreamCohortSubscription("sub-1", nil, nil, nil)
@@ -711,7 +736,7 @@ func TestStreamCohort_RemoveSubscription(t *testing.T) {
 func TestStreamCohort_RemoveAll(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	s1 := newStreamCohortSubscription("sub-1", nil, nil, nil)
@@ -731,7 +756,7 @@ func TestStreamCohort_RemoveAll(t *testing.T) {
 func TestStreamCohort_GetSubscription(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	s := newStreamCohortSubscription("sub-1", nil, nil, nil)
@@ -756,7 +781,7 @@ func TestStreamCohort_GetSubscription(t *testing.T) {
 func TestStreamCohort_Stop(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	s := newStreamCohortSubscription("sub-1", nil, nil, nil)
@@ -775,7 +800,7 @@ func TestStreamCohort_Stop(t *testing.T) {
 func TestStreamCohort_StopIsIdempotent(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	c.stop()
@@ -785,7 +810,7 @@ func TestStreamCohort_StopIsIdempotent(t *testing.T) {
 func TestStreamCohort_UpdateCursor(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, map[string]any{"id": 1})
+	key := newStreamCohortKey("q", "role", "op", "", map[string]any{"id": 1})
 	c := newStreamCohort(key, "q", nil, nil, "op", map[string]any{"id": 1})
 
 	c.updateCursor(map[string]any{"id": 5})
@@ -799,7 +824,7 @@ func TestStreamCohort_UpdateCursor(t *testing.T) {
 func TestStreamCohort_GetCursorValues_Copy(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, map[string]any{"id": 1})
+	key := newStreamCohortKey("q", "role", "op", "", map[string]any{"id": 1})
 	c := newStreamCohort(key, "q", nil, nil, "op", map[string]any{"id": 1})
 
 	cursor := c.getCursorValues()
@@ -815,7 +840,7 @@ func TestStreamCohort_GetCursorValues_Copy(t *testing.T) {
 func TestStreamCohort_ExtractNewSubscribers(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	c.startPolling()
@@ -844,7 +869,7 @@ func TestStreamCohort_ExtractNewSubscribers(t *testing.T) {
 func TestStreamCohort_ClearSubscriptions(t *testing.T) {
 	t.Parallel()
 
-	key := newStreamCohortKey("q", "role", "op", nil, nil)
+	key := newStreamCohortKey("q", "role", "op", "", nil)
 	c := newStreamCohort(key, "q", nil, nil, "op", nil)
 
 	s := newStreamCohortSubscription("sub-1", nil, nil, nil)
@@ -977,6 +1002,12 @@ func TestHashCursorValues(t *testing.T) {
 			name:      "nil and empty produce same hash",
 			v1:        nil,
 			v2:        map[string]any{},
+			wantEqual: true,
+		},
+		{
+			name:      "nested object order independent",
+			v1:        map[string]any{"where": map[string]any{"a": 1, "b": 2}},
+			v2:        map[string]any{"where": map[string]any{"b": 2, "a": 1}},
 			wantEqual: true,
 		},
 		{
@@ -1129,7 +1160,7 @@ func TestPickCursorFromResults(t *testing.T) {
 func TestCohort_ConcurrentAddRemove(t *testing.T) {
 	t.Parallel()
 
-	key := newCohortKey("q", "role", "op", nil)
+	key := newCohortKey("q", "role", "op", "")
 	c := newCohort(key, nil, nil, "op")
 
 	const goroutines = 50
@@ -1199,7 +1230,7 @@ func streamRebuildHarness() *streamCohortManager {
 func newStreamCohortForTest(
 	cursor map[string]any,
 ) (streamCohortKey, *streamCohort) {
-	key := newStreamCohortKey("q", "user", "op", nil, cursor)
+	key := newStreamCohortKey("q", "user", "op", "", cursor)
 
 	c := newStreamCohort(key, "q", nil, nil, "op", cursor)
 	c.cursorColumns = []string{"id"}

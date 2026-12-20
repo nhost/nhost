@@ -74,6 +74,8 @@ jobs:
       RUNS_ON: >-
         ["nhost-aarch64-16c32g",
          "nhost-x86_64-8c16g"]
+      # Each architecture publishes an independent cache.
+      FAIL_FAST: false
       BUILD: true
       NAME: nixops
       PROJECT: nixops

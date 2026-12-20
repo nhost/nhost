@@ -66,7 +66,9 @@ func TestGraphQLQueryDefinition(t *testing.T) {
 	}
 }
 
-func newIntrospectionServer() *httptest.Server {
+func newIntrospectionServer(t *testing.T) *httptest.Server {
+	t.Helper()
+
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		resp := map[string]any{
 			"data": map[string]any{
@@ -236,7 +238,10 @@ func newIntrospectionServer() *httptest.Server {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(resp) //nolint:errcheck
+
+		if err := json.NewEncoder(w).Encode(resp); err != nil {
+			t.Errorf("encoding test response: %v", err)
+		}
 	}))
 }
 
@@ -250,7 +255,7 @@ func newGraphQLResponseServer(response string) *httptest.Server {
 func TestGraphQLGetSchemaDefaultConstructorReachesLoopback(t *testing.T) {
 	t.Parallel()
 
-	srv := newIntrospectionServer()
+	srv := newIntrospectionServer(t)
 	defer srv.Close()
 
 	g := NewGraphQLGetSchema(GraphQLConfig{URL: srv.URL, Headers: http.Header{}})
@@ -312,7 +317,7 @@ func TestGraphQLMutationDefaultConstructorReachesLoopback(t *testing.T) {
 func TestGraphQLGetSchemaSummary(t *testing.T) {
 	t.Parallel()
 
-	srv := newIntrospectionServer()
+	srv := newIntrospectionServer(t)
 	defer srv.Close()
 
 	g := &GraphQLGetSchema{
@@ -344,7 +349,7 @@ func TestGraphQLGetSchemaSummary(t *testing.T) {
 func TestGraphQLGetSchemaFull(t *testing.T) {
 	t.Parallel()
 
-	srv := newIntrospectionServer()
+	srv := newIntrospectionServer(t)
 	defer srv.Close()
 
 	g := &GraphQLGetSchema{
@@ -365,7 +370,7 @@ func TestGraphQLGetSchemaFull(t *testing.T) {
 func TestGraphQLGetSchemaDefaultSummary(t *testing.T) {
 	t.Parallel()
 
-	srv := newIntrospectionServer()
+	srv := newIntrospectionServer(t)
 	defer srv.Close()
 
 	g := &GraphQLGetSchema{

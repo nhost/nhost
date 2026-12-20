@@ -68,12 +68,13 @@ func (m *streamCohortManager) addSubscription(
 	logger *slog.Logger,
 ) (<-chan sub.Update, error) {
 	// Compute cohort key (includes variables and cursor values)
+	variablesHash, err := hashVariables(req.Variables)
+	if err != nil {
+		return nil, err
+	}
+
 	key := newStreamCohortKey(
-		req.QueryString,
-		req.Role,
-		req.OperationName,
-		req.Variables,
-		cursorValues,
+		req.QueryString, req.Role, req.OperationName, variablesHash, cursorValues,
 	)
 	keyStr := key.String()
 
