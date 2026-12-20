@@ -19,7 +19,7 @@ STAFF = {"admin", "maintain", "write"}
 MARKER = re.compile(r"<!-- nhost-triage:v1 ([a-f0-9]{64}) ([a-z]+) -->$")
 SENSITIVE = re.compile(
     r"(^|/)(auth|permissions?|security|billing|migrations?|vendor|node_modules|"
-    r"\.[^/]+|[^/]*lock[^/]*|[^/]*\.nix|package\.json|go\.(mod|sum)|Makefile)(/|$)", re.I
+    r"\.[^/]+|[^/]*\.lock|[^/]*\.nix|package\.json|go\.(mod|sum)|Makefile)(/|$)", re.I
 )
 
 
@@ -81,7 +81,7 @@ def snapshot(number, event):
     pr = api(f"pulls/{number}") if data["kind"] == "pr" else None
     if pr and (pr["base"]["ref"] != "main" or pr["state"] != "open"):
         return None
-    base = pr["base"]["sha"] if pr else api("commits/main")["sha"]
+    base = pr["base"]["sha"] if pr else api("git/ref/heads/main")["object"]["sha"]
     head = pr["head"]["sha"] if pr else base
     if not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (head, base)):
         raise ValueError("Invalid Git revision")
@@ -143,7 +143,7 @@ def classify(state):
         instructions = (ROOT / "SKILL.md").read_text().split("---\n", 2)[2]
         request = {"messages": [{"role": "system", "content": instructions},
                                 {"role": "user", "content": json.dumps(state["data"])}],
-                   "max_tokens": 4096}
+                   "max_tokens": 4096, "response_format": {"type": "json_object"}}
         with gateway(request) as response:
             result = json.loads(json.load(response)["choices"][0]["message"]["content"])
         route, message = result["route"], result["message"]
@@ -197,7 +197,8 @@ def draft(state, patch):
     if drafts(number) or git("rev-parse", "HEAD") != state["base"]:
         raise ValueError("Existing PR or stale main")
     count = check_patch(patch, state["approved"])
-    title = f"fix({component()}): address issue #{number}"
+    subject = re.sub(r"[^\w .,()-]", "", state["data"]["title"]).strip()[:72]
+    title = f"fix({component()}): {subject or 'address reported issue'} (#{number})"
     env = dict(os.environ, GH_TOKEN=os.environ["DRAFT_TOKEN"])
     for kind in ("AUTHOR", "COMMITTER"):
         env[f"GIT_{kind}_NAME"] = "nhost-helper-bot[bot]"

@@ -35,7 +35,7 @@ jobs:
       NUMBER: ${{ inputs.number || github.event.issue.number }}
       TRIAGE: .github/skills/nhost-triage
       # Cached aarch64-linux build including nhost-push-code.
-      NHOST_CODE: /nix/store/1dlafvynasz6qn2chby1crfmm6hy713c-nhost-code-1.10.0
+      NHOST_CODE: /nix/store/hs8hn807yfmvsbm0rhq49lgvgwlwjmj4-nhost-code-1.10.0
     steps:
       - uses: actions/checkout@v7
         with:

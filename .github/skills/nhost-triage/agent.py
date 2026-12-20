@@ -53,6 +53,7 @@ def sandbox(work, socket, state):
         ["nix", "path-info", "-r", package, *tools], text=True
     ).splitlines()
     bins = ":".join(f"{p}/bin" for p in [package, *tools])
+
     def find(name):
         return str(next(Path(p) / "bin" / name for p in tools
                         if (Path(p) / "bin" / name).exists()))
@@ -78,7 +79,10 @@ def sandbox(work, socket, state):
         subprocess.run([*args, find("bash"), "/run.sh"], check=True, stdout=result,
                        stderr=subprocess.DEVNULL, timeout=5400, stdin=subprocess.DEVNULL)
         result.seek(0)
-        data = json.loads(result.read(200000))
+        raw = result.read(200001)
+        if len(raw) > 200000:
+            raise ValueError("Oversized agent result")
+        data = json.loads(raw)
     field = "review" if state["data"]["kind"] == "pr" else "patch"
     if set(data) != {field} or not isinstance(data[field], str) or not data[field].strip():
         raise ValueError("Missing or invalid agent result")

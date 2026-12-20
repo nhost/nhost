@@ -31,7 +31,7 @@ class TriageTests(unittest.TestCase):
                       "user": self.reporter, "author_association": "CONTRIBUTOR",
                       "title": "Fix a typo", "body": "See docs"}
         self.comments = []
-        self.endpoints = {"issues/1": self.issue, "commits/main": {"sha": SHA},
+        self.endpoints = {"issues/1": self.issue, "git/ref/heads/main": {"object": {"sha": SHA}},
                           "issues/1/comments?per_page=100": self.comments,
                           "collaborators/reporter/permission": {"permission": "read"},
                           "collaborators/staff/permission": {"permission": "write"},
@@ -95,6 +95,50 @@ class TriageTests(unittest.TestCase):
         self.output.assert_not_called()
         self.endpoints["collaborators/reporter/permission"]["permission"] = "write"
         self.assertIsNone(triage.snapshot(1, {}))
+
+    def test_only_small_issues_get_draft_handoff(self):
+        state = triage.snapshot(1, {})
+        for route in ("question", "hold", "staff", "small"):
+            with self.subTest(route=route), patch.object(triage, "gateway") as model:
+                self.output.reset_mock()
+                content = json.dumps({"route": route, "message": "A typo in the docs"})
+                model.return_value.__enter__.return_value.read.return_value = json.dumps({
+                    "choices": [{"message": {"content": content}}]})
+                triage.classify(dict(state))
+                if route == "small":
+                    self.output.assert_called_once_with("work", "true")
+                else:
+                    self.output.assert_not_called()
+
+    def test_only_draft_branch_is_created_from_checked_index(self):
+        with tempfile.TemporaryDirectory() as repo:
+            before = Path.cwd()
+            try:
+                os.chdir(repo)
+                git = triage.git
+                git("init", "--bare", "-q", "-b", "main", "remote.git")
+                git("init", "-q", "-b", "main", "source")
+                os.chdir("source")
+                git("remote", "add", "origin", str(Path("../remote.git").resolve()))
+                git("-c", "user.name=test", "-c", "user.email=test@example.com",
+                    "commit", "-qm", "base", "--allow-empty")
+                git("push", "-q", "origin", "HEAD")
+                state = dict(triage.snapshot(1, {}), base=git("rev-parse", "HEAD"),
+                             message="Fix spelling")
+                diff = ("diff --git a/docs/page.md b/docs/page.md\nnew file mode 100644\n"
+                        "--- /dev/null\n+++ b/docs/page.md\n@@ -0,0 +1 @@\n+text\n")
+                with patch.dict(os.environ, DRAFT_TOKEN="fixture"), patch.object(
+                    triage, "api", side_effect=[[], {"number": 2}]
+                ) as api:
+                    triage.draft(state, diff)
+                    draft = api.call_args.args[1]
+                    self.assertTrue(draft["draft"])
+                    self.assertEqual(draft["head"], "nhost-triage/issue-1")
+                self.assertEqual(git("rev-parse", "origin/main"), state["base"])
+                self.assertEqual(git("show", "origin/nhost-triage/issue-1:docs/page.md"), "text")
+                self.assertFalse(Path("docs/page.md").exists())
+            finally:
+                os.chdir(before)
 
     def test_patch_allowlist_runs_on_the_index(self):
         with tempfile.TemporaryDirectory() as repo:
