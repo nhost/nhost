@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -104,13 +106,22 @@ func NewS3(
 	}
 }
 
+// The SDK takes unescaped keys. Reject traversal before joining the project prefix.
+func (s *S3) objectKey(name string) (string, error) {
+	if name == "." || !fs.ValidPath(name) {
+		return "", fs.ErrInvalid
+	}
+
+	return path.Join(s.rootFolder, name), nil
+}
+
 func (s *S3) PutFile(
 	ctx context.Context,
 	content io.ReadSeeker,
 	filepath string,
 	contentType string,
 ) (string, *controller.APIError) {
-	key, err := url.JoinPath(s.rootFolder, filepath)
+	key, err := s.objectKey(filepath)
 	if err != nil {
 		return "", controller.InternalServerError(fmt.Errorf("problem joining path: %w", err))
 	}
@@ -143,7 +154,7 @@ func (s *S3) GetFile(
 	filepath string,
 	downloadRange *string,
 ) (*controller.File, *controller.APIError) {
-	key, err := url.JoinPath(s.rootFolder, filepath)
+	key, err := s.objectKey(filepath)
 	if err != nil {
 		return nil, controller.InternalServerError(fmt.Errorf("problem joining path: %w", err))
 	}
@@ -190,7 +201,7 @@ func (s *S3) CreatePresignedURL(
 	filepath string,
 	expire time.Duration,
 ) (string, *controller.APIError) {
-	key, err := url.JoinPath(s.rootFolder, filepath)
+	key, err := s.objectKey(filepath)
 	if err != nil {
 		return "", controller.InternalServerError(fmt.Errorf("problem joining path: %w", err))
 	}
@@ -224,13 +235,17 @@ func (s *S3) CreatePresignedURL(
 func (s *S3) GetFileWithPresignedURL(
 	ctx context.Context, filepath, signature string, headers http.Header,
 ) (*controller.File, *controller.APIError) {
-	if s.rootFolder != "" {
-		filepath = s.rootFolder + "/" + filepath
+	key, err := s.objectKey(filepath)
+	if err != nil {
+		return nil, controller.InternalServerError(fmt.Errorf("problem joining path: %w", err))
 	}
 
-	url := fmt.Sprintf("%s/%s/%s?%s", s.url, *s.bucket, filepath, signature)
+	var objectPath url.URL
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	objectPath.Path = key
+	endpoint := fmt.Sprintf("%s/%s/%s?%s", s.url, *s.bucket, objectPath.EscapedPath(), signature)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, controller.InternalServerError(fmt.Errorf("problem creating request: %w", err))
 	}
@@ -282,7 +297,7 @@ func (s *S3) GetFileWithPresignedURL(
 }
 
 func (s *S3) DeleteFile(ctx context.Context, filepath string) *controller.APIError {
-	key, err := url.JoinPath(s.rootFolder, filepath)
+	key, err := s.objectKey(filepath)
 	if err != nil {
 		return controller.InternalServerError(fmt.Errorf("problem joining path: %w", err))
 	}

@@ -117,10 +117,7 @@ export const MAX_FLOWS = 10;
 export const FLOW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type FlowKind =
-  | 'signIn'
-  | 'emailVerify'
-  | 'emailChange'
-  | 'passwordReset';
+  'signIn' | 'emailVerify' | 'emailChange' | 'passwordReset';
 
 export type Flow = {
   id: string;

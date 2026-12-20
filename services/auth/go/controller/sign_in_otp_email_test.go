@@ -56,7 +56,7 @@ func TestSignInOTPEmail(t *testing.T) { //nolint:maintidx
 							NewPhoneNumber:  pgtype.Text{},
 							Otp:             "xxx",
 							OtpHashExpiresAt: sql.TimestampTz(
-								time.Now().Add(controller.In10Minutes),
+								time.Now().Add(controller.EmailOTPValidity),
 							),
 							OtpMethodLastUsed: sql.Text("email"),
 						},
@@ -241,7 +241,7 @@ func TestSignInOTPEmail(t *testing.T) { //nolint:maintidx
 							NewPhoneNumber:  pgtype.Text{},
 							Otp:             "xxx",
 							OtpHashExpiresAt: sql.TimestampTz(
-								time.Now().Add(controller.In10Minutes),
+								time.Now().Add(controller.EmailOTPValidity),
 							),
 							OtpMethodLastUsed: sql.Text("email"),
 						},
@@ -378,7 +378,7 @@ func TestSignInOTPEmail(t *testing.T) { //nolint:maintidx
 							NewPhoneNumber:  pgtype.Text{},
 							Otp:             "xxx",
 							OtpHashExpiresAt: sql.TimestampTz(
-								time.Now().Add(controller.In10Minutes),
+								time.Now().Add(controller.EmailOTPValidity),
 							),
 							OtpMethodLastUsed: sql.Text("email"),
 						},
@@ -560,7 +560,7 @@ func TestSignInOTPEmail(t *testing.T) { //nolint:maintidx
 							ID:  userID,
 							Otp: "xxx",
 							OtpHashExpiresAt: sql.TimestampTz(
-								time.Now().Add(controller.In10Minutes),
+								time.Now().Add(controller.EmailOTPValidity),
 							),
 							OtpMethodLastUsed: sql.Text("email"),
 						},
