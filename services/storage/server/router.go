@@ -139,7 +139,11 @@ func registerHandlers(
 ) {
 	api.RegisterHandlersWithOptions(
 		router,
-		api.NewStrictHandler(ctrl, []api.StrictMiddlewareFunc{}),
+		api.NewStrictHandlerWithOptions(ctrl, nil, api.StrictGinServerOptions{
+			RequestErrorHandlerFunc:  oapi.RecordRequestError,
+			HandlerErrorFunc:         oapi.RecordInternalError,
+			ResponseErrorHandlerFunc: oapi.RecordInternalError,
+		}),
 		api.GinServerOptions{
 			BaseURL:      prefix,
 			Middlewares:  []api.MiddlewareFunc{validator},

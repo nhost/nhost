@@ -44,11 +44,7 @@ import { cn } from '@/lib/utils';
 // --- Pipeline Run Detail Types ---
 
 type PipelineRunStatusValue =
-  | 'pending'
-  | 'running'
-  | 'succeeded'
-  | 'failed'
-  | 'aborted';
+  'pending' | 'running' | 'succeeded' | 'failed' | 'aborted';
 
 function StatusBadge({ status }: { status: PipelineRunStatusValue }) {
   const base =

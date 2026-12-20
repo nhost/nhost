@@ -18,8 +18,7 @@ import type {
 } from './types';
 
 export type NativeQueryMutationResponse =
-  | SuccessResponse
-  | MetadataOperation200;
+  SuccessResponse | MetadataOperation200;
 
 interface UseNativeQueryMetadataMutationOptions<
   T extends NativeQueryMutationType,

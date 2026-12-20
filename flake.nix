@@ -273,6 +273,20 @@
             ;
         };
 
+        # BusyBox, glibc locales and the pgrx extension builder require Linux.
+        linuxPackages = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          dashboard-docker-image = dashboardf.dockerImage;
+          functions-node22-docker-image = functionsf.node22DockerImage;
+          functions-node24-docker-image = functionsf.node24DockerImage;
+          functions-node26-docker-image = functionsf.node26DockerImage;
+          postgres-pg17 = postgresf.packages.pg17-package;
+          postgres-pg17-docker-image = postgresf.packages.pg17-docker-image;
+          postgres-pg17-as-dir = postgresf.packages.pg17-as-dir;
+          postgres-pg18 = postgresf.packages.pg18-package;
+          postgres-pg18-docker-image = postgresf.packages.pg18-docker-image;
+          postgres-pg18-as-dir = postgresf.packages.pg18-as-dir;
+        };
+        mkPackages = common: flake-utils.lib.flattenTree (common // linuxPackages);
       in
       {
         checks = {
@@ -326,7 +340,6 @@
               bash
               dash
               nhost.certbot-full
-              python312Packages.certbot-dns-route53
               kubectl
               dnsutils
               jq
@@ -467,7 +480,7 @@
           vale = valef.devShell;
         };
 
-        packages = flake-utils.lib.flattenTree {
+        packages = mkPackages {
           ai = aif.package;
           ai-docker-image = aif.dockerImage;
           auth = authf.package;
@@ -487,7 +500,6 @@
           ghactivity = ghactivityf.package;
           govulncheck-wrapper = govulncheck-wrapperf.package;
           dashboard = dashboardf.package;
-          dashboard-docker-image = dashboardf.dockerImage;
           dashboard-e2e-staging-main = dashboardf.check-staging-main;
           dashboard-e2e-staging-onboarding = dashboardf.check-staging-onboarding;
           dashboard-e2e-staging-local = dashboardf.check-staging-local;
@@ -497,9 +509,6 @@
           dashboard-vercel-deploy-production = dashboardf.vercelDeployProduction;
           demos = demosf.package;
           functions = functionsf.package;
-          functions-node22-docker-image = functionsf.node22DockerImage;
-          functions-node24-docker-image = functionsf.node24DockerImage;
-          functions-node26-docker-image = functionsf.node26DockerImage;
           functions-nhost-install-deps = functionsf.nhostInstallDepsScript;
           guides = guidesf.package;
           docs-vercel-build-preview = docsf.vercelBuildPreview;
@@ -518,12 +527,6 @@
           nixops = nixopsf.package;
           nixops-docker-image = nixopsf.dockerImage;
           pi-agent = pkgs.nhost.pi-agent;
-          postgres-pg17 = postgresf.packages.pg17-package;
-          postgres-pg17-docker-image = postgresf.packages.pg17-docker-image;
-          postgres-pg17-as-dir = postgresf.packages.pg17-as-dir;
-          postgres-pg18 = postgresf.packages.pg18-package;
-          postgres-pg18-docker-image = postgresf.packages.pg18-docker-image;
-          postgres-pg18-as-dir = postgresf.packages.pg18-as-dir;
           storage = storagef.package;
           storage-docker-image = storagef.dockerImage;
           storage-vips = storagef.vips;

@@ -53,7 +53,7 @@ func modifiedSince(updatedAt string, wants api.Time) (bool, *APIError) {
 		return false, InternalServerError(err)
 	}
 
-	return modtime.After(time.Time(wants)), nil
+	return modtime.After(wants.Value), nil
 }
 
 type ConditionalChecksGetter interface {
@@ -117,7 +117,7 @@ func (ctrl *Controller) getFileMetadataHeadersResponseObject( //nolint:ireturn
 				CacheControl:     new(bucketMetadata.CacheControl),
 				ContentType:      new(mimeType),
 				Etag:             new(fileMetadata.Etag),
-				LastModified:     new(api.RFC2822Date(fileMetadata.UpdatedAt)),
+				LastModified:     &api.RFC2822Date{Value: fileMetadata.UpdatedAt},
 				SurrogateControl: new(bucketMetadata.CacheControl),
 				SurrogateKey:     new(fileMetadata.Id),
 				ContentDisposition: new(fmt.Sprintf(

@@ -96,6 +96,26 @@ class ContractsTests(unittest.TestCase):
         self.assertFalse(mac["CHECKS"])
         self.assertFalse(mac["DOCKER"])
 
+    def test_nixops_cache_builds_are_independent_and_bounded(self):
+        workflow = load(WORKFLOWS / "nixops_checks.yaml")
+        check = load(WORKFLOWS / "wf_check.yaml")
+        inputs = triggers(check)["workflow_call"]["inputs"]
+        self.assertIs(inputs["FAIL_FAST"]["default"], True)
+        self.assertEqual(
+            check["jobs"]["tests"]["strategy"]["fail-fast"], "${{ inputs.FAIL_FAST }}"
+        )
+        self.assertIs(workflow["jobs"]["tests"]["with"]["FAIL_FAST"], False)
+
+        action = load(REPO / ".github/actions/setup-nix/action.yml")
+        step = next(
+            step for step in action["runs"]["steps"]
+            if step["name"] == "Limit concurrent Linux cache builds"
+        )
+        self.assertEqual(
+            step["if"],
+            f"runner.os == 'Linux' && github.workflow == '{workflow['name']}'",
+        )
+
     def test_variants_and_release_build_only_calls_are_preserved(self):
         functions = load(WORKFLOWS / "functions_checks.yaml")["jobs"]["tests"]
         self.assertEqual(functions["strategy"]["matrix"]["node"], ["22", "24", "26"])

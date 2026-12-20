@@ -5,6 +5,13 @@ issues:
 linters:
   default: all
   settings:
+    wrapcheck:
+      # These constructors create the final CLI exit or GraphQL error, not
+      # an upstream failure. Preserve the exit code and GraphQL error path.
+      ignore-sig-regexps:
+        - 'github\.com/urfave/cli/v3\.Exit\('
+        - 'github\.com/nhost/nhost/services/constellation/connector/remoteschema\.NewGraphQLError\('
+        - 'github\.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/arguments\.New\w+Error\('
     funlen:
       lines: 65
     wsl_v5:
@@ -114,7 +121,7 @@ linters:
           - revive
           - predeclared
         path: internal/lib/jsontmpl/
-        text: redefines-builtin-id|var-naming|same name as predeclared
+        text: redefines-builtin-id|var-naming|same name as predeclared|shadows predeclared identifier
       # parser.go assembles literal fragments with += inside the ported
       # scanner loops; rewriting to strings.Builder reshuffles the
       # flush/span bookkeeping of a faithful port (see UPSTREAM.md) for no

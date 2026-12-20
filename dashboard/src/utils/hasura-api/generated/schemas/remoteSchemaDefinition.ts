@@ -12,5 +12,4 @@ import type { RemoteSchemaDefinitionFromUrl } from './remoteSchemaDefinitionFrom
  * Remote schema definition - can use direct URL or environment variable
  */
 export type RemoteSchemaDefinition =
-  | RemoteSchemaDefinitionFromUrl
-  | RemoteSchemaDefinitionFromEnv;
+  RemoteSchemaDefinitionFromUrl | RemoteSchemaDefinitionFromEnv;

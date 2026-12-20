@@ -111,9 +111,11 @@ CREATE DATABASE "app=old";
 CREATE EXTENSION hstore VERSION '1.7';
 \connect local
 
--- Simulate a collation library upgrade while TimescaleDB still references the
--- old library. The new image must repair local before upgrading extensions.
-UPDATE pg_database SET datcollversion = '0' WHERE datname = 'local';
+-- Force a mismatch even when both images use the same collation library.
+-- Repair local before upgrading TimescaleDB, treat app=old as a literal name
+-- and skip the invalid database even though it also looks stale.
+UPDATE pg_database SET datcollversion = '0'
+WHERE datname IN ('local', 'app=old', 'aaa_invalid');
 
 -- The Nhost SQL must run even when an earlier database cannot be inspected.
 ALTER ROLE nhost_auth_admin RESET search_path;

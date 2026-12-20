@@ -21,6 +21,7 @@ let
 
       buildInputs = [
         final.openssl
+        final.zstd
       ];
 
       preCheck = ''
@@ -38,20 +39,39 @@ let
     };
 in
 rec {
-  postgresql_14 = (prev.postgresql_14.override { systemdSupport = false; }).overrideAttrs (
-    finalAttrs: previousAttrs: rec {
-      pname = "postgresql";
+  # nixpkgs removed 14 at EOL. Keep its final release for the versioned client.
+  postgresql_14 =
+    (prev.postgresql_15.override {
       version = "14.25";
+      systemdSupport = false;
+    }).overrideAttrs
+      (
+        finalAttrs: previousAttrs: rec {
+          pname = "postgresql";
+          inherit (previousAttrs) version;
 
-      src = final.fetchurl {
-        url = "mirror://postgresql/source/v${version}/${pname}-${version}.tar.bz2";
-        hash = "sha256-Ca+YDrOl0KitejS5UDGxmIu81DDIdwCmLWI0wO2Xrkw=";
-      };
+          src = final.fetchurl {
+            url = "mirror://postgresql/source/v${version}/${pname}-${version}.tar.bz2";
+            hash = "sha256-Ca+YDrOl0KitejS5UDGxmIu81DDIdwCmLWI0wO2Xrkw=";
+          };
 
-      doCheck = false;
-      doInstallCheck = false;
-    }
-  );
+          # zstd support and the new pg_config view both arrived in PostgreSQL 15.
+          configureFlags = builtins.filter (flag: flag != "--with-zstd") previousAttrs.configureFlags;
+          patches = map (
+            patch:
+            if baseNameOf (toString patch) == "empty-pg-config-view-15+.patch" then
+              final.fetchurl {
+                url = "https://raw.githubusercontent.com/NixOS/nixpkgs/c7def046b9a883d46974757852106483d741586f/pkgs/servers/sql/postgresql/patches/empty-pg-config-view.patch";
+                hash = "sha256-pzopMG1mr6FKSwaR0A9HWzb4C+1kYXW2RtgYPqy5+P4=";
+              }
+            else
+              patch
+          ) previousAttrs.patches;
+
+          doCheck = false;
+          doInstallCheck = false;
+        }
+      );
 
   postgresql_14-client = final.stdenv.mkDerivation {
     pname = "postgresql-client";
@@ -176,6 +196,7 @@ rec {
     '';
   };
 
+  # cargo-pgrx must match the pgrx crate in each extension's Cargo.lock.
   cargo-pgrx_0_19_3 = mkCargoPgrx {
     version = "0.19.3";
     hash = "sha256-TyViMU+ZLUHNK5CRi8CN3tThFNUJQnuWTeCxT2JTYG0=";
@@ -190,16 +211,19 @@ rec {
 
   wal-g = prev.wal-g.overrideAttrs (
     finalAttrs: previousAttrs: {
-      version = "3.0.7";
+      version = "3.0.10";
 
       src = final.fetchFromGitHub {
         owner = "wal-g";
         repo = "wal-g";
         rev = "v${finalAttrs.version}";
-        hash = "sha256-kUn1pJEdGec+WIZivqVAhELoBTKOF4E07Ovn795DgIY=";
+        hash = "sha256-DNy2xLm8vrpgA5MbT00T7pjBB1Vhg1+8aZwUWTJcJbA=";
       };
 
-      vendorHash = "sha256-TwYl3B/VS24clUv1ge/RroULIY/04xTxc11qPNGhnfs=";
+      vendorHash = "sha256-YLpu9ztwET4TPImrVnIkFp2vIZRD3Bqm53/1yJ4cg0M=";
+
+      # cbrotli discovers the system Brotli libraries through pkg-config.
+      nativeBuildInputs = previousAttrs.nativeBuildInputs ++ [ final.pkg-config ];
     }
   );
 }

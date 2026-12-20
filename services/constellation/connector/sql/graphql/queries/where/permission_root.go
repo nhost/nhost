@@ -9,7 +9,7 @@ import (
 // predicates so a permission's ["$", column] RHS is never rebound to a child.
 // Ordinary leaf predicates use their established renderer unchanged.
 //
-//nolint:gocognit,cyclop,funlen // One dispatch preserves the outer alias through every boolean and relational filter.
+//nolint:cyclop,funlen // One dispatch preserves the outer alias through every boolean and relational filter.
 func writeConditionRoot(stmt Statement, b *strings.Builder, source, root string,
 	params []any, index int, subs TableSubstitutions,
 ) ([]any, int, error) {

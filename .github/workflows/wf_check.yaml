@@ -41,6 +41,10 @@ on:
         default: >-
           ["nhost-aarch64-4c8g",
            "nhost-x86_64-4c8g"]
+      FAIL_FAST:
+        description: "Cancel other runners when one matrix job fails"
+        type: boolean
+        default: true
       DOCKER:
         type: boolean
         default: false
@@ -81,7 +85,7 @@ jobs:
     strategy:
       matrix:
         runner: ${{ fromJSON(inputs.RUNS_ON) }}
-      fail-fast: true
+      fail-fast: ${{ inputs.FAIL_FAST }}
 
     env:
       NAME: ${{ inputs.NAME }}
