@@ -30,6 +30,7 @@ buildPGRXExtension rec {
   buildInputs = [
     pkgs.icu
     pkgs.openblas
+    pkgs.zstd
   ];
   nativeBuildInputs = [
     pkgs.pkg-config

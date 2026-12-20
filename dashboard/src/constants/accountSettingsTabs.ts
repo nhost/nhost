@@ -1,8 +1,5 @@
 export type AccountSettingsTab =
-  | 'general'
-  | 'authentication'
-  | 'sessions'
-  | 'personal-access-tokens';
+  'general' | 'authentication' | 'sessions' | 'personal-access-tokens';
 
 export const ACCOUNT_SETTINGS_DEFAULT_TAB: AccountSettingsTab = 'general';
 

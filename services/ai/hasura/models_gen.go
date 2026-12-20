@@ -4768,174 +4768,6 @@ type QueryRoot struct {
 }
 
 type SubscriptionRoot struct {
-	// fetch data from the table: "ai.agents" using primary key columns
-	AiAgent *AiAgents `json:"aiAgent,omitempty"`
-	// fetch aggregated fields from the table: "ai.agents"
-	AiAgentAggregate *AiAgentsAggregate `json:"aiAgentAggregate"`
-	// fetch data from the table: "ai.agent_context_checkpoints" using primary key columns
-	AiAgentContextCheckpoint *AiAgentContextCheckpoints `json:"aiAgentContextCheckpoint,omitempty"`
-	// fetch aggregated fields from the table: "ai.agent_context_checkpoints"
-	AiAgentContextCheckpointAggregate *AiAgentContextCheckpointsAggregate `json:"aiAgentContextCheckpointAggregate"`
-	// fetch data from the table in a streaming manner: "ai.agent_context_checkpoints"
-	AiAgentContextCheckpointStream []*AiAgentContextCheckpoints `json:"aiAgentContextCheckpointStream"`
-	// fetch data from the table: "ai.agent_context_checkpoints"
-	AiAgentContextCheckpoints []*AiAgentContextCheckpoints `json:"aiAgentContextCheckpoints"`
-	// fetch data from the table: "ai.agent_messages" using primary key columns
-	AiAgentMessage *AiAgentMessages `json:"aiAgentMessage,omitempty"`
-	// fetch aggregated fields from the table: "ai.agent_messages"
-	AiAgentMessageAggregate *AiAgentMessagesAggregate `json:"aiAgentMessageAggregate"`
-	// fetch data from the table in a streaming manner: "ai.agent_messages"
-	AiAgentMessageStream []*AiAgentMessages `json:"aiAgentMessageStream"`
-	// fetch data from the table: "ai.agent_messages"
-	AiAgentMessages []*AiAgentMessages `json:"aiAgentMessages"`
-	// fetch data from the table: "ai.agent_sessions" using primary key columns
-	AiAgentSession *AiAgentSessions `json:"aiAgentSession,omitempty"`
-	// fetch aggregated fields from the table: "ai.agent_sessions"
-	AiAgentSessionAggregate *AiAgentSessionsAggregate `json:"aiAgentSessionAggregate"`
-	// fetch data from the table in a streaming manner: "ai.agent_sessions"
-	AiAgentSessionStream []*AiAgentSessions `json:"aiAgentSessionStream"`
-	// fetch data from the table: "ai.agent_sessions"
-	AiAgentSessions []*AiAgentSessions `json:"aiAgentSessions"`
-	// fetch data from the table in a streaming manner: "ai.agents"
-	AiAgentStream []*AiAgents `json:"aiAgentStream"`
-	// fetch data from the table: "ai.agents"
-	AiAgents []*AiAgents `json:"aiAgents"`
-	// fetch data from the table: "ai.auto_embeddings_configuration" using primary key columns
-	AiAutoEmbeddingsConfiguration *AiAutoEmbeddingsConfiguration `json:"aiAutoEmbeddingsConfiguration,omitempty"`
-	// fetch aggregated fields from the table: "ai.auto_embeddings_configuration"
-	AiAutoEmbeddingsConfigurationAggregate *AiAutoEmbeddingsConfigurationAggregate `json:"aiAutoEmbeddingsConfigurationAggregate"`
-	// fetch data from the table in a streaming manner: "ai.auto_embeddings_configuration"
-	AiAutoEmbeddingsConfigurationStream []*AiAutoEmbeddingsConfiguration `json:"aiAutoEmbeddingsConfigurationStream"`
-	// fetch data from the table: "ai.auto_embeddings_configuration"
-	AiAutoEmbeddingsConfigurations []*AiAutoEmbeddingsConfiguration `json:"aiAutoEmbeddingsConfigurations"`
-	// fetch data from the table: "auth.oauth2_auth_requests" using primary key columns
-	AuthOauth2AuthRequest *AuthOauth2AuthRequests `json:"authOauth2AuthRequest,omitempty"`
-	// fetch data from the table: "auth.oauth2_auth_requests"
-	AuthOauth2AuthRequests []*AuthOauth2AuthRequests `json:"authOauth2AuthRequests"`
-	// fetch aggregated fields from the table: "auth.oauth2_auth_requests"
-	AuthOauth2AuthRequestsAggregate *AuthOauth2AuthRequestsAggregate `json:"authOauth2AuthRequestsAggregate"`
-	// fetch data from the table in a streaming manner: "auth.oauth2_auth_requests"
-	AuthOauth2AuthRequestsStream []*AuthOauth2AuthRequests `json:"authOauth2AuthRequests_stream"`
-	// fetch data from the table: "auth.oauth2_authorization_codes" using primary key columns
-	AuthOauth2AuthorizationCode *AuthOauth2AuthorizationCodes `json:"authOauth2AuthorizationCode,omitempty"`
-	// fetch data from the table: "auth.oauth2_authorization_codes"
-	AuthOauth2AuthorizationCodes []*AuthOauth2AuthorizationCodes `json:"authOauth2AuthorizationCodes"`
-	// fetch aggregated fields from the table: "auth.oauth2_authorization_codes"
-	AuthOauth2AuthorizationCodesAggregate *AuthOauth2AuthorizationCodesAggregate `json:"authOauth2AuthorizationCodesAggregate"`
-	// fetch data from the table in a streaming manner: "auth.oauth2_authorization_codes"
-	AuthOauth2AuthorizationCodesStream []*AuthOauth2AuthorizationCodes `json:"authOauth2AuthorizationCodes_stream"`
-	// fetch data from the table: "auth.oauth2_clients" using primary key columns
-	AuthOauth2Client *AuthOauth2Clients `json:"authOauth2Client,omitempty"`
-	// fetch data from the table: "auth.oauth2_clients"
-	AuthOauth2Clients []*AuthOauth2Clients `json:"authOauth2Clients"`
-	// fetch aggregated fields from the table: "auth.oauth2_clients"
-	AuthOauth2ClientsAggregate *AuthOauth2ClientsAggregate `json:"authOauth2ClientsAggregate"`
-	// fetch data from the table in a streaming manner: "auth.oauth2_clients"
-	AuthOauth2ClientsStream []*AuthOauth2Clients `json:"authOauth2Clients_stream"`
-	// fetch data from the table: "auth.oauth2_refresh_tokens" using primary key columns
-	AuthOauth2RefreshToken *AuthOauth2RefreshTokens `json:"authOauth2RefreshToken,omitempty"`
-	// fetch data from the table: "auth.oauth2_refresh_tokens"
-	AuthOauth2RefreshTokens []*AuthOauth2RefreshTokens `json:"authOauth2RefreshTokens"`
-	// fetch aggregated fields from the table: "auth.oauth2_refresh_tokens"
-	AuthOauth2RefreshTokensAggregate *AuthOauth2RefreshTokensAggregate `json:"authOauth2RefreshTokensAggregate"`
-	// fetch data from the table in a streaming manner: "auth.oauth2_refresh_tokens"
-	AuthOauth2RefreshTokensStream []*AuthOauth2RefreshTokens `json:"authOauth2RefreshTokens_stream"`
-	// fetch data from the table: "auth.providers" using primary key columns
-	AuthProvider *AuthProviders `json:"authProvider,omitempty"`
-	// fetch data from the table: "auth.provider_requests" using primary key columns
-	AuthProviderRequest *AuthProviderRequests `json:"authProviderRequest,omitempty"`
-	// fetch data from the table: "auth.provider_requests"
-	AuthProviderRequests []*AuthProviderRequests `json:"authProviderRequests"`
-	// fetch aggregated fields from the table: "auth.provider_requests"
-	AuthProviderRequestsAggregate *AuthProviderRequestsAggregate `json:"authProviderRequestsAggregate"`
-	// fetch data from the table in a streaming manner: "auth.provider_requests"
-	AuthProviderRequestsStream []*AuthProviderRequests `json:"authProviderRequests_stream"`
-	// fetch data from the table: "auth.providers"
-	AuthProviders []*AuthProviders `json:"authProviders"`
-	// fetch aggregated fields from the table: "auth.providers"
-	AuthProvidersAggregate *AuthProvidersAggregate `json:"authProvidersAggregate"`
-	// fetch data from the table in a streaming manner: "auth.providers"
-	AuthProvidersStream []*AuthProviders `json:"authProviders_stream"`
-	// fetch data from the table: "auth.refresh_tokens" using primary key columns
-	AuthRefreshToken *AuthRefreshTokens `json:"authRefreshToken,omitempty"`
-	// fetch data from the table: "auth.refresh_token_types" using primary key columns
-	AuthRefreshTokenType *AuthRefreshTokenTypes `json:"authRefreshTokenType,omitempty"`
-	// fetch data from the table: "auth.refresh_token_types"
-	AuthRefreshTokenTypes []*AuthRefreshTokenTypes `json:"authRefreshTokenTypes"`
-	// fetch aggregated fields from the table: "auth.refresh_token_types"
-	AuthRefreshTokenTypesAggregate *AuthRefreshTokenTypesAggregate `json:"authRefreshTokenTypesAggregate"`
-	// fetch data from the table in a streaming manner: "auth.refresh_token_types"
-	AuthRefreshTokenTypesStream []*AuthRefreshTokenTypes `json:"authRefreshTokenTypes_stream"`
-	// fetch data from the table: "auth.refresh_tokens"
-	AuthRefreshTokens []*AuthRefreshTokens `json:"authRefreshTokens"`
-	// fetch aggregated fields from the table: "auth.refresh_tokens"
-	AuthRefreshTokensAggregate *AuthRefreshTokensAggregate `json:"authRefreshTokensAggregate"`
-	// fetch data from the table in a streaming manner: "auth.refresh_tokens"
-	AuthRefreshTokensStream []*AuthRefreshTokens `json:"authRefreshTokens_stream"`
-	// fetch data from the table: "auth.roles" using primary key columns
-	AuthRole *AuthRoles `json:"authRole,omitempty"`
-	// fetch data from the table: "auth.roles"
-	AuthRoles []*AuthRoles `json:"authRoles"`
-	// fetch aggregated fields from the table: "auth.roles"
-	AuthRolesAggregate *AuthRolesAggregate `json:"authRolesAggregate"`
-	// fetch data from the table in a streaming manner: "auth.roles"
-	AuthRolesStream []*AuthRoles `json:"authRoles_stream"`
-	// fetch data from the table: "auth.user_providers" using primary key columns
-	AuthUserProvider *AuthUserProviders `json:"authUserProvider,omitempty"`
-	// fetch data from the table: "auth.user_providers"
-	AuthUserProviders []*AuthUserProviders `json:"authUserProviders"`
-	// fetch aggregated fields from the table: "auth.user_providers"
-	AuthUserProvidersAggregate *AuthUserProvidersAggregate `json:"authUserProvidersAggregate"`
-	// fetch data from the table in a streaming manner: "auth.user_providers"
-	AuthUserProvidersStream []*AuthUserProviders `json:"authUserProviders_stream"`
-	// fetch data from the table: "auth.user_roles" using primary key columns
-	AuthUserRole *AuthUserRoles `json:"authUserRole,omitempty"`
-	// fetch data from the table: "auth.user_roles"
-	AuthUserRoles []*AuthUserRoles `json:"authUserRoles"`
-	// fetch aggregated fields from the table: "auth.user_roles"
-	AuthUserRolesAggregate *AuthUserRolesAggregate `json:"authUserRolesAggregate"`
-	// fetch data from the table in a streaming manner: "auth.user_roles"
-	AuthUserRolesStream []*AuthUserRoles `json:"authUserRoles_stream"`
-	// fetch data from the table: "auth.user_security_keys" using primary key columns
-	AuthUserSecurityKey *AuthUserSecurityKeys `json:"authUserSecurityKey,omitempty"`
-	// fetch data from the table: "auth.user_security_keys"
-	AuthUserSecurityKeys []*AuthUserSecurityKeys `json:"authUserSecurityKeys"`
-	// fetch aggregated fields from the table: "auth.user_security_keys"
-	AuthUserSecurityKeysAggregate *AuthUserSecurityKeysAggregate `json:"authUserSecurityKeysAggregate"`
-	// fetch data from the table in a streaming manner: "auth.user_security_keys"
-	AuthUserSecurityKeysStream []*AuthUserSecurityKeys `json:"authUserSecurityKeys_stream"`
-	// fetch data from the table: "storage.buckets" using primary key columns
-	Bucket *Buckets `json:"bucket,omitempty"`
-	// fetch data from the table: "storage.buckets"
-	Buckets []*Buckets `json:"buckets"`
-	// fetch aggregated fields from the table: "storage.buckets"
-	BucketsAggregate *BucketsAggregate `json:"bucketsAggregate"`
-	// fetch data from the table in a streaming manner: "storage.buckets"
-	BucketsStream []*Buckets `json:"buckets_stream"`
-	// fetch data from the table: "storage.files" using primary key columns
-	File *Files `json:"file,omitempty"`
-	// An array relationship
-	Files []*Files `json:"files"`
-	// fetch aggregated fields from the table: "storage.files"
-	FilesAggregate *FilesAggregate `json:"filesAggregate"`
-	// fetch data from the table in a streaming manner: "storage.files"
-	FilesStream []*Files `json:"files_stream"`
-	// fetch data from the table: "auth.users" using primary key columns
-	User *Users `json:"user,omitempty"`
-	// fetch data from the table: "auth.users"
-	Users []*Users `json:"users"`
-	// fetch aggregated fields from the table: "auth.users"
-	UsersAggregate *UsersAggregate `json:"usersAggregate"`
-	// fetch data from the table in a streaming manner: "auth.users"
-	UsersStream []*Users `json:"users_stream"`
-	// fetch data from the table: "storage.virus" using primary key columns
-	Virus *Virus `json:"virus,omitempty"`
-	// fetch data from the table in a streaming manner: "storage.virus"
-	VirusStream []*Virus `json:"virus_stream"`
-	// fetch data from the table: "storage.virus"
-	Viruses []*Virus `json:"viruses"`
-	// fetch aggregated fields from the table: "storage.virus"
-	VirusesAggregate *VirusAggregate `json:"virusesAggregate"`
 }
 
 // Boolean expression to compare columns of type "timestamptz". All fields are combined with logical 'AND'.
@@ -5636,7 +5468,7 @@ func (e *AiAgentContextCheckpointsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentContextCheckpointsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentContextCheckpointsConstraint) UnmarshalJSON(b []byte) error {
@@ -5712,7 +5544,7 @@ func (e *AiAgentContextCheckpointsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentContextCheckpointsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentContextCheckpointsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -5788,7 +5620,7 @@ func (e *AiAgentContextCheckpointsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentContextCheckpointsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentContextCheckpointsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -5843,7 +5675,7 @@ func (e *AiAgentMessagesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentMessagesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentMessagesConstraint) UnmarshalJSON(b []byte) error {
@@ -5988,7 +5820,7 @@ func (e *AiAgentMessagesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentMessagesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentMessagesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -6130,7 +5962,7 @@ func (e *AiAgentMessagesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentMessagesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentMessagesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -6185,7 +6017,7 @@ func (e *AiAgentSessionsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentSessionsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentSessionsConstraint) UnmarshalJSON(b []byte) error {
@@ -6255,7 +6087,7 @@ func (e *AiAgentSessionsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentSessionsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentSessionsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -6325,7 +6157,7 @@ func (e *AiAgentSessionsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentSessionsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentSessionsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -6380,7 +6212,7 @@ func (e *AiAgentsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentsConstraint) UnmarshalJSON(b []byte) error {
@@ -6465,7 +6297,7 @@ func (e *AiAgentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -6550,7 +6382,7 @@ func (e *AiAgentsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAgentsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAgentsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -6611,7 +6443,7 @@ func (e *AiAutoEmbeddingsConfigurationConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AiAutoEmbeddingsConfigurationConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAutoEmbeddingsConfigurationConstraint) UnmarshalJSON(b []byte) error {
@@ -6702,7 +6534,7 @@ func (e *AiAutoEmbeddingsConfigurationSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAutoEmbeddingsConfigurationSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAutoEmbeddingsConfigurationSelectColumn) UnmarshalJSON(b []byte) error {
@@ -6793,7 +6625,7 @@ func (e *AiAutoEmbeddingsConfigurationUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AiAutoEmbeddingsConfigurationUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AiAutoEmbeddingsConfigurationUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -6848,7 +6680,7 @@ func (e *AuthOauth2AuthRequestsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2AuthRequestsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2AuthRequestsConstraint) UnmarshalJSON(b []byte) error {
@@ -6945,7 +6777,7 @@ func (e *AuthOauth2AuthRequestsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2AuthRequestsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2AuthRequestsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7000,7 +6832,7 @@ func (e *AuthOauth2AuthRequestsSelectColumnAuthOauth2AuthRequestsAggregateBoolEx
 }
 
 func (e AuthOauth2AuthRequestsSelectColumnAuthOauth2AuthRequestsAggregateBoolExpBoolAndArgumentsColumns) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2AuthRequestsSelectColumnAuthOauth2AuthRequestsAggregateBoolExpBoolAndArgumentsColumns) UnmarshalJSON(b []byte) error {
@@ -7055,7 +6887,7 @@ func (e *AuthOauth2AuthRequestsSelectColumnAuthOauth2AuthRequestsAggregateBoolEx
 }
 
 func (e AuthOauth2AuthRequestsSelectColumnAuthOauth2AuthRequestsAggregateBoolExpBoolOrArgumentsColumns) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2AuthRequestsSelectColumnAuthOauth2AuthRequestsAggregateBoolExpBoolOrArgumentsColumns) UnmarshalJSON(b []byte) error {
@@ -7152,7 +6984,7 @@ func (e *AuthOauth2AuthRequestsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2AuthRequestsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2AuthRequestsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -7210,7 +7042,7 @@ func (e *AuthOauth2AuthorizationCodesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2AuthorizationCodesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2AuthorizationCodesConstraint) UnmarshalJSON(b []byte) error {
@@ -7277,7 +7109,7 @@ func (e *AuthOauth2AuthorizationCodesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2AuthorizationCodesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2AuthorizationCodesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7344,7 +7176,7 @@ func (e *AuthOauth2AuthorizationCodesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2AuthorizationCodesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2AuthorizationCodesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -7399,7 +7231,7 @@ func (e *AuthOauth2ClientsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2ClientsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2ClientsConstraint) UnmarshalJSON(b []byte) error {
@@ -7481,7 +7313,7 @@ func (e *AuthOauth2ClientsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2ClientsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2ClientsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7563,7 +7395,7 @@ func (e *AuthOauth2ClientsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2ClientsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2ClientsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -7621,7 +7453,7 @@ func (e *AuthOauth2RefreshTokensConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2RefreshTokensConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2RefreshTokensConstraint) UnmarshalJSON(b []byte) error {
@@ -7697,7 +7529,7 @@ func (e *AuthOauth2RefreshTokensSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2RefreshTokensSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2RefreshTokensSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7773,7 +7605,7 @@ func (e *AuthOauth2RefreshTokensUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthOauth2RefreshTokensUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthOauth2RefreshTokensUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -7828,7 +7660,7 @@ func (e *AuthProviderRequestsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthProviderRequestsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthProviderRequestsConstraint) UnmarshalJSON(b []byte) error {
@@ -7886,7 +7718,7 @@ func (e *AuthProviderRequestsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthProviderRequestsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthProviderRequestsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7944,7 +7776,7 @@ func (e *AuthProviderRequestsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthProviderRequestsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthProviderRequestsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -7999,7 +7831,7 @@ func (e *AuthProvidersConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthProvidersConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthProvidersConstraint) UnmarshalJSON(b []byte) error {
@@ -8054,7 +7886,7 @@ func (e *AuthProvidersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthProvidersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthProvidersSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8109,7 +7941,7 @@ func (e *AuthProvidersUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthProvidersUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthProvidersUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -8164,7 +7996,7 @@ func (e *AuthRefreshTokenTypesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokenTypesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokenTypesConstraint) UnmarshalJSON(b []byte) error {
@@ -8222,7 +8054,7 @@ func (e *AuthRefreshTokenTypesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokenTypesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokenTypesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8280,7 +8112,7 @@ func (e *AuthRefreshTokenTypesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokenTypesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokenTypesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -8335,7 +8167,7 @@ func (e *AuthRefreshTokensConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokensConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokensConstraint) UnmarshalJSON(b []byte) error {
@@ -8408,7 +8240,7 @@ func (e *AuthRefreshTokensSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokensSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokensSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8481,7 +8313,7 @@ func (e *AuthRefreshTokensUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokensUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokensUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -8536,7 +8368,7 @@ func (e *AuthRolesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRolesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRolesConstraint) UnmarshalJSON(b []byte) error {
@@ -8591,7 +8423,7 @@ func (e *AuthRolesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRolesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRolesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8646,7 +8478,7 @@ func (e *AuthRolesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRolesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRolesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -8704,7 +8536,7 @@ func (e *AuthUserProvidersConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserProvidersConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserProvidersConstraint) UnmarshalJSON(b []byte) error {
@@ -8780,7 +8612,7 @@ func (e *AuthUserProvidersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserProvidersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserProvidersSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8856,7 +8688,7 @@ func (e *AuthUserProvidersUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserProvidersUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserProvidersUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -8914,7 +8746,7 @@ func (e *AuthUserRolesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserRolesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserRolesConstraint) UnmarshalJSON(b []byte) error {
@@ -8978,7 +8810,7 @@ func (e *AuthUserRolesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserRolesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserRolesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9042,7 +8874,7 @@ func (e *AuthUserRolesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserRolesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserRolesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9100,7 +8932,7 @@ func (e *AuthUserSecurityKeysConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserSecurityKeysConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserSecurityKeysConstraint) UnmarshalJSON(b []byte) error {
@@ -9173,7 +9005,7 @@ func (e *AuthUserSecurityKeysSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserSecurityKeysSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserSecurityKeysSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9246,7 +9078,7 @@ func (e *AuthUserSecurityKeysUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserSecurityKeysUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserSecurityKeysUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9301,7 +9133,7 @@ func (e *BucketsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e BucketsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BucketsConstraint) UnmarshalJSON(b []byte) error {
@@ -9377,7 +9209,7 @@ func (e *BucketsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BucketsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BucketsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9453,7 +9285,7 @@ func (e *BucketsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BucketsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BucketsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9511,7 +9343,7 @@ func (e *CursorOrdering) UnmarshalGQL(v any) error {
 }
 
 func (e CursorOrdering) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CursorOrdering) UnmarshalJSON(b []byte) error {
@@ -9566,7 +9398,7 @@ func (e *FilesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e FilesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesConstraint) UnmarshalJSON(b []byte) error {
@@ -9651,7 +9483,7 @@ func (e *FilesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9706,7 +9538,7 @@ func (e *FilesSelectColumnFilesAggregateBoolExpBoolAndArgumentsColumns) Unmarsha
 }
 
 func (e FilesSelectColumnFilesAggregateBoolExpBoolAndArgumentsColumns) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesSelectColumnFilesAggregateBoolExpBoolAndArgumentsColumns) UnmarshalJSON(b []byte) error {
@@ -9761,7 +9593,7 @@ func (e *FilesSelectColumnFilesAggregateBoolExpBoolOrArgumentsColumns) Unmarshal
 }
 
 func (e FilesSelectColumnFilesAggregateBoolExpBoolOrArgumentsColumns) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesSelectColumnFilesAggregateBoolExpBoolOrArgumentsColumns) UnmarshalJSON(b []byte) error {
@@ -9846,7 +9678,7 @@ func (e *FilesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9916,7 +9748,7 @@ func (e *OrderBy) UnmarshalGQL(v any) error {
 }
 
 func (e OrderBy) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrderBy) UnmarshalJSON(b []byte) error {
@@ -9977,7 +9809,7 @@ func (e *UsersConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e UsersConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UsersConstraint) UnmarshalJSON(b []byte) error {
@@ -10104,7 +9936,7 @@ func (e *UsersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e UsersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UsersSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10168,7 +10000,7 @@ func (e *UsersSelectColumnUsersAggregateBoolExpBoolAndArgumentsColumns) Unmarsha
 }
 
 func (e UsersSelectColumnUsersAggregateBoolExpBoolAndArgumentsColumns) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UsersSelectColumnUsersAggregateBoolExpBoolAndArgumentsColumns) UnmarshalJSON(b []byte) error {
@@ -10232,7 +10064,7 @@ func (e *UsersSelectColumnUsersAggregateBoolExpBoolOrArgumentsColumns) Unmarshal
 }
 
 func (e UsersSelectColumnUsersAggregateBoolExpBoolOrArgumentsColumns) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UsersSelectColumnUsersAggregateBoolExpBoolOrArgumentsColumns) UnmarshalJSON(b []byte) error {
@@ -10359,7 +10191,7 @@ func (e *UsersUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e UsersUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UsersUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -10414,7 +10246,7 @@ func (e *VirusConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e VirusConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *VirusConstraint) UnmarshalJSON(b []byte) error {
@@ -10487,7 +10319,7 @@ func (e *VirusSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e VirusSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *VirusSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10560,7 +10392,7 @@ func (e *VirusUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e VirusUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *VirusUpdateColumn) UnmarshalJSON(b []byte) error {

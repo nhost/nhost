@@ -489,7 +489,10 @@ func newTestAuthServer(
 			}
 
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(jwks) //nolint:errcheck
+
+			if err := json.NewEncoder(w).Encode(jwks); err != nil {
+				t.Errorf("encoding test response: %v", err)
+			}
 		},
 	)
 

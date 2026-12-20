@@ -19,8 +19,7 @@ import type {
 } from './types';
 
 export type LogicalModelPermissionMutationResponse =
-  | SuccessResponse
-  | MetadataOperation200;
+  SuccessResponse | MetadataOperation200;
 
 interface UseLogicalModelPermissionMutationOptions<
   T extends LogicalModelPermissionMutationType,

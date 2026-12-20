@@ -26,6 +26,7 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 
 	//nolint:mnd
 	cfg := model.ConfigConfig{
+		Branching: nil,
 		Global: &model.ConfigGlobal{
 			Environment: []*model.ConfigGlobalEnvironmentVariable{
 				{
@@ -140,7 +141,8 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 			},
 		},
 		Auth: &model.ConfigAuth{
-			Version: new("0.25.0"),
+			Audience: nil,
+			Version:  new("0.25.0"),
 			Misc: &model.ConfigAuthMisc{
 				ConcealErrors: new(false),
 			},
@@ -220,6 +222,7 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 				},
 			},
 			Method: &model.ConfigAuthMethod{
+				Oidc: nil,
 				Anonymous: &model.ConfigAuthMethodAnonymous{
 					Enabled: new(false),
 				},
@@ -469,6 +472,8 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 						LogRun:         new("on"),
 					},
 					PgDurable: &model.ConfigPostgresSettingsExtensionsPgDurable{
+						HttpSecurity:       nil,
+						HttpAllowedDomains: nil,
 						MaxUserConnections: new(int32(10)),
 						RetentionDays:      new(int32(30)),
 						LogWorkflowSql:     new("off"),
