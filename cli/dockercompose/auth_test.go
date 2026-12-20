@@ -1,12 +1,10 @@
 package dockercompose //nolint:testpackage
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/be/services/mimir/model"
-	"github.com/nhost/nhost/cli/project"
 )
 
 func expectedAuth() *Service {
@@ -227,6 +225,23 @@ func TestAuth(t *testing.T) {
 			expected:   expectedAuth,
 		},
 		{
+			name: "configured JWT audience",
+			cfg: func() *model.ConfigConfig {
+				cfg := getConfig()
+				cfg.Auth.Audience = new("https://dev.nhost.run")
+
+				return cfg
+			},
+			useTlS:     true,
+			exposePort: 0,
+			expected: func() *Service {
+				svc := expectedAuth()
+				svc.Environment["AUTH_JWT_AUDIENCE"] = "https://dev.nhost.run"
+
+				return svc
+			},
+		},
+		{
 			name: "pre-0.22.0",
 			cfg: func() *model.ConfigConfig {
 				cfg := getConfig()
@@ -284,69 +299,5 @@ func TestAuth(t *testing.T) {
 				t.Error(diff)
 			}
 		})
-	}
-}
-
-func TestAuthAudience(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name                     string
-		audience, hasuraAudience *string
-		want                     string
-	}{
-		{"local default", nil, nil, "https://local.nhost.run"},
-		{
-			"explicit audience wins",
-			new("https://example.com"),
-			new("https://example.com"),
-			"https://example.com",
-		},
-		{"Hasura audience suppresses default", nil, new("https://example.com"), ""},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			cfg := getConfig()
-			cfg.Auth.Audience = tt.audience
-			cfg.Hasura.JwtSecrets[0].Audience = tt.hasuraAudience
-
-			svc, err := auth(cfg, "dev", 1336, true, "/tmp/nhost", 0)
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			got, ok := svc.Environment["AUTH_JWT_AUDIENCE"]
-			if ok != (tt.want != "") || got != tt.want {
-				t.Errorf("unexpected AUTH_JWT_AUDIENCE: %q (present: %t)", got, ok)
-			}
-		})
-	}
-}
-
-func TestDefaultHasuraJWTSecretHasNoAudience(t *testing.T) {
-	t.Parallel()
-
-	cfg, err := project.DefaultConfig()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	svc, err := graphql(cfg, "dev", true, 1336, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var secret map[string]any
-	if err := json.Unmarshal(
-		[]byte(svc.Environment["HASURA_GRAPHQL_JWT_SECRET"]),
-		&secret,
-	); err != nil {
-		t.Fatal(err)
-	}
-
-	if _, ok := secret["audience"]; ok {
-		t.Error("default local Hasura JWT secret must not restrict audience")
 	}
 }

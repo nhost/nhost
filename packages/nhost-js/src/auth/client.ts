@@ -141,21 +141,13 @@ export interface AuthenticatorSelection {
  * The authenticator transports that can be used
  */
 export type AuthenticatorTransport =
-  | 'usb'
-  | 'nfc'
-  | 'ble'
-  | 'smart-card'
-  | 'hybrid'
-  | 'internal';
+  'usb' | 'nfc' | 'ble' | 'smart-card' | 'hybrid' | 'internal';
 
 /**
  * The attestation conveyance preference
  */
 export type ConveyancePreference =
-  | 'none'
-  | 'indirect'
-  | 'direct'
-  | 'enterprise';
+  'none' | 'indirect' | 'direct' | 'enterprise';
 
 /**
  * 
@@ -566,9 +558,7 @@ export interface PublicKeyCredentialDescriptor {
  * Hints to help guide the user through the experience
  */
 export type PublicKeyCredentialHints =
-  | 'security-key'
-  | 'client-device'
-  | 'hybrid';
+  'security-key' | 'client-device' | 'hybrid';
 
 /**
  * 
@@ -1521,8 +1511,7 @@ export interface User {
  * Which sign-in method to use
  */
 export type UserDeanonymizeRequestSignInMethod =
-  | 'email-password'
-  | 'passwordless';
+  'email-password' | 'passwordless';
 
 /**
  * 
@@ -1784,9 +1773,7 @@ export interface UserPasswordResetRequest {
  * A requirement for user verification for the operation
  */
 export type UserVerificationRequirement =
-  | 'required'
-  | 'preferred'
-  | 'discouraged';
+  'required' | 'preferred' | 'discouraged';
 
 /**
  * 
@@ -1944,8 +1931,7 @@ export interface OAuth2DiscoveryResponse {
  *
  */
 export type OAuth2TokenRequestGrant_type =
-  | 'authorization_code'
-  | 'refresh_token';
+  'authorization_code' | 'refresh_token';
 
 /**
  * 
@@ -2086,8 +2072,7 @@ export interface OAuth2JWKSResponse {
  *
  */
 export type OAuth2RevokeRequestToken_type_hint =
-  | 'access_token'
-  | 'refresh_token';
+  'access_token' | 'refresh_token';
 
 /**
  * 
@@ -2118,8 +2103,7 @@ export interface OAuth2RevokeRequest {
  *
  */
 export type OAuth2IntrospectRequestToken_type_hint =
-  | 'access_token'
-  | 'refresh_token';
+  'access_token' | 'refresh_token';
 
 /**
  * 
@@ -2307,10 +2291,7 @@ export type TicketQuery = string;
  * Type of the ticket
  */
 export type TicketTypeQuery =
-  | 'emailVerify'
-  | 'emailConfirmChange'
-  | 'signinPasswordless'
-  | 'passwordReset';
+  'emailVerify' | 'emailConfirmChange' | 'signinPasswordless' | 'passwordReset';
 
 /**
  * 
