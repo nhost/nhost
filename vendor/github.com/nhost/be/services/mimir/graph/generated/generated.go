@@ -3830,257 +3830,259 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
-	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
-		ec.unmarshalInputConfigAIAutoEmbeddingsComparisonExp,
-		ec.unmarshalInputConfigAIAutoEmbeddingsInsertInput,
-		ec.unmarshalInputConfigAIComparisonExp,
-		ec.unmarshalInputConfigAIInsertInput,
-		ec.unmarshalInputConfigAIOpenaiComparisonExp,
-		ec.unmarshalInputConfigAIOpenaiInsertInput,
-		ec.unmarshalInputConfigAIResourcesComparisonExp,
-		ec.unmarshalInputConfigAIResourcesInsertInput,
-		ec.unmarshalInputConfigAuthComparisonExp,
-		ec.unmarshalInputConfigAuthElevatedPrivilegesComparisonExp,
-		ec.unmarshalInputConfigAuthElevatedPrivilegesInsertInput,
-		ec.unmarshalInputConfigAuthInsertInput,
-		ec.unmarshalInputConfigAuthMethodAnonymousComparisonExp,
-		ec.unmarshalInputConfigAuthMethodAnonymousInsertInput,
-		ec.unmarshalInputConfigAuthMethodComparisonExp,
-		ec.unmarshalInputConfigAuthMethodEmailPasswordComparisonExp,
-		ec.unmarshalInputConfigAuthMethodEmailPasswordInsertInput,
-		ec.unmarshalInputConfigAuthMethodEmailPasswordlessComparisonExp,
-		ec.unmarshalInputConfigAuthMethodEmailPasswordlessInsertInput,
-		ec.unmarshalInputConfigAuthMethodInsertInput,
-		ec.unmarshalInputConfigAuthMethodOauthAppleComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOauthAppleInsertInput,
-		ec.unmarshalInputConfigAuthMethodOauthAzureadComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOauthAzureadInsertInput,
-		ec.unmarshalInputConfigAuthMethodOauthComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOauthEntraidComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOauthEntraidInsertInput,
-		ec.unmarshalInputConfigAuthMethodOauthInsertInput,
-		ec.unmarshalInputConfigAuthMethodOauthTwitterComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOauthTwitterInsertInput,
-		ec.unmarshalInputConfigAuthMethodOauthWorkosComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOauthWorkosInsertInput,
-		ec.unmarshalInputConfigAuthMethodOtpComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOtpEmailComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOtpEmailInsertInput,
-		ec.unmarshalInputConfigAuthMethodOtpInsertInput,
-		ec.unmarshalInputConfigAuthMethodOtpSmsComparisonExp,
-		ec.unmarshalInputConfigAuthMethodOtpSmsInsertInput,
-		ec.unmarshalInputConfigAuthMethodSmsPasswordlessComparisonExp,
-		ec.unmarshalInputConfigAuthMethodSmsPasswordlessInsertInput,
-		ec.unmarshalInputConfigAuthMethodWebauthnAttestationComparisonExp,
-		ec.unmarshalInputConfigAuthMethodWebauthnAttestationInsertInput,
-		ec.unmarshalInputConfigAuthMethodWebauthnComparisonExp,
-		ec.unmarshalInputConfigAuthMethodWebauthnInsertInput,
-		ec.unmarshalInputConfigAuthMethodWebauthnRelyingPartyComparisonExp,
-		ec.unmarshalInputConfigAuthMethodWebauthnRelyingPartyInsertInput,
-		ec.unmarshalInputConfigAuthMiscComparisonExp,
-		ec.unmarshalInputConfigAuthMiscInsertInput,
-		ec.unmarshalInputConfigAuthOauth2ProviderAccessTokenComparisonExp,
-		ec.unmarshalInputConfigAuthOauth2ProviderAccessTokenInsertInput,
-		ec.unmarshalInputConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp,
-		ec.unmarshalInputConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput,
-		ec.unmarshalInputConfigAuthOauth2ProviderComparisonExp,
-		ec.unmarshalInputConfigAuthOauth2ProviderInsertInput,
-		ec.unmarshalInputConfigAuthOauth2ProviderRefreshTokenComparisonExp,
-		ec.unmarshalInputConfigAuthOauth2ProviderRefreshTokenInsertInput,
-		ec.unmarshalInputConfigAuthRateLimitComparisonExp,
-		ec.unmarshalInputConfigAuthRateLimitInsertInput,
-		ec.unmarshalInputConfigAuthRedirectionsComparisonExp,
-		ec.unmarshalInputConfigAuthRedirectionsInsertInput,
-		ec.unmarshalInputConfigAuthSessionAccessTokenComparisonExp,
-		ec.unmarshalInputConfigAuthSessionAccessTokenInsertInput,
-		ec.unmarshalInputConfigAuthSessionComparisonExp,
-		ec.unmarshalInputConfigAuthSessionInsertInput,
-		ec.unmarshalInputConfigAuthSessionRefreshTokenComparisonExp,
-		ec.unmarshalInputConfigAuthSessionRefreshTokenInsertInput,
-		ec.unmarshalInputConfigAuthSignUpComparisonExp,
-		ec.unmarshalInputConfigAuthSignUpInsertInput,
-		ec.unmarshalInputConfigAuthSignUpTurnstileComparisonExp,
-		ec.unmarshalInputConfigAuthSignUpTurnstileInsertInput,
-		ec.unmarshalInputConfigAuthTotpComparisonExp,
-		ec.unmarshalInputConfigAuthTotpInsertInput,
-		ec.unmarshalInputConfigAuthUserComparisonExp,
-		ec.unmarshalInputConfigAuthUserEmailComparisonExp,
-		ec.unmarshalInputConfigAuthUserEmailDomainsComparisonExp,
-		ec.unmarshalInputConfigAuthUserEmailDomainsInsertInput,
-		ec.unmarshalInputConfigAuthUserEmailInsertInput,
-		ec.unmarshalInputConfigAuthUserGravatarComparisonExp,
-		ec.unmarshalInputConfigAuthUserGravatarInsertInput,
-		ec.unmarshalInputConfigAuthUserInsertInput,
-		ec.unmarshalInputConfigAuthUserLocaleComparisonExp,
-		ec.unmarshalInputConfigAuthUserLocaleInsertInput,
-		ec.unmarshalInputConfigAuthUserRolesComparisonExp,
-		ec.unmarshalInputConfigAuthUserRolesInsertInput,
-		ec.unmarshalInputConfigAuthsessionaccessTokenCustomClaimsComparisonExp,
-		ec.unmarshalInputConfigAuthsessionaccessTokenCustomClaimsInsertInput,
-		ec.unmarshalInputConfigAutoscalerComparisonExp,
-		ec.unmarshalInputConfigAutoscalerInsertInput,
-		ec.unmarshalInputConfigBooleanComparisonExp,
-		ec.unmarshalInputConfigBranchingComparisonExp,
-		ec.unmarshalInputConfigBranchingInsertInput,
-		ec.unmarshalInputConfigClaimMapComparisonExp,
-		ec.unmarshalInputConfigClaimMapInsertInput,
-		ec.unmarshalInputConfigComputeResourcesComparisonExp,
-		ec.unmarshalInputConfigComputeResourcesInsertInput,
-		ec.unmarshalInputConfigConfigComparisonExp,
-		ec.unmarshalInputConfigConfigInsertInput,
-		ec.unmarshalInputConfigConstellationComparisonExp,
-		ec.unmarshalInputConfigConstellationInsertInput,
-		ec.unmarshalInputConfigConstellationSettingsComparisonExp,
-		ec.unmarshalInputConfigConstellationSettingsInsertInput,
-		ec.unmarshalInputConfigEmailComparisonExp,
-		ec.unmarshalInputConfigEngineComparisonExp,
-		ec.unmarshalInputConfigEngineInsertInput,
-		ec.unmarshalInputConfigEnvironmentVariableComparisonExp,
-		ec.unmarshalInputConfigEnvironmentVariableInsertInput,
-		ec.unmarshalInputConfigExperimentalComparisonExp,
-		ec.unmarshalInputConfigExperimentalInsertInput,
-		ec.unmarshalInputConfigFloatComparisonExp,
-		ec.unmarshalInputConfigFunctionsComparisonExp,
-		ec.unmarshalInputConfigFunctionsInsertInput,
-		ec.unmarshalInputConfigFunctionsNodeComparisonExp,
-		ec.unmarshalInputConfigFunctionsNodeInsertInput,
-		ec.unmarshalInputConfigFunctionsResourcesComparisonExp,
-		ec.unmarshalInputConfigFunctionsResourcesInsertInput,
-		ec.unmarshalInputConfigGlobalComparisonExp,
-		ec.unmarshalInputConfigGlobalEnvironmentVariableComparisonExp,
-		ec.unmarshalInputConfigGlobalEnvironmentVariableInsertInput,
-		ec.unmarshalInputConfigGlobalInsertInput,
-		ec.unmarshalInputConfigGrafanaAlertingComparisonExp,
-		ec.unmarshalInputConfigGrafanaAlertingInsertInput,
-		ec.unmarshalInputConfigGrafanaComparisonExp,
-		ec.unmarshalInputConfigGrafanaContactsComparisonExp,
-		ec.unmarshalInputConfigGrafanaContactsInsertInput,
-		ec.unmarshalInputConfigGrafanaInsertInput,
-		ec.unmarshalInputConfigGrafanaSmtpComparisonExp,
-		ec.unmarshalInputConfigGrafanaSmtpInsertInput,
-		ec.unmarshalInputConfigGrafanacontactsDiscordComparisonExp,
-		ec.unmarshalInputConfigGrafanacontactsDiscordInsertInput,
-		ec.unmarshalInputConfigGrafanacontactsPagerdutyComparisonExp,
-		ec.unmarshalInputConfigGrafanacontactsPagerdutyInsertInput,
-		ec.unmarshalInputConfigGrafanacontactsSlackComparisonExp,
-		ec.unmarshalInputConfigGrafanacontactsSlackInsertInput,
-		ec.unmarshalInputConfigGrafanacontactsWebhookComparisonExp,
-		ec.unmarshalInputConfigGrafanacontactsWebhookInsertInput,
-		ec.unmarshalInputConfigGraphqlComparisonExp,
-		ec.unmarshalInputConfigGraphqlInsertInput,
-		ec.unmarshalInputConfigGraphqlSecurityComparisonExp,
-		ec.unmarshalInputConfigGraphqlSecurityInsertInput,
-		ec.unmarshalInputConfigHasuraAPIsComparisonExp,
-		ec.unmarshalInputConfigHasuraAuthHookComparisonExp,
-		ec.unmarshalInputConfigHasuraAuthHookInsertInput,
-		ec.unmarshalInputConfigHasuraComparisonExp,
-		ec.unmarshalInputConfigHasuraEventsComparisonExp,
-		ec.unmarshalInputConfigHasuraEventsInsertInput,
-		ec.unmarshalInputConfigHasuraInsertInput,
-		ec.unmarshalInputConfigHasuraLogsComparisonExp,
-		ec.unmarshalInputConfigHasuraLogsInsertInput,
-		ec.unmarshalInputConfigHasuraSettingsComparisonExp,
-		ec.unmarshalInputConfigHasuraSettingsInsertInput,
-		ec.unmarshalInputConfigHealthCheckComparisonExp,
-		ec.unmarshalInputConfigHealthCheckInsertInput,
-		ec.unmarshalInputConfigIngressComparisonExp,
-		ec.unmarshalInputConfigIngressInsertInput,
-		ec.unmarshalInputConfigIngressTlsComparisonExp,
-		ec.unmarshalInputConfigIngressTlsInsertInput,
-		ec.unmarshalInputConfigInt16ComparisonExp,
-		ec.unmarshalInputConfigInt32ComparisonExp,
-		ec.unmarshalInputConfigInt64ComparisonExp,
-		ec.unmarshalInputConfigInt8ComparisonExp,
-		ec.unmarshalInputConfigIntComparisonExp,
-		ec.unmarshalInputConfigJWTSecretComparisonExp,
-		ec.unmarshalInputConfigJWTSecretInsertInput,
-		ec.unmarshalInputConfigLocaleComparisonExp,
-		ec.unmarshalInputConfigNetworkingComparisonExp,
-		ec.unmarshalInputConfigNetworkingInsertInput,
-		ec.unmarshalInputConfigOIDCProviderComparisonExp,
-		ec.unmarshalInputConfigOIDCProviderInsertInput,
-		ec.unmarshalInputConfigObservabilityComparisonExp,
-		ec.unmarshalInputConfigObservabilityInsertInput,
-		ec.unmarshalInputConfigPortComparisonExp,
-		ec.unmarshalInputConfigPostgresComparisonExp,
-		ec.unmarshalInputConfigPostgresInsertInput,
-		ec.unmarshalInputConfigPostgresPitrComparisonExp,
-		ec.unmarshalInputConfigPostgresPitrInsertInput,
-		ec.unmarshalInputConfigPostgresPreloadLibraryComparisonExp,
-		ec.unmarshalInputConfigPostgresResourcesComparisonExp,
-		ec.unmarshalInputConfigPostgresResourcesInsertInput,
-		ec.unmarshalInputConfigPostgresResourcesStorageComparisonExp,
-		ec.unmarshalInputConfigPostgresResourcesStorageInsertInput,
-		ec.unmarshalInputConfigPostgresSettingsComparisonExp,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsComparisonExp,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsCronComparisonExp,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsCronInsertInput,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsInsertInput,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsPgDurableComparisonExp,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsPgDurableInsertInput,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsPgStatStatementsInsertInput,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsTimescaledbComparisonExp,
-		ec.unmarshalInputConfigPostgresSettingsExtensionsTimescaledbInsertInput,
-		ec.unmarshalInputConfigPostgresSettingsInsertInput,
-		ec.unmarshalInputConfigProviderComparisonExp,
-		ec.unmarshalInputConfigProviderInsertInput,
-		ec.unmarshalInputConfigRateLimitComparisonExp,
-		ec.unmarshalInputConfigRateLimitInsertInput,
-		ec.unmarshalInputConfigResourcesComparisonExp,
-		ec.unmarshalInputConfigResourcesComputeComparisonExp,
-		ec.unmarshalInputConfigResourcesComputeInsertInput,
-		ec.unmarshalInputConfigResourcesInsertInput,
-		ec.unmarshalInputConfigRunServiceConfigComparisonExp,
-		ec.unmarshalInputConfigRunServiceConfigInsertInput,
-		ec.unmarshalInputConfigRunServiceImageComparisonExp,
-		ec.unmarshalInputConfigRunServiceImageInsertInput,
-		ec.unmarshalInputConfigRunServiceNameComparisonExp,
-		ec.unmarshalInputConfigRunServicePortComparisonExp,
-		ec.unmarshalInputConfigRunServicePortInsertInput,
-		ec.unmarshalInputConfigRunServiceResourcesComparisonExp,
-		ec.unmarshalInputConfigRunServiceResourcesInsertInput,
-		ec.unmarshalInputConfigRunServiceResourcesStorageComparisonExp,
-		ec.unmarshalInputConfigRunServiceResourcesStorageInsertInput,
-		ec.unmarshalInputConfigSmsComparisonExp,
-		ec.unmarshalInputConfigSmsInsertInput,
-		ec.unmarshalInputConfigSmtpComparisonExp,
-		ec.unmarshalInputConfigSmtpInsertInput,
-		ec.unmarshalInputConfigStandardOauthProviderComparisonExp,
-		ec.unmarshalInputConfigStandardOauthProviderInsertInput,
-		ec.unmarshalInputConfigStandardOauthProviderWithScopeComparisonExp,
-		ec.unmarshalInputConfigStandardOauthProviderWithScopeInsertInput,
-		ec.unmarshalInputConfigStorageAntivirusComparisonExp,
-		ec.unmarshalInputConfigStorageAntivirusInsertInput,
-		ec.unmarshalInputConfigStorageComparisonExp,
-		ec.unmarshalInputConfigStorageImageTransformerComparisonExp,
-		ec.unmarshalInputConfigStorageImageTransformerInsertInput,
-		ec.unmarshalInputConfigStorageInsertInput,
-		ec.unmarshalInputConfigStringComparisonExp,
-		ec.unmarshalInputConfigSystemConfigAuthComparisonExp,
-		ec.unmarshalInputConfigSystemConfigAuthEmailComparisonExp,
-		ec.unmarshalInputConfigSystemConfigAuthEmailInsertInput,
-		ec.unmarshalInputConfigSystemConfigAuthEmailTemplatesComparisonExp,
-		ec.unmarshalInputConfigSystemConfigAuthEmailTemplatesInsertInput,
-		ec.unmarshalInputConfigSystemConfigAuthInsertInput,
-		ec.unmarshalInputConfigSystemConfigComparisonExp,
-		ec.unmarshalInputConfigSystemConfigGraphqlComparisonExp,
-		ec.unmarshalInputConfigSystemConfigGraphqlInsertInput,
-		ec.unmarshalInputConfigSystemConfigInsertInput,
-		ec.unmarshalInputConfigSystemConfigPostgresComparisonExp,
-		ec.unmarshalInputConfigSystemConfigPostgresConnectionStringComparisonExp,
-		ec.unmarshalInputConfigSystemConfigPostgresConnectionStringInsertInput,
-		ec.unmarshalInputConfigSystemConfigPostgresDiskComparisonExp,
-		ec.unmarshalInputConfigSystemConfigPostgresDiskInsertInput,
-		ec.unmarshalInputConfigSystemConfigPostgresInsertInput,
-		ec.unmarshalInputConfigUint16ComparisonExp,
-		ec.unmarshalInputConfigUint32ComparisonExp,
-		ec.unmarshalInputConfigUint64ComparisonExp,
-		ec.unmarshalInputConfigUint8ComparisonExp,
-		ec.unmarshalInputConfigUintComparisonExp,
-		ec.unmarshalInputConfigUrlComparisonExp,
-		ec.unmarshalInputConfigUserRoleComparisonExp,
-	)
+	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
+		return graphql.NewInputUnmarshalerIndex(
+			graphql.NewInputUnmarshaler("ConfigAIAutoEmbeddingsComparisonExp", ec.unmarshalInputConfigAIAutoEmbeddingsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAIAutoEmbeddingsInsertInput", ec.unmarshalInputConfigAIAutoEmbeddingsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAIComparisonExp", ec.unmarshalInputConfigAIComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAIInsertInput", ec.unmarshalInputConfigAIInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAIOpenaiComparisonExp", ec.unmarshalInputConfigAIOpenaiComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAIOpenaiInsertInput", ec.unmarshalInputConfigAIOpenaiInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAIResourcesComparisonExp", ec.unmarshalInputConfigAIResourcesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAIResourcesInsertInput", ec.unmarshalInputConfigAIResourcesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthComparisonExp", ec.unmarshalInputConfigAuthComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthElevatedPrivilegesComparisonExp", ec.unmarshalInputConfigAuthElevatedPrivilegesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthElevatedPrivilegesInsertInput", ec.unmarshalInputConfigAuthElevatedPrivilegesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthInsertInput", ec.unmarshalInputConfigAuthInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodAnonymousComparisonExp", ec.unmarshalInputConfigAuthMethodAnonymousComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodAnonymousInsertInput", ec.unmarshalInputConfigAuthMethodAnonymousInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodComparisonExp", ec.unmarshalInputConfigAuthMethodComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodEmailPasswordComparisonExp", ec.unmarshalInputConfigAuthMethodEmailPasswordComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodEmailPasswordInsertInput", ec.unmarshalInputConfigAuthMethodEmailPasswordInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodEmailPasswordlessComparisonExp", ec.unmarshalInputConfigAuthMethodEmailPasswordlessComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodEmailPasswordlessInsertInput", ec.unmarshalInputConfigAuthMethodEmailPasswordlessInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodInsertInput", ec.unmarshalInputConfigAuthMethodInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthAppleComparisonExp", ec.unmarshalInputConfigAuthMethodOauthAppleComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthAppleInsertInput", ec.unmarshalInputConfigAuthMethodOauthAppleInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthAzureadComparisonExp", ec.unmarshalInputConfigAuthMethodOauthAzureadComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthAzureadInsertInput", ec.unmarshalInputConfigAuthMethodOauthAzureadInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthComparisonExp", ec.unmarshalInputConfigAuthMethodOauthComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthEntraidComparisonExp", ec.unmarshalInputConfigAuthMethodOauthEntraidComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthEntraidInsertInput", ec.unmarshalInputConfigAuthMethodOauthEntraidInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthInsertInput", ec.unmarshalInputConfigAuthMethodOauthInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthTwitterComparisonExp", ec.unmarshalInputConfigAuthMethodOauthTwitterComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthTwitterInsertInput", ec.unmarshalInputConfigAuthMethodOauthTwitterInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthWorkosComparisonExp", ec.unmarshalInputConfigAuthMethodOauthWorkosComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOauthWorkosInsertInput", ec.unmarshalInputConfigAuthMethodOauthWorkosInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOtpComparisonExp", ec.unmarshalInputConfigAuthMethodOtpComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOtpEmailComparisonExp", ec.unmarshalInputConfigAuthMethodOtpEmailComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOtpEmailInsertInput", ec.unmarshalInputConfigAuthMethodOtpEmailInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOtpInsertInput", ec.unmarshalInputConfigAuthMethodOtpInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOtpSmsComparisonExp", ec.unmarshalInputConfigAuthMethodOtpSmsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodOtpSmsInsertInput", ec.unmarshalInputConfigAuthMethodOtpSmsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodSmsPasswordlessComparisonExp", ec.unmarshalInputConfigAuthMethodSmsPasswordlessComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodSmsPasswordlessInsertInput", ec.unmarshalInputConfigAuthMethodSmsPasswordlessInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodWebauthnAttestationComparisonExp", ec.unmarshalInputConfigAuthMethodWebauthnAttestationComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodWebauthnAttestationInsertInput", ec.unmarshalInputConfigAuthMethodWebauthnAttestationInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodWebauthnComparisonExp", ec.unmarshalInputConfigAuthMethodWebauthnComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodWebauthnInsertInput", ec.unmarshalInputConfigAuthMethodWebauthnInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodWebauthnRelyingPartyComparisonExp", ec.unmarshalInputConfigAuthMethodWebauthnRelyingPartyComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMethodWebauthnRelyingPartyInsertInput", ec.unmarshalInputConfigAuthMethodWebauthnRelyingPartyInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthMiscComparisonExp", ec.unmarshalInputConfigAuthMiscComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthMiscInsertInput", ec.unmarshalInputConfigAuthMiscInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthOauth2ProviderAccessTokenComparisonExp", ec.unmarshalInputConfigAuthOauth2ProviderAccessTokenComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthOauth2ProviderAccessTokenInsertInput", ec.unmarshalInputConfigAuthOauth2ProviderAccessTokenInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp", ec.unmarshalInputConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput", ec.unmarshalInputConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthOauth2ProviderComparisonExp", ec.unmarshalInputConfigAuthOauth2ProviderComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthOauth2ProviderInsertInput", ec.unmarshalInputConfigAuthOauth2ProviderInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthOauth2ProviderRefreshTokenComparisonExp", ec.unmarshalInputConfigAuthOauth2ProviderRefreshTokenComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthOauth2ProviderRefreshTokenInsertInput", ec.unmarshalInputConfigAuthOauth2ProviderRefreshTokenInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthRateLimitComparisonExp", ec.unmarshalInputConfigAuthRateLimitComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthRateLimitInsertInput", ec.unmarshalInputConfigAuthRateLimitInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthRedirectionsComparisonExp", ec.unmarshalInputConfigAuthRedirectionsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthRedirectionsInsertInput", ec.unmarshalInputConfigAuthRedirectionsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthSessionAccessTokenComparisonExp", ec.unmarshalInputConfigAuthSessionAccessTokenComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthSessionAccessTokenInsertInput", ec.unmarshalInputConfigAuthSessionAccessTokenInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthSessionComparisonExp", ec.unmarshalInputConfigAuthSessionComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthSessionInsertInput", ec.unmarshalInputConfigAuthSessionInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthSessionRefreshTokenComparisonExp", ec.unmarshalInputConfigAuthSessionRefreshTokenComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthSessionRefreshTokenInsertInput", ec.unmarshalInputConfigAuthSessionRefreshTokenInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthSignUpComparisonExp", ec.unmarshalInputConfigAuthSignUpComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthSignUpInsertInput", ec.unmarshalInputConfigAuthSignUpInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthSignUpTurnstileComparisonExp", ec.unmarshalInputConfigAuthSignUpTurnstileComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthSignUpTurnstileInsertInput", ec.unmarshalInputConfigAuthSignUpTurnstileInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthTotpComparisonExp", ec.unmarshalInputConfigAuthTotpComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthTotpInsertInput", ec.unmarshalInputConfigAuthTotpInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthUserComparisonExp", ec.unmarshalInputConfigAuthUserComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthUserEmailComparisonExp", ec.unmarshalInputConfigAuthUserEmailComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthUserEmailDomainsComparisonExp", ec.unmarshalInputConfigAuthUserEmailDomainsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthUserEmailDomainsInsertInput", ec.unmarshalInputConfigAuthUserEmailDomainsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthUserEmailInsertInput", ec.unmarshalInputConfigAuthUserEmailInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthUserGravatarComparisonExp", ec.unmarshalInputConfigAuthUserGravatarComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthUserGravatarInsertInput", ec.unmarshalInputConfigAuthUserGravatarInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthUserInsertInput", ec.unmarshalInputConfigAuthUserInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthUserLocaleComparisonExp", ec.unmarshalInputConfigAuthUserLocaleComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthUserLocaleInsertInput", ec.unmarshalInputConfigAuthUserLocaleInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthUserRolesComparisonExp", ec.unmarshalInputConfigAuthUserRolesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthUserRolesInsertInput", ec.unmarshalInputConfigAuthUserRolesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAuthsessionaccessTokenCustomClaimsComparisonExp", ec.unmarshalInputConfigAuthsessionaccessTokenCustomClaimsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAuthsessionaccessTokenCustomClaimsInsertInput", ec.unmarshalInputConfigAuthsessionaccessTokenCustomClaimsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigAutoscalerComparisonExp", ec.unmarshalInputConfigAutoscalerComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigAutoscalerInsertInput", ec.unmarshalInputConfigAutoscalerInsertInput),
+			graphql.NewInputUnmarshaler("ConfigBooleanComparisonExp", ec.unmarshalInputConfigBooleanComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigBranchingComparisonExp", ec.unmarshalInputConfigBranchingComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigBranchingInsertInput", ec.unmarshalInputConfigBranchingInsertInput),
+			graphql.NewInputUnmarshaler("ConfigClaimMapComparisonExp", ec.unmarshalInputConfigClaimMapComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigClaimMapInsertInput", ec.unmarshalInputConfigClaimMapInsertInput),
+			graphql.NewInputUnmarshaler("ConfigComputeResourcesComparisonExp", ec.unmarshalInputConfigComputeResourcesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigComputeResourcesInsertInput", ec.unmarshalInputConfigComputeResourcesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigConfigComparisonExp", ec.unmarshalInputConfigConfigComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigConfigInsertInput", ec.unmarshalInputConfigConfigInsertInput),
+			graphql.NewInputUnmarshaler("ConfigConstellationComparisonExp", ec.unmarshalInputConfigConstellationComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigConstellationInsertInput", ec.unmarshalInputConfigConstellationInsertInput),
+			graphql.NewInputUnmarshaler("ConfigConstellationSettingsComparisonExp", ec.unmarshalInputConfigConstellationSettingsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigConstellationSettingsInsertInput", ec.unmarshalInputConfigConstellationSettingsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigEmailComparisonExp", ec.unmarshalInputConfigEmailComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigEngineComparisonExp", ec.unmarshalInputConfigEngineComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigEngineInsertInput", ec.unmarshalInputConfigEngineInsertInput),
+			graphql.NewInputUnmarshaler("ConfigEnvironmentVariableComparisonExp", ec.unmarshalInputConfigEnvironmentVariableComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigEnvironmentVariableInsertInput", ec.unmarshalInputConfigEnvironmentVariableInsertInput),
+			graphql.NewInputUnmarshaler("ConfigExperimentalComparisonExp", ec.unmarshalInputConfigExperimentalComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigExperimentalInsertInput", ec.unmarshalInputConfigExperimentalInsertInput),
+			graphql.NewInputUnmarshaler("ConfigFloatComparisonExp", ec.unmarshalInputConfigFloatComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigFunctionsComparisonExp", ec.unmarshalInputConfigFunctionsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigFunctionsInsertInput", ec.unmarshalInputConfigFunctionsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigFunctionsNodeComparisonExp", ec.unmarshalInputConfigFunctionsNodeComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigFunctionsNodeInsertInput", ec.unmarshalInputConfigFunctionsNodeInsertInput),
+			graphql.NewInputUnmarshaler("ConfigFunctionsResourcesComparisonExp", ec.unmarshalInputConfigFunctionsResourcesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigFunctionsResourcesInsertInput", ec.unmarshalInputConfigFunctionsResourcesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGlobalComparisonExp", ec.unmarshalInputConfigGlobalComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGlobalEnvironmentVariableComparisonExp", ec.unmarshalInputConfigGlobalEnvironmentVariableComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGlobalEnvironmentVariableInsertInput", ec.unmarshalInputConfigGlobalEnvironmentVariableInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGlobalInsertInput", ec.unmarshalInputConfigGlobalInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGrafanaAlertingComparisonExp", ec.unmarshalInputConfigGrafanaAlertingComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGrafanaAlertingInsertInput", ec.unmarshalInputConfigGrafanaAlertingInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGrafanaComparisonExp", ec.unmarshalInputConfigGrafanaComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGrafanaContactsComparisonExp", ec.unmarshalInputConfigGrafanaContactsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGrafanaContactsInsertInput", ec.unmarshalInputConfigGrafanaContactsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGrafanaInsertInput", ec.unmarshalInputConfigGrafanaInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGrafanaSmtpComparisonExp", ec.unmarshalInputConfigGrafanaSmtpComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGrafanaSmtpInsertInput", ec.unmarshalInputConfigGrafanaSmtpInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGrafanacontactsDiscordComparisonExp", ec.unmarshalInputConfigGrafanacontactsDiscordComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGrafanacontactsDiscordInsertInput", ec.unmarshalInputConfigGrafanacontactsDiscordInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGrafanacontactsPagerdutyComparisonExp", ec.unmarshalInputConfigGrafanacontactsPagerdutyComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGrafanacontactsPagerdutyInsertInput", ec.unmarshalInputConfigGrafanacontactsPagerdutyInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGrafanacontactsSlackComparisonExp", ec.unmarshalInputConfigGrafanacontactsSlackComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGrafanacontactsSlackInsertInput", ec.unmarshalInputConfigGrafanacontactsSlackInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGrafanacontactsWebhookComparisonExp", ec.unmarshalInputConfigGrafanacontactsWebhookComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGrafanacontactsWebhookInsertInput", ec.unmarshalInputConfigGrafanacontactsWebhookInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGraphqlComparisonExp", ec.unmarshalInputConfigGraphqlComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGraphqlInsertInput", ec.unmarshalInputConfigGraphqlInsertInput),
+			graphql.NewInputUnmarshaler("ConfigGraphqlSecurityComparisonExp", ec.unmarshalInputConfigGraphqlSecurityComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigGraphqlSecurityInsertInput", ec.unmarshalInputConfigGraphqlSecurityInsertInput),
+			graphql.NewInputUnmarshaler("ConfigHasuraAPIsComparisonExp", ec.unmarshalInputConfigHasuraAPIsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigHasuraAuthHookComparisonExp", ec.unmarshalInputConfigHasuraAuthHookComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigHasuraAuthHookInsertInput", ec.unmarshalInputConfigHasuraAuthHookInsertInput),
+			graphql.NewInputUnmarshaler("ConfigHasuraComparisonExp", ec.unmarshalInputConfigHasuraComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigHasuraEventsComparisonExp", ec.unmarshalInputConfigHasuraEventsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigHasuraEventsInsertInput", ec.unmarshalInputConfigHasuraEventsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigHasuraInsertInput", ec.unmarshalInputConfigHasuraInsertInput),
+			graphql.NewInputUnmarshaler("ConfigHasuraLogsComparisonExp", ec.unmarshalInputConfigHasuraLogsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigHasuraLogsInsertInput", ec.unmarshalInputConfigHasuraLogsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigHasuraSettingsComparisonExp", ec.unmarshalInputConfigHasuraSettingsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigHasuraSettingsInsertInput", ec.unmarshalInputConfigHasuraSettingsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigHealthCheckComparisonExp", ec.unmarshalInputConfigHealthCheckComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigHealthCheckInsertInput", ec.unmarshalInputConfigHealthCheckInsertInput),
+			graphql.NewInputUnmarshaler("ConfigIngressComparisonExp", ec.unmarshalInputConfigIngressComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigIngressInsertInput", ec.unmarshalInputConfigIngressInsertInput),
+			graphql.NewInputUnmarshaler("ConfigIngressTlsComparisonExp", ec.unmarshalInputConfigIngressTlsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigIngressTlsInsertInput", ec.unmarshalInputConfigIngressTlsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigInt16ComparisonExp", ec.unmarshalInputConfigInt16ComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigInt32ComparisonExp", ec.unmarshalInputConfigInt32ComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigInt64ComparisonExp", ec.unmarshalInputConfigInt64ComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigInt8ComparisonExp", ec.unmarshalInputConfigInt8ComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigIntComparisonExp", ec.unmarshalInputConfigIntComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigJWTSecretComparisonExp", ec.unmarshalInputConfigJWTSecretComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigJWTSecretInsertInput", ec.unmarshalInputConfigJWTSecretInsertInput),
+			graphql.NewInputUnmarshaler("ConfigLocaleComparisonExp", ec.unmarshalInputConfigLocaleComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigNetworkingComparisonExp", ec.unmarshalInputConfigNetworkingComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigNetworkingInsertInput", ec.unmarshalInputConfigNetworkingInsertInput),
+			graphql.NewInputUnmarshaler("ConfigOIDCProviderComparisonExp", ec.unmarshalInputConfigOIDCProviderComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigOIDCProviderInsertInput", ec.unmarshalInputConfigOIDCProviderInsertInput),
+			graphql.NewInputUnmarshaler("ConfigObservabilityComparisonExp", ec.unmarshalInputConfigObservabilityComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigObservabilityInsertInput", ec.unmarshalInputConfigObservabilityInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPortComparisonExp", ec.unmarshalInputConfigPortComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresComparisonExp", ec.unmarshalInputConfigPostgresComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresInsertInput", ec.unmarshalInputConfigPostgresInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresPitrComparisonExp", ec.unmarshalInputConfigPostgresPitrComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresPitrInsertInput", ec.unmarshalInputConfigPostgresPitrInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresPreloadLibraryComparisonExp", ec.unmarshalInputConfigPostgresPreloadLibraryComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresResourcesComparisonExp", ec.unmarshalInputConfigPostgresResourcesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresResourcesInsertInput", ec.unmarshalInputConfigPostgresResourcesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresResourcesStorageComparisonExp", ec.unmarshalInputConfigPostgresResourcesStorageComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresResourcesStorageInsertInput", ec.unmarshalInputConfigPostgresResourcesStorageInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsComparisonExp", ec.unmarshalInputConfigPostgresSettingsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsComparisonExp", ec.unmarshalInputConfigPostgresSettingsExtensionsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsCronComparisonExp", ec.unmarshalInputConfigPostgresSettingsExtensionsCronComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsCronInsertInput", ec.unmarshalInputConfigPostgresSettingsExtensionsCronInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsInsertInput", ec.unmarshalInputConfigPostgresSettingsExtensionsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsPgDurableComparisonExp", ec.unmarshalInputConfigPostgresSettingsExtensionsPgDurableComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsPgDurableInsertInput", ec.unmarshalInputConfigPostgresSettingsExtensionsPgDurableInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp", ec.unmarshalInputConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput", ec.unmarshalInputConfigPostgresSettingsExtensionsPgStatStatementsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsTimescaledbComparisonExp", ec.unmarshalInputConfigPostgresSettingsExtensionsTimescaledbComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsExtensionsTimescaledbInsertInput", ec.unmarshalInputConfigPostgresSettingsExtensionsTimescaledbInsertInput),
+			graphql.NewInputUnmarshaler("ConfigPostgresSettingsInsertInput", ec.unmarshalInputConfigPostgresSettingsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigProviderComparisonExp", ec.unmarshalInputConfigProviderComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigProviderInsertInput", ec.unmarshalInputConfigProviderInsertInput),
+			graphql.NewInputUnmarshaler("ConfigRateLimitComparisonExp", ec.unmarshalInputConfigRateLimitComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigRateLimitInsertInput", ec.unmarshalInputConfigRateLimitInsertInput),
+			graphql.NewInputUnmarshaler("ConfigResourcesComparisonExp", ec.unmarshalInputConfigResourcesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigResourcesComputeComparisonExp", ec.unmarshalInputConfigResourcesComputeComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigResourcesComputeInsertInput", ec.unmarshalInputConfigResourcesComputeInsertInput),
+			graphql.NewInputUnmarshaler("ConfigResourcesInsertInput", ec.unmarshalInputConfigResourcesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigRunServiceConfigComparisonExp", ec.unmarshalInputConfigRunServiceConfigComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigRunServiceConfigInsertInput", ec.unmarshalInputConfigRunServiceConfigInsertInput),
+			graphql.NewInputUnmarshaler("ConfigRunServiceImageComparisonExp", ec.unmarshalInputConfigRunServiceImageComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigRunServiceImageInsertInput", ec.unmarshalInputConfigRunServiceImageInsertInput),
+			graphql.NewInputUnmarshaler("ConfigRunServiceNameComparisonExp", ec.unmarshalInputConfigRunServiceNameComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigRunServicePortComparisonExp", ec.unmarshalInputConfigRunServicePortComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigRunServicePortInsertInput", ec.unmarshalInputConfigRunServicePortInsertInput),
+			graphql.NewInputUnmarshaler("ConfigRunServiceResourcesComparisonExp", ec.unmarshalInputConfigRunServiceResourcesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigRunServiceResourcesInsertInput", ec.unmarshalInputConfigRunServiceResourcesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigRunServiceResourcesStorageComparisonExp", ec.unmarshalInputConfigRunServiceResourcesStorageComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigRunServiceResourcesStorageInsertInput", ec.unmarshalInputConfigRunServiceResourcesStorageInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSmsComparisonExp", ec.unmarshalInputConfigSmsComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSmsInsertInput", ec.unmarshalInputConfigSmsInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSmtpComparisonExp", ec.unmarshalInputConfigSmtpComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSmtpInsertInput", ec.unmarshalInputConfigSmtpInsertInput),
+			graphql.NewInputUnmarshaler("ConfigStandardOauthProviderComparisonExp", ec.unmarshalInputConfigStandardOauthProviderComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigStandardOauthProviderInsertInput", ec.unmarshalInputConfigStandardOauthProviderInsertInput),
+			graphql.NewInputUnmarshaler("ConfigStandardOauthProviderWithScopeComparisonExp", ec.unmarshalInputConfigStandardOauthProviderWithScopeComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigStandardOauthProviderWithScopeInsertInput", ec.unmarshalInputConfigStandardOauthProviderWithScopeInsertInput),
+			graphql.NewInputUnmarshaler("ConfigStorageAntivirusComparisonExp", ec.unmarshalInputConfigStorageAntivirusComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigStorageAntivirusInsertInput", ec.unmarshalInputConfigStorageAntivirusInsertInput),
+			graphql.NewInputUnmarshaler("ConfigStorageComparisonExp", ec.unmarshalInputConfigStorageComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigStorageImageTransformerComparisonExp", ec.unmarshalInputConfigStorageImageTransformerComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigStorageImageTransformerInsertInput", ec.unmarshalInputConfigStorageImageTransformerInsertInput),
+			graphql.NewInputUnmarshaler("ConfigStorageInsertInput", ec.unmarshalInputConfigStorageInsertInput),
+			graphql.NewInputUnmarshaler("ConfigStringComparisonExp", ec.unmarshalInputConfigStringComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigAuthComparisonExp", ec.unmarshalInputConfigSystemConfigAuthComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigAuthEmailComparisonExp", ec.unmarshalInputConfigSystemConfigAuthEmailComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigAuthEmailInsertInput", ec.unmarshalInputConfigSystemConfigAuthEmailInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigAuthEmailTemplatesComparisonExp", ec.unmarshalInputConfigSystemConfigAuthEmailTemplatesComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigAuthEmailTemplatesInsertInput", ec.unmarshalInputConfigSystemConfigAuthEmailTemplatesInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigAuthInsertInput", ec.unmarshalInputConfigSystemConfigAuthInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigComparisonExp", ec.unmarshalInputConfigSystemConfigComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigGraphqlComparisonExp", ec.unmarshalInputConfigSystemConfigGraphqlComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigGraphqlInsertInput", ec.unmarshalInputConfigSystemConfigGraphqlInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigInsertInput", ec.unmarshalInputConfigSystemConfigInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigPostgresComparisonExp", ec.unmarshalInputConfigSystemConfigPostgresComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigPostgresConnectionStringComparisonExp", ec.unmarshalInputConfigSystemConfigPostgresConnectionStringComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigPostgresConnectionStringInsertInput", ec.unmarshalInputConfigSystemConfigPostgresConnectionStringInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigPostgresDiskComparisonExp", ec.unmarshalInputConfigSystemConfigPostgresDiskComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigPostgresDiskInsertInput", ec.unmarshalInputConfigSystemConfigPostgresDiskInsertInput),
+			graphql.NewInputUnmarshaler("ConfigSystemConfigPostgresInsertInput", ec.unmarshalInputConfigSystemConfigPostgresInsertInput),
+			graphql.NewInputUnmarshaler("ConfigUint16ComparisonExp", ec.unmarshalInputConfigUint16ComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigUint32ComparisonExp", ec.unmarshalInputConfigUint32ComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigUint64ComparisonExp", ec.unmarshalInputConfigUint64ComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigUint8ComparisonExp", ec.unmarshalInputConfigUint8ComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigUintComparisonExp", ec.unmarshalInputConfigUintComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigUrlComparisonExp", ec.unmarshalInputConfigUrlComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigUserRoleComparisonExp", ec.unmarshalInputConfigUserRoleComparisonExp),
+		)
+	}
 	first := true
 
 	switch opCtx.Operation.Operation {
@@ -4090,7 +4092,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			var data graphql.Marshaler
 			if first {
 				first = false
-				ctx = graphql.WithUnmarshalerMap(ctx, inputUnmarshalMap)
+				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
 				data = ec._Query(ctx, opCtx.Operation.SelectionSet)
 			} else {
 				if atomic.LoadInt32(&ec.PendingDeferred) > 0 {
@@ -4120,7 +4122,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 				return nil
 			}
 			first = false
-			ctx = graphql.WithUnmarshalerMap(ctx, inputUnmarshalMap)
+			ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
 			data := ec._Mutation(ctx, opCtx.Operation.SelectionSet)
 			var buf bytes.Buffer
 			data.MarshalGQL(&buf)
@@ -12523,8 +12525,8 @@ func (ec *executionContext) field___Directive_args_args(ctx context.Context, raw
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "includeDeprecated",
-		func(ctx context.Context, v any) (*bool, error) {
-			return ec.unmarshalOBoolean2ᚖbool(ctx, v)
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalOBoolean2bool(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -12537,8 +12539,8 @@ func (ec *executionContext) field___Field_args_args(ctx context.Context, rawArgs
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "includeDeprecated",
-		func(ctx context.Context, v any) (*bool, error) {
-			return ec.unmarshalOBoolean2ᚖbool(ctx, v)
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalOBoolean2bool(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -12562,6 +12564,20 @@ func (ec *executionContext) field___Type_enumValues_args(ctx context.Context, ra
 }
 
 func (ec *executionContext) field___Type_fields_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "includeDeprecated",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalOBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["includeDeprecated"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "includeDeprecated",
@@ -12599,7 +12615,7 @@ func (ec *executionContext) _ConfigAI_version(ctx context.Context, field graphql
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAI_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAI", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAI", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAI_resources(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAI) (ret graphql.Marshaler) {
@@ -12718,7 +12734,7 @@ func (ec *executionContext) _ConfigAI_webhookSecret(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAI_webhookSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAI", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAI", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAIAutoEmbeddings_synchPeriodMinutes(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAIAutoEmbeddings) (ret graphql.Marshaler) {
@@ -12741,7 +12757,7 @@ func (ec *executionContext) _ConfigAIAutoEmbeddings_synchPeriodMinutes(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAIAutoEmbeddings_synchPeriodMinutes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAIAutoEmbeddings", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAIAutoEmbeddings", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigAIOpenai_organization(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAIOpenai) (ret graphql.Marshaler) {
@@ -12764,7 +12780,7 @@ func (ec *executionContext) _ConfigAIOpenai_organization(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAIOpenai_organization(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAIOpenai", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAIOpenai", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAIOpenai_apiKey(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAIOpenai) (ret graphql.Marshaler) {
@@ -12787,7 +12803,7 @@ func (ec *executionContext) _ConfigAIOpenai_apiKey(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAIOpenai_apiKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAIOpenai", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAIOpenai", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAIResources_compute(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAIResources) (ret graphql.Marshaler) {
@@ -12842,7 +12858,7 @@ func (ec *executionContext) _ConfigAppConfig_appID(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAppConfig_appID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAppConfig", field, false, false, errors.New("field of type uuid does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAppConfig", field, false, false, "uuid")
 }
 
 func (ec *executionContext) _ConfigAppConfig_config(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAppConfig) (ret graphql.Marshaler) {
@@ -12897,7 +12913,7 @@ func (ec *executionContext) _ConfigAppSecrets_appID(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAppSecrets_appID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAppSecrets", field, false, false, errors.New("field of type uuid does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAppSecrets", field, false, false, "uuid")
 }
 
 func (ec *executionContext) _ConfigAppSecrets_secrets(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAppSecrets) (ret graphql.Marshaler) {
@@ -12952,7 +12968,7 @@ func (ec *executionContext) _ConfigAppSystemConfig_appID(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAppSystemConfig_appID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAppSystemConfig", field, false, false, errors.New("field of type uuid does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAppSystemConfig", field, false, false, "uuid")
 }
 
 func (ec *executionContext) _ConfigAppSystemConfig_systemConfig(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAppSystemConfig) (ret graphql.Marshaler) {
@@ -13007,7 +13023,7 @@ func (ec *executionContext) _ConfigAuth_version(ctx context.Context, field graph
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuth_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuth", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuth", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuth_resources(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuth) (ret graphql.Marshaler) {
@@ -13062,7 +13078,7 @@ func (ec *executionContext) _ConfigAuth_audience(ctx context.Context, field grap
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuth_audience(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuth", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuth", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuth_elevatedPrivileges(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuth) (ret graphql.Marshaler) {
@@ -13405,7 +13421,7 @@ func (ec *executionContext) _ConfigAuthElevatedPrivileges_mode(ctx context.Conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthElevatedPrivileges_mode(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthElevatedPrivileges", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthElevatedPrivileges", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethod_anonymous(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethod) (ret graphql.Marshaler) {
@@ -13684,7 +13700,7 @@ func (ec *executionContext) _ConfigAuthMethodAnonymous_enabled(ctx context.Conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodAnonymous_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodAnonymous", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodAnonymous", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodEmailPassword_hibpEnabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodEmailPassword) (ret graphql.Marshaler) {
@@ -13707,7 +13723,7 @@ func (ec *executionContext) _ConfigAuthMethodEmailPassword_hibpEnabled(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodEmailPassword_hibpEnabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodEmailPassword", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodEmailPassword", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodEmailPassword_emailVerificationRequired(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodEmailPassword) (ret graphql.Marshaler) {
@@ -13730,7 +13746,7 @@ func (ec *executionContext) _ConfigAuthMethodEmailPassword_emailVerificationRequ
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodEmailPassword_emailVerificationRequired(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodEmailPassword", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodEmailPassword", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodEmailPassword_passwordMinLength(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodEmailPassword) (ret graphql.Marshaler) {
@@ -13753,7 +13769,7 @@ func (ec *executionContext) _ConfigAuthMethodEmailPassword_passwordMinLength(ctx
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodEmailPassword_passwordMinLength(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodEmailPassword", field, false, false, errors.New("field of type ConfigUint8 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodEmailPassword", field, false, false, "ConfigUint8")
 }
 
 func (ec *executionContext) _ConfigAuthMethodEmailPasswordless_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodEmailPasswordless) (ret graphql.Marshaler) {
@@ -13776,7 +13792,7 @@ func (ec *executionContext) _ConfigAuthMethodEmailPasswordless_enabled(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodEmailPasswordless_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodEmailPasswordless", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodEmailPasswordless", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauth_apple(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauth) (ret graphql.Marshaler) {
@@ -14311,7 +14327,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple_enabled(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthApple_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthApple_audience(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthApple) (ret graphql.Marshaler) {
@@ -14334,7 +14350,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple_audience(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthApple_audience(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthApple_clientId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthApple) (ret graphql.Marshaler) {
@@ -14357,7 +14373,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple_clientId(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthApple_clientId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthApple_keyId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthApple) (ret graphql.Marshaler) {
@@ -14380,7 +14396,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple_keyId(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthApple_keyId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthApple_teamId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthApple) (ret graphql.Marshaler) {
@@ -14403,7 +14419,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple_teamId(ctx context.Conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthApple_teamId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthApple_scope(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthApple) (ret graphql.Marshaler) {
@@ -14426,7 +14442,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple_scope(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthApple_scope(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthApple_privateKey(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthApple) (ret graphql.Marshaler) {
@@ -14449,7 +14465,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple_privateKey(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthApple_privateKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthApple", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthAzuread_tenant(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthAzuread) (ret graphql.Marshaler) {
@@ -14472,7 +14488,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthAzuread_tenant(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthAzuread_tenant(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthAzuread", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthAzuread", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthAzuread_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthAzuread) (ret graphql.Marshaler) {
@@ -14495,7 +14511,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthAzuread_enabled(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthAzuread_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthAzuread", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthAzuread", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthAzuread_clientId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthAzuread) (ret graphql.Marshaler) {
@@ -14518,7 +14534,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthAzuread_clientId(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthAzuread_clientId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthAzuread", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthAzuread", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthAzuread_clientSecret(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthAzuread) (ret graphql.Marshaler) {
@@ -14541,7 +14557,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthAzuread_clientSecret(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthAzuread_clientSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthAzuread", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthAzuread", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthEntraid_tenant(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthEntraid) (ret graphql.Marshaler) {
@@ -14564,7 +14580,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthEntraid_tenant(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthEntraid_tenant(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthEntraid", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthEntraid", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthEntraid_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthEntraid) (ret graphql.Marshaler) {
@@ -14587,7 +14603,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthEntraid_enabled(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthEntraid_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthEntraid", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthEntraid", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthEntraid_clientId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthEntraid) (ret graphql.Marshaler) {
@@ -14610,7 +14626,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthEntraid_clientId(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthEntraid_clientId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthEntraid", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthEntraid", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthEntraid_clientSecret(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthEntraid) (ret graphql.Marshaler) {
@@ -14633,7 +14649,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthEntraid_clientSecret(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthEntraid_clientSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthEntraid", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthEntraid", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthTwitter_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthTwitter) (ret graphql.Marshaler) {
@@ -14656,7 +14672,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthTwitter_enabled(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthTwitter_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthTwitter", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthTwitter", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthTwitter_consumerKey(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthTwitter) (ret graphql.Marshaler) {
@@ -14679,7 +14695,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthTwitter_consumerKey(ctx contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthTwitter_consumerKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthTwitter", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthTwitter", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthTwitter_consumerSecret(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthTwitter) (ret graphql.Marshaler) {
@@ -14702,7 +14718,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthTwitter_consumerSecret(ctx con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthTwitter_consumerSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthTwitter", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthTwitter", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthWorkos_connection(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthWorkos) (ret graphql.Marshaler) {
@@ -14725,7 +14741,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthWorkos_connection(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthWorkos_connection(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthWorkos_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthWorkos) (ret graphql.Marshaler) {
@@ -14748,7 +14764,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthWorkos_enabled(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthWorkos_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthWorkos_clientId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthWorkos) (ret graphql.Marshaler) {
@@ -14771,7 +14787,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthWorkos_clientId(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthWorkos_clientId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthWorkos_organization(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthWorkos) (ret graphql.Marshaler) {
@@ -14794,7 +14810,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthWorkos_organization(ctx contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthWorkos_organization(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOauthWorkos_clientSecret(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOauthWorkos) (ret graphql.Marshaler) {
@@ -14817,7 +14833,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthWorkos_clientSecret(ctx contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOauthWorkos_clientSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOauthWorkos", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOtp_email(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOtp) (ret graphql.Marshaler) {
@@ -14904,7 +14920,7 @@ func (ec *executionContext) _ConfigAuthMethodOtpEmail_enabled(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOtpEmail_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOtpEmail", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOtpEmail", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodOtpSms_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodOtpSms) (ret graphql.Marshaler) {
@@ -14927,7 +14943,7 @@ func (ec *executionContext) _ConfigAuthMethodOtpSms_enabled(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodOtpSms_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodOtpSms", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodOtpSms", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodSmsPasswordless_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodSmsPasswordless) (ret graphql.Marshaler) {
@@ -14950,7 +14966,7 @@ func (ec *executionContext) _ConfigAuthMethodSmsPasswordless_enabled(ctx context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodSmsPasswordless_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodSmsPasswordless", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodSmsPasswordless", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodWebauthn_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodWebauthn) (ret graphql.Marshaler) {
@@ -14973,7 +14989,7 @@ func (ec *executionContext) _ConfigAuthMethodWebauthn_enabled(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodWebauthn_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthn", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthn", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthMethodWebauthn_relyingParty(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodWebauthn) (ret graphql.Marshaler) {
@@ -15060,7 +15076,7 @@ func (ec *executionContext) _ConfigAuthMethodWebauthnAttestation_timeout(ctx con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodWebauthnAttestation_timeout(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthnAttestation", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthnAttestation", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigAuthMethodWebauthnRelyingParty_id(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodWebauthnRelyingParty) (ret graphql.Marshaler) {
@@ -15083,7 +15099,7 @@ func (ec *executionContext) _ConfigAuthMethodWebauthnRelyingParty_id(ctx context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodWebauthnRelyingParty_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthnRelyingParty", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthnRelyingParty", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodWebauthnRelyingParty_name(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodWebauthnRelyingParty) (ret graphql.Marshaler) {
@@ -15106,7 +15122,7 @@ func (ec *executionContext) _ConfigAuthMethodWebauthnRelyingParty_name(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodWebauthnRelyingParty_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthnRelyingParty", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthnRelyingParty", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthMethodWebauthnRelyingParty_origins(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMethodWebauthnRelyingParty) (ret graphql.Marshaler) {
@@ -15129,7 +15145,7 @@ func (ec *executionContext) _ConfigAuthMethodWebauthnRelyingParty_origins(ctx co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMethodWebauthnRelyingParty_origins(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthnRelyingParty", field, false, false, errors.New("field of type ConfigUrl does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMethodWebauthnRelyingParty", field, false, false, "ConfigUrl")
 }
 
 func (ec *executionContext) _ConfigAuthMisc_concealErrors(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthMisc) (ret graphql.Marshaler) {
@@ -15152,7 +15168,7 @@ func (ec *executionContext) _ConfigAuthMisc_concealErrors(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthMisc_concealErrors(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthMisc", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthMisc", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthOauth2Provider_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthOauth2Provider) (ret graphql.Marshaler) {
@@ -15175,7 +15191,7 @@ func (ec *executionContext) _ConfigAuthOauth2Provider_enabled(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthOauth2Provider_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthOauth2Provider", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthOauth2Provider", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthOauth2Provider_accessToken(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthOauth2Provider) (ret graphql.Marshaler) {
@@ -15262,7 +15278,7 @@ func (ec *executionContext) _ConfigAuthOauth2Provider_loginURL(ctx context.Conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthOauth2Provider_loginURL(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthOauth2Provider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthOauth2Provider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthOauth2Provider_clientIdMetadataDocument(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthOauth2Provider) (ret graphql.Marshaler) {
@@ -15317,7 +15333,7 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderAccessToken_expiresIn(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthOauth2ProviderAccessToken_expiresIn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthOauth2ProviderAccessToken", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthOauth2ProviderAccessToken", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigAuthOauth2ProviderClientIdMetadataDocument_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthOauth2ProviderClientIdMetadataDocument) (ret graphql.Marshaler) {
@@ -15340,7 +15356,7 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderClientIdMetadataDocument_en
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthOauth2ProviderClientIdMetadataDocument_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthOauth2ProviderClientIdMetadataDocument", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthOauth2ProviderClientIdMetadataDocument", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthOauth2ProviderRefreshToken_expiresIn(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthOauth2ProviderRefreshToken) (ret graphql.Marshaler) {
@@ -15363,7 +15379,7 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderRefreshToken_expiresIn(ctx 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthOauth2ProviderRefreshToken_expiresIn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthOauth2ProviderRefreshToken", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthOauth2ProviderRefreshToken", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigAuthRateLimit_emails(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthRateLimit) (ret graphql.Marshaler) {
@@ -15578,7 +15594,7 @@ func (ec *executionContext) _ConfigAuthRedirections_clientUrl(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthRedirections_clientUrl(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthRedirections", field, false, false, errors.New("field of type ConfigUrl does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthRedirections", field, false, false, "ConfigUrl")
 }
 
 func (ec *executionContext) _ConfigAuthRedirections_allowedUrls(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthRedirections) (ret graphql.Marshaler) {
@@ -15601,7 +15617,7 @@ func (ec *executionContext) _ConfigAuthRedirections_allowedUrls(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthRedirections_allowedUrls(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthRedirections", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthRedirections", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthSession_accessToken(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthSession) (ret graphql.Marshaler) {
@@ -15688,7 +15704,7 @@ func (ec *executionContext) _ConfigAuthSessionAccessToken_expiresIn(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthSessionAccessToken_expiresIn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthSessionAccessToken", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthSessionAccessToken", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigAuthSessionAccessToken_customClaims(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthSessionAccessToken) (ret graphql.Marshaler) {
@@ -15743,7 +15759,7 @@ func (ec *executionContext) _ConfigAuthSessionRefreshToken_expiresIn(ctx context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthSessionRefreshToken_expiresIn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthSessionRefreshToken", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthSessionRefreshToken", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigAuthSignUp_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthSignUp) (ret graphql.Marshaler) {
@@ -15766,7 +15782,7 @@ func (ec *executionContext) _ConfigAuthSignUp_enabled(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthSignUp_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthSignUp", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthSignUp", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthSignUp_disableNewUsers(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthSignUp) (ret graphql.Marshaler) {
@@ -15789,7 +15805,7 @@ func (ec *executionContext) _ConfigAuthSignUp_disableNewUsers(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthSignUp_disableNewUsers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthSignUp", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthSignUp", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthSignUp_disableAutoSignup(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthSignUp) (ret graphql.Marshaler) {
@@ -15812,7 +15828,7 @@ func (ec *executionContext) _ConfigAuthSignUp_disableAutoSignup(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthSignUp_disableAutoSignup(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthSignUp", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthSignUp", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthSignUp_turnstile(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthSignUp) (ret graphql.Marshaler) {
@@ -15867,7 +15883,7 @@ func (ec *executionContext) _ConfigAuthSignUpTurnstile_secretKey(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthSignUpTurnstile_secretKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthSignUpTurnstile", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthSignUpTurnstile", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthTotp_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthTotp) (ret graphql.Marshaler) {
@@ -15890,7 +15906,7 @@ func (ec *executionContext) _ConfigAuthTotp_enabled(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthTotp_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthTotp", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthTotp", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthTotp_issuer(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthTotp) (ret graphql.Marshaler) {
@@ -15913,7 +15929,7 @@ func (ec *executionContext) _ConfigAuthTotp_issuer(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthTotp_issuer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthTotp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthTotp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthUser_roles(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUser) (ret graphql.Marshaler) {
@@ -16096,7 +16112,7 @@ func (ec *executionContext) _ConfigAuthUserEmail_allowed(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserEmail_allowed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserEmail", field, false, false, errors.New("field of type ConfigEmail does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserEmail", field, false, false, "ConfigEmail")
 }
 
 func (ec *executionContext) _ConfigAuthUserEmail_blocked(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserEmail) (ret graphql.Marshaler) {
@@ -16119,7 +16135,7 @@ func (ec *executionContext) _ConfigAuthUserEmail_blocked(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserEmail_blocked(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserEmail", field, false, false, errors.New("field of type ConfigEmail does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserEmail", field, false, false, "ConfigEmail")
 }
 
 func (ec *executionContext) _ConfigAuthUserEmailDomains_allowed(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserEmailDomains) (ret graphql.Marshaler) {
@@ -16142,7 +16158,7 @@ func (ec *executionContext) _ConfigAuthUserEmailDomains_allowed(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserEmailDomains_allowed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserEmailDomains", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserEmailDomains", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthUserEmailDomains_blocked(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserEmailDomains) (ret graphql.Marshaler) {
@@ -16165,7 +16181,7 @@ func (ec *executionContext) _ConfigAuthUserEmailDomains_blocked(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserEmailDomains_blocked(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserEmailDomains", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserEmailDomains", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthUserGravatar_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserGravatar) (ret graphql.Marshaler) {
@@ -16188,7 +16204,7 @@ func (ec *executionContext) _ConfigAuthUserGravatar_enabled(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserGravatar_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserGravatar", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserGravatar", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigAuthUserGravatar_default(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserGravatar) (ret graphql.Marshaler) {
@@ -16211,7 +16227,7 @@ func (ec *executionContext) _ConfigAuthUserGravatar_default(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserGravatar_default(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserGravatar", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserGravatar", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthUserGravatar_rating(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserGravatar) (ret graphql.Marshaler) {
@@ -16234,7 +16250,7 @@ func (ec *executionContext) _ConfigAuthUserGravatar_rating(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserGravatar_rating(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserGravatar", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserGravatar", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthUserLocale_default(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserLocale) (ret graphql.Marshaler) {
@@ -16257,7 +16273,7 @@ func (ec *executionContext) _ConfigAuthUserLocale_default(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserLocale_default(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserLocale", field, false, false, errors.New("field of type ConfigLocale does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserLocale", field, false, false, "ConfigLocale")
 }
 
 func (ec *executionContext) _ConfigAuthUserLocale_allowed(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserLocale) (ret graphql.Marshaler) {
@@ -16280,7 +16296,7 @@ func (ec *executionContext) _ConfigAuthUserLocale_allowed(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserLocale_allowed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserLocale", field, false, false, errors.New("field of type ConfigLocale does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserLocale", field, false, false, "ConfigLocale")
 }
 
 func (ec *executionContext) _ConfigAuthUserRoles_default(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserRoles) (ret graphql.Marshaler) {
@@ -16303,7 +16319,7 @@ func (ec *executionContext) _ConfigAuthUserRoles_default(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserRoles_default(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserRoles", field, false, false, errors.New("field of type ConfigUserRole does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserRoles", field, false, false, "ConfigUserRole")
 }
 
 func (ec *executionContext) _ConfigAuthUserRoles_allowed(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthUserRoles) (ret graphql.Marshaler) {
@@ -16326,7 +16342,7 @@ func (ec *executionContext) _ConfigAuthUserRoles_allowed(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthUserRoles_allowed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthUserRoles", field, false, false, errors.New("field of type ConfigUserRole does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthUserRoles", field, false, false, "ConfigUserRole")
 }
 
 func (ec *executionContext) _ConfigAuthsessionaccessTokenCustomClaims_key(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthsessionaccessTokenCustomClaims) (ret graphql.Marshaler) {
@@ -16349,7 +16365,7 @@ func (ec *executionContext) _ConfigAuthsessionaccessTokenCustomClaims_key(ctx co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthsessionaccessTokenCustomClaims_key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthsessionaccessTokenCustomClaims", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthsessionaccessTokenCustomClaims", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthsessionaccessTokenCustomClaims_value(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthsessionaccessTokenCustomClaims) (ret graphql.Marshaler) {
@@ -16372,7 +16388,7 @@ func (ec *executionContext) _ConfigAuthsessionaccessTokenCustomClaims_value(ctx 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthsessionaccessTokenCustomClaims_value(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthsessionaccessTokenCustomClaims", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthsessionaccessTokenCustomClaims", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAuthsessionaccessTokenCustomClaims_default(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAuthsessionaccessTokenCustomClaims) (ret graphql.Marshaler) {
@@ -16395,7 +16411,7 @@ func (ec *executionContext) _ConfigAuthsessionaccessTokenCustomClaims_default(ct
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAuthsessionaccessTokenCustomClaims_default(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAuthsessionaccessTokenCustomClaims", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAuthsessionaccessTokenCustomClaims", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigAutoscaler_maxReplicas(ctx context.Context, field graphql.CollectedField, obj *model.ConfigAutoscaler) (ret graphql.Marshaler) {
@@ -16418,7 +16434,7 @@ func (ec *executionContext) _ConfigAutoscaler_maxReplicas(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigAutoscaler_maxReplicas(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigAutoscaler", field, false, false, errors.New("field of type ConfigUint8 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigAutoscaler", field, false, false, "ConfigUint8")
 }
 
 func (ec *executionContext) _ConfigBranching_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigBranching) (ret graphql.Marshaler) {
@@ -16441,7 +16457,7 @@ func (ec *executionContext) _ConfigBranching_enabled(ctx context.Context, field 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigBranching_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigBranching", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigBranching", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigBranching_initialData(ctx context.Context, field graphql.CollectedField, obj *model.ConfigBranching) (ret graphql.Marshaler) {
@@ -16464,7 +16480,7 @@ func (ec *executionContext) _ConfigBranching_initialData(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigBranching_initialData(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigBranching", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigBranching", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigClaimMap_claim(ctx context.Context, field graphql.CollectedField, obj *model.ConfigClaimMap) (ret graphql.Marshaler) {
@@ -16487,7 +16503,7 @@ func (ec *executionContext) _ConfigClaimMap_claim(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_ConfigClaimMap_claim(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigClaimMap", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigClaimMap", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigClaimMap_value(ctx context.Context, field graphql.CollectedField, obj *model.ConfigClaimMap) (ret graphql.Marshaler) {
@@ -16510,7 +16526,7 @@ func (ec *executionContext) _ConfigClaimMap_value(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_ConfigClaimMap_value(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigClaimMap", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigClaimMap", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigClaimMap_path(ctx context.Context, field graphql.CollectedField, obj *model.ConfigClaimMap) (ret graphql.Marshaler) {
@@ -16533,7 +16549,7 @@ func (ec *executionContext) _ConfigClaimMap_path(ctx context.Context, field grap
 	)
 }
 func (ec *executionContext) fieldContext_ConfigClaimMap_path(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigClaimMap", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigClaimMap", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigClaimMap_default(ctx context.Context, field graphql.CollectedField, obj *model.ConfigClaimMap) (ret graphql.Marshaler) {
@@ -16556,7 +16572,7 @@ func (ec *executionContext) _ConfigClaimMap_default(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigClaimMap_default(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigClaimMap", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigClaimMap", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigComputeResources_cpu(ctx context.Context, field graphql.CollectedField, obj *model.ConfigComputeResources) (ret graphql.Marshaler) {
@@ -16579,7 +16595,7 @@ func (ec *executionContext) _ConfigComputeResources_cpu(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_ConfigComputeResources_cpu(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigComputeResources", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigComputeResources", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigComputeResources_memory(ctx context.Context, field graphql.CollectedField, obj *model.ConfigComputeResources) (ret graphql.Marshaler) {
@@ -16602,7 +16618,7 @@ func (ec *executionContext) _ConfigComputeResources_memory(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigComputeResources_memory(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigComputeResources", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigComputeResources", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigConfig_global(ctx context.Context, field graphql.CollectedField, obj *model.ConfigConfig) (ret graphql.Marshaler) {
@@ -17009,7 +17025,7 @@ func (ec *executionContext) _ConfigConstellation_version(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigConstellation_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigConstellation", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigConstellation", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigConstellation_settings(ctx context.Context, field graphql.CollectedField, obj *model.ConfigConstellation) (ret graphql.Marshaler) {
@@ -17064,7 +17080,7 @@ func (ec *executionContext) _ConfigConstellationSettings_corsAllowedOrigins(ctx 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigConstellationSettings_corsAllowedOrigins(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigConstellationSettings_debug(ctx context.Context, field graphql.CollectedField, obj *model.ConfigConstellationSettings) (ret graphql.Marshaler) {
@@ -17087,7 +17103,7 @@ func (ec *executionContext) _ConfigConstellationSettings_debug(ctx context.Conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigConstellationSettings_debug(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigConstellationSettings_devMode(ctx context.Context, field graphql.CollectedField, obj *model.ConfigConstellationSettings) (ret graphql.Marshaler) {
@@ -17110,7 +17126,7 @@ func (ec *executionContext) _ConfigConstellationSettings_devMode(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigConstellationSettings_devMode(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigConstellationSettings_subscriptionPollInterval(ctx context.Context, field graphql.CollectedField, obj *model.ConfigConstellationSettings) (ret graphql.Marshaler) {
@@ -17133,7 +17149,7 @@ func (ec *executionContext) _ConfigConstellationSettings_subscriptionPollInterva
 	)
 }
 func (ec *executionContext) fieldContext_ConfigConstellationSettings_subscriptionPollInterval(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigEngine_version(ctx context.Context, field graphql.CollectedField, obj *model.ConfigEngine) (ret graphql.Marshaler) {
@@ -17156,7 +17172,7 @@ func (ec *executionContext) _ConfigEngine_version(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_ConfigEngine_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigEngine", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigEngine", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigEnvironmentVariable_name(ctx context.Context, field graphql.CollectedField, obj *model.ConfigEnvironmentVariable) (ret graphql.Marshaler) {
@@ -17179,7 +17195,7 @@ func (ec *executionContext) _ConfigEnvironmentVariable_name(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_ConfigEnvironmentVariable_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigEnvironmentVariable", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigEnvironmentVariable", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigEnvironmentVariable_value(ctx context.Context, field graphql.CollectedField, obj *model.ConfigEnvironmentVariable) (ret graphql.Marshaler) {
@@ -17202,7 +17218,7 @@ func (ec *executionContext) _ConfigEnvironmentVariable_value(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigEnvironmentVariable_value(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigEnvironmentVariable", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigEnvironmentVariable", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigExperimental_constellation(ctx context.Context, field graphql.CollectedField, obj *model.ConfigExperimental) (ret graphql.Marshaler) {
@@ -17385,7 +17401,7 @@ func (ec *executionContext) _ConfigFunctionsNode_version(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigFunctionsNode_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigFunctionsNode", field, false, false, errors.New("field of type Int does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigFunctionsNode", field, false, false, "Int")
 }
 
 func (ec *executionContext) _ConfigFunctionsResources_networking(ctx context.Context, field graphql.CollectedField, obj *model.ConfigFunctionsResources) (ret graphql.Marshaler) {
@@ -17472,7 +17488,7 @@ func (ec *executionContext) _ConfigGlobalEnvironmentVariable_name(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGlobalEnvironmentVariable_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGlobalEnvironmentVariable", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGlobalEnvironmentVariable", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGlobalEnvironmentVariable_value(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGlobalEnvironmentVariable) (ret graphql.Marshaler) {
@@ -17495,7 +17511,7 @@ func (ec *executionContext) _ConfigGlobalEnvironmentVariable_value(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGlobalEnvironmentVariable_value(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGlobalEnvironmentVariable", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGlobalEnvironmentVariable", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafana_adminPassword(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafana) (ret graphql.Marshaler) {
@@ -17518,7 +17534,7 @@ func (ec *executionContext) _ConfigGrafana_adminPassword(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafana_adminPassword(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafana", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafana", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafana_smtp(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafana) (ret graphql.Marshaler) {
@@ -17637,7 +17653,7 @@ func (ec *executionContext) _ConfigGrafanaAlerting_enabled(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanaAlerting_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanaAlerting", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanaAlerting", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigGrafanaContacts_emails(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanaContacts) (ret graphql.Marshaler) {
@@ -17660,7 +17676,7 @@ func (ec *executionContext) _ConfigGrafanaContacts_emails(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanaContacts_emails(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanaContacts", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanaContacts", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanaContacts_pagerduty(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanaContacts) (ret graphql.Marshaler) {
@@ -17811,7 +17827,7 @@ func (ec *executionContext) _ConfigGrafanaSmtp_host(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanaSmtp_host(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanaSmtp_port(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanaSmtp) (ret graphql.Marshaler) {
@@ -17834,7 +17850,7 @@ func (ec *executionContext) _ConfigGrafanaSmtp_port(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanaSmtp_port(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, errors.New("field of type ConfigPort does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, "ConfigPort")
 }
 
 func (ec *executionContext) _ConfigGrafanaSmtp_sender(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanaSmtp) (ret graphql.Marshaler) {
@@ -17857,7 +17873,7 @@ func (ec *executionContext) _ConfigGrafanaSmtp_sender(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanaSmtp_sender(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanaSmtp_user(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanaSmtp) (ret graphql.Marshaler) {
@@ -17880,7 +17896,7 @@ func (ec *executionContext) _ConfigGrafanaSmtp_user(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanaSmtp_user(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanaSmtp_password(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanaSmtp) (ret graphql.Marshaler) {
@@ -17903,7 +17919,7 @@ func (ec *executionContext) _ConfigGrafanaSmtp_password(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanaSmtp_password(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanaSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsDiscord_url(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsDiscord) (ret graphql.Marshaler) {
@@ -17926,7 +17942,7 @@ func (ec *executionContext) _ConfigGrafanacontactsDiscord_url(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsDiscord_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsDiscord", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsDiscord", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsDiscord_avatarUrl(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsDiscord) (ret graphql.Marshaler) {
@@ -17949,7 +17965,7 @@ func (ec *executionContext) _ConfigGrafanacontactsDiscord_avatarUrl(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsDiscord_avatarUrl(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsDiscord", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsDiscord", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsPagerduty_integrationKey(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsPagerduty) (ret graphql.Marshaler) {
@@ -17972,7 +17988,7 @@ func (ec *executionContext) _ConfigGrafanacontactsPagerduty_integrationKey(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsPagerduty_integrationKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsPagerduty_severity(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsPagerduty) (ret graphql.Marshaler) {
@@ -17995,7 +18011,7 @@ func (ec *executionContext) _ConfigGrafanacontactsPagerduty_severity(ctx context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsPagerduty_severity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsPagerduty_class(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsPagerduty) (ret graphql.Marshaler) {
@@ -18018,7 +18034,7 @@ func (ec *executionContext) _ConfigGrafanacontactsPagerduty_class(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsPagerduty_class(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsPagerduty_component(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsPagerduty) (ret graphql.Marshaler) {
@@ -18041,7 +18057,7 @@ func (ec *executionContext) _ConfigGrafanacontactsPagerduty_component(ctx contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsPagerduty_component(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsPagerduty_group(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsPagerduty) (ret graphql.Marshaler) {
@@ -18064,7 +18080,7 @@ func (ec *executionContext) _ConfigGrafanacontactsPagerduty_group(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsPagerduty_group(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsPagerduty", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_recipient(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18087,7 +18103,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_recipient(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_recipient(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_token(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18110,7 +18126,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_token(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_token(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_username(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18133,7 +18149,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_username(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_username(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_iconEmoji(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18156,7 +18172,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_iconEmoji(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_iconEmoji(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_iconURL(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18179,7 +18195,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_iconURL(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_iconURL(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_mentionUsers(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18202,7 +18218,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_mentionUsers(ctx context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_mentionUsers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_mentionGroups(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18225,7 +18241,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_mentionGroups(ctx contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_mentionGroups(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_mentionChannel(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18248,7 +18264,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_mentionChannel(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_mentionChannel(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_url(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18271,7 +18287,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_url(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsSlack_endpointURL(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsSlack) (ret graphql.Marshaler) {
@@ -18294,7 +18310,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack_endpointURL(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsSlack_endpointURL(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsSlack", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsWebhook_url(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsWebhook) (ret graphql.Marshaler) {
@@ -18317,7 +18333,7 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook_url(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsWebhook_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsWebhook_httpMethod(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsWebhook) (ret graphql.Marshaler) {
@@ -18340,7 +18356,7 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook_httpMethod(ctx context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsWebhook_httpMethod(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsWebhook_username(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsWebhook) (ret graphql.Marshaler) {
@@ -18363,7 +18379,7 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook_username(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsWebhook_username(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsWebhook_password(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsWebhook) (ret graphql.Marshaler) {
@@ -18386,7 +18402,7 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook_password(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsWebhook_password(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsWebhook_authorizationScheme(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsWebhook) (ret graphql.Marshaler) {
@@ -18409,7 +18425,7 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook_authorizationScheme(ct
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsWebhook_authorizationScheme(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsWebhook_authorizationCredentials(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsWebhook) (ret graphql.Marshaler) {
@@ -18432,7 +18448,7 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook_authorizationCredentia
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsWebhook_authorizationCredentials(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigGrafanacontactsWebhook_maxAlerts(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGrafanacontactsWebhook) (ret graphql.Marshaler) {
@@ -18455,7 +18471,7 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook_maxAlerts(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGrafanacontactsWebhook_maxAlerts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, errors.New("field of type Int does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGrafanacontactsWebhook", field, false, false, "Int")
 }
 
 func (ec *executionContext) _ConfigGraphql_security(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGraphql) (ret graphql.Marshaler) {
@@ -18510,7 +18526,7 @@ func (ec *executionContext) _ConfigGraphqlSecurity_forbidAminSecret(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGraphqlSecurity_forbidAminSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGraphqlSecurity", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGraphqlSecurity", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigGraphqlSecurity_maxDepthQueries(ctx context.Context, field graphql.CollectedField, obj *model.ConfigGraphqlSecurity) (ret graphql.Marshaler) {
@@ -18533,7 +18549,7 @@ func (ec *executionContext) _ConfigGraphqlSecurity_maxDepthQueries(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigGraphqlSecurity_maxDepthQueries(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigGraphqlSecurity", field, false, false, errors.New("field of type ConfigUint does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigGraphqlSecurity", field, false, false, "ConfigUint")
 }
 
 func (ec *executionContext) _ConfigHasura_version(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasura) (ret graphql.Marshaler) {
@@ -18556,7 +18572,7 @@ func (ec *executionContext) _ConfigHasura_version(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasura_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasura", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasura", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigHasura_jwtSecrets(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasura) (ret graphql.Marshaler) {
@@ -18611,7 +18627,7 @@ func (ec *executionContext) _ConfigHasura_adminSecret(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasura_adminSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasura", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasura", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigHasura_webhookSecret(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasura) (ret graphql.Marshaler) {
@@ -18634,7 +18650,7 @@ func (ec *executionContext) _ConfigHasura_webhookSecret(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasura_webhookSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasura", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasura", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigHasura_settings(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasura) (ret graphql.Marshaler) {
@@ -18849,7 +18865,7 @@ func (ec *executionContext) _ConfigHasuraAuthHook_url(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraAuthHook_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraAuthHook", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraAuthHook", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigHasuraAuthHook_mode(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraAuthHook) (ret graphql.Marshaler) {
@@ -18872,7 +18888,7 @@ func (ec *executionContext) _ConfigHasuraAuthHook_mode(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraAuthHook_mode(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraAuthHook", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraAuthHook", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigHasuraAuthHook_sendRequestBody(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraAuthHook) (ret graphql.Marshaler) {
@@ -18895,7 +18911,7 @@ func (ec *executionContext) _ConfigHasuraAuthHook_sendRequestBody(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraAuthHook_sendRequestBody(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraAuthHook", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraAuthHook", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigHasuraEvents_httpPoolSize(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraEvents) (ret graphql.Marshaler) {
@@ -18918,7 +18934,7 @@ func (ec *executionContext) _ConfigHasuraEvents_httpPoolSize(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraEvents_httpPoolSize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraEvents", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraEvents", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigHasuraLogs_level(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraLogs) (ret graphql.Marshaler) {
@@ -18941,7 +18957,7 @@ func (ec *executionContext) _ConfigHasuraLogs_level(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraLogs_level(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraLogs", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraLogs", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_corsDomain(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -18964,7 +18980,7 @@ func (ec *executionContext) _ConfigHasuraSettings_corsDomain(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_corsDomain(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type ConfigUrl does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "ConfigUrl")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_devMode(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -18987,7 +19003,7 @@ func (ec *executionContext) _ConfigHasuraSettings_devMode(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_devMode(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_enableAllowList(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -19010,7 +19026,7 @@ func (ec *executionContext) _ConfigHasuraSettings_enableAllowList(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_enableAllowList(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_enableConsole(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -19033,7 +19049,7 @@ func (ec *executionContext) _ConfigHasuraSettings_enableConsole(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_enableConsole(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_enableRemoteSchemaPermissions(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -19056,7 +19072,7 @@ func (ec *executionContext) _ConfigHasuraSettings_enableRemoteSchemaPermissions(
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_enableRemoteSchemaPermissions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_enabledAPIs(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -19079,7 +19095,7 @@ func (ec *executionContext) _ConfigHasuraSettings_enabledAPIs(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_enabledAPIs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type ConfigHasuraAPIs does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "ConfigHasuraAPIs")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_inferFunctionPermissions(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -19102,7 +19118,7 @@ func (ec *executionContext) _ConfigHasuraSettings_inferFunctionPermissions(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_inferFunctionPermissions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_liveQueriesMultiplexedRefetchInterval(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -19125,7 +19141,7 @@ func (ec *executionContext) _ConfigHasuraSettings_liveQueriesMultiplexedRefetchI
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_liveQueriesMultiplexedRefetchInterval(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigHasuraSettings_stringifyNumericTypes(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHasuraSettings) (ret graphql.Marshaler) {
@@ -19148,7 +19164,7 @@ func (ec *executionContext) _ConfigHasuraSettings_stringifyNumericTypes(ctx cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHasuraSettings_stringifyNumericTypes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHasuraSettings", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigHealthCheck_port(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHealthCheck) (ret graphql.Marshaler) {
@@ -19171,7 +19187,7 @@ func (ec *executionContext) _ConfigHealthCheck_port(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHealthCheck_port(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHealthCheck", field, false, false, errors.New("field of type ConfigPort does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHealthCheck", field, false, false, "ConfigPort")
 }
 
 func (ec *executionContext) _ConfigHealthCheck_initialDelaySeconds(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHealthCheck) (ret graphql.Marshaler) {
@@ -19194,7 +19210,7 @@ func (ec *executionContext) _ConfigHealthCheck_initialDelaySeconds(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHealthCheck_initialDelaySeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHealthCheck", field, false, false, errors.New("field of type Int does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHealthCheck", field, false, false, "Int")
 }
 
 func (ec *executionContext) _ConfigHealthCheck_probePeriodSeconds(ctx context.Context, field graphql.CollectedField, obj *model.ConfigHealthCheck) (ret graphql.Marshaler) {
@@ -19217,7 +19233,7 @@ func (ec *executionContext) _ConfigHealthCheck_probePeriodSeconds(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigHealthCheck_probePeriodSeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigHealthCheck", field, false, false, errors.New("field of type Int does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigHealthCheck", field, false, false, "Int")
 }
 
 func (ec *executionContext) _ConfigIngress_fqdn(ctx context.Context, field graphql.CollectedField, obj *model.ConfigIngress) (ret graphql.Marshaler) {
@@ -19240,7 +19256,7 @@ func (ec *executionContext) _ConfigIngress_fqdn(ctx context.Context, field graph
 	)
 }
 func (ec *executionContext) fieldContext_ConfigIngress_fqdn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigIngress", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigIngress", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigIngress_tls(ctx context.Context, field graphql.CollectedField, obj *model.ConfigIngress) (ret graphql.Marshaler) {
@@ -19295,7 +19311,7 @@ func (ec *executionContext) _ConfigIngressTls_clientCA(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_ConfigIngressTls_clientCA(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigIngressTls", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigIngressTls", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigInsertConfigResponse_config(ctx context.Context, field graphql.CollectedField, obj *model.ConfigInsertConfigResponse) (ret graphql.Marshaler) {
@@ -19414,7 +19430,7 @@ func (ec *executionContext) _ConfigJWTSecret_type(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_key(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19437,7 +19453,7 @@ func (ec *executionContext) _ConfigJWTSecret_key(ctx context.Context, field grap
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_signingKey(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19460,7 +19476,7 @@ func (ec *executionContext) _ConfigJWTSecret_signingKey(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_signingKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_kid(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19483,7 +19499,7 @@ func (ec *executionContext) _ConfigJWTSecret_kid(ctx context.Context, field grap
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_kid(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_jwk_url(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19506,7 +19522,7 @@ func (ec *executionContext) _ConfigJWTSecret_jwk_url(ctx context.Context, field 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_jwk_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type ConfigUrl does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "ConfigUrl")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_claims_format(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19529,7 +19545,7 @@ func (ec *executionContext) _ConfigJWTSecret_claims_format(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_claims_format(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_audience(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19552,7 +19568,7 @@ func (ec *executionContext) _ConfigJWTSecret_audience(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_audience(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_issuer(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19575,7 +19591,7 @@ func (ec *executionContext) _ConfigJWTSecret_issuer(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_issuer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_allowed_skew(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19598,7 +19614,7 @@ func (ec *executionContext) _ConfigJWTSecret_allowed_skew(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_allowed_skew(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_header(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19621,7 +19637,7 @@ func (ec *executionContext) _ConfigJWTSecret_header(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_header(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_claims_map(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19676,7 +19692,7 @@ func (ec *executionContext) _ConfigJWTSecret_claims_namespace(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_claims_namespace(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigJWTSecret_claims_namespace_path(ctx context.Context, field graphql.CollectedField, obj *model.ConfigJWTSecret) (ret graphql.Marshaler) {
@@ -19699,7 +19715,7 @@ func (ec *executionContext) _ConfigJWTSecret_claims_namespace_path(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigJWTSecret_claims_namespace_path(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigJWTSecret", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigNetworking_ingresses(ctx context.Context, field graphql.CollectedField, obj *model.ConfigNetworking) (ret graphql.Marshaler) {
@@ -19754,7 +19770,7 @@ func (ec *executionContext) _ConfigOIDCProvider_slug(ctx context.Context, field 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigOIDCProvider_slug(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigOIDCProvider_issuer(ctx context.Context, field graphql.CollectedField, obj *model.ConfigOIDCProvider) (ret graphql.Marshaler) {
@@ -19777,7 +19793,7 @@ func (ec *executionContext) _ConfigOIDCProvider_issuer(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_ConfigOIDCProvider_issuer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigOIDCProvider_discoveryUrl(ctx context.Context, field graphql.CollectedField, obj *model.ConfigOIDCProvider) (ret graphql.Marshaler) {
@@ -19800,7 +19816,7 @@ func (ec *executionContext) _ConfigOIDCProvider_discoveryUrl(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigOIDCProvider_discoveryUrl(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigOIDCProvider_clientId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigOIDCProvider) (ret graphql.Marshaler) {
@@ -19823,7 +19839,7 @@ func (ec *executionContext) _ConfigOIDCProvider_clientId(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigOIDCProvider_clientId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigOIDCProvider_clientSecret(ctx context.Context, field graphql.CollectedField, obj *model.ConfigOIDCProvider) (ret graphql.Marshaler) {
@@ -19846,7 +19862,7 @@ func (ec *executionContext) _ConfigOIDCProvider_clientSecret(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigOIDCProvider_clientSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigOIDCProvider_scopes(ctx context.Context, field graphql.CollectedField, obj *model.ConfigOIDCProvider) (ret graphql.Marshaler) {
@@ -19869,7 +19885,7 @@ func (ec *executionContext) _ConfigOIDCProvider_scopes(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_ConfigOIDCProvider_scopes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigOIDCProvider_audiences(ctx context.Context, field graphql.CollectedField, obj *model.ConfigOIDCProvider) (ret graphql.Marshaler) {
@@ -19892,7 +19908,7 @@ func (ec *executionContext) _ConfigOIDCProvider_audiences(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigOIDCProvider_audiences(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigOIDCProvider_disableNonce(ctx context.Context, field graphql.CollectedField, obj *model.ConfigOIDCProvider) (ret graphql.Marshaler) {
@@ -19915,7 +19931,7 @@ func (ec *executionContext) _ConfigOIDCProvider_disableNonce(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigOIDCProvider_disableNonce(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigOIDCProvider", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigObservability_grafana(ctx context.Context, field graphql.CollectedField, obj *model.ConfigObservability) (ret graphql.Marshaler) {
@@ -19970,7 +19986,7 @@ func (ec *executionContext) _ConfigPostgres_version(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgres_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgres", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgres", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgres_resources(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgres) (ret graphql.Marshaler) {
@@ -20089,7 +20105,7 @@ func (ec *executionContext) _ConfigPostgresPitr_retention(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresPitr_retention(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresPitr", field, false, false, errors.New("field of type ConfigUint8 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresPitr", field, false, false, "ConfigUint8")
 }
 
 func (ec *executionContext) _ConfigPostgresResources_compute(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresResources) (ret graphql.Marshaler) {
@@ -20176,7 +20192,7 @@ func (ec *executionContext) _ConfigPostgresResources_replicas(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresResources_replicas(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresResources", field, false, false, errors.New("field of type Int does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresResources", field, false, false, "Int")
 }
 
 func (ec *executionContext) _ConfigPostgresResources_enablePublicAccess(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresResources) (ret graphql.Marshaler) {
@@ -20199,7 +20215,7 @@ func (ec *executionContext) _ConfigPostgresResources_enablePublicAccess(ctx cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresResources_enablePublicAccess(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresResources", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresResources", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigPostgresResources_allowedCIDRs(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresResources) (ret graphql.Marshaler) {
@@ -20222,7 +20238,7 @@ func (ec *executionContext) _ConfigPostgresResources_allowedCIDRs(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresResources_allowedCIDRs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresResources", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresResources", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresResourcesStorage_capacity(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresResourcesStorage) (ret graphql.Marshaler) {
@@ -20245,7 +20261,7 @@ func (ec *executionContext) _ConfigPostgresResourcesStorage_capacity(ctx context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresResourcesStorage_capacity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresResourcesStorage", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresResourcesStorage", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_jit(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20268,7 +20284,7 @@ func (ec *executionContext) _ConfigPostgresSettings_jit(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_jit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxConnections(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20291,7 +20307,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxConnections(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxConnections(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_sharedBuffers(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20314,7 +20330,7 @@ func (ec *executionContext) _ConfigPostgresSettings_sharedBuffers(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_sharedBuffers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_effectiveCacheSize(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20337,7 +20353,7 @@ func (ec *executionContext) _ConfigPostgresSettings_effectiveCacheSize(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_effectiveCacheSize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maintenanceWorkMem(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20360,7 +20376,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maintenanceWorkMem(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maintenanceWorkMem(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_checkpointCompletionTarget(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20383,7 +20399,7 @@ func (ec *executionContext) _ConfigPostgresSettings_checkpointCompletionTarget(c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_checkpointCompletionTarget(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type Float does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "Float")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_checkpointTimeout(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20406,7 +20422,7 @@ func (ec *executionContext) _ConfigPostgresSettings_checkpointTimeout(ctx contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_checkpointTimeout(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_walBuffers(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20429,7 +20445,7 @@ func (ec *executionContext) _ConfigPostgresSettings_walBuffers(ctx context.Conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_walBuffers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_walCompression(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20452,7 +20468,7 @@ func (ec *executionContext) _ConfigPostgresSettings_walCompression(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_walCompression(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_defaultStatisticsTarget(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20475,7 +20491,7 @@ func (ec *executionContext) _ConfigPostgresSettings_defaultStatisticsTarget(ctx 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_defaultStatisticsTarget(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_randomPageCost(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20498,7 +20514,7 @@ func (ec *executionContext) _ConfigPostgresSettings_randomPageCost(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_randomPageCost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type Float does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "Float")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_effectiveIOConcurrency(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20521,7 +20537,7 @@ func (ec *executionContext) _ConfigPostgresSettings_effectiveIOConcurrency(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_effectiveIOConcurrency(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_workMem(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20544,7 +20560,7 @@ func (ec *executionContext) _ConfigPostgresSettings_workMem(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_workMem(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_hugePages(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20567,7 +20583,7 @@ func (ec *executionContext) _ConfigPostgresSettings_hugePages(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_hugePages(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_minWalSize(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20590,7 +20606,7 @@ func (ec *executionContext) _ConfigPostgresSettings_minWalSize(ctx context.Conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_minWalSize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxWalSize(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20613,7 +20629,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxWalSize(ctx context.Conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxWalSize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxWorkerProcesses(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20636,7 +20652,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxWorkerProcesses(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxWorkerProcesses(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxParallelWorkersPerGather(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20659,7 +20675,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxParallelWorkersPerGather(
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxParallelWorkersPerGather(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxParallelWorkers(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20682,7 +20698,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxParallelWorkers(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxParallelWorkers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxParallelMaintenanceWorkers(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20705,7 +20721,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxParallelMaintenanceWorker
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxParallelMaintenanceWorkers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_walLevel(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20728,7 +20744,7 @@ func (ec *executionContext) _ConfigPostgresSettings_walLevel(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_walLevel(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxWalSenders(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20751,7 +20767,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxWalSenders(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxWalSenders(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxReplicationSlots(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20774,7 +20790,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxReplicationSlots(ctx cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxReplicationSlots(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_maxSlotWalKeepSize(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20797,7 +20813,7 @@ func (ec *executionContext) _ConfigPostgresSettings_maxSlotWalKeepSize(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_maxSlotWalKeepSize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_archiveTimeout(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20820,7 +20836,7 @@ func (ec *executionContext) _ConfigPostgresSettings_archiveTimeout(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_archiveTimeout(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_trackIoTiming(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20843,7 +20859,7 @@ func (ec *executionContext) _ConfigPostgresSettings_trackIoTiming(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_trackIoTiming(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_logMinDurationStatement(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20866,7 +20882,7 @@ func (ec *executionContext) _ConfigPostgresSettings_logMinDurationStatement(ctx 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_logMinDurationStatement(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_logAutovacuumMinDuration(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20889,7 +20905,7 @@ func (ec *executionContext) _ConfigPostgresSettings_logAutovacuumMinDuration(ctx
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_logAutovacuumMinDuration(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_logTempFiles(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20912,7 +20928,7 @@ func (ec *executionContext) _ConfigPostgresSettings_logTempFiles(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_logTempFiles(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_sharedPreloadLibraries(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -20935,7 +20951,7 @@ func (ec *executionContext) _ConfigPostgresSettings_sharedPreloadLibraries(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettings_sharedPreloadLibraries(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, errors.New("field of type ConfigPostgresPreloadLibrary does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettings", field, false, false, "ConfigPostgresPreloadLibrary")
 }
 
 func (ec *executionContext) _ConfigPostgresSettings_extensions(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettings) (ret graphql.Marshaler) {
@@ -21118,7 +21134,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsCron_timezone(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsCron_timezone(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsCron", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsCron", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsCron_maxRunningJobs(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsCron) (ret graphql.Marshaler) {
@@ -21141,7 +21157,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsCron_maxRunningJobs
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsCron_maxRunningJobs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsCron", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsCron", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsCron_logRun(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsCron) (ret graphql.Marshaler) {
@@ -21164,7 +21180,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsCron_logRun(ctx con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsCron_logRun(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsCron", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsCron", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_maxUserConnections(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsPgDurable) (ret graphql.Marshaler) {
@@ -21187,7 +21203,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_maxUserCo
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsPgDurable_maxUserConnections(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_retentionDays(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsPgDurable) (ret graphql.Marshaler) {
@@ -21210,7 +21226,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_retention
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsPgDurable_retentionDays(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_logWorkflowSql(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsPgDurable) (ret graphql.Marshaler) {
@@ -21233,7 +21249,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_logWorkfl
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsPgDurable_logWorkflowSql(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_httpSecurity(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsPgDurable) (ret graphql.Marshaler) {
@@ -21256,7 +21272,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_httpSecur
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsPgDurable_httpSecurity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_httpAllowedDomains(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsPgDurable) (ret graphql.Marshaler) {
@@ -21279,7 +21295,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable_httpAllow
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsPgDurable_httpAllowedDomains(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgDurable", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgStatStatements_max(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsPgStatStatements) (ret graphql.Marshaler) {
@@ -21302,7 +21318,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgStatStatements_ma
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsPgStatStatements_max(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgStatStatements", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgStatStatements", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgStatStatements_track(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsPgStatStatements) (ret graphql.Marshaler) {
@@ -21325,7 +21341,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgStatStatements_tr
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsPgStatStatements_track(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgStatStatements", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgStatStatements", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgStatStatements_trackPlanning(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsPgStatStatements) (ret graphql.Marshaler) {
@@ -21348,7 +21364,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgStatStatements_tr
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsPgStatStatements_trackPlanning(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgStatStatements", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsPgStatStatements", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigPostgresSettingsExtensionsTimescaledb_maxBackgroundWorkers(ctx context.Context, field graphql.CollectedField, obj *model.ConfigPostgresSettingsExtensionsTimescaledb) (ret graphql.Marshaler) {
@@ -21371,7 +21387,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsTimescaledb_maxBack
 	)
 }
 func (ec *executionContext) fieldContext_ConfigPostgresSettingsExtensionsTimescaledb_maxBackgroundWorkers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsTimescaledb", field, false, false, errors.New("field of type ConfigInt32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigPostgresSettingsExtensionsTimescaledb", field, false, false, "ConfigInt32")
 }
 
 func (ec *executionContext) _ConfigProvider_smtp(ctx context.Context, field graphql.CollectedField, obj *model.ConfigProvider) (ret graphql.Marshaler) {
@@ -21458,7 +21474,7 @@ func (ec *executionContext) _ConfigRateLimit_limit(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRateLimit_limit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRateLimit", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRateLimit", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigRateLimit_interval(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRateLimit) (ret graphql.Marshaler) {
@@ -21481,7 +21497,7 @@ func (ec *executionContext) _ConfigRateLimit_interval(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRateLimit_interval(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRateLimit", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRateLimit", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigResources_compute(ctx context.Context, field graphql.CollectedField, obj *model.ConfigResources) (ret graphql.Marshaler) {
@@ -21536,7 +21552,7 @@ func (ec *executionContext) _ConfigResources_replicas(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_ConfigResources_replicas(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigResources", field, false, false, errors.New("field of type ConfigUint8 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigResources", field, false, false, "ConfigUint8")
 }
 
 func (ec *executionContext) _ConfigResources_autoscaler(ctx context.Context, field graphql.CollectedField, obj *model.ConfigResources) (ret graphql.Marshaler) {
@@ -21623,7 +21639,7 @@ func (ec *executionContext) _ConfigResourcesCompute_cpu(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_ConfigResourcesCompute_cpu(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigResourcesCompute", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigResourcesCompute", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigResourcesCompute_memory(ctx context.Context, field graphql.CollectedField, obj *model.ConfigResourcesCompute) (ret graphql.Marshaler) {
@@ -21646,7 +21662,7 @@ func (ec *executionContext) _ConfigResourcesCompute_memory(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigResourcesCompute_memory(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigResourcesCompute", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigResourcesCompute", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigRunServiceConfig_name(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServiceConfig) (ret graphql.Marshaler) {
@@ -21669,7 +21685,7 @@ func (ec *executionContext) _ConfigRunServiceConfig_name(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceConfig_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceConfig", field, false, false, errors.New("field of type ConfigRunServiceName does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceConfig", field, false, false, "ConfigRunServiceName")
 }
 
 func (ec *executionContext) _ConfigRunServiceConfig_image(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServiceConfig) (ret graphql.Marshaler) {
@@ -21724,7 +21740,7 @@ func (ec *executionContext) _ConfigRunServiceConfig_command(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceConfig_command(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceConfig", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceConfig", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigRunServiceConfig_environment(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServiceConfig) (ret graphql.Marshaler) {
@@ -21875,7 +21891,7 @@ func (ec *executionContext) _ConfigRunServiceConfigWithID_serviceID(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceConfigWithID_serviceID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceConfigWithID", field, false, false, errors.New("field of type uuid does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceConfigWithID", field, false, false, "uuid")
 }
 
 func (ec *executionContext) _ConfigRunServiceConfigWithID_config(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServiceConfigWithID) (ret graphql.Marshaler) {
@@ -21930,7 +21946,7 @@ func (ec *executionContext) _ConfigRunServiceImage_image(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceImage_image(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceImage", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceImage", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigRunServiceImage_pullCredentials(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServiceImage) (ret graphql.Marshaler) {
@@ -21953,7 +21969,7 @@ func (ec *executionContext) _ConfigRunServiceImage_pullCredentials(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceImage_pullCredentials(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceImage", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceImage", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigRunServicePort_port(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServicePort) (ret graphql.Marshaler) {
@@ -21976,7 +21992,7 @@ func (ec *executionContext) _ConfigRunServicePort_port(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServicePort_port(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServicePort", field, false, false, errors.New("field of type ConfigPort does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServicePort", field, false, false, "ConfigPort")
 }
 
 func (ec *executionContext) _ConfigRunServicePort_type(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServicePort) (ret graphql.Marshaler) {
@@ -21999,7 +22015,7 @@ func (ec *executionContext) _ConfigRunServicePort_type(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServicePort_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServicePort", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServicePort", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigRunServicePort_publish(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServicePort) (ret graphql.Marshaler) {
@@ -22022,7 +22038,7 @@ func (ec *executionContext) _ConfigRunServicePort_publish(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServicePort_publish(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServicePort", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServicePort", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigRunServicePort_ingresses(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServicePort) (ret graphql.Marshaler) {
@@ -22173,7 +22189,7 @@ func (ec *executionContext) _ConfigRunServiceResources_replicas(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceResources_replicas(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceResources", field, false, false, errors.New("field of type ConfigUint8 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceResources", field, false, false, "ConfigUint8")
 }
 
 func (ec *executionContext) _ConfigRunServiceResources_autoscaler(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServiceResources) (ret graphql.Marshaler) {
@@ -22228,7 +22244,7 @@ func (ec *executionContext) _ConfigRunServiceResourcesStorage_name(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceResourcesStorage_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceResourcesStorage", field, false, false, errors.New("field of type ConfigRunServiceName does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceResourcesStorage", field, false, false, "ConfigRunServiceName")
 }
 
 func (ec *executionContext) _ConfigRunServiceResourcesStorage_capacity(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServiceResourcesStorage) (ret graphql.Marshaler) {
@@ -22251,7 +22267,7 @@ func (ec *executionContext) _ConfigRunServiceResourcesStorage_capacity(ctx conte
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceResourcesStorage_capacity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceResourcesStorage", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceResourcesStorage", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigRunServiceResourcesStorage_path(ctx context.Context, field graphql.CollectedField, obj *model.ConfigRunServiceResourcesStorage) (ret graphql.Marshaler) {
@@ -22274,7 +22290,7 @@ func (ec *executionContext) _ConfigRunServiceResourcesStorage_path(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_ConfigRunServiceResourcesStorage_path(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigRunServiceResourcesStorage", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigRunServiceResourcesStorage", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSms_provider(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSms) (ret graphql.Marshaler) {
@@ -22297,7 +22313,7 @@ func (ec *executionContext) _ConfigSms_provider(ctx context.Context, field graph
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSms_provider(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSms", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSms", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSms_accountSid(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSms) (ret graphql.Marshaler) {
@@ -22320,7 +22336,7 @@ func (ec *executionContext) _ConfigSms_accountSid(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSms_accountSid(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSms", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSms", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSms_authToken(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSms) (ret graphql.Marshaler) {
@@ -22343,7 +22359,7 @@ func (ec *executionContext) _ConfigSms_authToken(ctx context.Context, field grap
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSms_authToken(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSms", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSms", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSms_messagingServiceId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSms) (ret graphql.Marshaler) {
@@ -22366,7 +22382,7 @@ func (ec *executionContext) _ConfigSms_messagingServiceId(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSms_messagingServiceId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSms", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSms", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSmtp_host(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSmtp) (ret graphql.Marshaler) {
@@ -22389,7 +22405,7 @@ func (ec *executionContext) _ConfigSmtp_host(ctx context.Context, field graphql.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSmtp_host(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSmtp_password(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSmtp) (ret graphql.Marshaler) {
@@ -22412,7 +22428,7 @@ func (ec *executionContext) _ConfigSmtp_password(ctx context.Context, field grap
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSmtp_password(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSmtp_sender(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSmtp) (ret graphql.Marshaler) {
@@ -22435,7 +22451,7 @@ func (ec *executionContext) _ConfigSmtp_sender(ctx context.Context, field graphq
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSmtp_sender(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSmtp_user(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSmtp) (ret graphql.Marshaler) {
@@ -22458,7 +22474,7 @@ func (ec *executionContext) _ConfigSmtp_user(ctx context.Context, field graphql.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSmtp_user(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSmtp_port(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSmtp) (ret graphql.Marshaler) {
@@ -22481,7 +22497,7 @@ func (ec *executionContext) _ConfigSmtp_port(ctx context.Context, field graphql.
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSmtp_port(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, errors.New("field of type ConfigPort does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, "ConfigPort")
 }
 
 func (ec *executionContext) _ConfigSmtp_secure(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSmtp) (ret graphql.Marshaler) {
@@ -22504,7 +22520,7 @@ func (ec *executionContext) _ConfigSmtp_secure(ctx context.Context, field graphq
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSmtp_secure(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigSmtp_method(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSmtp) (ret graphql.Marshaler) {
@@ -22527,7 +22543,7 @@ func (ec *executionContext) _ConfigSmtp_method(ctx context.Context, field graphq
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSmtp_method(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSmtp", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStandardOauthProvider_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStandardOauthProvider) (ret graphql.Marshaler) {
@@ -22550,7 +22566,7 @@ func (ec *executionContext) _ConfigStandardOauthProvider_enabled(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStandardOauthProvider_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStandardOauthProvider", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStandardOauthProvider", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigStandardOauthProvider_clientId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStandardOauthProvider) (ret graphql.Marshaler) {
@@ -22573,7 +22589,7 @@ func (ec *executionContext) _ConfigStandardOauthProvider_clientId(ctx context.Co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStandardOauthProvider_clientId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStandardOauthProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStandardOauthProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStandardOauthProvider_clientSecret(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStandardOauthProvider) (ret graphql.Marshaler) {
@@ -22596,7 +22612,7 @@ func (ec *executionContext) _ConfigStandardOauthProvider_clientSecret(ctx contex
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStandardOauthProvider_clientSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStandardOauthProvider", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStandardOauthProvider", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStandardOauthProviderWithScope_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStandardOauthProviderWithScope) (ret graphql.Marshaler) {
@@ -22619,7 +22635,7 @@ func (ec *executionContext) _ConfigStandardOauthProviderWithScope_enabled(ctx co
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStandardOauthProviderWithScope_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigStandardOauthProviderWithScope_audience(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStandardOauthProviderWithScope) (ret graphql.Marshaler) {
@@ -22642,7 +22658,7 @@ func (ec *executionContext) _ConfigStandardOauthProviderWithScope_audience(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStandardOauthProviderWithScope_audience(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStandardOauthProviderWithScope_clientId(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStandardOauthProviderWithScope) (ret graphql.Marshaler) {
@@ -22665,7 +22681,7 @@ func (ec *executionContext) _ConfigStandardOauthProviderWithScope_clientId(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStandardOauthProviderWithScope_clientId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStandardOauthProviderWithScope_scope(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStandardOauthProviderWithScope) (ret graphql.Marshaler) {
@@ -22688,7 +22704,7 @@ func (ec *executionContext) _ConfigStandardOauthProviderWithScope_scope(ctx cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStandardOauthProviderWithScope_scope(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStandardOauthProviderWithScope_clientSecret(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStandardOauthProviderWithScope) (ret graphql.Marshaler) {
@@ -22711,7 +22727,7 @@ func (ec *executionContext) _ConfigStandardOauthProviderWithScope_clientSecret(c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStandardOauthProviderWithScope_clientSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStandardOauthProviderWithScope", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStorage_version(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStorage) (ret graphql.Marshaler) {
@@ -22734,7 +22750,7 @@ func (ec *executionContext) _ConfigStorage_version(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStorage_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStorage", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStorage", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStorage_resources(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStorage) (ret graphql.Marshaler) {
@@ -22885,7 +22901,7 @@ func (ec *executionContext) _ConfigStorageAntivirus_server(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStorageAntivirus_server(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStorageAntivirus", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStorageAntivirus", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigStorageImageTransformer_maxImageOutputDimension(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStorageImageTransformer) (ret graphql.Marshaler) {
@@ -22908,7 +22924,7 @@ func (ec *executionContext) _ConfigStorageImageTransformer_maxImageOutputDimensi
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStorageImageTransformer_maxImageOutputDimension(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStorageImageTransformer", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStorageImageTransformer", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigStorageImageTransformer_maxBlurSigma(ctx context.Context, field graphql.CollectedField, obj *model.ConfigStorageImageTransformer) (ret graphql.Marshaler) {
@@ -22931,7 +22947,7 @@ func (ec *executionContext) _ConfigStorageImageTransformer_maxBlurSigma(ctx cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigStorageImageTransformer_maxBlurSigma(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigStorageImageTransformer", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigStorageImageTransformer", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigSystemConfig_auth(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfig) (ret graphql.Marshaler) {
@@ -23050,7 +23066,7 @@ func (ec *executionContext) _ConfigSystemConfig_persistentVolumesEncrypted(ctx c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfig_persistentVolumesEncrypted(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfig", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfig", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigSystemConfig_envoy(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfig) (ret graphql.Marshaler) {
@@ -23073,7 +23089,7 @@ func (ec *executionContext) _ConfigSystemConfig_envoy(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfig_envoy(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfig", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfig", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigSystemConfigAuth_email(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigAuth) (ret graphql.Marshaler) {
@@ -23160,7 +23176,7 @@ func (ec *executionContext) _ConfigSystemConfigAuthEmailTemplates_s3Key(ctx cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigAuthEmailTemplates_s3Key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigAuthEmailTemplates", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigAuthEmailTemplates", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigGraphql_featureAdvancedGraphql(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigGraphql) (ret graphql.Marshaler) {
@@ -23183,7 +23199,7 @@ func (ec *executionContext) _ConfigSystemConfigGraphql_featureAdvancedGraphql(ct
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigGraphql_featureAdvancedGraphql(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigGraphql", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigGraphql", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgres_enabled(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgres) (ret graphql.Marshaler) {
@@ -23206,7 +23222,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgres_enabled(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgres_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgres_majorVersion(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgres) (ret graphql.Marshaler) {
@@ -23229,7 +23245,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgres_majorVersion(ctx context
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgres_majorVersion(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgres_connectionString(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgres) (ret graphql.Marshaler) {
@@ -23316,7 +23332,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgres_encryptColumnKey(ctx con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgres_encryptColumnKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgres_database(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgres) (ret graphql.Marshaler) {
@@ -23339,7 +23355,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgres_database(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgres_database(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgres_oldEncryptColumnKey(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgres) (ret graphql.Marshaler) {
@@ -23362,7 +23378,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgres_oldEncryptColumnKey(ctx 
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgres_oldEncryptColumnKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgres", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString_backup(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgresConnectionString) (ret graphql.Marshaler) {
@@ -23385,7 +23401,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString_backup(c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgresConnectionString_backup(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresConnectionString", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresConnectionString", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString_hasura(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgresConnectionString) (ret graphql.Marshaler) {
@@ -23408,7 +23424,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString_hasura(c
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgresConnectionString_hasura(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresConnectionString", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresConnectionString", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString_auth(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgresConnectionString) (ret graphql.Marshaler) {
@@ -23431,7 +23447,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString_auth(ctx
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgresConnectionString_auth(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresConnectionString", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresConnectionString", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString_storage(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgresConnectionString) (ret graphql.Marshaler) {
@@ -23454,7 +23470,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString_storage(
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgresConnectionString_storage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresConnectionString", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresConnectionString", field, false, false, "String")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgresDisk_iops(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgresDisk) (ret graphql.Marshaler) {
@@ -23477,7 +23493,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgresDisk_iops(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgresDisk_iops(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresDisk", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresDisk", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _ConfigSystemConfigPostgresDisk_tput(ctx context.Context, field graphql.CollectedField, obj *model.ConfigSystemConfigPostgresDisk) (ret graphql.Marshaler) {
@@ -23500,7 +23516,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgresDisk_tput(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_ConfigSystemConfigPostgresDisk_tput(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresDisk", field, false, false, errors.New("field of type ConfigUint32 does not have child fields"))
+	return graphql.NewScalarFieldContext("ConfigSystemConfigPostgresDisk", field, false, false, "ConfigUint32")
 }
 
 func (ec *executionContext) _InsertRunServiceConfigResponse_serviceID(ctx context.Context, field graphql.CollectedField, obj *model.InsertRunServiceConfigResponse) (ret graphql.Marshaler) {
@@ -23523,7 +23539,7 @@ func (ec *executionContext) _InsertRunServiceConfigResponse_serviceID(ctx contex
 	)
 }
 func (ec *executionContext) fieldContext_InsertRunServiceConfigResponse_serviceID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("InsertRunServiceConfigResponse", field, false, false, errors.New("field of type uuid does not have child fields"))
+	return graphql.NewScalarFieldContext("InsertRunServiceConfigResponse", field, false, false, "uuid")
 }
 
 func (ec *executionContext) _InsertRunServiceConfigResponse_config(ctx context.Context, field graphql.CollectedField, obj *model.InsertRunServiceConfigResponse) (ret graphql.Marshaler) {
@@ -24775,10 +24791,10 @@ func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.C
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Schema) graphql.Marshaler {
-			return ec.marshalO__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx, selections, v)
+			return ec.marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx, selections, v)
 		},
 		true,
-		false,
+		true,
 	)
 }
 func (ec *executionContext) fieldContext_Query___schema(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24814,7 +24830,7 @@ func (ec *executionContext) ___Directive_name(ctx context.Context, field graphql
 	)
 }
 func (ec *executionContext) fieldContext___Directive_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Directive", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Directive", field, false, false, "String")
 }
 
 func (ec *executionContext) ___Directive_description(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
@@ -24837,7 +24853,7 @@ func (ec *executionContext) ___Directive_description(ctx context.Context, field 
 	)
 }
 func (ec *executionContext) fieldContext___Directive_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Directive", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Directive", field, true, false, "String")
 }
 
 func (ec *executionContext) ___Directive_isRepeatable(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
@@ -24860,7 +24876,7 @@ func (ec *executionContext) ___Directive_isRepeatable(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext___Directive_isRepeatable(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Directive", field, false, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("__Directive", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) ___Directive_locations(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
@@ -24883,7 +24899,7 @@ func (ec *executionContext) ___Directive_locations(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext___Directive_locations(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Directive", field, false, false, errors.New("field of type __DirectiveLocation does not have child fields"))
+	return graphql.NewScalarFieldContext("__Directive", field, false, false, "__DirectiveLocation")
 }
 
 func (ec *executionContext) ___Directive_args(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
@@ -24895,7 +24911,8 @@ func (ec *executionContext) ___Directive_args(ctx context.Context, field graphql
 			return ec.fieldContext___Directive_args(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Args, nil
+			fc := graphql.GetFieldContext(ctx)
+			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
@@ -24909,7 +24926,7 @@ func (ec *executionContext) fieldContext___Directive_args(ctx context.Context, f
 	fc = &graphql.FieldContext{
 		Object:     "__Directive",
 		Field:      field,
-		IsMethod:   false,
+		IsMethod:   true,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields___InputValue(ctx, field)
@@ -24949,7 +24966,7 @@ func (ec *executionContext) ___EnumValue_name(ctx context.Context, field graphql
 	)
 }
 func (ec *executionContext) fieldContext___EnumValue_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__EnumValue", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__EnumValue", field, false, false, "String")
 }
 
 func (ec *executionContext) ___EnumValue_description(ctx context.Context, field graphql.CollectedField, obj *introspection.EnumValue) (ret graphql.Marshaler) {
@@ -24972,7 +24989,7 @@ func (ec *executionContext) ___EnumValue_description(ctx context.Context, field 
 	)
 }
 func (ec *executionContext) fieldContext___EnumValue_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__EnumValue", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__EnumValue", field, true, false, "String")
 }
 
 func (ec *executionContext) ___EnumValue_isDeprecated(ctx context.Context, field graphql.CollectedField, obj *introspection.EnumValue) (ret graphql.Marshaler) {
@@ -24995,7 +25012,7 @@ func (ec *executionContext) ___EnumValue_isDeprecated(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext___EnumValue_isDeprecated(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__EnumValue", field, true, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("__EnumValue", field, true, false, "Boolean")
 }
 
 func (ec *executionContext) ___EnumValue_deprecationReason(ctx context.Context, field graphql.CollectedField, obj *introspection.EnumValue) (ret graphql.Marshaler) {
@@ -25018,7 +25035,7 @@ func (ec *executionContext) ___EnumValue_deprecationReason(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext___EnumValue_deprecationReason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__EnumValue", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__EnumValue", field, true, false, "String")
 }
 
 func (ec *executionContext) ___Field_name(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
@@ -25041,7 +25058,7 @@ func (ec *executionContext) ___Field_name(ctx context.Context, field graphql.Col
 	)
 }
 func (ec *executionContext) fieldContext___Field_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Field", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Field", field, false, false, "String")
 }
 
 func (ec *executionContext) ___Field_description(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
@@ -25064,7 +25081,7 @@ func (ec *executionContext) ___Field_description(ctx context.Context, field grap
 	)
 }
 func (ec *executionContext) fieldContext___Field_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Field", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Field", field, true, false, "String")
 }
 
 func (ec *executionContext) ___Field_args(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
@@ -25076,7 +25093,8 @@ func (ec *executionContext) ___Field_args(ctx context.Context, field graphql.Col
 			return ec.fieldContext___Field_args(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Args, nil
+			fc := graphql.GetFieldContext(ctx)
+			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
@@ -25090,7 +25108,7 @@ func (ec *executionContext) fieldContext___Field_args(ctx context.Context, field
 	fc = &graphql.FieldContext{
 		Object:     "__Field",
 		Field:      field,
-		IsMethod:   false,
+		IsMethod:   true,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields___InputValue(ctx, field)
@@ -25162,7 +25180,7 @@ func (ec *executionContext) ___Field_isDeprecated(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext___Field_isDeprecated(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Field", field, true, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("__Field", field, true, false, "Boolean")
 }
 
 func (ec *executionContext) ___Field_deprecationReason(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
@@ -25185,7 +25203,7 @@ func (ec *executionContext) ___Field_deprecationReason(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext___Field_deprecationReason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Field", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Field", field, true, false, "String")
 }
 
 func (ec *executionContext) ___InputValue_name(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
@@ -25208,7 +25226,7 @@ func (ec *executionContext) ___InputValue_name(ctx context.Context, field graphq
 	)
 }
 func (ec *executionContext) fieldContext___InputValue_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__InputValue", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__InputValue", field, false, false, "String")
 }
 
 func (ec *executionContext) ___InputValue_description(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
@@ -25231,7 +25249,7 @@ func (ec *executionContext) ___InputValue_description(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext___InputValue_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__InputValue", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__InputValue", field, true, false, "String")
 }
 
 func (ec *executionContext) ___InputValue_type(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
@@ -25286,7 +25304,7 @@ func (ec *executionContext) ___InputValue_defaultValue(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext___InputValue_defaultValue(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__InputValue", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__InputValue", field, false, false, "String")
 }
 
 func (ec *executionContext) ___InputValue_isDeprecated(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
@@ -25309,7 +25327,7 @@ func (ec *executionContext) ___InputValue_isDeprecated(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext___InputValue_isDeprecated(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__InputValue", field, true, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("__InputValue", field, true, false, "Boolean")
 }
 
 func (ec *executionContext) ___InputValue_deprecationReason(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
@@ -25332,7 +25350,7 @@ func (ec *executionContext) ___InputValue_deprecationReason(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext___InputValue_deprecationReason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__InputValue", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__InputValue", field, true, false, "String")
 }
 
 func (ec *executionContext) ___Schema_description(ctx context.Context, field graphql.CollectedField, obj *introspection.Schema) (ret graphql.Marshaler) {
@@ -25355,7 +25373,7 @@ func (ec *executionContext) ___Schema_description(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext___Schema_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Schema", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Schema", field, true, false, "String")
 }
 
 func (ec *executionContext) ___Schema_types(ctx context.Context, field graphql.CollectedField, obj *introspection.Schema) (ret graphql.Marshaler) {
@@ -25538,7 +25556,7 @@ func (ec *executionContext) ___Type_kind(ctx context.Context, field graphql.Coll
 	)
 }
 func (ec *executionContext) fieldContext___Type_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Type", field, true, false, errors.New("field of type __TypeKind does not have child fields"))
+	return graphql.NewScalarFieldContext("__Type", field, true, false, "__TypeKind")
 }
 
 func (ec *executionContext) ___Type_name(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
@@ -25561,7 +25579,7 @@ func (ec *executionContext) ___Type_name(ctx context.Context, field graphql.Coll
 	)
 }
 func (ec *executionContext) fieldContext___Type_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Type", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Type", field, true, false, "String")
 }
 
 func (ec *executionContext) ___Type_description(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
@@ -25584,7 +25602,7 @@ func (ec *executionContext) ___Type_description(ctx context.Context, field graph
 	)
 }
 func (ec *executionContext) fieldContext___Type_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Type", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Type", field, true, false, "String")
 }
 
 func (ec *executionContext) ___Type_specifiedByURL(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
@@ -25607,7 +25625,7 @@ func (ec *executionContext) ___Type_specifiedByURL(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext___Type_specifiedByURL(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Type", field, true, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("__Type", field, true, false, "String")
 }
 
 func (ec *executionContext) ___Type_fields(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
@@ -25771,7 +25789,8 @@ func (ec *executionContext) ___Type_inputFields(ctx context.Context, field graph
 			return ec.fieldContext___Type_inputFields(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.InputFields(), nil
+			fc := graphql.GetFieldContext(ctx)
+			return obj.VisibleInputFields(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
@@ -25781,7 +25800,7 @@ func (ec *executionContext) ___Type_inputFields(ctx context.Context, field graph
 		false,
 	)
 }
-func (ec *executionContext) fieldContext___Type_inputFields(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext___Type_inputFields(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "__Type",
 		Field:      field,
@@ -25790,6 +25809,17 @@ func (ec *executionContext) fieldContext___Type_inputFields(_ context.Context, f
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields___InputValue(ctx, field)
 		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field___Type_inputFields_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -25846,7 +25876,7 @@ func (ec *executionContext) ___Type_isOneOf(ctx context.Context, field graphql.C
 	)
 }
 func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("__Type", field, true, false, errors.New("field of type Boolean does not have child fields"))
+	return graphql.NewScalarFieldContext("__Type", field, true, false, "Boolean")
 }
 
 // endregion **************************** field.gotpl *****************************
@@ -25904,6 +25934,18 @@ func (ec *executionContext) unmarshalInputConfigAIAutoEmbeddingsComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigAIAutoEmbeddingsComparisonExp unmarshals raw into the ConfigAIAutoEmbeddingsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAIAutoEmbeddingsComparisonExp(ctx context.Context, raw any) (model.ConfigAIAutoEmbeddingsComparisonExp, error) {
+	var out model.ConfigAIAutoEmbeddingsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAIAutoEmbeddingsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAIAutoEmbeddingsInsertInput(ctx context.Context, obj any) (model.ConfigAIAutoEmbeddingsInsertInput, error) {
 	var it model.ConfigAIAutoEmbeddingsInsertInput
 	if obj == nil {
@@ -25932,6 +25974,18 @@ func (ec *executionContext) unmarshalInputConfigAIAutoEmbeddingsInsertInput(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAIAutoEmbeddingsInsertInput unmarshals raw into the ConfigAIAutoEmbeddingsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAIAutoEmbeddingsInsertInput(ctx context.Context, raw any) (model.ConfigAIAutoEmbeddingsInsertInput, error) {
+	var out model.ConfigAIAutoEmbeddingsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAIAutoEmbeddingsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAIComparisonExp(ctx context.Context, obj any) (model.ConfigAIComparisonExp, error) {
@@ -26013,6 +26067,18 @@ func (ec *executionContext) unmarshalInputConfigAIComparisonExp(ctx context.Cont
 	return it, nil
 }
 
+// UnmarshalConfigAIComparisonExp unmarshals raw into the ConfigAIComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAIComparisonExp(ctx context.Context, raw any) (model.ConfigAIComparisonExp, error) {
+	var out model.ConfigAIComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAIComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAIInsertInput(ctx context.Context, obj any) (model.ConfigAIInsertInput, error) {
 	var it model.ConfigAIInsertInput
 	if obj == nil {
@@ -26069,6 +26135,18 @@ func (ec *executionContext) unmarshalInputConfigAIInsertInput(ctx context.Contex
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAIInsertInput unmarshals raw into the ConfigAIInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAIInsertInput(ctx context.Context, raw any) (model.ConfigAIInsertInput, error) {
+	var out model.ConfigAIInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAIInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAIOpenaiComparisonExp(ctx context.Context, obj any) (model.ConfigAIOpenaiComparisonExp, error) {
@@ -26129,6 +26207,18 @@ func (ec *executionContext) unmarshalInputConfigAIOpenaiComparisonExp(ctx contex
 	return it, nil
 }
 
+// UnmarshalConfigAIOpenaiComparisonExp unmarshals raw into the ConfigAIOpenaiComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAIOpenaiComparisonExp(ctx context.Context, raw any) (model.ConfigAIOpenaiComparisonExp, error) {
+	var out model.ConfigAIOpenaiComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAIOpenaiComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAIOpenaiInsertInput(ctx context.Context, obj any) (model.ConfigAIOpenaiInsertInput, error) {
 	var it model.ConfigAIOpenaiInsertInput
 	if obj == nil {
@@ -26164,6 +26254,18 @@ func (ec *executionContext) unmarshalInputConfigAIOpenaiInsertInput(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAIOpenaiInsertInput unmarshals raw into the ConfigAIOpenaiInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAIOpenaiInsertInput(ctx context.Context, raw any) (model.ConfigAIOpenaiInsertInput, error) {
+	var out model.ConfigAIOpenaiInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAIOpenaiInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAIResourcesComparisonExp(ctx context.Context, obj any) (model.ConfigAIResourcesComparisonExp, error) {
@@ -26217,6 +26319,18 @@ func (ec *executionContext) unmarshalInputConfigAIResourcesComparisonExp(ctx con
 	return it, nil
 }
 
+// UnmarshalConfigAIResourcesComparisonExp unmarshals raw into the ConfigAIResourcesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAIResourcesComparisonExp(ctx context.Context, raw any) (model.ConfigAIResourcesComparisonExp, error) {
+	var out model.ConfigAIResourcesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAIResourcesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAIResourcesInsertInput(ctx context.Context, obj any) (model.ConfigAIResourcesInsertInput, error) {
 	var it model.ConfigAIResourcesInsertInput
 	if obj == nil {
@@ -26245,6 +26359,18 @@ func (ec *executionContext) unmarshalInputConfigAIResourcesInsertInput(ctx conte
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAIResourcesInsertInput unmarshals raw into the ConfigAIResourcesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAIResourcesInsertInput(ctx context.Context, raw any) (model.ConfigAIResourcesInsertInput, error) {
+	var out model.ConfigAIResourcesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAIResourcesInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthComparisonExp(ctx context.Context, obj any) (model.ConfigAuthComparisonExp, error) {
@@ -26382,6 +26508,18 @@ func (ec *executionContext) unmarshalInputConfigAuthComparisonExp(ctx context.Co
 	return it, nil
 }
 
+// UnmarshalConfigAuthComparisonExp unmarshals raw into the ConfigAuthComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthComparisonExp(ctx context.Context, raw any) (model.ConfigAuthComparisonExp, error) {
+	var out model.ConfigAuthComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthElevatedPrivilegesComparisonExp(ctx context.Context, obj any) (model.ConfigAuthElevatedPrivilegesComparisonExp, error) {
 	var it model.ConfigAuthElevatedPrivilegesComparisonExp
 	if obj == nil {
@@ -26433,6 +26571,18 @@ func (ec *executionContext) unmarshalInputConfigAuthElevatedPrivilegesComparison
 	return it, nil
 }
 
+// UnmarshalConfigAuthElevatedPrivilegesComparisonExp unmarshals raw into the ConfigAuthElevatedPrivilegesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthElevatedPrivilegesComparisonExp(ctx context.Context, raw any) (model.ConfigAuthElevatedPrivilegesComparisonExp, error) {
+	var out model.ConfigAuthElevatedPrivilegesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthElevatedPrivilegesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthElevatedPrivilegesInsertInput(ctx context.Context, obj any) (model.ConfigAuthElevatedPrivilegesInsertInput, error) {
 	var it model.ConfigAuthElevatedPrivilegesInsertInput
 	if obj == nil {
@@ -26461,6 +26611,18 @@ func (ec *executionContext) unmarshalInputConfigAuthElevatedPrivilegesInsertInpu
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthElevatedPrivilegesInsertInput unmarshals raw into the ConfigAuthElevatedPrivilegesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthElevatedPrivilegesInsertInput(ctx context.Context, raw any) (model.ConfigAuthElevatedPrivilegesInsertInput, error) {
+	var out model.ConfigAuthElevatedPrivilegesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthElevatedPrivilegesInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthInsertInput(ctx context.Context, obj any) (model.ConfigAuthInsertInput, error) {
@@ -26577,6 +26739,18 @@ func (ec *executionContext) unmarshalInputConfigAuthInsertInput(ctx context.Cont
 	return it, nil
 }
 
+// UnmarshalConfigAuthInsertInput unmarshals raw into the ConfigAuthInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthInsertInput(ctx context.Context, raw any) (model.ConfigAuthInsertInput, error) {
+	var out model.ConfigAuthInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodAnonymousComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodAnonymousComparisonExp, error) {
 	var it model.ConfigAuthMethodAnonymousComparisonExp
 	if obj == nil {
@@ -26628,6 +26802,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodAnonymousComparisonExp
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodAnonymousComparisonExp unmarshals raw into the ConfigAuthMethodAnonymousComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodAnonymousComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodAnonymousComparisonExp, error) {
+	var out model.ConfigAuthMethodAnonymousComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodAnonymousComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodAnonymousInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodAnonymousInsertInput, error) {
 	var it model.ConfigAuthMethodAnonymousInsertInput
 	if obj == nil {
@@ -26656,6 +26842,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodAnonymousInsertInput(c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodAnonymousInsertInput unmarshals raw into the ConfigAuthMethodAnonymousInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodAnonymousInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodAnonymousInsertInput, error) {
+	var out model.ConfigAuthMethodAnonymousInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodAnonymousInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodComparisonExp, error) {
@@ -26758,6 +26956,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodComparisonExp(ctx cont
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodComparisonExp unmarshals raw into the ConfigAuthMethodComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodComparisonExp, error) {
+	var out model.ConfigAuthMethodComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodEmailPasswordComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodEmailPasswordComparisonExp, error) {
 	var it model.ConfigAuthMethodEmailPasswordComparisonExp
 	if obj == nil {
@@ -26823,6 +27033,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodEmailPasswordCompariso
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodEmailPasswordComparisonExp unmarshals raw into the ConfigAuthMethodEmailPasswordComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodEmailPasswordComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodEmailPasswordComparisonExp, error) {
+	var out model.ConfigAuthMethodEmailPasswordComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodEmailPasswordComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodEmailPasswordInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodEmailPasswordInsertInput, error) {
 	var it model.ConfigAuthMethodEmailPasswordInsertInput
 	if obj == nil {
@@ -26865,6 +27087,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodEmailPasswordInsertInp
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodEmailPasswordInsertInput unmarshals raw into the ConfigAuthMethodEmailPasswordInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodEmailPasswordInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodEmailPasswordInsertInput, error) {
+	var out model.ConfigAuthMethodEmailPasswordInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodEmailPasswordInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodEmailPasswordlessComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodEmailPasswordlessComparisonExp, error) {
@@ -26918,6 +27152,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodEmailPasswordlessCompa
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodEmailPasswordlessComparisonExp unmarshals raw into the ConfigAuthMethodEmailPasswordlessComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodEmailPasswordlessComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodEmailPasswordlessComparisonExp, error) {
+	var out model.ConfigAuthMethodEmailPasswordlessComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodEmailPasswordlessComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodEmailPasswordlessInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodEmailPasswordlessInsertInput, error) {
 	var it model.ConfigAuthMethodEmailPasswordlessInsertInput
 	if obj == nil {
@@ -26946,6 +27192,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodEmailPasswordlessInser
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodEmailPasswordlessInsertInput unmarshals raw into the ConfigAuthMethodEmailPasswordlessInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodEmailPasswordlessInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodEmailPasswordlessInsertInput, error) {
+	var out model.ConfigAuthMethodEmailPasswordlessInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodEmailPasswordlessInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodInsertInput, error) {
@@ -27025,6 +27283,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodInsertInput(ctx contex
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodInsertInput unmarshals raw into the ConfigAuthMethodInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodInsertInput, error) {
+	var out model.ConfigAuthMethodInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthAppleComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOauthAppleComparisonExp, error) {
@@ -27120,6 +27390,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthAppleComparisonEx
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOauthAppleComparisonExp unmarshals raw into the ConfigAuthMethodOauthAppleComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthAppleComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOauthAppleComparisonExp, error) {
+	var out model.ConfigAuthMethodOauthAppleComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthAppleComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthAppleInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOauthAppleInsertInput, error) {
 	var it model.ConfigAuthMethodOauthAppleInsertInput
 	if obj == nil {
@@ -27190,6 +27472,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthAppleInsertInput(
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodOauthAppleInsertInput unmarshals raw into the ConfigAuthMethodOauthAppleInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthAppleInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOauthAppleInsertInput, error) {
+	var out model.ConfigAuthMethodOauthAppleInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthAppleInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthAzureadComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOauthAzureadComparisonExp, error) {
@@ -27264,6 +27558,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthAzureadComparison
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOauthAzureadComparisonExp unmarshals raw into the ConfigAuthMethodOauthAzureadComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthAzureadComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOauthAzureadComparisonExp, error) {
+	var out model.ConfigAuthMethodOauthAzureadComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthAzureadComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthAzureadInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOauthAzureadInsertInput, error) {
 	var it model.ConfigAuthMethodOauthAzureadInsertInput
 	if obj == nil {
@@ -27313,6 +27619,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthAzureadInsertInpu
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodOauthAzureadInsertInput unmarshals raw into the ConfigAuthMethodOauthAzureadInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthAzureadInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOauthAzureadInsertInput, error) {
+	var out model.ConfigAuthMethodOauthAzureadInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthAzureadInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOauthComparisonExp, error) {
@@ -27471,6 +27789,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthComparisonExp(ctx
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOauthComparisonExp unmarshals raw into the ConfigAuthMethodOauthComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOauthComparisonExp, error) {
+	var out model.ConfigAuthMethodOauthComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthEntraidComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOauthEntraidComparisonExp, error) {
 	var it model.ConfigAuthMethodOauthEntraidComparisonExp
 	if obj == nil {
@@ -27543,6 +27873,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthEntraidComparison
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOauthEntraidComparisonExp unmarshals raw into the ConfigAuthMethodOauthEntraidComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthEntraidComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOauthEntraidComparisonExp, error) {
+	var out model.ConfigAuthMethodOauthEntraidComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthEntraidComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthEntraidInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOauthEntraidInsertInput, error) {
 	var it model.ConfigAuthMethodOauthEntraidInsertInput
 	if obj == nil {
@@ -27592,6 +27934,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthEntraidInsertInpu
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodOauthEntraidInsertInput unmarshals raw into the ConfigAuthMethodOauthEntraidInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthEntraidInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOauthEntraidInsertInput, error) {
+	var out model.ConfigAuthMethodOauthEntraidInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthEntraidInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOauthInsertInput, error) {
@@ -27729,6 +28083,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthInsertInput(ctx c
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOauthInsertInput unmarshals raw into the ConfigAuthMethodOauthInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOauthInsertInput, error) {
+	var out model.ConfigAuthMethodOauthInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthTwitterComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOauthTwitterComparisonExp, error) {
 	var it model.ConfigAuthMethodOauthTwitterComparisonExp
 	if obj == nil {
@@ -27794,6 +28160,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthTwitterComparison
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOauthTwitterComparisonExp unmarshals raw into the ConfigAuthMethodOauthTwitterComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthTwitterComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOauthTwitterComparisonExp, error) {
+	var out model.ConfigAuthMethodOauthTwitterComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthTwitterComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthTwitterInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOauthTwitterInsertInput, error) {
 	var it model.ConfigAuthMethodOauthTwitterInsertInput
 	if obj == nil {
@@ -27836,6 +28214,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthTwitterInsertInpu
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodOauthTwitterInsertInput unmarshals raw into the ConfigAuthMethodOauthTwitterInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthTwitterInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOauthTwitterInsertInput, error) {
+	var out model.ConfigAuthMethodOauthTwitterInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthTwitterInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthWorkosComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOauthWorkosComparisonExp, error) {
@@ -27917,6 +28307,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthWorkosComparisonE
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOauthWorkosComparisonExp unmarshals raw into the ConfigAuthMethodOauthWorkosComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthWorkosComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOauthWorkosComparisonExp, error) {
+	var out model.ConfigAuthMethodOauthWorkosComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthWorkosComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOauthWorkosInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOauthWorkosInsertInput, error) {
 	var it model.ConfigAuthMethodOauthWorkosInsertInput
 	if obj == nil {
@@ -27973,6 +28375,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOauthWorkosInsertInput
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodOauthWorkosInsertInput unmarshals raw into the ConfigAuthMethodOauthWorkosInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOauthWorkosInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOauthWorkosInsertInput, error) {
+	var out model.ConfigAuthMethodOauthWorkosInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOauthWorkosInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodOtpComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOtpComparisonExp, error) {
@@ -28033,6 +28447,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOtpComparisonExp(ctx c
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOtpComparisonExp unmarshals raw into the ConfigAuthMethodOtpComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOtpComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOtpComparisonExp, error) {
+	var out model.ConfigAuthMethodOtpComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOtpComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOtpEmailComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOtpEmailComparisonExp, error) {
 	var it model.ConfigAuthMethodOtpEmailComparisonExp
 	if obj == nil {
@@ -28084,6 +28510,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOtpEmailComparisonExp(
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOtpEmailComparisonExp unmarshals raw into the ConfigAuthMethodOtpEmailComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOtpEmailComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOtpEmailComparisonExp, error) {
+	var out model.ConfigAuthMethodOtpEmailComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOtpEmailComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOtpEmailInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOtpEmailInsertInput, error) {
 	var it model.ConfigAuthMethodOtpEmailInsertInput
 	if obj == nil {
@@ -28112,6 +28550,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOtpEmailInsertInput(ct
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodOtpEmailInsertInput unmarshals raw into the ConfigAuthMethodOtpEmailInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOtpEmailInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOtpEmailInsertInput, error) {
+	var out model.ConfigAuthMethodOtpEmailInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOtpEmailInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodOtpInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOtpInsertInput, error) {
@@ -28149,6 +28599,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOtpInsertInput(ctx con
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodOtpInsertInput unmarshals raw into the ConfigAuthMethodOtpInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOtpInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOtpInsertInput, error) {
+	var out model.ConfigAuthMethodOtpInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOtpInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodOtpSmsComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodOtpSmsComparisonExp, error) {
@@ -28202,6 +28664,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOtpSmsComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodOtpSmsComparisonExp unmarshals raw into the ConfigAuthMethodOtpSmsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOtpSmsComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodOtpSmsComparisonExp, error) {
+	var out model.ConfigAuthMethodOtpSmsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOtpSmsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodOtpSmsInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodOtpSmsInsertInput, error) {
 	var it model.ConfigAuthMethodOtpSmsInsertInput
 	if obj == nil {
@@ -28230,6 +28704,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodOtpSmsInsertInput(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodOtpSmsInsertInput unmarshals raw into the ConfigAuthMethodOtpSmsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodOtpSmsInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodOtpSmsInsertInput, error) {
+	var out model.ConfigAuthMethodOtpSmsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodOtpSmsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodSmsPasswordlessComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodSmsPasswordlessComparisonExp, error) {
@@ -28283,6 +28769,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodSmsPasswordlessCompari
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodSmsPasswordlessComparisonExp unmarshals raw into the ConfigAuthMethodSmsPasswordlessComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodSmsPasswordlessComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodSmsPasswordlessComparisonExp, error) {
+	var out model.ConfigAuthMethodSmsPasswordlessComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodSmsPasswordlessComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodSmsPasswordlessInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodSmsPasswordlessInsertInput, error) {
 	var it model.ConfigAuthMethodSmsPasswordlessInsertInput
 	if obj == nil {
@@ -28311,6 +28809,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodSmsPasswordlessInsertI
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodSmsPasswordlessInsertInput unmarshals raw into the ConfigAuthMethodSmsPasswordlessInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodSmsPasswordlessInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodSmsPasswordlessInsertInput, error) {
+	var out model.ConfigAuthMethodSmsPasswordlessInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodSmsPasswordlessInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnAttestationComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodWebauthnAttestationComparisonExp, error) {
@@ -28364,6 +28874,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnAttestationCom
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodWebauthnAttestationComparisonExp unmarshals raw into the ConfigAuthMethodWebauthnAttestationComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodWebauthnAttestationComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodWebauthnAttestationComparisonExp, error) {
+	var out model.ConfigAuthMethodWebauthnAttestationComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodWebauthnAttestationComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnAttestationInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodWebauthnAttestationInsertInput, error) {
 	var it model.ConfigAuthMethodWebauthnAttestationInsertInput
 	if obj == nil {
@@ -28392,6 +28914,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnAttestationIns
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodWebauthnAttestationInsertInput unmarshals raw into the ConfigAuthMethodWebauthnAttestationInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodWebauthnAttestationInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodWebauthnAttestationInsertInput, error) {
+	var out model.ConfigAuthMethodWebauthnAttestationInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodWebauthnAttestationInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodWebauthnComparisonExp, error) {
@@ -28459,6 +28993,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnComparisonExp(
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodWebauthnComparisonExp unmarshals raw into the ConfigAuthMethodWebauthnComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodWebauthnComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodWebauthnComparisonExp, error) {
+	var out model.ConfigAuthMethodWebauthnComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodWebauthnComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodWebauthnInsertInput, error) {
 	var it model.ConfigAuthMethodWebauthnInsertInput
 	if obj == nil {
@@ -28501,6 +29047,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnInsertInput(ct
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodWebauthnInsertInput unmarshals raw into the ConfigAuthMethodWebauthnInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodWebauthnInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodWebauthnInsertInput, error) {
+	var out model.ConfigAuthMethodWebauthnInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodWebauthnInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnRelyingPartyComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMethodWebauthnRelyingPartyComparisonExp, error) {
@@ -28568,6 +29126,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnRelyingPartyCo
 	return it, nil
 }
 
+// UnmarshalConfigAuthMethodWebauthnRelyingPartyComparisonExp unmarshals raw into the ConfigAuthMethodWebauthnRelyingPartyComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodWebauthnRelyingPartyComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMethodWebauthnRelyingPartyComparisonExp, error) {
+	var out model.ConfigAuthMethodWebauthnRelyingPartyComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodWebauthnRelyingPartyComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnRelyingPartyInsertInput(ctx context.Context, obj any) (model.ConfigAuthMethodWebauthnRelyingPartyInsertInput, error) {
 	var it model.ConfigAuthMethodWebauthnRelyingPartyInsertInput
 	if obj == nil {
@@ -28610,6 +29180,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMethodWebauthnRelyingPartyIn
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMethodWebauthnRelyingPartyInsertInput unmarshals raw into the ConfigAuthMethodWebauthnRelyingPartyInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMethodWebauthnRelyingPartyInsertInput(ctx context.Context, raw any) (model.ConfigAuthMethodWebauthnRelyingPartyInsertInput, error) {
+	var out model.ConfigAuthMethodWebauthnRelyingPartyInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMethodWebauthnRelyingPartyInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthMiscComparisonExp(ctx context.Context, obj any) (model.ConfigAuthMiscComparisonExp, error) {
@@ -28663,6 +29245,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMiscComparisonExp(ctx contex
 	return it, nil
 }
 
+// UnmarshalConfigAuthMiscComparisonExp unmarshals raw into the ConfigAuthMiscComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMiscComparisonExp(ctx context.Context, raw any) (model.ConfigAuthMiscComparisonExp, error) {
+	var out model.ConfigAuthMiscComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMiscComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthMiscInsertInput(ctx context.Context, obj any) (model.ConfigAuthMiscInsertInput, error) {
 	var it model.ConfigAuthMiscInsertInput
 	if obj == nil {
@@ -28691,6 +29285,18 @@ func (ec *executionContext) unmarshalInputConfigAuthMiscInsertInput(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthMiscInsertInput unmarshals raw into the ConfigAuthMiscInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthMiscInsertInput(ctx context.Context, raw any) (model.ConfigAuthMiscInsertInput, error) {
+	var out model.ConfigAuthMiscInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthMiscInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderAccessTokenComparisonExp(ctx context.Context, obj any) (model.ConfigAuthOauth2ProviderAccessTokenComparisonExp, error) {
@@ -28744,6 +29350,18 @@ func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderAccessTokenCom
 	return it, nil
 }
 
+// UnmarshalConfigAuthOauth2ProviderAccessTokenComparisonExp unmarshals raw into the ConfigAuthOauth2ProviderAccessTokenComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthOauth2ProviderAccessTokenComparisonExp(ctx context.Context, raw any) (model.ConfigAuthOauth2ProviderAccessTokenComparisonExp, error) {
+	var out model.ConfigAuthOauth2ProviderAccessTokenComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthOauth2ProviderAccessTokenComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderAccessTokenInsertInput(ctx context.Context, obj any) (model.ConfigAuthOauth2ProviderAccessTokenInsertInput, error) {
 	var it model.ConfigAuthOauth2ProviderAccessTokenInsertInput
 	if obj == nil {
@@ -28772,6 +29390,18 @@ func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderAccessTokenIns
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthOauth2ProviderAccessTokenInsertInput unmarshals raw into the ConfigAuthOauth2ProviderAccessTokenInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthOauth2ProviderAccessTokenInsertInput(ctx context.Context, raw any) (model.ConfigAuthOauth2ProviderAccessTokenInsertInput, error) {
+	var out model.ConfigAuthOauth2ProviderAccessTokenInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthOauth2ProviderAccessTokenInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp(ctx context.Context, obj any) (model.ConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp, error) {
@@ -28825,6 +29455,18 @@ func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderClientIdMetada
 	return it, nil
 }
 
+// UnmarshalConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp unmarshals raw into the ConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp(ctx context.Context, raw any) (model.ConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp, error) {
+	var out model.ConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput(ctx context.Context, obj any) (model.ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput, error) {
 	var it model.ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput
 	if obj == nil {
@@ -28853,6 +29495,18 @@ func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderClientIdMetada
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput unmarshals raw into the ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput(ctx context.Context, raw any) (model.ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput, error) {
+	var out model.ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderComparisonExp(ctx context.Context, obj any) (model.ConfigAuthOauth2ProviderComparisonExp, error) {
@@ -28934,6 +29588,18 @@ func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderComparisonExp(
 	return it, nil
 }
 
+// UnmarshalConfigAuthOauth2ProviderComparisonExp unmarshals raw into the ConfigAuthOauth2ProviderComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthOauth2ProviderComparisonExp(ctx context.Context, raw any) (model.ConfigAuthOauth2ProviderComparisonExp, error) {
+	var out model.ConfigAuthOauth2ProviderComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthOauth2ProviderComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderInsertInput(ctx context.Context, obj any) (model.ConfigAuthOauth2ProviderInsertInput, error) {
 	var it model.ConfigAuthOauth2ProviderInsertInput
 	if obj == nil {
@@ -28992,6 +29658,18 @@ func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderInsertInput(ct
 	return it, nil
 }
 
+// UnmarshalConfigAuthOauth2ProviderInsertInput unmarshals raw into the ConfigAuthOauth2ProviderInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthOauth2ProviderInsertInput(ctx context.Context, raw any) (model.ConfigAuthOauth2ProviderInsertInput, error) {
+	var out model.ConfigAuthOauth2ProviderInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthOauth2ProviderInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderRefreshTokenComparisonExp(ctx context.Context, obj any) (model.ConfigAuthOauth2ProviderRefreshTokenComparisonExp, error) {
 	var it model.ConfigAuthOauth2ProviderRefreshTokenComparisonExp
 	if obj == nil {
@@ -29043,6 +29721,18 @@ func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderRefreshTokenCo
 	return it, nil
 }
 
+// UnmarshalConfigAuthOauth2ProviderRefreshTokenComparisonExp unmarshals raw into the ConfigAuthOauth2ProviderRefreshTokenComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthOauth2ProviderRefreshTokenComparisonExp(ctx context.Context, raw any) (model.ConfigAuthOauth2ProviderRefreshTokenComparisonExp, error) {
+	var out model.ConfigAuthOauth2ProviderRefreshTokenComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthOauth2ProviderRefreshTokenComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderRefreshTokenInsertInput(ctx context.Context, obj any) (model.ConfigAuthOauth2ProviderRefreshTokenInsertInput, error) {
 	var it model.ConfigAuthOauth2ProviderRefreshTokenInsertInput
 	if obj == nil {
@@ -29071,6 +29761,18 @@ func (ec *executionContext) unmarshalInputConfigAuthOauth2ProviderRefreshTokenIn
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthOauth2ProviderRefreshTokenInsertInput unmarshals raw into the ConfigAuthOauth2ProviderRefreshTokenInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthOauth2ProviderRefreshTokenInsertInput(ctx context.Context, raw any) (model.ConfigAuthOauth2ProviderRefreshTokenInsertInput, error) {
+	var out model.ConfigAuthOauth2ProviderRefreshTokenInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthOauth2ProviderRefreshTokenInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthRateLimitComparisonExp(ctx context.Context, obj any) (model.ConfigAuthRateLimitComparisonExp, error) {
@@ -29159,6 +29861,18 @@ func (ec *executionContext) unmarshalInputConfigAuthRateLimitComparisonExp(ctx c
 	return it, nil
 }
 
+// UnmarshalConfigAuthRateLimitComparisonExp unmarshals raw into the ConfigAuthRateLimitComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthRateLimitComparisonExp(ctx context.Context, raw any) (model.ConfigAuthRateLimitComparisonExp, error) {
+	var out model.ConfigAuthRateLimitComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthRateLimitComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthRateLimitInsertInput(ctx context.Context, obj any) (model.ConfigAuthRateLimitInsertInput, error) {
 	var it model.ConfigAuthRateLimitInsertInput
 	if obj == nil {
@@ -29224,6 +29938,18 @@ func (ec *executionContext) unmarshalInputConfigAuthRateLimitInsertInput(ctx con
 	return it, nil
 }
 
+// UnmarshalConfigAuthRateLimitInsertInput unmarshals raw into the ConfigAuthRateLimitInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthRateLimitInsertInput(ctx context.Context, raw any) (model.ConfigAuthRateLimitInsertInput, error) {
+	var out model.ConfigAuthRateLimitInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthRateLimitInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthRedirectionsComparisonExp(ctx context.Context, obj any) (model.ConfigAuthRedirectionsComparisonExp, error) {
 	var it model.ConfigAuthRedirectionsComparisonExp
 	if obj == nil {
@@ -29282,6 +30008,18 @@ func (ec *executionContext) unmarshalInputConfigAuthRedirectionsComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigAuthRedirectionsComparisonExp unmarshals raw into the ConfigAuthRedirectionsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthRedirectionsComparisonExp(ctx context.Context, raw any) (model.ConfigAuthRedirectionsComparisonExp, error) {
+	var out model.ConfigAuthRedirectionsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthRedirectionsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthRedirectionsInsertInput(ctx context.Context, obj any) (model.ConfigAuthRedirectionsInsertInput, error) {
 	var it model.ConfigAuthRedirectionsInsertInput
 	if obj == nil {
@@ -29317,6 +30055,18 @@ func (ec *executionContext) unmarshalInputConfigAuthRedirectionsInsertInput(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthRedirectionsInsertInput unmarshals raw into the ConfigAuthRedirectionsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthRedirectionsInsertInput(ctx context.Context, raw any) (model.ConfigAuthRedirectionsInsertInput, error) {
+	var out model.ConfigAuthRedirectionsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthRedirectionsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthSessionAccessTokenComparisonExp(ctx context.Context, obj any) (model.ConfigAuthSessionAccessTokenComparisonExp, error) {
@@ -29377,6 +30127,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSessionAccessTokenComparison
 	return it, nil
 }
 
+// UnmarshalConfigAuthSessionAccessTokenComparisonExp unmarshals raw into the ConfigAuthSessionAccessTokenComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSessionAccessTokenComparisonExp(ctx context.Context, raw any) (model.ConfigAuthSessionAccessTokenComparisonExp, error) {
+	var out model.ConfigAuthSessionAccessTokenComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSessionAccessTokenComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthSessionAccessTokenInsertInput(ctx context.Context, obj any) (model.ConfigAuthSessionAccessTokenInsertInput, error) {
 	var it model.ConfigAuthSessionAccessTokenInsertInput
 	if obj == nil {
@@ -29412,6 +30174,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSessionAccessTokenInsertInpu
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthSessionAccessTokenInsertInput unmarshals raw into the ConfigAuthSessionAccessTokenInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSessionAccessTokenInsertInput(ctx context.Context, raw any) (model.ConfigAuthSessionAccessTokenInsertInput, error) {
+	var out model.ConfigAuthSessionAccessTokenInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSessionAccessTokenInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthSessionComparisonExp(ctx context.Context, obj any) (model.ConfigAuthSessionComparisonExp, error) {
@@ -29472,6 +30246,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSessionComparisonExp(ctx con
 	return it, nil
 }
 
+// UnmarshalConfigAuthSessionComparisonExp unmarshals raw into the ConfigAuthSessionComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSessionComparisonExp(ctx context.Context, raw any) (model.ConfigAuthSessionComparisonExp, error) {
+	var out model.ConfigAuthSessionComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSessionComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthSessionInsertInput(ctx context.Context, obj any) (model.ConfigAuthSessionInsertInput, error) {
 	var it model.ConfigAuthSessionInsertInput
 	if obj == nil {
@@ -29507,6 +30293,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSessionInsertInput(ctx conte
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthSessionInsertInput unmarshals raw into the ConfigAuthSessionInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSessionInsertInput(ctx context.Context, raw any) (model.ConfigAuthSessionInsertInput, error) {
+	var out model.ConfigAuthSessionInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSessionInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthSessionRefreshTokenComparisonExp(ctx context.Context, obj any) (model.ConfigAuthSessionRefreshTokenComparisonExp, error) {
@@ -29560,6 +30358,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSessionRefreshTokenCompariso
 	return it, nil
 }
 
+// UnmarshalConfigAuthSessionRefreshTokenComparisonExp unmarshals raw into the ConfigAuthSessionRefreshTokenComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSessionRefreshTokenComparisonExp(ctx context.Context, raw any) (model.ConfigAuthSessionRefreshTokenComparisonExp, error) {
+	var out model.ConfigAuthSessionRefreshTokenComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSessionRefreshTokenComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthSessionRefreshTokenInsertInput(ctx context.Context, obj any) (model.ConfigAuthSessionRefreshTokenInsertInput, error) {
 	var it model.ConfigAuthSessionRefreshTokenInsertInput
 	if obj == nil {
@@ -29588,6 +30398,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSessionRefreshTokenInsertInp
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthSessionRefreshTokenInsertInput unmarshals raw into the ConfigAuthSessionRefreshTokenInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSessionRefreshTokenInsertInput(ctx context.Context, raw any) (model.ConfigAuthSessionRefreshTokenInsertInput, error) {
+	var out model.ConfigAuthSessionRefreshTokenInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSessionRefreshTokenInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthSignUpComparisonExp(ctx context.Context, obj any) (model.ConfigAuthSignUpComparisonExp, error) {
@@ -29662,6 +30484,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSignUpComparisonExp(ctx cont
 	return it, nil
 }
 
+// UnmarshalConfigAuthSignUpComparisonExp unmarshals raw into the ConfigAuthSignUpComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSignUpComparisonExp(ctx context.Context, raw any) (model.ConfigAuthSignUpComparisonExp, error) {
+	var out model.ConfigAuthSignUpComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSignUpComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthSignUpInsertInput(ctx context.Context, obj any) (model.ConfigAuthSignUpInsertInput, error) {
 	var it model.ConfigAuthSignUpInsertInput
 	if obj == nil {
@@ -29711,6 +30545,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSignUpInsertInput(ctx contex
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthSignUpInsertInput unmarshals raw into the ConfigAuthSignUpInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSignUpInsertInput(ctx context.Context, raw any) (model.ConfigAuthSignUpInsertInput, error) {
+	var out model.ConfigAuthSignUpInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSignUpInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthSignUpTurnstileComparisonExp(ctx context.Context, obj any) (model.ConfigAuthSignUpTurnstileComparisonExp, error) {
@@ -29764,6 +30610,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSignUpTurnstileComparisonExp
 	return it, nil
 }
 
+// UnmarshalConfigAuthSignUpTurnstileComparisonExp unmarshals raw into the ConfigAuthSignUpTurnstileComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSignUpTurnstileComparisonExp(ctx context.Context, raw any) (model.ConfigAuthSignUpTurnstileComparisonExp, error) {
+	var out model.ConfigAuthSignUpTurnstileComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSignUpTurnstileComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthSignUpTurnstileInsertInput(ctx context.Context, obj any) (model.ConfigAuthSignUpTurnstileInsertInput, error) {
 	var it model.ConfigAuthSignUpTurnstileInsertInput
 	if obj == nil {
@@ -29792,6 +30650,18 @@ func (ec *executionContext) unmarshalInputConfigAuthSignUpTurnstileInsertInput(c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthSignUpTurnstileInsertInput unmarshals raw into the ConfigAuthSignUpTurnstileInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthSignUpTurnstileInsertInput(ctx context.Context, raw any) (model.ConfigAuthSignUpTurnstileInsertInput, error) {
+	var out model.ConfigAuthSignUpTurnstileInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthSignUpTurnstileInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthTotpComparisonExp(ctx context.Context, obj any) (model.ConfigAuthTotpComparisonExp, error) {
@@ -29852,6 +30722,18 @@ func (ec *executionContext) unmarshalInputConfigAuthTotpComparisonExp(ctx contex
 	return it, nil
 }
 
+// UnmarshalConfigAuthTotpComparisonExp unmarshals raw into the ConfigAuthTotpComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthTotpComparisonExp(ctx context.Context, raw any) (model.ConfigAuthTotpComparisonExp, error) {
+	var out model.ConfigAuthTotpComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthTotpComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthTotpInsertInput(ctx context.Context, obj any) (model.ConfigAuthTotpInsertInput, error) {
 	var it model.ConfigAuthTotpInsertInput
 	if obj == nil {
@@ -29887,6 +30769,18 @@ func (ec *executionContext) unmarshalInputConfigAuthTotpInsertInput(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthTotpInsertInput unmarshals raw into the ConfigAuthTotpInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthTotpInsertInput(ctx context.Context, raw any) (model.ConfigAuthTotpInsertInput, error) {
+	var out model.ConfigAuthTotpInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthTotpInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthUserComparisonExp(ctx context.Context, obj any) (model.ConfigAuthUserComparisonExp, error) {
@@ -29968,6 +30862,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserComparisonExp(ctx contex
 	return it, nil
 }
 
+// UnmarshalConfigAuthUserComparisonExp unmarshals raw into the ConfigAuthUserComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserComparisonExp(ctx context.Context, raw any) (model.ConfigAuthUserComparisonExp, error) {
+	var out model.ConfigAuthUserComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthUserEmailComparisonExp(ctx context.Context, obj any) (model.ConfigAuthUserEmailComparisonExp, error) {
 	var it model.ConfigAuthUserEmailComparisonExp
 	if obj == nil {
@@ -30024,6 +30930,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserEmailComparisonExp(ctx c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthUserEmailComparisonExp unmarshals raw into the ConfigAuthUserEmailComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserEmailComparisonExp(ctx context.Context, raw any) (model.ConfigAuthUserEmailComparisonExp, error) {
+	var out model.ConfigAuthUserEmailComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserEmailComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthUserEmailDomainsComparisonExp(ctx context.Context, obj any) (model.ConfigAuthUserEmailDomainsComparisonExp, error) {
@@ -30084,6 +31002,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserEmailDomainsComparisonEx
 	return it, nil
 }
 
+// UnmarshalConfigAuthUserEmailDomainsComparisonExp unmarshals raw into the ConfigAuthUserEmailDomainsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserEmailDomainsComparisonExp(ctx context.Context, raw any) (model.ConfigAuthUserEmailDomainsComparisonExp, error) {
+	var out model.ConfigAuthUserEmailDomainsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserEmailDomainsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthUserEmailDomainsInsertInput(ctx context.Context, obj any) (model.ConfigAuthUserEmailDomainsInsertInput, error) {
 	var it model.ConfigAuthUserEmailDomainsInsertInput
 	if obj == nil {
@@ -30121,6 +31051,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserEmailDomainsInsertInput(
 	return it, nil
 }
 
+// UnmarshalConfigAuthUserEmailDomainsInsertInput unmarshals raw into the ConfigAuthUserEmailDomainsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserEmailDomainsInsertInput(ctx context.Context, raw any) (model.ConfigAuthUserEmailDomainsInsertInput, error) {
+	var out model.ConfigAuthUserEmailDomainsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserEmailDomainsInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthUserEmailInsertInput(ctx context.Context, obj any) (model.ConfigAuthUserEmailInsertInput, error) {
 	var it model.ConfigAuthUserEmailInsertInput
 	if obj == nil {
@@ -30156,6 +31098,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserEmailInsertInput(ctx con
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthUserEmailInsertInput unmarshals raw into the ConfigAuthUserEmailInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserEmailInsertInput(ctx context.Context, raw any) (model.ConfigAuthUserEmailInsertInput, error) {
+	var out model.ConfigAuthUserEmailInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserEmailInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthUserGravatarComparisonExp(ctx context.Context, obj any) (model.ConfigAuthUserGravatarComparisonExp, error) {
@@ -30223,6 +31177,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserGravatarComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigAuthUserGravatarComparisonExp unmarshals raw into the ConfigAuthUserGravatarComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserGravatarComparisonExp(ctx context.Context, raw any) (model.ConfigAuthUserGravatarComparisonExp, error) {
+	var out model.ConfigAuthUserGravatarComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserGravatarComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthUserGravatarInsertInput(ctx context.Context, obj any) (model.ConfigAuthUserGravatarInsertInput, error) {
 	var it model.ConfigAuthUserGravatarInsertInput
 	if obj == nil {
@@ -30265,6 +31231,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserGravatarInsertInput(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthUserGravatarInsertInput unmarshals raw into the ConfigAuthUserGravatarInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserGravatarInsertInput(ctx context.Context, raw any) (model.ConfigAuthUserGravatarInsertInput, error) {
+	var out model.ConfigAuthUserGravatarInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserGravatarInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthUserInsertInput(ctx context.Context, obj any) (model.ConfigAuthUserInsertInput, error) {
@@ -30325,6 +31303,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserInsertInput(ctx context.
 	return it, nil
 }
 
+// UnmarshalConfigAuthUserInsertInput unmarshals raw into the ConfigAuthUserInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserInsertInput(ctx context.Context, raw any) (model.ConfigAuthUserInsertInput, error) {
+	var out model.ConfigAuthUserInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthUserLocaleComparisonExp(ctx context.Context, obj any) (model.ConfigAuthUserLocaleComparisonExp, error) {
 	var it model.ConfigAuthUserLocaleComparisonExp
 	if obj == nil {
@@ -30383,6 +31373,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserLocaleComparisonExp(ctx 
 	return it, nil
 }
 
+// UnmarshalConfigAuthUserLocaleComparisonExp unmarshals raw into the ConfigAuthUserLocaleComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserLocaleComparisonExp(ctx context.Context, raw any) (model.ConfigAuthUserLocaleComparisonExp, error) {
+	var out model.ConfigAuthUserLocaleComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserLocaleComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthUserLocaleInsertInput(ctx context.Context, obj any) (model.ConfigAuthUserLocaleInsertInput, error) {
 	var it model.ConfigAuthUserLocaleInsertInput
 	if obj == nil {
@@ -30418,6 +31420,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserLocaleInsertInput(ctx co
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthUserLocaleInsertInput unmarshals raw into the ConfigAuthUserLocaleInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserLocaleInsertInput(ctx context.Context, raw any) (model.ConfigAuthUserLocaleInsertInput, error) {
+	var out model.ConfigAuthUserLocaleInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserLocaleInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthUserRolesComparisonExp(ctx context.Context, obj any) (model.ConfigAuthUserRolesComparisonExp, error) {
@@ -30478,6 +31492,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserRolesComparisonExp(ctx c
 	return it, nil
 }
 
+// UnmarshalConfigAuthUserRolesComparisonExp unmarshals raw into the ConfigAuthUserRolesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserRolesComparisonExp(ctx context.Context, raw any) (model.ConfigAuthUserRolesComparisonExp, error) {
+	var out model.ConfigAuthUserRolesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserRolesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthUserRolesInsertInput(ctx context.Context, obj any) (model.ConfigAuthUserRolesInsertInput, error) {
 	var it model.ConfigAuthUserRolesInsertInput
 	if obj == nil {
@@ -30513,6 +31539,18 @@ func (ec *executionContext) unmarshalInputConfigAuthUserRolesInsertInput(ctx con
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthUserRolesInsertInput unmarshals raw into the ConfigAuthUserRolesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthUserRolesInsertInput(ctx context.Context, raw any) (model.ConfigAuthUserRolesInsertInput, error) {
+	var out model.ConfigAuthUserRolesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthUserRolesInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAuthsessionaccessTokenCustomClaimsComparisonExp(ctx context.Context, obj any) (model.ConfigAuthsessionaccessTokenCustomClaimsComparisonExp, error) {
@@ -30580,6 +31618,18 @@ func (ec *executionContext) unmarshalInputConfigAuthsessionaccessTokenCustomClai
 	return it, nil
 }
 
+// UnmarshalConfigAuthsessionaccessTokenCustomClaimsComparisonExp unmarshals raw into the ConfigAuthsessionaccessTokenCustomClaimsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthsessionaccessTokenCustomClaimsComparisonExp(ctx context.Context, raw any) (model.ConfigAuthsessionaccessTokenCustomClaimsComparisonExp, error) {
+	var out model.ConfigAuthsessionaccessTokenCustomClaimsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthsessionaccessTokenCustomClaimsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAuthsessionaccessTokenCustomClaimsInsertInput(ctx context.Context, obj any) (model.ConfigAuthsessionaccessTokenCustomClaimsInsertInput, error) {
 	var it model.ConfigAuthsessionaccessTokenCustomClaimsInsertInput
 	if obj == nil {
@@ -30622,6 +31672,18 @@ func (ec *executionContext) unmarshalInputConfigAuthsessionaccessTokenCustomClai
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAuthsessionaccessTokenCustomClaimsInsertInput unmarshals raw into the ConfigAuthsessionaccessTokenCustomClaimsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAuthsessionaccessTokenCustomClaimsInsertInput(ctx context.Context, raw any) (model.ConfigAuthsessionaccessTokenCustomClaimsInsertInput, error) {
+	var out model.ConfigAuthsessionaccessTokenCustomClaimsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAuthsessionaccessTokenCustomClaimsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigAutoscalerComparisonExp(ctx context.Context, obj any) (model.ConfigAutoscalerComparisonExp, error) {
@@ -30675,6 +31737,18 @@ func (ec *executionContext) unmarshalInputConfigAutoscalerComparisonExp(ctx cont
 	return it, nil
 }
 
+// UnmarshalConfigAutoscalerComparisonExp unmarshals raw into the ConfigAutoscalerComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAutoscalerComparisonExp(ctx context.Context, raw any) (model.ConfigAutoscalerComparisonExp, error) {
+	var out model.ConfigAutoscalerComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAutoscalerComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigAutoscalerInsertInput(ctx context.Context, obj any) (model.ConfigAutoscalerInsertInput, error) {
 	var it model.ConfigAutoscalerInsertInput
 	if obj == nil {
@@ -30703,6 +31777,18 @@ func (ec *executionContext) unmarshalInputConfigAutoscalerInsertInput(ctx contex
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigAutoscalerInsertInput unmarshals raw into the ConfigAutoscalerInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigAutoscalerInsertInput(ctx context.Context, raw any) (model.ConfigAutoscalerInsertInput, error) {
+	var out model.ConfigAutoscalerInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigAutoscalerInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigBooleanComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[bool], error) {
@@ -30754,6 +31840,18 @@ func (ec *executionContext) unmarshalInputConfigBooleanComparisonExp(ctx context
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigBooleanComparisonExp unmarshals raw into the ConfigBooleanComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigBooleanComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[bool], error) {
+	var out model.GenericComparisonExp[bool]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigBooleanComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigBranchingComparisonExp(ctx context.Context, obj any) (model.ConfigBranchingComparisonExp, error) {
@@ -30814,6 +31912,18 @@ func (ec *executionContext) unmarshalInputConfigBranchingComparisonExp(ctx conte
 	return it, nil
 }
 
+// UnmarshalConfigBranchingComparisonExp unmarshals raw into the ConfigBranchingComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigBranchingComparisonExp(ctx context.Context, raw any) (model.ConfigBranchingComparisonExp, error) {
+	var out model.ConfigBranchingComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigBranchingComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigBranchingInsertInput(ctx context.Context, obj any) (model.ConfigBranchingInsertInput, error) {
 	var it model.ConfigBranchingInsertInput
 	if obj == nil {
@@ -30849,6 +31959,18 @@ func (ec *executionContext) unmarshalInputConfigBranchingInsertInput(ctx context
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigBranchingInsertInput unmarshals raw into the ConfigBranchingInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigBranchingInsertInput(ctx context.Context, raw any) (model.ConfigBranchingInsertInput, error) {
+	var out model.ConfigBranchingInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigBranchingInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigClaimMapComparisonExp(ctx context.Context, obj any) (model.ConfigClaimMapComparisonExp, error) {
@@ -30923,6 +32045,18 @@ func (ec *executionContext) unmarshalInputConfigClaimMapComparisonExp(ctx contex
 	return it, nil
 }
 
+// UnmarshalConfigClaimMapComparisonExp unmarshals raw into the ConfigClaimMapComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigClaimMapComparisonExp(ctx context.Context, raw any) (model.ConfigClaimMapComparisonExp, error) {
+	var out model.ConfigClaimMapComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigClaimMapComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigClaimMapInsertInput(ctx context.Context, obj any) (model.ConfigClaimMapInsertInput, error) {
 	var it model.ConfigClaimMapInsertInput
 	if obj == nil {
@@ -30972,6 +32106,18 @@ func (ec *executionContext) unmarshalInputConfigClaimMapInsertInput(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigClaimMapInsertInput unmarshals raw into the ConfigClaimMapInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigClaimMapInsertInput(ctx context.Context, raw any) (model.ConfigClaimMapInsertInput, error) {
+	var out model.ConfigClaimMapInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigClaimMapInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigComputeResourcesComparisonExp(ctx context.Context, obj any) (model.ConfigComputeResourcesComparisonExp, error) {
@@ -31032,6 +32178,18 @@ func (ec *executionContext) unmarshalInputConfigComputeResourcesComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigComputeResourcesComparisonExp unmarshals raw into the ConfigComputeResourcesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigComputeResourcesComparisonExp(ctx context.Context, raw any) (model.ConfigComputeResourcesComparisonExp, error) {
+	var out model.ConfigComputeResourcesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigComputeResourcesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigComputeResourcesInsertInput(ctx context.Context, obj any) (model.ConfigComputeResourcesInsertInput, error) {
 	var it model.ConfigComputeResourcesInsertInput
 	if obj == nil {
@@ -31067,6 +32225,18 @@ func (ec *executionContext) unmarshalInputConfigComputeResourcesInsertInput(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigComputeResourcesInsertInput unmarshals raw into the ConfigComputeResourcesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigComputeResourcesInsertInput(ctx context.Context, raw any) (model.ConfigComputeResourcesInsertInput, error) {
+	var out model.ConfigComputeResourcesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigComputeResourcesInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigConfigComparisonExp(ctx context.Context, obj any) (model.ConfigConfigComparisonExp, error) {
@@ -31197,6 +32367,18 @@ func (ec *executionContext) unmarshalInputConfigConfigComparisonExp(ctx context.
 	return it, nil
 }
 
+// UnmarshalConfigConfigComparisonExp unmarshals raw into the ConfigConfigComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigConfigComparisonExp(ctx context.Context, raw any) (model.ConfigConfigComparisonExp, error) {
+	var out model.ConfigConfigComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigConfigComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigConfigInsertInput(ctx context.Context, obj any) (model.ConfigConfigInsertInput, error) {
 	var it model.ConfigConfigInsertInput
 	if obj == nil {
@@ -31304,6 +32486,18 @@ func (ec *executionContext) unmarshalInputConfigConfigInsertInput(ctx context.Co
 	return it, nil
 }
 
+// UnmarshalConfigConfigInsertInput unmarshals raw into the ConfigConfigInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigConfigInsertInput(ctx context.Context, raw any) (model.ConfigConfigInsertInput, error) {
+	var out model.ConfigConfigInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigConfigInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigConstellationComparisonExp(ctx context.Context, obj any) (model.ConfigConstellationComparisonExp, error) {
 	var it model.ConfigConstellationComparisonExp
 	if obj == nil {
@@ -31362,6 +32556,18 @@ func (ec *executionContext) unmarshalInputConfigConstellationComparisonExp(ctx c
 	return it, nil
 }
 
+// UnmarshalConfigConstellationComparisonExp unmarshals raw into the ConfigConstellationComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigConstellationComparisonExp(ctx context.Context, raw any) (model.ConfigConstellationComparisonExp, error) {
+	var out model.ConfigConstellationComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigConstellationComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigConstellationInsertInput(ctx context.Context, obj any) (model.ConfigConstellationInsertInput, error) {
 	var it model.ConfigConstellationInsertInput
 	if obj == nil {
@@ -31397,6 +32603,18 @@ func (ec *executionContext) unmarshalInputConfigConstellationInsertInput(ctx con
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigConstellationInsertInput unmarshals raw into the ConfigConstellationInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigConstellationInsertInput(ctx context.Context, raw any) (model.ConfigConstellationInsertInput, error) {
+	var out model.ConfigConstellationInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigConstellationInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigConstellationSettingsComparisonExp(ctx context.Context, obj any) (model.ConfigConstellationSettingsComparisonExp, error) {
@@ -31471,6 +32689,18 @@ func (ec *executionContext) unmarshalInputConfigConstellationSettingsComparisonE
 	return it, nil
 }
 
+// UnmarshalConfigConstellationSettingsComparisonExp unmarshals raw into the ConfigConstellationSettingsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigConstellationSettingsComparisonExp(ctx context.Context, raw any) (model.ConfigConstellationSettingsComparisonExp, error) {
+	var out model.ConfigConstellationSettingsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigConstellationSettingsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigConstellationSettingsInsertInput(ctx context.Context, obj any) (model.ConfigConstellationSettingsInsertInput, error) {
 	var it model.ConfigConstellationSettingsInsertInput
 	if obj == nil {
@@ -31520,6 +32750,18 @@ func (ec *executionContext) unmarshalInputConfigConstellationSettingsInsertInput
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigConstellationSettingsInsertInput unmarshals raw into the ConfigConstellationSettingsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigConstellationSettingsInsertInput(ctx context.Context, raw any) (model.ConfigConstellationSettingsInsertInput, error) {
+	var out model.ConfigConstellationSettingsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigConstellationSettingsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigEmailComparisonExp(ctx context.Context, obj any) (model.ConfigEmailComparisonExp, error) {
@@ -31573,6 +32815,18 @@ func (ec *executionContext) unmarshalInputConfigEmailComparisonExp(ctx context.C
 	return it, nil
 }
 
+// UnmarshalConfigEmailComparisonExp unmarshals raw into the ConfigEmailComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigEmailComparisonExp(ctx context.Context, raw any) (model.ConfigEmailComparisonExp, error) {
+	var out model.ConfigEmailComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigEmailComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigEngineComparisonExp(ctx context.Context, obj any) (model.ConfigEngineComparisonExp, error) {
 	var it model.ConfigEngineComparisonExp
 	if obj == nil {
@@ -31624,6 +32878,18 @@ func (ec *executionContext) unmarshalInputConfigEngineComparisonExp(ctx context.
 	return it, nil
 }
 
+// UnmarshalConfigEngineComparisonExp unmarshals raw into the ConfigEngineComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigEngineComparisonExp(ctx context.Context, raw any) (model.ConfigEngineComparisonExp, error) {
+	var out model.ConfigEngineComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigEngineComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigEngineInsertInput(ctx context.Context, obj any) (model.ConfigEngineInsertInput, error) {
 	var it model.ConfigEngineInsertInput
 	if obj == nil {
@@ -31652,6 +32918,18 @@ func (ec *executionContext) unmarshalInputConfigEngineInsertInput(ctx context.Co
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigEngineInsertInput unmarshals raw into the ConfigEngineInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigEngineInsertInput(ctx context.Context, raw any) (model.ConfigEngineInsertInput, error) {
+	var out model.ConfigEngineInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigEngineInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigEnvironmentVariableComparisonExp(ctx context.Context, obj any) (model.ConfigEnvironmentVariableComparisonExp, error) {
@@ -31712,6 +32990,18 @@ func (ec *executionContext) unmarshalInputConfigEnvironmentVariableComparisonExp
 	return it, nil
 }
 
+// UnmarshalConfigEnvironmentVariableComparisonExp unmarshals raw into the ConfigEnvironmentVariableComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigEnvironmentVariableComparisonExp(ctx context.Context, raw any) (model.ConfigEnvironmentVariableComparisonExp, error) {
+	var out model.ConfigEnvironmentVariableComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigEnvironmentVariableComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigEnvironmentVariableInsertInput(ctx context.Context, obj any) (model.ConfigEnvironmentVariableInsertInput, error) {
 	var it model.ConfigEnvironmentVariableInsertInput
 	if obj == nil {
@@ -31747,6 +33037,18 @@ func (ec *executionContext) unmarshalInputConfigEnvironmentVariableInsertInput(c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigEnvironmentVariableInsertInput unmarshals raw into the ConfigEnvironmentVariableInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigEnvironmentVariableInsertInput(ctx context.Context, raw any) (model.ConfigEnvironmentVariableInsertInput, error) {
+	var out model.ConfigEnvironmentVariableInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigEnvironmentVariableInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigExperimentalComparisonExp(ctx context.Context, obj any) (model.ConfigExperimentalComparisonExp, error) {
@@ -31807,6 +33109,18 @@ func (ec *executionContext) unmarshalInputConfigExperimentalComparisonExp(ctx co
 	return it, nil
 }
 
+// UnmarshalConfigExperimentalComparisonExp unmarshals raw into the ConfigExperimentalComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigExperimentalComparisonExp(ctx context.Context, raw any) (model.ConfigExperimentalComparisonExp, error) {
+	var out model.ConfigExperimentalComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigExperimentalComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigExperimentalInsertInput(ctx context.Context, obj any) (model.ConfigExperimentalInsertInput, error) {
 	var it model.ConfigExperimentalInsertInput
 	if obj == nil {
@@ -31842,6 +33156,18 @@ func (ec *executionContext) unmarshalInputConfigExperimentalInsertInput(ctx cont
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigExperimentalInsertInput unmarshals raw into the ConfigExperimentalInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigExperimentalInsertInput(ctx context.Context, raw any) (model.ConfigExperimentalInsertInput, error) {
+	var out model.ConfigExperimentalInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigExperimentalInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigFloatComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[float64], error) {
@@ -31893,6 +33219,18 @@ func (ec *executionContext) unmarshalInputConfigFloatComparisonExp(ctx context.C
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigFloatComparisonExp unmarshals raw into the ConfigFloatComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigFloatComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[float64], error) {
+	var out model.GenericComparisonExp[float64]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigFloatComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigFunctionsComparisonExp(ctx context.Context, obj any) (model.ConfigFunctionsComparisonExp, error) {
@@ -31960,6 +33298,18 @@ func (ec *executionContext) unmarshalInputConfigFunctionsComparisonExp(ctx conte
 	return it, nil
 }
 
+// UnmarshalConfigFunctionsComparisonExp unmarshals raw into the ConfigFunctionsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigFunctionsComparisonExp(ctx context.Context, raw any) (model.ConfigFunctionsComparisonExp, error) {
+	var out model.ConfigFunctionsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigFunctionsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigFunctionsInsertInput(ctx context.Context, obj any) (model.ConfigFunctionsInsertInput, error) {
 	var it model.ConfigFunctionsInsertInput
 	if obj == nil {
@@ -32002,6 +33352,18 @@ func (ec *executionContext) unmarshalInputConfigFunctionsInsertInput(ctx context
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigFunctionsInsertInput unmarshals raw into the ConfigFunctionsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigFunctionsInsertInput(ctx context.Context, raw any) (model.ConfigFunctionsInsertInput, error) {
+	var out model.ConfigFunctionsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigFunctionsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigFunctionsNodeComparisonExp(ctx context.Context, obj any) (model.ConfigFunctionsNodeComparisonExp, error) {
@@ -32055,6 +33417,18 @@ func (ec *executionContext) unmarshalInputConfigFunctionsNodeComparisonExp(ctx c
 	return it, nil
 }
 
+// UnmarshalConfigFunctionsNodeComparisonExp unmarshals raw into the ConfigFunctionsNodeComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigFunctionsNodeComparisonExp(ctx context.Context, raw any) (model.ConfigFunctionsNodeComparisonExp, error) {
+	var out model.ConfigFunctionsNodeComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigFunctionsNodeComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigFunctionsNodeInsertInput(ctx context.Context, obj any) (model.ConfigFunctionsNodeInsertInput, error) {
 	var it model.ConfigFunctionsNodeInsertInput
 	if obj == nil {
@@ -32083,6 +33457,18 @@ func (ec *executionContext) unmarshalInputConfigFunctionsNodeInsertInput(ctx con
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigFunctionsNodeInsertInput unmarshals raw into the ConfigFunctionsNodeInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigFunctionsNodeInsertInput(ctx context.Context, raw any) (model.ConfigFunctionsNodeInsertInput, error) {
+	var out model.ConfigFunctionsNodeInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigFunctionsNodeInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigFunctionsResourcesComparisonExp(ctx context.Context, obj any) (model.ConfigFunctionsResourcesComparisonExp, error) {
@@ -32136,6 +33522,18 @@ func (ec *executionContext) unmarshalInputConfigFunctionsResourcesComparisonExp(
 	return it, nil
 }
 
+// UnmarshalConfigFunctionsResourcesComparisonExp unmarshals raw into the ConfigFunctionsResourcesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigFunctionsResourcesComparisonExp(ctx context.Context, raw any) (model.ConfigFunctionsResourcesComparisonExp, error) {
+	var out model.ConfigFunctionsResourcesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigFunctionsResourcesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigFunctionsResourcesInsertInput(ctx context.Context, obj any) (model.ConfigFunctionsResourcesInsertInput, error) {
 	var it model.ConfigFunctionsResourcesInsertInput
 	if obj == nil {
@@ -32164,6 +33562,18 @@ func (ec *executionContext) unmarshalInputConfigFunctionsResourcesInsertInput(ct
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigFunctionsResourcesInsertInput unmarshals raw into the ConfigFunctionsResourcesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigFunctionsResourcesInsertInput(ctx context.Context, raw any) (model.ConfigFunctionsResourcesInsertInput, error) {
+	var out model.ConfigFunctionsResourcesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigFunctionsResourcesInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGlobalComparisonExp(ctx context.Context, obj any) (model.ConfigGlobalComparisonExp, error) {
@@ -32215,6 +33625,18 @@ func (ec *executionContext) unmarshalInputConfigGlobalComparisonExp(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGlobalComparisonExp unmarshals raw into the ConfigGlobalComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGlobalComparisonExp(ctx context.Context, raw any) (model.ConfigGlobalComparisonExp, error) {
+	var out model.ConfigGlobalComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGlobalComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGlobalEnvironmentVariableComparisonExp(ctx context.Context, obj any) (model.ConfigGlobalEnvironmentVariableComparisonExp, error) {
@@ -32275,6 +33697,18 @@ func (ec *executionContext) unmarshalInputConfigGlobalEnvironmentVariableCompari
 	return it, nil
 }
 
+// UnmarshalConfigGlobalEnvironmentVariableComparisonExp unmarshals raw into the ConfigGlobalEnvironmentVariableComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGlobalEnvironmentVariableComparisonExp(ctx context.Context, raw any) (model.ConfigGlobalEnvironmentVariableComparisonExp, error) {
+	var out model.ConfigGlobalEnvironmentVariableComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGlobalEnvironmentVariableComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGlobalEnvironmentVariableInsertInput(ctx context.Context, obj any) (model.ConfigGlobalEnvironmentVariableInsertInput, error) {
 	var it model.ConfigGlobalEnvironmentVariableInsertInput
 	if obj == nil {
@@ -32312,6 +33746,18 @@ func (ec *executionContext) unmarshalInputConfigGlobalEnvironmentVariableInsertI
 	return it, nil
 }
 
+// UnmarshalConfigGlobalEnvironmentVariableInsertInput unmarshals raw into the ConfigGlobalEnvironmentVariableInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGlobalEnvironmentVariableInsertInput(ctx context.Context, raw any) (model.ConfigGlobalEnvironmentVariableInsertInput, error) {
+	var out model.ConfigGlobalEnvironmentVariableInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGlobalEnvironmentVariableInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGlobalInsertInput(ctx context.Context, obj any) (model.ConfigGlobalInsertInput, error) {
 	var it model.ConfigGlobalInsertInput
 	if obj == nil {
@@ -32340,6 +33786,18 @@ func (ec *executionContext) unmarshalInputConfigGlobalInsertInput(ctx context.Co
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGlobalInsertInput unmarshals raw into the ConfigGlobalInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGlobalInsertInput(ctx context.Context, raw any) (model.ConfigGlobalInsertInput, error) {
+	var out model.ConfigGlobalInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGlobalInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGrafanaAlertingComparisonExp(ctx context.Context, obj any) (model.ConfigGrafanaAlertingComparisonExp, error) {
@@ -32393,6 +33851,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanaAlertingComparisonExp(ctx
 	return it, nil
 }
 
+// UnmarshalConfigGrafanaAlertingComparisonExp unmarshals raw into the ConfigGrafanaAlertingComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanaAlertingComparisonExp(ctx context.Context, raw any) (model.ConfigGrafanaAlertingComparisonExp, error) {
+	var out model.ConfigGrafanaAlertingComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanaAlertingComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGrafanaAlertingInsertInput(ctx context.Context, obj any) (model.ConfigGrafanaAlertingInsertInput, error) {
 	var it model.ConfigGrafanaAlertingInsertInput
 	if obj == nil {
@@ -32421,6 +33891,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanaAlertingInsertInput(ctx c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGrafanaAlertingInsertInput unmarshals raw into the ConfigGrafanaAlertingInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanaAlertingInsertInput(ctx context.Context, raw any) (model.ConfigGrafanaAlertingInsertInput, error) {
+	var out model.ConfigGrafanaAlertingInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanaAlertingInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGrafanaComparisonExp(ctx context.Context, obj any) (model.ConfigGrafanaComparisonExp, error) {
@@ -32493,6 +33975,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanaComparisonExp(ctx context
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGrafanaComparisonExp unmarshals raw into the ConfigGrafanaComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanaComparisonExp(ctx context.Context, raw any) (model.ConfigGrafanaComparisonExp, error) {
+	var out model.ConfigGrafanaComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanaComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGrafanaContactsComparisonExp(ctx context.Context, obj any) (model.ConfigGrafanaContactsComparisonExp, error) {
@@ -32574,6 +34068,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanaContactsComparisonExp(ctx
 	return it, nil
 }
 
+// UnmarshalConfigGrafanaContactsComparisonExp unmarshals raw into the ConfigGrafanaContactsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanaContactsComparisonExp(ctx context.Context, raw any) (model.ConfigGrafanaContactsComparisonExp, error) {
+	var out model.ConfigGrafanaContactsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanaContactsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGrafanaContactsInsertInput(ctx context.Context, obj any) (model.ConfigGrafanaContactsInsertInput, error) {
 	var it model.ConfigGrafanaContactsInsertInput
 	if obj == nil {
@@ -32632,6 +34138,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanaContactsInsertInput(ctx c
 	return it, nil
 }
 
+// UnmarshalConfigGrafanaContactsInsertInput unmarshals raw into the ConfigGrafanaContactsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanaContactsInsertInput(ctx context.Context, raw any) (model.ConfigGrafanaContactsInsertInput, error) {
+	var out model.ConfigGrafanaContactsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanaContactsInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGrafanaInsertInput(ctx context.Context, obj any) (model.ConfigGrafanaInsertInput, error) {
 	var it model.ConfigGrafanaInsertInput
 	if obj == nil {
@@ -32681,6 +34199,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanaInsertInput(ctx context.C
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGrafanaInsertInput unmarshals raw into the ConfigGrafanaInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanaInsertInput(ctx context.Context, raw any) (model.ConfigGrafanaInsertInput, error) {
+	var out model.ConfigGrafanaInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanaInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGrafanaSmtpComparisonExp(ctx context.Context, obj any) (model.ConfigGrafanaSmtpComparisonExp, error) {
@@ -32762,6 +34292,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanaSmtpComparisonExp(ctx con
 	return it, nil
 }
 
+// UnmarshalConfigGrafanaSmtpComparisonExp unmarshals raw into the ConfigGrafanaSmtpComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanaSmtpComparisonExp(ctx context.Context, raw any) (model.ConfigGrafanaSmtpComparisonExp, error) {
+	var out model.ConfigGrafanaSmtpComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanaSmtpComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGrafanaSmtpInsertInput(ctx context.Context, obj any) (model.ConfigGrafanaSmtpInsertInput, error) {
 	var it model.ConfigGrafanaSmtpInsertInput
 	if obj == nil {
@@ -32818,6 +34360,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanaSmtpInsertInput(ctx conte
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGrafanaSmtpInsertInput unmarshals raw into the ConfigGrafanaSmtpInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanaSmtpInsertInput(ctx context.Context, raw any) (model.ConfigGrafanaSmtpInsertInput, error) {
+	var out model.ConfigGrafanaSmtpInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanaSmtpInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGrafanacontactsDiscordComparisonExp(ctx context.Context, obj any) (model.ConfigGrafanacontactsDiscordComparisonExp, error) {
@@ -32878,6 +34432,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanacontactsDiscordComparison
 	return it, nil
 }
 
+// UnmarshalConfigGrafanacontactsDiscordComparisonExp unmarshals raw into the ConfigGrafanacontactsDiscordComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanacontactsDiscordComparisonExp(ctx context.Context, raw any) (model.ConfigGrafanacontactsDiscordComparisonExp, error) {
+	var out model.ConfigGrafanacontactsDiscordComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanacontactsDiscordComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGrafanacontactsDiscordInsertInput(ctx context.Context, obj any) (model.ConfigGrafanacontactsDiscordInsertInput, error) {
 	var it model.ConfigGrafanacontactsDiscordInsertInput
 	if obj == nil {
@@ -32913,6 +34479,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanacontactsDiscordInsertInpu
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGrafanacontactsDiscordInsertInput unmarshals raw into the ConfigGrafanacontactsDiscordInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanacontactsDiscordInsertInput(ctx context.Context, raw any) (model.ConfigGrafanacontactsDiscordInsertInput, error) {
+	var out model.ConfigGrafanacontactsDiscordInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanacontactsDiscordInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGrafanacontactsPagerdutyComparisonExp(ctx context.Context, obj any) (model.ConfigGrafanacontactsPagerdutyComparisonExp, error) {
@@ -32994,6 +34572,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanacontactsPagerdutyComparis
 	return it, nil
 }
 
+// UnmarshalConfigGrafanacontactsPagerdutyComparisonExp unmarshals raw into the ConfigGrafanacontactsPagerdutyComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanacontactsPagerdutyComparisonExp(ctx context.Context, raw any) (model.ConfigGrafanacontactsPagerdutyComparisonExp, error) {
+	var out model.ConfigGrafanacontactsPagerdutyComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanacontactsPagerdutyComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGrafanacontactsPagerdutyInsertInput(ctx context.Context, obj any) (model.ConfigGrafanacontactsPagerdutyInsertInput, error) {
 	var it model.ConfigGrafanacontactsPagerdutyInsertInput
 	if obj == nil {
@@ -33050,6 +34640,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanacontactsPagerdutyInsertIn
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGrafanacontactsPagerdutyInsertInput unmarshals raw into the ConfigGrafanacontactsPagerdutyInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanacontactsPagerdutyInsertInput(ctx context.Context, raw any) (model.ConfigGrafanacontactsPagerdutyInsertInput, error) {
+	var out model.ConfigGrafanacontactsPagerdutyInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanacontactsPagerdutyInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGrafanacontactsSlackComparisonExp(ctx context.Context, obj any) (model.ConfigGrafanacontactsSlackComparisonExp, error) {
@@ -33166,6 +34768,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanacontactsSlackComparisonEx
 	return it, nil
 }
 
+// UnmarshalConfigGrafanacontactsSlackComparisonExp unmarshals raw into the ConfigGrafanacontactsSlackComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanacontactsSlackComparisonExp(ctx context.Context, raw any) (model.ConfigGrafanacontactsSlackComparisonExp, error) {
+	var out model.ConfigGrafanacontactsSlackComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanacontactsSlackComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGrafanacontactsSlackInsertInput(ctx context.Context, obj any) (model.ConfigGrafanacontactsSlackInsertInput, error) {
 	var it model.ConfigGrafanacontactsSlackInsertInput
 	if obj == nil {
@@ -33257,6 +34871,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanacontactsSlackInsertInput(
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGrafanacontactsSlackInsertInput unmarshals raw into the ConfigGrafanacontactsSlackInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanacontactsSlackInsertInput(ctx context.Context, raw any) (model.ConfigGrafanacontactsSlackInsertInput, error) {
+	var out model.ConfigGrafanacontactsSlackInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanacontactsSlackInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGrafanacontactsWebhookComparisonExp(ctx context.Context, obj any) (model.ConfigGrafanacontactsWebhookComparisonExp, error) {
@@ -33352,6 +34978,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanacontactsWebhookComparison
 	return it, nil
 }
 
+// UnmarshalConfigGrafanacontactsWebhookComparisonExp unmarshals raw into the ConfigGrafanacontactsWebhookComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanacontactsWebhookComparisonExp(ctx context.Context, raw any) (model.ConfigGrafanacontactsWebhookComparisonExp, error) {
+	var out model.ConfigGrafanacontactsWebhookComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanacontactsWebhookComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGrafanacontactsWebhookInsertInput(ctx context.Context, obj any) (model.ConfigGrafanacontactsWebhookInsertInput, error) {
 	var it model.ConfigGrafanacontactsWebhookInsertInput
 	if obj == nil {
@@ -33424,6 +35062,18 @@ func (ec *executionContext) unmarshalInputConfigGrafanacontactsWebhookInsertInpu
 	return it, nil
 }
 
+// UnmarshalConfigGrafanacontactsWebhookInsertInput unmarshals raw into the ConfigGrafanacontactsWebhookInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGrafanacontactsWebhookInsertInput(ctx context.Context, raw any) (model.ConfigGrafanacontactsWebhookInsertInput, error) {
+	var out model.ConfigGrafanacontactsWebhookInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGrafanacontactsWebhookInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGraphqlComparisonExp(ctx context.Context, obj any) (model.ConfigGraphqlComparisonExp, error) {
 	var it model.ConfigGraphqlComparisonExp
 	if obj == nil {
@@ -33475,6 +35125,18 @@ func (ec *executionContext) unmarshalInputConfigGraphqlComparisonExp(ctx context
 	return it, nil
 }
 
+// UnmarshalConfigGraphqlComparisonExp unmarshals raw into the ConfigGraphqlComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGraphqlComparisonExp(ctx context.Context, raw any) (model.ConfigGraphqlComparisonExp, error) {
+	var out model.ConfigGraphqlComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGraphqlComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGraphqlInsertInput(ctx context.Context, obj any) (model.ConfigGraphqlInsertInput, error) {
 	var it model.ConfigGraphqlInsertInput
 	if obj == nil {
@@ -33503,6 +35165,18 @@ func (ec *executionContext) unmarshalInputConfigGraphqlInsertInput(ctx context.C
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGraphqlInsertInput unmarshals raw into the ConfigGraphqlInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGraphqlInsertInput(ctx context.Context, raw any) (model.ConfigGraphqlInsertInput, error) {
+	var out model.ConfigGraphqlInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGraphqlInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigGraphqlSecurityComparisonExp(ctx context.Context, obj any) (model.ConfigGraphqlSecurityComparisonExp, error) {
@@ -33563,6 +35237,18 @@ func (ec *executionContext) unmarshalInputConfigGraphqlSecurityComparisonExp(ctx
 	return it, nil
 }
 
+// UnmarshalConfigGraphqlSecurityComparisonExp unmarshals raw into the ConfigGraphqlSecurityComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGraphqlSecurityComparisonExp(ctx context.Context, raw any) (model.ConfigGraphqlSecurityComparisonExp, error) {
+	var out model.ConfigGraphqlSecurityComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGraphqlSecurityComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigGraphqlSecurityInsertInput(ctx context.Context, obj any) (model.ConfigGraphqlSecurityInsertInput, error) {
 	var it model.ConfigGraphqlSecurityInsertInput
 	if obj == nil {
@@ -33598,6 +35284,18 @@ func (ec *executionContext) unmarshalInputConfigGraphqlSecurityInsertInput(ctx c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigGraphqlSecurityInsertInput unmarshals raw into the ConfigGraphqlSecurityInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigGraphqlSecurityInsertInput(ctx context.Context, raw any) (model.ConfigGraphqlSecurityInsertInput, error) {
+	var out model.ConfigGraphqlSecurityInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigGraphqlSecurityInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigHasuraAPIsComparisonExp(ctx context.Context, obj any) (model.ConfigHasuraAPIsComparisonExp, error) {
@@ -33649,6 +35347,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraAPIsComparisonExp(ctx cont
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigHasuraAPIsComparisonExp unmarshals raw into the ConfigHasuraAPIsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraAPIsComparisonExp(ctx context.Context, raw any) (model.ConfigHasuraAPIsComparisonExp, error) {
+	var out model.ConfigHasuraAPIsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraAPIsComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigHasuraAuthHookComparisonExp(ctx context.Context, obj any) (model.ConfigHasuraAuthHookComparisonExp, error) {
@@ -33716,6 +35426,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraAuthHookComparisonExp(ctx 
 	return it, nil
 }
 
+// UnmarshalConfigHasuraAuthHookComparisonExp unmarshals raw into the ConfigHasuraAuthHookComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraAuthHookComparisonExp(ctx context.Context, raw any) (model.ConfigHasuraAuthHookComparisonExp, error) {
+	var out model.ConfigHasuraAuthHookComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraAuthHookComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigHasuraAuthHookInsertInput(ctx context.Context, obj any) (model.ConfigHasuraAuthHookInsertInput, error) {
 	var it model.ConfigHasuraAuthHookInsertInput
 	if obj == nil {
@@ -33758,6 +35480,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraAuthHookInsertInput(ctx co
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigHasuraAuthHookInsertInput unmarshals raw into the ConfigHasuraAuthHookInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraAuthHookInsertInput(ctx context.Context, raw any) (model.ConfigHasuraAuthHookInsertInput, error) {
+	var out model.ConfigHasuraAuthHookInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraAuthHookInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigHasuraComparisonExp(ctx context.Context, obj any) (model.ConfigHasuraComparisonExp, error) {
@@ -33874,6 +35608,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraComparisonExp(ctx context.
 	return it, nil
 }
 
+// UnmarshalConfigHasuraComparisonExp unmarshals raw into the ConfigHasuraComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraComparisonExp(ctx context.Context, raw any) (model.ConfigHasuraComparisonExp, error) {
+	var out model.ConfigHasuraComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigHasuraEventsComparisonExp(ctx context.Context, obj any) (model.ConfigHasuraEventsComparisonExp, error) {
 	var it model.ConfigHasuraEventsComparisonExp
 	if obj == nil {
@@ -33925,6 +35671,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraEventsComparisonExp(ctx co
 	return it, nil
 }
 
+// UnmarshalConfigHasuraEventsComparisonExp unmarshals raw into the ConfigHasuraEventsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraEventsComparisonExp(ctx context.Context, raw any) (model.ConfigHasuraEventsComparisonExp, error) {
+	var out model.ConfigHasuraEventsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraEventsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigHasuraEventsInsertInput(ctx context.Context, obj any) (model.ConfigHasuraEventsInsertInput, error) {
 	var it model.ConfigHasuraEventsInsertInput
 	if obj == nil {
@@ -33953,6 +35711,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraEventsInsertInput(ctx cont
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigHasuraEventsInsertInput unmarshals raw into the ConfigHasuraEventsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraEventsInsertInput(ctx context.Context, raw any) (model.ConfigHasuraEventsInsertInput, error) {
+	var out model.ConfigHasuraEventsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraEventsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigHasuraInsertInput(ctx context.Context, obj any) (model.ConfigHasuraInsertInput, error) {
@@ -34048,6 +35818,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraInsertInput(ctx context.Co
 	return it, nil
 }
 
+// UnmarshalConfigHasuraInsertInput unmarshals raw into the ConfigHasuraInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraInsertInput(ctx context.Context, raw any) (model.ConfigHasuraInsertInput, error) {
+	var out model.ConfigHasuraInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigHasuraLogsComparisonExp(ctx context.Context, obj any) (model.ConfigHasuraLogsComparisonExp, error) {
 	var it model.ConfigHasuraLogsComparisonExp
 	if obj == nil {
@@ -34099,6 +35881,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraLogsComparisonExp(ctx cont
 	return it, nil
 }
 
+// UnmarshalConfigHasuraLogsComparisonExp unmarshals raw into the ConfigHasuraLogsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraLogsComparisonExp(ctx context.Context, raw any) (model.ConfigHasuraLogsComparisonExp, error) {
+	var out model.ConfigHasuraLogsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraLogsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigHasuraLogsInsertInput(ctx context.Context, obj any) (model.ConfigHasuraLogsInsertInput, error) {
 	var it model.ConfigHasuraLogsInsertInput
 	if obj == nil {
@@ -34127,6 +35921,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraLogsInsertInput(ctx contex
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigHasuraLogsInsertInput unmarshals raw into the ConfigHasuraLogsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraLogsInsertInput(ctx context.Context, raw any) (model.ConfigHasuraLogsInsertInput, error) {
+	var out model.ConfigHasuraLogsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraLogsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigHasuraSettingsComparisonExp(ctx context.Context, obj any) (model.ConfigHasuraSettingsComparisonExp, error) {
@@ -34236,6 +36042,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraSettingsComparisonExp(ctx 
 	return it, nil
 }
 
+// UnmarshalConfigHasuraSettingsComparisonExp unmarshals raw into the ConfigHasuraSettingsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraSettingsComparisonExp(ctx context.Context, raw any) (model.ConfigHasuraSettingsComparisonExp, error) {
+	var out model.ConfigHasuraSettingsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraSettingsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigHasuraSettingsInsertInput(ctx context.Context, obj any) (model.ConfigHasuraSettingsInsertInput, error) {
 	var it model.ConfigHasuraSettingsInsertInput
 	if obj == nil {
@@ -34322,6 +36140,18 @@ func (ec *executionContext) unmarshalInputConfigHasuraSettingsInsertInput(ctx co
 	return it, nil
 }
 
+// UnmarshalConfigHasuraSettingsInsertInput unmarshals raw into the ConfigHasuraSettingsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHasuraSettingsInsertInput(ctx context.Context, raw any) (model.ConfigHasuraSettingsInsertInput, error) {
+	var out model.ConfigHasuraSettingsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHasuraSettingsInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigHealthCheckComparisonExp(ctx context.Context, obj any) (model.ConfigHealthCheckComparisonExp, error) {
 	var it model.ConfigHealthCheckComparisonExp
 	if obj == nil {
@@ -34387,6 +36217,18 @@ func (ec *executionContext) unmarshalInputConfigHealthCheckComparisonExp(ctx con
 	return it, nil
 }
 
+// UnmarshalConfigHealthCheckComparisonExp unmarshals raw into the ConfigHealthCheckComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHealthCheckComparisonExp(ctx context.Context, raw any) (model.ConfigHealthCheckComparisonExp, error) {
+	var out model.ConfigHealthCheckComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHealthCheckComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigHealthCheckInsertInput(ctx context.Context, obj any) (model.ConfigHealthCheckInsertInput, error) {
 	var it model.ConfigHealthCheckInsertInput
 	if obj == nil {
@@ -34429,6 +36271,18 @@ func (ec *executionContext) unmarshalInputConfigHealthCheckInsertInput(ctx conte
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigHealthCheckInsertInput unmarshals raw into the ConfigHealthCheckInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigHealthCheckInsertInput(ctx context.Context, raw any) (model.ConfigHealthCheckInsertInput, error) {
+	var out model.ConfigHealthCheckInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigHealthCheckInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigIngressComparisonExp(ctx context.Context, obj any) (model.ConfigIngressComparisonExp, error) {
@@ -34489,6 +36343,18 @@ func (ec *executionContext) unmarshalInputConfigIngressComparisonExp(ctx context
 	return it, nil
 }
 
+// UnmarshalConfigIngressComparisonExp unmarshals raw into the ConfigIngressComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigIngressComparisonExp(ctx context.Context, raw any) (model.ConfigIngressComparisonExp, error) {
+	var out model.ConfigIngressComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigIngressComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigIngressInsertInput(ctx context.Context, obj any) (model.ConfigIngressInsertInput, error) {
 	var it model.ConfigIngressInsertInput
 	if obj == nil {
@@ -34524,6 +36390,18 @@ func (ec *executionContext) unmarshalInputConfigIngressInsertInput(ctx context.C
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigIngressInsertInput unmarshals raw into the ConfigIngressInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigIngressInsertInput(ctx context.Context, raw any) (model.ConfigIngressInsertInput, error) {
+	var out model.ConfigIngressInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigIngressInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigIngressTlsComparisonExp(ctx context.Context, obj any) (model.ConfigIngressTlsComparisonExp, error) {
@@ -34577,6 +36455,18 @@ func (ec *executionContext) unmarshalInputConfigIngressTlsComparisonExp(ctx cont
 	return it, nil
 }
 
+// UnmarshalConfigIngressTlsComparisonExp unmarshals raw into the ConfigIngressTlsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigIngressTlsComparisonExp(ctx context.Context, raw any) (model.ConfigIngressTlsComparisonExp, error) {
+	var out model.ConfigIngressTlsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigIngressTlsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigIngressTlsInsertInput(ctx context.Context, obj any) (model.ConfigIngressTlsInsertInput, error) {
 	var it model.ConfigIngressTlsInsertInput
 	if obj == nil {
@@ -34605,6 +36495,18 @@ func (ec *executionContext) unmarshalInputConfigIngressTlsInsertInput(ctx contex
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigIngressTlsInsertInput unmarshals raw into the ConfigIngressTlsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigIngressTlsInsertInput(ctx context.Context, raw any) (model.ConfigIngressTlsInsertInput, error) {
+	var out model.ConfigIngressTlsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigIngressTlsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigInt16ComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[int16], error) {
@@ -34658,6 +36560,18 @@ func (ec *executionContext) unmarshalInputConfigInt16ComparisonExp(ctx context.C
 	return it, nil
 }
 
+// UnmarshalConfigInt16ComparisonExp unmarshals raw into the ConfigInt16ComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigInt16ComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[int16], error) {
+	var out model.GenericComparisonExp[int16]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigInt16ComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigInt32ComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[int32], error) {
 	var it model.GenericComparisonExp[int32]
 	if obj == nil {
@@ -34707,6 +36621,18 @@ func (ec *executionContext) unmarshalInputConfigInt32ComparisonExp(ctx context.C
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigInt32ComparisonExp unmarshals raw into the ConfigInt32ComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigInt32ComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[int32], error) {
+	var out model.GenericComparisonExp[int32]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigInt32ComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigInt64ComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[int64], error) {
@@ -34760,6 +36686,18 @@ func (ec *executionContext) unmarshalInputConfigInt64ComparisonExp(ctx context.C
 	return it, nil
 }
 
+// UnmarshalConfigInt64ComparisonExp unmarshals raw into the ConfigInt64ComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigInt64ComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[int64], error) {
+	var out model.GenericComparisonExp[int64]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigInt64ComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigInt8ComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[int8], error) {
 	var it model.GenericComparisonExp[int8]
 	if obj == nil {
@@ -34811,6 +36749,18 @@ func (ec *executionContext) unmarshalInputConfigInt8ComparisonExp(ctx context.Co
 	return it, nil
 }
 
+// UnmarshalConfigInt8ComparisonExp unmarshals raw into the ConfigInt8ComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigInt8ComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[int8], error) {
+	var out model.GenericComparisonExp[int8]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigInt8ComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigIntComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[int], error) {
 	var it model.GenericComparisonExp[int]
 	if obj == nil {
@@ -34860,6 +36810,18 @@ func (ec *executionContext) unmarshalInputConfigIntComparisonExp(ctx context.Con
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigIntComparisonExp unmarshals raw into the ConfigIntComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigIntComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[int], error) {
+	var out model.GenericComparisonExp[int]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigIntComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigJWTSecretComparisonExp(ctx context.Context, obj any) (model.ConfigJWTSecretComparisonExp, error) {
@@ -34997,6 +36959,18 @@ func (ec *executionContext) unmarshalInputConfigJWTSecretComparisonExp(ctx conte
 	return it, nil
 }
 
+// UnmarshalConfigJWTSecretComparisonExp unmarshals raw into the ConfigJWTSecretComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigJWTSecretComparisonExp(ctx context.Context, raw any) (model.ConfigJWTSecretComparisonExp, error) {
+	var out model.ConfigJWTSecretComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigJWTSecretComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigJWTSecretInsertInput(ctx context.Context, obj any) (model.ConfigJWTSecretInsertInput, error) {
 	var it model.ConfigJWTSecretInsertInput
 	if obj == nil {
@@ -35111,6 +37085,18 @@ func (ec *executionContext) unmarshalInputConfigJWTSecretInsertInput(ctx context
 	return it, nil
 }
 
+// UnmarshalConfigJWTSecretInsertInput unmarshals raw into the ConfigJWTSecretInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigJWTSecretInsertInput(ctx context.Context, raw any) (model.ConfigJWTSecretInsertInput, error) {
+	var out model.ConfigJWTSecretInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigJWTSecretInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigLocaleComparisonExp(ctx context.Context, obj any) (model.ConfigLocaleComparisonExp, error) {
 	var it model.ConfigLocaleComparisonExp
 	if obj == nil {
@@ -35160,6 +37146,18 @@ func (ec *executionContext) unmarshalInputConfigLocaleComparisonExp(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigLocaleComparisonExp unmarshals raw into the ConfigLocaleComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigLocaleComparisonExp(ctx context.Context, raw any) (model.ConfigLocaleComparisonExp, error) {
+	var out model.ConfigLocaleComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigLocaleComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigNetworkingComparisonExp(ctx context.Context, obj any) (model.ConfigNetworkingComparisonExp, error) {
@@ -35213,6 +37211,18 @@ func (ec *executionContext) unmarshalInputConfigNetworkingComparisonExp(ctx cont
 	return it, nil
 }
 
+// UnmarshalConfigNetworkingComparisonExp unmarshals raw into the ConfigNetworkingComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigNetworkingComparisonExp(ctx context.Context, raw any) (model.ConfigNetworkingComparisonExp, error) {
+	var out model.ConfigNetworkingComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigNetworkingComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigNetworkingInsertInput(ctx context.Context, obj any) (model.ConfigNetworkingInsertInput, error) {
 	var it model.ConfigNetworkingInsertInput
 	if obj == nil {
@@ -35241,6 +37251,18 @@ func (ec *executionContext) unmarshalInputConfigNetworkingInsertInput(ctx contex
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigNetworkingInsertInput unmarshals raw into the ConfigNetworkingInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigNetworkingInsertInput(ctx context.Context, raw any) (model.ConfigNetworkingInsertInput, error) {
+	var out model.ConfigNetworkingInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigNetworkingInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigOIDCProviderComparisonExp(ctx context.Context, obj any) (model.ConfigOIDCProviderComparisonExp, error) {
@@ -35343,6 +37365,18 @@ func (ec *executionContext) unmarshalInputConfigOIDCProviderComparisonExp(ctx co
 	return it, nil
 }
 
+// UnmarshalConfigOIDCProviderComparisonExp unmarshals raw into the ConfigOIDCProviderComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigOIDCProviderComparisonExp(ctx context.Context, raw any) (model.ConfigOIDCProviderComparisonExp, error) {
+	var out model.ConfigOIDCProviderComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigOIDCProviderComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigOIDCProviderInsertInput(ctx context.Context, obj any) (model.ConfigOIDCProviderInsertInput, error) {
 	var it model.ConfigOIDCProviderInsertInput
 	if obj == nil {
@@ -35422,6 +37456,18 @@ func (ec *executionContext) unmarshalInputConfigOIDCProviderInsertInput(ctx cont
 	return it, nil
 }
 
+// UnmarshalConfigOIDCProviderInsertInput unmarshals raw into the ConfigOIDCProviderInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigOIDCProviderInsertInput(ctx context.Context, raw any) (model.ConfigOIDCProviderInsertInput, error) {
+	var out model.ConfigOIDCProviderInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigOIDCProviderInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigObservabilityComparisonExp(ctx context.Context, obj any) (model.ConfigObservabilityComparisonExp, error) {
 	var it model.ConfigObservabilityComparisonExp
 	if obj == nil {
@@ -35473,6 +37519,18 @@ func (ec *executionContext) unmarshalInputConfigObservabilityComparisonExp(ctx c
 	return it, nil
 }
 
+// UnmarshalConfigObservabilityComparisonExp unmarshals raw into the ConfigObservabilityComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigObservabilityComparisonExp(ctx context.Context, raw any) (model.ConfigObservabilityComparisonExp, error) {
+	var out model.ConfigObservabilityComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigObservabilityComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigObservabilityInsertInput(ctx context.Context, obj any) (model.ConfigObservabilityInsertInput, error) {
 	var it model.ConfigObservabilityInsertInput
 	if obj == nil {
@@ -35501,6 +37559,18 @@ func (ec *executionContext) unmarshalInputConfigObservabilityInsertInput(ctx con
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigObservabilityInsertInput unmarshals raw into the ConfigObservabilityInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigObservabilityInsertInput(ctx context.Context, raw any) (model.ConfigObservabilityInsertInput, error) {
+	var out model.ConfigObservabilityInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigObservabilityInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPortComparisonExp(ctx context.Context, obj any) (model.ConfigPortComparisonExp, error) {
@@ -35552,6 +37622,18 @@ func (ec *executionContext) unmarshalInputConfigPortComparisonExp(ctx context.Co
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPortComparisonExp unmarshals raw into the ConfigPortComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPortComparisonExp(ctx context.Context, raw any) (model.ConfigPortComparisonExp, error) {
+	var out model.ConfigPortComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPortComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresComparisonExp, error) {
@@ -35626,6 +37708,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresComparisonExp(ctx contex
 	return it, nil
 }
 
+// UnmarshalConfigPostgresComparisonExp unmarshals raw into the ConfigPostgresComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresComparisonExp, error) {
+	var out model.ConfigPostgresComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresInsertInput(ctx context.Context, obj any) (model.ConfigPostgresInsertInput, error) {
 	var it model.ConfigPostgresInsertInput
 	if obj == nil {
@@ -35675,6 +37769,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresInsertInput(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresInsertInput unmarshals raw into the ConfigPostgresInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresInsertInput(ctx context.Context, raw any) (model.ConfigPostgresInsertInput, error) {
+	var out model.ConfigPostgresInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresPitrComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresPitrComparisonExp, error) {
@@ -35728,6 +37834,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresPitrComparisonExp(ctx co
 	return it, nil
 }
 
+// UnmarshalConfigPostgresPitrComparisonExp unmarshals raw into the ConfigPostgresPitrComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresPitrComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresPitrComparisonExp, error) {
+	var out model.ConfigPostgresPitrComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresPitrComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresPitrInsertInput(ctx context.Context, obj any) (model.ConfigPostgresPitrInsertInput, error) {
 	var it model.ConfigPostgresPitrInsertInput
 	if obj == nil {
@@ -35756,6 +37874,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresPitrInsertInput(ctx cont
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresPitrInsertInput unmarshals raw into the ConfigPostgresPitrInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresPitrInsertInput(ctx context.Context, raw any) (model.ConfigPostgresPitrInsertInput, error) {
+	var out model.ConfigPostgresPitrInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresPitrInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresPreloadLibraryComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresPreloadLibraryComparisonExp, error) {
@@ -35807,6 +37937,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresPreloadLibraryComparison
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresPreloadLibraryComparisonExp unmarshals raw into the ConfigPostgresPreloadLibraryComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresPreloadLibraryComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresPreloadLibraryComparisonExp, error) {
+	var out model.ConfigPostgresPreloadLibraryComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresPreloadLibraryComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresResourcesComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresResourcesComparisonExp, error) {
@@ -35888,6 +38030,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresResourcesComparisonExp(c
 	return it, nil
 }
 
+// UnmarshalConfigPostgresResourcesComparisonExp unmarshals raw into the ConfigPostgresResourcesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresResourcesComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresResourcesComparisonExp, error) {
+	var out model.ConfigPostgresResourcesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresResourcesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresResourcesInsertInput(ctx context.Context, obj any) (model.ConfigPostgresResourcesInsertInput, error) {
 	var it model.ConfigPostgresResourcesInsertInput
 	if obj == nil {
@@ -35946,6 +38100,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresResourcesInsertInput(ctx
 	return it, nil
 }
 
+// UnmarshalConfigPostgresResourcesInsertInput unmarshals raw into the ConfigPostgresResourcesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresResourcesInsertInput(ctx context.Context, raw any) (model.ConfigPostgresResourcesInsertInput, error) {
+	var out model.ConfigPostgresResourcesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresResourcesInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresResourcesStorageComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresResourcesStorageComparisonExp, error) {
 	var it model.ConfigPostgresResourcesStorageComparisonExp
 	if obj == nil {
@@ -35997,6 +38163,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresResourcesStorageComparis
 	return it, nil
 }
 
+// UnmarshalConfigPostgresResourcesStorageComparisonExp unmarshals raw into the ConfigPostgresResourcesStorageComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresResourcesStorageComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresResourcesStorageComparisonExp, error) {
+	var out model.ConfigPostgresResourcesStorageComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresResourcesStorageComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresResourcesStorageInsertInput(ctx context.Context, obj any) (model.ConfigPostgresResourcesStorageInsertInput, error) {
 	var it model.ConfigPostgresResourcesStorageInsertInput
 	if obj == nil {
@@ -36025,6 +38203,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresResourcesStorageInsertIn
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresResourcesStorageInsertInput unmarshals raw into the ConfigPostgresResourcesStorageInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresResourcesStorageInsertInput(ctx context.Context, raw any) (model.ConfigPostgresResourcesStorageInsertInput, error) {
+	var out model.ConfigPostgresResourcesStorageInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresResourcesStorageInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresSettingsComparisonExp, error) {
@@ -36288,6 +38478,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigPostgresSettingsComparisonExp unmarshals raw into the ConfigPostgresSettingsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresSettingsComparisonExp, error) {
+	var out model.ConfigPostgresSettingsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsComparisonExp, error) {
 	var it model.ConfigPostgresSettingsExtensionsComparisonExp
 	if obj == nil {
@@ -36360,6 +38562,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsCompar
 	return it, nil
 }
 
+// UnmarshalConfigPostgresSettingsExtensionsComparisonExp unmarshals raw into the ConfigPostgresSettingsExtensionsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsComparisonExp, error) {
+	var out model.ConfigPostgresSettingsExtensionsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsCronComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsCronComparisonExp, error) {
 	var it model.ConfigPostgresSettingsExtensionsCronComparisonExp
 	if obj == nil {
@@ -36425,6 +38639,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsCronCo
 	return it, nil
 }
 
+// UnmarshalConfigPostgresSettingsExtensionsCronComparisonExp unmarshals raw into the ConfigPostgresSettingsExtensionsCronComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsCronComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsCronComparisonExp, error) {
+	var out model.ConfigPostgresSettingsExtensionsCronComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsCronComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsCronInsertInput(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsCronInsertInput, error) {
 	var it model.ConfigPostgresSettingsExtensionsCronInsertInput
 	if obj == nil {
@@ -36467,6 +38693,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsCronIn
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresSettingsExtensionsCronInsertInput unmarshals raw into the ConfigPostgresSettingsExtensionsCronInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsCronInsertInput(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsCronInsertInput, error) {
+	var out model.ConfigPostgresSettingsExtensionsCronInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsCronInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsInsertInput(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsInsertInput, error) {
@@ -36518,6 +38756,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsInsert
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresSettingsExtensionsInsertInput unmarshals raw into the ConfigPostgresSettingsExtensionsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsInsertInput(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsInsertInput, error) {
+	var out model.ConfigPostgresSettingsExtensionsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsPgDurableComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsPgDurableComparisonExp, error) {
@@ -36599,6 +38849,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsPgDura
 	return it, nil
 }
 
+// UnmarshalConfigPostgresSettingsExtensionsPgDurableComparisonExp unmarshals raw into the ConfigPostgresSettingsExtensionsPgDurableComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsPgDurableComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsPgDurableComparisonExp, error) {
+	var out model.ConfigPostgresSettingsExtensionsPgDurableComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsPgDurableComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsPgDurableInsertInput(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsPgDurableInsertInput, error) {
 	var it model.ConfigPostgresSettingsExtensionsPgDurableInsertInput
 	if obj == nil {
@@ -36655,6 +38917,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsPgDura
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresSettingsExtensionsPgDurableInsertInput unmarshals raw into the ConfigPostgresSettingsExtensionsPgDurableInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsPgDurableInsertInput(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsPgDurableInsertInput, error) {
+	var out model.ConfigPostgresSettingsExtensionsPgDurableInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsPgDurableInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp, error) {
@@ -36722,6 +38996,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsPgStat
 	return it, nil
 }
 
+// UnmarshalConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp unmarshals raw into the ConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp, error) {
+	var out model.ConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsPgStatStatementsInsertInput(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput, error) {
 	var it model.ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput
 	if obj == nil {
@@ -36764,6 +39050,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsPgStat
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresSettingsExtensionsPgStatStatementsInsertInput unmarshals raw into the ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsPgStatStatementsInsertInput(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput, error) {
+	var out model.ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsTimescaledbComparisonExp(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsTimescaledbComparisonExp, error) {
@@ -36817,6 +39115,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsTimesc
 	return it, nil
 }
 
+// UnmarshalConfigPostgresSettingsExtensionsTimescaledbComparisonExp unmarshals raw into the ConfigPostgresSettingsExtensionsTimescaledbComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsTimescaledbComparisonExp(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsTimescaledbComparisonExp, error) {
+	var out model.ConfigPostgresSettingsExtensionsTimescaledbComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsTimescaledbComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsTimescaledbInsertInput(ctx context.Context, obj any) (model.ConfigPostgresSettingsExtensionsTimescaledbInsertInput, error) {
 	var it model.ConfigPostgresSettingsExtensionsTimescaledbInsertInput
 	if obj == nil {
@@ -36845,6 +39155,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsExtensionsTimesc
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigPostgresSettingsExtensionsTimescaledbInsertInput unmarshals raw into the ConfigPostgresSettingsExtensionsTimescaledbInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsExtensionsTimescaledbInsertInput(ctx context.Context, raw any) (model.ConfigPostgresSettingsExtensionsTimescaledbInsertInput, error) {
+	var out model.ConfigPostgresSettingsExtensionsTimescaledbInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsExtensionsTimescaledbInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigPostgresSettingsInsertInput(ctx context.Context, obj any) (model.ConfigPostgresSettingsInsertInput, error) {
@@ -37087,6 +39409,18 @@ func (ec *executionContext) unmarshalInputConfigPostgresSettingsInsertInput(ctx 
 	return it, nil
 }
 
+// UnmarshalConfigPostgresSettingsInsertInput unmarshals raw into the ConfigPostgresSettingsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigPostgresSettingsInsertInput(ctx context.Context, raw any) (model.ConfigPostgresSettingsInsertInput, error) {
+	var out model.ConfigPostgresSettingsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigPostgresSettingsInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigProviderComparisonExp(ctx context.Context, obj any) (model.ConfigProviderComparisonExp, error) {
 	var it model.ConfigProviderComparisonExp
 	if obj == nil {
@@ -37145,6 +39479,18 @@ func (ec *executionContext) unmarshalInputConfigProviderComparisonExp(ctx contex
 	return it, nil
 }
 
+// UnmarshalConfigProviderComparisonExp unmarshals raw into the ConfigProviderComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigProviderComparisonExp(ctx context.Context, raw any) (model.ConfigProviderComparisonExp, error) {
+	var out model.ConfigProviderComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigProviderComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigProviderInsertInput(ctx context.Context, obj any) (model.ConfigProviderInsertInput, error) {
 	var it model.ConfigProviderInsertInput
 	if obj == nil {
@@ -37180,6 +39526,18 @@ func (ec *executionContext) unmarshalInputConfigProviderInsertInput(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigProviderInsertInput unmarshals raw into the ConfigProviderInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigProviderInsertInput(ctx context.Context, raw any) (model.ConfigProviderInsertInput, error) {
+	var out model.ConfigProviderInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigProviderInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigRateLimitComparisonExp(ctx context.Context, obj any) (model.ConfigRateLimitComparisonExp, error) {
@@ -37240,6 +39598,18 @@ func (ec *executionContext) unmarshalInputConfigRateLimitComparisonExp(ctx conte
 	return it, nil
 }
 
+// UnmarshalConfigRateLimitComparisonExp unmarshals raw into the ConfigRateLimitComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRateLimitComparisonExp(ctx context.Context, raw any) (model.ConfigRateLimitComparisonExp, error) {
+	var out model.ConfigRateLimitComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRateLimitComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigRateLimitInsertInput(ctx context.Context, obj any) (model.ConfigRateLimitInsertInput, error) {
 	var it model.ConfigRateLimitInsertInput
 	if obj == nil {
@@ -37275,6 +39645,18 @@ func (ec *executionContext) unmarshalInputConfigRateLimitInsertInput(ctx context
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigRateLimitInsertInput unmarshals raw into the ConfigRateLimitInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRateLimitInsertInput(ctx context.Context, raw any) (model.ConfigRateLimitInsertInput, error) {
+	var out model.ConfigRateLimitInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRateLimitInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigResourcesComparisonExp(ctx context.Context, obj any) (model.ConfigResourcesComparisonExp, error) {
@@ -37349,6 +39731,18 @@ func (ec *executionContext) unmarshalInputConfigResourcesComparisonExp(ctx conte
 	return it, nil
 }
 
+// UnmarshalConfigResourcesComparisonExp unmarshals raw into the ConfigResourcesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigResourcesComparisonExp(ctx context.Context, raw any) (model.ConfigResourcesComparisonExp, error) {
+	var out model.ConfigResourcesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigResourcesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigResourcesComputeComparisonExp(ctx context.Context, obj any) (model.ConfigResourcesComputeComparisonExp, error) {
 	var it model.ConfigResourcesComputeComparisonExp
 	if obj == nil {
@@ -37407,6 +39801,18 @@ func (ec *executionContext) unmarshalInputConfigResourcesComputeComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigResourcesComputeComparisonExp unmarshals raw into the ConfigResourcesComputeComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigResourcesComputeComparisonExp(ctx context.Context, raw any) (model.ConfigResourcesComputeComparisonExp, error) {
+	var out model.ConfigResourcesComputeComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigResourcesComputeComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigResourcesComputeInsertInput(ctx context.Context, obj any) (model.ConfigResourcesComputeInsertInput, error) {
 	var it model.ConfigResourcesComputeInsertInput
 	if obj == nil {
@@ -37442,6 +39848,18 @@ func (ec *executionContext) unmarshalInputConfigResourcesComputeInsertInput(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigResourcesComputeInsertInput unmarshals raw into the ConfigResourcesComputeInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigResourcesComputeInsertInput(ctx context.Context, raw any) (model.ConfigResourcesComputeInsertInput, error) {
+	var out model.ConfigResourcesComputeInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigResourcesComputeInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigResourcesInsertInput(ctx context.Context, obj any) (model.ConfigResourcesInsertInput, error) {
@@ -37493,6 +39911,18 @@ func (ec *executionContext) unmarshalInputConfigResourcesInsertInput(ctx context
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigResourcesInsertInput unmarshals raw into the ConfigResourcesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigResourcesInsertInput(ctx context.Context, raw any) (model.ConfigResourcesInsertInput, error) {
+	var out model.ConfigResourcesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigResourcesInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigRunServiceConfigComparisonExp(ctx context.Context, obj any) (model.ConfigRunServiceConfigComparisonExp, error) {
@@ -37588,6 +40018,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceConfigComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigRunServiceConfigComparisonExp unmarshals raw into the ConfigRunServiceConfigComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceConfigComparisonExp(ctx context.Context, raw any) (model.ConfigRunServiceConfigComparisonExp, error) {
+	var out model.ConfigRunServiceConfigComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceConfigComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigRunServiceConfigInsertInput(ctx context.Context, obj any) (model.ConfigRunServiceConfigInsertInput, error) {
 	var it model.ConfigRunServiceConfigInsertInput
 	if obj == nil {
@@ -37660,6 +40102,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceConfigInsertInput(ctx 
 	return it, nil
 }
 
+// UnmarshalConfigRunServiceConfigInsertInput unmarshals raw into the ConfigRunServiceConfigInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceConfigInsertInput(ctx context.Context, raw any) (model.ConfigRunServiceConfigInsertInput, error) {
+	var out model.ConfigRunServiceConfigInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceConfigInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigRunServiceImageComparisonExp(ctx context.Context, obj any) (model.ConfigRunServiceImageComparisonExp, error) {
 	var it model.ConfigRunServiceImageComparisonExp
 	if obj == nil {
@@ -37718,6 +40172,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceImageComparisonExp(ctx
 	return it, nil
 }
 
+// UnmarshalConfigRunServiceImageComparisonExp unmarshals raw into the ConfigRunServiceImageComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceImageComparisonExp(ctx context.Context, raw any) (model.ConfigRunServiceImageComparisonExp, error) {
+	var out model.ConfigRunServiceImageComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceImageComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigRunServiceImageInsertInput(ctx context.Context, obj any) (model.ConfigRunServiceImageInsertInput, error) {
 	var it model.ConfigRunServiceImageInsertInput
 	if obj == nil {
@@ -37753,6 +40219,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceImageInsertInput(ctx c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigRunServiceImageInsertInput unmarshals raw into the ConfigRunServiceImageInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceImageInsertInput(ctx context.Context, raw any) (model.ConfigRunServiceImageInsertInput, error) {
+	var out model.ConfigRunServiceImageInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceImageInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigRunServiceNameComparisonExp(ctx context.Context, obj any) (model.ConfigRunServiceNameComparisonExp, error) {
@@ -37804,6 +40282,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceNameComparisonExp(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigRunServiceNameComparisonExp unmarshals raw into the ConfigRunServiceNameComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceNameComparisonExp(ctx context.Context, raw any) (model.ConfigRunServiceNameComparisonExp, error) {
+	var out model.ConfigRunServiceNameComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceNameComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigRunServicePortComparisonExp(ctx context.Context, obj any) (model.ConfigRunServicePortComparisonExp, error) {
@@ -37885,6 +40375,18 @@ func (ec *executionContext) unmarshalInputConfigRunServicePortComparisonExp(ctx 
 	return it, nil
 }
 
+// UnmarshalConfigRunServicePortComparisonExp unmarshals raw into the ConfigRunServicePortComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServicePortComparisonExp(ctx context.Context, raw any) (model.ConfigRunServicePortComparisonExp, error) {
+	var out model.ConfigRunServicePortComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServicePortComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigRunServicePortInsertInput(ctx context.Context, obj any) (model.ConfigRunServicePortInsertInput, error) {
 	var it model.ConfigRunServicePortInsertInput
 	if obj == nil {
@@ -37941,6 +40443,18 @@ func (ec *executionContext) unmarshalInputConfigRunServicePortInsertInput(ctx co
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigRunServicePortInsertInput unmarshals raw into the ConfigRunServicePortInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServicePortInsertInput(ctx context.Context, raw any) (model.ConfigRunServicePortInsertInput, error) {
+	var out model.ConfigRunServicePortInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServicePortInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigRunServiceResourcesComparisonExp(ctx context.Context, obj any) (model.ConfigRunServiceResourcesComparisonExp, error) {
@@ -38015,6 +40529,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceResourcesComparisonExp
 	return it, nil
 }
 
+// UnmarshalConfigRunServiceResourcesComparisonExp unmarshals raw into the ConfigRunServiceResourcesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceResourcesComparisonExp(ctx context.Context, raw any) (model.ConfigRunServiceResourcesComparisonExp, error) {
+	var out model.ConfigRunServiceResourcesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceResourcesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigRunServiceResourcesInsertInput(ctx context.Context, obj any) (model.ConfigRunServiceResourcesInsertInput, error) {
 	var it model.ConfigRunServiceResourcesInsertInput
 	if obj == nil {
@@ -38064,6 +40590,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceResourcesInsertInput(c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigRunServiceResourcesInsertInput unmarshals raw into the ConfigRunServiceResourcesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceResourcesInsertInput(ctx context.Context, raw any) (model.ConfigRunServiceResourcesInsertInput, error) {
+	var out model.ConfigRunServiceResourcesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceResourcesInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigRunServiceResourcesStorageComparisonExp(ctx context.Context, obj any) (model.ConfigRunServiceResourcesStorageComparisonExp, error) {
@@ -38131,6 +40669,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceResourcesStorageCompar
 	return it, nil
 }
 
+// UnmarshalConfigRunServiceResourcesStorageComparisonExp unmarshals raw into the ConfigRunServiceResourcesStorageComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceResourcesStorageComparisonExp(ctx context.Context, raw any) (model.ConfigRunServiceResourcesStorageComparisonExp, error) {
+	var out model.ConfigRunServiceResourcesStorageComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceResourcesStorageComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigRunServiceResourcesStorageInsertInput(ctx context.Context, obj any) (model.ConfigRunServiceResourcesStorageInsertInput, error) {
 	var it model.ConfigRunServiceResourcesStorageInsertInput
 	if obj == nil {
@@ -38173,6 +40723,18 @@ func (ec *executionContext) unmarshalInputConfigRunServiceResourcesStorageInsert
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigRunServiceResourcesStorageInsertInput unmarshals raw into the ConfigRunServiceResourcesStorageInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigRunServiceResourcesStorageInsertInput(ctx context.Context, raw any) (model.ConfigRunServiceResourcesStorageInsertInput, error) {
+	var out model.ConfigRunServiceResourcesStorageInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigRunServiceResourcesStorageInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSmsComparisonExp(ctx context.Context, obj any) (model.ConfigSmsComparisonExp, error) {
@@ -38247,6 +40809,18 @@ func (ec *executionContext) unmarshalInputConfigSmsComparisonExp(ctx context.Con
 	return it, nil
 }
 
+// UnmarshalConfigSmsComparisonExp unmarshals raw into the ConfigSmsComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSmsComparisonExp(ctx context.Context, raw any) (model.ConfigSmsComparisonExp, error) {
+	var out model.ConfigSmsComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSmsComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSmsInsertInput(ctx context.Context, obj any) (model.ConfigSmsInsertInput, error) {
 	var it model.ConfigSmsInsertInput
 	if obj == nil {
@@ -38296,6 +40870,18 @@ func (ec *executionContext) unmarshalInputConfigSmsInsertInput(ctx context.Conte
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigSmsInsertInput unmarshals raw into the ConfigSmsInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSmsInsertInput(ctx context.Context, raw any) (model.ConfigSmsInsertInput, error) {
+	var out model.ConfigSmsInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSmsInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSmtpComparisonExp(ctx context.Context, obj any) (model.ConfigSmtpComparisonExp, error) {
@@ -38391,6 +40977,18 @@ func (ec *executionContext) unmarshalInputConfigSmtpComparisonExp(ctx context.Co
 	return it, nil
 }
 
+// UnmarshalConfigSmtpComparisonExp unmarshals raw into the ConfigSmtpComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSmtpComparisonExp(ctx context.Context, raw any) (model.ConfigSmtpComparisonExp, error) {
+	var out model.ConfigSmtpComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSmtpComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSmtpInsertInput(ctx context.Context, obj any) (model.ConfigSmtpInsertInput, error) {
 	var it model.ConfigSmtpInsertInput
 	if obj == nil {
@@ -38463,6 +41061,18 @@ func (ec *executionContext) unmarshalInputConfigSmtpInsertInput(ctx context.Cont
 	return it, nil
 }
 
+// UnmarshalConfigSmtpInsertInput unmarshals raw into the ConfigSmtpInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSmtpInsertInput(ctx context.Context, raw any) (model.ConfigSmtpInsertInput, error) {
+	var out model.ConfigSmtpInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSmtpInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigStandardOauthProviderComparisonExp(ctx context.Context, obj any) (model.ConfigStandardOauthProviderComparisonExp, error) {
 	var it model.ConfigStandardOauthProviderComparisonExp
 	if obj == nil {
@@ -38528,6 +41138,18 @@ func (ec *executionContext) unmarshalInputConfigStandardOauthProviderComparisonE
 	return it, nil
 }
 
+// UnmarshalConfigStandardOauthProviderComparisonExp unmarshals raw into the ConfigStandardOauthProviderComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStandardOauthProviderComparisonExp(ctx context.Context, raw any) (model.ConfigStandardOauthProviderComparisonExp, error) {
+	var out model.ConfigStandardOauthProviderComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStandardOauthProviderComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigStandardOauthProviderInsertInput(ctx context.Context, obj any) (model.ConfigStandardOauthProviderInsertInput, error) {
 	var it model.ConfigStandardOauthProviderInsertInput
 	if obj == nil {
@@ -38570,6 +41192,18 @@ func (ec *executionContext) unmarshalInputConfigStandardOauthProviderInsertInput
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigStandardOauthProviderInsertInput unmarshals raw into the ConfigStandardOauthProviderInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStandardOauthProviderInsertInput(ctx context.Context, raw any) (model.ConfigStandardOauthProviderInsertInput, error) {
+	var out model.ConfigStandardOauthProviderInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStandardOauthProviderInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigStandardOauthProviderWithScopeComparisonExp(ctx context.Context, obj any) (model.ConfigStandardOauthProviderWithScopeComparisonExp, error) {
@@ -38651,6 +41285,18 @@ func (ec *executionContext) unmarshalInputConfigStandardOauthProviderWithScopeCo
 	return it, nil
 }
 
+// UnmarshalConfigStandardOauthProviderWithScopeComparisonExp unmarshals raw into the ConfigStandardOauthProviderWithScopeComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStandardOauthProviderWithScopeComparisonExp(ctx context.Context, raw any) (model.ConfigStandardOauthProviderWithScopeComparisonExp, error) {
+	var out model.ConfigStandardOauthProviderWithScopeComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStandardOauthProviderWithScopeComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigStandardOauthProviderWithScopeInsertInput(ctx context.Context, obj any) (model.ConfigStandardOauthProviderWithScopeInsertInput, error) {
 	var it model.ConfigStandardOauthProviderWithScopeInsertInput
 	if obj == nil {
@@ -38709,6 +41355,18 @@ func (ec *executionContext) unmarshalInputConfigStandardOauthProviderWithScopeIn
 	return it, nil
 }
 
+// UnmarshalConfigStandardOauthProviderWithScopeInsertInput unmarshals raw into the ConfigStandardOauthProviderWithScopeInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStandardOauthProviderWithScopeInsertInput(ctx context.Context, raw any) (model.ConfigStandardOauthProviderWithScopeInsertInput, error) {
+	var out model.ConfigStandardOauthProviderWithScopeInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStandardOauthProviderWithScopeInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigStorageAntivirusComparisonExp(ctx context.Context, obj any) (model.ConfigStorageAntivirusComparisonExp, error) {
 	var it model.ConfigStorageAntivirusComparisonExp
 	if obj == nil {
@@ -38760,6 +41418,18 @@ func (ec *executionContext) unmarshalInputConfigStorageAntivirusComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigStorageAntivirusComparisonExp unmarshals raw into the ConfigStorageAntivirusComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStorageAntivirusComparisonExp(ctx context.Context, raw any) (model.ConfigStorageAntivirusComparisonExp, error) {
+	var out model.ConfigStorageAntivirusComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStorageAntivirusComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigStorageAntivirusInsertInput(ctx context.Context, obj any) (model.ConfigStorageAntivirusInsertInput, error) {
 	var it model.ConfigStorageAntivirusInsertInput
 	if obj == nil {
@@ -38788,6 +41458,18 @@ func (ec *executionContext) unmarshalInputConfigStorageAntivirusInsertInput(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigStorageAntivirusInsertInput unmarshals raw into the ConfigStorageAntivirusInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStorageAntivirusInsertInput(ctx context.Context, raw any) (model.ConfigStorageAntivirusInsertInput, error) {
+	var out model.ConfigStorageAntivirusInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStorageAntivirusInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigStorageComparisonExp(ctx context.Context, obj any) (model.ConfigStorageComparisonExp, error) {
@@ -38869,6 +41551,18 @@ func (ec *executionContext) unmarshalInputConfigStorageComparisonExp(ctx context
 	return it, nil
 }
 
+// UnmarshalConfigStorageComparisonExp unmarshals raw into the ConfigStorageComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStorageComparisonExp(ctx context.Context, raw any) (model.ConfigStorageComparisonExp, error) {
+	var out model.ConfigStorageComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStorageComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigStorageImageTransformerComparisonExp(ctx context.Context, obj any) (model.ConfigStorageImageTransformerComparisonExp, error) {
 	var it model.ConfigStorageImageTransformerComparisonExp
 	if obj == nil {
@@ -38927,6 +41621,18 @@ func (ec *executionContext) unmarshalInputConfigStorageImageTransformerCompariso
 	return it, nil
 }
 
+// UnmarshalConfigStorageImageTransformerComparisonExp unmarshals raw into the ConfigStorageImageTransformerComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStorageImageTransformerComparisonExp(ctx context.Context, raw any) (model.ConfigStorageImageTransformerComparisonExp, error) {
+	var out model.ConfigStorageImageTransformerComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStorageImageTransformerComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigStorageImageTransformerInsertInput(ctx context.Context, obj any) (model.ConfigStorageImageTransformerInsertInput, error) {
 	var it model.ConfigStorageImageTransformerInsertInput
 	if obj == nil {
@@ -38962,6 +41668,18 @@ func (ec *executionContext) unmarshalInputConfigStorageImageTransformerInsertInp
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigStorageImageTransformerInsertInput unmarshals raw into the ConfigStorageImageTransformerInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStorageImageTransformerInsertInput(ctx context.Context, raw any) (model.ConfigStorageImageTransformerInsertInput, error) {
+	var out model.ConfigStorageImageTransformerInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStorageImageTransformerInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigStorageInsertInput(ctx context.Context, obj any) (model.ConfigStorageInsertInput, error) {
@@ -39022,6 +41740,18 @@ func (ec *executionContext) unmarshalInputConfigStorageInsertInput(ctx context.C
 	return it, nil
 }
 
+// UnmarshalConfigStorageInsertInput unmarshals raw into the ConfigStorageInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStorageInsertInput(ctx context.Context, raw any) (model.ConfigStorageInsertInput, error) {
+	var out model.ConfigStorageInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStorageInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigStringComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[string], error) {
 	var it model.GenericComparisonExp[string]
 	if obj == nil {
@@ -39071,6 +41801,18 @@ func (ec *executionContext) unmarshalInputConfigStringComparisonExp(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigStringComparisonExp unmarshals raw into the ConfigStringComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigStringComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[string], error) {
+	var out model.GenericComparisonExp[string]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigStringComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSystemConfigAuthComparisonExp(ctx context.Context, obj any) (model.ConfigSystemConfigAuthComparisonExp, error) {
@@ -39124,6 +41866,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigAuthComparisonExp(ct
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigAuthComparisonExp unmarshals raw into the ConfigSystemConfigAuthComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigAuthComparisonExp(ctx context.Context, raw any) (model.ConfigSystemConfigAuthComparisonExp, error) {
+	var out model.ConfigSystemConfigAuthComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigAuthComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigAuthEmailComparisonExp(ctx context.Context, obj any) (model.ConfigSystemConfigAuthEmailComparisonExp, error) {
 	var it model.ConfigSystemConfigAuthEmailComparisonExp
 	if obj == nil {
@@ -39175,6 +41929,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigAuthEmailComparisonE
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigAuthEmailComparisonExp unmarshals raw into the ConfigSystemConfigAuthEmailComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigAuthEmailComparisonExp(ctx context.Context, raw any) (model.ConfigSystemConfigAuthEmailComparisonExp, error) {
+	var out model.ConfigSystemConfigAuthEmailComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigAuthEmailComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigAuthEmailInsertInput(ctx context.Context, obj any) (model.ConfigSystemConfigAuthEmailInsertInput, error) {
 	var it model.ConfigSystemConfigAuthEmailInsertInput
 	if obj == nil {
@@ -39203,6 +41969,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigAuthEmailInsertInput
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigSystemConfigAuthEmailInsertInput unmarshals raw into the ConfigSystemConfigAuthEmailInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigAuthEmailInsertInput(ctx context.Context, raw any) (model.ConfigSystemConfigAuthEmailInsertInput, error) {
+	var out model.ConfigSystemConfigAuthEmailInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigAuthEmailInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSystemConfigAuthEmailTemplatesComparisonExp(ctx context.Context, obj any) (model.ConfigSystemConfigAuthEmailTemplatesComparisonExp, error) {
@@ -39256,6 +42034,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigAuthEmailTemplatesCo
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigAuthEmailTemplatesComparisonExp unmarshals raw into the ConfigSystemConfigAuthEmailTemplatesComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigAuthEmailTemplatesComparisonExp(ctx context.Context, raw any) (model.ConfigSystemConfigAuthEmailTemplatesComparisonExp, error) {
+	var out model.ConfigSystemConfigAuthEmailTemplatesComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigAuthEmailTemplatesComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigAuthEmailTemplatesInsertInput(ctx context.Context, obj any) (model.ConfigSystemConfigAuthEmailTemplatesInsertInput, error) {
 	var it model.ConfigSystemConfigAuthEmailTemplatesInsertInput
 	if obj == nil {
@@ -39286,6 +42076,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigAuthEmailTemplatesIn
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigAuthEmailTemplatesInsertInput unmarshals raw into the ConfigSystemConfigAuthEmailTemplatesInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigAuthEmailTemplatesInsertInput(ctx context.Context, raw any) (model.ConfigSystemConfigAuthEmailTemplatesInsertInput, error) {
+	var out model.ConfigSystemConfigAuthEmailTemplatesInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigAuthEmailTemplatesInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigAuthInsertInput(ctx context.Context, obj any) (model.ConfigSystemConfigAuthInsertInput, error) {
 	var it model.ConfigSystemConfigAuthInsertInput
 	if obj == nil {
@@ -39314,6 +42116,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigAuthInsertInput(ctx 
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigSystemConfigAuthInsertInput unmarshals raw into the ConfigSystemConfigAuthInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigAuthInsertInput(ctx context.Context, raw any) (model.ConfigSystemConfigAuthInsertInput, error) {
+	var out model.ConfigSystemConfigAuthInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigAuthInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSystemConfigComparisonExp(ctx context.Context, obj any) (model.ConfigSystemConfigComparisonExp, error) {
@@ -39395,6 +42209,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigComparisonExp(ctx co
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigComparisonExp unmarshals raw into the ConfigSystemConfigComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigComparisonExp(ctx context.Context, raw any) (model.ConfigSystemConfigComparisonExp, error) {
+	var out model.ConfigSystemConfigComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigGraphqlComparisonExp(ctx context.Context, obj any) (model.ConfigSystemConfigGraphqlComparisonExp, error) {
 	var it model.ConfigSystemConfigGraphqlComparisonExp
 	if obj == nil {
@@ -39446,6 +42272,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigGraphqlComparisonExp
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigGraphqlComparisonExp unmarshals raw into the ConfigSystemConfigGraphqlComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigGraphqlComparisonExp(ctx context.Context, raw any) (model.ConfigSystemConfigGraphqlComparisonExp, error) {
+	var out model.ConfigSystemConfigGraphqlComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigGraphqlComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigGraphqlInsertInput(ctx context.Context, obj any) (model.ConfigSystemConfigGraphqlInsertInput, error) {
 	var it model.ConfigSystemConfigGraphqlInsertInput
 	if obj == nil {
@@ -39474,6 +42312,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigGraphqlInsertInput(c
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigSystemConfigGraphqlInsertInput unmarshals raw into the ConfigSystemConfigGraphqlInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigGraphqlInsertInput(ctx context.Context, raw any) (model.ConfigSystemConfigGraphqlInsertInput, error) {
+	var out model.ConfigSystemConfigGraphqlInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigGraphqlInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSystemConfigInsertInput(ctx context.Context, obj any) (model.ConfigSystemConfigInsertInput, error) {
@@ -39532,6 +42382,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigInsertInput(ctx cont
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigSystemConfigInsertInput unmarshals raw into the ConfigSystemConfigInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigInsertInput(ctx context.Context, raw any) (model.ConfigSystemConfigInsertInput, error) {
+	var out model.ConfigSystemConfigInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresComparisonExp(ctx context.Context, obj any) (model.ConfigSystemConfigPostgresComparisonExp, error) {
@@ -39627,6 +42489,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresComparisonEx
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigPostgresComparisonExp unmarshals raw into the ConfigSystemConfigPostgresComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigPostgresComparisonExp(ctx context.Context, raw any) (model.ConfigSystemConfigPostgresComparisonExp, error) {
+	var out model.ConfigSystemConfigPostgresComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigPostgresComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresConnectionStringComparisonExp(ctx context.Context, obj any) (model.ConfigSystemConfigPostgresConnectionStringComparisonExp, error) {
 	var it model.ConfigSystemConfigPostgresConnectionStringComparisonExp
 	if obj == nil {
@@ -39699,6 +42573,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresConnectionSt
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigPostgresConnectionStringComparisonExp unmarshals raw into the ConfigSystemConfigPostgresConnectionStringComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigPostgresConnectionStringComparisonExp(ctx context.Context, raw any) (model.ConfigSystemConfigPostgresConnectionStringComparisonExp, error) {
+	var out model.ConfigSystemConfigPostgresConnectionStringComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigPostgresConnectionStringComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresConnectionStringInsertInput(ctx context.Context, obj any) (model.ConfigSystemConfigPostgresConnectionStringInsertInput, error) {
 	var it model.ConfigSystemConfigPostgresConnectionStringInsertInput
 	if obj == nil {
@@ -39748,6 +42634,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresConnectionSt
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigSystemConfigPostgresConnectionStringInsertInput unmarshals raw into the ConfigSystemConfigPostgresConnectionStringInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigPostgresConnectionStringInsertInput(ctx context.Context, raw any) (model.ConfigSystemConfigPostgresConnectionStringInsertInput, error) {
+	var out model.ConfigSystemConfigPostgresConnectionStringInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigPostgresConnectionStringInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresDiskComparisonExp(ctx context.Context, obj any) (model.ConfigSystemConfigPostgresDiskComparisonExp, error) {
@@ -39808,6 +42706,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresDiskComparis
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigPostgresDiskComparisonExp unmarshals raw into the ConfigSystemConfigPostgresDiskComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigPostgresDiskComparisonExp(ctx context.Context, raw any) (model.ConfigSystemConfigPostgresDiskComparisonExp, error) {
+	var out model.ConfigSystemConfigPostgresDiskComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigPostgresDiskComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresDiskInsertInput(ctx context.Context, obj any) (model.ConfigSystemConfigPostgresDiskInsertInput, error) {
 	var it model.ConfigSystemConfigPostgresDiskInsertInput
 	if obj == nil {
@@ -39843,6 +42753,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresDiskInsertIn
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigSystemConfigPostgresDiskInsertInput unmarshals raw into the ConfigSystemConfigPostgresDiskInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigPostgresDiskInsertInput(ctx context.Context, raw any) (model.ConfigSystemConfigPostgresDiskInsertInput, error) {
+	var out model.ConfigSystemConfigPostgresDiskInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigPostgresDiskInsertInput", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresInsertInput(ctx context.Context, obj any) (model.ConfigSystemConfigPostgresInsertInput, error) {
@@ -39917,6 +42839,18 @@ func (ec *executionContext) unmarshalInputConfigSystemConfigPostgresInsertInput(
 	return it, nil
 }
 
+// UnmarshalConfigSystemConfigPostgresInsertInput unmarshals raw into the ConfigSystemConfigPostgresInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigSystemConfigPostgresInsertInput(ctx context.Context, raw any) (model.ConfigSystemConfigPostgresInsertInput, error) {
+	var out model.ConfigSystemConfigPostgresInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigSystemConfigPostgresInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigUint16ComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[uint16], error) {
 	var it model.GenericComparisonExp[uint16]
 	if obj == nil {
@@ -39966,6 +42900,18 @@ func (ec *executionContext) unmarshalInputConfigUint16ComparisonExp(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigUint16ComparisonExp unmarshals raw into the ConfigUint16ComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigUint16ComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[uint16], error) {
+	var out model.GenericComparisonExp[uint16]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigUint16ComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigUint32ComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[uint32], error) {
@@ -40019,6 +42965,18 @@ func (ec *executionContext) unmarshalInputConfigUint32ComparisonExp(ctx context.
 	return it, nil
 }
 
+// UnmarshalConfigUint32ComparisonExp unmarshals raw into the ConfigUint32ComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigUint32ComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[uint32], error) {
+	var out model.GenericComparisonExp[uint32]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigUint32ComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigUint64ComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[uint64], error) {
 	var it model.GenericComparisonExp[uint64]
 	if obj == nil {
@@ -40068,6 +43026,18 @@ func (ec *executionContext) unmarshalInputConfigUint64ComparisonExp(ctx context.
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigUint64ComparisonExp unmarshals raw into the ConfigUint64ComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigUint64ComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[uint64], error) {
+	var out model.GenericComparisonExp[uint64]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigUint64ComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigUint8ComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[uint8], error) {
@@ -40121,6 +43091,18 @@ func (ec *executionContext) unmarshalInputConfigUint8ComparisonExp(ctx context.C
 	return it, nil
 }
 
+// UnmarshalConfigUint8ComparisonExp unmarshals raw into the ConfigUint8ComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigUint8ComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[uint8], error) {
+	var out model.GenericComparisonExp[uint8]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigUint8ComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigUintComparisonExp(ctx context.Context, obj any) (model.GenericComparisonExp[uint], error) {
 	var it model.GenericComparisonExp[uint]
 	if obj == nil {
@@ -40170,6 +43152,18 @@ func (ec *executionContext) unmarshalInputConfigUintComparisonExp(ctx context.Co
 		}
 	}
 	return it, nil
+}
+
+// UnmarshalConfigUintComparisonExp unmarshals raw into the ConfigUintComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigUintComparisonExp(ctx context.Context, raw any) (model.GenericComparisonExp[uint], error) {
+	var out model.GenericComparisonExp[uint]
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigUintComparisonExp", raw, &out)
+	return out, err
 }
 
 func (ec *executionContext) unmarshalInputConfigUrlComparisonExp(ctx context.Context, obj any) (model.ConfigUrlComparisonExp, error) {
@@ -40223,6 +43217,18 @@ func (ec *executionContext) unmarshalInputConfigUrlComparisonExp(ctx context.Con
 	return it, nil
 }
 
+// UnmarshalConfigUrlComparisonExp unmarshals raw into the ConfigUrlComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigUrlComparisonExp(ctx context.Context, raw any) (model.ConfigUrlComparisonExp, error) {
+	var out model.ConfigUrlComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigUrlComparisonExp", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigUserRoleComparisonExp(ctx context.Context, obj any) (model.ConfigUserRoleComparisonExp, error) {
 	var it model.ConfigUserRoleComparisonExp
 	if obj == nil {
@@ -40274,6 +43280,18 @@ func (ec *executionContext) unmarshalInputConfigUserRoleComparisonExp(ctx contex
 	return it, nil
 }
 
+// UnmarshalConfigUserRoleComparisonExp unmarshals raw into the ConfigUserRoleComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigUserRoleComparisonExp(ctx context.Context, raw any) (model.ConfigUserRoleComparisonExp, error) {
+	var out model.ConfigUserRoleComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigUserRoleComparisonExp", raw, &out)
+	return out, err
+}
+
 // endregion **************************** input.gotpl *****************************
 
 // region    ************************** interface.gotpl ***************************
@@ -40288,7 +43306,7 @@ func (ec *executionContext) _ConfigAI(ctx context.Context, sel ast.SelectionSet,
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAIImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40327,15 +43345,9 @@ func (ec *executionContext) _ConfigAI(ctx context.Context, sel ast.SelectionSet,
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40347,7 +43359,7 @@ func (ec *executionContext) _ConfigAIAutoEmbeddings(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAIAutoEmbeddingsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40366,15 +43378,9 @@ func (ec *executionContext) _ConfigAIAutoEmbeddings(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40386,7 +43392,7 @@ func (ec *executionContext) _ConfigAIOpenai(ctx context.Context, sel ast.Selecti
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAIOpenaiImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40410,15 +43416,9 @@ func (ec *executionContext) _ConfigAIOpenai(ctx context.Context, sel ast.Selecti
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40430,7 +43430,7 @@ func (ec *executionContext) _ConfigAIResources(ctx context.Context, sel ast.Sele
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAIResourcesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40449,15 +43449,9 @@ func (ec *executionContext) _ConfigAIResources(ctx context.Context, sel ast.Sele
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40469,7 +43463,7 @@ func (ec *executionContext) _ConfigAppConfig(ctx context.Context, sel ast.Select
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAppConfigImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40493,15 +43487,9 @@ func (ec *executionContext) _ConfigAppConfig(ctx context.Context, sel ast.Select
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40513,7 +43501,7 @@ func (ec *executionContext) _ConfigAppSecrets(ctx context.Context, sel ast.Selec
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAppSecretsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40537,15 +43525,9 @@ func (ec *executionContext) _ConfigAppSecrets(ctx context.Context, sel ast.Selec
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40557,7 +43539,7 @@ func (ec *executionContext) _ConfigAppSystemConfig(ctx context.Context, sel ast.
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAppSystemConfigImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40581,15 +43563,9 @@ func (ec *executionContext) _ConfigAppSystemConfig(ctx context.Context, sel ast.
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40601,7 +43577,7 @@ func (ec *executionContext) _ConfigAuth(ctx context.Context, sel ast.SelectionSe
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40680,15 +43656,9 @@ func (ec *executionContext) _ConfigAuth(ctx context.Context, sel ast.SelectionSe
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40700,7 +43670,7 @@ func (ec *executionContext) _ConfigAuthElevatedPrivileges(ctx context.Context, s
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthElevatedPrivilegesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40719,15 +43689,9 @@ func (ec *executionContext) _ConfigAuthElevatedPrivileges(ctx context.Context, s
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40739,7 +43703,7 @@ func (ec *executionContext) _ConfigAuthMethod(ctx context.Context, sel ast.Selec
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40793,15 +43757,9 @@ func (ec *executionContext) _ConfigAuthMethod(ctx context.Context, sel ast.Selec
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40813,7 +43771,7 @@ func (ec *executionContext) _ConfigAuthMethodAnonymous(ctx context.Context, sel 
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodAnonymousImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40832,15 +43790,9 @@ func (ec *executionContext) _ConfigAuthMethodAnonymous(ctx context.Context, sel 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40852,7 +43804,7 @@ func (ec *executionContext) _ConfigAuthMethodEmailPassword(ctx context.Context, 
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodEmailPasswordImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40881,15 +43833,9 @@ func (ec *executionContext) _ConfigAuthMethodEmailPassword(ctx context.Context, 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40901,7 +43847,7 @@ func (ec *executionContext) _ConfigAuthMethodEmailPasswordless(ctx context.Conte
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodEmailPasswordlessImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -40920,15 +43866,9 @@ func (ec *executionContext) _ConfigAuthMethodEmailPasswordless(ctx context.Conte
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -40940,7 +43880,7 @@ func (ec *executionContext) _ConfigAuthMethodOauth(ctx context.Context, sel ast.
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOauthImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41034,15 +43974,9 @@ func (ec *executionContext) _ConfigAuthMethodOauth(ctx context.Context, sel ast.
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41054,7 +43988,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple(ctx context.Context, sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOauthAppleImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41103,15 +44037,9 @@ func (ec *executionContext) _ConfigAuthMethodOauthApple(ctx context.Context, sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41123,7 +44051,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthAzuread(ctx context.Context, s
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOauthAzureadImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41157,15 +44085,9 @@ func (ec *executionContext) _ConfigAuthMethodOauthAzuread(ctx context.Context, s
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41177,7 +44099,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthEntraid(ctx context.Context, s
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOauthEntraidImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41211,15 +44133,9 @@ func (ec *executionContext) _ConfigAuthMethodOauthEntraid(ctx context.Context, s
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41231,7 +44147,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthTwitter(ctx context.Context, s
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOauthTwitterImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41260,15 +44176,9 @@ func (ec *executionContext) _ConfigAuthMethodOauthTwitter(ctx context.Context, s
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41280,7 +44190,7 @@ func (ec *executionContext) _ConfigAuthMethodOauthWorkos(ctx context.Context, se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOauthWorkosImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41319,15 +44229,9 @@ func (ec *executionContext) _ConfigAuthMethodOauthWorkos(ctx context.Context, se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41339,7 +44243,7 @@ func (ec *executionContext) _ConfigAuthMethodOtp(ctx context.Context, sel ast.Se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOtpImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41363,15 +44267,9 @@ func (ec *executionContext) _ConfigAuthMethodOtp(ctx context.Context, sel ast.Se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41383,7 +44281,7 @@ func (ec *executionContext) _ConfigAuthMethodOtpEmail(ctx context.Context, sel a
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOtpEmailImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41402,15 +44300,9 @@ func (ec *executionContext) _ConfigAuthMethodOtpEmail(ctx context.Context, sel a
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41422,7 +44314,7 @@ func (ec *executionContext) _ConfigAuthMethodOtpSms(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodOtpSmsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41441,15 +44333,9 @@ func (ec *executionContext) _ConfigAuthMethodOtpSms(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41461,7 +44347,7 @@ func (ec *executionContext) _ConfigAuthMethodSmsPasswordless(ctx context.Context
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodSmsPasswordlessImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41480,15 +44366,9 @@ func (ec *executionContext) _ConfigAuthMethodSmsPasswordless(ctx context.Context
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41500,7 +44380,7 @@ func (ec *executionContext) _ConfigAuthMethodWebauthn(ctx context.Context, sel a
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodWebauthnImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41529,15 +44409,9 @@ func (ec *executionContext) _ConfigAuthMethodWebauthn(ctx context.Context, sel a
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41549,7 +44423,7 @@ func (ec *executionContext) _ConfigAuthMethodWebauthnAttestation(ctx context.Con
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodWebauthnAttestationImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41568,15 +44442,9 @@ func (ec *executionContext) _ConfigAuthMethodWebauthnAttestation(ctx context.Con
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41588,7 +44456,7 @@ func (ec *executionContext) _ConfigAuthMethodWebauthnRelyingParty(ctx context.Co
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMethodWebauthnRelyingPartyImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41617,15 +44485,9 @@ func (ec *executionContext) _ConfigAuthMethodWebauthnRelyingParty(ctx context.Co
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41637,7 +44499,7 @@ func (ec *executionContext) _ConfigAuthMisc(ctx context.Context, sel ast.Selecti
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthMiscImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41656,15 +44518,9 @@ func (ec *executionContext) _ConfigAuthMisc(ctx context.Context, sel ast.Selecti
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41676,7 +44532,7 @@ func (ec *executionContext) _ConfigAuthOauth2Provider(ctx context.Context, sel a
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthOauth2ProviderImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41715,15 +44571,9 @@ func (ec *executionContext) _ConfigAuthOauth2Provider(ctx context.Context, sel a
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41735,7 +44585,7 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderAccessToken(ctx context.Con
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthOauth2ProviderAccessTokenImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41754,15 +44604,9 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderAccessToken(ctx context.Con
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41774,7 +44618,7 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderClientIdMetadataDocument(ct
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthOauth2ProviderClientIdMetadataDocumentImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41793,15 +44637,9 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderClientIdMetadataDocument(ct
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41813,7 +44651,7 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderRefreshToken(ctx context.Co
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthOauth2ProviderRefreshTokenImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41832,15 +44670,9 @@ func (ec *executionContext) _ConfigAuthOauth2ProviderRefreshToken(ctx context.Co
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41852,7 +44684,7 @@ func (ec *executionContext) _ConfigAuthRateLimit(ctx context.Context, sel ast.Se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthRateLimitImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41896,15 +44728,9 @@ func (ec *executionContext) _ConfigAuthRateLimit(ctx context.Context, sel ast.Se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41916,7 +44742,7 @@ func (ec *executionContext) _ConfigAuthRedirections(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthRedirectionsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41940,15 +44766,9 @@ func (ec *executionContext) _ConfigAuthRedirections(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -41960,7 +44780,7 @@ func (ec *executionContext) _ConfigAuthSession(ctx context.Context, sel ast.Sele
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthSessionImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -41984,15 +44804,9 @@ func (ec *executionContext) _ConfigAuthSession(ctx context.Context, sel ast.Sele
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42004,7 +44818,7 @@ func (ec *executionContext) _ConfigAuthSessionAccessToken(ctx context.Context, s
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthSessionAccessTokenImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42028,15 +44842,9 @@ func (ec *executionContext) _ConfigAuthSessionAccessToken(ctx context.Context, s
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42048,7 +44856,7 @@ func (ec *executionContext) _ConfigAuthSessionRefreshToken(ctx context.Context, 
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthSessionRefreshTokenImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42067,15 +44875,9 @@ func (ec *executionContext) _ConfigAuthSessionRefreshToken(ctx context.Context, 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42087,7 +44889,7 @@ func (ec *executionContext) _ConfigAuthSignUp(ctx context.Context, sel ast.Selec
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthSignUpImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42121,15 +44923,9 @@ func (ec *executionContext) _ConfigAuthSignUp(ctx context.Context, sel ast.Selec
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42141,7 +44937,7 @@ func (ec *executionContext) _ConfigAuthSignUpTurnstile(ctx context.Context, sel 
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthSignUpTurnstileImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42160,15 +44956,9 @@ func (ec *executionContext) _ConfigAuthSignUpTurnstile(ctx context.Context, sel 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42180,7 +44970,7 @@ func (ec *executionContext) _ConfigAuthTotp(ctx context.Context, sel ast.Selecti
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthTotpImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42204,15 +44994,9 @@ func (ec *executionContext) _ConfigAuthTotp(ctx context.Context, sel ast.Selecti
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42224,7 +45008,7 @@ func (ec *executionContext) _ConfigAuthUser(ctx context.Context, sel ast.Selecti
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthUserImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42263,15 +45047,9 @@ func (ec *executionContext) _ConfigAuthUser(ctx context.Context, sel ast.Selecti
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42283,7 +45061,7 @@ func (ec *executionContext) _ConfigAuthUserEmail(ctx context.Context, sel ast.Se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthUserEmailImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42307,15 +45085,9 @@ func (ec *executionContext) _ConfigAuthUserEmail(ctx context.Context, sel ast.Se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42327,7 +45099,7 @@ func (ec *executionContext) _ConfigAuthUserEmailDomains(ctx context.Context, sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthUserEmailDomainsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42351,15 +45123,9 @@ func (ec *executionContext) _ConfigAuthUserEmailDomains(ctx context.Context, sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42371,7 +45137,7 @@ func (ec *executionContext) _ConfigAuthUserGravatar(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthUserGravatarImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42400,15 +45166,9 @@ func (ec *executionContext) _ConfigAuthUserGravatar(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42420,7 +45180,7 @@ func (ec *executionContext) _ConfigAuthUserLocale(ctx context.Context, sel ast.S
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthUserLocaleImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42444,15 +45204,9 @@ func (ec *executionContext) _ConfigAuthUserLocale(ctx context.Context, sel ast.S
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42464,7 +45218,7 @@ func (ec *executionContext) _ConfigAuthUserRoles(ctx context.Context, sel ast.Se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthUserRolesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42488,15 +45242,9 @@ func (ec *executionContext) _ConfigAuthUserRoles(ctx context.Context, sel ast.Se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42508,7 +45256,7 @@ func (ec *executionContext) _ConfigAuthsessionaccessTokenCustomClaims(ctx contex
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAuthsessionaccessTokenCustomClaimsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42537,15 +45285,9 @@ func (ec *executionContext) _ConfigAuthsessionaccessTokenCustomClaims(ctx contex
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42557,7 +45299,7 @@ func (ec *executionContext) _ConfigAutoscaler(ctx context.Context, sel ast.Selec
 	fields := graphql.CollectFields(ec.OperationContext, sel, configAutoscalerImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42576,15 +45318,9 @@ func (ec *executionContext) _ConfigAutoscaler(ctx context.Context, sel ast.Selec
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42596,7 +45332,7 @@ func (ec *executionContext) _ConfigBranching(ctx context.Context, sel ast.Select
 	fields := graphql.CollectFields(ec.OperationContext, sel, configBranchingImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42620,15 +45356,9 @@ func (ec *executionContext) _ConfigBranching(ctx context.Context, sel ast.Select
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42640,7 +45370,7 @@ func (ec *executionContext) _ConfigClaimMap(ctx context.Context, sel ast.Selecti
 	fields := graphql.CollectFields(ec.OperationContext, sel, configClaimMapImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42674,15 +45404,9 @@ func (ec *executionContext) _ConfigClaimMap(ctx context.Context, sel ast.Selecti
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42694,7 +45418,7 @@ func (ec *executionContext) _ConfigComputeResources(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configComputeResourcesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42718,15 +45442,9 @@ func (ec *executionContext) _ConfigComputeResources(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42738,7 +45456,7 @@ func (ec *executionContext) _ConfigConfig(ctx context.Context, sel ast.Selection
 	fields := graphql.CollectFields(ec.OperationContext, sel, configConfigImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42812,15 +45530,9 @@ func (ec *executionContext) _ConfigConfig(ctx context.Context, sel ast.Selection
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42832,7 +45544,7 @@ func (ec *executionContext) _ConfigConstellation(ctx context.Context, sel ast.Se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configConstellationImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42856,15 +45568,9 @@ func (ec *executionContext) _ConfigConstellation(ctx context.Context, sel ast.Se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42876,7 +45582,7 @@ func (ec *executionContext) _ConfigConstellationSettings(ctx context.Context, se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configConstellationSettingsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42910,15 +45616,9 @@ func (ec *executionContext) _ConfigConstellationSettings(ctx context.Context, se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42930,7 +45630,7 @@ func (ec *executionContext) _ConfigEngine(ctx context.Context, sel ast.Selection
 	fields := graphql.CollectFields(ec.OperationContext, sel, configEngineImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42949,15 +45649,9 @@ func (ec *executionContext) _ConfigEngine(ctx context.Context, sel ast.Selection
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -42969,7 +45663,7 @@ func (ec *executionContext) _ConfigEnvironmentVariable(ctx context.Context, sel 
 	fields := graphql.CollectFields(ec.OperationContext, sel, configEnvironmentVariableImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -42993,15 +45687,9 @@ func (ec *executionContext) _ConfigEnvironmentVariable(ctx context.Context, sel 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43013,7 +45701,7 @@ func (ec *executionContext) _ConfigExperimental(ctx context.Context, sel ast.Sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configExperimentalImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43037,15 +45725,9 @@ func (ec *executionContext) _ConfigExperimental(ctx context.Context, sel ast.Sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43057,7 +45739,7 @@ func (ec *executionContext) _ConfigFunctions(ctx context.Context, sel ast.Select
 	fields := graphql.CollectFields(ec.OperationContext, sel, configFunctionsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43086,15 +45768,9 @@ func (ec *executionContext) _ConfigFunctions(ctx context.Context, sel ast.Select
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43106,7 +45782,7 @@ func (ec *executionContext) _ConfigFunctionsNode(ctx context.Context, sel ast.Se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configFunctionsNodeImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43125,15 +45801,9 @@ func (ec *executionContext) _ConfigFunctionsNode(ctx context.Context, sel ast.Se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43145,7 +45815,7 @@ func (ec *executionContext) _ConfigFunctionsResources(ctx context.Context, sel a
 	fields := graphql.CollectFields(ec.OperationContext, sel, configFunctionsResourcesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43164,15 +45834,9 @@ func (ec *executionContext) _ConfigFunctionsResources(ctx context.Context, sel a
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43184,7 +45848,7 @@ func (ec *executionContext) _ConfigGlobal(ctx context.Context, sel ast.Selection
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGlobalImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43203,15 +45867,9 @@ func (ec *executionContext) _ConfigGlobal(ctx context.Context, sel ast.Selection
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43223,7 +45881,7 @@ func (ec *executionContext) _ConfigGlobalEnvironmentVariable(ctx context.Context
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGlobalEnvironmentVariableImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43247,15 +45905,9 @@ func (ec *executionContext) _ConfigGlobalEnvironmentVariable(ctx context.Context
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43267,7 +45919,7 @@ func (ec *executionContext) _ConfigGrafana(ctx context.Context, sel ast.Selectio
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGrafanaImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43301,15 +45953,9 @@ func (ec *executionContext) _ConfigGrafana(ctx context.Context, sel ast.Selectio
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43321,7 +45967,7 @@ func (ec *executionContext) _ConfigGrafanaAlerting(ctx context.Context, sel ast.
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGrafanaAlertingImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43340,15 +45986,9 @@ func (ec *executionContext) _ConfigGrafanaAlerting(ctx context.Context, sel ast.
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43360,7 +46000,7 @@ func (ec *executionContext) _ConfigGrafanaContacts(ctx context.Context, sel ast.
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGrafanaContactsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43399,15 +46039,9 @@ func (ec *executionContext) _ConfigGrafanaContacts(ctx context.Context, sel ast.
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43419,7 +46053,7 @@ func (ec *executionContext) _ConfigGrafanaSmtp(ctx context.Context, sel ast.Sele
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGrafanaSmtpImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43458,15 +46092,9 @@ func (ec *executionContext) _ConfigGrafanaSmtp(ctx context.Context, sel ast.Sele
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43478,7 +46106,7 @@ func (ec *executionContext) _ConfigGrafanacontactsDiscord(ctx context.Context, s
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGrafanacontactsDiscordImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43502,15 +46130,9 @@ func (ec *executionContext) _ConfigGrafanacontactsDiscord(ctx context.Context, s
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43522,7 +46144,7 @@ func (ec *executionContext) _ConfigGrafanacontactsPagerduty(ctx context.Context,
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGrafanacontactsPagerdutyImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43561,15 +46183,9 @@ func (ec *executionContext) _ConfigGrafanacontactsPagerduty(ctx context.Context,
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43581,7 +46197,7 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack(ctx context.Context, sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGrafanacontactsSlackImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43645,15 +46261,9 @@ func (ec *executionContext) _ConfigGrafanacontactsSlack(ctx context.Context, sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43665,7 +46275,7 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook(ctx context.Context, s
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGrafanacontactsWebhookImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43714,15 +46324,9 @@ func (ec *executionContext) _ConfigGrafanacontactsWebhook(ctx context.Context, s
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43734,7 +46338,7 @@ func (ec *executionContext) _ConfigGraphql(ctx context.Context, sel ast.Selectio
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGraphqlImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43753,15 +46357,9 @@ func (ec *executionContext) _ConfigGraphql(ctx context.Context, sel ast.Selectio
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43773,7 +46371,7 @@ func (ec *executionContext) _ConfigGraphqlSecurity(ctx context.Context, sel ast.
 	fields := graphql.CollectFields(ec.OperationContext, sel, configGraphqlSecurityImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43797,15 +46395,9 @@ func (ec *executionContext) _ConfigGraphqlSecurity(ctx context.Context, sel ast.
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43817,7 +46409,7 @@ func (ec *executionContext) _ConfigHasura(ctx context.Context, sel ast.Selection
 	fields := graphql.CollectFields(ec.OperationContext, sel, configHasuraImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43881,15 +46473,9 @@ func (ec *executionContext) _ConfigHasura(ctx context.Context, sel ast.Selection
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43901,7 +46487,7 @@ func (ec *executionContext) _ConfigHasuraAuthHook(ctx context.Context, sel ast.S
 	fields := graphql.CollectFields(ec.OperationContext, sel, configHasuraAuthHookImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43930,15 +46516,9 @@ func (ec *executionContext) _ConfigHasuraAuthHook(ctx context.Context, sel ast.S
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43950,7 +46530,7 @@ func (ec *executionContext) _ConfigHasuraEvents(ctx context.Context, sel ast.Sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configHasuraEventsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -43969,15 +46549,9 @@ func (ec *executionContext) _ConfigHasuraEvents(ctx context.Context, sel ast.Sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -43989,7 +46563,7 @@ func (ec *executionContext) _ConfigHasuraLogs(ctx context.Context, sel ast.Selec
 	fields := graphql.CollectFields(ec.OperationContext, sel, configHasuraLogsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44008,15 +46582,9 @@ func (ec *executionContext) _ConfigHasuraLogs(ctx context.Context, sel ast.Selec
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44028,7 +46596,7 @@ func (ec *executionContext) _ConfigHasuraSettings(ctx context.Context, sel ast.S
 	fields := graphql.CollectFields(ec.OperationContext, sel, configHasuraSettingsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44087,15 +46655,9 @@ func (ec *executionContext) _ConfigHasuraSettings(ctx context.Context, sel ast.S
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44107,7 +46669,7 @@ func (ec *executionContext) _ConfigHealthCheck(ctx context.Context, sel ast.Sele
 	fields := graphql.CollectFields(ec.OperationContext, sel, configHealthCheckImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44136,15 +46698,9 @@ func (ec *executionContext) _ConfigHealthCheck(ctx context.Context, sel ast.Sele
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44156,7 +46712,7 @@ func (ec *executionContext) _ConfigIngress(ctx context.Context, sel ast.Selectio
 	fields := graphql.CollectFields(ec.OperationContext, sel, configIngressImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44180,15 +46736,9 @@ func (ec *executionContext) _ConfigIngress(ctx context.Context, sel ast.Selectio
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44200,7 +46750,7 @@ func (ec *executionContext) _ConfigIngressTls(ctx context.Context, sel ast.Selec
 	fields := graphql.CollectFields(ec.OperationContext, sel, configIngressTlsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44219,15 +46769,9 @@ func (ec *executionContext) _ConfigIngressTls(ctx context.Context, sel ast.Selec
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44239,7 +46783,7 @@ func (ec *executionContext) _ConfigInsertConfigResponse(ctx context.Context, sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configInsertConfigResponseImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44268,15 +46812,9 @@ func (ec *executionContext) _ConfigInsertConfigResponse(ctx context.Context, sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44288,7 +46826,7 @@ func (ec *executionContext) _ConfigJWTSecret(ctx context.Context, sel ast.Select
 	fields := graphql.CollectFields(ec.OperationContext, sel, configJWTSecretImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44367,15 +46905,9 @@ func (ec *executionContext) _ConfigJWTSecret(ctx context.Context, sel ast.Select
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44387,7 +46919,7 @@ func (ec *executionContext) _ConfigNetworking(ctx context.Context, sel ast.Selec
 	fields := graphql.CollectFields(ec.OperationContext, sel, configNetworkingImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44406,15 +46938,9 @@ func (ec *executionContext) _ConfigNetworking(ctx context.Context, sel ast.Selec
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44426,7 +46952,7 @@ func (ec *executionContext) _ConfigOIDCProvider(ctx context.Context, sel ast.Sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configOIDCProviderImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44480,15 +47006,9 @@ func (ec *executionContext) _ConfigOIDCProvider(ctx context.Context, sel ast.Sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44500,7 +47020,7 @@ func (ec *executionContext) _ConfigObservability(ctx context.Context, sel ast.Se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configObservabilityImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44519,15 +47039,9 @@ func (ec *executionContext) _ConfigObservability(ctx context.Context, sel ast.Se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44539,7 +47053,7 @@ func (ec *executionContext) _ConfigPostgres(ctx context.Context, sel ast.Selecti
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44573,15 +47087,9 @@ func (ec *executionContext) _ConfigPostgres(ctx context.Context, sel ast.Selecti
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44593,7 +47101,7 @@ func (ec *executionContext) _ConfigPostgresPitr(ctx context.Context, sel ast.Sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresPitrImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44612,15 +47120,9 @@ func (ec *executionContext) _ConfigPostgresPitr(ctx context.Context, sel ast.Sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44632,7 +47134,7 @@ func (ec *executionContext) _ConfigPostgresResources(ctx context.Context, sel as
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresResourcesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44671,15 +47173,9 @@ func (ec *executionContext) _ConfigPostgresResources(ctx context.Context, sel as
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44691,7 +47187,7 @@ func (ec *executionContext) _ConfigPostgresResourcesStorage(ctx context.Context,
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresResourcesStorageImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44710,15 +47206,9 @@ func (ec *executionContext) _ConfigPostgresResourcesStorage(ctx context.Context,
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44730,7 +47220,7 @@ func (ec *executionContext) _ConfigPostgresSettings(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresSettingsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44899,15 +47389,9 @@ func (ec *executionContext) _ConfigPostgresSettings(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44919,7 +47403,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensions(ctx context.Contex
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresSettingsExtensionsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -44953,15 +47437,9 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensions(ctx context.Contex
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -44973,7 +47451,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsCron(ctx context.Co
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresSettingsExtensionsCronImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45002,15 +47480,9 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsCron(ctx context.Co
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45022,7 +47494,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable(ctx conte
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresSettingsExtensionsPgDurableImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45061,15 +47533,9 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgDurable(ctx conte
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45081,7 +47547,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgStatStatements(ct
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresSettingsExtensionsPgStatStatementsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45110,15 +47576,9 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsPgStatStatements(ct
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45130,7 +47590,7 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsTimescaledb(ctx con
 	fields := graphql.CollectFields(ec.OperationContext, sel, configPostgresSettingsExtensionsTimescaledbImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45149,15 +47609,9 @@ func (ec *executionContext) _ConfigPostgresSettingsExtensionsTimescaledb(ctx con
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45169,7 +47623,7 @@ func (ec *executionContext) _ConfigProvider(ctx context.Context, sel ast.Selecti
 	fields := graphql.CollectFields(ec.OperationContext, sel, configProviderImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45193,15 +47647,9 @@ func (ec *executionContext) _ConfigProvider(ctx context.Context, sel ast.Selecti
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45213,7 +47661,7 @@ func (ec *executionContext) _ConfigRateLimit(ctx context.Context, sel ast.Select
 	fields := graphql.CollectFields(ec.OperationContext, sel, configRateLimitImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45237,15 +47685,9 @@ func (ec *executionContext) _ConfigRateLimit(ctx context.Context, sel ast.Select
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45257,7 +47699,7 @@ func (ec *executionContext) _ConfigResources(ctx context.Context, sel ast.Select
 	fields := graphql.CollectFields(ec.OperationContext, sel, configResourcesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45291,15 +47733,9 @@ func (ec *executionContext) _ConfigResources(ctx context.Context, sel ast.Select
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45311,7 +47747,7 @@ func (ec *executionContext) _ConfigResourcesCompute(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configResourcesComputeImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45335,15 +47771,9 @@ func (ec *executionContext) _ConfigResourcesCompute(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45355,7 +47785,7 @@ func (ec *executionContext) _ConfigRunServiceConfig(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configRunServiceConfigImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45404,15 +47834,9 @@ func (ec *executionContext) _ConfigRunServiceConfig(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45424,7 +47848,7 @@ func (ec *executionContext) _ConfigRunServiceConfigWithID(ctx context.Context, s
 	fields := graphql.CollectFields(ec.OperationContext, sel, configRunServiceConfigWithIDImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45448,15 +47872,9 @@ func (ec *executionContext) _ConfigRunServiceConfigWithID(ctx context.Context, s
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45468,7 +47886,7 @@ func (ec *executionContext) _ConfigRunServiceImage(ctx context.Context, sel ast.
 	fields := graphql.CollectFields(ec.OperationContext, sel, configRunServiceImageImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45492,15 +47910,9 @@ func (ec *executionContext) _ConfigRunServiceImage(ctx context.Context, sel ast.
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45512,7 +47924,7 @@ func (ec *executionContext) _ConfigRunServicePort(ctx context.Context, sel ast.S
 	fields := graphql.CollectFields(ec.OperationContext, sel, configRunServicePortImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45551,15 +47963,9 @@ func (ec *executionContext) _ConfigRunServicePort(ctx context.Context, sel ast.S
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45571,7 +47977,7 @@ func (ec *executionContext) _ConfigRunServiceResources(ctx context.Context, sel 
 	fields := graphql.CollectFields(ec.OperationContext, sel, configRunServiceResourcesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45605,15 +48011,9 @@ func (ec *executionContext) _ConfigRunServiceResources(ctx context.Context, sel 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45625,7 +48025,7 @@ func (ec *executionContext) _ConfigRunServiceResourcesStorage(ctx context.Contex
 	fields := graphql.CollectFields(ec.OperationContext, sel, configRunServiceResourcesStorageImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45654,15 +48054,9 @@ func (ec *executionContext) _ConfigRunServiceResourcesStorage(ctx context.Contex
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45674,7 +48068,7 @@ func (ec *executionContext) _ConfigSms(ctx context.Context, sel ast.SelectionSet
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSmsImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45708,15 +48102,9 @@ func (ec *executionContext) _ConfigSms(ctx context.Context, sel ast.SelectionSet
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45728,7 +48116,7 @@ func (ec *executionContext) _ConfigSmtp(ctx context.Context, sel ast.SelectionSe
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSmtpImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45777,15 +48165,9 @@ func (ec *executionContext) _ConfigSmtp(ctx context.Context, sel ast.SelectionSe
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45797,7 +48179,7 @@ func (ec *executionContext) _ConfigStandardOauthProvider(ctx context.Context, se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configStandardOauthProviderImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45826,15 +48208,9 @@ func (ec *executionContext) _ConfigStandardOauthProvider(ctx context.Context, se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45846,7 +48222,7 @@ func (ec *executionContext) _ConfigStandardOauthProviderWithScope(ctx context.Co
 	fields := graphql.CollectFields(ec.OperationContext, sel, configStandardOauthProviderWithScopeImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45885,15 +48261,9 @@ func (ec *executionContext) _ConfigStandardOauthProviderWithScope(ctx context.Co
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45905,7 +48275,7 @@ func (ec *executionContext) _ConfigStorage(ctx context.Context, sel ast.Selectio
 	fields := graphql.CollectFields(ec.OperationContext, sel, configStorageImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45944,15 +48314,9 @@ func (ec *executionContext) _ConfigStorage(ctx context.Context, sel ast.Selectio
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -45964,7 +48328,7 @@ func (ec *executionContext) _ConfigStorageAntivirus(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configStorageAntivirusImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -45983,15 +48347,9 @@ func (ec *executionContext) _ConfigStorageAntivirus(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46003,7 +48361,7 @@ func (ec *executionContext) _ConfigStorageImageTransformer(ctx context.Context, 
 	fields := graphql.CollectFields(ec.OperationContext, sel, configStorageImageTransformerImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46027,15 +48385,9 @@ func (ec *executionContext) _ConfigStorageImageTransformer(ctx context.Context, 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46047,7 +48399,7 @@ func (ec *executionContext) _ConfigSystemConfig(ctx context.Context, sel ast.Sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSystemConfigImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46086,15 +48438,9 @@ func (ec *executionContext) _ConfigSystemConfig(ctx context.Context, sel ast.Sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46106,7 +48452,7 @@ func (ec *executionContext) _ConfigSystemConfigAuth(ctx context.Context, sel ast
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSystemConfigAuthImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46125,15 +48471,9 @@ func (ec *executionContext) _ConfigSystemConfigAuth(ctx context.Context, sel ast
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46145,7 +48485,7 @@ func (ec *executionContext) _ConfigSystemConfigAuthEmail(ctx context.Context, se
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSystemConfigAuthEmailImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46164,15 +48504,9 @@ func (ec *executionContext) _ConfigSystemConfigAuthEmail(ctx context.Context, se
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46184,7 +48518,7 @@ func (ec *executionContext) _ConfigSystemConfigAuthEmailTemplates(ctx context.Co
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSystemConfigAuthEmailTemplatesImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46203,15 +48537,9 @@ func (ec *executionContext) _ConfigSystemConfigAuthEmailTemplates(ctx context.Co
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46223,7 +48551,7 @@ func (ec *executionContext) _ConfigSystemConfigGraphql(ctx context.Context, sel 
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSystemConfigGraphqlImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46242,15 +48570,9 @@ func (ec *executionContext) _ConfigSystemConfigGraphql(ctx context.Context, sel 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46262,7 +48584,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgres(ctx context.Context, sel
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSystemConfigPostgresImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46311,15 +48633,9 @@ func (ec *executionContext) _ConfigSystemConfigPostgres(ctx context.Context, sel
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46331,7 +48647,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString(ctx cont
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSystemConfigPostgresConnectionStringImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46365,15 +48681,9 @@ func (ec *executionContext) _ConfigSystemConfigPostgresConnectionString(ctx cont
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46385,7 +48695,7 @@ func (ec *executionContext) _ConfigSystemConfigPostgresDisk(ctx context.Context,
 	fields := graphql.CollectFields(ec.OperationContext, sel, configSystemConfigPostgresDiskImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46409,15 +48719,9 @@ func (ec *executionContext) _ConfigSystemConfigPostgresDisk(ctx context.Context,
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46429,7 +48733,7 @@ func (ec *executionContext) _InsertRunServiceConfigResponse(ctx context.Context,
 	fields := graphql.CollectFields(ec.OperationContext, sel, insertRunServiceConfigResponseImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46453,15 +48757,9 @@ func (ec *executionContext) _InsertRunServiceConfigResponse(ctx context.Context,
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46476,7 +48774,7 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 	})
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		innerCtx := graphql.WithRootFieldContext(ctx, &graphql.RootFieldContext{
 			Object: field.Name,
@@ -46593,15 +48891,9 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46616,7 +48908,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 	})
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		innerCtx := graphql.WithRootFieldContext(ctx, &graphql.RootFieldContext{
 			Object: field.Name,
@@ -46627,247 +48919,71 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Query")
 		case "configRawJSON":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_configRawJSON(ctx, field)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_configRawJSON(ctx, field)
+				})
 		case "config":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_config(ctx, field)
-				if res == graphql.RequiredNull {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_config(ctx, field)
+				})
 		case "configs":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_configs(ctx, field)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_configs(ctx, field)
+				})
 		case "appSecrets":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_appSecrets(ctx, field)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_appSecrets(ctx, field)
+				})
 		case "appsSecrets":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_appsSecrets(ctx, field)
-				if res == graphql.RequiredNull {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_appsSecrets(ctx, field)
+				})
 		case "systemConfig":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_systemConfig(ctx, field)
-				if res == graphql.RequiredNull {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_systemConfig(ctx, field)
+				})
 		case "systemConfigs":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_systemConfigs(ctx, field)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_systemConfigs(ctx, field)
+				})
 		case "runServiceConfigRawJSON":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_runServiceConfigRawJSON(ctx, field)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_runServiceConfigRawJSON(ctx, field)
+				})
 		case "runServiceConfig":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_runServiceConfig(ctx, field)
-				if res == graphql.RequiredNull {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_runServiceConfig(ctx, field)
+				})
 		case "runServiceConfigs":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_runServiceConfigs(ctx, field)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_runServiceConfigs(ctx, field)
+				})
 		case "runServiceConfigsAll":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_runServiceConfigsAll(ctx, field)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_runServiceConfigsAll(ctx, field)
+				})
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -46879,7 +48995,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___schema(ctx, field)
 			})
-			if out.Values[i] == graphql.RequiredNull {
+			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
@@ -46891,15 +49007,9 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46911,7 +49021,7 @@ func (ec *executionContext) ___Directive(ctx context.Context, sel ast.SelectionS
 	fields := graphql.CollectFields(ec.OperationContext, sel, __DirectiveImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -46950,15 +49060,9 @@ func (ec *executionContext) ___Directive(ctx context.Context, sel ast.SelectionS
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -46970,7 +49074,7 @@ func (ec *executionContext) ___EnumValue(ctx context.Context, sel ast.SelectionS
 	fields := graphql.CollectFields(ec.OperationContext, sel, __EnumValueImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -47004,15 +49108,9 @@ func (ec *executionContext) ___EnumValue(ctx context.Context, sel ast.SelectionS
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -47024,7 +49122,7 @@ func (ec *executionContext) ___Field(ctx context.Context, sel ast.SelectionSet, 
 	fields := graphql.CollectFields(ec.OperationContext, sel, __FieldImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -47068,15 +49166,9 @@ func (ec *executionContext) ___Field(ctx context.Context, sel ast.SelectionSet, 
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -47088,7 +49180,7 @@ func (ec *executionContext) ___InputValue(ctx context.Context, sel ast.Selection
 	fields := graphql.CollectFields(ec.OperationContext, sel, __InputValueImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -47132,15 +49224,9 @@ func (ec *executionContext) ___InputValue(ctx context.Context, sel ast.Selection
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -47152,7 +49238,7 @@ func (ec *executionContext) ___Schema(ctx context.Context, sel ast.SelectionSet,
 	fields := graphql.CollectFields(ec.OperationContext, sel, __SchemaImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -47196,15 +49282,9 @@ func (ec *executionContext) ___Schema(ctx context.Context, sel ast.SelectionSet,
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -47216,7 +49296,7 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 	fields := graphql.CollectFields(ec.OperationContext, sel, __TypeImplementors)
 
 	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
@@ -47285,15 +49365,9 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 		return graphql.Null
 	}
 
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
-
-	for label, dfs := range deferred {
-		ec.ProcessDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
 	}
 
 	return out
@@ -47312,9 +49386,7 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	_ = sel
 	res := graphql.MarshalBoolean(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "Boolean!")
 	}
 	return res
 }
@@ -47331,9 +49403,7 @@ func (ec *executionContext) unmarshalNConfigAIComparisonExp2ᚖgithubᚗcomᚋnh
 
 func (ec *executionContext) marshalNConfigAIOpenai2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigAIOpenai(ctx context.Context, sel ast.SelectionSet, v *model.ConfigAIOpenai) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigAIOpenai!")
 		return graphql.Null
 	}
 	return ec._ConfigAIOpenai(ctx, sel, v)
@@ -47351,9 +49421,7 @@ func (ec *executionContext) unmarshalNConfigAIOpenaiInsertInput2ᚖgithubᚗcom�
 
 func (ec *executionContext) marshalNConfigAIResources2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigAIResources(ctx context.Context, sel ast.SelectionSet, v *model.ConfigAIResources) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigAIResources!")
 		return graphql.Null
 	}
 	return ec._ConfigAIResources(ctx, sel, v)
@@ -47387,9 +49455,7 @@ func (ec *executionContext) marshalNConfigAppConfig2ᚕᚖgithubᚗcomᚋnhost�
 
 func (ec *executionContext) marshalNConfigAppConfig2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigAppConfig(ctx context.Context, sel ast.SelectionSet, v *model.ConfigAppConfig) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigAppConfig!")
 		return graphql.Null
 	}
 	return ec._ConfigAppConfig(ctx, sel, v)
@@ -47397,9 +49463,7 @@ func (ec *executionContext) marshalNConfigAppConfig2ᚖgithubᚗcomᚋnhostᚋbe
 
 func (ec *executionContext) marshalNConfigAppSecrets2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigAppSecrets(ctx context.Context, sel ast.SelectionSet, v *model.ConfigAppSecrets) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigAppSecrets!")
 		return graphql.Null
 	}
 	return ec._ConfigAppSecrets(ctx, sel, v)
@@ -47423,9 +49487,7 @@ func (ec *executionContext) marshalNConfigAppSystemConfig2ᚕᚖgithubᚗcomᚋn
 
 func (ec *executionContext) marshalNConfigAppSystemConfig2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigAppSystemConfig(ctx context.Context, sel ast.SelectionSet, v *model.ConfigAppSystemConfig) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigAppSystemConfig!")
 		return graphql.Null
 	}
 	return ec._ConfigAppSystemConfig(ctx, sel, v)
@@ -47623,9 +49685,7 @@ func (ec *executionContext) unmarshalNConfigAuthUserRolesComparisonExp2ᚖgithub
 
 func (ec *executionContext) marshalNConfigAuthsessionaccessTokenCustomClaims2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigAuthsessionaccessTokenCustomClaims(ctx context.Context, sel ast.SelectionSet, v *model.ConfigAuthsessionaccessTokenCustomClaims) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigAuthsessionaccessTokenCustomClaims!")
 		return graphql.Null
 	}
 	return ec._ConfigAuthsessionaccessTokenCustomClaims(ctx, sel, v)
@@ -47659,9 +49719,7 @@ func (ec *executionContext) unmarshalNConfigBranchingComparisonExp2ᚖgithubᚗc
 
 func (ec *executionContext) marshalNConfigClaimMap2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigClaimMap(ctx context.Context, sel ast.SelectionSet, v *model.ConfigClaimMap) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigClaimMap!")
 		return graphql.Null
 	}
 	return ec._ConfigClaimMap(ctx, sel, v)
@@ -47685,9 +49743,7 @@ func (ec *executionContext) unmarshalNConfigClaimMapUpdateInput2ᚖgithubᚗcom�
 
 func (ec *executionContext) marshalNConfigComputeResources2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigComputeResources(ctx context.Context, sel ast.SelectionSet, v *model.ConfigComputeResources) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigComputeResources!")
 		return graphql.Null
 	}
 	return ec._ConfigComputeResources(ctx, sel, v)
@@ -47703,15 +49759,9 @@ func (ec *executionContext) unmarshalNConfigComputeResourcesInsertInput2ᚖgithu
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNConfigConfig2githubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigConfig(ctx context.Context, sel ast.SelectionSet, v model.ConfigConfig) graphql.Marshaler {
-	return ec._ConfigConfig(ctx, sel, &v)
-}
-
 func (ec *executionContext) marshalNConfigConfig2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigConfig(ctx context.Context, sel ast.SelectionSet, v *model.ConfigConfig) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigConfig!")
 		return graphql.Null
 	}
 	return ec._ConfigConfig(ctx, sel, v)
@@ -47752,9 +49802,7 @@ func (ec *executionContext) marshalNConfigEmail2string(ctx context.Context, sel 
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigEmail!")
 	}
 	return res
 }
@@ -47762,10 +49810,6 @@ func (ec *executionContext) marshalNConfigEmail2string(ctx context.Context, sel 
 func (ec *executionContext) unmarshalNConfigEngineComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExp(ctx context.Context, v any) (*model.ConfigEngineComparisonExp, error) {
 	res, err := ec.unmarshalInputConfigEngineComparisonExp(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalNConfigEnvironmentVariable2githubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEnvironmentVariable(ctx context.Context, sel ast.SelectionSet, v model.ConfigEnvironmentVariable) graphql.Marshaler {
-	return ec._ConfigEnvironmentVariable(ctx, sel, &v)
 }
 
 func (ec *executionContext) marshalNConfigEnvironmentVariable2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEnvironmentVariableᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ConfigEnvironmentVariable) graphql.Marshaler {
@@ -47786,9 +49830,7 @@ func (ec *executionContext) marshalNConfigEnvironmentVariable2ᚕᚖgithubᚗcom
 
 func (ec *executionContext) marshalNConfigEnvironmentVariable2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEnvironmentVariable(ctx context.Context, sel ast.SelectionSet, v *model.ConfigEnvironmentVariable) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigEnvironmentVariable!")
 		return graphql.Null
 	}
 	return ec._ConfigEnvironmentVariable(ctx, sel, v)
@@ -47842,9 +49884,7 @@ func (ec *executionContext) unmarshalNConfigGlobalComparisonExp2ᚖgithubᚗcom�
 
 func (ec *executionContext) marshalNConfigGlobalEnvironmentVariable2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigGlobalEnvironmentVariable(ctx context.Context, sel ast.SelectionSet, v *model.ConfigGlobalEnvironmentVariable) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigGlobalEnvironmentVariable!")
 		return graphql.Null
 	}
 	return ec._ConfigGlobalEnvironmentVariable(ctx, sel, v)
@@ -47868,9 +49908,7 @@ func (ec *executionContext) unmarshalNConfigGlobalEnvironmentVariableUpdateInput
 
 func (ec *executionContext) marshalNConfigGrafana2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigGrafana(ctx context.Context, sel ast.SelectionSet, v *model.ConfigGrafana) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigGrafana!")
 		return graphql.Null
 	}
 	return ec._ConfigGrafana(ctx, sel, v)
@@ -47903,9 +49941,7 @@ func (ec *executionContext) unmarshalNConfigGrafanaSmtpComparisonExp2ᚖgithub�
 
 func (ec *executionContext) marshalNConfigGrafanacontactsDiscord2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigGrafanacontactsDiscord(ctx context.Context, sel ast.SelectionSet, v *model.ConfigGrafanacontactsDiscord) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigGrafanacontactsDiscord!")
 		return graphql.Null
 	}
 	return ec._ConfigGrafanacontactsDiscord(ctx, sel, v)
@@ -47929,9 +49965,7 @@ func (ec *executionContext) unmarshalNConfigGrafanacontactsDiscordUpdateInput2�
 
 func (ec *executionContext) marshalNConfigGrafanacontactsPagerduty2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigGrafanacontactsPagerduty(ctx context.Context, sel ast.SelectionSet, v *model.ConfigGrafanacontactsPagerduty) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigGrafanacontactsPagerduty!")
 		return graphql.Null
 	}
 	return ec._ConfigGrafanacontactsPagerduty(ctx, sel, v)
@@ -47955,9 +49989,7 @@ func (ec *executionContext) unmarshalNConfigGrafanacontactsPagerdutyUpdateInput2
 
 func (ec *executionContext) marshalNConfigGrafanacontactsSlack2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigGrafanacontactsSlack(ctx context.Context, sel ast.SelectionSet, v *model.ConfigGrafanacontactsSlack) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigGrafanacontactsSlack!")
 		return graphql.Null
 	}
 	return ec._ConfigGrafanacontactsSlack(ctx, sel, v)
@@ -47981,9 +50013,7 @@ func (ec *executionContext) unmarshalNConfigGrafanacontactsSlackUpdateInput2ᚖg
 
 func (ec *executionContext) marshalNConfigGrafanacontactsWebhook2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigGrafanacontactsWebhook(ctx context.Context, sel ast.SelectionSet, v *model.ConfigGrafanacontactsWebhook) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigGrafanacontactsWebhook!")
 		return graphql.Null
 	}
 	return ec._ConfigGrafanacontactsWebhook(ctx, sel, v)
@@ -48017,9 +50047,7 @@ func (ec *executionContext) unmarshalNConfigGraphqlSecurityComparisonExp2ᚖgith
 
 func (ec *executionContext) marshalNConfigHasura2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigHasura(ctx context.Context, sel ast.SelectionSet, v *model.ConfigHasura) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigHasura!")
 		return graphql.Null
 	}
 	return ec._ConfigHasura(ctx, sel, v)
@@ -48034,9 +50062,7 @@ func (ec *executionContext) marshalNConfigHasuraAPIs2string(ctx context.Context,
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigHasuraAPIs!")
 	}
 	return res
 }
@@ -48078,9 +50104,7 @@ func (ec *executionContext) unmarshalNConfigHealthCheckComparisonExp2ᚖgithub�
 
 func (ec *executionContext) marshalNConfigIngress2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigIngress(ctx context.Context, sel ast.SelectionSet, v *model.ConfigIngress) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigIngress!")
 		return graphql.Null
 	}
 	return ec._ConfigIngress(ctx, sel, v)
@@ -48107,15 +50131,9 @@ func (ec *executionContext) unmarshalNConfigIngressUpdateInput2ᚖgithubᚗcom�
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNConfigInsertConfigResponse2githubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigInsertConfigResponse(ctx context.Context, sel ast.SelectionSet, v model.ConfigInsertConfigResponse) graphql.Marshaler {
-	return ec._ConfigInsertConfigResponse(ctx, sel, &v)
-}
-
 func (ec *executionContext) marshalNConfigInsertConfigResponse2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigInsertConfigResponse(ctx context.Context, sel ast.SelectionSet, v *model.ConfigInsertConfigResponse) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigInsertConfigResponse!")
 		return graphql.Null
 	}
 	return ec._ConfigInsertConfigResponse(ctx, sel, v)
@@ -48130,9 +50148,7 @@ func (ec *executionContext) marshalNConfigInt162int16(ctx context.Context, sel a
 	_ = sel
 	res := types.MarshalInt16(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigInt16!")
 	}
 	return res
 }
@@ -48146,9 +50162,7 @@ func (ec *executionContext) marshalNConfigInt322int32(ctx context.Context, sel a
 	_ = sel
 	res := graphql.MarshalInt32(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigInt32!")
 	}
 	return res
 }
@@ -48162,9 +50176,7 @@ func (ec *executionContext) marshalNConfigInt642int64(ctx context.Context, sel a
 	_ = sel
 	res := graphql.MarshalInt64(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigInt64!")
 	}
 	return res
 }
@@ -48178,18 +50190,14 @@ func (ec *executionContext) marshalNConfigInt82int8(ctx context.Context, sel ast
 	_ = sel
 	res := types.MarshalInt8(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigInt8!")
 	}
 	return res
 }
 
 func (ec *executionContext) marshalNConfigJWTSecret2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigJWTSecret(ctx context.Context, sel ast.SelectionSet, v *model.ConfigJWTSecret) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigJWTSecret!")
 		return graphql.Null
 	}
 	return ec._ConfigJWTSecret(ctx, sel, v)
@@ -48220,9 +50228,7 @@ func (ec *executionContext) marshalNConfigLocale2string(ctx context.Context, sel
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigLocale!")
 	}
 	return res
 }
@@ -48234,9 +50240,7 @@ func (ec *executionContext) unmarshalNConfigNetworkingComparisonExp2ᚖgithubᚗ
 
 func (ec *executionContext) marshalNConfigOIDCProvider2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigOIDCProvider(ctx context.Context, sel ast.SelectionSet, v *model.ConfigOIDCProvider) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigOIDCProvider!")
 		return graphql.Null
 	}
 	return ec._ConfigOIDCProvider(ctx, sel, v)
@@ -48260,9 +50264,7 @@ func (ec *executionContext) unmarshalNConfigOIDCProviderUpdateInput2ᚖgithubᚗ
 
 func (ec *executionContext) marshalNConfigObservability2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigObservability(ctx context.Context, sel ast.SelectionSet, v *model.ConfigObservability) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigObservability!")
 		return graphql.Null
 	}
 	return ec._ConfigObservability(ctx, sel, v)
@@ -48287,18 +50289,14 @@ func (ec *executionContext) marshalNConfigPort2uint16(ctx context.Context, sel a
 	_ = sel
 	res := types.MarshalUint16(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigPort!")
 	}
 	return res
 }
 
 func (ec *executionContext) marshalNConfigPostgres2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigPostgres(ctx context.Context, sel ast.SelectionSet, v *model.ConfigPostgres) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigPostgres!")
 		return graphql.Null
 	}
 	return ec._ConfigPostgres(ctx, sel, v)
@@ -48328,18 +50326,14 @@ func (ec *executionContext) marshalNConfigPostgresPreloadLibrary2string(ctx cont
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigPostgresPreloadLibrary!")
 	}
 	return res
 }
 
 func (ec *executionContext) marshalNConfigPostgresResources2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigPostgresResources(ctx context.Context, sel ast.SelectionSet, v *model.ConfigPostgresResources) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigPostgresResources!")
 		return graphql.Null
 	}
 	return ec._ConfigPostgresResources(ctx, sel, v)
@@ -48357,9 +50351,7 @@ func (ec *executionContext) unmarshalNConfigPostgresResourcesInsertInput2ᚖgith
 
 func (ec *executionContext) marshalNConfigPostgresResourcesStorage2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigPostgresResourcesStorage(ctx context.Context, sel ast.SelectionSet, v *model.ConfigPostgresResourcesStorage) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigPostgresResourcesStorage!")
 		return graphql.Null
 	}
 	return ec._ConfigPostgresResourcesStorage(ctx, sel, v)
@@ -48425,15 +50417,9 @@ func (ec *executionContext) unmarshalNConfigResourcesComputeComparisonExp2ᚖgit
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNConfigRunServiceConfig2githubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigRunServiceConfig(ctx context.Context, sel ast.SelectionSet, v model.ConfigRunServiceConfig) graphql.Marshaler {
-	return ec._ConfigRunServiceConfig(ctx, sel, &v)
-}
-
 func (ec *executionContext) marshalNConfigRunServiceConfig2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigRunServiceConfig(ctx context.Context, sel ast.SelectionSet, v *model.ConfigRunServiceConfig) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigRunServiceConfig!")
 		return graphql.Null
 	}
 	return ec._ConfigRunServiceConfig(ctx, sel, v)
@@ -48473,9 +50459,7 @@ func (ec *executionContext) marshalNConfigRunServiceConfigWithID2ᚕᚖgithubᚗ
 
 func (ec *executionContext) marshalNConfigRunServiceConfigWithID2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigRunServiceConfigWithID(ctx context.Context, sel ast.SelectionSet, v *model.ConfigRunServiceConfigWithID) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigRunServiceConfigWithID!")
 		return graphql.Null
 	}
 	return ec._ConfigRunServiceConfigWithID(ctx, sel, v)
@@ -48483,9 +50467,7 @@ func (ec *executionContext) marshalNConfigRunServiceConfigWithID2ᚖgithubᚗcom
 
 func (ec *executionContext) marshalNConfigRunServiceImage2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigRunServiceImage(ctx context.Context, sel ast.SelectionSet, v *model.ConfigRunServiceImage) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigRunServiceImage!")
 		return graphql.Null
 	}
 	return ec._ConfigRunServiceImage(ctx, sel, v)
@@ -48510,18 +50492,14 @@ func (ec *executionContext) marshalNConfigRunServiceName2string(ctx context.Cont
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigRunServiceName!")
 	}
 	return res
 }
 
 func (ec *executionContext) marshalNConfigRunServicePort2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigRunServicePort(ctx context.Context, sel ast.SelectionSet, v *model.ConfigRunServicePort) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigRunServicePort!")
 		return graphql.Null
 	}
 	return ec._ConfigRunServicePort(ctx, sel, v)
@@ -48545,9 +50523,7 @@ func (ec *executionContext) unmarshalNConfigRunServicePortUpdateInput2ᚖgithub�
 
 func (ec *executionContext) marshalNConfigRunServiceResources2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigRunServiceResources(ctx context.Context, sel ast.SelectionSet, v *model.ConfigRunServiceResources) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigRunServiceResources!")
 		return graphql.Null
 	}
 	return ec._ConfigRunServiceResources(ctx, sel, v)
@@ -48565,9 +50541,7 @@ func (ec *executionContext) unmarshalNConfigRunServiceResourcesInsertInput2ᚖgi
 
 func (ec *executionContext) marshalNConfigRunServiceResourcesStorage2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigRunServiceResourcesStorage(ctx context.Context, sel ast.SelectionSet, v *model.ConfigRunServiceResourcesStorage) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigRunServiceResourcesStorage!")
 		return graphql.Null
 	}
 	return ec._ConfigRunServiceResourcesStorage(ctx, sel, v)
@@ -48624,15 +50598,9 @@ func (ec *executionContext) unmarshalNConfigStorageImageTransformerComparisonExp
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNConfigSystemConfig2githubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigSystemConfig(ctx context.Context, sel ast.SelectionSet, v model.ConfigSystemConfig) graphql.Marshaler {
-	return ec._ConfigSystemConfig(ctx, sel, &v)
-}
-
 func (ec *executionContext) marshalNConfigSystemConfig2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigSystemConfig(ctx context.Context, sel ast.SelectionSet, v *model.ConfigSystemConfig) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigSystemConfig!")
 		return graphql.Null
 	}
 	return ec._ConfigSystemConfig(ctx, sel, v)
@@ -48670,9 +50638,7 @@ func (ec *executionContext) unmarshalNConfigSystemConfigInsertInput2githubᚗcom
 
 func (ec *executionContext) marshalNConfigSystemConfigPostgres2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigSystemConfigPostgres(ctx context.Context, sel ast.SelectionSet, v *model.ConfigSystemConfigPostgres) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigSystemConfigPostgres!")
 		return graphql.Null
 	}
 	return ec._ConfigSystemConfigPostgres(ctx, sel, v)
@@ -48685,9 +50651,7 @@ func (ec *executionContext) unmarshalNConfigSystemConfigPostgresComparisonExp2�
 
 func (ec *executionContext) marshalNConfigSystemConfigPostgresConnectionString2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigSystemConfigPostgresConnectionString(ctx context.Context, sel ast.SelectionSet, v *model.ConfigSystemConfigPostgresConnectionString) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "ConfigSystemConfigPostgresConnectionString!")
 		return graphql.Null
 	}
 	return ec._ConfigSystemConfigPostgresConnectionString(ctx, sel, v)
@@ -48728,9 +50692,7 @@ func (ec *executionContext) marshalNConfigUint162uint16(ctx context.Context, sel
 	_ = sel
 	res := types.MarshalUint16(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigUint16!")
 	}
 	return res
 }
@@ -48744,9 +50706,7 @@ func (ec *executionContext) marshalNConfigUint2uint(ctx context.Context, sel ast
 	_ = sel
 	res := graphql.MarshalUint(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigUint!")
 	}
 	return res
 }
@@ -48760,9 +50720,7 @@ func (ec *executionContext) marshalNConfigUint322uint32(ctx context.Context, sel
 	_ = sel
 	res := graphql.MarshalUint32(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigUint32!")
 	}
 	return res
 }
@@ -48776,9 +50734,7 @@ func (ec *executionContext) marshalNConfigUint642uint64(ctx context.Context, sel
 	_ = sel
 	res := graphql.MarshalUint64(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigUint64!")
 	}
 	return res
 }
@@ -48792,9 +50748,7 @@ func (ec *executionContext) marshalNConfigUint82uint8(ctx context.Context, sel a
 	_ = sel
 	res := types.MarshalUint8(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigUint8!")
 	}
 	return res
 }
@@ -48808,9 +50762,7 @@ func (ec *executionContext) marshalNConfigUrl2string(ctx context.Context, sel as
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigUrl!")
 	}
 	return res
 }
@@ -48824,9 +50776,7 @@ func (ec *executionContext) marshalNConfigUserRole2string(ctx context.Context, s
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "ConfigUserRole!")
 	}
 	return res
 }
@@ -48840,22 +50790,14 @@ func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.S
 	_ = sel
 	res := graphql.MarshalFloatContext(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "Float!")
 	}
 	return graphql.WrapContextMarshaler(ctx, res)
 }
 
-func (ec *executionContext) marshalNInsertRunServiceConfigResponse2githubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐInsertRunServiceConfigResponse(ctx context.Context, sel ast.SelectionSet, v model.InsertRunServiceConfigResponse) graphql.Marshaler {
-	return ec._InsertRunServiceConfigResponse(ctx, sel, &v)
-}
-
 func (ec *executionContext) marshalNInsertRunServiceConfigResponse2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐInsertRunServiceConfigResponse(ctx context.Context, sel ast.SelectionSet, v *model.InsertRunServiceConfigResponse) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "InsertRunServiceConfigResponse!")
 		return graphql.Null
 	}
 	return ec._InsertRunServiceConfigResponse(ctx, sel, v)
@@ -48870,9 +50812,7 @@ func (ec *executionContext) marshalNInt2int(ctx context.Context, sel ast.Selecti
 	_ = sel
 	res := graphql.MarshalInt(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "Int!")
 	}
 	return res
 }
@@ -48886,16 +50826,13 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "String!")
 	}
 	return res
 }
 
 func (ec *executionContext) unmarshalNString2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -48952,16 +50889,13 @@ func (ec *executionContext) marshalN__DirectiveLocation2string(ctx context.Conte
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "__DirectiveLocation!")
 	}
 	return res
 }
 
 func (ec *executionContext) unmarshalN__DirectiveLocation2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -49018,6 +50952,14 @@ func (ec *executionContext) marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋg
 	return ret
 }
 
+func (ec *executionContext) marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx context.Context, sel ast.SelectionSet, v *introspection.Schema) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "__Schema!")
+		return graphql.Null
+	}
+	return ec.___Schema(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalN__Type2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx context.Context, sel ast.SelectionSet, v introspection.Type) graphql.Marshaler {
 	return ec.___Type(ctx, sel, &v)
 }
@@ -49040,9 +50982,7 @@ func (ec *executionContext) marshalN__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgen�
 
 func (ec *executionContext) marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx context.Context, sel ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullError(ctx, "__Type!")
 		return graphql.Null
 	}
 	return ec.___Type(ctx, sel, v)
@@ -49057,9 +50997,7 @@ func (ec *executionContext) marshalN__TypeKind2string(ctx context.Context, sel a
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "__TypeKind!")
 	}
 	return res
 }
@@ -49073,9 +51011,7 @@ func (ec *executionContext) marshalNuuid2string(ctx context.Context, sel ast.Sel
 	_ = sel
 	res := graphql.MarshalString(v)
 	if res == graphql.Null {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
+		graphql.AddInvalidNullFromMarshaler(ctx, "uuid!")
 	}
 	return res
 }
@@ -49096,8 +51032,7 @@ func (ec *executionContext) unmarshalOBoolean2ᚕboolᚄ(ctx context.Context, v 
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]bool, len(vSlice))
 	for i := range vSlice {
@@ -49164,8 +51099,7 @@ func (ec *executionContext) unmarshalOConfigAIAutoEmbeddingsComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAIAutoEmbeddingsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49207,8 +51141,7 @@ func (ec *executionContext) unmarshalOConfigAIComparisonExp2ᚕᚖgithubᚗcom�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAIComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49241,8 +51174,7 @@ func (ec *executionContext) unmarshalOConfigAIOpenaiComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAIOpenaiComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49276,8 +51208,7 @@ func (ec *executionContext) unmarshalOConfigAIResourcesComparisonExp2ᚕᚖgithu
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAIResourcesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49346,8 +51277,7 @@ func (ec *executionContext) unmarshalOConfigAuthComparisonExp2ᚕᚖgithubᚗcom
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49379,8 +51309,7 @@ func (ec *executionContext) unmarshalOConfigAuthElevatedPrivilegesComparisonExp2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthElevatedPrivilegesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49444,8 +51373,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodAnonymousComparisonExp2ᚕ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodAnonymousComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49487,8 +51415,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodComparisonExp2ᚕᚖgithub
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49520,8 +51447,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodEmailPasswordComparisonExp
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodEmailPasswordComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49570,8 +51496,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodEmailPasswordlessCompariso
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodEmailPasswordlessComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49635,8 +51560,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOauthAppleComparisonExp2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOauthAppleComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49685,8 +51609,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOauthAzureadComparisonExp2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOauthAzureadComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49728,8 +51651,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOauthComparisonExp2ᚕᚖg
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOauthComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49761,8 +51683,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOauthEntraidComparisonExp2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOauthEntraidComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49819,8 +51740,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOauthTwitterComparisonExp2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOauthTwitterComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49878,8 +51798,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOauthWorkosComparisonExp2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOauthWorkosComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49928,8 +51847,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOtpComparisonExp2ᚕᚖgit
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOtpComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -49961,8 +51879,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOtpEmailComparisonExp2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOtpEmailComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50019,8 +51936,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodOtpSmsComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodOtpSmsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50078,8 +51994,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodSmsPasswordlessComparisonE
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodSmsPasswordlessComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50144,8 +52059,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodWebauthnAttestationCompari
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodWebauthnAttestationComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50187,8 +52101,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodWebauthnComparisonExp2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodWebauthnComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50228,8 +52141,7 @@ func (ec *executionContext) unmarshalOConfigAuthMethodWebauthnRelyingPartyCompar
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMethodWebauthnRelyingPartyComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50287,8 +52199,7 @@ func (ec *executionContext) unmarshalOConfigAuthMiscComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthMiscComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50344,8 +52255,7 @@ func (ec *executionContext) unmarshalOConfigAuthOauth2ProviderAccessTokenCompari
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthOauth2ProviderAccessTokenComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50394,8 +52304,7 @@ func (ec *executionContext) unmarshalOConfigAuthOauth2ProviderClientIdMetadataDo
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50437,8 +52346,7 @@ func (ec *executionContext) unmarshalOConfigAuthOauth2ProviderComparisonExp2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthOauth2ProviderComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50478,8 +52386,7 @@ func (ec *executionContext) unmarshalOConfigAuthOauth2ProviderRefreshTokenCompar
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthOauth2ProviderRefreshTokenComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50537,8 +52444,7 @@ func (ec *executionContext) unmarshalOConfigAuthRateLimitComparisonExp2ᚕᚖgit
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthRateLimitComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50587,8 +52493,7 @@ func (ec *executionContext) unmarshalOConfigAuthRedirectionsComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthRedirectionsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50644,8 +52549,7 @@ func (ec *executionContext) unmarshalOConfigAuthSessionAccessTokenComparisonExp2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthSessionAccessTokenComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50687,8 +52591,7 @@ func (ec *executionContext) unmarshalOConfigAuthSessionComparisonExp2ᚕᚖgithu
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthSessionComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50728,8 +52631,7 @@ func (ec *executionContext) unmarshalOConfigAuthSessionRefreshTokenComparisonExp
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthSessionRefreshTokenComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50787,8 +52689,7 @@ func (ec *executionContext) unmarshalOConfigAuthSignUpComparisonExp2ᚕᚖgithub
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthSignUpComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50828,8 +52729,7 @@ func (ec *executionContext) unmarshalOConfigAuthSignUpTurnstileComparisonExp2ᚕ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthSignUpTurnstileComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50887,8 +52787,7 @@ func (ec *executionContext) unmarshalOConfigAuthTotpComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthTotpComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50946,8 +52845,7 @@ func (ec *executionContext) unmarshalOConfigAuthUserComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthUserComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -50979,8 +52877,7 @@ func (ec *executionContext) unmarshalOConfigAuthUserEmailComparisonExp2ᚕᚖgit
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthUserEmailComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51012,8 +52909,7 @@ func (ec *executionContext) unmarshalOConfigAuthUserEmailDomainsComparisonExp2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthUserEmailDomainsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51079,8 +52975,7 @@ func (ec *executionContext) unmarshalOConfigAuthUserGravatarComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthUserGravatarComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51137,8 +53032,7 @@ func (ec *executionContext) unmarshalOConfigAuthUserLocaleComparisonExp2ᚕᚖgi
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthUserLocaleComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51187,8 +53081,7 @@ func (ec *executionContext) unmarshalOConfigAuthUserRolesComparisonExp2ᚕᚖgit
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthUserRolesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51258,8 +53151,7 @@ func (ec *executionContext) unmarshalOConfigAuthsessionaccessTokenCustomClaimsCo
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthsessionaccessTokenCustomClaimsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51284,8 +53176,7 @@ func (ec *executionContext) unmarshalOConfigAuthsessionaccessTokenCustomClaimsIn
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthsessionaccessTokenCustomClaimsInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -51302,8 +53193,7 @@ func (ec *executionContext) unmarshalOConfigAuthsessionaccessTokenCustomClaimsUp
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAuthsessionaccessTokenCustomClaimsUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -51327,8 +53217,7 @@ func (ec *executionContext) unmarshalOConfigAutoscalerComparisonExp2ᚕᚖgithub
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigAutoscalerComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51385,8 +53274,7 @@ func (ec *executionContext) unmarshalOConfigBranchingComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigBranchingComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51447,8 +53335,7 @@ func (ec *executionContext) unmarshalOConfigClaimMapComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigClaimMapComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51473,8 +53360,7 @@ func (ec *executionContext) unmarshalOConfigClaimMapInsertInput2ᚕᚖgithubᚗc
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigClaimMapInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -51491,8 +53377,7 @@ func (ec *executionContext) unmarshalOConfigClaimMapUpdateInput2ᚕᚖgithubᚗc
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigClaimMapUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -51509,8 +53394,7 @@ func (ec *executionContext) unmarshalOConfigComputeResourcesComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigComputeResourcesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51551,8 +53435,7 @@ func (ec *executionContext) unmarshalOConfigConfigComparisonExp2ᚕᚖgithubᚗc
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigConfigComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51584,8 +53467,7 @@ func (ec *executionContext) unmarshalOConfigConstellationComparisonExp2ᚕᚖgit
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigConstellationComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51625,8 +53507,7 @@ func (ec *executionContext) unmarshalOConfigConstellationSettingsComparisonExp2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigConstellationSettingsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51677,8 +53558,7 @@ func (ec *executionContext) unmarshalOConfigEmail2ᚕstringᚄ(ctx context.Conte
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -51746,8 +53626,7 @@ func (ec *executionContext) unmarshalOConfigEngineComparisonExp2ᚕᚖgithubᚗc
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigEngineComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51815,8 +53694,7 @@ func (ec *executionContext) unmarshalOConfigEnvironmentVariableComparisonExp2ᚕ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigEnvironmentVariableComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51841,8 +53719,7 @@ func (ec *executionContext) unmarshalOConfigEnvironmentVariableInsertInput2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigEnvironmentVariableInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -51859,8 +53736,7 @@ func (ec *executionContext) unmarshalOConfigEnvironmentVariableUpdateInput2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigEnvironmentVariableUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -51884,8 +53760,7 @@ func (ec *executionContext) unmarshalOConfigExperimentalComparisonExp2ᚕᚖgith
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigExperimentalComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51942,8 +53817,7 @@ func (ec *executionContext) unmarshalOConfigFunctionsComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigFunctionsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -51983,8 +53857,7 @@ func (ec *executionContext) unmarshalOConfigFunctionsNodeComparisonExp2ᚕᚖgit
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigFunctionsNodeComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52033,8 +53906,7 @@ func (ec *executionContext) unmarshalOConfigFunctionsResourcesComparisonExp2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigFunctionsResourcesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52092,8 +53964,7 @@ func (ec *executionContext) unmarshalOConfigGlobalComparisonExp2ᚕᚖgithubᚗc
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGlobalComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52137,8 +54008,7 @@ func (ec *executionContext) unmarshalOConfigGlobalEnvironmentVariableComparisonE
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGlobalEnvironmentVariableComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52163,8 +54033,7 @@ func (ec *executionContext) unmarshalOConfigGlobalEnvironmentVariableInsertInput
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGlobalEnvironmentVariableInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -52181,8 +54050,7 @@ func (ec *executionContext) unmarshalOConfigGlobalEnvironmentVariableUpdateInput
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGlobalEnvironmentVariableUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -52223,8 +54091,7 @@ func (ec *executionContext) unmarshalOConfigGrafanaAlertingComparisonExp2ᚕᚖg
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanaAlertingComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52266,8 +54133,7 @@ func (ec *executionContext) unmarshalOConfigGrafanaComparisonExp2ᚕᚖgithubᚗ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanaComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52299,8 +54165,7 @@ func (ec *executionContext) unmarshalOConfigGrafanaContactsComparisonExp2ᚕᚖg
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanaContactsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52349,8 +54214,7 @@ func (ec *executionContext) unmarshalOConfigGrafanaSmtpComparisonExp2ᚕᚖgithu
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanaSmtpComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52420,8 +54284,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsDiscordComparisonExp2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsDiscordComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52446,8 +54309,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsDiscordInsertInput2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsDiscordInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -52464,8 +54326,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsDiscordUpdateInput2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsDiscordUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -52501,8 +54362,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsPagerdutyComparisonEx
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsPagerdutyComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52527,8 +54387,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsPagerdutyInsertInput2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsPagerdutyInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -52545,8 +54404,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsPagerdutyUpdateInput2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsPagerdutyUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -52582,8 +54440,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsSlackComparisonExp2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsSlackComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52608,8 +54465,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsSlackInsertInput2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsSlackInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -52626,8 +54482,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsSlackUpdateInput2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsSlackUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -52663,8 +54518,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsWebhookComparisonExp2
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsWebhookComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52689,8 +54543,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsWebhookInsertInput2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsWebhookInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -52707,8 +54560,7 @@ func (ec *executionContext) unmarshalOConfigGrafanacontactsWebhookUpdateInput2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGrafanacontactsWebhookUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -52732,8 +54584,7 @@ func (ec *executionContext) unmarshalOConfigGraphqlComparisonExp2ᚕᚖgithubᚗ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGraphqlComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52773,8 +54624,7 @@ func (ec *executionContext) unmarshalOConfigGraphqlSecurityComparisonExp2ᚕᚖg
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigGraphqlSecurityComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52825,8 +54675,7 @@ func (ec *executionContext) unmarshalOConfigHasuraAPIs2ᚕstringᚄ(ctx context.
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -52894,8 +54743,7 @@ func (ec *executionContext) unmarshalOConfigHasuraAuthHookComparisonExp2ᚕᚖgi
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigHasuraAuthHookComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52937,8 +54785,7 @@ func (ec *executionContext) unmarshalOConfigHasuraComparisonExp2ᚕᚖgithubᚗc
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigHasuraComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -52970,8 +54817,7 @@ func (ec *executionContext) unmarshalOConfigHasuraEventsComparisonExp2ᚕᚖgith
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigHasuraEventsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53020,8 +54866,7 @@ func (ec *executionContext) unmarshalOConfigHasuraLogsComparisonExp2ᚕᚖgithub
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigHasuraLogsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53070,8 +54915,7 @@ func (ec *executionContext) unmarshalOConfigHasuraSettingsComparisonExp2ᚕᚖgi
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigHasuraSettingsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53129,8 +54973,7 @@ func (ec *executionContext) unmarshalOConfigHealthCheckComparisonExp2ᚕᚖgithu
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigHealthCheckComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53191,8 +55034,7 @@ func (ec *executionContext) unmarshalOConfigIngressComparisonExp2ᚕᚖgithubᚗ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigIngressComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53217,8 +55059,7 @@ func (ec *executionContext) unmarshalOConfigIngressInsertInput2ᚕᚖgithubᚗco
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigIngressInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -53242,8 +55083,7 @@ func (ec *executionContext) unmarshalOConfigIngressTlsComparisonExp2ᚕᚖgithub
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigIngressTlsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53285,8 +55125,7 @@ func (ec *executionContext) unmarshalOConfigIngressUpdateInput2ᚕᚖgithubᚗco
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigIngressUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -53303,8 +55142,7 @@ func (ec *executionContext) unmarshalOConfigInt162ᚕint16ᚄ(ctx context.Contex
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]int16, len(vSlice))
 	for i := range vSlice {
@@ -53357,8 +55195,7 @@ func (ec *executionContext) unmarshalOConfigInt322ᚕint32ᚄ(ctx context.Contex
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]int32, len(vSlice))
 	for i := range vSlice {
@@ -53419,8 +55256,7 @@ func (ec *executionContext) unmarshalOConfigInt642ᚕint64ᚄ(ctx context.Contex
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]int64, len(vSlice))
 	for i := range vSlice {
@@ -53473,8 +55309,7 @@ func (ec *executionContext) unmarshalOConfigInt82ᚕint8ᚄ(ctx context.Context,
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]int8, len(vSlice))
 	for i := range vSlice {
@@ -53554,8 +55389,7 @@ func (ec *executionContext) unmarshalOConfigJWTSecretComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigJWTSecretComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53580,8 +55414,7 @@ func (ec *executionContext) unmarshalOConfigJWTSecretInsertInput2ᚕᚖgithubᚗ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigJWTSecretInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -53598,8 +55431,7 @@ func (ec *executionContext) unmarshalOConfigJWTSecretUpdateInput2ᚕᚖgithubᚗ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigJWTSecretUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -53616,8 +55448,7 @@ func (ec *executionContext) unmarshalOConfigLocale2ᚕstringᚄ(ctx context.Cont
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -53685,8 +55516,7 @@ func (ec *executionContext) unmarshalOConfigNetworkingComparisonExp2ᚕᚖgithub
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigNetworkingComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53747,8 +55577,7 @@ func (ec *executionContext) unmarshalOConfigOIDCProviderComparisonExp2ᚕᚖgith
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigOIDCProviderComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53773,8 +55602,7 @@ func (ec *executionContext) unmarshalOConfigOIDCProviderInsertInput2ᚕᚖgithub
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigOIDCProviderInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -53791,8 +55619,7 @@ func (ec *executionContext) unmarshalOConfigOIDCProviderUpdateInput2ᚕᚖgithub
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigOIDCProviderUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -53809,8 +55636,7 @@ func (ec *executionContext) unmarshalOConfigObservabilityComparisonExp2ᚕᚖgit
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigObservabilityComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53844,8 +55670,7 @@ func (ec *executionContext) unmarshalOConfigPort2ᚕuint16ᚄ(ctx context.Contex
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]uint16, len(vSlice))
 	for i := range vSlice {
@@ -53906,8 +55731,7 @@ func (ec *executionContext) unmarshalOConfigPostgresComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53939,8 +55763,7 @@ func (ec *executionContext) unmarshalOConfigPostgresPitrComparisonExp2ᚕᚖgith
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresPitrComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -53982,8 +55805,7 @@ func (ec *executionContext) unmarshalOConfigPostgresPreloadLibrary2ᚕstringᚄ(
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -54044,8 +55866,7 @@ func (ec *executionContext) unmarshalOConfigPostgresResourcesComparisonExp2ᚕ�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresResourcesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54070,8 +55891,7 @@ func (ec *executionContext) unmarshalOConfigPostgresResourcesStorageComparisonEx
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresResourcesStorageComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54121,8 +55941,7 @@ func (ec *executionContext) unmarshalOConfigPostgresSettingsComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresSettingsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54154,8 +55973,7 @@ func (ec *executionContext) unmarshalOConfigPostgresSettingsExtensionsComparison
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresSettingsExtensionsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54187,8 +56005,7 @@ func (ec *executionContext) unmarshalOConfigPostgresSettingsExtensionsCronCompar
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresSettingsExtensionsCronComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54245,8 +56062,7 @@ func (ec *executionContext) unmarshalOConfigPostgresSettingsExtensionsPgDurableC
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresSettingsExtensionsPgDurableComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54295,8 +56111,7 @@ func (ec *executionContext) unmarshalOConfigPostgresSettingsExtensionsPgStatStat
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54345,8 +56160,7 @@ func (ec *executionContext) unmarshalOConfigPostgresSettingsExtensionsTimescaled
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigPostgresSettingsExtensionsTimescaledbComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54430,8 +56244,7 @@ func (ec *executionContext) unmarshalOConfigProviderComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigProviderComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54480,8 +56293,7 @@ func (ec *executionContext) unmarshalOConfigRateLimitComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRateLimitComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54530,8 +56342,7 @@ func (ec *executionContext) unmarshalOConfigResourcesComparisonExp2ᚕᚖgithub�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigResourcesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54563,8 +56374,7 @@ func (ec *executionContext) unmarshalOConfigResourcesComputeComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigResourcesComputeComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54630,8 +56440,7 @@ func (ec *executionContext) unmarshalOConfigRunServiceConfigComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServiceConfigComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54656,8 +56465,7 @@ func (ec *executionContext) unmarshalOConfigRunServiceImageComparisonExp2ᚕᚖg
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServiceImageComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54691,8 +56499,7 @@ func (ec *executionContext) unmarshalOConfigRunServiceName2ᚕstringᚄ(ctx cont
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -54772,8 +56579,7 @@ func (ec *executionContext) unmarshalOConfigRunServicePortComparisonExp2ᚕᚖgi
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServicePortComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54798,8 +56604,7 @@ func (ec *executionContext) unmarshalOConfigRunServicePortInsertInput2ᚕᚖgith
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServicePortInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -54816,8 +56621,7 @@ func (ec *executionContext) unmarshalOConfigRunServicePortUpdateInput2ᚕᚖgith
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServicePortUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -54834,8 +56638,7 @@ func (ec *executionContext) unmarshalOConfigRunServiceResourcesComparisonExp2ᚕ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServiceResourcesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54879,8 +56682,7 @@ func (ec *executionContext) unmarshalOConfigRunServiceResourcesStorageComparison
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServiceResourcesStorageComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -54905,8 +56707,7 @@ func (ec *executionContext) unmarshalOConfigRunServiceResourcesStorageInsertInpu
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServiceResourcesStorageInsertInput, len(vSlice))
 	for i := range vSlice {
@@ -54923,8 +56724,7 @@ func (ec *executionContext) unmarshalOConfigRunServiceResourcesStorageUpdateInpu
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigRunServiceResourcesStorageUpdateInput, len(vSlice))
 	for i := range vSlice {
@@ -54957,8 +56757,7 @@ func (ec *executionContext) unmarshalOConfigSmsComparisonExp2ᚕᚖgithubᚗcom�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSmsComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55007,8 +56806,7 @@ func (ec *executionContext) unmarshalOConfigSmtpComparisonExp2ᚕᚖgithubᚗcom
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSmtpComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55057,8 +56855,7 @@ func (ec *executionContext) unmarshalOConfigStandardOauthProviderComparisonExp2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigStandardOauthProviderComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55107,8 +56904,7 @@ func (ec *executionContext) unmarshalOConfigStandardOauthProviderWithScopeCompar
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigStandardOauthProviderWithScopeComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55164,8 +56960,7 @@ func (ec *executionContext) unmarshalOConfigStorageAntivirusComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigStorageAntivirusComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55207,8 +57002,7 @@ func (ec *executionContext) unmarshalOConfigStorageComparisonExp2ᚕᚖgithubᚗ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigStorageComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55240,8 +57034,7 @@ func (ec *executionContext) unmarshalOConfigStorageImageTransformerComparisonExp
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigStorageImageTransformerComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55322,8 +57115,7 @@ func (ec *executionContext) unmarshalOConfigSystemConfigAuthComparisonExp2ᚕᚖ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSystemConfigAuthComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55355,8 +57147,7 @@ func (ec *executionContext) unmarshalOConfigSystemConfigAuthEmailComparisonExp2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSystemConfigAuthEmailComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55396,8 +57187,7 @@ func (ec *executionContext) unmarshalOConfigSystemConfigAuthEmailTemplatesCompar
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSystemConfigAuthEmailTemplatesComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55465,8 +57255,7 @@ func (ec *executionContext) unmarshalOConfigSystemConfigComparisonExp2ᚕᚖgith
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSystemConfigComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55498,8 +57287,7 @@ func (ec *executionContext) unmarshalOConfigSystemConfigGraphqlComparisonExp2ᚕ
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSystemConfigGraphqlComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55541,8 +57329,7 @@ func (ec *executionContext) unmarshalOConfigSystemConfigPostgresComparisonExp2�
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSystemConfigPostgresComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55567,8 +57354,7 @@ func (ec *executionContext) unmarshalOConfigSystemConfigPostgresConnectionString
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSystemConfigPostgresConnectionStringComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55609,8 +57395,7 @@ func (ec *executionContext) unmarshalOConfigSystemConfigPostgresDiskComparisonEx
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]*model.ConfigSystemConfigPostgresDiskComparisonExp, len(vSlice))
 	for i := range vSlice {
@@ -55661,8 +57446,7 @@ func (ec *executionContext) unmarshalOConfigUint162ᚕuint16ᚄ(ctx context.Cont
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]uint16, len(vSlice))
 	for i := range vSlice {
@@ -55715,8 +57499,7 @@ func (ec *executionContext) unmarshalOConfigUint2ᚕuintᚄ(ctx context.Context,
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]uint, len(vSlice))
 	for i := range vSlice {
@@ -55769,8 +57552,7 @@ func (ec *executionContext) unmarshalOConfigUint322ᚕuint32ᚄ(ctx context.Cont
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]uint32, len(vSlice))
 	for i := range vSlice {
@@ -55831,8 +57613,7 @@ func (ec *executionContext) unmarshalOConfigUint642ᚕuint64ᚄ(ctx context.Cont
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]uint64, len(vSlice))
 	for i := range vSlice {
@@ -55885,8 +57666,7 @@ func (ec *executionContext) unmarshalOConfigUint82ᚕuint8ᚄ(ctx context.Contex
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]uint8, len(vSlice))
 	for i := range vSlice {
@@ -55955,8 +57735,7 @@ func (ec *executionContext) unmarshalOConfigUrl2ᚕstringᚄ(ctx context.Context
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -56017,8 +57796,7 @@ func (ec *executionContext) unmarshalOConfigUserRole2ᚕstringᚄ(ctx context.Co
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -56079,8 +57857,7 @@ func (ec *executionContext) unmarshalOFloat2ᚕfloat64ᚄ(ctx context.Context, v
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]float64, len(vSlice))
 	for i := range vSlice {
@@ -56132,8 +57909,7 @@ func (ec *executionContext) unmarshalOInt2ᚕintᚄ(ctx context.Context, v any) 
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]int, len(vSlice))
 	for i := range vSlice {
@@ -56186,8 +57962,7 @@ func (ec *executionContext) unmarshalOString2ᚕstringᚄ(ctx context.Context, v
 	if v == nil {
 		return nil, nil
 	}
-	var vSlice []any
-	vSlice = graphql.CoerceList(v)
+	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]string, len(vSlice))
 	for i := range vSlice {
@@ -56291,13 +58066,6 @@ func (ec *executionContext) marshalO__InputValue2ᚕgithubᚗcomᚋ99designsᚋg
 	}
 
 	return ret
-}
-
-func (ec *executionContext) marshalO__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx context.Context, sel ast.SelectionSet, v *introspection.Schema) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	return ec.___Schema(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.Type) graphql.Marshaler {

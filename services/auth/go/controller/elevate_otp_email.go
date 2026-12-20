@@ -40,7 +40,7 @@ func (ctrl *Controller) ElevateOTPEmail( //nolint:ireturn
 	if _, err := ctrl.wf.db.UpdateUserOTPHash(ctx, sql.UpdateUserOTPHashParams{
 		ID:                user.ID,
 		Otp:               otp,
-		OtpHashExpiresAt:  sql.TimestampTz(time.Now().Add(In10Minutes)),
+		OtpHashExpiresAt:  sql.TimestampTz(time.Now().Add(EmailOTPValidity)),
 		OtpMethodLastUsed: sql.Text("email"),
 	}); err != nil {
 		logger.ErrorContext(ctx, "error updating user OTP hash", logError(err))

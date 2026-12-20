@@ -26,6 +26,7 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 
 	//nolint:mnd
 	cfg := model.ConfigConfig{
+		Branching: nil,
 		Global: &model.ConfigGlobal{
 			Environment: []*model.ConfigGlobalEnvironmentVariable{
 				{
@@ -140,8 +141,8 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 			},
 		},
 		Auth: &model.ConfigAuth{
+			Audience: nil,
 			Version:  new("0.25.0"),
-			Audience: new("https://example.com"),
 			Misc: &model.ConfigAuthMisc{
 				ConcealErrors: new(false),
 			},
@@ -221,20 +222,7 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 				},
 			},
 			Method: &model.ConfigAuthMethod{
-				Oidc: []*model.ConfigOIDCProvider{
-					{ //nolint:gosec // G101: the client secret is a project secret reference.
-						Slug:   "company",
-						Issuer: "https://login.example.com",
-						DiscoveryUrl: new(
-							"https://login.example.com/.well-known/openid-configuration",
-						),
-						ClientId:     "web-client",
-						ClientSecret: "{{ secrets.OIDC_CLIENT_SECRET }}",
-						Scopes:       []string{"openid", "email", "profile"},
-						Audiences:    []string{"mobile-client"},
-						DisableNonce: new(false),
-					},
-				},
+				Oidc: nil,
 				Anonymous: &model.ConfigAuthMethodAnonymous{
 					Enabled: new(false),
 				},
@@ -484,11 +472,11 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 						LogRun:         new("on"),
 					},
 					PgDurable: &model.ConfigPostgresSettingsExtensionsPgDurable{
+						HttpSecurity:       nil,
+						HttpAllowedDomains: nil,
 						MaxUserConnections: new(int32(10)),
 						RetentionDays:      new(int32(30)),
 						LogWorkflowSql:     new("off"),
-						HttpSecurity:       new("restricted"),
-						HttpAllowedDomains: []string{"api.example.com"},
 					},
 					Timescaledb: &model.ConfigPostgresSettingsExtensionsTimescaledb{
 						MaxBackgroundWorkers: new(int32(16)),
@@ -602,10 +590,6 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 					},
 				},
 			},
-		},
-		Branching: &model.ConfigBranching{
-			Enabled:     new(true),
-			InitialData: new("seed"),
 		},
 		Experimental: &model.ConfigExperimental{
 			Engine: nil, // Engine and standalone Constellation are mutually exclusive.
