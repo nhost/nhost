@@ -32,6 +32,38 @@ in pinned Nix shells: these hosts are not Ubuntu, and job containers are
 unsupported. Preserve the approval gate and exact approved SHA before running
 PR code. The Nhost runner group must allow this repository.
 
+## External issue and PR triage
+
+After adding `external`, `label_external.yaml` dispatches
+`gen_nhost_triage.yaml` on `main`. Label events from `GITHUB_TOKEN` do not
+start another workflow. The [triage skill](../.github/skills/nhost-triage/SKILL.md)
+classifies the report without tools. The workflow checks the live permissions,
+label and revision before publishing. It skips bots and internal authors.
+
+- If details are missing, the bot asks the author. A reply can restart triage
+  for up to two follow-ups. A maintainer can retry with `/nhost-triage`.
+- An Nhost maintainer with write access can comment `/nhost-start` to confirm
+  the scope of a pending proposal. Edits to the report, new author replies
+  or a new PR head invalidate the decision. A security report goes to the
+  private reporting process.
+- A small PR gets a review on the recorded commit. A small issue can produce
+  a draft under `nhost-triage/issue-<number>`. Check the diff before applying
+  `safe_to_test`. Every new commit needs fresh approval, including commits
+  from the helper app. No triage action approves CI or merges a PR.
+
+The automatic path covers up to eight files and 250 changed lines. Larger
+PRs need confirmation. Changes outside the file and size limits in
+`triage.py` stay with a maintainer. A draft can contain only regular source
+and documentation files. If a push succeeded but PR creation failed, inspect
+the branch and recover the draft manually. A retry never overwrites a branch.
+
+The Nhost Code job uses the cached ARM package in `NHOST_CODE`. Keep the
+package pin in sync with a build containing the push skill. The agent runs
+in a private filesystem and network namespace. A local bridge forwards
+bounded chat requests to one model. Only the publisher can write to GitHub.
+It checks the proposed patch in the original index. Full project checks run
+after a maintainer approves the commit.
+
 ## Shared check/build workflow
 
 `.github/workflows/wf_check.yaml` runs project checks and optionally builds and
