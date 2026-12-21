@@ -1,3 +1,29 @@
+## [@nhost/dashboard@3.16.0] - 2026-12-21
+
+### 🚀 Features
+
+- *(dashboard)* Redesign account settings with sessions page (#5349)
+- *(dashboard)* Redesign upgrade and new organization plan pickers (#5339)
+- *(dashboard)* Simpler create project page with emoji region flags (#5501)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Return state and issuer when cancelling OAuth2 consent (#5483)
+- *(dashboard)* Small GraphQL visual fixes (#5571)
+- *(dashboard)* Show Pro tags and a shared upgrade banner (#5462)
+- *(dashboard)* Preview JSON files as text instead of loading an iframe (#5585)
+- *(dashboard)* Download storage files when no preview or presigned URL is available (#5584)
+- *(dashboard)* Clear support attachment links in the editor on organization change (#5610)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(nixops)* Update Biome to 2.6.6 (#5530)
+- *(dashboard)* Write React components as function declarations (#5531)
+- *(dashboard)* Consolidate code quality rules, tooling and conventions (#5598)
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [@nhost/dashboard@3.15.0] - 2026-12-10
 
 ### 🚀 Features
