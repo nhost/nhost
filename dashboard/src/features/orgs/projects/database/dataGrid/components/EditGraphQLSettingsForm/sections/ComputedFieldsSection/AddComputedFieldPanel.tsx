@@ -4,9 +4,9 @@ import { useForm } from 'react-hook-form';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Form } from '@/components/ui/v3/form';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useComputedFieldMetadataMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useComputedFieldMetadataMutation';
 import type { PostgresFunction } from '@/features/orgs/projects/database/dataGrid/hooks/usePostgresFunctionsQuery';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { QualifiedTable } from '@/utils/hasura-api/generated/schemas';
 import ComputedFieldFormFields from './ComputedFieldFormFields';
 import {
@@ -82,7 +82,7 @@ export default function AddComputedFieldPanel({
   const handleSubmit = form.handleSubmit(async (values) => {
     const args = formValuesToAddComputedFieldArgs(values, table, source);
 
-    await execPromiseWithErrorToast(() => createComputedField({ args }), {
+    await executeWithProjectToast(() => createComputedField({ args }), {
       loadingMessage: 'Adding computed field...',
       successMessage: 'Computed field added successfully.',
       errorMessage: 'Failed to add computed field.',

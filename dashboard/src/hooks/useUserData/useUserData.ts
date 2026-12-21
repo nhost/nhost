@@ -1,9 +1,9 @@
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 function useUserData() {
-  const authContext = useAuth();
+  const authenticationContext = useAuthentication();
 
-  const userData = authContext.user;
+  const userData = authenticationContext.user;
 
   return userData;
 }

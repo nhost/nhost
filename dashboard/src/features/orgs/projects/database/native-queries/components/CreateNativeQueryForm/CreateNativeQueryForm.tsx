@@ -4,6 +4,7 @@ import { useDialog } from '@/components/common/DialogProvider';
 import { Button } from '@/components/ui/v3/button';
 import { Skeleton } from '@/components/ui/v3/skeleton';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { BaseNativeQueryForm } from '@/features/orgs/projects/database/native-queries/components/BaseNativeQueryForm';
 import { useGetLogicalModels } from '@/features/orgs/projects/database/native-queries/hooks/useGetLogicalModels';
 import { useGetNativeQueries } from '@/features/orgs/projects/database/native-queries/hooks/useGetNativeQueries';
@@ -12,7 +13,6 @@ import {
   buildNativeQueryDTO,
   type NativeQueryFormValues,
 } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { DialogFormProps } from '@/types/common';
 
 const DIRTY_SOURCE_ID = 'create-native-query';
@@ -79,7 +79,7 @@ export default function CreateNativeQueryForm({
   };
 
   async function handleSubmit(nextValues: NativeQueryFormValues) {
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithProjectToast(
       () =>
         createNativeQuery({
           ...buildNativeQueryDTO(nextValues),

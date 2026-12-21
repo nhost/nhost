@@ -95,7 +95,7 @@ Treat every failure as a blocker: fix the code and run the command again until i
 
 `dashboard/src` has four layers. Imports point down this list, never up:
 
-1. **Shared code**, which knows nothing about the product: `lib/` (wrappers around third-party libraries, such as `cn` and Segment), `utils/` (pure helper functions), `hooks/` (generic React hooks), `components/` (generic components, see below), `providers/` (app-wide React context such as Auth, Apollo and Theme), `types/`, `constants/`, `data/`, and `gql/` (platform GraphQL documents for codegen).
+1. **Shared code**, which knows nothing about the product: `lib/` (wrappers around third-party libraries, such as `cn` and Segment), `utils/` (pure helper functions), `hooks/` (generic React hooks), `components/` (generic components, see below), `providers/` (app-wide React context such as Authentication, Apollo, and Theme), `types/`, `constants/`, `data/`, and `gql/` (platform GraphQL documents for codegen).
 2. **Feature code** in `features/`, organized by scope (see below).
 3. **Page layouts** in `page-layout/`: what a page's `getLayout` returns (`AppLayout`, `StandaloneLayout`, `AuthFlowLayout`, `BaseLayout`), plus the product-aware parts only they use (`Header`, `AccountMenu`, `DashboardNavigation`).
 4. **Pages** in `pages/`: the routes. A page composes a page layout, guards and features, and holds no logic of its own.
@@ -126,7 +126,8 @@ Every folder in `features/` is either a feature or the shared code of one scope:
 | Project | `features/orgs/projects/<feature>`: one per product, such as `database`, `storage`, `auth` | `features/orgs/projects/{common,hooks}` |
 
 - **One product, one folder, named like its URL segment** in kebab-case: the pages under `/orgs/[orgSlug]/projects/[appSubdomain]/auth` use `features/orgs/projects/auth`, including the product's settings (`auth/settings`). Features that several settings pages compose, such as `custom-domains` and `rate-limiting`, and the cards of the project Settings page (`general`, `resources`, `secrets`, `environment-variables`) keep a short descriptive name.
-- A feature imports only itself and shared code: the shared code in `src/` and the organization and project shared code. When two features need the same code, move it to the shared code of the lowest scope that contains both.
+- A feature imports only itself and shared code. When two features need the same code, move it to the shared code of the lowest scope that contains both.
+- Project code can import shared organization code, but organization pages, features, and shared modules must not import project code. A project page has an `[appSubdomain]` segment under `orgs/[orgSlug]/projects/`. The project list and `projects/new.tsx` belong to the organization: neither has a selected project. Both can use `useCurrentOrg`, but neither can import `useProject` or a region picker from `projects/common/`.
 - Shared feature code never imports a feature.
 - Inside a feature, code is grouped by kind: `components/`, `hooks/`, `utils/`, `types/`, `gql/`, `constants/`, and `layout/` for the feature's area frame and route tabs. A large feature splits into sub-features that repeat this structure, such as `database/backups` and `database/settings`.
 
@@ -184,6 +185,8 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 
 ### Naming
 
+Spell out domain concepts in new directory, module, component, hook, type, and variable names. Prefer `Authentication` to `Auth` and `Organization` to `Org`. Keep established technical acronyms such as `API` and `SQL`, official product names such as Nhost Auth, and names that external contracts define. Do not rename generated identifiers or change URLs to match this convention.
+
 - **Components:** PascalCase (`Button`, `UserProfile`).
 - **Hooks:** camelCase with `use` prefix (`useAccessToken`).
 - **Variables/Functions:** camelCase.
@@ -198,7 +201,8 @@ Code that broke a limit when its rule was introduced carries a `biome-ignore` co
 
 ### Errors (dashboard-specific)
 
-- An action that waits for a request shows its loading, success, and error toasts through `execPromiseWithErrorToast` from `@/features/orgs/utils/execPromiseWithErrorToast`, with `{ loadingMessage, successMessage, errorMessage }`. Its error toast shows the API's message; don't write your own `try`/`catch` with toasts.
+- `executeWithToast` from `@/utils/executeWithToast` takes a promise callback and `{ loadingMessage, successMessage, errorMessage }`. It shows a loading toast while the request runs, then a success or error toast. If `errorMessage` is a string, the helper uses it only when the error provides no message. If `errorMessage` is a function, its return value determines the displayed message. The optional `onError` callback runs before the helper shows the error toast.
+- For operations on the selected project, use `executeWithProjectToast` from `@/features/orgs/projects/common/utils/executeWithProjectToast` with the same arguments. It adds the project ID to error details and offers to fetch fresh metadata after a version conflict. Organization pages, including project creation, use `executeWithToast`.
 - When the screen shows the outcome itself, as a form with inline errors or the sign-in page does, toast only what it doesn't show, with `showSuccessToast` or `showErrorToast` from `@/utils/toast`.
 - A message not tied to a request, such as a clipboard confirmation, uses `triggerToast` from `@/utils/toast`, or `showErrorToast` for an error such as a parse error.
 - The app's `<Toaster>` sets the toast style, so don't pass one. dependency-cruiser's `toasts-through-helpers` rule keeps `react-hot-toast` imports in these helpers.
@@ -230,7 +234,9 @@ A page's `getLayout` composes a shell from `components/layout/` with guards and 
 - Project pages: `<AppLayout><ProjectScope><ProjectStateGate>{page}</ProjectStateGate></ProjectScope></AppLayout>`. `ProjectScope` does not include the project-state gate, so every project page adds `ProjectStateGate` itself. Navigation that must stay usable while the project is paused goes between `ProjectScope` and `ProjectStateGate`. `ProjectScope` clears the TanStack Query cache and the project configuration in the Apollo cache when the user switches projects or leaves project pages (`useClearQueryCacheOnProjectChange`), so keep it the direct child of `AppLayout`; `ProjectStateGate` may remount on section navigation without clearing it.
 - Project settings pages: `<AppLayout><ProjectScope><ProjectStateGate><SettingsGuard><SettingsArea>{page}</SettingsArea></SettingsGuard></ProjectStateGate></ProjectScope></AppLayout>`.
 - Sections with route tabs (Database, GraphQL, …) use their area component from `features/orgs/projects/<area>/layout/<Area>Area.tsx` inside `ProjectScope`. Each area passes its route tabs to the shared `AreaLayout` (`features/orgs/projects/common/layout/AreaLayout`; new tabbed areas do the same), which composes `ProjectStateGate` below the tabs, keeping navigation available while the project is paused; do not add a second gate to these pages. Their settings pages wrap the settings content in `SettingsGuard` and `SettingsArea`.
-- Pages outside an organization: `<StandaloneLayout><AuthGuard>{page}</AuthGuard></StandaloneLayout>`.
+- Protected pages outside an organization: `<StandaloneLayout>{page}</StandaloneLayout>`.
+
+`AppLayout` and `StandaloneLayout` wrap the page content in `page-layout/DashboardAccess` so the shell stays visible while the session loads. On the platform, `providers/Authentication/AuthenticationGuard` checks the session before `DashboardAccess` mounts analytics and the page. Locally, `LocalDashboardGuard` redirects to the local project and checks Hasura directly. Public pages such as the signed-out support hub use a layout without `DashboardAccess`.
 
 When creating a new feature page, check whether it needs to be added to:
 

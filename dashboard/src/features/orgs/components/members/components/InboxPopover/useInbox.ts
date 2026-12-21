@@ -8,7 +8,7 @@ import {
 } from '@/generated/graphql';
 import { useUserData } from '@/hooks/useUserData';
 import { isNotEmptyValue } from '@/lib/utils';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export interface InboxState {
   invites: OrganizationMemberInvitesQuery['organizationMemberInvites'];
@@ -27,7 +27,7 @@ export interface InboxState {
  */
 export default function useInbox(): InboxState {
   const userData = useUserData();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuthentication();
   const hasUserId = isNotEmptyValue(userData?.id);
 
   const { data: invitesData, loading: invitesLoading } =

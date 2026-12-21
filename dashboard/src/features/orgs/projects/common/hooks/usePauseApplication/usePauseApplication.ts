@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useAppState } from '@/features/orgs/projects/common/hooks/useAppState';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { getLockedProjectErrorMessage } from '@/features/orgs/utils/getLockedProjectErrorMessage';
 import {
   GetOrganizationsDocument,
@@ -35,7 +35,7 @@ export default function usePauseApplication(): UsePauseApplicationReturn {
       return;
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await pauseApplication({ variables: { appId: project.id } });
         analytics.track('Project Paused', {

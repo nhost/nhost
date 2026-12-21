@@ -9,10 +9,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { DEFAULT_RETRY_TIMEOUT_SECONDS } from '@/features/orgs/projects/events/common/constants';
 import { InvocationLogDetailsDialogContent } from '@/features/orgs/projects/events/event-triggers/components/InvocationLogDetailsDialogContent';
 import useRedeliverEventMutation from '@/features/orgs/projects/events/event-triggers/hooks/useRedeliverEventMutation/useRedeliverEventMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import type { GetEventAndInvocationLogsByIdResponse } from '@/utils/hasura-api/generated/schemas';
 import type { EventInvocationLogEntry } from '@/utils/hasura-api/generated/schemas/eventInvocationLogEntry';
@@ -86,7 +86,7 @@ export default function InvocationLogActionsCell({
     meta.setIsRedeliverPending(true);
     setIsThisRedeliverActionLoading(true);
 
-    const redelivered = await execPromiseWithErrorToast(
+    const redelivered = await executeWithProjectToast(
       async () => {
         await redeliverEvent({
           args: {

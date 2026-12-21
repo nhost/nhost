@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/v3/tabs';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useProPlan } from '@/features/orgs/projects/common/hooks/useProPlan';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { CostEstimate } from '@/features/orgs/projects/resources/settings/components/CostEstimate';
@@ -34,7 +35,6 @@ import computeMemoryFromCPU from '@/features/orgs/projects/resources/settings/ut
 import { applyPresetToForm } from '@/features/orgs/projects/resources/settings/utils/presets';
 import type { ResourceSettingsFormValues } from '@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema';
 import { resourceSettingsValidationSchema } from '@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type {
   ConfigConfigUpdateInput,
   GetResourcesQuery,
@@ -382,7 +382,7 @@ export default function ResourcesForm() {
     });
 
     try {
-      await execPromiseWithErrorToast(
+      await executeWithProjectToast(
         async () => {
           await updateConfigPromise;
           track('Compute Resources Changed', {

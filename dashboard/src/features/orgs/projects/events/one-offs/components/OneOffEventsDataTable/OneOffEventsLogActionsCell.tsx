@@ -7,8 +7,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDeleteScheduledEventMutation } from '@/features/orgs/projects/events/common/hooks/useDeleteScheduledEventMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { ScheduledEventLogEntry } from '@/utils/hasura-api/generated/schemas';
 
 interface OneOffEventsLogActionsCellProps {
@@ -30,7 +30,7 @@ export default function OneOffEventsLogActionsCell({
 
   const handleDeleteScheduledEvent = async () => {
     setIsThisDeleteScheduledEventActionLoading(true);
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteScheduledEvent({
           type: 'one_off',

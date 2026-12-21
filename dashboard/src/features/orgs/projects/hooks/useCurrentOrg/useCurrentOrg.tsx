@@ -5,7 +5,7 @@ import {
   type GetOrganizationQuery,
   useGetOrganizationQuery,
 } from '@/generated/graphql';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export type Org = GetOrganizationQuery['organizations'][0];
 
@@ -25,7 +25,8 @@ export interface UseCurrenOrgReturnType {
 
 export default function useCurrentOrg(slug?: string): UseCurrenOrgReturnType {
   const isPlatform = useIsPlatform();
-  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const { isAuthenticated, isLoading: isAuthenticationLoading } =
+    useAuthentication();
 
   const {
     query: { orgSlug: routeOrgSlug },
@@ -40,7 +41,7 @@ export default function useCurrentOrg(slug?: string): UseCurrenOrgReturnType {
     isRouterReady &&
     isOrgSlugAvailable &&
     isAuthenticated &&
-    !isAuthLoading;
+    !isAuthenticationLoading;
 
   const { data, loading, error, refetch } = useGetOrganizationQuery({
     fetchPolicy: 'cache-and-network',
@@ -55,7 +56,7 @@ export default function useCurrentOrg(slug?: string): UseCurrenOrgReturnType {
   } = data || { organizations: [] };
   return {
     org,
-    loading: org ? false : loading || isAuthLoading,
+    loading: org ? false : loading || isAuthenticationLoading,
     error: error
       ? new Error(error?.message || 'Unknown error occurred.')
       : null,

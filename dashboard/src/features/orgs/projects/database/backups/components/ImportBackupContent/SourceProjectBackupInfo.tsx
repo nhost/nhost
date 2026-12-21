@@ -1,6 +1,6 @@
 import { Spinner } from '@/components/ui/v3/spinner';
-import { useIsPiTREnabledLazy } from '@/features/orgs/hooks/useIsPiTREnabledLazy';
 import { PointInTimeBackupInfo } from '@/features/orgs/projects/database/backups/components/common/PointInTimeBackupInfo';
+import { useIsPiTREnabledLazy } from '@/features/orgs/projects/database/backups/hooks/useIsPiTREnabledLazy';
 import LogicalBackupImport from './LogicalBackupImport';
 
 interface Props {

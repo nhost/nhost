@@ -16,14 +16,14 @@ import { InlineCode } from '@/components/ui/v3/inline-code';
 import { Input } from '@/components/ui/v3/input';
 import { Label } from '@/components/ui/v3/label';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useDeleteUserAccountMutation } from '@/generated/graphql';
 import { useUserData } from '@/hooks/useUserData';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 import {
   errorMessageIncludes,
   getViolatedConstraint,
 } from '@/utils/databaseErrors';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 interface ConfirmationFieldsProps {
   email?: string | null;
@@ -83,7 +83,7 @@ function ConfirmationFields({
 }
 
 function useAccountDeletion() {
-  const { signout } = useAuth();
+  const { signout } = useAuthentication();
   const userData = useUserData();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -103,7 +103,7 @@ function useAccountDeletion() {
   const onClickConfirm = async () => {
     setLoadingRemove(true);
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await deleteUserAccount();
         await signout();

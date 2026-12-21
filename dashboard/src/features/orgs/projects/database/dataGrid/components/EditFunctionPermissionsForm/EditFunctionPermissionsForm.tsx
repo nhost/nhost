@@ -13,6 +13,7 @@ import {
 import { useExportMetadata } from '@/features/orgs/projects/common/hooks/useExportMetadata';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useFunctionCustomizationQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useFunctionCustomizationQuery';
 import { useFunctionPermissionQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useFunctionPermissionQuery';
 import { useFunctionQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useFunctionQuery';
@@ -22,7 +23,6 @@ import { getFunctionPermissionState } from '@/features/orgs/projects/database/da
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useGetHasuraSettingsQuery } from '@/generated/graphql';
 import { FunctionPermissionsDescription } from './FunctionPermissionsDescription';
 
@@ -261,7 +261,7 @@ export default function EditFunctionPermissionsForm({
     role: string,
     nextHasPermission: boolean,
   ) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await manageFunctionPermission({
           resourceVersion,

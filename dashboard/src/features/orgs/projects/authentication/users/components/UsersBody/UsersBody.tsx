@@ -21,7 +21,7 @@ import {
 import { useRemoteApplicationGQLClient } from '@/features/orgs/hooks/useRemoteApplicationGQLClient';
 import type { EditUserFormValues } from '@/features/orgs/projects/authentication/users/components/EditUserForm';
 import { getReadableProviderName } from '@/features/orgs/projects/authentication/users/utils/getReadableProviderName';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   useDeleteRemoteAppUserRolesMutation,
   useInsertRemoteAppUserRolesMutation,
@@ -145,7 +145,7 @@ export default function UsersBody({
       });
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateUserMutationPromise;
       },
@@ -171,7 +171,7 @@ export default function UsersBody({
       ),
       props: {
         onPrimaryAction: async () => {
-          await execPromiseWithErrorToast(
+          await executeWithProjectToast(
             async () => {
               await deleteUser({
                 variables: {

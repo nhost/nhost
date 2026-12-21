@@ -18,10 +18,6 @@ import { Spinner } from '@/components/ui/v3/spinner';
 import { GithubAuthButton } from '@/features/auth/AuthProviders/Github/GithubAuthButton';
 import { useHostName } from '@/features/orgs/projects/common/hooks/useHostName';
 import { EditRepositorySettings } from '@/features/orgs/projects/git/common/components/EditRepositorySettings';
-import {
-  getGitHubToken,
-  saveGitHubToken,
-} from '@/features/orgs/projects/git/common/utils';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { useGetAuthUserProvidersQuery } from '@/generated/graphql';
@@ -29,6 +25,10 @@ import { useAccessToken } from '@/hooks/useAccessToken';
 import { GitHubAPIError, listGitHubInstallationRepos } from '@/lib/github';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { isEmptyValue } from '@/lib/utils';
+import {
+  getGitHubToken,
+  saveGitHubToken,
+} from '@/providers/Authentication/githubTokens';
 import { nhost } from '@/utils/nhost';
 import { showErrorToast } from '@/utils/toast';
 

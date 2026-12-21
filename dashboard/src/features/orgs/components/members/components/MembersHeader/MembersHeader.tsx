@@ -24,7 +24,6 @@ import { Input } from '@/components/ui/v3/input';
 import { RouteTabLink, RouteTabs } from '@/components/ui/v3/route-tabs';
 import { RoleSelector } from '@/features/orgs/components/members/components/RoleSelector';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   Organization_Members_Role_Enum,
   useGetOrganizationInvitesQuery,
@@ -36,6 +35,7 @@ import {
   getViolatedConstraint,
 } from '@/utils/databaseErrors';
 import { discordAnnounce } from '@/utils/discordAnnounce';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 const sendInviteFormSchema = z.object({
   email: z.string().email(),
@@ -71,7 +71,7 @@ export default function MembersHeader() {
     const { id: organizationID } = org;
     const { email, role } = values;
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await inviteUser({
           variables: {

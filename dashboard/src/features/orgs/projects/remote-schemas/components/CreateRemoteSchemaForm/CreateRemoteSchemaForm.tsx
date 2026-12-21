@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/router';
 import { useForm } from 'react-hook-form';
 import { Form } from '@/components/ui/v3/form';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import BaseRemoteSchemaForm, {
   type BaseRemoteSchemaFormProps,
   type BaseRemoteSchemaFormValues,
@@ -9,7 +10,6 @@ import BaseRemoteSchemaForm, {
 } from '@/features/orgs/projects/remote-schemas/components/BaseRemoteSchemaForm/BaseRemoteSchemaForm';
 import { useCreateRemoteSchemaMutation } from '@/features/orgs/projects/remote-schemas/hooks/useCreateRemoteSchemaMutation';
 import { DEFAULT_REMOTE_SCHEMA_TIMEOUT_SECONDS } from '@/features/orgs/projects/remote-schemas/utils/constants';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import type {
   AddRemoteSchemaArgs,
@@ -93,7 +93,7 @@ export default function CreateRemoteSchemaForm({
       },
     };
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         try {
           await createRemoteSchema({ args: remoteSchema });

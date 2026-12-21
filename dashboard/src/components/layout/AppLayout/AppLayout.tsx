@@ -9,6 +9,7 @@ import { DashboardNavigation } from '@/components/layout/DashboardNavigation';
 import { Header } from '@/components/layout/Header';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { OrgStatusStrip } from '@/features/orgs/components/OrgStatus';
+import { DashboardAccess } from '@/page-layout/DashboardAccess';
 
 // Client-only: the sidebar restores its collapsed state from localStorage on
 // first render, which the prerendered HTML cannot know, so hydrating it would
@@ -57,7 +58,7 @@ export default function AppLayout({ children, ...props }: AppLayoutProps) {
             errorMessageProps={{ className: 'flex flex-col items-center' }}
             resetKeys={[router.asPath]}
           >
-            {children}
+            <DashboardAccess>{children}</DashboardAccess>
           </RetryableErrorBoundary>
         </main>
       </div>

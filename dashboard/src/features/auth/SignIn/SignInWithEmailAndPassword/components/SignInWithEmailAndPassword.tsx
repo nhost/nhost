@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import useOnSignInWithEmailAndPasswordHandler from '@/features/auth/SignIn/SignInWithEmailAndPassword/hooks/useOnSignInWithEmailAndPasswordHandler';
-import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import { isNotEmptyValue } from '@/lib/utils';
+import { saveLastSignInMethod } from '@/providers/Authentication/lastSignInMethod';
 import { useNhostClient } from '@/providers/nhost';
 import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { showErrorToast } from '@/utils/toast';

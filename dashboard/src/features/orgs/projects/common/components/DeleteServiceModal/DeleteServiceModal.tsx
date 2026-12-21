@@ -3,8 +3,8 @@ import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Checkbox } from '@/components/ui/v3/checkbox';
 import { Label } from '@/components/ui/v3/label';
 import type { RunService } from '@/features/orgs/projects/common/hooks/useRunServices';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   useDeleteRunServiceConfigMutation,
   useDeleteRunServiceMutation,
@@ -40,7 +40,7 @@ export default function DeleteServiceModal({
     setLoadingRemove(true);
 
     try {
-      await execPromiseWithErrorToast(() => deleteServiceAndConfig(), {
+      await executeWithProjectToast(() => deleteServiceAndConfig(), {
         loadingMessage: 'Deleting the service...',
         successMessage: 'The service has been deleted successfully.',
         errorMessage:

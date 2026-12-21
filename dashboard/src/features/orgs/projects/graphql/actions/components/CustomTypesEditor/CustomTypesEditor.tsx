@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Skeleton } from '@/components/ui/v3/skeleton';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { GraphQLSdlEditor } from '@/features/orgs/projects/graphql/actions/components/GraphQLSdlEditor';
 import { useGetActions } from '@/features/orgs/projects/graphql/actions/hooks/useGetActions';
 import { useSetCustomTypesMutation } from '@/features/orgs/projects/graphql/actions/hooks/useSetCustomTypesMutation';
@@ -11,7 +12,6 @@ import {
   reformCustomTypes,
 } from '@/features/orgs/projects/graphql/actions/utils/customTypesUtils';
 import { parseTypesSdl } from '@/features/orgs/projects/graphql/actions/utils/parseTypesSdl';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { CustomTypes } from '@/utils/hasura-api/generated/schemas';
 import { showErrorToast } from '@/utils/toast';
 
@@ -88,7 +88,7 @@ function CustomTypesEditorContent({
       parseCustomTypes(customTypes),
     );
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await setCustomTypes({
           customTypes: reformCustomTypes(hydratedTypes),

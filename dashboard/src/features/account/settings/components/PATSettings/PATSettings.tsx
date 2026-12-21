@@ -31,13 +31,13 @@ import {
 } from '@/components/ui/v3/tooltip';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
 import { CreatePATForm } from '@/features/account/settings/components/CreatePATForm';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetPersonalAccessTokensDocument,
   useDeletePersonalAccessTokenMutation,
   useGetPersonalAccessTokensQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 interface PersonalAccessToken {
   id: string;
@@ -72,7 +72,7 @@ export default function PATSettings() {
     setIsDeletingToken(true);
 
     try {
-      const result = await execPromiseWithErrorToast(
+      const result = await executeWithToast(
         () => deletePAT({ variables: { patId: id } }),
         {
           loadingMessage: 'Deleting personal access token...',

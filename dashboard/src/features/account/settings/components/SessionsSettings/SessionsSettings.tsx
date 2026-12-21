@@ -19,7 +19,6 @@ import {
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { AccountSettingsCard } from '@/features/account/settings/components/AccountSettingsCard';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetUserSessionsDocument,
   type GetUserSessionsQuery,
@@ -27,14 +26,15 @@ import {
   useDeleteUserSessionMutation,
   useGetUserSessionsQuery,
 } from '@/generated/graphql';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
+import { executeWithToast } from '@/utils/executeWithToast';
 import SessionRow from './SessionRow';
 
 const SESSIONS_PER_PAGE = 20;
 
 function useSessionActions() {
   const apolloClient = useApolloClient();
-  const { session, signout } = useAuth();
+  const { session, signout } = useAuthentication();
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteOthers, setConfirmDeleteOthers] = useState(false);
@@ -59,14 +59,11 @@ function useSessionActions() {
   async function handleDeleteSession(id: string) {
     setDeletingId(id);
     try {
-      await execPromiseWithErrorToast(
-        () => deleteSession({ variables: { id } }),
-        {
-          loadingMessage: 'Deleting session...',
-          successMessage: 'Session deleted.',
-          errorMessage: 'An error occurred while deleting the session.',
-        },
-      );
+      await executeWithToast(() => deleteSession({ variables: { id } }), {
+        loadingMessage: 'Deleting session...',
+        successMessage: 'Session deleted.',
+        errorMessage: 'An error occurred while deleting the session.',
+      });
     } finally {
       setDeletingId(null);
     }
@@ -78,7 +75,7 @@ function useSessionActions() {
     }
     setIsDeletingOthers(true);
     try {
-      const result = await execPromiseWithErrorToast(
+      const result = await executeWithToast(
         () => deleteOtherSessions({ variables: { currentSessionId } }),
         {
           loadingMessage: 'Deleting other sessions...',

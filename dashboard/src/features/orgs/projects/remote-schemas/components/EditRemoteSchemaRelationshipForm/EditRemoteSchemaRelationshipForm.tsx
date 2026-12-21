@@ -1,3 +1,4 @@
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import BaseRemoteSchemaRelationshipForm from '@/features/orgs/projects/remote-schemas/components/BaseRemoteSchemaRelationshipForm/BaseRemoteSchemaRelationshipForm';
 import type { DatabaseRelationshipFormValues } from '@/features/orgs/projects/remote-schemas/components/BaseRemoteSchemaRelationshipForm/sections/DatabaseRelationshipForm';
 import type { RemoteSchemaRelationshipFormValues } from '@/features/orgs/projects/remote-schemas/components/BaseRemoteSchemaRelationshipForm/sections/RemoteSchemaRelationshipForm';
@@ -8,7 +9,6 @@ import {
   getRelationshipType,
   getRemoteSchemaRelationshipPayload,
 } from '@/features/orgs/projects/remote-schemas/utils/forms';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { RemoteSchemaInfoRemoteRelationshipsItemRelationshipsItem } from '@/utils/hasura-api/generated/schemas/remoteSchemaInfoRemoteRelationshipsItemRelationshipsItem';
 
 export interface EditRemoteSchemaRelationshipFormProps {
@@ -47,7 +47,7 @@ export default function EditRemoteSchemaRelationshipForm({
   const handleDatabaseRelationshipCreate = async (
     values: DatabaseRelationshipFormValues,
   ) =>
-    execPromiseWithErrorToast(
+    executeWithProjectToast(
       async () => {
         const args = getDatabaseRelationshipPayload(values);
         await updateRemoteSchemaRelationship({ args });
@@ -65,7 +65,7 @@ export default function EditRemoteSchemaRelationshipForm({
   const handleRemoteSchemaRelationshipCreate = async (
     values: RemoteSchemaRelationshipFormValues,
   ) =>
-    execPromiseWithErrorToast(
+    executeWithProjectToast(
       async () => {
         const args = getRemoteSchemaRelationshipPayload(values);
         await updateRemoteSchemaRelationship({ args });

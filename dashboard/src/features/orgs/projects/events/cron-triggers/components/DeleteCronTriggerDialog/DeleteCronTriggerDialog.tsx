@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/v3/dialog';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDeleteCronTriggerMutation } from '@/features/orgs/projects/events/cron-triggers/hooks/useDeleteCronTriggerMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 interface DeleteCronTriggerDialogProps {
   open: boolean;
@@ -29,7 +29,7 @@ export default function DeleteCronTriggerDialog({
     useDeleteCronTriggerMutation();
 
   const handleDeleteDialogClick = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteCronTrigger({
           cronTriggerName: cronTriggerToDelete,

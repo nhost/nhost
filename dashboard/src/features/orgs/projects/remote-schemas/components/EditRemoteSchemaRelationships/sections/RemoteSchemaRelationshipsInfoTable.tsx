@@ -21,12 +21,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/v3/table';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   isToRemoteSchemaRelationshipDefinition,
   isToSourceRelationshipDefinition,
 } from '@/features/orgs/projects/database/dataGrid/types/relationships/guards';
 import { useDeleteRemoteSchemaRelationshipMutation } from '@/features/orgs/projects/remote-schemas/hooks/useDeleteRemoteSchemaRelationshipMutation';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type {
   RemoteSchemaInfoRemoteRelationshipsItem,
   RemoteSchemaInfoRemoteRelationshipsItemRelationshipsItem,
@@ -88,7 +88,7 @@ export default function RemoteSchemaRelationshipsInfoTable({
     relationship: RemoteSchemaInfoRemoteRelationshipsItemRelationshipsItem,
     typeName: string,
   ) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteRemoteSchemaRelationship({
           args: {

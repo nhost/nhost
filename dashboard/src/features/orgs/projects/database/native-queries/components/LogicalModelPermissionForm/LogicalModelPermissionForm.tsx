@@ -7,6 +7,7 @@ import { RoleActionSwitcher } from '@/components/common/RoleActionSwitcher';
 import { Form } from '@/components/form/Form';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   type GroupNode,
   serializeNode,
@@ -15,7 +16,6 @@ import {
 import { useLogicalModelPermissionMutation } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation';
 import type { LogicalModelPermissionArgs } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation/types';
 import { resolveLogicalModelFieldDescriptors } from '@/features/orgs/projects/database/native-queries/utils/logicalModelPermissionUtils';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { isNotEmptyValue } from '@/lib/utils';
 import type { DialogFormProps } from '@/types/common';
 import type {
@@ -158,7 +158,7 @@ export default function LogicalModelPermissionForm({
           })
       : () => createMutation.mutateAsync({ ...base, args });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await save();
         clearDirtySource();
@@ -177,7 +177,7 @@ export default function LogicalModelPermissionForm({
       return;
     }
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteMutation.mutateAsync({
           resourceVersion: resourceVersion!,

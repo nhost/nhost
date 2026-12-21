@@ -15,9 +15,9 @@ import {
 } from '@/components/ui/v3/form';
 import { Switch } from '@/components/ui/v3/switch';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useSetTableIsEnumMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useSetTableIsEnumMutation';
 import { useTableIsEnumQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useTableIsEnumQuery';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { cn } from '@/lib/utils';
 import SetIsEnumSectionSkeleton from './SetIsEnumSectionSkeleton';
 
@@ -124,7 +124,7 @@ export default function SetIsEnumSection({
       ? 'An error occurred while setting table as enum.'
       : 'An error occurred while setting table as not enum.';
 
-    await execPromiseWithErrorToast(() => promise, {
+    await executeWithProjectToast(() => promise, {
       loadingMessage,
       successMessage,
       errorMessage,

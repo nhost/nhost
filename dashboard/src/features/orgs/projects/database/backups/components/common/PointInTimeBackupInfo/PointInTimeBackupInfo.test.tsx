@@ -46,12 +46,15 @@ vi.mock('@/utils/timezoneUtils', async () => {
   };
 });
 
-vi.mock('@/features/orgs/hooks/useRestoreApplicationDatabasePiTR', () => ({
-  useRestoreApplicationDatabasePiTR: () => ({
-    restoreApplicationDatabase: mocks.restoreApplicationDatabase,
-    loading: false,
+vi.mock(
+  '@/features/orgs/projects/database/backups/hooks/useRestoreApplicationDatabasePiTR',
+  () => ({
+    useRestoreApplicationDatabasePiTR: () => ({
+      restoreApplicationDatabase: mocks.restoreApplicationDatabase,
+      loading: false,
+    }),
   }),
-}));
+);
 
 vi.mock('@/features/orgs/projects/hooks/useProject', async () => ({
   useProject: () => ({ project: mockApplication }),

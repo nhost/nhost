@@ -10,22 +10,22 @@ import type { PostOrganizationRequestMutation } from '@/generated/graphql';
 import { useGetOrganizationLazyQuery } from '@/generated/graphql';
 import { useUserData } from '@/hooks/useUserData';
 import { analytics } from '@/lib/segment';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export default function PostCheckout() {
   const router = useRouter();
   const isPlatform = useIsPlatform();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isSigningOut } = useAuthentication();
   const currentUser = useUserData();
   const [getOrganizations] = useGetOrganizationLazyQuery();
 
   useEffect(() => {
-    if (!isPlatform || isLoading || isAuthenticated) {
+    if (!isPlatform || isLoading || isSigningOut || isAuthenticated) {
       return;
     }
 
     router.push('/signin');
-  }, [isLoading, isAuthenticated, router, isPlatform]);
+  }, [isLoading, isSigningOut, isAuthenticated, router, isPlatform]);
 
   const onCompleted = useCallback(
     async (

@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { Button } from '@/components/ui/v3/button';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   BaseEventTriggerForm,
   type BaseEventTriggerFormTriggerProps,
@@ -9,7 +10,6 @@ import {
 import type { BaseEventTriggerFormValues } from '@/features/orgs/projects/events/event-triggers/components/BaseEventTriggerForm/BaseEventTriggerFormTypes';
 import { useCreateEventTriggerMutation } from '@/features/orgs/projects/events/event-triggers/hooks/useCreateEventTriggerMutation';
 import { buildEventTriggerDTO } from '@/features/orgs/projects/events/event-triggers/utils/buildEventTriggerDTO';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 
 const renderCreateEventTriggerButton = ({
@@ -34,7 +34,7 @@ export default function CreateEventTriggerForm() {
 
   const handleSubmit = async (data: BaseEventTriggerFormValues) => {
     const eventTriggerDTO = buildEventTriggerDTO({ formValues: data });
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await createEventTrigger({
           args: eventTriggerDTO,

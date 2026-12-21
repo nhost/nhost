@@ -22,6 +22,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { JWTSecretField } from '@/features/orgs/projects/jwt/settings/components/JWTSecretField';
@@ -35,7 +36,6 @@ import {
   ASYMMETRIC_ALGORITHMS,
   SYMMETRIC_ALGORITHMS,
 } from '@/features/orgs/projects/jwt/settings/utils/constants';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   type ConfigConfigUpdateInput,
   useGetJwtSecretsQuery,
@@ -269,7 +269,7 @@ export default function JWTSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfigPromise;
         track('JWT Configured');

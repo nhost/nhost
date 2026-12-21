@@ -13,12 +13,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/v3/alert';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Form } from '@/components/ui/v3/form';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useSetTableCustomizationMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useSetTableCustomizationMutation';
 import { useTableCustomizationQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useTableCustomizationQuery';
 import { convertSnakeToCamelCase } from '@/features/orgs/projects/database/dataGrid/utils/convertSnakeToCamelCase';
 import { parseCustomGQLRootFieldsFormDefaultValues } from '@/features/orgs/projects/database/dataGrid/utils/parseCustomGQLRootFieldsFormDefaultValues';
 import prepareCustomGraphQLRootFieldsDTO from '@/features/orgs/projects/database/dataGrid/utils/prepareCustomGraphQLRootFieldsDTO/prepareCustomGraphQLRootFieldsDTO';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { cn, isEmptyValue } from '@/lib/utils';
 import CustomGraphQLRootFieldsFieldGroup from './CustomGraphQLRootFieldsFieldGroup';
 import {
@@ -136,7 +136,7 @@ export default function CustomGraphQLRootFieldsSection({
       prevConfig: tableConfig,
       customizationType: 'CUSTOM_ROOT_FIELDS',
     });
-    await execPromiseWithErrorToast(() => promise, {
+    await executeWithProjectToast(() => promise, {
       loadingMessage: 'Setting GraphQL root fields...',
       successMessage: 'GraphQL root fields set successfully.',
       errorMessage: 'An error occurred while setting GraphQL root fields.',

@@ -9,11 +9,11 @@ import {
   type RolePermissionRow,
   RolePermissionsGrid,
 } from '@/features/orgs/projects/common/components/RolePermissionsGrid';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useGetActions } from '@/features/orgs/projects/graphql/actions/hooks/useGetActions';
 import { useManageActionPermissionMutation } from '@/features/orgs/projects/graphql/actions/hooks/useManageActionPermissionMutation';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useGetRemoteAppRolesQuery } from '@/generated/graphql';
 
 export interface EditActionPermissionsFormProps {
@@ -110,7 +110,7 @@ export default function EditActionPermissionsForm({
     role: string,
     nextHasPermission: boolean,
   ) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await manageActionPermission({
           action: actionName,

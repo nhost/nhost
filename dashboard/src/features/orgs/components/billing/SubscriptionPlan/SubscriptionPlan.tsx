@@ -15,7 +15,6 @@ import { FinishUpgradeOrganizationProcess } from '@/features/orgs/components/bil
 import { useCustomerPortal } from '@/features/orgs/components/billing/hooks/useCustomerPortal';
 import { StripeEmbeddedForm } from '@/features/orgs/components/StripeEmbeddedForm';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   Organization_Status_Enum,
   useBillingChangeOrganizationPlanMutation,
@@ -26,6 +25,7 @@ import { useRemoveQueryParamsFromUrl } from '@/hooks/useRemoveQueryParamsFromUrl
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { cn } from '@/lib/utils';
 import { SUPPORT_TICKET_URL } from '@/utils/constants/common';
+import { executeWithToast } from '@/utils/executeWithToast';
 import UpgradePlanForm, { type UpgradePlan } from './UpgradePlanForm';
 
 interface SubscriptionPlanProps {
@@ -91,7 +91,7 @@ export default function SubscriptionPlan({
       const clientSecret = result!.data!.billingUpgradeFreeOrganization!;
       setStripeClientSecret(clientSecret);
     } else {
-      await execPromiseWithErrorToast(
+      await executeWithToast(
         async () => {
           await changeOrgPlan({
             variables: {

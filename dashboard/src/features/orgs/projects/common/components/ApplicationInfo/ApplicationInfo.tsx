@@ -3,9 +3,9 @@ import { ArrowRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Button } from '@/components/ui/v3/button';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetOrganizationsDocument,
   useBillingDeleteAppMutation,
@@ -27,7 +27,7 @@ export default function ApplicationInfo() {
   });
 
   async function handleClickRemove() {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await deleteApplication({
           variables: {

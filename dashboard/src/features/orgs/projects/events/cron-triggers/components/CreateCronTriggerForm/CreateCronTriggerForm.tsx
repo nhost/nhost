@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { Button } from '@/components/ui/v3/button';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   BaseCronTriggerForm,
   type BaseCronTriggerFormTriggerProps,
@@ -8,7 +9,6 @@ import {
 import type { BaseCronTriggerFormValues } from '@/features/orgs/projects/events/cron-triggers/components/BaseCronTriggerForm/BaseCronTriggerFormTypes';
 import { useCreateCronTriggerMutation } from '@/features/orgs/projects/events/cron-triggers/hooks/useCreateCronTriggerMutation';
 import { buildCronTriggerDTO } from '@/features/orgs/projects/events/cron-triggers/utils/buildCronTriggerDTO';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 
 const renderCreateCronTriggerButton = ({
@@ -30,7 +30,7 @@ export default function CreateCronTriggerForm() {
   const { orgSlug, appSubdomain } = router.query;
 
   const handleSubmit = async (data: BaseCronTriggerFormValues) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         const cronTriggerDTO = buildCronTriggerDTO({ formValues: data });
         await createCronTrigger({

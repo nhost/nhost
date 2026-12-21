@@ -13,9 +13,9 @@ import {
 } from '@/components/ui/v3/form';
 import { Textarea } from '@/components/ui/v3/textarea';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetEnvironmentVariablesDocument,
   useUpdateConfigMutation,
@@ -113,7 +113,7 @@ export default function EditJwtSecretForm({
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfigPromise;
         onSubmit?.();

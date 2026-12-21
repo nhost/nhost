@@ -10,9 +10,9 @@ import {
   DialogTitle,
 } from '@/components/ui/v3/dialog';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useDeleteEventTriggerMutation } from '@/features/orgs/projects/events/event-triggers/hooks/useDeleteEventTriggerMutation';
 import { useGetEventTriggers } from '@/features/orgs/projects/events/event-triggers/hooks/useGetEventTriggers';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { isEmptyValue } from '@/lib/utils';
 
 interface DeleteEventTriggerDialogProps {
@@ -35,7 +35,7 @@ export default function DeleteEventTriggerDialog({
   const { data: eventTriggers } = useGetEventTriggers();
 
   const handleDeleteDialogClick = async () => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         const originalEventTrigger = eventTriggers?.find(
           (et) => et.name === eventTriggerToDelete,

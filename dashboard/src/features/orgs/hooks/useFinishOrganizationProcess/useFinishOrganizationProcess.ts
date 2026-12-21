@@ -1,12 +1,12 @@
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   CheckoutStatus,
   type PostOrganizationRequestMutation,
   usePostOrganizationRequestMutation,
 } from '@/generated/graphql';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 export type FinishOrgCreationOnCompletedCb = (
   data: PostOrganizationRequestMutation['billingPostOrganizationRequest'],
@@ -32,7 +32,7 @@ function useFinishOrganizationProcess({
   const router = useRouter();
   const { session_id } = router.query;
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuthentication();
   const [loading, setLoading] = useState(false);
   const [postOrganizationRequest] = usePostOrganizationRequestMutation();
   const [status, setPostOrganizationRequestStatus] =
@@ -43,7 +43,7 @@ function useFinishOrganizationProcess({
     async function finishOrganizationProcess() {
       if (router.isReady && session_id && isAuthenticated) {
         setLoading(true);
-        execPromiseWithErrorToast(
+        executeWithToast(
           async () => {
             const response = await postOrganizationRequest({
               variables: {

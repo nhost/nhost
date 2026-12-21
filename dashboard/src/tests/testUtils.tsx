@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: test utils */
+
 import {
   ApolloClient,
   ApolloProvider,
@@ -31,7 +32,8 @@ import { Toaster } from 'react-hot-toast';
 import { vi } from 'vitest';
 import { DialogProvider } from '@/components/common/DialogProvider';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
-import { AuthProvider } from '@/providers/Auth';
+import { getGitHubCallbackRedirect } from '@/features/orgs/projects/git/common/utils/getGitHubCallbackRedirect';
+import { AuthenticationProvider } from '@/providers/Authentication';
 import { ElevationProvider } from '@/providers/Elevation';
 import { NhostProvider } from '@/providers/nhost';
 import { ThemePreferenceProvider } from '@/providers/Theme';
@@ -109,14 +111,16 @@ function Providers({ children }: PropsWithChildren) {
         <QueryClientProvider client={queryClient}>
           <NhostProvider nhost={nhost}>
             <ApolloProvider client={mockClient}>
-              <AuthProvider>
+              <AuthenticationProvider
+                getCallbackRedirect={getGitHubCallbackRedirect}
+              >
                 <Toaster position="bottom-center" />
                 <ThemePreferenceProvider>
                   <DialogProvider>
                     <ElevationProvider>{children}</ElevationProvider>
                   </DialogProvider>
                 </ThemePreferenceProvider>
-              </AuthProvider>
+              </AuthenticationProvider>
             </ApolloProvider>
           </NhostProvider>
         </QueryClientProvider>

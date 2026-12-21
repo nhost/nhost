@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/v3/badge';
 import { Button } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { cn } from '@/lib/utils';
 
@@ -212,9 +211,5 @@ export default function SelectOrganizationAndProject() {
 SelectOrganizationAndProject.getLayout = function getLayout(
   page: ReactElement,
 ) {
-  return (
-    <StandaloneLayout title="New Run Service">
-      <AuthGuard>{page}</AuthGuard>
-    </StandaloneLayout>
-  );
+  return <StandaloneLayout title="New Run Service">{page}</StandaloneLayout>;
 };

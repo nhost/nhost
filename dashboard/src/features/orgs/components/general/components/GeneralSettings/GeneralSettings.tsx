@@ -19,8 +19,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useUpdateOrganizationMutation } from '@/generated/graphql';
+import { executeWithToast } from '@/utils/executeWithToast';
 import { triggerToast } from '@/utils/toast';
 
 const updateOrgFormSchema = z.object({
@@ -50,7 +50,7 @@ export default function GeneralSettings() {
     const { id } = org;
     const { name } = values;
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await updateOrganization({
           variables: {

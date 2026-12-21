@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import { useCallback } from 'react';
 import { useDialog } from '@/components/common/DialogProvider';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { BaseLogicalModelForm } from '@/features/orgs/projects/database/native-queries/components/BaseLogicalModelForm';
 import { useGetLogicalModels } from '@/features/orgs/projects/database/native-queries/hooks/useGetLogicalModels';
 import { useLogicalModelMetadataMutation } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelMetadataMutation';
@@ -9,7 +10,6 @@ import {
   buildLogicalModelDTO,
   type LogicalModelFormValues,
 } from '@/features/orgs/projects/database/native-queries/utils/buildLogicalModelDTO';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { DialogFormProps } from '@/types/common';
 
 const DIRTY_SOURCE_ID = 'create-logical-model';
@@ -49,7 +49,7 @@ export default function CreateLogicalModelForm({
   );
 
   async function handleSubmit(values: LogicalModelFormValues) {
-    const result = await execPromiseWithErrorToast(
+    const result = await executeWithProjectToast(
       () =>
         createLogicalModel({
           ...buildLogicalModelDTO(values),

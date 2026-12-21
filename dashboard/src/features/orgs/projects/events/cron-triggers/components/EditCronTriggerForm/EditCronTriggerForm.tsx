@@ -1,5 +1,6 @@
 import { useRouter } from 'next/router';
 import { type ReactNode, useEffect, useState } from 'react';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   BaseCronTriggerForm,
   type BaseCronTriggerFormTriggerProps,
@@ -11,7 +12,6 @@ import type {
 import { useCreateCronTriggerMutation } from '@/features/orgs/projects/events/cron-triggers/hooks/useCreateCronTriggerMutation';
 import { buildCronTriggerDTO } from '@/features/orgs/projects/events/cron-triggers/utils/buildCronTriggerDTO';
 import { parseCronTriggerFormInitialData } from '@/features/orgs/projects/events/cron-triggers/utils/parseCronTriggerFormInitialData';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { CronTrigger } from '@/utils/hasura-api/generated/schemas';
 
 export interface EditCronTriggerFormProps {
@@ -38,7 +38,7 @@ export default function EditCronTriggerForm({
   const { mutateAsync: createCronTrigger } = useCreateCronTriggerMutation();
 
   const handleSubmit = async (data: BaseCronTriggerFormValues) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         const cronTriggerDTO = buildCronTriggerDTO({
           formValues: data,

@@ -1,5 +1,5 @@
-import { LAST_SIGN_IN_METHOD_STORAGE_KEY } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import SigninPage from '@/pages/signin';
+import { LAST_SIGN_IN_METHOD_STORAGE_KEY } from '@/providers/Authentication/lastSignInMethod';
 import { render, screen } from '@/tests/testUtils';
 
 describe('SigninPage - last sign-in method badge', () => {

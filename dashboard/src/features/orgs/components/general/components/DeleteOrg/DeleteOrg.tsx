@@ -27,8 +27,8 @@ import { InlineCode } from '@/components/ui/v3/inline-code';
 import { useIsOrgAdmin } from '@/features/orgs/hooks/useIsOrgAdmin';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useDeleteOrganizationMutation } from '@/generated/graphql';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 interface DeleteOrgFormValues {
   confirmation: string;
@@ -87,7 +87,7 @@ export default function DeleteOrg() {
     setDeleting(true);
 
     try {
-      await execPromiseWithErrorToast(
+      await executeWithToast(
         async () => {
           await deleteOrgMutation({
             variables: {

@@ -22,13 +22,13 @@ import {
 } from '@/components/ui/v3/tooltip';
 import { useIsOrgAdmin } from '@/features/orgs/hooks/useIsOrgAdmin';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   GetOrganizationSpendingNotificationDocument,
   useBillingGetNextInvoiceQuery,
   useGetOrganizationSpendingNotificationQuery,
   useUpdateOrganizationSpendingNotificationMutation,
 } from '@/generated/graphql';
+import { executeWithToast } from '@/utils/executeWithToast';
 
 const getValidationSchema = (planPrice: number) =>
   z.object({
@@ -143,7 +143,7 @@ export default function SpendingNotifications() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithToast(
       async () => {
         await updateConfigPromise;
         form.reset({

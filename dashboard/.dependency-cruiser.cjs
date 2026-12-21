@@ -27,13 +27,22 @@ const TRANSITIONAL = {
   shared: [
     'src/components/layout/AccountMenu/(UserAvatar|constants)\\.',
     `${PROJECT}/common/hooks/useIsPlatform/`,
+    `${PROJECT}/common/components/InfoTooltip/`,
+    `${PROJECT}/common/metrics/`,
   ],
   orgShared: [
-    'src/components/common/(SelectOrg|SelectOrgAndProject|OpenTransferDialogButton)/',
+    `${PROJECT}/hooks/(useOrgs|useCurrentOrg)/`,
+    `${PROJECT}/common/utils/planDescriptions/`,
+    'src/components/common/(SelectOrg|SelectOrgAndProject)/',
     'src/components/analytics/',
     'src/components/layout/Header/OrganizationPlanBadge',
   ],
   projectShared: [
+    `${ORG}/guards/(ProjectGuard|ProjectScope|ProjectStateGate|ServiceVersionGate|SettingsGuard)/`,
+    `${ORG}/hooks/useRemoteApplicationGQLClient/`,
+    `${ORG}/components/common/TransferProjectDialog/`,
+    `${ORG}/components/UpgradeBanner/`,
+    'src/components/common/OpenTransferDialogButton/',
     'src/components/common/(PermissionsGrid|PermissionsGridLayout|PermissionSettingsSection|RoleActionSwitcher|ApplyLocalSettingsDialog)/',
   ],
   // Feature name: current folders that become that feature.
@@ -47,6 +56,8 @@ const TRANSITIONAL = {
     members: [`${ORG}/components/members/`],
     'org-settings': [`${ORG}/components/general/`],
     'project-list': [`${ORG}/components/projects/`],
+  },
+  projectFeatures: {
     auth: [`${PROJECT}/(authentication|jwt|roles|permissions)/`],
     functions: [
       `${PROJECT}/serverless-functions/`,
@@ -59,7 +70,14 @@ const TRANSITIONAL = {
   },
 };
 
-const TRANSITIONAL_FEATURE_PATHS = Object.values(TRANSITIONAL.features).flat();
+const PROJECT_FEATURE_PATHS = Object.values(
+  TRANSITIONAL.projectFeatures,
+).flat();
+const TRANSITIONAL_FEATURES = [
+  ...Object.values(TRANSITIONAL.features),
+  ...Object.values(TRANSITIONAL.projectFeatures),
+];
+const TRANSITIONAL_FEATURE_PATHS = TRANSITIONAL_FEATURES.flat();
 const TRANSITIONAL_PATHS = [
   ...TRANSITIONAL.pageLayout,
   ...TRANSITIONAL.ui,
@@ -70,6 +88,13 @@ const TRANSITIONAL_PATHS = [
 
 const anchored = (paths) => paths.map((path) => `^${path}`);
 
+// Use the same ownership in both directions: project code may import its
+// parent's shared modules, but organization code cannot depend on a project.
+const PROJECT_CODE = anchored([
+  `${PROJECT}/`,
+  ...TRANSITIONAL.projectShared,
+  ...PROJECT_FEATURE_PATHS,
+]);
 const PAGE_LAYOUT = anchored(['src/page-layout/', ...TRANSITIONAL.pageLayout]);
 const UI = anchored(['src/components/ui/', ...TRANSITIONAL.ui]);
 const SHARED_FEATURE_CODE = anchored([
@@ -156,6 +181,29 @@ module.exports = {
       },
       to: { path: [...FEATURES, ...PAGE_LAYOUT] },
     },
+    {
+      name: 'organization-not-to-project',
+      comment:
+        'Organization pages, features and shared code must not import project code. Put code needed by both scopes in organization shared code.',
+      severity: 'error',
+      from: {
+        path: [
+          '^src/pages/orgs/',
+          `^${ORG}/(?!projects/)`,
+          ...anchored(TRANSITIONAL.orgShared),
+        ],
+        pathNot: [
+          TEST,
+          '^src/pages/orgs/\\[orgSlug\\]/projects/\\[appSubdomain\\]/',
+          ...anchored(TRANSITIONAL.projectShared),
+          ...anchored(PROJECT_FEATURE_PATHS),
+        ],
+      },
+      to: {
+        path: PROJECT_CODE,
+        pathNot: anchored([...TRANSITIONAL.orgShared, ...TRANSITIONAL.shared]),
+      },
+    },
     ...featureRules(),
     {
       name: 'page-layout-only-from-pages',
@@ -189,12 +237,12 @@ module.exports = {
     {
       name: 'toasts-through-helpers',
       comment:
-        "Show a request with execPromiseWithErrorToast and any other toast with the helpers in src/utils/toast. Only those helpers, the app's <Toaster> and tests import react-hot-toast.",
+        "Show a request with executeWithToast or executeWithProjectToast and any other toast with the helpers in src/utils/toast. Only those helpers, the app's <Toaster> and tests import react-hot-toast.",
       severity: 'error',
       from: {
         pathNot: [
           '^src/utils/toast/',
-          '^src/features/orgs/utils/execPromiseWithErrorToast/',
+          '^src/utils/executeWithToast/',
           '^src/pages/_app\\.tsx$',
           TEST,
         ],
@@ -245,7 +293,7 @@ function featureRules() {
     },
     to: { path: FEATURES, pathNot: `^${base}$1/` },
   }));
-  const transitional = Object.values(TRANSITIONAL.features).map((paths) => ({
+  const transitional = TRANSITIONAL_FEATURES.map((paths) => ({
     name: 'no-cross-feature',
     comment,
     severity: 'error',

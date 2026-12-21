@@ -11,6 +11,7 @@ import {
 } from '@/components/layout/SettingsCard';
 import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { DiscordFormSection } from '@/features/orgs/projects/metrics/settings/components/DiscordFormSection';
@@ -20,7 +21,6 @@ import type { EventSeverity } from '@/features/orgs/projects/metrics/settings/co
 import { SlackFormSection } from '@/features/orgs/projects/metrics/settings/components/SlackFormSection';
 import { WebhookFormSection } from '@/features/orgs/projects/metrics/settings/components/WebhookFormSection';
 import type { HttpMethod } from '@/features/orgs/projects/metrics/settings/components/WebhookFormSection/WebhookFormSectionTypes';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import {
   type ConfigConfigUpdateInput,
   GetObservabilitySettingsDocument,
@@ -146,7 +146,7 @@ export default function ContactPointsSettings() {
       },
     });
 
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await updateConfigPromise;
         form.reset(formValues);

@@ -1,7 +1,6 @@
 import { HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 import { OrganizationScope } from '@/features/orgs/guards/OrganizationScope';
 import { ProjectStateGate } from '@/features/orgs/guards/ProjectStateGate';
 import { SettingsGuard } from '@/features/orgs/guards/SettingsGuard';
@@ -17,7 +16,7 @@ import {
   Organization_Status_Enum,
   Sla_Level_Enum,
 } from '@/generated/graphql';
-import { AuthContext } from '@/providers/Auth';
+import { AuthenticationContext } from '@/providers/Authentication';
 import {
   mockApplication,
   mockMatchMediaValue,
@@ -237,7 +236,7 @@ afterAll(() => server.close());
 
 it('keeps the header and sidebar visible while auth loads, but hides page content', async () => {
   render(
-    <AuthContext.Provider
+    <AuthenticationContext.Provider
       value={{
         user: null,
         session: null,
@@ -246,15 +245,12 @@ it('keeps the header and sidebar visible while auth loads, but hides page conten
         isSigningOut: false,
         signout: vi.fn(async () => {}),
         updateSession: vi.fn(),
-        clearIsSigningOut: vi.fn(),
       }}
     >
       <AppLayout>
-        <AuthGuard>
-          <h1>Protected page content</h1>
-        </AuthGuard>
+        <h1>Protected page content</h1>
       </AppLayout>
-    </AuthContext.Provider>,
+    </AuthenticationContext.Provider>,
   );
 
   expect(screen.getByRole('banner')).toBeVisible();

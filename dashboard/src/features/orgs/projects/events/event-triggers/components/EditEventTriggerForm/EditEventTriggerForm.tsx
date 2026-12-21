@@ -1,6 +1,7 @@
 import { useRouter } from 'next/router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useGetMetadataResourceVersion } from '@/features/orgs/projects/common/hooks/useGetMetadataResourceVersion';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import {
   BaseEventTriggerForm,
   type BaseEventTriggerFormTriggerProps,
@@ -13,7 +14,6 @@ import { useCreateEventTriggerMutation } from '@/features/orgs/projects/events/e
 import type { EventTriggerViewModel } from '@/features/orgs/projects/events/event-triggers/types';
 import { buildEventTriggerDTO } from '@/features/orgs/projects/events/event-triggers/utils/buildEventTriggerDTO';
 import parseEventTriggerFormInitialData from '@/features/orgs/projects/events/event-triggers/utils/parseEventTriggerFormInitialData/parseEventTriggerFormInitialData';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export interface EditEventTriggerFormProps {
   eventTrigger: EventTriggerViewModel;
@@ -47,7 +47,7 @@ export default function EditEventTriggerForm({
       formValues: initialData,
       isEdit: true,
     });
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         await createEventTrigger({
           args: eventTriggerDTO,

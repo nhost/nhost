@@ -5,7 +5,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/v3/select';
-import { useImportBackupSourceProjectList } from '@/features/orgs/hooks/useImportBackupSourceProjectList';
+import { useImportBackupSourceProjectList } from '@/features/orgs/projects/database/backups/hooks/useImportBackupSourceProjectList';
 import { isEmptyValue } from '@/lib/utils';
 import NoOtherProjectsInRegion from './NoOtherProjectsInRegion';
 

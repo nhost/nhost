@@ -7,7 +7,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import type { SupportTicketAttachmentsController } from '@/features/support/hooks/useSupportTicketAttachments';
 import {
@@ -15,6 +14,7 @@ import {
   type SupportAttachmentFile,
   type SupportAttachmentScope,
 } from '@/features/support/utils/attachments';
+import { executeWithToast } from '@/utils/executeWithToast';
 import { SupportError } from './SupportArea';
 import SupportAttachmentPreview from './SupportAttachmentPreview';
 import SupportImageViewer from './SupportImageViewer';
@@ -51,7 +51,7 @@ export default function TicketAttachments({
     ? undefined
     : files.find((attachment) => attachment.file?.id === previewID)?.file;
   function downloadFile(file: SupportAttachmentFile) {
-    void execPromiseWithErrorToast(
+    void executeWithToast(
       () =>
         download.mutateAsync({ id: file.id, name: file.name ?? 'attachment' }),
       {

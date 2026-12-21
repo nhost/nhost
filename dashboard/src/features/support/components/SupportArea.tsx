@@ -5,13 +5,12 @@ import { BaseLayout } from '@/components/layout/BaseLayout';
 import { StandaloneLayout } from '@/components/layout/StandaloneLayout';
 import { Logo } from '@/components/presentational/Logo';
 import { Button } from '@/components/ui/v3/button';
-import { AuthGuard } from '@/features/orgs/guards/AuthGuard';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { useAuth } from '@/providers/Auth';
+import { useAuthentication } from '@/providers/Authentication';
 
 export function SupportArea({ children }: PropsWithChildren) {
   const isPlatform = useIsPlatform();
-  const { user } = useAuth();
+  const { user } = useAuthentication();
   if (!isPlatform || !user) {
     return (
       <div className="p-8">
@@ -32,15 +31,13 @@ export function SupportArea({ children }: PropsWithChildren) {
 export function getSupportLayout(page: ReactElement) {
   return (
     <StandaloneLayout title="Support" hideHeaderNavigation>
-      <AuthGuard>
-        <SupportArea>{page}</SupportArea>
-      </AuthGuard>
+      <SupportArea>{page}</SupportArea>
     </StandaloneLayout>
   );
 }
 
 function SupportHubLayout({ children }: PropsWithChildren) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuthentication();
   if (isAuthenticated) {
     return (
       <StandaloneLayout title="Support" hideHeaderNavigation>

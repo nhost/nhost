@@ -2,13 +2,13 @@ import { useRouter } from 'next/router';
 import { useDialog } from '@/components/common/DialogProvider';
 import { ErrorMessage } from '@/components/presentational/ErrorMessage';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { executeWithProjectToast } from '@/features/orgs/projects/common/utils/executeWithProjectToast';
 import { BaseActionForm } from '@/features/orgs/projects/graphql/actions/components/BaseActionForm';
 import type { BaseActionFormValues } from '@/features/orgs/projects/graphql/actions/components/BaseActionForm/BaseActionFormTypes';
 import { useGetActions } from '@/features/orgs/projects/graphql/actions/hooks/useGetActions';
 import { useUpdateActionMutation } from '@/features/orgs/projects/graphql/actions/hooks/useUpdateActionMutation';
 import { buildActionDTO } from '@/features/orgs/projects/graphql/actions/utils/buildActionDTO';
 import { parseActionFormInitialData } from '@/features/orgs/projects/graphql/actions/utils/parseActionFormInitialData';
-import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import type { DialogFormProps } from '@/types/common';
 import type { ActionItem } from '@/utils/hasura-api/generated/schemas';
 
@@ -34,7 +34,7 @@ export default function EditActionForm({
   );
 
   const handleSubmit = async (data: BaseActionFormValues) => {
-    await execPromiseWithErrorToast(
+    await executeWithProjectToast(
       async () => {
         const { actionArgs, customTypesArgs } = buildActionDTO({
           formValues: data,
