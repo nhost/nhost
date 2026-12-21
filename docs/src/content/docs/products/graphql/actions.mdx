@@ -77,13 +77,13 @@ You can create an Action in the dashboard, or declaratively by editing your proj
 
 1. **Create a new Action**
 
-   ![Actions overview with the New Action button](/images/products/graphql/actions/new-action.png)
+   ![Actions overview with the New Action button](/images/products/graphql/actions/new-action.webp)
 
    In your project dashboard, go to **GraphQL** > **Actions** and click **New Action** to open the configuration form.
 
 2. **Define the Action**
 
-   ![Action Definition editor](/images/products/graphql/actions/action-definition.png)
+   ![Action Definition editor](/images/products/graphql/actions/action-definition.webp)
 
    Enter the **Action Definition**: a single field under a `Mutation` or `Query` type.
 
@@ -95,7 +95,7 @@ You can create an Action in the dashboard, or declaratively by editing your proj
 
 3. **Configure the types**
 
-   ![Type Configuration editor](/images/products/graphql/actions/type-configuration.png)
+   ![Type Configuration editor](/images/products/graphql/actions/type-configuration.webp)
 
    In **Type Configuration**, define the input and output types the Action uses.
 
@@ -118,7 +118,7 @@ You can create an Action in the dashboard, or declaratively by editing your proj
 
 4. **Set the handler and options**
 
-   ![Comment, webhook URL, kind, and timeout fields](/images/products/graphql/actions/handler-and-options.png)
+   ![Comment, webhook URL, kind, and timeout fields](/images/products/graphql/actions/handler-and-options.webp)
 
    - **Comment**: an optional short description. It surfaces as the field's description in GraphQL introspection.
    - **Webhook URL or template**: the handler endpoint. You can reference environment variables with the `{{VARIABLE}}` syntax, for example `{{NHOST_FUNCTIONS_URL}}/process-payment`. See [Environment Variables](/platform/cloud/environment-variables) for more details.
@@ -196,7 +196,7 @@ Connect the [Nhost MCP server](/platform/cli/mcp) and your assistant can inspect
 
 ## Headers
 
-![Headers Settings with the forward client headers toggle and additional headers](/images/products/graphql/actions/header-settings.png)
+![Headers Settings with the forward client headers toggle and additional headers](/images/products/graphql/actions/header-settings.webp)
 
 Actions often need to send authentication or context to the handler. Expand **Headers Settings** on the Action form to configure them.
 
@@ -213,15 +213,15 @@ The two types map to the `value` and `value_from_env` keys in [`nhost/metadata/a
 
 Actions can reshape the outgoing request to the handler and the incoming response before it reaches the client. Expand **Request & Response Options** on the Action form to configure them. Transforms use the [Kriti templating language](/reference/kriti), the same engine used by [Event and Cron trigger transformations](/products/events/transformations).
 
-![Request and Response Options with the Request Options Transform enabled](/images/products/graphql/actions/request-and-response-options.png)
+![Request and Response Options with the Request Options Transform enabled](/images/products/graphql/actions/request-and-response-options.webp)
 
 **Request Options Transform**: override the HTTP method, customize the URL with a template, and add query parameters.
 
-![Payload Transform with a sample input and the request body template](/images/products/graphql/actions/payload-transform.png)
+![Payload Transform with a sample input and the request body template](/images/products/graphql/actions/payload-transform.webp)
 
 **Payload Transform**: reshape the request body. Choose a JSON [Kriti template](/reference/kriti), a form-encoded (`application/x-www-form-urlencoded`) body, or disable the body. The dashboard shows a live preview from a sample input.
 
-![Response Transform with the response body template](/images/products/graphql/actions/response-transform.png)
+![Response Transform with the response body template](/images/products/graphql/actions/response-transform.webp)
 
 **Response Transform**: map the handler's response to the Action's output type with a Kriti template. Use `{{$body}}` to access the original response body.
 
@@ -229,7 +229,7 @@ For the full list of template variables, see [Transformations](/products/events/
 
 ## Viewing an Action
 
-![Action detail page](/images/products/graphql/actions/viewing-an-action.png)
+![Action detail page](/images/products/graphql/actions/viewing-an-action.webp)
 
 Selecting an Action from the sidebar opens its detail page, which shows:
 
@@ -258,11 +258,11 @@ See [Action Permissions](/products/graphql/permissions/examples#action-permissio
 
 You can relate an Action's response type to tables in your database, so a single query can return the Action's result joined with related database rows.
 
-![Action menu with Edit Relationships](/images/products/graphql/actions/edit-relationships.png)
+![Action menu with Edit Relationships](/images/products/graphql/actions/edit-relationships.webp)
 
 Open the `⋯` menu for an Action and select **Edit Relationships**. The list shows the relationships already defined on the Action's output type. Click **Relationship +** to create one.
 
-![Create Relationship dialog with the reference table and field mapping](/images/products/graphql/actions/create-relationship.png)
+![Create Relationship dialog with the reference table and field mapping](/images/products/graphql/actions/create-relationship.webp)
 
 <Steps>
 
@@ -296,7 +296,7 @@ Relationships can only be attached when the Action's output type is an object ty
 
 ## Custom Types Editor
 
-![Custom Types Editor with the SDL for an Action's types](/images/products/graphql/actions/custom-types-editor.png)
+![Custom Types Editor with the SDL for an Action's types](/images/products/graphql/actions/custom-types-editor.webp)
 
 The **Custom Types Editor**, accessible from the bottom of the Actions sidebar, is a single SDL editor for all the custom types used across your Actions. Use it to review or edit input, object, enum, and scalar types in one place. Edit the SDL and click **Save**, or **Revert changes** to discard.
 

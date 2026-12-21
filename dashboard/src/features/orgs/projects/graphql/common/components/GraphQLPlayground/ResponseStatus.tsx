@@ -110,7 +110,12 @@ export default function ResponseStatus({
         {label}
       </span>
       {meta && (
-        <span className="truncate text-muted-foreground text-xs">{meta}</span>
+        <span
+          data-testid="graphql-response-meta"
+          className="truncate text-muted-foreground text-xs"
+        >
+          {meta}
+        </span>
       )}
     </span>
   );
