@@ -2,6 +2,7 @@ package remoteschema
 
 import (
 	"cmp"
+	"slices"
 
 	"github.com/nhost/nhost/services/constellation/graph"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -20,13 +21,35 @@ func inheritDescriptions(roles map[string]*graph.Schema, upstream *graph.Schema)
 	}
 
 	for _, role := range roles {
-		inheritTypes(role, defs)
+		inheritTypes(role, upstream, defs)
 	}
 }
 
-func inheritTypes(role *graph.Schema, defs map[string]*ast.Definition) {
+// A role can name its roots independently of upstream. Never fall back to a
+// same-named object if the upstream schema lacks the corresponding operation.
+func upstreamObjectName(name string, role, upstream *graph.Schema) string {
+	var root *string
+	switch {
+	case role.QueryType != nil && name == *role.QueryType:
+		root = upstream.QueryType
+	case role.MutationType != nil && name == *role.MutationType:
+		root = upstream.MutationType
+	case role.SubscriptionType != nil && name == *role.SubscriptionType:
+		root = upstream.SubscriptionType
+	default:
+		return name
+	}
+
+	if root == nil {
+		return ""
+	}
+
+	return *root
+}
+
+func inheritTypes(role, upstream *graph.Schema, defs map[string]*ast.Definition) {
 	for _, t := range role.Types {
-		if d := defs[t.Name]; d != nil && d.Kind == ast.Object {
+		if d := defs[upstreamObjectName(t.Name, role, upstream)]; d != nil && d.Kind == ast.Object {
 			t.Description = cmp.Or(t.Description, d.Description)
 			inheritFields(t.Fields, d.Fields)
 		}
@@ -84,16 +107,25 @@ func inheritFields(fields []*graph.Field, upstream ast.FieldList) {
 		if field == nil {
 			continue
 		}
-		// A field with restricted arguments may describe a hidden option. In
-		// that case only use explicit role-specific text on the field itself.
-		if len(f.Arguments) == len(field.Arguments) {
-			f.Description = cmp.Or(f.Description, field.Description)
+
+		// A stale role argument can mask a hidden upstream argument in a count comparison.
+		allVisible := true
+		for _, arg := range field.Arguments {
+			i := slices.IndexFunc(
+				f.Arguments,
+				func(a *graph.Argument) bool { return a.Name == arg.Name },
+			)
+			if i < 0 {
+				allVisible = false
+				continue
+			}
+
+			a := f.Arguments[i]
+			a.Description = cmp.Or(a.Description, arg.Description)
 		}
 
-		for _, a := range f.Arguments {
-			if arg := field.Arguments.ForName(a.Name); arg != nil {
-				a.Description = cmp.Or(a.Description, arg.Description)
-			}
+		if allVisible {
+			f.Description = cmp.Or(f.Description, field.Description)
 		}
 	}
 }

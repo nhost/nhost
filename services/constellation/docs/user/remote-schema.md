@@ -120,6 +120,21 @@ permissions:
         }
 ```
 
+### Descriptions
+
+Constellation fills missing descriptions on permitted schema elements with text from the remote schema. Review that text before granting access. Clients can read it through introspection, even if it mentions options the role can't use.
+
+To override a description for one role, put a GraphQL description before the element in that role's permission SDL. An empty string (`""`) doesn't override the remote description.
+
+```graphql
+type Query {
+  "Return the signed-in user's profile."
+  myProfile: User
+}
+```
+
+If you omit a field argument or hide it with `@preset`, Constellation skips the remote field description. Provide your own field description in the permission SDL. Visible arguments can still inherit their own descriptions.
+
 ### Argument Presets with @preset
 
 The `@preset` directive allows you to inject values into arguments automatically, hiding them from the client. This is useful for:
