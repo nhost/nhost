@@ -11,6 +11,13 @@ Object.assign(global, {
   Response,
 });
 
+// Goober looks up its stylesheet by ID on window. Vitest doesn't expose
+// dynamically added IDs there, so each toast render would add more styles.
+Object.defineProperty(window, '_goober', {
+  configurable: true,
+  get: () => document.getElementById('_goober'),
+});
+
 // Mock the ResizeObserver
 class ResizeObserverMock {
   observe = vi.fn();
