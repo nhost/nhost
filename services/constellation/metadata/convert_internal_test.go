@@ -240,8 +240,8 @@ func TestConvertTable(t *testing.T) {
 				"created_at": {CustomName: "createdAt"},
 			},
 			CustomRootFields: hasura.CustomRootFields{
-				Select: "blogPosts",
-				Insert: "insertBlogPosts",
+				Select: hasura.RootField{Name: "blogPosts"},
+				Insert: hasura.RootField{Name: "insertBlogPosts"},
 			},
 		},
 		ObjectRelationships: []hasura.ObjectRelationship{

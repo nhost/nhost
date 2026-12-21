@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
@@ -25,9 +26,12 @@ func generateAggregateField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: aggregateName,
-		Description: fmt.Sprintf(
-			"fetch aggregated fields from the table: \"%s\"",
-			qualifiedName,
+		Description: cmp.Or(
+			tableMeta.Configuration.RootComments.SelectAggregate,
+			fmt.Sprintf(
+				"fetch aggregated fields from the table: \"%s\"",
+				qualifiedName,
+			),
 		),
 		Type:      graph.NewNonNullType(customTableName + "_aggregate"),
 		Arguments: arguments,

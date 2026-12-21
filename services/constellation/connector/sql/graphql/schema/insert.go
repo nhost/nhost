@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
@@ -37,10 +38,10 @@ func generateInsertOneField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: insertName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.InsertOne, fmt.Sprintf(
 			`insert a single row into the table: "%s"`,
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNamedType(customTableName),
 		Arguments: args,
 	}
@@ -77,10 +78,10 @@ func generateInsertManyField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: insertName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.Insert, fmt.Sprintf(
 			`insert data into the table: "%s"`,
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNamedType(customTableName + "_mutation_response"),
 		Arguments: args,
 	}

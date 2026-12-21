@@ -147,10 +147,10 @@ configuration:
 | `table.name`, `table.schema` | ✅ | `schema` honored on Postgres (multi-schema); SQLite is single-schema. |
 | `is_enum` | ✅ | Marks an enum-mapping table. Requires one PK column (value) + optional second column (description); no other columns. |
 | `configuration.custom_name` | ✅ | Overrides the generated GraphQL type name. |
-| `configuration.custom_root_fields.*` | ✅ | All eleven overrides applied: `select`, `select_by_pk`, `select_aggregate`, `select_stream`, `insert`, `insert_one`, `update`, `update_by_pk`, `update_many`, `delete`, `delete_by_pk`. |
+| `configuration.custom_root_fields.*` | ✅ | Use a string name or `{name, comment}` for each of the eleven overrides: `select`, `select_by_pk`, `select_aggregate`, `select_stream`, `insert`, `insert_one`, `update`, `update_by_pk`, `update_many`, `delete`, `delete_by_pk`. |
 | `configuration.column_config.<col>.custom_name` | ✅ | Renames a column in the GraphQL schema (and threads through to relationships/queries). |
-| `configuration.column_config.<col>.comment` | ⚪ | Dropped. |
-| `configuration.comment` | ⚪ | Table comment is dropped. |
+| `configuration.column_config.<col>.comment` | ✅ | Nonempty comments override catalog descriptions, including on mutation inputs. |
+| `configuration.comment` | ✅ | A nonempty comment overrides the table description. |
 | `configuration.identifier` | ⚪ | Dropped. |
 | `computed_fields` (`name`, `definition.function`, `table_argument`, `session_argument`, `comment`) | 🟡 | PostgreSQL only; SQLite ignores them. Scalar and table-valued fields are served with the limits in [PostgreSQL features](./postgres-features.md#computed-fields-on-tracked-tables). Invalid entries are recorded as `computed_field` [inconsistencies](./inconsistencies.md) without affecting the rest of the source. `constellation metadata export` to TOML fails on invalid entries instead of dropping them. |
 | `apollo_federation_config` | ❌ | No Apollo Federation support. |
@@ -244,7 +244,7 @@ array_relationships:
 | `foreign_key_constraint_on: [col1, col2]` / `{ columns: […], table }` | ✅ | Composite foreign keys are parsed and consumed. |
 | `using.manual_configuration` (`remote_table`, `column_mapping`) | ✅ | Multi-entry `column_mapping` forms a composite join key. |
 | `using.manual_configuration.insertion_order` (object rels) | ⚪ | Dropped; explicit `after_parent` remains unsupported. |
-| relationship `comment` | ⚪ | Dropped. |
+| relationship `comment` | ✅ | Describes the object or array field. |
 
 For every `foreign_key_constraint_on` form—single-column or composite,
 with the foreign key on either table—Constellation prefers one introspected
