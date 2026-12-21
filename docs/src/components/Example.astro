@@ -55,8 +55,8 @@ const { label = 'Example' } = Astro.props;
   }
 
   /* Nested prompts: outlined but unfilled, so they read as a distinct object
-     against the callout's fill without stacking two filled boxes. The accent
-     bar on the leading edge marks them as the user's words. */
+     against the callout's fill without stacking two filled boxes. This also
+     replaces the standalone prompt's gradient border with a plain one. */
   .example-body :global(.prompt) {
     margin-block: 1.375rem;
     border: 1px solid var(--sl-color-gray-4);
