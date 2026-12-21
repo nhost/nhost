@@ -18,7 +18,7 @@ function AddSecurityKeyButton() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline">
-          <PlusIcon className="mr-2 h-4 w-4" />
+          <PlusIcon className="h-4 w-4" />
           Add passkey
         </Button>
       </DialogTrigger>

@@ -152,7 +152,7 @@ export default function SocialProvidersSettings() {
           <Dialog open={unlinkDialogOpen} onOpenChange={setUnlinkDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" disabled={deletingGitHubUserProvider}>
-                <Unlink className="mr-2 h-4 w-4" />
+                <Unlink className="h-4 w-4" />
                 Unlink
               </Button>
             </DialogTrigger>
@@ -165,7 +165,7 @@ export default function SocialProvidersSettings() {
           </Dialog>
         ) : (
           <Button variant="outline" onClick={handleConnectGithub}>
-            <GitHubIcon className="mr-2 h-4 w-4" aria-hidden="true" />
+            <GitHubIcon className="h-4 w-4" aria-hidden="true" />
             Link GitHub
           </Button>
         )
