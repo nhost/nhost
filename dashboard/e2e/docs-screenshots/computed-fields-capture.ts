@@ -1,9 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
-import {
-  choosePermission,
-  openTablePermissions,
-} from '@/e2e/docs-screenshots/dashboard-capture';
+import { choosePermission, openTablePermissions } from './dashboard-capture';
 
 export async function openComputedFields(page: Page, table: string) {
   await page.getByRole('link', { name: 'Table editor & Browser' }).click();

@@ -5,7 +5,7 @@ import {
   openDashboard,
   readGuideSnippet,
   runDashboardSQL,
-} from '@/e2e/docs-screenshots/dashboard-capture';
+} from './dashboard-capture';
 
 export const DOWNLOAD_RULE_CAPTURE_HEIGHT = 1530;
 export const USER_ID = 'X-Hasura-User-Id';

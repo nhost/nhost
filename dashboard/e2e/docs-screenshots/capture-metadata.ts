@@ -1,8 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  cleanCaptureDatabase,
-  metadataUrl,
-} from '@/e2e/docs-screenshots/dashboard-capture';
+import { cleanCaptureDatabase, metadataUrl } from './dashboard-capture';
 
 // The CLI's fixed admin credential for disposable local projects.
 const localHeaders = { 'x-hasura-admin-secret': 'nhost-admin-secret' };

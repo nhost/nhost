@@ -124,6 +124,20 @@ function dashboardStylesLoaded(page: Page) {
   });
 }
 
+async function dashboardNavigationReady(page: Page) {
+  try {
+    await page
+      .getByRole('link', { name: 'Database', exact: true })
+      .waitFor({ state: 'visible', timeout: 5_000 });
+    return 'ready';
+  } catch (error) {
+    if (error instanceof errors.TimeoutError) {
+      return 'dashboard navigation did not load';
+    }
+    throw error;
+  }
+}
+
 export async function openDashboard(page: Page) {
   const url = `https://local.dashboard.local.nhost.run:${capturePort()}/`;
   await expect
@@ -154,20 +168,7 @@ export async function openDashboard(page: Page) {
         if (!(await dashboardStylesLoaded(page))) {
           return 'dashboard stylesheets did not load';
         }
-        try {
-          await page
-            .getByRole('link', { name: 'Database', exact: true })
-            .waitFor({
-              state: 'visible',
-              timeout: 5_000,
-            });
-        } catch (error) {
-          if (error instanceof errors.TimeoutError) {
-            return 'dashboard navigation did not load';
-          }
-          throw error;
-        }
-        return 'ready';
+        return dashboardNavigationReady(page);
       },
       { message: 'Wait for the local dashboard to load', timeout: 30_000 },
     )
