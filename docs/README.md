@@ -58,10 +58,37 @@ keywords: [keyword1, keyword2]
 
 The sidebar is configured in `astro.config.mjs` using `starlightSidebarTopics`. Add new pages to the appropriate section.
 
-### Refreshing quickstart screenshots
+### Updating dashboard screenshots from CI
+
+If you work on macOS, use screenshots from the x86_64 Linux CI runner.
+Chromium renders text and keyboard shortcuts differently on macOS, even
+with the same browser version and bundled fonts. Don't commit local captures
+from macOS.
+
+1. Push your changes to a pull request and let **dashboard: documentation
+   screenshots** run. Open the run for your commit. Check that the Playwright
+   tests passed and that only the expected screenshots changed.
+2. Review the `dashboard-doc-screenshot-differences` artifact. CI uploads it
+   on failure and keeps it for seven days. If the changes are intentional,
+   copy the numeric run ID from the URL after `/actions/runs/`.
+3. With the GitHub CLI (`gh`) authenticated, run these commands from the
+   repository root. Replace `RUN_ID` with that number:
+
+   ```sh
+   nix develop .#dashboard-docs-screenshots
+   pnpm --dir dashboard capture:from-ci RUN_ID
+   git status --short docs/public/images/
+   ```
+
+The command downloads the artifact and converts registered PNGs from each
+suite's `actual/` directory to lossless WebP in `docs/public/images/`. It
+leaves matching images alone. You don't need Docker or a local browser.
+Review the images, commit the intended changes, and push to rerun the check.
+
+### Refreshing quickstart screenshots on x86_64 Linux
 
 The framework quickstarts share two screenshots of the movies database setup.
-On Linux, the screenshot dev shell provides the pinned Chromium browser.
+The screenshot dev shell provides the pinned Chromium browser on Linux.
 The dashboard bundles Figtree and Roboto Mono. With Docker running, run
 these commands from the repository root:
 
@@ -78,7 +105,7 @@ session or admin secret. Once the check passes, the command refreshes the
 images in `docs/public/images/quickstarts/react/`. Review the changes before
 committing them.
 
-### Refreshing tutorial screenshots
+### Refreshing tutorial screenshots on x86_64 Linux
 
 With the same dev shell and dashboard image, run:
 
@@ -91,7 +118,7 @@ creates the `personal` bucket and its file permissions. The command refreshes
 the nine database and storage screenshots in `docs/public/images/tutorials/`
 once all steps pass. The three Cloud onboarding screenshots are unchanged.
 
-### Refreshing other guide screenshots
+### Refreshing other guide screenshots on x86_64 Linux
 
 ```sh
 make -C dashboard dev-env-docs-screenshots-build
@@ -118,11 +145,26 @@ portals and generated AI results unchanged.
 
 The capture commands use the full local dashboard in dark mode. They use ports
 8443 (HTTPS) and 55432 (PostgreSQL). Set `DOCS_SCREENSHOT_HTTP_PORT` or
-`DOCS_SCREENSHOT_POSTGRES_PORT` if those ports are in use. On Apple silicon
-macOS, the dev shell does not bundle Chromium. To develop or preview a capture
-there, set `DOCS_SCREENSHOT_CHROMIUM_EXECUTABLE` to the absolute path of a native
-Chromium executable. Use x86_64 Linux to update baselines. Failed Playwright
+`DOCS_SCREENSHOT_POSTGRES_PORT` if those ports are in use. Failed Playwright
 runs save a trace in `dashboard/test-results/docs-screenshots/`.
+
+### Previewing screenshots on macOS
+
+On Apple silicon, the dev shell doesn't bundle Chromium. To preview changes
+without writing baselines, run `capture:check` with a native Chromium
+executable. If Docker runs in a VM, use a temporary directory it can mount.
+From the repository root in the screenshot dev shell, run:
+
+```sh
+make -C dashboard dev-env-docs-screenshots-build
+mkdir -p tmp
+TMPDIR="$PWD/tmp" \
+  DOCS_SCREENSHOT_CHROMIUM_EXECUTABLE=/Applications/Chromium.app/Contents/MacOS/Chromium \
+  pnpm --dir dashboard capture:check
+```
+
+Expect pixel differences on macOS. Review the report under
+`dashboard/test-results/` and [update the screenshots from CI](#updating-dashboard-screenshots-from-ci).
 
 ### Checking the screenshot baselines
 
@@ -156,8 +198,7 @@ build the images with `make -C dashboard dev-env-docs-screenshots-build`.
 Use `pnpm --dir dashboard capture:all` to refresh all baselines intentionally.
 Refresh commands encode only new or changed captures as lossless WebP.
 They leave matching files unchanged and skip a suite if its tests fail.
-On another platform, review the CI artifact rather than using a different
-browser or font set to replace the baselines.
+On other platforms, [use the CI artifact](#updating-dashboard-screenshots-from-ci).
 
 ### Adding screenshot captures
 

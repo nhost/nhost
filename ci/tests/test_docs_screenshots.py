@@ -74,6 +74,10 @@ class DocsCaptureTests(unittest.TestCase):
             "CAPTURE_COMMAND_LOG": str(self.log),
             "CAPTURE_PLAYWRIGHT_STATUS": "0",
         }
+        self.stub("gh", '''
+            [[ "$1 $2 $3 $4 $5 $6" == "run download 123 --name dashboard-doc-screenshot-differences --dir" ]]
+            cp -R "$DOCS_SCREENSHOT_REPORT_DIR" "$7"
+        ''')
         self.stub("docker", "exit 0")
         self.stub("nhost", '''
             printf '%s\\n' "$*" >> "$CAPTURE_COMMAND_LOG"
@@ -102,6 +106,55 @@ class DocsCaptureTests(unittest.TestCase):
             env=self.env,
             timeout=15,
         )
+
+    def test_from_ci_imports_only_registered_actual_images_without_starting_a_stack(self):
+        self.stub("docker", "exit 1")
+        images = self.baseline.parents[1]
+        for path in (
+            "quickstarts/actual/quickstarts/react/sql-editor.png",
+            "quickstarts/diff/quickstarts/react/permissions.png",
+            "tutorials/actual/tutorials/uploads/1.png",
+            "guides/actual/products/database/dashboard-database.png",
+            "guides/actual/unregistered.png",
+            "guides/actual/tutorials/todos/1.png",
+        ):
+            target = self.report / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (2, 2), "blue").save(target)
+        Image.new("RGB", (2, 2), "red").save(self.baseline / "sql-editor.webp", lossless=True)
+
+        result = self.run_capture("from-ci", "123")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.log.exists())
+        self.assertEqual(
+            {p.relative_to(images).as_posix() for p in images.rglob("*") if p.is_file()},
+            {"quickstarts/react/sql-editor.webp", "tutorials/uploads/1.webp", "products/database/dashboard-database.webp"},
+        )
+        with Image.open(self.baseline / "sql-editor.webp", formats=["WEBP"]) as image:
+            self.assertEqual(image.getpixel((0, 0)), (0, 0, 255))
+
+    def test_from_ci_requires_a_run_id_and_usable_captures(self):
+        for args in ((), ("--help",), ("latest",)):
+            with self.subTest(args=args):
+                self.assertEqual(self.run_capture("from-ci", *args).returncode, 2)
+        self.report.mkdir()
+        result = self.run_capture("from-ci", "123")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("No registered screenshots", result.stderr)
+
+    def test_from_ci_rejects_failed_or_corrupt_captures_before_writing(self):
+        actual = self.report / "quickstarts/actual/quickstarts/react/sql-editor.png"
+        actual.parent.mkdir(parents=True)
+        Image.new("RGB", (2, 2), "blue").save(actual)
+        for path in ("guides/traces/failed-test/trace.zip", "guides/actual/cli/local-dashboard.png"):
+            with self.subTest(path=path):
+                invalid = self.report / path
+                invalid.parent.mkdir(parents=True)
+                invalid.touch()
+                result = self.run_capture("from-ci", "123")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.baseline / "sql-editor.webp").exists())
+                invalid.unlink()
 
     def test_all_stops_after_interrupted_section_and_cleans_up(self):
         for args in (("all",), ("all", "--check")):

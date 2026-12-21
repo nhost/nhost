@@ -3,15 +3,23 @@ set -euo pipefail
 
 usage() {
     echo "Usage: $0 {quickstarts|tutorials|guides|antivirus|all} [--check]" >&2
+    echo "       $0 from-ci RUN_ID" >&2
     exit 2
 }
 
 [[ $# -ge 1 && $# -le 2 ]] || usage
 mode="${2:-}"
-[[ -z "$mode" || "$mode" == --check ]] || usage
+if [[ "$1" == from-ci ]]; then
+    [[ "$mode" =~ ^[0-9]+$ ]] || usage
+else
+    [[ -z "$mode" || "$mode" == --check ]] || usage
+fi
 
 capture_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dashboard_dir="$(cd "$capture_dir/../.." && pwd)"
+
+baseline_dir="$dashboard_dir/../docs/public/images"
+sections=(quickstarts tutorials guides)
 
 if [[ "$mode" == --check && -z "${DOCS_SCREENSHOT_REPORT_DIR:-}" ]]; then
     mkdir -p "$dashboard_dir/test-results"
@@ -24,7 +32,7 @@ if [[ "$1" == all ]]; then
         args+=(--check)
     fi
     status=0
-    for section in quickstarts tutorials guides; do
+    for section in "${sections[@]}"; do
         section_status=0
         DOCS_SCREENSHOT_REPORT_DIR="${DOCS_SCREENSHOT_REPORT_DIR:-}" \
             bash "$capture_dir/capture.sh" "$section" "${args[@]}" || section_status=$?
@@ -37,68 +45,100 @@ if [[ "$1" == all ]]; then
     exit "$status"
 fi
 
-antivirus_images=(storage/av_{03,04,05,06}.png)
-with_clamav=false
-case "${1:-}" in
-    quickstarts)
-        filters=(getting-started/quickstart/)
-        files=(quickstarts/react/{sql-editor,permissions}.png)
-        ;;
-    tutorials)
-        filters=(getting-started/tutorials/)
-        files=(tutorials/todos/{1,2,3,4,5}.png tutorials/uploads/{1,2,3,4}.png)
-        ;;
-    antivirus)
-        with_clamav=true
-        filters=('products/storage/antivirus\.capture\.ts$')
-        files=("${antivirus_images[@]}")
-        ;;
-    guides)
-        with_clamav=true
-        filters=(getting-started/local-development/ platform/cli/ products/)
-        files=(
-            cli/{local-dashboard,create-table-messages,matrix-permissions,insert-permissions}.png
-            products/database/dashboard-database.png
-            graphql/dashboard-permissions.png
-            storage/permissions_grid.png
-            graphql/rule-editor-{simple,add,groups,relationship}.png
-            graphql/computed-fields-{section,new,function-preview,row-actions,session-argument,communities}.png
-            storage/{suggested-relationships,uploaded-by-user-relationship}.png
-            storage/permissions-communities-select.png
-            storage/permissions-community_members-{select,insert,delete}.png
-            storage/permissions-community_files-{select,insert,delete}.png
-            storage/permissions-storage_files-{upload,download,delete}.png
-            events/cron-trigger-{create,overview,events}.png
-            events/event-trigger-{create,overview,invoke,events,invocation-details}.png
-            events/scheduled-event-{create,list,invocation-details}.png
-            events/{retry-configuration,additional-headers,transformations-request-options,transformations-payload,transformations-slack-example}.png
-            products/graphql/actions/{new-action,action-definition,type-configuration,handler-and-options,header-settings,viewing-an-action,custom-types-editor}.png
-            products/graphql/actions/{request-and-response-options,payload-transform,response-transform,edit-relationships,create-relationship}.png
-            products/graphql/permissions/examples/actions-{section,edit-permissions,permissions-table}.png
-            graphql/remote-schemas-{create,customizations}.png
-            graphql/remote-schemas-{settings-permissions,permissions-edit,permissions-cell,permissions-roles,permissions-preset-dropdown}.png
-            products/database/native-queries/{native-queries-nav,logical-models-new,logical-models-create,native-queries-new,native-queries-create,permissions-nav,permissions-select,permissions-save}.png
-            products/database/native-queries/{graphql-playground-nav,graphql-playground-query,relationships-nav,relationships-create,graphql-playground-query-nested-field,logical-models-delete}.png
-            products/auth/oauth2/{settings,dashboard-create-oauth2-client,permissions-insert,permissions-select,permissions-update,permissions-delete}.png
-            products/ai/mcp/authentication/{oauth2-provider,oauth2-provider-configs,cimd}.png
-            auth/jwt/{symmetric,asymmetric,external}.png
-            auth/sign-in-otp.png
-            products/auth/otp/sms/phone-number.png
-            auth/elevated-permissions/{select,update}.png
-            auth/provider-connect-permissions.png
-            ai/enabling/{database,settings}.png
-            ai/auto-embeddings/{table,column,outdated}.png
-            "${antivirus_images[@]}"
-        )
-        ;;
-    *) usage ;;
-esac
-
 if ! python3 -c 'import sys; from PIL import features; sys.exit(not features.check("webp"))'; then
     echo "Run the capture inside nix develop .#dashboard-docs-screenshots for Pillow with WebP support." >&2
     exit 1
 fi
 
+select_suite() {
+    local antivirus_images=(storage/av_{03,04,05,06}.png)
+    with_clamav=false
+    case "${1:-}" in
+        quickstarts)
+            filters=(getting-started/quickstart/)
+            files=(quickstarts/react/{sql-editor,permissions}.png)
+            ;;
+        tutorials)
+            filters=(getting-started/tutorials/)
+            files=(tutorials/todos/{1,2,3,4,5}.png tutorials/uploads/{1,2,3,4}.png)
+            ;;
+        antivirus)
+            with_clamav=true
+            filters=('products/storage/antivirus\.capture\.ts$')
+            files=("${antivirus_images[@]}")
+            ;;
+        guides)
+            with_clamav=true
+            filters=(getting-started/local-development/ platform/cli/ products/)
+            files=(
+                cli/{local-dashboard,create-table-messages,matrix-permissions,insert-permissions}.png
+                products/database/dashboard-database.png
+                graphql/dashboard-permissions.png
+                storage/permissions_grid.png
+                graphql/rule-editor-{simple,add,groups,relationship}.png
+                graphql/computed-fields-{section,new,function-preview,row-actions,session-argument,communities}.png
+                storage/{suggested-relationships,uploaded-by-user-relationship}.png
+                storage/permissions-communities-select.png
+                storage/permissions-community_members-{select,insert,delete}.png
+                storage/permissions-community_files-{select,insert,delete}.png
+                storage/permissions-storage_files-{upload,download,delete}.png
+                events/cron-trigger-{create,overview,events}.png
+                events/event-trigger-{create,overview,invoke,events,invocation-details}.png
+                events/scheduled-event-{create,list,invocation-details}.png
+                events/{retry-configuration,additional-headers,transformations-request-options,transformations-payload,transformations-slack-example}.png
+                products/graphql/actions/{new-action,action-definition,type-configuration,handler-and-options,header-settings,viewing-an-action,custom-types-editor}.png
+                products/graphql/actions/{request-and-response-options,payload-transform,response-transform,edit-relationships,create-relationship}.png
+                products/graphql/permissions/examples/actions-{section,edit-permissions,permissions-table}.png
+                graphql/remote-schemas-{create,customizations}.png
+                graphql/remote-schemas-{settings-permissions,permissions-edit,permissions-cell,permissions-roles,permissions-preset-dropdown}.png
+                products/database/native-queries/{native-queries-nav,logical-models-new,logical-models-create,native-queries-new,native-queries-create,permissions-nav,permissions-select,permissions-save}.png
+                products/database/native-queries/{graphql-playground-nav,graphql-playground-query,relationships-nav,relationships-create,graphql-playground-query-nested-field,logical-models-delete}.png
+                products/auth/oauth2/{settings,dashboard-create-oauth2-client,permissions-insert,permissions-select,permissions-update,permissions-delete}.png
+                products/ai/mcp/authentication/{oauth2-provider,oauth2-provider-configs,cimd}.png
+                auth/jwt/{symmetric,asymmetric,external}.png
+                auth/sign-in-otp.png
+                products/auth/otp/sms/phone-number.png
+                auth/elevated-permissions/{select,update}.png
+                auth/provider-connect-permissions.png
+                ai/enabling/{database,settings}.png
+                ai/auto-embeddings/{table,column,outdated}.png
+                "${antivirus_images[@]}"
+            )
+            ;;
+        *) usage ;;
+    esac
+}
+
+if [[ "$1" == from-ci ]]; then
+    work_dir="$(mktemp -d)"
+    trap 'rm -rf "$work_dir"' EXIT
+    gh run download "$2" --name dashboard-doc-screenshot-differences --dir "$work_dir/report"
+    if compgen -G "$work_dir/report/*/traces/*/trace.zip" >/dev/null; then
+        echo "Run $2 contains Playwright failure traces. Fix the tests and rerun CI first." >&2
+        exit 1
+    fi
+
+    # CI reports only differences. Trust the local suite lists, not paths from the artifact.
+    updates=()
+    for section in "${sections[@]}"; do
+        select_suite "$section"
+        for file in "${files[@]}"; do
+            actual="$work_dir/report/$section/actual/$file"
+            [[ -f "$actual" ]] || continue
+            mkdir -p "$work_dir/captures/$(dirname "$file")"
+            mv "$actual" "$work_dir/captures/$file"
+            updates+=("$file")
+        done
+    done
+    if (( ${#updates[@]} == 0 )); then
+        echo "No registered screenshots found in the actual/ directories for run $2." >&2
+        exit 1
+    fi
+    python3 "$capture_dir/screenshots.py" --refresh "$baseline_dir" "$work_dir/captures" "${updates[@]}"
+    exit
+fi
+
+select_suite "$1"
 image="${NHOST_DASHBOARD_VERSION:-dashboard:0.0.0-dev}"
 http_port="${DOCS_SCREENSHOT_HTTP_PORT:-${QUICKSTART_HTTP_PORT:-8443}}"
 postgres_port="${DOCS_SCREENSHOT_POSTGRES_PORT:-${QUICKSTART_POSTGRES_PORT:-55432}}"
@@ -189,7 +229,6 @@ if (( playwright_status != 0 )); then
     echo "Playwright failed. Checking available screenshots; failed tests may have missing captures." >&2
 fi
 
-baseline_dir="$dashboard_dir/../docs/public/images"
 screenshot_args=(--refresh)
 if [[ "$mode" == --check ]]; then
     screenshot_args=(--check "$report_dir")
