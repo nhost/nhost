@@ -3,10 +3,14 @@ package gen
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/nhost/nhost/cli/clienv"
+	"github.com/nhost/nhost/cli/cmd/cloud"
 	"github.com/nhost/nhost/cli/mcp/graphql"
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 	"github.com/urfave/cli/v3"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 const (
@@ -19,6 +23,10 @@ func Command() *cli.Command {
 		Name:  "gen",
 		Usage: "Generate GraphQL schema for Nhost Cloud",
 		Flags: []cli.Flag{
+			&cli.BoolFlag{ //nolint:exhaustruct
+				Name:  "bundled",
+				Usage: "Generate from the bundled user-role Cloud schema without a login",
+			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:    flagNhostGraphqlURL,
 				Usage:   "Nhost GraphQL URL",
@@ -37,31 +45,41 @@ func Command() *cli.Command {
 	}
 }
 
-func buildFilter(withMutations bool) graphql.Filter {
-	filter := graphql.Filter{
-		AllowQueries: []graphql.Queries{
-			{Name: "organizations", DisableNesting: true},
-			{Name: "organization", DisableNesting: true},
-			{Name: "app", DisableNesting: true},
-			{Name: "apps", DisableNesting: true},
-			{Name: "regions", DisableNesting: true},
-			{Name: "config", DisableNesting: false},
-		},
-		AllowMutations: []graphql.Queries{},
+// Keep the resource focused on common operations. get-schema can inspect any
+// available operation. Configuration requires deeply nested input definitions.
+func resource(schema *ast.Schema, withMutations bool) string {
+	queries := []string{"organizations", "organization", "app", "apps", "regions", "config"}
+
+	var mutations, configMutations []string
+	if withMutations {
+		mutations = []string{"updateConfig", "insertApp", "billingDeleteApp", "updateApp"}
+		configMutations = []string{"updateConfig"}
 	}
 
-	if withMutations {
-		filter.AllowMutations = []graphql.Queries{
-			{Name: "updateConfig", DisableNesting: false},
-			{Name: "insertApp", DisableNesting: true},
-			{Name: "billingDeleteApp", DisableNesting: true},
+	doc := graphqlschema.Select(schema, queries, mutations, 1)
+
+	config := graphqlschema.Select(schema, []string{"config"}, configMutations, math.MaxUint)
+	for _, def := range config.Definitions {
+		if doc.Definitions.ForName(def.Name) == nil {
+			doc.Definitions = append(doc.Definitions, def)
 		}
 	}
 
-	return filter
+	return string(graphqlschema.Format(doc))
 }
 
 func action(ctx context.Context, cmd *cli.Command) error {
+	if cmd.Bool("bundled") {
+		schema, err := cloud.LoadSnapshot()
+		if err != nil {
+			return cli.Exit(err.Error(), 1)
+		}
+
+		fmt.Print(resource(schema, cmd.Bool(flagWithMutations))) //nolint:forbidigo
+
+		return nil
+	}
+
 	ce := clienv.FromCLI(cmd)
 
 	interceptor, err := ce.NewCloudInterceptor(ctx)
@@ -69,11 +87,11 @@ func action(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	var introspection graphql.ResponseIntrospection
+	var introspection graphqlschema.ResponseIntrospection
 	if err := graphql.Query(
 		ctx,
 		cmd.String(flagNhostGraphqlURL),
-		graphql.IntrospectionQuery,
+		graphqlschema.IntrospectionQuery,
 		nil,
 		&introspection,
 		[]string{"*"},
@@ -83,11 +101,7 @@ func action(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	schema := graphql.ParseSchema(
-		introspection,
-		buildFilter(cmd.Bool(flagWithMutations)),
-	)
-
+	schema := resource(introspection.Data.Schema.AST(), cmd.Bool(flagWithMutations))
 	fmt.Print(schema) //nolint:forbidigo
 
 	return nil

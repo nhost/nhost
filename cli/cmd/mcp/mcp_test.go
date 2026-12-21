@@ -3,6 +3,7 @@ package mcp_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -95,6 +96,8 @@ func runTests(t *testing.T, mcpClient *client.Client) { //nolint:maintidx
 	if err != nil {
 		t.Fatalf("failed to initialize mcp client: %v", err)
 	}
+
+	testCloudDiscovery(t, mcpClient)
 
 	if diff := cmp.Diff(
 		res,
@@ -218,13 +221,26 @@ config validate after making changes to your nhost.toml file to ensure it is val
 								"type":        string("array"),
 								"items":       map[string]any{"type": string("string")},
 							},
+							"search": map[string]any{
+								"type":        "string",
+								"description": "Match all words in schema names and descriptions; use separately from selection",
+							},
+							"depth": map[string]any{
+								"type":        "integer",
+								"description": "Reference levels: 0 for signatures, 1 for direct types (default for selected operations)",
+							},
+							"service": map[string]any{
+								"type":    "string",
+								"default": "project",
+								"enum":    []any{"project", "cloud"},
+							},
 							"summary": map[string]any{
 								"default":     bool(true),
 								"description": string("only return a summary of the schema"),
 								"type":        string("boolean"),
 							},
 						},
-						Required: []string{"role", "subdomain"},
+						Required: []string{},
 					},
 					Annotations: mcp.ToolAnnotation{
 						Title:           "Get GraphQL/API schema for various services",
@@ -471,5 +487,72 @@ config validate after making changes to your nhost.toml file to ensure it is val
 		); diff != "" {
 			t.Errorf("ListPromptsResult mismatch (-want +got):\n%s", diff)
 		}
+	}
+}
+
+func testCloudDiscovery(t *testing.T, c *client.Client) {
+	t.Helper()
+
+	t.Run("unknown operation", func(t *testing.T) {
+		req := mcp.CallToolRequest{}
+		req.Params.Name = "get-schema"
+		req.Params.Arguments = map[string]any{"service": "cloud", "queries": []string{"unknown"}}
+
+		result, err := c.CallTool(t.Context(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !result.IsError {
+			t.Fatal("expected a tool error for an unknown query")
+		}
+	})
+
+	cases := []struct {
+		name          string
+		args          map[string]any
+		want, exclude string
+	}{
+		{
+			"search",
+			map[string]any{"service": "cloud", "search": "pause project"},
+			"apps.desiredState",
+			"_order_by.desiredState",
+		},
+		{
+			"selection",
+			map[string]any{"service": "cloud", "mutations": []string{"updateApp"}, "depth": 1},
+			"desiredState: 6",
+			"billingTransferApp(",
+		},
+		{
+			"signatures",
+			map[string]any{"service": "cloud", "queries": []string{"app"}, "depth": 0},
+			"app(",
+			"type apps {",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := mcp.CallToolRequest{}
+			req.Params.Name = "get-schema"
+			req.Params.Arguments = tc.args
+
+			result, err := c.CallTool(t.Context(), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if result.IsError || len(result.Content) == 0 {
+				t.Fatalf("unexpected result: %v", result)
+			}
+
+			text, ok := result.Content[0].(mcp.TextContent)
+			// Return JSON matches or SDL directly, not a second encoded MCP result.
+			if !ok || strings.HasPrefix(text.Text, "{") || !strings.Contains(text.Text, tc.want) ||
+				strings.Contains(text.Text, tc.exclude) {
+				t.Fatalf("unexpected schema output: %.300s", text.Text)
+			}
+		})
 	}
 }
