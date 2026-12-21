@@ -1024,7 +1024,7 @@ func maybeGenerateAggregateOrderByForTargetTable(
 	generateAggregateOrderByTypes(
 		schema,
 		targetTableMeta,
-		tableInfo,
+		withComments(tableInfo, targetTableMeta.Configuration),
 		customTableName,
 		qualifiedName,
 		allowedColumns,

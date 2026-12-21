@@ -14,7 +14,7 @@ func TestMetadataDescriptions(t *testing.T) {
 		[]byte(
 			`{"version":3,"sources":[{"name":"default","kind":"postgres","configuration":{"connection_info":{"database_url":"postgres://example"}},"tables":[{
  "table":{"schema":"public","name":"items"},
- "configuration":{"comment":"Inventory","custom_root_fields":{"select":"allItems","update_by_pk":{"name":"edit","comment":"Edit an item"}},"column_config":{"title":{"custom_name":"label","comment":"Display label"}}},
+ "configuration":{"comment":"Inventory","custom_root_fields":{"select":"allItems","update_by_pk":{"name":"edit","comment":"Edit an item"}},"column_config":{"title":{"custom_name":"label","comment":"Display label"},"qty":{"comment":"Quantity"}}},
  "array_relationships":[{"name":"related","comment":"Other items","using":{"manual_configuration":{"column_mapping":{"id":"id"},"remote_table":{"schema":"public","name":"items"}}}}]
  }]}]}`,
 		),
@@ -31,7 +31,8 @@ func TestMetadataDescriptions(t *testing.T) {
 		PrimaryKeys: []string{"id"},
 		Columns: []introspection.Column{
 			{Name: "id", Type: "uuid"},
-			{Name: "title", Type: "text", Comment: new("Original")},
+			{Name: "title", Type: "text", SupportsMinMax: true, Comment: new("Original")},
+			{Name: "qty", Type: "int4", SupportsAgg: true},
 		},
 	}
 	objects.Schemas["public"] = &introspection.Schema{
@@ -50,7 +51,8 @@ func TestMetadataDescriptions(t *testing.T) {
 
 	defs := sch.ToAST().Definitions
 
-	if *table.Columns[1].Comment != "Original" || table.Comment != nil {
+	if *table.Columns[1].Comment != "Original" || table.Columns[2].Comment != nil ||
+		table.Comment != nil {
 		t.Fatal("mutated shared catalog")
 	}
 
@@ -67,6 +69,21 @@ func TestMetadataDescriptions(t *testing.T) {
 			"input",
 			defs.ForName("items_set_input").Fields.ForName("label").Description,
 			"Display label",
+		},
+		{
+			"max ordering",
+			defs.ForName("items_max_order_by").Fields.ForName("label").Description,
+			"Display label",
+		},
+		{
+			"min ordering",
+			defs.ForName("items_min_order_by").Fields.ForName("label").Description,
+			"Display label",
+		},
+		{
+			"avg ordering",
+			defs.ForName("items_avg_order_by").Fields.ForName("qty").Description,
+			"Quantity",
 		},
 		{"relationship", items.Fields.ForName("related").Description, "Other items"},
 		{
