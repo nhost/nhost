@@ -129,6 +129,7 @@ def refresh(baselines, captures, files):
                         continue
                 staged = Path(tmp) / relative
                 staged.parent.mkdir(parents=True, exist_ok=True)
+                # PNG is faster for repeated stability checks. Encode only changed baselines as WebP.
                 actual.save(staged, lossless=True, exact=True)
                 updates.append((staged, baseline))
 
