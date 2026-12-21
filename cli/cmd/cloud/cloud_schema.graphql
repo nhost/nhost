@@ -6,12 +6,24 @@ schema {
 }
 type APIKey {
   expiresAt: Timestamp!
+  """
+  Identifier of the key. Safe to log and display.
+  """
   id: uuid!
+  """
+  The plaintext key. It is returned only once and is never stored.
+  """
   key: String!
 }
+"""
+What an API key may be used for. Values match the api_key_scope_types table.
+"""
 enum APIKeyScope {
   ai_gateway
 }
+"""
+Anyone holding this URL can download the backup before expires_at.
+"""
 type BackupPresignedURL {
   expires_at: Timestamp!
   url: String!
@@ -36,437 +48,1384 @@ enum CheckoutStatus {
   OPEN
 }
 type ConfigAI {
+  """
+  Automatic embeddings generation settings.
+  """
   autoEmbeddings: ConfigAIAutoEmbeddings
+  """
+  OpenAI API configuration.
+  """
   openai: ConfigAIOpenai!
+  """
+  Compute resources and scaling for the service.
+  """
   resources: ConfigAIResources!
+  """
+  Version of the service image to deploy.
+  """
   version: String
+  """
+  Secret used to authenticate webhook calls.
+  """
   webhookSecret: String!
 }
+"""
+Automatic embeddings generation settings.
+"""
 type ConfigAIAutoEmbeddings {
+  """
+  How often, in minutes, embeddings are synchronized.
+  """
   synchPeriodMinutes: ConfigUint32
 }
 input ConfigAIAutoEmbeddingsUpdateInput {
+  """
+  How often, in minutes, embeddings are synchronized.
+  """
   synchPeriodMinutes: ConfigUint32
 }
+"""
+OpenAI API configuration.
+"""
 type ConfigAIOpenai {
+  """
+  API key used to authenticate with the service.
+  """
   apiKey: String!
+  """
+  Organization identifier for the provider.
+  """
   organization: String
 }
 input ConfigAIOpenaiUpdateInput {
+  """
+  API key used to authenticate with the service.
+  """
   apiKey: String
+  """
+  Organization identifier for the provider.
+  """
   organization: String
 }
+"""
+Compute resources and scaling for the service.
+"""
 type ConfigAIResources {
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigComputeResources!
 }
 input ConfigAIResourcesUpdateInput {
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigComputeResourcesUpdateInput
 }
 input ConfigAIUpdateInput {
+  """
+  Automatic embeddings generation settings.
+  """
   autoEmbeddings: ConfigAIAutoEmbeddingsUpdateInput
+  """
+  OpenAI API configuration.
+  """
   openai: ConfigAIOpenaiUpdateInput
+  """
+  Compute resources and scaling for the service.
+  """
   resources: ConfigAIResourcesUpdateInput
+  """
+  Version of the service image to deploy.
+  """
   version: String
+  """
+  Secret used to authenticate webhook calls.
+  """
   webhookSecret: String
 }
+"""
+Configuration for auth service
+You can find more information about the configuration here:
+https://github.com/nhost/hasura-auth/blob/main/docs/environment-variables.md
+"""
 type ConfigAuth {
+  """
+  Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+  and provider-state tokens, and requires when validating them.
+  When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+  `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+  Keep it equal to the `audience` of any Hasura JWT secret.
+  """
   audience: String
+  """
+  Settings for elevated-privilege operations.
+  """
   elevatedPrivileges: ConfigAuthElevatedPrivileges
+  """
+  Available authentication methods.
+  """
   method: ConfigAuthMethod
+  """
+  Miscellaneous authentication settings.
+  """
   misc: ConfigAuthMisc
+  """
+  Settings for acting as an OAuth 2.0 provider.
+  """
   oauth2Provider: ConfigAuthOauth2Provider
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigAuthRateLimit
+  """
+  Allowed post-authentication redirect URLs.
+  """
   redirections: ConfigAuthRedirections
+  """
+  Resources for the service
+  """
   resources: ConfigResources
+  """
+  Access and refresh token settings.
+  """
   session: ConfigAuthSession
+  """
+  User sign-up settings.
+  """
   signUp: ConfigAuthSignUp
+  """
+  Time-based one-time password (TOTP) authentication.
+  """
   totp: ConfigAuthTotp
+  """
+  Default settings applied to users.
+  """
   user: ConfigAuthUser
+  """
+  Version of auth, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/hasura-auth/tags
+
+  Releases:
+
+  https://github.com/nhost/hasura-auth/releases
+  """
   version: String
 }
+"""
+Settings for elevated-privilege operations.
+"""
 type ConfigAuthElevatedPrivileges {
+  """
+  How elevated privileges are granted.
+  """
   mode: String
 }
 input ConfigAuthElevatedPrivilegesUpdateInput {
+  """
+  How elevated privileges are granted.
+  """
   mode: String
 }
+"""
+Available authentication methods.
+"""
 type ConfigAuthMethod {
+  """
+  Anonymous (guest) sign-in.
+  """
   anonymous: ConfigAuthMethodAnonymous
+  """
+  Email and password sign-in.
+  """
   emailPassword: ConfigAuthMethodEmailPassword
+  """
+  Passwordless sign-in via email magic link.
+  """
   emailPasswordless: ConfigAuthMethodEmailPasswordless
+  """
+  OAuth social sign-in providers.
+  """
   oauth: ConfigAuthMethodOauth
+  """
+  Custom OpenID Connect sign-in providers.
+  """
   oidc: [ConfigOIDCProvider!]
+  """
+  One-time password (OTP) sign-in.
+  """
   otp: ConfigAuthMethodOtp
+  """
+  Passwordless sign-in via SMS.
+  Deprecated: use otp.sms instead. The two flags remain independent in
+  config; their values are OR-ed only when generating hasura-auth environment
+  variables.
+  """
   smsPasswordless: ConfigAuthMethodSmsPasswordless
+  """
+  WebAuthn / passkey sign-in.
+  """
   webauthn: ConfigAuthMethodWebauthn
 }
+"""
+Anonymous (guest) sign-in.
+"""
 type ConfigAuthMethodAnonymous {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodAnonymousUpdateInput {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
+"""
+Email and password sign-in.
+"""
 type ConfigAuthMethodEmailPassword {
+  """
+  Require users to verify their email before signing in.
+  """
   emailVerificationRequired: Boolean
+  """
+  Reject passwords found in known data breaches (Have I Been Pwned).
+  """
   hibpEnabled: Boolean
+  """
+  Minimum allowed password length.
+  """
   passwordMinLength: ConfigUint8
 }
 input ConfigAuthMethodEmailPasswordUpdateInput {
+  """
+  Require users to verify their email before signing in.
+  """
   emailVerificationRequired: Boolean
+  """
+  Reject passwords found in known data breaches (Have I Been Pwned).
+  """
   hibpEnabled: Boolean
+  """
+  Minimum allowed password length.
+  """
   passwordMinLength: ConfigUint8
 }
+"""
+Passwordless sign-in via email magic link.
+"""
 type ConfigAuthMethodEmailPasswordless {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodEmailPasswordlessUpdateInput {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
+"""
+OAuth social sign-in providers.
+"""
 type ConfigAuthMethodOauth {
+  """
+  Apple OAuth provider.
+  """
   apple: ConfigAuthMethodOauthApple
+  """
+  Azure AD OAuth provider.
+  """
   azuread: ConfigAuthMethodOauthAzuread
+  """
+  Bitbucket OAuth provider.
+  """
   bitbucket: ConfigStandardOauthProvider
+  """
+  Discord OAuth provider.
+  """
   discord: ConfigStandardOauthProviderWithScope
+  """
+  Microsoft Entra ID OAuth provider.
+  """
   entraid: ConfigAuthMethodOauthEntraid
+  """
+  Facebook OAuth provider.
+  """
   facebook: ConfigStandardOauthProviderWithScope
+  """
+  GitHub OAuth provider.
+  """
   github: ConfigStandardOauthProviderWithScope
+  """
+  GitLab OAuth provider.
+  """
   gitlab: ConfigStandardOauthProviderWithScope
+  """
+  Google OAuth provider.
+  """
   google: ConfigStandardOauthProviderWithScope
+  """
+  LinkedIn OAuth provider.
+  """
   linkedin: ConfigStandardOauthProviderWithScope
+  """
+  Spotify OAuth provider.
+  """
   spotify: ConfigStandardOauthProviderWithScope
+  """
+  Strava OAuth provider.
+  """
   strava: ConfigStandardOauthProviderWithScope
+  """
+  Twitch OAuth provider.
+  """
   twitch: ConfigStandardOauthProviderWithScope
+  """
+  Twitter (X) OAuth provider.
+  """
   twitter: ConfigAuthMethodOauthTwitter
+  """
+  Microsoft account (Windows Live) OAuth provider.
+  """
   windowslive: ConfigStandardOauthProviderWithScope
+  """
+  WorkOS OAuth provider.
+  """
   workos: ConfigAuthMethodOauthWorkos
 }
+"""
+Apple OAuth provider.
+"""
 type ConfigAuthMethodOauthApple {
+  """
+  Expected audience claim for the provider's tokens.
+  """
   audience: String
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Apple key ID.
+  """
   keyId: String
+  """
+  Apple private key.
+  """
   privateKey: String
+  """
+  OAuth scopes requested from the provider.
+  """
   scope: [String!]
+  """
+  Apple team ID.
+  """
   teamId: String
 }
 input ConfigAuthMethodOauthAppleUpdateInput {
+  """
+  Expected audience claim for the provider's tokens.
+  """
   audience: String
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Apple key ID.
+  """
   keyId: String
+  """
+  Apple private key.
+  """
   privateKey: String
+  """
+  OAuth scopes requested from the provider.
+  """
   scope: [String!]
+  """
+  Apple team ID.
+  """
   teamId: String
 }
+"""
+Azure AD OAuth provider.
+"""
 type ConfigAuthMethodOauthAzuread {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Directory (tenant) ID for the provider.
+  """
   tenant: String
 }
 input ConfigAuthMethodOauthAzureadUpdateInput {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Directory (tenant) ID for the provider.
+  """
   tenant: String
 }
+"""
+Microsoft Entra ID OAuth provider.
+"""
 type ConfigAuthMethodOauthEntraid {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Directory (tenant) ID for the provider.
+  """
   tenant: String
 }
 input ConfigAuthMethodOauthEntraidUpdateInput {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Directory (tenant) ID for the provider.
+  """
   tenant: String
 }
+"""
+Twitter (X) OAuth provider.
+"""
 type ConfigAuthMethodOauthTwitter {
+  """
+  Twitter (X) consumer key.
+  """
   consumerKey: String
+  """
+  Twitter (X) consumer secret.
+  """
   consumerSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodOauthTwitterUpdateInput {
+  """
+  Twitter (X) consumer key.
+  """
   consumerKey: String
+  """
+  Twitter (X) consumer secret.
+  """
   consumerSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodOauthUpdateInput {
+  """
+  Apple OAuth provider.
+  """
   apple: ConfigAuthMethodOauthAppleUpdateInput
+  """
+  Azure AD OAuth provider.
+  """
   azuread: ConfigAuthMethodOauthAzureadUpdateInput
+  """
+  Bitbucket OAuth provider.
+  """
   bitbucket: ConfigStandardOauthProviderUpdateInput
+  """
+  Discord OAuth provider.
+  """
   discord: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  Microsoft Entra ID OAuth provider.
+  """
   entraid: ConfigAuthMethodOauthEntraidUpdateInput
+  """
+  Facebook OAuth provider.
+  """
   facebook: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  GitHub OAuth provider.
+  """
   github: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  GitLab OAuth provider.
+  """
   gitlab: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  Google OAuth provider.
+  """
   google: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  LinkedIn OAuth provider.
+  """
   linkedin: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  Spotify OAuth provider.
+  """
   spotify: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  Strava OAuth provider.
+  """
   strava: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  Twitch OAuth provider.
+  """
   twitch: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  Twitter (X) OAuth provider.
+  """
   twitter: ConfigAuthMethodOauthTwitterUpdateInput
+  """
+  Microsoft account (Windows Live) OAuth provider.
+  """
   windowslive: ConfigStandardOauthProviderWithScopeUpdateInput
+  """
+  WorkOS OAuth provider.
+  """
   workos: ConfigAuthMethodOauthWorkosUpdateInput
 }
+"""
+WorkOS OAuth provider.
+"""
 type ConfigAuthMethodOauthWorkos {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Specific connection to use for the provider.
+  """
   connection: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Organization identifier for the provider.
+  """
   organization: String
 }
 input ConfigAuthMethodOauthWorkosUpdateInput {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Specific connection to use for the provider.
+  """
   connection: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Organization identifier for the provider.
+  """
   organization: String
 }
+"""
+One-time password (OTP) sign-in.
+"""
 type ConfigAuthMethodOtp {
+  """
+  Enable one-time-password sign-in over email.
+  """
   email: ConfigAuthMethodOtpEmail
+  """
+  Enable one-time-password over SMS, for passwordless sign-in and
+  session elevation.
+  """
   sms: ConfigAuthMethodOtpSms
 }
+"""
+Enable one-time-password sign-in over email.
+"""
 type ConfigAuthMethodOtpEmail {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodOtpEmailUpdateInput {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
+"""
+Enable one-time-password over SMS, for passwordless sign-in and
+session elevation.
+"""
 type ConfigAuthMethodOtpSms {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodOtpSmsUpdateInput {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodOtpUpdateInput {
+  """
+  Enable one-time-password sign-in over email.
+  """
   email: ConfigAuthMethodOtpEmailUpdateInput
+  """
+  Enable one-time-password over SMS, for passwordless sign-in and
+  session elevation.
+  """
   sms: ConfigAuthMethodOtpSmsUpdateInput
 }
+"""
+Passwordless sign-in via SMS.
+Deprecated: use otp.sms instead. The two flags remain independent in
+config; their values are OR-ed only when generating hasura-auth environment
+variables.
+"""
 type ConfigAuthMethodSmsPasswordless {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodSmsPasswordlessUpdateInput {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthMethodUpdateInput {
+  """
+  Anonymous (guest) sign-in.
+  """
   anonymous: ConfigAuthMethodAnonymousUpdateInput
+  """
+  Email and password sign-in.
+  """
   emailPassword: ConfigAuthMethodEmailPasswordUpdateInput
+  """
+  Passwordless sign-in via email magic link.
+  """
   emailPasswordless: ConfigAuthMethodEmailPasswordlessUpdateInput
+  """
+  OAuth social sign-in providers.
+  """
   oauth: ConfigAuthMethodOauthUpdateInput
+  """
+  Custom OpenID Connect sign-in providers.
+  """
   oidc: [ConfigOIDCProviderUpdateInput!]
+  """
+  One-time password (OTP) sign-in.
+  """
   otp: ConfigAuthMethodOtpUpdateInput
+  """
+  Passwordless sign-in via SMS.
+  Deprecated: use otp.sms instead. The two flags remain independent in
+  config; their values are OR-ed only when generating hasura-auth environment
+  variables.
+  """
   smsPasswordless: ConfigAuthMethodSmsPasswordlessUpdateInput
+  """
+  WebAuthn / passkey sign-in.
+  """
   webauthn: ConfigAuthMethodWebauthnUpdateInput
 }
+"""
+WebAuthn / passkey sign-in.
+"""
 type ConfigAuthMethodWebauthn {
+  """
+  WebAuthn attestation conveyance settings.
+  """
   attestation: ConfigAuthMethodWebauthnAttestation
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  WebAuthn relying party settings.
+  """
   relyingParty: ConfigAuthMethodWebauthnRelyingParty
 }
+"""
+WebAuthn attestation conveyance settings.
+"""
 type ConfigAuthMethodWebauthnAttestation {
+  """
+  Timeout, in milliseconds, for WebAuthn ceremonies.
+  """
   timeout: ConfigUint32
 }
 input ConfigAuthMethodWebauthnAttestationUpdateInput {
+  """
+  Timeout, in milliseconds, for WebAuthn ceremonies.
+  """
   timeout: ConfigUint32
 }
+"""
+WebAuthn relying party settings.
+"""
 type ConfigAuthMethodWebauthnRelyingParty {
+  """
+  Relying party identifier (typically your domain).
+  """
   id: String
+  """
+  Human-readable relying party name.
+  """
   name: String
+  """
+  Allowed origins for WebAuthn ceremonies.
+  """
   origins: [ConfigUrl!]
 }
 input ConfigAuthMethodWebauthnRelyingPartyUpdateInput {
+  """
+  Relying party identifier (typically your domain).
+  """
   id: String
+  """
+  Human-readable relying party name.
+  """
   name: String
+  """
+  Allowed origins for WebAuthn ceremonies.
+  """
   origins: [ConfigUrl!]
 }
 input ConfigAuthMethodWebauthnUpdateInput {
+  """
+  WebAuthn attestation conveyance settings.
+  """
   attestation: ConfigAuthMethodWebauthnAttestationUpdateInput
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  WebAuthn relying party settings.
+  """
   relyingParty: ConfigAuthMethodWebauthnRelyingPartyUpdateInput
 }
+"""
+Miscellaneous authentication settings.
+"""
 type ConfigAuthMisc {
+  """
+  Hide detailed error messages from API responses.
+  """
   concealErrors: Boolean
 }
 input ConfigAuthMiscUpdateInput {
+  """
+  Hide detailed error messages from API responses.
+  """
   concealErrors: Boolean
 }
+"""
+Settings for acting as an OAuth 2.0 provider.
+"""
 type ConfigAuthOauth2Provider {
+  """
+  Access token settings.
+  """
   accessToken: ConfigAuthOauth2ProviderAccessToken
+  """
+  Client ID metadata document settings.
+  """
   clientIdMetadataDocument: ConfigAuthOauth2ProviderClientIdMetadataDocument
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  URL of your login page for the OAuth 2.0 authorization flow.
+  """
   loginURL: String
+  """
+  Refresh token settings.
+  """
   refreshToken: ConfigAuthOauth2ProviderRefreshToken
 }
+"""
+Access token settings.
+"""
 type ConfigAuthOauth2ProviderAccessToken {
+  """
+  Token lifetime, in seconds.
+  """
   expiresIn: ConfigUint32
 }
 input ConfigAuthOauth2ProviderAccessTokenUpdateInput {
+  """
+  Token lifetime, in seconds.
+  """
   expiresIn: ConfigUint32
 }
+"""
+Client ID metadata document settings.
+"""
 type ConfigAuthOauth2ProviderClientIdMetadataDocument {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigAuthOauth2ProviderClientIdMetadataDocumentUpdateInput {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
+"""
+Refresh token settings.
+"""
 type ConfigAuthOauth2ProviderRefreshToken {
+  """
+  Token lifetime, in seconds.
+  """
   expiresIn: ConfigUint32
 }
 input ConfigAuthOauth2ProviderRefreshTokenUpdateInput {
+  """
+  Token lifetime, in seconds.
+  """
   expiresIn: ConfigUint32
 }
 input ConfigAuthOauth2ProviderUpdateInput {
+  """
+  Access token settings.
+  """
   accessToken: ConfigAuthOauth2ProviderAccessTokenUpdateInput
+  """
+  Client ID metadata document settings.
+  """
   clientIdMetadataDocument: ConfigAuthOauth2ProviderClientIdMetadataDocumentUpdateInput
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  URL of your login page for the OAuth 2.0 authorization flow.
+  """
   loginURL: String
+  """
+  Refresh token settings.
+  """
   refreshToken: ConfigAuthOauth2ProviderRefreshTokenUpdateInput
 }
 type ConfigAuthRateLimit {
+  """
+  Rate limit to mitigate brute-force attacks.
+  """
   bruteForce: ConfigRateLimit
+  """
+  Rate limit for outgoing emails.
+  """
   emails: ConfigRateLimit
+  """
+  Global rate limit applied across all auth endpoints.
+  """
   global: ConfigRateLimit
+  """
+  Rate limit for OAuth 2.0 server endpoints.
+  """
   oauth2Server: ConfigRateLimit
+  """
+  Rate limit for new sign-ups.
+  """
   signups: ConfigRateLimit
+  """
+  Rate limit for outgoing SMS messages.
+  """
   sms: ConfigRateLimit
 }
 input ConfigAuthRateLimitUpdateInput {
+  """
+  Rate limit to mitigate brute-force attacks.
+  """
   bruteForce: ConfigRateLimitUpdateInput
+  """
+  Rate limit for outgoing emails.
+  """
   emails: ConfigRateLimitUpdateInput
+  """
+  Global rate limit applied across all auth endpoints.
+  """
   global: ConfigRateLimitUpdateInput
+  """
+  Rate limit for OAuth 2.0 server endpoints.
+  """
   oauth2Server: ConfigRateLimitUpdateInput
+  """
+  Rate limit for new sign-ups.
+  """
   signups: ConfigRateLimitUpdateInput
+  """
+  Rate limit for outgoing SMS messages.
+  """
   sms: ConfigRateLimitUpdateInput
 }
+"""
+Allowed post-authentication redirect URLs.
+"""
 type ConfigAuthRedirections {
+  """
+  Additional URLs permitted as post-authentication redirect targets.
+  """
   allowedUrls: [String!]
+  """
+  URL of your frontend application, used for post-authentication redirects.
+  """
   clientUrl: ConfigUrl
 }
 input ConfigAuthRedirectionsUpdateInput {
+  """
+  Additional URLs permitted as post-authentication redirect targets.
+  """
   allowedUrls: [String!]
+  """
+  URL of your frontend application, used for post-authentication redirects.
+  """
   clientUrl: ConfigUrl
 }
+"""
+Access and refresh token settings.
+"""
 type ConfigAuthSession {
+  """
+  Access token settings.
+  """
   accessToken: ConfigAuthSessionAccessToken
+  """
+  Refresh token settings.
+  """
   refreshToken: ConfigAuthSessionRefreshToken
 }
+"""
+Access token settings.
+"""
 type ConfigAuthSessionAccessToken {
+  """
+  Custom claims added to the JWT, mapped from the session and database.
+  """
   customClaims: [ConfigAuthsessionaccessTokenCustomClaims!]
+  """
+  Lifetime of an access token, in seconds.
+  """
   expiresIn: ConfigUint32
 }
 input ConfigAuthSessionAccessTokenUpdateInput {
+  """
+  Custom claims added to the JWT, mapped from the session and database.
+  """
   customClaims: [ConfigAuthsessionaccessTokenCustomClaimsUpdateInput!]
+  """
+  Lifetime of an access token, in seconds.
+  """
   expiresIn: ConfigUint32
 }
+"""
+Refresh token settings.
+"""
 type ConfigAuthSessionRefreshToken {
+  """
+  Lifetime of a refresh token, in seconds.
+  """
   expiresIn: ConfigUint32
 }
 input ConfigAuthSessionRefreshTokenUpdateInput {
+  """
+  Lifetime of a refresh token, in seconds.
+  """
   expiresIn: ConfigUint32
 }
 input ConfigAuthSessionUpdateInput {
+  """
+  Access token settings.
+  """
   accessToken: ConfigAuthSessionAccessTokenUpdateInput
+  """
+  Refresh token settings.
+  """
   refreshToken: ConfigAuthSessionRefreshTokenUpdateInput
 }
+"""
+User sign-up settings.
+"""
 type ConfigAuthSignUp {
+  """
+  Require explicit account creation instead of signing users up on first login.
+  """
   disableAutoSignup: Boolean
+  """
+  Block newly registered users from signing in until activated.
+  """
   disableNewUsers: Boolean
+  """
+  Allow new users to sign up.
+  """
   enabled: Boolean
+  """
+  Cloudflare Turnstile bot-protection settings.
+  """
   turnstile: ConfigAuthSignUpTurnstile
 }
+"""
+Cloudflare Turnstile bot-protection settings.
+"""
 type ConfigAuthSignUpTurnstile {
+  """
+  Secret key used to verify Turnstile tokens.
+  """
   secretKey: String!
 }
 input ConfigAuthSignUpTurnstileUpdateInput {
+  """
+  Secret key used to verify Turnstile tokens.
+  """
   secretKey: String
 }
 input ConfigAuthSignUpUpdateInput {
+  """
+  Require explicit account creation instead of signing users up on first login.
+  """
   disableAutoSignup: Boolean
+  """
+  Block newly registered users from signing in until activated.
+  """
   disableNewUsers: Boolean
+  """
+  Allow new users to sign up.
+  """
   enabled: Boolean
+  """
+  Cloudflare Turnstile bot-protection settings.
+  """
   turnstile: ConfigAuthSignUpTurnstileUpdateInput
 }
+"""
+Time-based one-time password (TOTP) authentication.
+"""
 type ConfigAuthTotp {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  TOTP issuer name shown in authenticator apps.
+  """
   issuer: String
 }
 input ConfigAuthTotpUpdateInput {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  TOTP issuer name shown in authenticator apps.
+  """
   issuer: String
 }
 input ConfigAuthUpdateInput {
+  """
+  Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+  and provider-state tokens, and requires when validating them.
+  When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+  `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+  Keep it equal to the `audience` of any Hasura JWT secret.
+  """
   audience: String
+  """
+  Settings for elevated-privilege operations.
+  """
   elevatedPrivileges: ConfigAuthElevatedPrivilegesUpdateInput
+  """
+  Available authentication methods.
+  """
   method: ConfigAuthMethodUpdateInput
+  """
+  Miscellaneous authentication settings.
+  """
   misc: ConfigAuthMiscUpdateInput
+  """
+  Settings for acting as an OAuth 2.0 provider.
+  """
   oauth2Provider: ConfigAuthOauth2ProviderUpdateInput
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigAuthRateLimitUpdateInput
+  """
+  Allowed post-authentication redirect URLs.
+  """
   redirections: ConfigAuthRedirectionsUpdateInput
+  """
+  Resources for the service
+  """
   resources: ConfigResourcesUpdateInput
+  """
+  Access and refresh token settings.
+  """
   session: ConfigAuthSessionUpdateInput
+  """
+  User sign-up settings.
+  """
   signUp: ConfigAuthSignUpUpdateInput
+  """
+  Time-based one-time password (TOTP) authentication.
+  """
   totp: ConfigAuthTotpUpdateInput
+  """
+  Default settings applied to users.
+  """
   user: ConfigAuthUserUpdateInput
+  """
+  Version of auth, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/hasura-auth/tags
+
+  Releases:
+
+  https://github.com/nhost/hasura-auth/releases
+  """
   version: String
 }
+"""
+Default settings applied to users.
+"""
 type ConfigAuthUser {
+  """
+  Restrictions on which email addresses may sign up.
+  """
   email: ConfigAuthUserEmail
+  """
+  Allowed and blocked email domains for sign-up.
+  """
   emailDomains: ConfigAuthUserEmailDomains
+  """
+  Gravatar avatar settings.
+  """
   gravatar: ConfigAuthUserGravatar
+  """
+  Default and allowed locales for users.
+  """
   locale: ConfigAuthUserLocale
+  """
+  Default and allowed roles for users.
+  """
   roles: ConfigAuthUserRoles
 }
+"""
+Restrictions on which email addresses may sign up.
+"""
 type ConfigAuthUserEmail {
+  """
+  Email addresses permitted to sign up.
+  """
   allowed: [ConfigEmail!]
+  """
+  Email addresses blocked from signing up.
+  """
   blocked: [ConfigEmail!]
 }
+"""
+Allowed and blocked email domains for sign-up.
+"""
 type ConfigAuthUserEmailDomains {
+  """
+  Email domains permitted to sign up.
+  """
   allowed: [String!]
+  """
+  Email domains blocked from signing up.
+  """
   blocked: [String!]
 }
 input ConfigAuthUserEmailDomainsUpdateInput {
+  """
+  Email domains permitted to sign up.
+  """
   allowed: [String!]
+  """
+  Email domains blocked from signing up.
+  """
   blocked: [String!]
 }
 input ConfigAuthUserEmailUpdateInput {
+  """
+  Email addresses permitted to sign up.
+  """
   allowed: [ConfigEmail!]
+  """
+  Email addresses blocked from signing up.
+  """
   blocked: [ConfigEmail!]
 }
+"""
+Gravatar avatar settings.
+"""
 type ConfigAuthUserGravatar {
+  """
+  Fallback Gravatar image used when a user has none.
+  """
   default: String
+  """
+  Use Gravatar to provide default user avatars.
+  """
   enabled: Boolean
+  """
+  Maximum Gravatar content rating to allow.
+  """
   rating: String
 }
 input ConfigAuthUserGravatarUpdateInput {
+  """
+  Fallback Gravatar image used when a user has none.
+  """
   default: String
+  """
+  Use Gravatar to provide default user avatars.
+  """
   enabled: Boolean
+  """
+  Maximum Gravatar content rating to allow.
+  """
   rating: String
 }
+"""
+Default and allowed locales for users.
+"""
 type ConfigAuthUserLocale {
+  """
+  Locales users are allowed to select.
+  """
   allowed: [ConfigLocale!]
+  """
+  Default locale used for emails and messages.
+  """
   default: ConfigLocale
 }
 input ConfigAuthUserLocaleUpdateInput {
+  """
+  Locales users are allowed to select.
+  """
   allowed: [ConfigLocale!]
+  """
+  Default locale used for emails and messages.
+  """
   default: ConfigLocale
 }
+"""
+Default and allowed roles for users.
+"""
 type ConfigAuthUserRoles {
+  """
+  Roles a user is allowed to assume.
+  """
   allowed: [ConfigUserRole!]
+  """
+  Default role assigned to new users.
+  """
   default: ConfigUserRole
 }
 input ConfigAuthUserRolesUpdateInput {
+  """
+  Roles a user is allowed to assume.
+  """
   allowed: [ConfigUserRole!]
+  """
+  Default role assigned to new users.
+  """
   default: ConfigUserRole
 }
 input ConfigAuthUserUpdateInput {
+  """
+  Restrictions on which email addresses may sign up.
+  """
   email: ConfigAuthUserEmailUpdateInput
+  """
+  Allowed and blocked email domains for sign-up.
+  """
   emailDomains: ConfigAuthUserEmailDomainsUpdateInput
+  """
+  Gravatar avatar settings.
+  """
   gravatar: ConfigAuthUserGravatarUpdateInput
+  """
+  Default and allowed locales for users.
+  """
   locale: ConfigAuthUserLocaleUpdateInput
+  """
+  Default and allowed roles for users.
+  """
   roles: ConfigAuthUserRolesUpdateInput
 }
+"""
+Custom claims added to the JWT, mapped from the session and database.
+"""
 type ConfigAuthsessionaccessTokenCustomClaims {
   default: String
   key: String!
@@ -478,12 +1437,21 @@ input ConfigAuthsessionaccessTokenCustomClaimsUpdateInput {
   value: String
 }
 type ConfigAutoscaler {
+  """
+  Maximum number of replicas the autoscaler may create.
+  """
   maxReplicas: ConfigUint8!
 }
 input ConfigAutoscalerInsertInput {
+  """
+  Maximum number of replicas the autoscaler may create.
+  """
   maxReplicas: ConfigUint8!
 }
 input ConfigAutoscalerUpdateInput {
+  """
+  Maximum number of replicas the autoscaler may create.
+  """
   maxReplicas: ConfigUint8
 }
 type ConfigClaimMap {
@@ -498,165 +1466,490 @@ input ConfigClaimMapUpdateInput {
   path: String
   value: String
 }
+"""
+Resource configuration for a service
+"""
 type ConfigComputeResources {
+  """
+  milicpus, 1000 milicpus = 1 cpu
+  """
   cpu: ConfigUint32!
+  """
+  MiB: 128MiB to 30GiB
+  """
   memory: ConfigUint32!
 }
 input ConfigComputeResourcesInsertInput {
+  """
+  milicpus, 1000 milicpus = 1 cpu
+  """
   cpu: ConfigUint32!
+  """
+  MiB: 128MiB to 30GiB
+  """
   memory: ConfigUint32!
 }
 input ConfigComputeResourcesUpdateInput {
+  """
+  milicpus, 1000 milicpus = 1 cpu
+  """
   cpu: ConfigUint32
+  """
+  MiB: 128MiB to 30GiB
+  """
   memory: ConfigUint32
 }
+"""
+Project service settings. Read unresolved values before changing configuration.
+"""
 type ConfigConfig {
+  """
+  AI service settings for agents and automatic embeddings.
+  """
   ai: ConfigAI
+  """
+  Configuration for auth service
+  """
   auth: ConfigAuth
+  """
+  Experimental configuration for unreleased services. Subject to breaking changes.
+  """
   experimental: ConfigExperimental
+  """
+  Configuration for functions service
+  """
   functions: ConfigFunctions
+  """
+  Global configuration that applies to all services
+  """
   global: ConfigGlobal
+  """
+  Advanced configuration for GraphQL
+  """
   graphql: ConfigGraphql
+  """
+  Configuration for hasura
+  """
   hasura: ConfigHasura!
+  """
+  Configuration for observability service
+  """
   observability: ConfigObservability!
+  """
+  Configuration for postgres service
+  """
   postgres: ConfigPostgres!
+  """
+  Configuration for third party providers like SMTP, SMS, etc.
+  """
   provider: ConfigProvider
+  """
+  Configuration for storage service
+  """
   storage: ConfigStorage
 }
 input ConfigConfigUpdateInput {
+  """
+  AI service settings for agents and automatic embeddings.
+  """
   ai: ConfigAIUpdateInput
+  """
+  Configuration for auth service
+  """
   auth: ConfigAuthUpdateInput
+  """
+  Experimental configuration for unreleased services. Subject to breaking changes.
+  """
   experimental: ConfigExperimentalUpdateInput
+  """
+  Configuration for functions service
+  """
   functions: ConfigFunctionsUpdateInput
+  """
+  Global configuration that applies to all services
+  """
   global: ConfigGlobalUpdateInput
+  """
+  Advanced configuration for GraphQL
+  """
   graphql: ConfigGraphqlUpdateInput
+  """
+  Configuration for hasura
+  """
   hasura: ConfigHasuraUpdateInput
+  """
+  Configuration for observability service
+  """
   observability: ConfigObservabilityUpdateInput
+  """
+  Configuration for postgres service
+  """
   postgres: ConfigPostgresUpdateInput
+  """
+  Configuration for third party providers like SMTP, SMS, etc.
+  """
   provider: ConfigProviderUpdateInput
+  """
+  Configuration for storage service
+  """
   storage: ConfigStorageUpdateInput
 }
 type ConfigConstellation {
+  """
+  Advanced configuration settings for the service.
+  """
   settings: ConfigConstellationSettings
+  """
+  Version of constellation, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/constellation/tags
+  """
   version: String
 }
+"""
+Advanced configuration settings for the service.
+"""
 type ConfigConstellationSettings {
+  """
+  CORS allowed origins. If set, these are used as-is.
+  If unset, origins are derived from auth.redirections.clientUrl and
+  auth.redirections.allowedUrls (paths/queries/fragments stripped).
+  """
   corsAllowedOrigins: [String!]
+  """
+  Enable debug logging.
+  """
   debug: Boolean
+  """
+  Return raw connector/database error detail to clients instead of
+  the sanitized generic message. For development only — never enable
+  in production, as it leaks internal schema and data values.
+  """
   devMode: Boolean
+  """
+  Polling interval for GraphQL subscriptions.
+  """
   subscriptionPollInterval: String
 }
 input ConfigConstellationSettingsUpdateInput {
+  """
+  CORS allowed origins. If set, these are used as-is.
+  If unset, origins are derived from auth.redirections.clientUrl and
+  auth.redirections.allowedUrls (paths/queries/fragments stripped).
+  """
   corsAllowedOrigins: [String!]
+  """
+  Enable debug logging.
+  """
   debug: Boolean
+  """
+  Return raw connector/database error detail to clients instead of
+  the sanitized generic message. For development only — never enable
+  in production, as it leaks internal schema and data values.
+  """
   devMode: Boolean
+  """
+  Polling interval for GraphQL subscriptions.
+  """
   subscriptionPollInterval: String
 }
 input ConfigConstellationUpdateInput {
+  """
+  Advanced configuration settings for the service.
+  """
   settings: ConfigConstellationSettingsUpdateInput
+  """
+  Version of constellation, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/constellation/tags
+  """
   version: String
 }
 scalar ConfigEmail
 type ConfigEnvironmentVariable {
+  """
+  Name of the environment variable
+  """
   name: String!
+  """
+  Value of the environment variable
+  """
   value: String!
 }
 input ConfigEnvironmentVariableInsertInput {
+  """
+  Name of the environment variable
+  """
   name: String!
+  """
+  Value of the environment variable
+  """
   value: String!
 }
 input ConfigEnvironmentVariableUpdateInput {
+  """
+  Name of the environment variable
+  """
   name: String
+  """
+  Value of the environment variable
+  """
   value: String
 }
 type ConfigExperimental {
+  """
+  Constellation GraphQL engine settings.
+  """
   constellation: ConfigConstellation
 }
 input ConfigExperimentalUpdateInput {
+  """
+  Constellation GraphQL engine settings.
+  """
   constellation: ConfigConstellationUpdateInput
 }
+"""
+Configuration for functions service
+"""
 type ConfigFunctions {
+  """
+  Node.js runtime configuration for functions.
+  """
   node: ConfigFunctionsNode
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimit
+  """
+  Networking configuration for the functions service.
+  """
   resources: ConfigFunctionsResources
 }
+"""
+Node.js runtime configuration for functions.
+"""
 type ConfigFunctionsNode {
+  """
+  Node.js major version used to run functions.
+  """
   version: Int
 }
 input ConfigFunctionsNodeUpdateInput {
+  """
+  Node.js major version used to run functions.
+  """
   version: Int
 }
+"""
+Networking configuration for the functions service.
+"""
 type ConfigFunctionsResources {
+  """
+  Network exposure and ingress configuration.
+  """
   networking: ConfigNetworking
 }
 input ConfigFunctionsResourcesUpdateInput {
+  """
+  Network exposure and ingress configuration.
+  """
   networking: ConfigNetworkingUpdateInput
 }
 input ConfigFunctionsUpdateInput {
+  """
+  Node.js runtime configuration for functions.
+  """
   node: ConfigFunctionsNodeUpdateInput
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimitUpdateInput
+  """
+  Networking configuration for the functions service.
+  """
   resources: ConfigFunctionsResourcesUpdateInput
 }
+"""
+Global configuration that applies to all services
+"""
 type ConfigGlobal {
+  """
+  User-defined environment variables that are spread over all services
+  """
   environment: [ConfigGlobalEnvironmentVariable!]
 }
 type ConfigGlobalEnvironmentVariable {
+  """
+  Name of the environment variable
+  """
   name: String!
+  """
+  Value of the environment variable
+  """
   value: String!
 }
 input ConfigGlobalEnvironmentVariableUpdateInput {
+  """
+  Name of the environment variable
+  """
   name: String
+  """
+  Value of the environment variable
+  """
   value: String
 }
 input ConfigGlobalUpdateInput {
+  """
+  User-defined environment variables that are spread over all services
+  """
   environment: [ConfigGlobalEnvironmentVariableUpdateInput!]
 }
 type ConfigGrafana {
+  """
+  Admin password for Grafana.
+  """
   adminPassword: String!
+  """
+  Grafana alerting configuration.
+  """
   alerting: ConfigGrafanaAlerting
+  """
+  Contact points for Grafana alerts.
+  """
   contacts: ConfigGrafanaContacts
+  """
+  SMTP server used to send emails.
+  """
   smtp: ConfigGrafanaSmtp
 }
+"""
+Grafana alerting configuration.
+"""
 type ConfigGrafanaAlerting {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigGrafanaAlertingUpdateInput {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
+"""
+Contact points for Grafana alerts.
+"""
 type ConfigGrafanaContacts {
+  """
+  Discord alert contact.
+  """
   discord: [ConfigGrafanacontactsDiscord!]
+  """
+  Email addresses to send alerts to.
+  """
   emails: [String!]
+  """
+  PagerDuty alert contact.
+  """
   pagerduty: [ConfigGrafanacontactsPagerduty!]
+  """
+  Slack alert contact.
+  """
   slack: [ConfigGrafanacontactsSlack!]
+  """
+  Webhook alert contact.
+  """
   webhook: [ConfigGrafanacontactsWebhook!]
 }
 input ConfigGrafanaContactsUpdateInput {
+  """
+  Discord alert contact.
+  """
   discord: [ConfigGrafanacontactsDiscordUpdateInput!]
+  """
+  Email addresses to send alerts to.
+  """
   emails: [String!]
+  """
+  PagerDuty alert contact.
+  """
   pagerduty: [ConfigGrafanacontactsPagerdutyUpdateInput!]
+  """
+  Slack alert contact.
+  """
   slack: [ConfigGrafanacontactsSlackUpdateInput!]
+  """
+  Webhook alert contact.
+  """
   webhook: [ConfigGrafanacontactsWebhookUpdateInput!]
 }
+"""
+SMTP server used to send emails.
+"""
 type ConfigGrafanaSmtp {
+  """
+  SMTP server hostname.
+  """
   host: String!
+  """
+  Password for SMTP authentication.
+  """
   password: String!
+  """
+  SMTP server port.
+  """
   port: ConfigPort!
+  """
+  From address for outgoing emails.
+  """
   sender: String!
+  """
+  Username for SMTP authentication.
+  """
   user: String!
 }
 input ConfigGrafanaSmtpUpdateInput {
+  """
+  SMTP server hostname.
+  """
   host: String
+  """
+  Password for SMTP authentication.
+  """
   password: String
+  """
+  SMTP server port.
+  """
   port: ConfigPort
+  """
+  From address for outgoing emails.
+  """
   sender: String
+  """
+  Username for SMTP authentication.
+  """
   user: String
 }
 input ConfigGrafanaUpdateInput {
+  """
+  Admin password for Grafana.
+  """
   adminPassword: String
+  """
+  Grafana alerting configuration.
+  """
   alerting: ConfigGrafanaAlertingUpdateInput
+  """
+  Contact points for Grafana alerts.
+  """
   contacts: ConfigGrafanaContactsUpdateInput
+  """
+  SMTP server used to send emails.
+  """
   smtp: ConfigGrafanaSmtpUpdateInput
 }
+"""
+Discord alert contact.
+"""
 type ConfigGrafanacontactsDiscord {
   avatarUrl: String!
   url: String!
@@ -665,6 +1958,9 @@ input ConfigGrafanacontactsDiscordUpdateInput {
   avatarUrl: String
   url: String
 }
+"""
+PagerDuty alert contact.
+"""
 type ConfigGrafanacontactsPagerduty {
   class: String!
   component: String!
@@ -679,6 +1975,9 @@ input ConfigGrafanacontactsPagerdutyUpdateInput {
   integrationKey: String
   severity: String
 }
+"""
+Slack alert contact.
+"""
 type ConfigGrafanacontactsSlack {
   endpointURL: String!
   iconEmoji: String!
@@ -703,6 +2002,9 @@ input ConfigGrafanacontactsSlackUpdateInput {
   url: String
   username: String
 }
+"""
+Webhook alert contact.
+"""
 type ConfigGrafanacontactsWebhook {
   authorizationCredentials: String!
   authorizationScheme: String!
@@ -722,86 +2024,268 @@ input ConfigGrafanacontactsWebhookUpdateInput {
   username: String
 }
 type ConfigGraphql {
+  """
+  Security controls for the GraphQL API.
+  """
   security: ConfigGraphqlSecurity
 }
 type ConfigGraphqlSecurity {
+  """
+  Reject requests authenticated with the admin secret.
+  """
   forbidAminSecret: Boolean
+  """
+  Maximum allowed depth of a GraphQL query.
+  """
   maxDepthQueries: ConfigUint
 }
 input ConfigGraphqlSecurityUpdateInput {
+  """
+  Reject requests authenticated with the admin secret.
+  """
   forbidAminSecret: Boolean
+  """
+  Maximum allowed depth of a GraphQL query.
+  """
   maxDepthQueries: ConfigUint
 }
 input ConfigGraphqlUpdateInput {
+  """
+  Security controls for the GraphQL API.
+  """
   security: ConfigGraphqlSecurityUpdateInput
 }
+"""
+Configuration for hasura service
+"""
 type ConfigHasura {
+  """
+  Admin secret
+  """
   adminSecret: String!
+  """
+  Webhook used to authenticate GraphQL requests.
+  """
   authHook: ConfigHasuraAuthHook
+  """
+  Event delivery configuration.
+  """
   events: ConfigHasuraEvents
+  """
+  JWT Secrets configuration
+  """
   jwtSecrets: [ConfigJWTSecret!]
+  """
+  Logging configuration for the service.
+  """
   logs: ConfigHasuraLogs
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimit
+  """
+  Resources for the service
+  """
   resources: ConfigResources
+  """
+  Configuration for hasura services
+  Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+  """
   settings: ConfigHasuraSettings
+  """
+  Version of hasura, you can see available versions in the URL below:
+  https://hub.docker.com/r/hasura/graphql-engine/tags
+  """
   version: String
+  """
+  Webhook secret
+  """
   webhookSecret: String!
 }
 scalar ConfigHasuraAPIs
+"""
+Webhook used to authenticate GraphQL requests.
+"""
 type ConfigHasuraAuthHook {
+  """
+  HTTP method used to call the auth webhook (GET or POST).
+  """
   mode: String
+  """
+  Forward the request body to the auth webhook.
+  """
   sendRequestBody: Boolean
+  """
+  URL of the webhook used to authenticate requests.
+  """
   url: String!
 }
 input ConfigHasuraAuthHookUpdateInput {
+  """
+  HTTP method used to call the auth webhook (GET or POST).
+  """
   mode: String
+  """
+  Forward the request body to the auth webhook.
+  """
   sendRequestBody: Boolean
+  """
+  URL of the webhook used to authenticate requests.
+  """
   url: String
 }
+"""
+Event delivery configuration.
+"""
 type ConfigHasuraEvents {
+  """
+  Maximum number of concurrent HTTP connections used to deliver events.
+  """
   httpPoolSize: ConfigUint32
 }
 input ConfigHasuraEventsUpdateInput {
+  """
+  Maximum number of concurrent HTTP connections used to deliver events.
+  """
   httpPoolSize: ConfigUint32
 }
+"""
+Logging configuration for the service.
+"""
 type ConfigHasuraLogs {
+  """
+  Minimum severity of log messages to emit.
+  """
   level: String
 }
 input ConfigHasuraLogsUpdateInput {
+  """
+  Minimum severity of log messages to emit.
+  """
   level: String
 }
+"""
+Configuration for hasura services
+Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+"""
 type ConfigHasuraSettings {
+  """
+  Comma-separated list of domains allowed to make cross-origin requests.
+  """
   corsDomain: [ConfigUrl!]
+  """
+  Include detailed error messages in API responses (development only).
+  """
   devMode: Boolean
+  """
+  Restrict execution to queries in the allowlist.
+  """
   enableAllowList: Boolean
+  """
+  Serve the web console for managing the GraphQL API.
+  """
   enableConsole: Boolean
+  """
+  Enforce role-based permissions on remote schemas.
+  """
   enableRemoteSchemaPermissions: Boolean
+  """
+  Comma-separated list of APIs to expose (e.g. metadata, graphql).
+  """
   enabledAPIs: [ConfigHasuraAPIs!]
+  """
+  Automatically infer permissions for custom SQL functions.
+  """
   inferFunctionPermissions: Boolean
+  """
+  How often, in milliseconds, live queries are refetched.
+  """
   liveQueriesMultiplexedRefetchInterval: ConfigUint32
+  """
+  Return numeric and bigint values as strings to avoid precision loss.
+  """
   stringifyNumericTypes: Boolean
 }
 input ConfigHasuraSettingsUpdateInput {
+  """
+  Comma-separated list of domains allowed to make cross-origin requests.
+  """
   corsDomain: [ConfigUrl!]
+  """
+  Include detailed error messages in API responses (development only).
+  """
   devMode: Boolean
+  """
+  Restrict execution to queries in the allowlist.
+  """
   enableAllowList: Boolean
+  """
+  Serve the web console for managing the GraphQL API.
+  """
   enableConsole: Boolean
+  """
+  Enforce role-based permissions on remote schemas.
+  """
   enableRemoteSchemaPermissions: Boolean
+  """
+  Comma-separated list of APIs to expose (e.g. metadata, graphql).
+  """
   enabledAPIs: [ConfigHasuraAPIs!]
+  """
+  Automatically infer permissions for custom SQL functions.
+  """
   inferFunctionPermissions: Boolean
+  """
+  How often, in milliseconds, live queries are refetched.
+  """
   liveQueriesMultiplexedRefetchInterval: ConfigUint32
+  """
+  Return numeric and bigint values as strings to avoid precision loss.
+  """
   stringifyNumericTypes: Boolean
 }
 input ConfigHasuraUpdateInput {
+  """
+  Admin secret
+  """
   adminSecret: String
+  """
+  Webhook used to authenticate GraphQL requests.
+  """
   authHook: ConfigHasuraAuthHookUpdateInput
+  """
+  Event delivery configuration.
+  """
   events: ConfigHasuraEventsUpdateInput
+  """
+  JWT Secrets configuration
+  """
   jwtSecrets: [ConfigJWTSecretUpdateInput!]
+  """
+  Logging configuration for the service.
+  """
   logs: ConfigHasuraLogsUpdateInput
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimitUpdateInput
+  """
+  Resources for the service
+  """
   resources: ConfigResourcesUpdateInput
+  """
+  Configuration for hasura services
+  Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+  """
   settings: ConfigHasuraSettingsUpdateInput
+  """
+  Version of hasura, you can see available versions in the URL below:
+  https://hub.docker.com/r/hasura/graphql-engine/tags
+  """
   version: String
+  """
+  Webhook secret
+  """
   webhookSecret: String
 }
 type ConfigHealthCheck {
@@ -820,27 +2304,61 @@ input ConfigHealthCheckUpdateInput {
   probePeriodSeconds: Int
 }
 type ConfigIngress {
+  """
+  Fully-qualified domain names for the ingress.
+  """
   fqdn: [String!]
+  """
+  TLS configuration for the ingress.
+  """
   tls: ConfigIngressTls
 }
 input ConfigIngressInsertInput {
+  """
+  Fully-qualified domain names for the ingress.
+  """
   fqdn: [String!]
+  """
+  TLS configuration for the ingress.
+  """
   tls: ConfigIngressTlsInsertInput
 }
+"""
+TLS configuration for the ingress.
+"""
 type ConfigIngressTls {
+  """
+  Client certificate authority for mutual TLS.
+  """
   clientCA: String
 }
 input ConfigIngressTlsInsertInput {
+  """
+  Client certificate authority for mutual TLS.
+  """
   clientCA: String
 }
 input ConfigIngressTlsUpdateInput {
+  """
+  Client certificate authority for mutual TLS.
+  """
   clientCA: String
 }
 input ConfigIngressUpdateInput {
+  """
+  Fully-qualified domain names for the ingress.
+  """
   fqdn: [String!]
+  """
+  TLS configuration for the ingress.
+  """
   tls: ConfigIngressTlsUpdateInput
 }
 scalar ConfigInt32
+"""
+Signing key and configuration used to verify JSON Web Tokens.
+See [JSON Web Tokens](/products/auth/jwt) for the full configuration and examples.
+"""
 type ConfigJWTSecret {
   allowed_skew: ConfigUint32
   audience: String
@@ -873,104 +2391,349 @@ input ConfigJWTSecretUpdateInput {
 }
 scalar ConfigLocale
 type ConfigNetworking {
+  """
+  Ingress rules exposing the service.
+  """
   ingresses: [ConfigIngress!]
 }
 input ConfigNetworkingUpdateInput {
+  """
+  Ingress rules exposing the service.
+  """
   ingresses: [ConfigIngressUpdateInput!]
 }
+"""
+OpenID Connect provider configuration. Use non-empty printable ASCII for
+`clientId` and each entry in `scopes` and `audiences`. Spaces, double quotes,
+and backslashes are disallowed.
+"""
 type ConfigOIDCProvider {
+  """
+  Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+  the client ID automatically. Browser flows require the client ID.
+  """
   audiences: [String!]
+  """
+  OAuth client ID registered with the identity provider.
+  """
   clientId: String!
+  """
+  OAuth client secret. The value must be non-blank and can come from a project secret.
+  """
   clientSecret: String!
+  """
+  Skip ID-token nonce verification for this provider.
+  """
   disableNonce: Boolean
+  """
+  HTTPS discovery endpoint without user info or a fragment. Omit this field or
+  set it to an empty string to derive the discovery endpoint from the issuer.
+  """
   discoveryUrl: String
+  """
+  HTTPS issuer URL configured in the identity provider. User info, query strings,
+  and fragments are disallowed.
+  """
   issuer: String!
+  """
+  Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults
+  to `openid`, `email`, and `profile` when the list is omitted or empty.
+  """
   scopes: [String!]
+  """
+  Unique provider identifier used in the Auth callback URL.
+  """
   slug: String!
 }
 input ConfigOIDCProviderUpdateInput {
+  """
+  Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+  the client ID automatically. Browser flows require the client ID.
+  """
   audiences: [String!]
+  """
+  OAuth client ID registered with the identity provider.
+  """
   clientId: String
+  """
+  OAuth client secret. The value must be non-blank and can come from a project secret.
+  """
   clientSecret: String
+  """
+  Skip ID-token nonce verification for this provider.
+  """
   disableNonce: Boolean
+  """
+  HTTPS discovery endpoint without user info or a fragment. Omit this field or
+  set it to an empty string to derive the discovery endpoint from the issuer.
+  """
   discoveryUrl: String
+  """
+  HTTPS issuer URL configured in the identity provider. User info, query strings,
+  and fragments are disallowed.
+  """
   issuer: String
+  """
+  Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults
+  to `openid`, `email`, and `profile` when the list is omitted or empty.
+  """
   scopes: [String!]
+  """
+  Unique provider identifier used in the Auth callback URL.
+  """
   slug: String
 }
 type ConfigObservability {
+  """
+  Grafana dashboards and alerting configuration.
+  """
   grafana: ConfigGrafana!
 }
 input ConfigObservabilityUpdateInput {
+  """
+  Grafana dashboards and alerting configuration.
+  """
   grafana: ConfigGrafanaUpdateInput
 }
 scalar ConfigPort
+"""
+Configuration for postgres service
+"""
 type ConfigPostgres {
+  """
+  Point-in-time recovery settings.
+  """
   pitr: ConfigPostgresPitr
+  """
+  Resources for the service
+  """
   resources: ConfigPostgresResources!
+  """
+  Advanced configuration settings for the service.
+  """
   settings: ConfigPostgresSettings
+  """
+  Version of postgres, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/postgres/tags
+  """
   version: String
 }
+"""
+Point-in-time recovery settings.
+"""
 type ConfigPostgresPitr {
+  """
+  Number of days to retain backups.
+  """
   retention: ConfigUint8
 }
 input ConfigPostgresPitrUpdateInput {
+  """
+  Number of days to retain backups.
+  """
   retention: ConfigUint8
 }
 scalar ConfigPostgresPreloadLibrary
+"""
+Resources for the service
+"""
 type ConfigPostgresResources {
+  """
+  CIDR prefixes for IP-based access control.
+  When set, only connections from these CIDRs are allowed.
+  When unset, all IPs are allowed.
+  Only effective when enablePublicAccess is true.
+  """
   allowedCIDRs: [String!]
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigResourcesCompute
+  """
+  Expose the database on a public endpoint.
+  """
   enablePublicAccess: Boolean
+  """
+  Number of service replicas to run.
+  """
   replicas: Int
+  """
+  Persistent disk storage.
+  """
   storage: ConfigPostgresResourcesStorage!
 }
+"""
+Persistent disk storage.
+"""
 type ConfigPostgresResourcesStorage {
+  """
+  Storage capacity, in gigabytes.
+  """
   capacity: ConfigUint32!
 }
 input ConfigPostgresResourcesStorageUpdateInput {
+  """
+  Storage capacity, in gigabytes.
+  """
   capacity: ConfigUint32
 }
 input ConfigPostgresResourcesUpdateInput {
+  """
+  CIDR prefixes for IP-based access control.
+  When set, only connections from these CIDRs are allowed.
+  When unset, all IPs are allowed.
+  Only effective when enablePublicAccess is true.
+  """
   allowedCIDRs: [String!]
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigResourcesComputeUpdateInput
+  """
+  Expose the database on a public endpoint.
+  """
   enablePublicAccess: Boolean
+  """
+  Number of service replicas to run.
+  """
   replicas: Int
+  """
+  Persistent disk storage.
+  """
   storage: ConfigPostgresResourcesStorageUpdateInput
 }
+"""
+Advanced configuration settings for the service.
+"""
 type ConfigPostgresSettings {
+  """
+  Force a WAL segment switch after this many seconds.
+  """
   archiveTimeout: ConfigInt32
+  """
+  Target fraction of the checkpoint interval over which to spread writes.
+  """
   checkpointCompletionTarget: Float
+  """
+  Maximum time between automatic checkpoints (PostgreSQL accepts time units).
+  """
   checkpointTimeout: String
+  """
+  Default sample size for table statistics.
+  """
   defaultStatisticsTarget: ConfigInt32
+  """
+  Planner estimate of memory available for disk caching.
+  """
   effectiveCacheSize: String
+  """
+  Number of concurrent disk I/O operations the planner expects.
+  """
   effectiveIOConcurrency: ConfigInt32
+  """
+  Settings for PostgreSQL extensions.
+  """
   extensions: ConfigPostgresSettingsExtensions
+  """
+  Whether to use huge memory pages.
+  """
   hugePages: String
+  """
+  Enable just-in-time compilation of queries.
+  """
   jit: String
+  """
+  Minimum autovacuum duration to log; -1 disables logging.
+  """
   logAutovacuumMinDuration: String
+  """
+  Minimum statement duration to log; -1 disables logging.
+  """
   logMinDurationStatement: String
+  """
+  Minimum temporary file size to log; -1 disables logging.
+  """
   logTempFiles: String
+  """
+  Memory used for maintenance operations such as VACUUM.
+  """
   maintenanceWorkMem: String
+  """
+  Maximum number of concurrent database connections.
+  """
   maxConnections: ConfigInt32
+  """
+  Maximum parallel workers for maintenance operations.
+  """
   maxParallelMaintenanceWorkers: ConfigInt32
+  """
+  Maximum parallel workers across the system.
+  """
   maxParallelWorkers: ConfigInt32
+  """
+  Maximum parallel workers per Gather node.
+  """
   maxParallelWorkersPerGather: ConfigInt32
+  """
+  Maximum number of replication slots.
+  """
   maxReplicationSlots: ConfigInt32
+  """
+  Maximum WAL retained by replication slots; -1 disables the limit.
+  """
   maxSlotWalKeepSize: String
+  """
+  Maximum number of concurrent WAL sender processes.
+  """
   maxWalSenders: ConfigInt32
+  """
+  Maximum write-ahead log size before a checkpoint is triggered.
+  """
   maxWalSize: String
+  """
+  Maximum number of background worker processes.
+  """
   maxWorkerProcesses: ConfigInt32
+  """
+  Minimum size to shrink the write-ahead log to.
+  """
   minWalSize: String
+  """
+  Planner's estimated cost of a non-sequential disk page fetch.
+  """
   randomPageCost: Float
+  """
+  Memory dedicated to the shared buffer cache.
+  """
   sharedBuffers: String
+  """
+  Libraries to load, in order, when PostgreSQL starts.
+  """
   sharedPreloadLibraries: [ConfigPostgresPreloadLibrary!]
+  """
+  Collect timing statistics for disk I/O.
+  """
   trackIoTiming: String
+  """
+  Memory used for write-ahead log buffers.
+  """
   walBuffers: String
+  """
+  Compress full-page images in the write-ahead log.
+  """
   walCompression: String
+  """
+  Amount of information written to the write-ahead log.
+  """
   walLevel: String
+  """
+  Memory used per query operation before spilling to disk.
+  """
   workMem: String
 }
+"""
+Settings for PostgreSQL extensions.
+"""
 type ConfigPostgresSettingsExtensions {
   cron: ConfigPostgresSettingsExtensionsCron
   pgDurable: ConfigPostgresSettingsExtensionsPgDurable
@@ -978,43 +2741,115 @@ type ConfigPostgresSettingsExtensions {
   timescaledb: ConfigPostgresSettingsExtensionsTimescaledb
 }
 type ConfigPostgresSettingsExtensionsCron {
+  """
+  Record job runs.
+  """
   logRun: String
+  """
+  Maximum concurrent jobs.
+  """
   maxRunningJobs: ConfigInt32
+  """
+  Time zone used for job schedules.
+  """
   timezone: String
 }
 input ConfigPostgresSettingsExtensionsCronUpdateInput {
+  """
+  Record job runs.
+  """
   logRun: String
+  """
+  Maximum concurrent jobs.
+  """
   maxRunningJobs: ConfigInt32
+  """
+  Time zone used for job schedules.
+  """
   timezone: String
 }
 type ConfigPostgresSettingsExtensionsPgDurable {
+  """
+  Allowed HTTP host patterns. An empty list denies all hosts in restricted mode.
+  """
   httpAllowedDomains: [String!]
+  """
+  HTTP egress policy. Unrestricted permits private-network destinations.
+  """
   httpSecurity: String
+  """
+  Log substituted workflow SQL, which may contain secrets.
+  """
   logWorkflowSql: String
+  """
+  Maximum concurrent workflow SQL connections.
+  """
   maxUserConnections: ConfigInt32
+  """
+  Days to retain completed workflow instances.
+  """
   retentionDays: ConfigInt32
 }
 input ConfigPostgresSettingsExtensionsPgDurableUpdateInput {
+  """
+  Allowed HTTP host patterns. An empty list denies all hosts in restricted mode.
+  """
   httpAllowedDomains: [String!]
+  """
+  HTTP egress policy. Unrestricted permits private-network destinations.
+  """
   httpSecurity: String
+  """
+  Log substituted workflow SQL, which may contain secrets.
+  """
   logWorkflowSql: String
+  """
+  Maximum concurrent workflow SQL connections.
+  """
   maxUserConnections: ConfigInt32
+  """
+  Days to retain completed workflow instances.
+  """
   retentionDays: ConfigInt32
 }
 type ConfigPostgresSettingsExtensionsPgStatStatements {
+  """
+  Maximum distinct statements tracked.
+  """
   max: ConfigInt32
+  """
+  Which statements to track.
+  """
   track: String
+  """
+  Track planning time.
+  """
   trackPlanning: String
 }
 input ConfigPostgresSettingsExtensionsPgStatStatementsUpdateInput {
+  """
+  Maximum distinct statements tracked.
+  """
   max: ConfigInt32
+  """
+  Which statements to track.
+  """
   track: String
+  """
+  Track planning time.
+  """
   trackPlanning: String
 }
 type ConfigPostgresSettingsExtensionsTimescaledb {
+  """
+  Maximum number of background workers.
+  """
   maxBackgroundWorkers: ConfigInt32
 }
 input ConfigPostgresSettingsExtensionsTimescaledbUpdateInput {
+  """
+  Maximum number of background workers.
+  """
   maxBackgroundWorkers: ConfigInt32
 }
 input ConfigPostgresSettingsExtensionsUpdateInput {
@@ -1024,82 +2859,257 @@ input ConfigPostgresSettingsExtensionsUpdateInput {
   timescaledb: ConfigPostgresSettingsExtensionsTimescaledbUpdateInput
 }
 input ConfigPostgresSettingsUpdateInput {
+  """
+  Force a WAL segment switch after this many seconds.
+  """
   archiveTimeout: ConfigInt32
+  """
+  Target fraction of the checkpoint interval over which to spread writes.
+  """
   checkpointCompletionTarget: Float
+  """
+  Maximum time between automatic checkpoints (PostgreSQL accepts time units).
+  """
   checkpointTimeout: String
+  """
+  Default sample size for table statistics.
+  """
   defaultStatisticsTarget: ConfigInt32
+  """
+  Planner estimate of memory available for disk caching.
+  """
   effectiveCacheSize: String
+  """
+  Number of concurrent disk I/O operations the planner expects.
+  """
   effectiveIOConcurrency: ConfigInt32
+  """
+  Settings for PostgreSQL extensions.
+  """
   extensions: ConfigPostgresSettingsExtensionsUpdateInput
+  """
+  Whether to use huge memory pages.
+  """
   hugePages: String
+  """
+  Enable just-in-time compilation of queries.
+  """
   jit: String
+  """
+  Minimum autovacuum duration to log; -1 disables logging.
+  """
   logAutovacuumMinDuration: String
+  """
+  Minimum statement duration to log; -1 disables logging.
+  """
   logMinDurationStatement: String
+  """
+  Minimum temporary file size to log; -1 disables logging.
+  """
   logTempFiles: String
+  """
+  Memory used for maintenance operations such as VACUUM.
+  """
   maintenanceWorkMem: String
+  """
+  Maximum number of concurrent database connections.
+  """
   maxConnections: ConfigInt32
+  """
+  Maximum parallel workers for maintenance operations.
+  """
   maxParallelMaintenanceWorkers: ConfigInt32
+  """
+  Maximum parallel workers across the system.
+  """
   maxParallelWorkers: ConfigInt32
+  """
+  Maximum parallel workers per Gather node.
+  """
   maxParallelWorkersPerGather: ConfigInt32
+  """
+  Maximum number of replication slots.
+  """
   maxReplicationSlots: ConfigInt32
+  """
+  Maximum WAL retained by replication slots; -1 disables the limit.
+  """
   maxSlotWalKeepSize: String
+  """
+  Maximum number of concurrent WAL sender processes.
+  """
   maxWalSenders: ConfigInt32
+  """
+  Maximum write-ahead log size before a checkpoint is triggered.
+  """
   maxWalSize: String
+  """
+  Maximum number of background worker processes.
+  """
   maxWorkerProcesses: ConfigInt32
+  """
+  Minimum size to shrink the write-ahead log to.
+  """
   minWalSize: String
+  """
+  Planner's estimated cost of a non-sequential disk page fetch.
+  """
   randomPageCost: Float
+  """
+  Memory dedicated to the shared buffer cache.
+  """
   sharedBuffers: String
+  """
+  Libraries to load, in order, when PostgreSQL starts.
+  """
   sharedPreloadLibraries: [ConfigPostgresPreloadLibrary!]
+  """
+  Collect timing statistics for disk I/O.
+  """
   trackIoTiming: String
+  """
+  Memory used for write-ahead log buffers.
+  """
   walBuffers: String
+  """
+  Compress full-page images in the write-ahead log.
+  """
   walCompression: String
+  """
+  Amount of information written to the write-ahead log.
+  """
   walLevel: String
+  """
+  Memory used per query operation before spilling to disk.
+  """
   workMem: String
 }
 input ConfigPostgresUpdateInput {
+  """
+  Point-in-time recovery settings.
+  """
   pitr: ConfigPostgresPitrUpdateInput
+  """
+  Resources for the service
+  """
   resources: ConfigPostgresResourcesUpdateInput
+  """
+  Advanced configuration settings for the service.
+  """
   settings: ConfigPostgresSettingsUpdateInput
+  """
+  Version of postgres, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/postgres/tags
+  """
   version: String
 }
 type ConfigProvider {
+  """
+  SMS provider configuration.
+  """
   sms: ConfigSms
+  """
+  SMTP server used to send emails.
+  """
   smtp: ConfigSmtp
 }
 input ConfigProviderUpdateInput {
+  """
+  SMS provider configuration.
+  """
   sms: ConfigSmsUpdateInput
+  """
+  SMTP server used to send emails.
+  """
   smtp: ConfigSmtpUpdateInput
 }
 type ConfigRateLimit {
+  """
+  Length of the rate-limit window.
+  """
   interval: String!
+  """
+  Maximum number of requests allowed per interval.
+  """
   limit: ConfigUint32!
 }
 input ConfigRateLimitInsertInput {
+  """
+  Length of the rate-limit window.
+  """
   interval: String!
+  """
+  Maximum number of requests allowed per interval.
+  """
   limit: ConfigUint32!
 }
 input ConfigRateLimitUpdateInput {
+  """
+  Length of the rate-limit window.
+  """
   interval: String
+  """
+  Maximum number of requests allowed per interval.
+  """
   limit: ConfigUint32
 }
+"""
+Resource configuration for a service
+"""
 type ConfigResources {
+  """
+  Automatic replica scaling settings.
+  """
   autoscaler: ConfigAutoscaler
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigResourcesCompute
+  """
+  Network exposure and ingress configuration.
+  """
   networking: ConfigNetworking
+  """
+  Number of replicas for a service
+  """
   replicas: ConfigUint8
 }
 type ConfigResourcesCompute {
+  """
+  milicpus, 1000 milicpus = 1 cpu
+  """
   cpu: ConfigUint32!
+  """
+  MiB: 128MiB to 30GiB
+  """
   memory: ConfigUint32!
 }
 input ConfigResourcesComputeUpdateInput {
+  """
+  milicpus, 1000 milicpus = 1 cpu
+  """
   cpu: ConfigUint32
+  """
+  MiB: 128MiB to 30GiB
+  """
   memory: ConfigUint32
 }
 input ConfigResourcesUpdateInput {
+  """
+  Automatic replica scaling settings.
+  """
   autoscaler: ConfigAutoscalerUpdateInput
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigResourcesComputeUpdateInput
+  """
+  Network exposure and ingress configuration.
+  """
   networking: ConfigNetworkingUpdateInput
+  """
+  Number of replicas for a service
+  """
   replicas: ConfigUint8
 }
 type ConfigRunServiceConfig {
@@ -1135,14 +3145,23 @@ type ConfigRunServiceConfigWithID {
 }
 type ConfigRunServiceImage {
   image: String!
+  """
+  content of "auths", i.e., { "auths": $THIS }
+  """
   pullCredentials: String
 }
 input ConfigRunServiceImageInsertInput {
   image: String!
+  """
+  content of "auths", i.e., { "auths": $THIS }
+  """
   pullCredentials: String
 }
 input ConfigRunServiceImageUpdateInput {
   image: String
+  """
+  content of "auths", i.e., { "auths": $THIS }
+  """
   pullCredentials: String
 }
 scalar ConfigRunServiceName
@@ -1167,49 +3186,103 @@ input ConfigRunServicePortUpdateInput {
   rateLimit: ConfigRateLimitUpdateInput
   type: String
 }
+"""
+Resource configuration for a service
+"""
 type ConfigRunServiceResources {
   autoscaler: ConfigAutoscaler
   compute: ConfigComputeResources!
+  """
+  Number of replicas for a service
+  """
   replicas: ConfigUint8!
   storage: [ConfigRunServiceResourcesStorage!]
 }
 input ConfigRunServiceResourcesInsertInput {
   autoscaler: ConfigAutoscalerInsertInput
   compute: ConfigComputeResourcesInsertInput!
+  """
+  Number of replicas for a service
+  """
   replicas: ConfigUint8!
   storage: [ConfigRunServiceResourcesStorageInsertInput!]
 }
 type ConfigRunServiceResourcesStorage {
+  """
+  GiB
+  """
   capacity: ConfigUint32!
+  """
+  name of the volume, changing it will cause data loss
+  """
   name: ConfigRunServiceName!
   path: String!
 }
 input ConfigRunServiceResourcesStorageInsertInput {
+  """
+  GiB
+  """
   capacity: ConfigUint32!
+  """
+  name of the volume, changing it will cause data loss
+  """
   name: ConfigRunServiceName!
   path: String!
 }
 input ConfigRunServiceResourcesStorageUpdateInput {
+  """
+  GiB
+  """
   capacity: ConfigUint32
+  """
+  name of the volume, changing it will cause data loss
+  """
   name: ConfigRunServiceName
   path: String
 }
 input ConfigRunServiceResourcesUpdateInput {
   autoscaler: ConfigAutoscalerUpdateInput
   compute: ConfigComputeResourcesUpdateInput
+  """
+  Number of replicas for a service
+  """
   replicas: ConfigUint8
   storage: [ConfigRunServiceResourcesStorageUpdateInput!]
 }
 type ConfigSms {
+  """
+  Provider account SID.
+  """
   accountSid: String!
+  """
+  Provider auth token.
+  """
   authToken: String!
+  """
+  Provider messaging service ID.
+  """
   messagingServiceId: String!
+  """
+  SMS provider to use.
+  """
   provider: String
 }
 input ConfigSmsUpdateInput {
+  """
+  Provider account SID.
+  """
   accountSid: String
+  """
+  Provider auth token.
+  """
   authToken: String
+  """
+  Provider messaging service ID.
+  """
   messagingServiceId: String
+  """
+  SMS provider to use.
+  """
   provider: String
 }
 type ConfigSmtp {
@@ -1219,6 +3292,9 @@ type ConfigSmtp {
   port: ConfigPort
   secure: Boolean
   sender: String
+  """
+  these are needed for backwards compatibility, they're actually ignored
+  """
   user: String
 }
 input ConfigSmtpUpdateInput {
@@ -1228,58 +3304,184 @@ input ConfigSmtpUpdateInput {
   port: ConfigPort
   secure: Boolean
   sender: String
+  """
+  these are needed for backwards compatibility, they're actually ignored
+  """
   user: String
 }
 type ConfigStandardOauthProvider {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 input ConfigStandardOauthProviderUpdateInput {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
 type ConfigStandardOauthProviderWithScope {
+  """
+  Expected audience claim for the provider's tokens.
+  """
   audience: String
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  OAuth scopes requested from the provider.
+  """
   scope: [String!]
 }
 input ConfigStandardOauthProviderWithScopeUpdateInput {
+  """
+  Expected audience claim for the provider's tokens.
+  """
   audience: String
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  OAuth scopes requested from the provider.
+  """
   scope: [String!]
 }
+"""
+Configuration for storage service
+"""
 type ConfigStorage {
+  """
+  Antivirus scanning for uploaded files.
+  """
   antivirus: ConfigStorageAntivirus
+  """
+  Bounds applied to on-the-fly image transformations to keep a single
+  request from exhausting the service's memory/CPU. Omit to use the
+  storage service's built-in defaults.
+  """
   imageTransformer: ConfigStorageImageTransformer
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimit
+  """
+  Networking (custom domains at the moment) are not allowed as we need to do further
+  configurations in the CDN. We will enable it again in the future.
+  """
   resources: ConfigResources
+  """
+  Version of storage service, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/hasura-storage/tags
+
+  Releases:
+
+  https://github.com/nhost/hasura-storage/releases
+  """
   version: String
 }
+"""
+Antivirus scanning for uploaded files.
+"""
 type ConfigStorageAntivirus {
+  """
+  Address of the antivirus (ClamAV) server.
+  """
   server: String
 }
 input ConfigStorageAntivirusUpdateInput {
+  """
+  Address of the antivirus (ClamAV) server.
+  """
   server: String
 }
+"""
+Bounds applied to on-the-fly image transformations to keep a single
+request from exhausting the service's memory/CPU. Omit to use the
+storage service's built-in defaults.
+"""
 type ConfigStorageImageTransformer {
+  """
+  Maximum Gaussian blur sigma that may be applied to an image.
+  """
   maxBlurSigma: ConfigUint32
+  """
+  Maximum width or height, in pixels, an image may be resized to.
+  """
   maxImageOutputDimension: ConfigUint32
 }
 input ConfigStorageImageTransformerUpdateInput {
+  """
+  Maximum Gaussian blur sigma that may be applied to an image.
+  """
   maxBlurSigma: ConfigUint32
+  """
+  Maximum width or height, in pixels, an image may be resized to.
+  """
   maxImageOutputDimension: ConfigUint32
 }
 input ConfigStorageUpdateInput {
+  """
+  Antivirus scanning for uploaded files.
+  """
   antivirus: ConfigStorageAntivirusUpdateInput
+  """
+  Bounds applied to on-the-fly image transformations to keep a single
+  request from exhausting the service's memory/CPU. Omit to use the
+  storage service's built-in defaults.
+  """
   imageTransformer: ConfigStorageImageTransformerUpdateInput
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimitUpdateInput
+  """
+  Networking (custom domains at the moment) are not allowed as we need to do further
+  configurations in the CDN. We will enable it again in the future.
+  """
   resources: ConfigResourcesUpdateInput
+  """
+  Version of storage service, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/hasura-storage/tags
+
+  Releases:
+
+  https://github.com/nhost/hasura-storage/releases
+  """
   version: String
 }
 type ConfigSystemConfig {
@@ -1298,6 +3500,10 @@ type ConfigSystemConfigAuthEmailTemplates {
   s3Key: String
 }
 type ConfigSystemConfigGraphql {
+  """
+  manually enable graphi on a per-service basis
+  by default it follows the plan
+  """
   featureAdvancedGraphql: Boolean
 }
 type ConfigSystemConfigPostgres {
@@ -1326,34 +3532,102 @@ type ContainerError {
   lastError: LastError!
   name: String!
 }
+"""
+How to aggregate the chosen `FunctionsMetric`.
+
+`AVG` is implemented as a per-request ratio: `sum(metric) / sum(invocations)`.
+This means `AVG/BYTES_SENT` is the average response size, `AVG/DURATION` is
+the average response time, and `AVG/ERRORS` is the error rate.
+
+Not every combination is meaningful:
+- `INVOCATIONS + AVG` is rejected at runtime (the ratio is always 1).
+- `MAX`/`MIN` use `[$__range:]` as the outer subquery window in both
+  resolvers, so the peak/trough is taken over the full selected range.
+"""
 enum FunctionsAggregate {
+  """
+  Per-request average: `sum(metric) / sum(invocations)`. Not valid for `metric: INVOCATIONS`.
+  """
   AVG
+  """
+  Peak rate observed during the selected window.
+  """
   MAX
+  """
+  Trough rate observed during the selected window.
+  """
   MIN
+  """
+  Sum the metric over the selected window.
+  """
   SUM
 }
+"""
+The underlying quantity to query from the functions histogram backend.
+"""
 enum FunctionsHistogramMetric {
+  """
+  Function execution time histogram, in seconds.
+  """
   DURATION
 }
+"""
+Labels that may be passed to `groupBy` to split a metric into one series per
+label value. Labels not listed here are summed across by default.
+"""
 enum FunctionsLabel {
+  """
+  HTTP method of the request (GET, POST, ...).
+  """
   METHOD
+  """
+  HTTP status code of the response.
+  """
   STATUS
 }
+"""
+The underlying quantity to query from the functions metrics backend.
+"""
 enum FunctionsMetric {
+  """
+  Total response bytes sent by functions.
+  """
   BYTES_SENT
+  """
+  Cumulative function execution time, in seconds.
+  """
   DURATION
+  """
+  Number of invocations that returned a 4xx or 5xx status.
+  """
   ERRORS
+  """
+  Number of function invocations (request count).
+  """
   INVOCATIONS
 }
+"""
+A time series for a functions metric. `timestamps` and `datapoints` are
+parallel arrays of the same length. `labels` carries the values of the
+dimensions left intact by `groupBy`.
+"""
 type FunctionsMetricSeries {
   datapoints: [float64!]!
   labels: labels!
   timestamps: [Timestamp!]!
 }
+"""
+A single aggregated value for a functions metric, optionally tagged with the
+labels left intact by `groupBy` (e.g. `{method: "GET"}`). When no `groupBy` is
+provided exactly one item is returned with empty labels.
+"""
 type FunctionsMetricValue {
   labels: labels!
   value: float64!
 }
+"""
+Created Run service and validated settings. The serviceID identifies it within the project.
+"""
 type InsertRunServiceConfigResponse {
   config: ConfigRunServiceConfig!
   serviceID: uuid!
@@ -1376,7 +3650,13 @@ type InvoiceItem {
   Amount: float64!
   Description: String!
 }
+"""
+An upcoming invoice estimate with individual line items and the end of the billing period.
+"""
 type InvoiceSummary {
+  """
+  Estimated amount due in US dollars, not cents.
+  """
   AmountDue: float64!
   PeriodEnd: Timestamp!
   items: [InvoiceItem!]!
@@ -1386,6 +3666,9 @@ type LastError {
   message: String!
   reason: String!
 }
+"""
+One timestamped log line and its originating service. Logs may contain sensitive data.
+"""
 type Log {
   log: String!
   service: String!
@@ -1401,12 +3684,21 @@ type PiTRBaseBackup {
   name: String!
   timeline: Int!
 }
+"""
+Output from one task in a deployment pipeline run.
+"""
 type PipelineRunLog {
   log: String!
   task: String!
   timestamp: Timestamp!
 }
+"""
+Checkout result. Use Status to decide whether to continue checkout or open the organization.
+"""
 type PostOrganizationRequestResponse {
+  """
+  Sensitive checkout client secret for an open session. Do not log or publish it.
+  """
   ClientSecret: String
   Slug: String!
   Status: CheckoutStatus!
@@ -1508,6 +3800,10 @@ input String_comparison_exp {
   _similar: String
 }
 scalar Timestamp
+"""
+Usage totals. Egress and PostgresVolumeUsage are bytes; LambdaUsageSeconds is cumulative
+function execution time in seconds.
+"""
 type UsageSummary {
   Egress: float64!
   FunctionsInvocations: float64!
@@ -1517,7 +3813,7 @@ type UsageSummary {
   TotalRequests: float64!
 }
 """
-columns and relationships of "announcements"
+Platform notices. Check expiration and the current user’s read receipts when displaying them.
 """
 type announcements {
   id: uuid!
@@ -1584,7 +3880,7 @@ input announcements_order_by {
   read_aggregate: announcements_read_aggregate_order_by
 }
 """
-columns and relationships of "announcements_read"
+Read receipt for an announcement. Insert to mark as read and delete the receipt to mark as unread.
 """
 type announcements_read {
   id: uuid!
@@ -1785,7 +4081,7 @@ input announcements_stream_cursor_value_input {
   expiresAt: timestamptz
 }
 """
-columns and relationships of "api_key_scope_types"
+Capabilities that can be granted to organization API keys. Grant only the scopes required by the consumer.
 """
 type apiKeyScopeTypes {
   value: String!
@@ -1869,6 +4165,9 @@ type api_key_scopes {
     """
     path: String
   ): jsonb!
+  """
+  One granted capability. To change permissions, create a replacement key with the required scopes.
+  """
   scope: apiKeyScopeTypes_enum!
   """
   An object relationship
@@ -1897,6 +4196,9 @@ input api_key_scopes_bool_exp {
   id: uuid_comparison_exp
   apiKeyID: uuid_comparison_exp
   scopeOptions: jsonb_comparison_exp
+  """
+  One granted capability. To change permissions, create a replacement key with the required scopes.
+  """
   scope: apiKeyScopeTypes_enum_comparison_exp
   apiKey: api_keys_bool_exp
   scopeType: apiKeyScopeTypes_bool_exp
@@ -1924,6 +4226,9 @@ input api_key_scopes_order_by {
   id: order_by
   apiKeyID: order_by
   scopeOptions: order_by
+  """
+  One granted capability. To change permissions, create a replacement key with the required scopes.
+  """
   scope: order_by
   apiKey: api_keys_order_by
   scopeType: apiKeyScopeTypes_order_by
@@ -1945,7 +4250,7 @@ enum api_key_scopes_select_column {
   """
   scopeOptions
   """
-  column name
+  One granted capability. To change permissions, create a replacement key with the required scopes.
   """
   scope
 }
@@ -1969,10 +4274,13 @@ input api_key_scopes_stream_cursor_value_input {
   id: uuid
   apiKeyID: uuid
   scopeOptions: jsonb
+  """
+  One granted capability. To change permissions, create a replacement key with the required scopes.
+  """
   scope: apiKeyScopeTypes_enum
 }
 """
-Organization-scoped API keys; stores only the SHA-256 of the secret
+Organization API key records. Create with createAPIKey and store the returned plaintext immediately; it cannot be read back. Rotate by creating a replacement, switching consumers, then calling revokeAPIKey with the old ID.
 """
 type api_keys {
   id: uuid!
@@ -1983,7 +4291,13 @@ type api_keys {
   createdByDisplayName: String!
   description: String!
   createdAt: timestamptz!
+  """
+  Expiration instant. Check revocation as well as expiry before relying on a key.
+  """
   expiresAt: timestamptz!
+  """
+  When the key was revoked. A revoked key cannot be reactivated.
+  """
   revokedAt: timestamptz
   lastUsedAt: timestamptz
   """
@@ -2039,7 +4353,13 @@ input api_keys_bool_exp {
   createdByDisplayName: String_comparison_exp
   description: String_comparison_exp
   createdAt: timestamptz_comparison_exp
+  """
+  Expiration instant. Check revocation as well as expiry before relying on a key.
+  """
   expiresAt: timestamptz_comparison_exp
+  """
+  When the key was revoked. A revoked key cannot be reactivated.
+  """
   revokedAt: timestamptz_comparison_exp
   lastUsedAt: timestamptz_comparison_exp
   creator: users_bool_exp
@@ -2058,7 +4378,13 @@ input api_keys_order_by {
   createdByDisplayName: order_by
   description: order_by
   createdAt: order_by
+  """
+  Expiration instant. Check revocation as well as expiry before relying on a key.
+  """
   expiresAt: order_by
+  """
+  When the key was revoked. A revoked key cannot be reactivated.
+  """
   revokedAt: order_by
   lastUsedAt: order_by
   creator: users_order_by
@@ -2102,11 +4428,11 @@ enum api_keys_select_column {
   """
   createdAt
   """
-  column name
+  Expiration instant. Check revocation as well as expiry before relying on a key.
   """
   expiresAt
   """
-  column name
+  When the key was revoked. A revoked key cannot be reactivated.
   """
   revokedAt
   """
@@ -2139,17 +4465,29 @@ input api_keys_stream_cursor_value_input {
   createdByDisplayName: String
   description: String
   createdAt: timestamptz
+  """
+  Expiration instant. Check revocation as well as expiry before relying on a key.
+  """
   expiresAt: timestamptz
+  """
+  When the key was revoked. A revoked key cannot be reactivated.
+  """
   revokedAt: timestamptz
   lastUsedAt: timestamptz
 }
 """
-columns and relationships of "app_state_history"
+Observed project transitions. Read the newest event first (order_by: {createdAt: desc}, limit: 1) and compare stateId to the requested desiredState. No events means no observation yet.
 """
 type appStateHistory {
   id: uuid!
   appId: uuid!
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: Int!
+  """
+  Optional transition details or failure reason. Check this when stateId is 8.
+  """
   message: String
   createdAt: timestamptz!
   """
@@ -2177,6 +4515,9 @@ input appStateHistory_aggregate_order_by {
 order by avg() on columns of table "app_state_history"
 """
 input appStateHistory_avg_order_by {
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
 }
 """
@@ -2188,7 +4529,13 @@ input appStateHistory_bool_exp {
   _or: [appStateHistory_bool_exp!]
   id: uuid_comparison_exp
   appId: uuid_comparison_exp
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: Int_comparison_exp
+  """
+  Optional transition details or failure reason. Check this when stateId is 8.
+  """
   message: String_comparison_exp
   createdAt: timestamptz_comparison_exp
   app: apps_bool_exp
@@ -2199,7 +4546,13 @@ order by max() on columns of table "app_state_history"
 input appStateHistory_max_order_by {
   id: order_by
   appId: order_by
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
+  """
+  Optional transition details or failure reason. Check this when stateId is 8.
+  """
   message: order_by
   createdAt: order_by
 }
@@ -2209,7 +4562,13 @@ order by min() on columns of table "app_state_history"
 input appStateHistory_min_order_by {
   id: order_by
   appId: order_by
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
+  """
+  Optional transition details or failure reason. Check this when stateId is 8.
+  """
   message: order_by
   createdAt: order_by
 }
@@ -2219,7 +4578,13 @@ Ordering options when selecting data from "app_state_history".
 input appStateHistory_order_by {
   id: order_by
   appId: order_by
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
+  """
+  Optional transition details or failure reason. Check this when stateId is 8.
+  """
   message: order_by
   createdAt: order_by
   app: apps_order_by
@@ -2237,11 +4602,11 @@ enum appStateHistory_select_column {
   """
   appId
   """
-  column name
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
   """
   stateId
   """
-  column name
+  Optional transition details or failure reason. Check this when stateId is 8.
   """
   message
   """
@@ -2253,18 +4618,27 @@ enum appStateHistory_select_column {
 order by stddev() on columns of table "app_state_history"
 """
 input appStateHistory_stddev_order_by {
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
 }
 """
 order by stddev_pop() on columns of table "app_state_history"
 """
 input appStateHistory_stddev_pop_order_by {
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
 }
 """
 order by stddev_samp() on columns of table "app_state_history"
 """
 input appStateHistory_stddev_samp_order_by {
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
 }
 """
@@ -2286,7 +4660,13 @@ Initial value of the column from where the streaming should start
 input appStateHistory_stream_cursor_value_input {
   id: uuid
   appId: uuid
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: Int
+  """
+  Optional transition details or failure reason. Check this when stateId is 8.
+  """
   message: String
   createdAt: timestamptz
 }
@@ -2294,37 +4674,69 @@ input appStateHistory_stream_cursor_value_input {
 order by sum() on columns of table "app_state_history"
 """
 input appStateHistory_sum_order_by {
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
 }
 """
 order by var_pop() on columns of table "app_state_history"
 """
 input appStateHistory_var_pop_order_by {
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
 }
 """
 order by var_samp() on columns of table "app_state_history"
 """
 input appStateHistory_var_samp_order_by {
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
 }
 """
 order by variance() on columns of table "app_state_history"
 """
 input appStateHistory_variance_order_by {
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
   stateId: order_by
 }
 """
-columns and relationships of "apps"
+An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
 """
 type apps {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
   id: uuid!
   createdAt: timestamptz!
   updatedAt: timestamptz!
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
   name: String!
+  """
+  Project slug for dashboard URLs within the organization (1–32 characters).
+  """
   slug: String!
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
   githubRepositoryId: uuid
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
   subdomain: String!
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
   repositoryProductionBranch: String!
   metadataFunctions(
     """
@@ -2332,15 +4744,39 @@ type apps {
     """
     path: String
   ): jsonb!
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: Int!
   creatorUserId: uuid
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
   nhostBaseFolder: String!
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
   isLocked: Boolean
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
   isLockedReason: String
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
   organizationID: uuid!
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
   automaticDeploys: Boolean!
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
   parentAppId: uuid
   branchSourceType: branchSourceTypes_enum
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
   branchSourceId: String
   """
   An object relationship
@@ -2351,7 +4787,7 @@ type apps {
   """
   githubRepository: githubRepositories
   """
-  An object relationship
+  Owner of this project. Read its plan for limits and members for access.
   """
   organization: organizations!
   """
@@ -2363,7 +4799,7 @@ type apps {
   """
   region: regions!
   """
-  An array relationship
+  Observed project transitions. For current status use appStates(order_by: {createdAt: desc}, limit: 1) { stateId message }.
   """
   appStates(
     """
@@ -2392,7 +4828,7 @@ type apps {
     where: appStateHistory_bool_exp
   ): [appStateHistory!]!
   """
-  An array relationship
+  Logical backups of this project. Check status before downloading or restoring.
   """
   backups(
     """
@@ -2450,7 +4886,7 @@ type apps {
     where: billing_time_based_usage_bool_exp
   ): [billing_time_based_usage!]!
   """
-  An array relationship
+  Temporary projects created from this project for branch previews.
   """
   branchApps(
     """
@@ -2537,7 +4973,7 @@ type apps {
     where: featureFlags_bool_exp
   ): [featureFlags!]!
   """
-  An array relationship
+  Builds and automation jobs. Order by createdAt descending for recent runs.
   """
   pipelineRuns(
     """
@@ -2566,7 +5002,7 @@ type apps {
     where: pipelineRuns_bool_exp
   ): [pipelineRuns!]!
   """
-  An array relationship
+  Container services belonging to this project. Use their IDs as serviceID.
   """
   runServices(
     """
@@ -2623,8 +5059,25 @@ type apps {
     """
     where: run_service_bool_exp
   ): run_service_aggregate!
+  """
+  Read project secrets. Select names only unless values are required. Do not print secret values
+  or include them in logs.
+  """
   appSecrets: [ConfigEnvironmentVariable!]!
-  config(resolve: Boolean!): ConfigConfig
+  """
+  Read project settings. Start with resolve: false to keep secret placeholders. Resolving can
+  expose credentials. Use updateConfig to patch selected settings.
+  """
+  config(
+    """
+    False keeps secret references; true substitutes sensitive values.
+    """
+    resolve: Boolean!
+  ): ConfigConfig
+  """
+  Read platform-managed settings for a project. For user-configurable service settings use config
+  instead.
+  """
   systemConfig: ConfigSystemConfig
 }
 """
@@ -2657,6 +5110,9 @@ input apps_arr_rel_insert_input {
 order by avg() on columns of table "apps"
 """
 input apps_avg_order_by {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
 }
 """
@@ -2666,24 +5122,66 @@ input apps_bool_exp {
   _and: [apps_bool_exp!]
   _not: apps_bool_exp
   _or: [apps_bool_exp!]
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
   id: uuid_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
   name: String_comparison_exp
+  """
+  Project slug for dashboard URLs within the organization (1–32 characters).
+  """
   slug: String_comparison_exp
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
   githubRepositoryId: uuid_comparison_exp
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
   subdomain: String_comparison_exp
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
   repositoryProductionBranch: String_comparison_exp
   metadataFunctions: jsonb_comparison_exp
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: Int_comparison_exp
   creatorUserId: uuid_comparison_exp
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
   nhostBaseFolder: String_comparison_exp
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
   isLocked: Boolean_comparison_exp
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
   isLockedReason: String_comparison_exp
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
   organizationID: uuid_comparison_exp
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
   automaticDeploys: Boolean_comparison_exp
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
   parentAppId: uuid_comparison_exp
   branchSourceType: branchSourceTypes_enum_comparison_exp
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
   branchSourceId: String_comparison_exp
   creator: users_bool_exp
   githubRepository: githubRepositories_bool_exp
@@ -2709,6 +5207,10 @@ enum apps_constraint {
   """
   apps_pkey
   """
+  unique or primary key constraint on columns "parent_app_id", "branch_source_type", "branch_source_id", "github_repository_id"
+  """
+  apps_parent_app_id_branch_source_repo_uniq
+  """
   unique or primary key constraint on columns "subdomain"
   """
   apps_subdomain_key
@@ -2717,15 +5219,30 @@ enum apps_constraint {
 input type for incrementing numeric columns in table "apps"
 """
 input apps_inc_input {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: Int
 }
 """
 input type for inserting data into table "apps"
 """
 input apps_insert_input {
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
   name: String
+  """
+  Project slug for dashboard URLs within the organization (1–32 characters).
+  """
   slug: String
+  """
+  Deployment region. Choose an available region ID when creating the project.
+  """
   regionId: uuid
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
   organizationID: uuid
   parentApp: apps_obj_rel_insert_input
   branchApps: apps_arr_rel_insert_input
@@ -2736,46 +5253,130 @@ input apps_insert_input {
 order by max() on columns of table "apps"
 """
 input apps_max_order_by {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
   id: order_by
   createdAt: order_by
   updatedAt: order_by
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
   name: order_by
+  """
+  Project slug for dashboard URLs within the organization (1–32 characters).
+  """
   slug: order_by
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
   githubRepositoryId: order_by
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
   subdomain: order_by
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
   repositoryProductionBranch: order_by
   metadataFunctions: order_by
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
   creatorUserId: order_by
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
   nhostBaseFolder: order_by
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
   isLocked: order_by
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
   isLockedReason: order_by
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
   organizationID: order_by
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
   automaticDeploys: order_by
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
   parentAppId: order_by
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
   branchSourceId: order_by
 }
 """
 order by min() on columns of table "apps"
 """
 input apps_min_order_by {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
   id: order_by
   createdAt: order_by
   updatedAt: order_by
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
   name: order_by
+  """
+  Project slug for dashboard URLs within the organization (1–32 characters).
+  """
   slug: order_by
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
   githubRepositoryId: order_by
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
   subdomain: order_by
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
   repositoryProductionBranch: order_by
   metadataFunctions: order_by
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
   creatorUserId: order_by
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
   nhostBaseFolder: order_by
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
   isLocked: order_by
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
   isLockedReason: order_by
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
   organizationID: order_by
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
   automaticDeploys: order_by
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
   parentAppId: order_by
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
   branchSourceId: order_by
 }
 """
@@ -2813,24 +5414,66 @@ input apps_on_conflict {
 Ordering options when selecting data from "apps".
 """
 input apps_order_by {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
   id: order_by
   createdAt: order_by
   updatedAt: order_by
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
   name: order_by
+  """
+  Project slug for dashboard URLs within the organization (1–32 characters).
+  """
   slug: order_by
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
   githubRepositoryId: order_by
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
   subdomain: order_by
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
   repositoryProductionBranch: order_by
   metadataFunctions: order_by
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
   creatorUserId: order_by
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
   nhostBaseFolder: order_by
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
   isLocked: order_by
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
   isLockedReason: order_by
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
   organizationID: order_by
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
   automaticDeploys: order_by
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
   parentAppId: order_by
   branchSourceType: order_by
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
   branchSourceId: order_by
   creator: users_order_by
   githubRepository: githubRepositories_order_by
@@ -2850,6 +5493,9 @@ input apps_order_by {
 primary key columns input for table: apps
 """
 input apps_pk_columns_input {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
   id: uuid!
 }
 """
@@ -2857,7 +5503,7 @@ select columns of table "apps"
 """
 enum apps_select_column {
   """
-  column name
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
   """
   id
   """
@@ -2869,23 +5515,23 @@ enum apps_select_column {
   """
   updatedAt
   """
-  column name
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
   """
   name
   """
-  column name
+  Project slug for dashboard URLs within the organization (1–32 characters).
   """
   slug
   """
-  column name
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
   """
   githubRepositoryId
   """
-  column name
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
   """
   subdomain
   """
-  column name
+  Git branch to deploy from the linked repository. Defaults to main.
   """
   repositoryProductionBranch
   """
@@ -2893,7 +5539,7 @@ enum apps_select_column {
   """
   metadataFunctions
   """
-  column name
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
   """
   desiredState
   """
@@ -2901,27 +5547,27 @@ enum apps_select_column {
   """
   creatorUserId
   """
-  column name
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
   """
   nhostBaseFolder
   """
-  column name
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
   """
   isLocked
   """
-  column name
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
   """
   isLockedReason
   """
-  column name
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
   """
   organizationID
   """
-  column name
+  Whether pushes to the configured branch automatically trigger deployments.
   """
   automaticDeploys
   """
-  column name
+  Parent project for a branch project. Null for a standalone project.
   """
   parentAppId
   """
@@ -2929,7 +5575,7 @@ enum apps_select_column {
   """
   branchSourceType
   """
-  column name
+  Identifier of the branch source, interpreted according to branchSourceType.
   """
   branchSourceId
 }
@@ -2937,30 +5583,60 @@ enum apps_select_column {
 input type for updating data in table "apps"
 """
 input apps_set_input {
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
   name: String
+  """
+  Project slug for dashboard URLs within the organization (1–32 characters).
+  """
   slug: String
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
   githubRepositoryId: uuid
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
   repositoryProductionBranch: String
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: Int
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
   nhostBaseFolder: String
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
   automaticDeploys: Boolean
 }
 """
 order by stddev() on columns of table "apps"
 """
 input apps_stddev_order_by {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
 }
 """
 order by stddev_pop() on columns of table "apps"
 """
 input apps_stddev_pop_order_by {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
 }
 """
 order by stddev_samp() on columns of table "apps"
 """
 input apps_stddev_samp_order_by {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
 }
 """
@@ -2980,30 +5656,75 @@ input apps_stream_cursor_input {
 Initial value of the column from where the streaming should start
 """
 input apps_stream_cursor_value_input {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
   id: uuid
   createdAt: timestamptz
   updatedAt: timestamptz
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
   name: String
+  """
+  Project slug for dashboard URLs within the organization (1–32 characters).
+  """
   slug: String
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
   githubRepositoryId: uuid
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
   subdomain: String
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
   repositoryProductionBranch: String
   metadataFunctions: jsonb
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: Int
   creatorUserId: uuid
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
   nhostBaseFolder: String
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
   isLocked: Boolean
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
   isLockedReason: String
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
   organizationID: uuid
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
   automaticDeploys: Boolean
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
   parentAppId: uuid
   branchSourceType: branchSourceTypes_enum
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
   branchSourceId: String
 }
 """
 order by sum() on columns of table "apps"
 """
 input apps_sum_order_by {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
 }
 """
@@ -3011,31 +5732,31 @@ update columns of table "apps"
 """
 enum apps_update_column {
   """
-  column name
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
   """
   name
   """
-  column name
+  Project slug for dashboard URLs within the organization (1–32 characters).
   """
   slug
   """
-  column name
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
   """
   githubRepositoryId
   """
-  column name
+  Git branch to deploy from the linked repository. Defaults to main.
   """
   repositoryProductionBranch
   """
-  column name
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
   """
   desiredState
   """
-  column name
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
   """
   nhostBaseFolder
   """
-  column name
+  Whether pushes to the configured branch automatically trigger deployments.
   """
   automaticDeploys
 }
@@ -3057,18 +5778,27 @@ input apps_updates {
 order by var_pop() on columns of table "apps"
 """
 input apps_var_pop_order_by {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
 }
 """
 order by var_samp() on columns of table "apps"
 """
 input apps_var_samp_order_by {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
 }
 """
 order by variance() on columns of table "apps"
 """
 input apps_variance_order_by {
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
   desiredState: order_by
 }
 enum authRefreshTokenTypes_enum {
@@ -3439,14 +6169,23 @@ input authUserSecurityKeys_stream_cursor_value_input {
   nickname: String
 }
 """
-columns and relationships of "backups"
+Logical database backups. Select a completed backup of the source project, then use getBackupPresignedURL to download or restoreApplicationDatabase to restore. For physical recovery use getPiTRBaseBackups instead.
 """
 type backups {
+  """
+  Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+  """
   id: uuid!
   appId: uuid!
+  """
+  Backup size in bytes.
+  """
   size: bigint!
   createdAt: timestamptz!
   completedAt: timestamptz
+  """
+  Check for successful completion before restoring. Inspect failureReason on failure.
+  """
   status: String
   failureReason: String
   expireCondition: String
@@ -3475,6 +6214,9 @@ input backups_aggregate_order_by {
 order by avg() on columns of table "backups"
 """
 input backups_avg_order_by {
+  """
+  Backup size in bytes.
+  """
   size: order_by
 }
 """
@@ -3484,11 +6226,20 @@ input backups_bool_exp {
   _and: [backups_bool_exp!]
   _not: backups_bool_exp
   _or: [backups_bool_exp!]
+  """
+  Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+  """
   id: uuid_comparison_exp
   appId: uuid_comparison_exp
+  """
+  Backup size in bytes.
+  """
   size: bigint_comparison_exp
   createdAt: timestamptz_comparison_exp
   completedAt: timestamptz_comparison_exp
+  """
+  Check for successful completion before restoring. Inspect failureReason on failure.
+  """
   status: String_comparison_exp
   failureReason: String_comparison_exp
   expireCondition: String_comparison_exp
@@ -3498,11 +6249,20 @@ input backups_bool_exp {
 order by max() on columns of table "backups"
 """
 input backups_max_order_by {
+  """
+  Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+  """
   id: order_by
   appId: order_by
+  """
+  Backup size in bytes.
+  """
   size: order_by
   createdAt: order_by
   completedAt: order_by
+  """
+  Check for successful completion before restoring. Inspect failureReason on failure.
+  """
   status: order_by
   failureReason: order_by
   expireCondition: order_by
@@ -3511,11 +6271,20 @@ input backups_max_order_by {
 order by min() on columns of table "backups"
 """
 input backups_min_order_by {
+  """
+  Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+  """
   id: order_by
   appId: order_by
+  """
+  Backup size in bytes.
+  """
   size: order_by
   createdAt: order_by
   completedAt: order_by
+  """
+  Check for successful completion before restoring. Inspect failureReason on failure.
+  """
   status: order_by
   failureReason: order_by
   expireCondition: order_by
@@ -3524,11 +6293,20 @@ input backups_min_order_by {
 Ordering options when selecting data from "backups".
 """
 input backups_order_by {
+  """
+  Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+  """
   id: order_by
   appId: order_by
+  """
+  Backup size in bytes.
+  """
   size: order_by
   createdAt: order_by
   completedAt: order_by
+  """
+  Check for successful completion before restoring. Inspect failureReason on failure.
+  """
   status: order_by
   failureReason: order_by
   expireCondition: order_by
@@ -3539,7 +6317,7 @@ select columns of table "backups"
 """
 enum backups_select_column {
   """
-  column name
+  Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
   """
   id
   """
@@ -3547,7 +6325,7 @@ enum backups_select_column {
   """
   appId
   """
-  column name
+  Backup size in bytes.
   """
   size
   """
@@ -3559,7 +6337,7 @@ enum backups_select_column {
   """
   completedAt
   """
-  column name
+  Check for successful completion before restoring. Inspect failureReason on failure.
   """
   status
   """
@@ -3575,18 +6353,27 @@ enum backups_select_column {
 order by stddev() on columns of table "backups"
 """
 input backups_stddev_order_by {
+  """
+  Backup size in bytes.
+  """
   size: order_by
 }
 """
 order by stddev_pop() on columns of table "backups"
 """
 input backups_stddev_pop_order_by {
+  """
+  Backup size in bytes.
+  """
   size: order_by
 }
 """
 order by stddev_samp() on columns of table "backups"
 """
 input backups_stddev_samp_order_by {
+  """
+  Backup size in bytes.
+  """
   size: order_by
 }
 """
@@ -3606,11 +6393,20 @@ input backups_stream_cursor_input {
 Initial value of the column from where the streaming should start
 """
 input backups_stream_cursor_value_input {
+  """
+  Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+  """
   id: uuid
   appId: uuid
+  """
+  Backup size in bytes.
+  """
   size: bigint
   createdAt: timestamptz
   completedAt: timestamptz
+  """
+  Check for successful completion before restoring. Inspect failureReason on failure.
+  """
   status: String
   failureReason: String
   expireCondition: String
@@ -3619,24 +6415,36 @@ input backups_stream_cursor_value_input {
 order by sum() on columns of table "backups"
 """
 input backups_sum_order_by {
+  """
+  Backup size in bytes.
+  """
   size: order_by
 }
 """
 order by var_pop() on columns of table "backups"
 """
 input backups_var_pop_order_by {
+  """
+  Backup size in bytes.
+  """
   size: order_by
 }
 """
 order by var_samp() on columns of table "backups"
 """
 input backups_var_samp_order_by {
+  """
+  Backup size in bytes.
+  """
   size: order_by
 }
 """
 order by variance() on columns of table "backups"
 """
 input backups_variance_order_by {
+  """
+  Backup size in bytes.
+  """
   size: order_by
 }
 scalar bigint
@@ -3679,7 +6487,7 @@ input billing_report_type_enum_comparison_exp {
   _nin: [billing_report_type_enum!]
 }
 """
-columns and relationships of "billing.reports"
+Usage reported for a project and billing interval. Interpret quantities by report type; use billingGetNextInvoice for estimated charges.
 """
 type billing_reports {
   appID: uuid!
@@ -3766,7 +6574,7 @@ input billing_reports_stream_cursor_value_input {
   organizationID: uuid
 }
 """
-columns and relationships of "billing.resources"
+Project resource allocations for billing. Use configuration operations to change resources, not billing records.
 """
 type billing_resources {
   appID: uuid!
@@ -3861,7 +6669,7 @@ input billing_resources_stream_cursor_value_input {
   pitr: Int
 }
 """
-columns and relationships of "billing.time_based_usage"
+Current billable allocations by project and product. Not historical consumption or a quoted price.
 """
 type billing_time_based_usage {
   appID: uuid!
@@ -4139,7 +6947,7 @@ input bpchar_comparison_exp {
   _similar: bpchar
 }
 """
-columns and relationships of "branch_source_types"
+Kinds of source events that identify a temporary branch project under a parent project.
 """
 type branchSourceTypes {
   value: String!
@@ -4267,7 +7075,7 @@ input citext_comparison_exp {
   _similar: citext
 }
 """
-columns and relationships of "cli_tokens"
+CLI authorization records for the signed-in user. Treat tokens as credentials, not project identifiers.
 """
 type cliTokens {
   id: uuid!
@@ -4375,7 +7183,7 @@ input cliTokens_stream_cursor_value_input {
   updatedAt: timestamptz
 }
 """
-columns and relationships of "continents"
+Geographic grouping for countries in the region catalog.
 """
 type continents {
   """
@@ -4487,7 +7295,7 @@ input continents_stream_cursor_value_input {
   name: String
 }
 """
-columns and relationships of "countries"
+Country codes and names for hosting locations. Join to regions by country code.
 """
 type countries {
   """
@@ -4672,7 +7480,7 @@ enum cursor_ordering {
   DESC
 }
 """
-columns and relationships of "deployment_logs"
+Log messages for legacy deployments. Filter by deployment ID and order by creation time to follow execution.
 """
 type deploymentLogs {
   id: uuid!
@@ -4777,7 +7585,7 @@ input deploymentLogs_stream_cursor_value_input {
   createdAt: timestamptz
 }
 """
-Table that keeps track of deployments done by watchtower
+Legacy Git deployment records with separate migration, metadata and function stages. See unifiedDeployments for history including pipeline runs.
 """
 type deployments {
   id: uuid!
@@ -5063,7 +7871,7 @@ input deployments_stream_cursor_value_input {
   createdAt: timestamptz
 }
 """
-columns and relationships of "feature_flags"
+Project-specific feature switches. Check each description before enabling a feature.
 """
 type featureFlags {
   id: uuid!
@@ -5438,7 +8246,7 @@ enum files_update_column {
 }
 scalar float64
 """
-columns and relationships of "github_app_installations"
+GitHub App installations linked to an account. Install the GitHub App and grant repository access before connecting a project.
 """
 type githubAppInstallations {
   id: uuid!
@@ -5649,7 +8457,7 @@ enum githubAppInstallations_update_column {
   _PLACEHOLDER
 }
 """
-columns and relationships of "github_repositories"
+Repositories accessible via the GitHub App. Match fullName (owner/repository), then pass externalGithubAppRepositoryNodeId to connectGithubRepo as githubNodeID.
 """
 type githubRepositories {
   id: uuid!
@@ -5843,24 +8651,92 @@ input jsonb_comparison_exp {
   _neq: jsonb
   _nin: [jsonb!]
 }
+"""
+A map of string keys to string values.
+"""
 scalar labels
 """
 mutation root
 """
 type mutation_root {
+  """
+  Change an existing paid subscription to a public plan as an administrator. This affects charges.
+  For a free organization use billingUpgradeFreeOrganization instead.
+  """
   billingChangeOrganizationPlan(organizationID: uuid!, planID: uuid!): Boolean!
+  """
+  Create an organization on a public plan. Free creation returns an empty string. For paid plans
+  use the returned client secret for checkout, then pass the checkout session ID to
+  billingPostOrganizationRequest. Use an allowed redirect URL.
+  """
   billingCreateOrganizationRequest(organizationName: String!, planID: uuid!, redirectURL: String!): String!
+  """
+  Permanently delete the project identified by appID. Requires organization admin access. Verify
+  the project and back up data first. To stop it temporarily, pause instead.
+  """
   billingDeleteApp(appID: uuid!): Boolean!
+  """
+  Permanently delete the organization and schedule cancellation of its paid subscription. Requires
+  admin access. Review projects and billing before confirming.
+  """
   billingDeleteOrganization(organizationID: uuid!): Boolean!
+  """
+  Check the checkout session and finalize the organization request. Inspect Status: OPEN needs
+  checkout, EXPIRED needs a new request and COMPLETED returns the organization slug.
+  """
   billingPostOrganizationRequest(sessionID: String!): PostOrganizationRequestResponse!
+  """
+  Move a project and its billing to another organization. Requires admin access on both sides and
+  healthy organizations. Pause before moving to a free organization. Remove branch projects before
+  moving their parent.
+  """
   billingTransferApp(appID: uuid!, organizationID: uuid!): Boolean!
+  """
+  Start paid checkout for a free organization as an administrator. Use the returned client secret
+  for checkout and billingPostOrganizationRequest to check the session. Paused projects do not
+  automatically resume.
+  """
   billingUpgradeFreeOrganization(organizationID: uuid!, planID: uuid!, redirectURL: String!): String!
+  """
+  Request a physical backup for point-in-time recovery. Check getPiTRBaseBackups for available backups.
+  """
   backupApplicationDatabasePiTR(appID: String!): Boolean!
+  """
+  Connect a project to GitHub using the repository node ID, not the database UUID. Specify the
+  base folder and production branch. Configure automaticDeploys on the project to control
+  deployments on push.
+  """
   connectGithubRepo(appID: uuid!, githubNodeID: String!, baseFolder: String!, productionBranch: String!): Boolean!
+  """
+  Creates an API key for the organization on behalf of the calling user,
+  granting the given scopes. The plaintext key is returned only in this
+  response.
+  """
   createAPIKey(organizationID: uuid!, description: String!, scopes: [APIKeyScope!]!): APIKey!
+  """
+  Rotate the project database password. Update connection strings that use the old password. Pass
+  the secret as a variable and do not log it.
+  """
   resetPostgresPassword(appID: String!, newPassword: String!): Boolean!
+  """
+  This replaces data in the target database. Back up the target before proceeding.
+  Schedules a logical restore of the application database from `backupID`, a
+  completed backup of `fromAppID` when set, otherwise of `appID`.
+  Returns `true` once the restore is accepted, not when it finishes. Progress
+  and the outcome are reported through the app state (Restoring, then Live or
+  Errored). A restore or backup already running for the app is rejected.
+  """
   restoreApplicationDatabase(appID: String!, fromAppID: String, backupID: String!): Boolean!
+  """
+  Restore the target database to recoveryTarget using point-in-time recovery. This replaces data.
+  Set fromAppID to restore from another project.
+  If `baseBackupName` is not provided, we will attempt to determine the base backup
+  by using the newest backup that is older than `recoveryTarget`
+  """
   restoreApplicationDatabasePiTR(appID: String!, fromAppID: String, recoveryTarget: Timestamp!, baseBackupName: String): Boolean!
+  """
+  Revokes an active API key that belongs to the organization.
+  """
   revokeAPIKey(organizationID: uuid!, keyID: uuid!): Boolean!
   """
   delete single row from the table: "auth.refresh_tokens"
@@ -6317,7 +9193,12 @@ type mutation_root {
   """
   delete single row from the table: "run_service"
   """
-  deleteRunService(id: uuid!): run_service
+  deleteRunService(
+    """
+    Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+    """
+    id: uuid!
+  ): run_service
   """
   delete data from the table: "run_service"
   """
@@ -6533,15 +9414,62 @@ type mutation_root {
     """
     where: organization_members_bool_exp
   ): [organization_members!]!
-  changeDatabaseVersion(appID: uuid!, version: String!, force: Boolean): Boolean!
+  """
+  Request a PostgreSQL major version upgrade on a live project. Back up data first. Use a newer
+  supported version and monitor appStates for migration progress. Do not use updateConfig for
+  major upgrades.
+  """
+  changeDatabaseVersion(appID: uuid!, version: String!,
+    """
+    Bypasses version and live-state guards. Leave unset for normal upgrades.
+    """
+    force: Boolean
+  ): Boolean!
+  """
+  Remove the configuration of one Run service by project and service UUID. This is destructive.
+  Check the service ID before deleting.
+  """
   deleteRunServiceConfig(appID: uuid!, serviceID: uuid!): ConfigRunServiceConfig
+  """
+  Remove a secret by key. Remove references in project and Run service configurations first or
+  validation can reject the deletion.
+  """
   deleteSecret(appID: uuid!, key: String!): ConfigEnvironmentVariable
+  """
+  Create a Run service on a live project. Choose a unique service name and provide its container
+  image. Save the returned serviceID for updates and logs.
+  """
   insertRunServiceConfig(appID: uuid!, config: ConfigRunServiceConfigInsertInput!): InsertRunServiceConfigResponse!
+  """
+  Add a named project secret. Reference it as {{ secrets.NAME }} in configuration. Pass sensitive
+  values as variables; do not log the response.
+  """
   insertSecret(appID: uuid!, secret: ConfigEnvironmentVariableInsertInput!): ConfigEnvironmentVariable!
+  """
+  Replace the entire project configuration from a JSON string, not a patch. Read configRawJSON
+  with resolve: false first to preserve secret references. Omitted settings can reset to defaults.
+  """
   replaceConfigRawJSON(appID: uuid!, rawJSON: String!): String!
+  """
+  Replace all settings for a Run service. Use updateRunServiceConfig instead to keep unspecified
+  settings.
+  """
   replaceRunServiceConfig(appID: uuid!, serviceID: uuid!, config: ConfigRunServiceConfigInsertInput!): ConfigRunServiceConfig!
+  """
+  Patch project settings. Omitted fields keep their values. Read config with resolve: false first,
+  then send only the changes. The merged configuration must validate. Service changes may trigger
+  redeployments and additional charges.
+  """
   updateConfig(appID: uuid!, config: ConfigConfigUpdateInput!): ConfigConfig!
+  """
+  Patch an existing Run service by serviceID. Read its unresolved configuration first. Omitted
+  fields keep their values. Changes can restart the service.
+  """
   updateRunServiceConfig(appID: uuid!, serviceID: uuid!, config: ConfigRunServiceConfigUpdateInput!): ConfigRunServiceConfig!
+  """
+  Rotate an existing secret by name. Project and Run service settings must still validate after
+  substitution. Do not log the returned value.
+  """
   updateSecret(appID: uuid!, secret: ConfigEnvironmentVariableInsertInput!): ConfigEnvironmentVariable!
 }
 """
@@ -6605,7 +9533,7 @@ input organization_costs_thresholds_enum_comparison_exp {
   _nin: [organization_costs_thresholds_enum!]
 }
 """
-columns and relationships of "organization_member_invites"
+Pending invitations do not grant access. An admin uses insertOrganizationMemberInvite with organizationID, email and role. The recipient accepts with organizationMemberInviteAccept(args: {id: $inviteID}) using the invited email. Delete the invitation to decline or cancel.
 """
 type organization_member_invites {
   id: uuid!
@@ -6807,12 +9735,15 @@ input organization_member_invites_updates {
   where: organization_member_invites_bool_exp!
 }
 """
-columns and relationships of "organization_members"
+Current organization memberships. ADMIN can manage invitations and roles. Use updateOrganizationMember to change a role or deleteOrganizationMember to remove a member. An organization must retain an administrator.
 """
 type organization_members {
   id: uuid!
   createdAt: timestamptz!
   updatedAt: timestamptz!
+  """
+  Organization UUID. The GraphQL field is spelled organizatonID on membership records.
+  """
   organizatonID: uuid!
   userID: uuid!
   role: organization_members_role_enum!
@@ -6843,6 +9774,9 @@ input organization_members_bool_exp {
   id: uuid_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
+  """
+  Organization UUID. The GraphQL field is spelled organizatonID on membership records.
+  """
   organizatonID: uuid_comparison_exp
   userID: uuid_comparison_exp
   role: organization_members_role_enum_comparison_exp
@@ -6856,6 +9790,9 @@ input organization_members_max_order_by {
   id: order_by
   createdAt: order_by
   updatedAt: order_by
+  """
+  Organization UUID. The GraphQL field is spelled organizatonID on membership records.
+  """
   organizatonID: order_by
   userID: order_by
 }
@@ -6866,6 +9803,9 @@ input organization_members_min_order_by {
   id: order_by
   createdAt: order_by
   updatedAt: order_by
+  """
+  Organization UUID. The GraphQL field is spelled organizatonID on membership records.
+  """
   organizatonID: order_by
   userID: order_by
 }
@@ -6889,6 +9829,9 @@ input organization_members_order_by {
   id: order_by
   createdAt: order_by
   updatedAt: order_by
+  """
+  Organization UUID. The GraphQL field is spelled organizatonID on membership records.
+  """
   organizatonID: order_by
   userID: order_by
   role: order_by
@@ -6938,7 +9881,7 @@ enum organization_members_select_column {
   """
   updatedAt
   """
-  column name
+  Organization UUID. The GraphQL field is spelled organizatonID on membership records.
   """
   organizatonID
   """
@@ -6976,6 +9919,9 @@ input organization_members_stream_cursor_value_input {
   id: uuid
   createdAt: timestamptz
   updatedAt: timestamptz
+  """
+  Organization UUID. The GraphQL field is spelled organizatonID on membership records.
+  """
   organizatonID: uuid
   userID: uuid
   role: organization_members_role_enum
@@ -6991,7 +9937,7 @@ input organization_members_updates {
   where: organization_members_bool_exp!
 }
 """
-columns and relationships of "organization_new_request"
+Pending checkout for organization creation or upgrade. Pass the session ID to billingPostOrganizationRequest to check progress.
 """
 type organization_new_request {
   id: uuid!
@@ -7124,7 +10070,7 @@ input organization_status_enum_comparison_exp {
   _nin: [organization_status_enum!]
 }
 """
-columns and relationships of "organizations"
+Organization that owns projects, membership and billing. Use billingCreateOrganizationRequest to create one. Use the organization UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and entitlements.
 """
 type organizations {
   id: uuid!
@@ -7132,7 +10078,13 @@ type organizations {
   updatedAt: timestamptz!
   name: String!
   slug: String!
+  """
+  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  """
   planID: uuid!
+  """
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+  """
   status: organization_status_enum!
   threshold: Int!
   current_threshold: organization_costs_thresholds_enum!
@@ -7170,7 +10122,7 @@ type organizations {
     where: regions_allowed_organization_bool_exp
   ): [regions_allowed_organization!]!
   """
-  An array relationship
+  Projects owned and billed by this organization.
   """
   apps(
     """
@@ -7199,7 +10151,7 @@ type organizations {
     where: apps_bool_exp
   ): [apps!]!
   """
-  An array relationship
+  Outstanding invitations. An invitation does not confer access.
   """
   invites(
     """
@@ -7228,7 +10180,7 @@ type organizations {
     where: organization_member_invites_bool_exp
   ): [organization_member_invites!]!
   """
-  An array relationship
+  Current members and their organization roles. Pending invitations are separate.
   """
   members(
     """
@@ -7291,7 +10243,13 @@ input organizations_bool_exp {
   updatedAt: timestamptz_comparison_exp
   name: String_comparison_exp
   slug: String_comparison_exp
+  """
+  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  """
   planID: uuid_comparison_exp
+  """
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+  """
   status: organization_status_enum_comparison_exp
   threshold: Int_comparison_exp
   current_threshold: organization_costs_thresholds_enum_comparison_exp
@@ -7316,6 +10274,9 @@ input organizations_max_order_by {
   updatedAt: order_by
   name: order_by
   slug: order_by
+  """
+  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  """
   planID: order_by
   threshold: order_by
 }
@@ -7328,6 +10289,9 @@ input organizations_min_order_by {
   updatedAt: order_by
   name: order_by
   slug: order_by
+  """
+  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  """
   planID: order_by
   threshold: order_by
 }
@@ -7353,7 +10317,13 @@ input organizations_order_by {
   updatedAt: order_by
   name: order_by
   slug: order_by
+  """
+  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  """
   planID: order_by
+  """
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+  """
   status: order_by
   threshold: order_by
   current_threshold: order_by
@@ -7394,11 +10364,11 @@ enum organizations_select_column {
   """
   slug
   """
-  column name
+  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
   """
   planID
   """
-  column name
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
   """
   status
   """
@@ -7457,7 +10427,13 @@ input organizations_stream_cursor_value_input {
   updatedAt: timestamptz
   name: String
   slug: String
+  """
+  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  """
   planID: uuid
+  """
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+  """
   status: organization_status_enum
   threshold: Int
   current_threshold: organization_costs_thresholds_enum
@@ -7533,7 +10509,7 @@ input pipelineRunStatus_enum_comparison_exp {
   _nin: [pipelineRunStatus_enum!]
 }
 """
-columns and relationships of "pipeline_runs"
+Deployment and branch automation jobs. Use insertPipelineRun for a backend build. Follow status and fetch getPipelineRunLogs with the project and run IDs. Order by createdAt descending for recent runs.
 """
 type pipelineRuns {
   id: uuid!
@@ -7543,12 +10519,18 @@ type pipelineRuns {
   startedAt: timestamptz
   endedAt: timestamptz
   status: pipelineRunStatus_enum!
+  """
+  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  """
   input(
     """
     JSON select path
     """
     path: String
   ): jsonb!
+  """
+  Progress details within the current pipeline status.
+  """
   substatus(
     """
     JSON select path
@@ -7599,7 +10581,13 @@ input pipelineRuns_bool_exp {
   startedAt: timestamptz_comparison_exp
   endedAt: timestamptz_comparison_exp
   status: pipelineRunStatus_enum_comparison_exp
+  """
+  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  """
   input: jsonb_comparison_exp
+  """
+  Progress details within the current pipeline status.
+  """
   substatus: jsonb_comparison_exp
   metadata: jsonb_comparison_exp
   appId: uuid_comparison_exp
@@ -7618,6 +10606,9 @@ enum pipelineRuns_constraint {
 input type for inserting data into table "pipeline_runs"
 """
 input pipelineRuns_insert_input {
+  """
+  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  """
   input: jsonb
   app: apps_obj_rel_insert_input
 }
@@ -7631,7 +10622,13 @@ input pipelineRuns_max_order_by {
   name: order_by
   startedAt: order_by
   endedAt: order_by
+  """
+  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  """
   input: order_by
+  """
+  Progress details within the current pipeline status.
+  """
   substatus: order_by
   metadata: order_by
   appId: order_by
@@ -7646,7 +10643,13 @@ input pipelineRuns_min_order_by {
   name: order_by
   startedAt: order_by
   endedAt: order_by
+  """
+  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  """
   input: order_by
+  """
+  Progress details within the current pipeline status.
+  """
   substatus: order_by
   metadata: order_by
   appId: order_by
@@ -7683,7 +10686,13 @@ input pipelineRuns_order_by {
   startedAt: order_by
   endedAt: order_by
   status: order_by
+  """
+  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  """
   input: order_by
+  """
+  Progress details within the current pipeline status.
+  """
   substatus: order_by
   metadata: order_by
   appId: order_by
@@ -7722,11 +10731,11 @@ enum pipelineRuns_select_column {
   """
   status
   """
-  column name
+  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
   """
   input
   """
-  column name
+  Progress details within the current pipeline status.
   """
   substatus
   """
@@ -7762,7 +10771,13 @@ input pipelineRuns_stream_cursor_value_input {
   startedAt: timestamptz
   endedAt: timestamptz
   status: pipelineRunStatus_enum
+  """
+  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  """
   input: jsonb
+  """
+  Progress details within the current pipeline status.
+  """
   substatus: jsonb
   metadata: jsonb
   appId: uuid
@@ -7777,13 +10792,16 @@ enum pipelineRuns_update_column {
   _PLACEHOLDER
 }
 """
-columns and relationships of "plans"
+Organization subscription plans and project entitlements. Pick a current public plan ID for checkout. A deprecated plan can still apply to existing organizations.
 """
 type plans {
   id: uuid!
   createdAt: timestamptz!
   upatedAt: timestamptz!
   name: String!
+  """
+  Free organizations can request at most one live project at a time.
+  """
   isFree: Boolean!
   featureBackupEnabled: Boolean!
   featureMaxDbSize: Int!
@@ -7795,6 +10813,9 @@ type plans {
   isPublic: Boolean!
   deprecated: Boolean!
   slaLevel: sla_level_enum!
+  """
+  Ticket severities available to this organization. Match values to supportSeverities before submitting.
+  """
   supportAllowedSeverities: [String!]!
   """
   An array relationship
@@ -7837,6 +10858,9 @@ input plans_bool_exp {
   createdAt: timestamptz_comparison_exp
   upatedAt: timestamptz_comparison_exp
   name: String_comparison_exp
+  """
+  Free organizations can request at most one live project at a time.
+  """
   isFree: Boolean_comparison_exp
   featureBackupEnabled: Boolean_comparison_exp
   featureMaxDbSize: Int_comparison_exp
@@ -7848,6 +10872,9 @@ input plans_bool_exp {
   isPublic: Boolean_comparison_exp
   deprecated: Boolean_comparison_exp
   slaLevel: sla_level_enum_comparison_exp
+  """
+  Ticket severities available to this organization. Match values to supportSeverities before submitting.
+  """
   supportAllowedSeverities: String_array_comparison_exp
   organizations: organizations_bool_exp
 }
@@ -7859,6 +10886,9 @@ input plans_order_by {
   createdAt: order_by
   upatedAt: order_by
   name: order_by
+  """
+  Free organizations can request at most one live project at a time.
+  """
   isFree: order_by
   featureBackupEnabled: order_by
   featureMaxDbSize: order_by
@@ -7870,6 +10900,9 @@ input plans_order_by {
   isPublic: order_by
   deprecated: order_by
   slaLevel: order_by
+  """
+  Ticket severities available to this organization. Match values to supportSeverities before submitting.
+  """
   supportAllowedSeverities: order_by
   organizations_aggregate: organizations_aggregate_order_by
 }
@@ -7894,7 +10927,7 @@ enum plans_select_column {
   """
   name
   """
-  column name
+  Free organizations can request at most one live project at a time.
   """
   isFree
   """
@@ -7938,7 +10971,7 @@ enum plans_select_column {
   """
   slaLevel
   """
-  column name
+  Ticket severities available to this organization. Match values to supportSeverities before submitting.
   """
   supportAllowedSeverities
 }
@@ -7963,6 +10996,9 @@ input plans_stream_cursor_value_input {
   createdAt: timestamptz
   upatedAt: timestamptz
   name: String
+  """
+  Free organizations can request at most one live project at a time.
+  """
   isFree: Boolean
   featureBackupEnabled: Boolean
   featureMaxDbSize: Int
@@ -7974,32 +11010,170 @@ input plans_stream_cursor_value_input {
   isPublic: Boolean
   deprecated: Boolean
   slaLevel: sla_level_enum
+  """
+  Ticket severities available to this organization. Match values to supportSeverities before submitting.
+  """
   supportAllowedSeverities: [String!]
 }
 type query_root {
+  """
+  Preview the next invoice for a paid organization as an administrator. This is an estimate, not a
+  payment or a finalized bill.
+  """
   billingGetNextInvoice(organizationID: uuid!): InvoiceSummary
+  """
+  Create a temporary Stripe billing portal URL for an organization administrator. Open it
+  privately to manage payment details and invoices.
+  """
   billingOrganizationCustomePortal(organizationID: uuid!): String!
+  """
+  Returns the CNAME the hostname resolves to.
+  If the hostname cannot be resolved or isn't a CNAME, returns empty
+  """
   dnsLookupCNAME(hostname: String!): String!
+  """
+  Get a temporary download URL for a logical backup belonging to this project. The default
+  lifetime is 15 minutes. Treat the URL as a secret.
+  """
   getBackupPresignedURL(appID: String!, backupID: String!, expireInMinutes: Int): BackupPresignedURL!
+  """
+  Total CPU seconds consumed by the project in the selected time window, not CPU utilization as a
+  percentage.
+  """
   getCPUSecondsUsage(appID: String!, from: Timestamp, to: Timestamp): Metrics!
+  """
+  Outbound traffic in bytes over the window. Supply both the UUID and the subdomain of the same
+  project.
+  """
   getEgressVolume(appID: String!, subdomain: String!, from: Timestamp, to: Timestamp): Metrics!
+  """
+  Total project function execution time in seconds across calls in the selected window.
+  """
   getFunctionsDuration(appID: String!, from: Timestamp, to: Timestamp): Metrics!
+  """
+  Returns a time series of the given `percentile` of `metric` over the
+  selected window. `percentile` must be in `[0, 1]`. `groupBy` returns one
+  series per combination of label values (the `le` bucket label is always
+  preserved internally — callers don't need to pass it). `route` is a
+  regex matched against the function route.
+
+  `intervalMs`, `maxDataPoints` and `minInterval` override how Grafana
+  resolves `$__interval` / `$__rate_interval` (step ≈ range/maxDataPoints,
+  floored to `minInterval`). When omitted, the defaults are
+  `maxDataPoints=600` (clamped to `[200, 2000]`), `intervalMs` derived
+  from the range, and no `minInterval` floor. `minInterval` is a
+  Prometheus duration string (e.g. `"2m"`) and must match the dashboard
+  panel to render an identical series.
+  """
   getFunctionsHistogramMetric(appID: String!, metric: FunctionsHistogramMetric!, percentile: float64!, groupBy: [FunctionsLabel!], route: String!, from: Timestamp, to: Timestamp, intervalMs: Int, maxDataPoints: Int, minInterval: String): [FunctionsMetricSeries!]!
+  """
+  Returns a single aggregated value for `metric` over the selected window
+  (`from`/`to`, defaulting to the last hour). `groupBy` returns one item per
+  combination of label values; without it the result has exactly one item
+  with empty labels. `route` is a regex matched against the function route.
+
+  All four `FunctionsAggregate` values are supported. `INVOCATIONS + AVG`
+  is rejected (always evaluates to 1).
+  """
   getFunctionsInstantMetric(appID: String!, metric: FunctionsMetric!, aggregate: FunctionsAggregate!, groupBy: [FunctionsLabel!], route: String!, from: Timestamp, to: Timestamp): [FunctionsMetricValue!]!
+  """
+  Count calls to project functions in the time window. Use getFunctionsRangeMetric for a time
+  series.
+  """
   getFunctionsInvocations(appID: String!, from: Timestamp, to: Timestamp): Metrics!
+  """
+  Returns functions logs for a given application, filtered by function path.
+  If `from` and `to` are not provided, they default to an hour ago and now, respectively.
+  """
   getFunctionsLogs(appID: String!, path: String!, regexFilter: String, from: Timestamp, to: Timestamp): [Log!]!
+  """
+  Returns a time series for `metric` over the selected window. `groupBy`
+  returns one series per combination of label values. `route` is a regex
+  matched against the function route.
+
+  All four `FunctionsAggregate` values are supported. `INVOCATIONS + AVG`
+  is rejected (always evaluates to 1).
+
+  `intervalMs`, `maxDataPoints` and `minInterval` override how Grafana
+  resolves `$__interval` / `$__rate_interval` (step ≈ range/maxDataPoints,
+  floored to `minInterval`). When omitted, the defaults are
+  `maxDataPoints=600` (clamped to `[200, 2000]`), `intervalMs` derived
+  from the range, and no `minInterval` floor. `minInterval` is a
+  Prometheus duration string (e.g. `"2m"`) and must match the dashboard
+  panel to render an identical series.
+  """
   getFunctionsRangeMetric(appID: String!, metric: FunctionsMetric!, aggregate: FunctionsAggregate!, groupBy: [FunctionsLabel!], route: String!, from: Timestamp, to: Timestamp, intervalMs: Int, maxDataPoints: Int, minInterval: String): [FunctionsMetricSeries!]!
+  """
+  Volume of project logs in bytes over the selected time window. To read individual lines use
+  logs.
+  """
   getLogsVolume(appID: String!, from: Timestamp, to: Timestamp): Metrics!
+  """
+  List physical base backups for point-in-time recovery. Use the name, not a logical backup ID, as
+  baseBackupName when restoring.
+  """
   getPiTRBaseBackups(appID: String!): [PiTRBaseBackup!]!
+  """
+  Returns pipeline run logs for a given application and pipeline run.
+  If `from` and `to` are not provided, they default to an hour ago and now, respectively.
+  """
   getPipelineRunLogs(appID: String!, pipelineRunID: String!, from: Timestamp, to: Timestamp): [PipelineRunLog!]!
+  """
+  Provisioned PostgreSQL disk capacity in bytes at time t, not remaining free space.
+  """
   getPostgresVolumeCapacity(appID: String!, t: Timestamp): Metrics!
+  """
+  Used PostgreSQL disk space in bytes at time t. Compare with getPostgresVolumeCapacity at the
+  same time.
+  """
   getPostgresVolumeUsage(appID: String!, t: Timestamp): Metrics!
+  """
+  Inspect service health for a project. Check replica readiness and container errors. This is
+  distinct from the lifecycle state in appStates.
+  """
   getProjectStatus(appID: String!): ProjectStatusResponse!
+  """
+  List service names with recent logs for this project. Pass a name as the service filter to logs.
+  """
   getServiceLabelValues(appID: String!): [String!]!
+  """
+  Count project requests in the time window, excluding Functions. Use getFunctionsInvocations for
+  those.
+  """
   getTotalRequests(appID: String!, from: Timestamp, to: Timestamp): Metrics!
+  """
+  Read project usage over a time window. Requires privileged access; use getUsageForOrganization
+  for organization totals.
+  """
   getUsageForApp(appID: String!, from: Timestamp, to: Timestamp): UsageSummary!
+  """
+  Sum project usage for an organization over a time window. Returns resource consumption, not
+  prices.
+  """
   getUsageForOrganization(organizationID: String!, from: Timestamp, to: Timestamp): UsageSummary!
-  logs(appID: String!, service: String, regexFilter: String, from: Timestamp, to: Timestamp): [Log!]!
+  """
+  Returns logs for a given application. If `service` is not provided all services are returned.
+  If `from` and `to` are not provided, they default to an hour ago and now, respectively.
+  """
+  logs(
+    """
+    Project UUID as a string, not its subdomain.
+    """
+    appID: String!
+
+    """
+    Limit to one service name.
+    """
+    service: String
+
+    """
+    Regular expression to filter log messages.
+    """
+    regexFilter: String
+  from: Timestamp, to: Timestamp): [Log!]!
+  """
+  Returns system logs for a given application
+  """
   systemLogs(appID: String!, action: String!, from: Timestamp, to: Timestamp): [Log!]!
   """
   fetch data from the table: "auth.refresh_tokens"
@@ -8450,7 +11624,12 @@ type query_root {
   """
   fetch data from the table: "apps" using primary key columns
   """
-  app(id: uuid!): apps
+  app(
+    """
+    Project UUID, used as appID by configuration, logs, backups and billing operations.
+    """
+    id: uuid!
+  ): apps
   """
   fetch data from the table: "backups"
   """
@@ -8483,7 +11662,12 @@ type query_root {
   """
   fetch data from the table: "backups" using primary key columns
   """
-  backup(id: uuid!): backups
+  backup(
+    """
+    Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+    """
+    id: uuid!
+  ): backups
   """
   fetch data from the table: "branch_source_types"
   """
@@ -9087,7 +12271,12 @@ type query_root {
   """
   fetch data from the table: "run_service" using primary key columns
   """
-  runService(id: uuid!): run_service
+  runService(
+    """
+    Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+    """
+    id: uuid!
+  ): run_service
   """
   fetch aggregated fields from the table: "run_service"
   """
@@ -9770,12 +12959,65 @@ type query_root {
     """
     where: supportTickets_bool_exp
   ): supportTickets_aggregate!
+  """
+  Read project secrets. Select names only unless values are required. Do not print secret values
+  or include them in logs.
+  """
   appSecrets(appID: uuid!): [ConfigEnvironmentVariable!]!
-  config(appID: uuid!, resolve: Boolean!): ConfigConfig
-  configRawJSON(appID: uuid!, resolve: Boolean!): String!
-  runServiceConfig(appID: uuid!, serviceID: uuid!, resolve: Boolean!): ConfigRunServiceConfig
-  runServiceConfigRawJSON(appID: uuid!, serviceID: uuid!, resolve: Boolean!): String!
-  runServiceConfigs(appID: uuid!, resolve: Boolean!): [ConfigRunServiceConfigWithID!]!
+  """
+  Read project settings. Start with resolve: false to keep secret placeholders. Resolving can
+  expose credentials. Use updateConfig to patch selected settings.
+  """
+  config(appID: uuid!,
+    """
+    False keeps secret references; true substitutes sensitive values.
+    """
+    resolve: Boolean!
+  ): ConfigConfig
+  """
+  Read the project configuration as a JSON string. Use resolve: false to preserve secret
+  references before editing. Prefer config for selected fields.
+  """
+  configRawJSON(appID: uuid!,
+    """
+    False keeps secret references; true substitutes sensitive values.
+    """
+    resolve: Boolean!
+  ): String!
+  """
+  Read a Run service by project UUID and service UUID. Use resolve: false to keep secret
+  references. Discover service IDs with runServiceConfigs.
+  """
+  runServiceConfig(appID: uuid!, serviceID: uuid!,
+    """
+    False keeps secret references; true substitutes sensitive values.
+    """
+    resolve: Boolean!
+  ): ConfigRunServiceConfig
+  """
+  Read one Run service configuration as a JSON string. Use resolve: false when editing to retain
+  secret placeholders.
+  """
+  runServiceConfigRawJSON(appID: uuid!, serviceID: uuid!,
+    """
+    False keeps secret references; true substitutes sensitive values.
+    """
+    resolve: Boolean!
+  ): String!
+  """
+  List a project’s Run service IDs and settings. Use resolve: false to avoid exposing secret
+  values.
+  """
+  runServiceConfigs(appID: uuid!,
+    """
+    False keeps secret references; true substitutes sensitive values.
+    """
+    resolve: Boolean!
+  ): [ConfigRunServiceConfigWithID!]!
+  """
+  Read platform-managed settings for a project. For user-configurable service settings use config
+  instead.
+  """
   systemConfig(appID: uuid!): ConfigSystemConfig
 }
 enum region_type_enum {
@@ -9799,7 +13041,7 @@ input region_type_enum_comparison_exp {
   _nin: [region_type_enum!]
 }
 """
-columns and relationships of "regions"
+Project hosting locations. Filter on active and check organization eligibility for private regions. Use the region UUID as regionId in insertApp, not the provider region name.
 """
 type regions {
   id: uuid!
@@ -9807,9 +13049,15 @@ type regions {
   countryCode: String!
   isGdprCompliant: Boolean!
   awsName: String!
+  """
+  Whether the region is open for provisioning new projects.
+  """
   active: Boolean!
   type: region_type_enum!
   description: String
+  """
+  Base domain used with the project subdomain and service to construct service URLs.
+  """
   domain: String!
   name: String!
   """
@@ -9884,7 +13132,7 @@ input regions_aggregate_order_by {
   min: regions_min_order_by
 }
 """
-columns and relationships of "regions_allowed_organization"
+Grants an organization access to a private hosting region.
 """
 type regions_allowed_organization {
   id: uuid!
@@ -10026,9 +13274,15 @@ input regions_bool_exp {
   countryCode: String_comparison_exp
   isGdprCompliant: Boolean_comparison_exp
   awsName: String_comparison_exp
+  """
+  Whether the region is open for provisioning new projects.
+  """
   active: Boolean_comparison_exp
   type: region_type_enum_comparison_exp
   description: String_comparison_exp
+  """
+  Base domain used with the project subdomain and service to construct service URLs.
+  """
   domain: String_comparison_exp
   name: String_comparison_exp
   country: countries_bool_exp
@@ -10044,8 +13298,14 @@ input regions_max_order_by {
   countryCode: order_by
   isGdprCompliant: order_by
   awsName: order_by
+  """
+  Whether the region is open for provisioning new projects.
+  """
   active: order_by
   description: order_by
+  """
+  Base domain used with the project subdomain and service to construct service URLs.
+  """
   domain: order_by
   name: order_by
 }
@@ -10058,8 +13318,14 @@ input regions_min_order_by {
   countryCode: order_by
   isGdprCompliant: order_by
   awsName: order_by
+  """
+  Whether the region is open for provisioning new projects.
+  """
   active: order_by
   description: order_by
+  """
+  Base domain used with the project subdomain and service to construct service URLs.
+  """
   domain: order_by
   name: order_by
 }
@@ -10072,9 +13338,15 @@ input regions_order_by {
   countryCode: order_by
   isGdprCompliant: order_by
   awsName: order_by
+  """
+  Whether the region is open for provisioning new projects.
+  """
   active: order_by
   type: order_by
   description: order_by
+  """
+  Base domain used with the project subdomain and service to construct service URLs.
+  """
   domain: order_by
   name: order_by
   country: countries_order_by
@@ -10106,7 +13378,7 @@ enum regions_select_column {
   """
   awsName
   """
-  column name
+  Whether the region is open for provisioning new projects.
   """
   active
   """
@@ -10118,7 +13390,7 @@ enum regions_select_column {
   """
   description
   """
-  column name
+  Base domain used with the project subdomain and service to construct service URLs.
   """
   domain
   """
@@ -10148,16 +13420,25 @@ input regions_stream_cursor_value_input {
   countryCode: String
   isGdprCompliant: Boolean
   awsName: String
+  """
+  Whether the region is open for provisioning new projects.
+  """
   active: Boolean
   type: region_type_enum
   description: String
+  """
+  Base domain used with the project subdomain and service to construct service URLs.
+  """
   domain: String
   name: String
 }
 """
-columns and relationships of "run_service"
+A Run service belongs to one project. Use insertRunServiceConfig to create one. Read its settings with runServiceConfig and patch with updateRunServiceConfig. Review the service and its data before deleting.
 """
 type run_service {
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
   id: uuid!
   createdAt: timestamptz!
   updatedAt: timestamptz!
@@ -10167,7 +13448,16 @@ type run_service {
   An object relationship
   """
   app: apps!
-  config(resolve: Boolean!): ConfigRunServiceConfig
+  """
+  Read a Run service by project UUID and service UUID. Use resolve: false to keep secret
+  references. Discover service IDs with runServiceConfigs.
+  """
+  config(
+    """
+    False keeps secret references; true substitutes sensitive values.
+    """
+    resolve: Boolean!
+  ): ConfigRunServiceConfig
 }
 """
 aggregated selection of "run_service"
@@ -10208,6 +13498,9 @@ input run_service_bool_exp {
   _and: [run_service_bool_exp!]
   _not: run_service_bool_exp
   _or: [run_service_bool_exp!]
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
   id: uuid_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
@@ -10219,6 +13512,9 @@ input run_service_bool_exp {
 aggregate max on columns
 """
 type run_service_max_fields {
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
   id: uuid
   createdAt: timestamptz
   updatedAt: timestamptz
@@ -10229,6 +13525,9 @@ type run_service_max_fields {
 order by max() on columns of table "run_service"
 """
 input run_service_max_order_by {
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
   id: order_by
   createdAt: order_by
   updatedAt: order_by
@@ -10239,6 +13538,9 @@ input run_service_max_order_by {
 aggregate min on columns
 """
 type run_service_min_fields {
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
   id: uuid
   createdAt: timestamptz
   updatedAt: timestamptz
@@ -10249,6 +13551,9 @@ type run_service_min_fields {
 order by min() on columns of table "run_service"
 """
 input run_service_min_order_by {
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
   id: order_by
   createdAt: order_by
   updatedAt: order_by
@@ -10272,6 +13577,9 @@ type run_service_mutation_response {
 Ordering options when selecting data from "run_service".
 """
 input run_service_order_by {
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
   id: order_by
   createdAt: order_by
   updatedAt: order_by
@@ -10284,7 +13592,7 @@ select columns of table "run_service"
 """
 enum run_service_select_column {
   """
-  column name
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
   """
   id
   """
@@ -10321,6 +13629,9 @@ input run_service_stream_cursor_input {
 Initial value of the column from where the streaming should start
 """
 input run_service_stream_cursor_value_input {
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
   id: uuid
   createdAt: timestamptz
   updatedAt: timestamptz
@@ -10384,7 +13695,7 @@ input software_type_enum_comparison_exp {
   _nin: [software_type_enum!]
 }
 """
-columns and relationships of "software_versions"
+Available version tags by software component. Use a supported version, not the row ID, when configuring a service.
 """
 type software_versions {
   id: uuid!
@@ -11145,7 +14456,12 @@ type subscription_root {
   """
   fetch data from the table: "apps" using primary key columns
   """
-  app(id: uuid!): apps
+  app(
+    """
+    Project UUID, used as appID by configuration, logs, backups and billing operations.
+    """
+    id: uuid!
+  ): apps
   """
   fetch data from the table in a streaming manner: "apps"
   """
@@ -11197,7 +14513,12 @@ type subscription_root {
   """
   fetch data from the table: "backups" using primary key columns
   """
-  backup(id: uuid!): backups
+  backup(
+    """
+    Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+    """
+    id: uuid!
+  ): backups
   """
   fetch data from the table in a streaming manner: "backups"
   """
@@ -12143,7 +15464,12 @@ type subscription_root {
   """
   fetch data from the table: "run_service" using primary key columns
   """
-  runService(id: uuid!): run_service
+  runService(
+    """
+    Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+    """
+    id: uuid!
+  ): run_service
   """
   fetch aggregated fields from the table: "run_service"
   """
@@ -13075,7 +16401,7 @@ type subscription_root {
   ): [supportTickets!]!
 }
 """
-columns and relationships of "support.attachment_drafts"
+Before creating a ticket, use insertSupportAttachmentDraft for the organization. Reserve uploads against its ID. Unsubmitted drafts expire after 48 hours.
 """
 type supportAttachmentDrafts {
   id: uuid!
@@ -13376,7 +16702,7 @@ enum supportAttachmentDrafts_update_column {
   _PLACEHOLDER
 }
 """
-columns and relationships of "support.attachment_uploads"
+Reserve a file with insertSupportAttachmentUpload using exactly one of draftID or ticketID. Upload through Storage to support_tickets_attachments with the reservation ID as the file ID and the same role. Complete or discard every draft upload before submitting.
 """
 type supportAttachmentUploads {
   id: uuid!
@@ -13387,6 +16713,9 @@ type supportAttachmentUploads {
   createdAt: timestamptz!
   claimedAt: timestamptz
   draftID: uuid
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: timestamptz
   """
   An object relationship
@@ -13458,6 +16787,9 @@ input supportAttachmentUploads_bool_exp {
   createdAt: timestamptz_comparison_exp
   claimedAt: timestamptz_comparison_exp
   draftID: uuid_comparison_exp
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: timestamptz_comparison_exp
   draft: supportAttachmentDrafts_bool_exp
   file: files_bool_exp
@@ -13494,6 +16826,9 @@ type supportAttachmentUploads_max_fields {
   createdAt: timestamptz
   claimedAt: timestamptz
   draftID: uuid
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: timestamptz
 }
 """
@@ -13508,6 +16843,9 @@ input supportAttachmentUploads_max_order_by {
   createdAt: order_by
   claimedAt: order_by
   draftID: order_by
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: order_by
 }
 """
@@ -13522,6 +16860,9 @@ type supportAttachmentUploads_min_fields {
   createdAt: timestamptz
   claimedAt: timestamptz
   draftID: uuid
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: timestamptz
 }
 """
@@ -13536,6 +16877,9 @@ input supportAttachmentUploads_min_order_by {
   createdAt: order_by
   claimedAt: order_by
   draftID: order_by
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: order_by
 }
 """
@@ -13581,6 +16925,9 @@ input supportAttachmentUploads_order_by {
   createdAt: order_by
   claimedAt: order_by
   draftID: order_by
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: order_by
   draft: supportAttachmentDrafts_order_by
   file: files_order_by
@@ -13629,7 +16976,7 @@ enum supportAttachmentUploads_select_column {
   """
   draftID
   """
-  column name
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
   """
   discardedAt
 }
@@ -13637,6 +16984,9 @@ enum supportAttachmentUploads_select_column {
 input type for updating data in table "support.attachment_uploads"
 """
 input supportAttachmentUploads_set_input {
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: timestamptz
 }
 """
@@ -13664,6 +17014,9 @@ input supportAttachmentUploads_stream_cursor_value_input {
   createdAt: timestamptz
   claimedAt: timestamptz
   draftID: uuid
+  """
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+  """
   discardedAt: timestamptz
 }
 """
@@ -13671,7 +17024,7 @@ update columns of table "support.attachment_uploads"
 """
 enum supportAttachmentUploads_update_column {
   """
-  column name
+  Discarded reservations are excluded from submission. Use a new reservation to replace a file.
   """
   discardedAt
 }
@@ -13686,7 +17039,7 @@ input supportAttachmentUploads_updates {
   where: supportAttachmentUploads_bool_exp!
 }
 """
-columns and relationships of "support.comments"
+Public ticket conversation. Reply with insertSupportComment using ticketID and body. A customer reply returns an active ticket to support. Do not include credentials.
 """
 type supportComments {
   id: uuid!
@@ -13926,7 +17279,7 @@ enum supportComments_update_column {
   _PLACEHOLDER
 }
 """
-columns and relationships of "support.severities"
+Impact levels for support requests. The organization plan determines which levels are available.
 """
 type supportSeverities {
   value: String!
@@ -14040,7 +17393,7 @@ input supportSeverities_stream_cursor_value_input {
   description: String
 }
 """
-columns and relationships of "support.ticket_event_kinds"
+Kinds of changes visible in ticket activity.
 """
 type supportTicketEventKinds {
   value: String!
@@ -14154,7 +17507,7 @@ input supportTicketEventKinds_stream_cursor_value_input {
   description: String
 }
 """
-columns and relationships of "support.ticket_events"
+Ticket activity history. Order by creation time to follow status, assignment and other changes.
 """
 type supportTicketEvents {
   id: uuid!
@@ -14345,7 +17698,7 @@ input supportTicketEvents_stream_cursor_value_input {
   createdAt: timestamptz
 }
 """
-columns and relationships of "support.ticket_statuses"
+Workflow states of a support ticket. See supportTicketTransitions for allowed changes.
 """
 type supportTicketStatuses {
   value: String!
@@ -14467,7 +17820,7 @@ input supportTicketStatuses_stream_cursor_value_input {
   description: String
 }
 """
-columns and relationships of "support.ticket_transitions"
+Allowed status changes by source and destination. Check customerAllowed and the current role before changing status.
 """
 type supportTicketTransitions {
   fromStatus: supportTicketStatuses_enum!
@@ -14559,10 +17912,13 @@ input supportTicketTransitions_stream_cursor_value_input {
   customerAllowed: Boolean
 }
 """
-columns and relationships of "support.tickets"
+Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final.
 """
 type supportTickets {
   id: uuid!
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: bigint!
   organizationID: uuid!
   organizationName: String!
@@ -14576,12 +17932,21 @@ type supportTickets {
   description: String!
   severity: supportSeverities_enum!
   services: [String!]!
+  """
+  Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+  """
   status: supportTicketStatuses_enum!
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Int!
   createdAt: timestamptz!
   updatedAt: timestamptz!
   resolvedAt: timestamptz
   closedAt: timestamptz
+  """
+  Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+  """
   attachmentDraftID: uuid
   """
   An object relationship
@@ -14793,7 +18158,13 @@ type supportTickets_aggregate_fields {
 aggregate avg on columns
 """
 type supportTickets_avg_fields {
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: Float
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Float
 }
 """
@@ -14804,6 +18175,9 @@ input supportTickets_bool_exp {
   _not: supportTickets_bool_exp
   _or: [supportTickets_bool_exp!]
   id: uuid_comparison_exp
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: bigint_comparison_exp
   organizationID: uuid_comparison_exp
   organizationName: String_comparison_exp
@@ -14817,12 +18191,21 @@ input supportTickets_bool_exp {
   description: String_comparison_exp
   severity: supportSeverities_enum_comparison_exp
   services: String_array_comparison_exp
+  """
+  Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+  """
   status: supportTicketStatuses_enum_comparison_exp
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Int_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
   resolvedAt: timestamptz_comparison_exp
   closedAt: timestamptz_comparison_exp
+  """
+  Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+  """
   attachmentDraftID: uuid_comparison_exp
   organization: organizations_bool_exp
   project: apps_bool_exp
@@ -14860,6 +18243,9 @@ input supportTickets_insert_input {
   description: String
   severity: supportSeverities_enum
   services: [String!]
+  """
+  Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+  """
   attachmentDraftID: uuid
   project: apps_obj_rel_insert_input
   attachments: supportAttachmentUploads_arr_rel_insert_input
@@ -14870,6 +18256,9 @@ aggregate max on columns
 """
 type supportTickets_max_fields {
   id: uuid
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: bigint
   organizationID: uuid
   organizationName: String
@@ -14881,11 +18270,17 @@ type supportTickets_max_fields {
   assigneeName: String
   title: String
   description: String
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Int
   createdAt: timestamptz
   updatedAt: timestamptz
   resolvedAt: timestamptz
   closedAt: timestamptz
+  """
+  Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+  """
   attachmentDraftID: uuid
 }
 """
@@ -14893,6 +18288,9 @@ aggregate min on columns
 """
 type supportTickets_min_fields {
   id: uuid
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: bigint
   organizationID: uuid
   organizationName: String
@@ -14904,11 +18302,17 @@ type supportTickets_min_fields {
   assigneeName: String
   title: String
   description: String
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Int
   createdAt: timestamptz
   updatedAt: timestamptz
   resolvedAt: timestamptz
   closedAt: timestamptz
+  """
+  Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+  """
   attachmentDraftID: uuid
 }
 """
@@ -14947,6 +18351,9 @@ Ordering options when selecting data from "support.tickets".
 """
 input supportTickets_order_by {
   id: order_by
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: order_by
   organizationID: order_by
   organizationName: order_by
@@ -14960,12 +18367,21 @@ input supportTickets_order_by {
   description: order_by
   severity: order_by
   services: order_by
+  """
+  Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+  """
   status: order_by
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: order_by
   createdAt: order_by
   updatedAt: order_by
   resolvedAt: order_by
   closedAt: order_by
+  """
+  Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+  """
   attachmentDraftID: order_by
   organization: organizations_order_by
   project: apps_order_by
@@ -14982,7 +18398,7 @@ enum supportTickets_select_column {
   """
   id
   """
-  column name
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
   """
   number
   """
@@ -15034,11 +18450,11 @@ enum supportTickets_select_column {
   """
   services
   """
-  column name
+  Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
   """
   status
   """
-  column name
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
   """
   version
   """
@@ -15058,7 +18474,7 @@ enum supportTickets_select_column {
   """
   closedAt
   """
-  column name
+  Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
   """
   attachmentDraftID
 }
@@ -15066,21 +18482,39 @@ enum supportTickets_select_column {
 aggregate stddev on columns
 """
 type supportTickets_stddev_fields {
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: Float
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Float
 }
 """
 aggregate stddev_pop on columns
 """
 type supportTickets_stddev_pop_fields {
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: Float
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Float
 }
 """
 aggregate stddev_samp on columns
 """
 type supportTickets_stddev_samp_fields {
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: Float
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Float
 }
 """
@@ -15101,6 +18535,9 @@ Initial value of the column from where the streaming should start
 """
 input supportTickets_stream_cursor_value_input {
   id: uuid
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: bigint
   organizationID: uuid
   organizationName: String
@@ -15114,19 +18551,34 @@ input supportTickets_stream_cursor_value_input {
   description: String
   severity: supportSeverities_enum
   services: [String!]
+  """
+  Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+  """
   status: supportTicketStatuses_enum
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Int
   createdAt: timestamptz
   updatedAt: timestamptz
   resolvedAt: timestamptz
   closedAt: timestamptz
+  """
+  Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+  """
   attachmentDraftID: uuid
 }
 """
 aggregate sum on columns
 """
 type supportTickets_sum_fields {
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: bigint
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Int
 }
 """
@@ -15142,21 +18594,39 @@ enum supportTickets_update_column {
 aggregate var_pop on columns
 """
 type supportTickets_var_pop_fields {
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: Float
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Float
 }
 """
 aggregate var_samp on columns
 """
 type supportTickets_var_samp_fields {
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: Float
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Float
 }
 """
 aggregate variance on columns
 """
 type supportTickets_variance_fields {
+  """
+  Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+  """
   number: Float
+  """
+  Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+  """
   version: Float
 }
 scalar timestamptz
@@ -15175,11 +18645,14 @@ input timestamptz_comparison_exp {
   _nin: [timestamptz!]
 }
 """
-columns and relationships of "unified_deployments"
+Read-only history combining deployments and pipeline builds. Filter by appId and order by createdAt descending. Use source to choose the log API.
 """
 type unifiedDeployments {
   id: uuid
   appId: uuid
+  """
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  """
   source: String
   commitSHA: String
   commitUserName: String
@@ -15203,6 +18676,9 @@ input unifiedDeployments_bool_exp {
   _or: [unifiedDeployments_bool_exp!]
   id: uuid_comparison_exp
   appId: uuid_comparison_exp
+  """
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  """
   source: String_comparison_exp
   commitSHA: String_comparison_exp
   commitUserName: String_comparison_exp
@@ -15220,6 +18696,9 @@ Ordering options when selecting data from "unified_deployments".
 input unifiedDeployments_order_by {
   id: order_by
   appId: order_by
+  """
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  """
   source: order_by
   commitSHA: order_by
   commitUserName: order_by
@@ -15244,7 +18723,7 @@ enum unifiedDeployments_select_column {
   """
   appId
   """
-  column name
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
   """
   source
   """
@@ -15299,6 +18778,9 @@ Initial value of the column from where the streaming should start
 input unifiedDeployments_stream_cursor_value_input {
   id: uuid
   appId: uuid
+  """
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  """
   source: String
   commitSHA: String
   commitUserName: String

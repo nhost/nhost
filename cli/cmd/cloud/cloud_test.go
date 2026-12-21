@@ -417,6 +417,12 @@ func TestSchemaSelections(t *testing.T) {
 		rootOnly bool
 		wantErr  string
 	}{
+		{
+			name:    "search with selection",
+			args:    []string{"--search", "pause", "app"},
+			wantErr: "--search cannot be combined",
+		},
+		{name: "blank search", args: []string{"--search", " "}, wantErr: "supply search terms"},
 		{name: "field", args: []string{"app"}},
 		{name: "depth after the name", args: []string{"app", "--depth", "0"}, rootOnly: true},
 		{name: "depth before the name", args: []string{"--depth", "0", "app"}, rootOnly: true},
@@ -489,5 +495,26 @@ func checkSelection(t *testing.T, output, field string, rootOnly bool) {
 		if def != root && !def.IsLeafType() {
 			t.Errorf("--depth 0 defined %s %s", def.Kind, def.Name)
 		}
+	}
+}
+
+func TestSchemaSearch(t *testing.T) {
+	isolateEnv(t)
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+
+	got := runCloudCommand(t, []string{"cloud", "graphql", "schema", "--search", "PAUSE project"})
+	if got.err != nil {
+		t.Fatal(got.err)
+	}
+
+	var matches []struct{ Name, Description string }
+	if err := json.Unmarshal([]byte(got.stdout), &matches); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(matches) == 0 || matches[0].Name != "apps.desiredState" ||
+		!strings.Contains(matches[0].Description, "desiredState: 6") ||
+		!strings.Contains(matches[0].Description, "desiredState: 5") {
+		t.Errorf("unexpected results: %.500s", got.stdout)
 	}
 }
