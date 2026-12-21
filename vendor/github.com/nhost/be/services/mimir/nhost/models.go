@@ -150,6 +150,7 @@ type AuthOauth2RefreshToken struct {
 	Scopes        []string
 	CreatedAt     pgtype.Timestamptz
 	ExpiresAt     pgtype.Timestamptz
+	Metadata      []byte
 }
 
 type AuthPkceAuthorizationCode struct {
@@ -276,6 +277,13 @@ type AuthUserSecurityKey struct {
 	Counter             int64
 	Transports          string
 	Nickname            pgtype.Text
+}
+
+// Per-user attempt throttles. resets_at is when the user has the full budget for key back. Don't modify its structure as Hasura Auth relies on it to function properly.
+type AuthUserThrottle struct {
+	UserID   uuid.UUID
+	Key      string
+	ResetsAt pgtype.Timestamptz
 }
 
 type Backup struct {
