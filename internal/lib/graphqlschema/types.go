@@ -1,4 +1,4 @@
-package graphqlutil
+package graphqlschema
 
 import (
 	"encoding/json"

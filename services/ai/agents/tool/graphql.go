@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 	"github.com/nhost/nhost/services/ai/agents/provider"
-	"github.com/nhost/nhost/services/ai/agents/tool/graphqlutil"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -74,16 +74,21 @@ func newTrustedGraphQLClient() *http.Client {
 func (g *GraphQLGetSchema) Definition() provider.ToolDefinition {
 	return provider.ToolDefinition{
 		Name: "graphql_get_schema",
-		Description: "List GraphQL operations with {}. Batch up to 16 names across queries, mutations " +
+		Description: "List GraphQL operations with {} or search by intent. " +
+			"Batch up to 16 names across queries, mutations " +
 			"and types for compact SDL with exact arguments, return types and fields. " +
 			"Reuse known signatures and follow references with types instead of guessing or " +
 			"dumping __schema or query_root. If truncated, request fewer names at depth 1.",
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
+				"search": map[string]any{
+					"type":        "string",
+					"description": "Find names and descriptions containing all words. Use separately from selection.",
+				},
 				"summary": map[string]any{
 					"type":        "boolean",
-					"description": "Without selectors, list names (default) or return full SDL (false).",
+					"description": "Without search or selection, list names (default) or return full SDL (false).",
 					"default":     true,
 				},
 				"queries":   schemaNames("Exact query field names to inspect."),
@@ -94,9 +99,9 @@ func (g *GraphQLGetSchema) Definition() provider.ToolDefinition {
 				"depth": map[string]any{
 					"type": "integer",
 					"description": "Type levels for selected names (default 2, up to 16 definitions). " +
-						"Use 1 for direct types only.",
-					"minimum": 1,
-					"maximum": graphqlutil.MaxDepth,
+						"Use 0 for operation signatures only (no types list), 1 for direct types only.",
+					"minimum": 0,
+					"maximum": graphqlschema.MaxDepth,
 				},
 			},
 		},
@@ -112,9 +117,10 @@ func schemaNames(description string) map[string]any {
 }
 
 type graphqlGetSchemaArgs struct {
-	graphqlutil.Selection
+	graphqlschema.Selection
 
-	Summary *bool `json:"summary"`
+	Summary *bool  `json:"summary"`
+	Search  string `json:"search"`
 }
 
 // Execute performs the introspection query and returns the schema.
@@ -130,6 +136,10 @@ func (g *GraphQLGetSchema) Execute(
 
 	// A selector takes precedence even if a provider populated the summary default.
 	if args.Queries != nil || args.Mutations != nil || args.Types != nil || args.Depth != nil {
+		if args.Search != "" {
+			return "# Invalid selection: use search separately from queries, mutations, types and depth.\n", nil
+		}
+
 		ctx, cancel := context.WithTimeout(ctx, graphqlTimeout)
 		defer cancel()
 
@@ -143,28 +153,26 @@ func (g *GraphQLGetSchema) Execute(
 		return result, nil
 	}
 
-	summary := args.Summary == nil || *args.Summary
+	options := graphqlschema.Options{
+		Summary: args.Summary, Search: args.Search, Queries: nil, Mutations: nil, Depth: nil,
+	}
+	logger.InfoContext(
+		ctx,
+		"introspecting GraphQL schema",
+		slog.Bool("summary", options.SummaryOnly()),
+	)
 
-	logger.InfoContext(ctx, "introspecting GraphQL schema", slog.Bool("summary", summary))
-
-	var response graphqlutil.ResponseIntrospection
-	if err := g.doIntrospection(ctx, introspectionQuery(summary), nil, &response.Data); err != nil {
+	var response graphqlschema.ResponseIntrospection
+	if err := g.doIntrospection(ctx, options.Query(), nil, &response.Data); err != nil {
 		return "", err
 	}
 
-	if summary {
-		return graphqlutil.SummarizeSchema(response), nil
+	result, err := options.Render(response)
+	if err != nil {
+		return "", fmt.Errorf("inspecting schema: %w", err)
 	}
 
-	return graphqlutil.ParseSchema(response), nil
-}
-
-func introspectionQuery(summary bool) string {
-	if summary {
-		return graphqlutil.SummaryIntrospectionQuery
-	}
-
-	return graphqlutil.IntrospectionQuery
+	return result, nil
 }
 
 func introspectionResponseTooLargeError(summary bool) error {
@@ -228,13 +236,13 @@ func (g *GraphQLGetSchema) doIntrospection(
 		)
 	}
 
-	response := graphqlutil.Response[any]{Data: data, Errors: nil}
+	response := graphqlschema.Response[any]{Data: data, Errors: nil}
 
 	lr := &io.LimitedReader{R: resp.Body, N: graphqlMaxIntrospectionSize}
 	if err := json.NewDecoder(lr).Decode(&response); err != nil {
 		if lr.N == 0 {
 			return introspectionResponseTooLargeError(
-				query == graphqlutil.SummaryIntrospectionQuery,
+				query == graphqlschema.SummaryIntrospectionQuery,
 			)
 		}
 

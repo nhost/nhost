@@ -129,7 +129,12 @@ func TestGraphQLGetSchemaInvalidSelection(t *testing.T) {
 			want: missing,
 		},
 		{name: "depth alone", args: `{"depth":1}`, want: missing},
-		{name: "zero depth", args: `{"queries":["entry"],"depth":0}`, want: depth},
+		{name: "zero depth for types", args: `{"types":["Entry"],"depth":0}`, want: depth},
+		{
+			name: "search with selection",
+			args: `{"search":"entry","types":["Entry"]}`,
+			want: "use search separately from queries, mutations, types and depth.",
+		},
 		{name: "excessive depth", args: `{"types":["Entry"],"depth":6}`, want: depth},
 		{name: "not a field name", args: `{"mutations":["save(id: 1)"]}`, want: bare},
 		{name: "wrapped type", args: `{"types":["[Entry]!"]}`, want: bare},

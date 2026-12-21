@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nhost/nhost/services/ai/agents/tool/graphqlutil"
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 )
 
 func TestGraphQLGetSchemaDefinition(t *testing.T) {
@@ -33,7 +33,7 @@ func TestGraphQLGetSchemaDefinition(t *testing.T) {
 		t.Fatal("expected properties to be a map")
 	}
 
-	for _, name := range []string{"summary", "queries", "mutations", "types", "depth"} {
+	for _, name := range []string{"summary", "search", "queries", "mutations", "types", "depth"} {
 		if _, ok := props[name]; !ok {
 			t.Errorf("expected %q property", name)
 		}
@@ -74,13 +74,19 @@ func newIntrospectionServer(t *testing.T) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		resp := map[string]any{
 			"data": map[string]any{
+				"t0": map[string]any{
+					"kind": "OBJECT", "name": "users",
+					"fields": []any{map[string]any{
+						"name": "id", "type": map[string]any{"kind": "SCALAR", "name": "uuid"},
+					}},
+				},
 				"__schema": map[string]any{
 					"queryType": map[string]any{
 						"kind": "OBJECT",
 						"name": "query_root",
 						"fields": []any{
 							map[string]any{
-								"name": "users",
+								"name": "users", "description": "List registered customers",
 								"args": []any{},
 								"type": map[string]any{
 									"kind": "LIST",
@@ -402,17 +408,17 @@ func TestGraphQLGetSchemaSelectsIntrospectionQuery(t *testing.T) {
 		{
 			name:      "summary",
 			arguments: `{"summary": true}`,
-			wantQuery: graphqlutil.SummaryIntrospectionQuery,
+			wantQuery: graphqlschema.SummaryIntrospectionQuery,
 		},
 		{
 			name:      "default summary",
 			arguments: `{}`,
-			wantQuery: graphqlutil.SummaryIntrospectionQuery,
+			wantQuery: graphqlschema.SummaryIntrospectionQuery,
 		},
 		{
 			name:      "full schema",
 			arguments: `{"summary": false}`,
-			wantQuery: graphqlutil.IntrospectionQuery,
+			wantQuery: graphqlschema.IntrospectionQuery,
 		},
 	}
 
@@ -1037,6 +1043,47 @@ func TestGraphQLExecuteHTTPStatusErrors(t *testing.T) {
 
 			if result != "" {
 				t.Errorf("expected empty result on error, got: %q", result)
+			}
+		})
+	}
+}
+
+func TestSchemaDiscovery(t *testing.T) {
+	t.Parallel()
+	srv := newIntrospectionServer(t)
+	t.Cleanup(srv.Close)
+	g := &GraphQLGetSchema{
+		config: GraphQLConfig{URL: srv.URL, Headers: http.Header{}},
+		client: srv.Client(),
+	}
+
+	cases := []struct{ name, args, want, exclude string }{
+		{"search", `{"search":"CUSTOMERS registered"}`, "query.users", "insert_users"},
+		{"query", `{"queries":["users"]}`, "type users {", "insert_users"},
+		{
+			"signature",
+			`{"queries":["users"],"depth":0}`,
+			"List registered customers",
+			"type users {",
+		},
+		{
+			"mutation",
+			`{"mutations":["insert_users"],"depth":0}`,
+			"type mutation_root",
+			"type query_root",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			result, err := g.Execute(t.Context(), tc.args, slog.Default())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !strings.Contains(result, tc.want) || strings.Contains(result, tc.exclude) {
+				t.Errorf("unexpected schema: %s", result)
 			}
 		})
 	}

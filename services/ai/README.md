@@ -51,9 +51,9 @@ Both routes remain registered when no providers are configured. An authorized, r
 
 ### GraphQL schema discovery
 
-Use `graphql_get_schema` to inspect the schema visible to the signed-in user. Start with `{}` to list query and mutation names. Then pass the names you need in `queries`, `mutations`, or `types`. You can combine the three lists in one call. Looking up a mutation doesn't run it.
+Use `graphql_get_schema` to inspect the schema visible to the signed-in user. Start with `{}` to list query and mutation names, or search names and descriptions with `{"search":"order status"}`. Use `search` separately from selection. Then pass the names you need in `queries`, `mutations`, or `types`. You can combine the three lists in one call. Looking up a mutation doesn't run it.
 
-The tool returns GraphQL schema excerpts with argument names, defaults, return types, and fields. It accepts up to 16 names per call. Set `depth` to 1 for just the named types and the operations' direct input and output types. The default is 2 levels, and the maximum is 5. The tool expands at most 16 type definitions. If a definition is missing or the result is too long, request that type by name with `depth` set to 1.
+The tool returns GraphQL schema excerpts with argument names, defaults, return types, and fields. It accepts up to 16 names per call. For operation signatures and descriptions without type definitions, send `{"queries":["orders"],"depth":0}`. Omit `types` at depth 0. Set `depth` to 1 for just the named types and the operations' direct input and output types. The default is 2 levels, and the maximum is 5. The tool expands at most 16 type definitions. If a definition is missing or the result is too long, request that type by name with `depth` set to 1.
 
 If you pass `queries`, `mutations`, `types`, or `depth`, the tool ignores `summary` and requires at least one name across the three lists. Use bare names like `Item` or `users`, not `[Item]!` or `users(limit: 5)`. If the selection is invalid, the tool returns a comment explaining how to correct it without contacting the GraphQL endpoint.
 
