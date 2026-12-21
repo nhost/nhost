@@ -6,7 +6,7 @@ import { expect, test } from '@/e2e/fixtures/auth-hook';
 import { cleanupTriggerTestIfNeeded } from '@/e2e/utils';
 import { setWebhookRequestTransform } from './request-transform';
 
-const cronTriggersRoute = `/orgs/${TEST_ORGANIZATION_SLUG}/projects/${TEST_PROJECT_SUBDOMAIN}/events/cron-triggers`;
+const cronTriggersRoute = `/orgs/${TEST_ORGANIZATION_SLUG}/projects/${TEST_PROJECT_SUBDOMAIN}/events/cron-jobs`;
 const cronTriggerName = `e2e_dashboard_cron_${snakeCase(faker.lorem.words(2)).slice(0, 16)}`;
 
 test.beforeAll(async () => {
@@ -106,7 +106,7 @@ test('should create and delete a cron trigger with transforms', async ({
 
   await page.getByRole('button', { name: /^create$/i }).click();
 
-  await page.waitForURL(`${cronTriggersRoute}/${cronTriggerName}`);
+  await page.waitForURL(`${cronTriggersRoute}/webhook/${cronTriggerName}`);
   await page.waitForSelector(
     'div:has-text("The webhook job has been created successfully.")',
   );
