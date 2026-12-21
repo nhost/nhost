@@ -33,7 +33,7 @@ httpPoolSize = 100
 version = 22
 
 [auth]
-version = '0.50.1'
+version = '0.55.0'
 
 [auth.elevatedPrivileges]
 mode = 'disabled'
