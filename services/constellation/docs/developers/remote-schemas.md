@@ -41,6 +41,8 @@ Two sources of truth coexist:
 
 `buildRoleSchemas` (`connector.go:114`) walks all non-admin permissions and parses each. Admin is *intentionally* skipped — see the comment on that function — because the introspection result is authoritative.
 
+Missing descriptions on permitted elements inherit the upstream text. A role can override it with a GraphQL description in the permission SDL. Give fields with hidden arguments their own descriptions: they do not inherit field text that could describe a restricted option. Only publish descriptions suitable for everyone who can see that element.
+
 Both paths call `(*graph.Schema).PruneUnreachableTypes` in `graph/prune.go`. It keeps types reachable from the query, mutation, and subscription roots or from directive arguments. When an SQL connector sets `RestrictedReadRoots`, composition prunes the merged role schema again after it adds cross-source relationships. This preserves types the role can still reach through a relationship.
 
 ## @preset directive
