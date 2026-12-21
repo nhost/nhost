@@ -1,5 +1,14 @@
-import { Download, FilePlus2, X } from 'lucide-react';
+import { Download, FilePlus2, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/v3/alert-dialog';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Spinner } from '@/components/ui/v3/spinner';
 import {
@@ -18,6 +27,37 @@ import {
 import { SupportError } from './SupportArea';
 import SupportAttachmentPreview from './SupportAttachmentPreview';
 import SupportImageViewer from './SupportImageViewer';
+
+function DeleteAttachmentButton({
+  name,
+  disabled,
+  onDelete,
+}: {
+  name?: string | null;
+  disabled: boolean;
+  onDelete?: VoidFunction;
+}) {
+  if (!onDelete) {
+    return null;
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="subtle"
+          className="hover:text-destructive dark:hover:text-destructive"
+          disabled={disabled}
+          aria-label={`Delete ${name ?? 'attachment'}`}
+          onClick={onDelete}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Delete</TooltipContent>
+    </Tooltip>
+  );
+}
 
 interface TicketAttachmentsProps {
   controller: SupportTicketAttachmentsController;
@@ -40,12 +80,15 @@ export default function TicketAttachments({
   const {
     attachments,
     files,
-    uploads,
+    rejected,
     download,
     uploading,
     unavailable,
-    uploadFiles,
-    removeUpload,
+    removeRejected,
+    discard,
+    deleteActions,
+    deleting,
+    cancelDelete,
   } = controller;
   const previewFile = attachments.isError
     ? undefined
@@ -62,12 +105,27 @@ export default function TicketAttachments({
       },
     );
   }
-  const pendingUploads = uploads.filter((item) => item.status !== 'uploaded');
+  async function deleteFile() {
+    if (!deleting || !deleteActions.has(deleting.id)) {
+      return;
+    }
+    const result = await execPromiseWithErrorToast(
+      () => discard.mutateAsync(deleting.id),
+      {
+        loadingMessage: 'Deleting attachment…',
+        successMessage: 'Attachment deleted',
+        errorMessage: 'Unable to delete this attachment.',
+      },
+    );
+    if (result !== null) {
+      cancelDelete();
+    }
+  }
   if (
     !attachments.isError &&
     !attachments.isLoading &&
     files.length === 0 &&
-    pendingUploads.length === 0
+    rejected.length === 0
   ) {
     return null;
   }
@@ -171,6 +229,11 @@ export default function TicketAttachments({
                         <TooltipContent>Add to reply</TooltipContent>
                       </Tooltip>
                     )}
+                    <DeleteAttachmentButton
+                      name={attachment.file.name}
+                      disabled={discard.isPending}
+                      onDelete={deleteActions.get(attachment.id)}
+                    />
                   </div>
                 )}
               </li>
@@ -178,62 +241,68 @@ export default function TicketAttachments({
           </ul>
         </>
       )}
-      {!closed && pendingUploads.length > 0 && (
+      {!closed && rejected.length > 0 && (
         <div className="space-y-3 border-t pt-4">
           <ul className="space-y-2" aria-live="polite">
-            {pendingUploads.map((item) => (
+            {rejected.map((item) => (
               <li
                 key={item.id}
                 className="flex items-center justify-between gap-3 text-sm"
               >
                 <div className="min-w-0 break-words">
                   <span>{item.file.name}</span>
-                  <p className="text-muted-foreground text-xs">
-                    {item.error ??
-                      (
-                        {
-                          pending: 'Ready to upload',
-                          uploading: 'Uploading…',
-                          uploaded: 'Uploaded',
-                          failed: 'Upload failed',
-                          invalid: 'Invalid file',
-                        } as const
-                      )[item.status]}
-                  </p>
+                  <p className="text-muted-foreground text-xs">{item.error}</p>
                 </div>
-                {item.status !== 'uploaded' && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Remove ${item.file.name}`}
-                    disabled={uploading}
-                    onClick={() => removeUpload(item.id)}
-                  >
-                    <X className="size-4" />
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove ${item.file.name}`}
+                  disabled={uploading}
+                  onClick={() => removeRejected(item.id)}
+                >
+                  <X className="size-4" />
+                </Button>
               </li>
             ))}
           </ul>
-          {!uploading &&
-            uploads.some(
-              (item) => item.status === 'pending' || item.status === 'failed',
-            ) && (
-              <ButtonWithLoading
-                type="button"
-                variant="outline"
-                loading={uploading}
-                disabled={unavailable}
-                onClick={() => {
-                  void uploadFiles();
-                }}
-              >
-                Retry failed uploads
-              </ButtonWithLoading>
-            )}
         </div>
       )}
+      <AlertDialog
+        open={!!deleting && deleteActions.has(deleting.id)}
+        onOpenChange={(open) => {
+          if (!open && !discard.isPending) {
+            cancelDelete();
+          }
+        }}
+      >
+        <AlertDialogContent className="flex w-full max-w-lg flex-col gap-6 p-12 text-left text-foreground">
+          <AlertDialogHeader className="gap-2">
+            <AlertDialogTitle className="text-xl">
+              Delete attachment
+            </AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {deleting?.file?.name ?? 'This attachment'} will be removed from
+              this ticket for everyone. This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-6 gap-2 sm:space-x-0">
+            <AlertDialogCancel disabled={discard.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <ButtonWithLoading
+              type="button"
+              variant="destructive"
+              loading={discard.isPending}
+              onClick={() => {
+                void deleteFile();
+              }}
+            >
+              Delete
+            </ButtonWithLoading>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {scope && previewFile && (
         <SupportImageViewer
           open={previewOpen}

@@ -184,6 +184,14 @@ describe('attachments in rendered messages', () => {
     },
   );
 
+  // Every attachment chip is an uneditable span. Messages render one while the
+  // list loads, then drop references the list doesn't hold (deleted files).
+  function attachmentsHidden() {
+    return waitFor(() =>
+      expect(document.querySelector('[contenteditable="false"]')).toBeNull(),
+    );
+  }
+
   it('checks many references with one attachment list request', async () => {
     accessible = false;
     const references = Array.from(
@@ -192,11 +200,7 @@ describe('attachments in rendered messages', () => {
         `![Image ${index}](attachment:41261576-2d59-4c12-bc6e-${String(index).padStart(12, '0')})`,
     ).join('\n\n');
     render(<SupportMarkdown ticketId={ticketId}>{references}</SupportMarkdown>);
-    expect(
-      await screen.findByRole('img', {
-        name: 'Attachment unavailable: Image 24',
-      }),
-    ).toBeInTheDocument();
+    await attachmentsHidden();
     expect(listReads).toHaveLength(1);
     expect(inlineReads).toBe(0);
     expect(storageReads).toEqual([]);
@@ -226,23 +230,16 @@ describe('attachments in rendered messages', () => {
   });
 
   it.each([
-    [
-      'an image',
-      `![Private](attachment:${id})`,
-      () =>
-        screen.findByRole('img', { name: 'Attachment unavailable: Private' }),
-    ],
-    [
-      'a file',
-      `[Private logs](attachment:${id})`,
-      () => screen.findByText('Attachment unavailable: Private logs'),
-    ],
+    ['an image', `Before\n\n![Private](attachment:${id})`],
+    ['a file', `Before\n\n[Private logs](attachment:${id})`],
   ])(
-    'does not fetch %s outside the current ticket',
-    async (_kind, markdown, findUnavailable) => {
+    'shows nothing for %s outside the current ticket or deleted',
+    async (_kind, markdown) => {
       accessible = false;
       render(<SupportMarkdown ticketId={ticketId}>{markdown}</SupportMarkdown>);
-      expect(await findUnavailable()).toBeInTheDocument();
+      await attachmentsHidden();
+      expect(screen.getByText('Before')).toBeInTheDocument();
+      expect(screen.queryByText(/Private/)).toBeNull();
       expect(storageReads).toEqual([]);
       expect(createObjectURL).not.toHaveBeenCalled();
       expect(document.querySelector('img')).toBeNull();
@@ -298,9 +295,7 @@ describe('attachments in rendered messages', () => {
     await loadedImage();
     accessible = false;
     await queryClient.invalidateQueries({ queryKey: ['support'] });
-    await screen.findByRole('img', {
-      name: 'Attachment unavailable: Screenshot',
-    });
+    await attachmentsHidden();
     expect(document.querySelector('img')).toBeNull();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:private-image');
   });

@@ -119,6 +119,7 @@ function NewTicketForm() {
   const organizationTrigger = useRef<HTMLButtonElement>(null);
   const [pendingOrganization, setPendingOrganization] = useState<string>();
   const [changingOrganization, setChangingOrganization] = useState(false);
+  const [editorVersion, setEditorVersion] = useState(0);
   const draft = useSupportAttachmentDraft(organizationID);
   const watchedDescription = form.watch('description');
   const unlinked = unlinkedAttachments(draft.files, watchedDescription);
@@ -202,6 +203,8 @@ function NewTicketForm() {
       if (withoutAttachments !== description) {
         form.setValue('description', withoutAttachments, { shouldDirty: true });
       }
+      // Drop delayed editor updates and undo history only after discarding the draft.
+      setEditorVersion((version) => version + 1);
       changeOrganization(pendingOrganization);
     } finally {
       setPendingOrganization(undefined);
@@ -730,6 +733,7 @@ function NewTicketForm() {
                         }
                       />
                       <SupportMarkdownEditor
+                        key={editorVersion}
                         control={form.control}
                         name="description"
                         label="Description"

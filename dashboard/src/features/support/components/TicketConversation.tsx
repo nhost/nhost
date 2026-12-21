@@ -79,7 +79,6 @@ export default function TicketConversation({
 }: TicketConversationProps) {
   const { user, isAgent, role, queryKey, request } = useSupportSession();
   const replyAuthorName = user?.displayName || 'You';
-  const attachmentScope = useMemo(() => ({ ticketId }), [ticketId]);
   const [attachmentPanel, setAttachmentPanel] = useState<HTMLDivElement | null>(
     null,
   );
@@ -121,15 +120,17 @@ export default function TicketConversation({
   });
   const reply = useMutation({
     mutationFn: async (body: string) => {
+      const message = await attachments.prepareReply.mutateAsync(body);
       const result = await request<DashboardReplyToSupportTicketMutation>(
         DashboardReplyToSupportTicketDocument,
-        { ticketId, body },
+        { ticketId, body: message },
       );
       if (!result.insertSupportComment) {
         throw new Error('Your reply was not sent. Please try again.');
       }
     },
     onSuccess: async () => {
+      attachments.clearReplyFiles();
       form.reset();
       await invalidate();
     },
@@ -138,6 +139,10 @@ export default function TicketConversation({
     ticketId,
     closed,
     disabled || comments.isError || form.formState.isSubmitting,
+  );
+  const attachmentScope = useMemo(
+    () => ({ ticketId, localFiles: attachments.localFiles }),
+    [ticketId, attachments.localFiles],
   );
   const conversation =
     comments.data?.pages
@@ -254,7 +259,10 @@ export default function TicketConversation({
                           teamReply ? 'bg-primary/10' : 'bg-muted/60',
                         )}
                       >
-                        <SupportMarkdown ticketId={ticketId}>
+                        <SupportMarkdown
+                          ticketId={ticketId}
+                          deleteActions={attachments.deleteActions}
+                        >
                           {message.body}
                         </SupportMarkdown>
                       </div>
@@ -356,9 +364,7 @@ export default function TicketConversation({
                           Send reply
                         </ButtonWithLoading>
                       }
-                      onFilesDrop={(files, onUploaded) =>
-                        attachments.uploadFiles(files, onUploaded)
-                      }
+                      onStageFiles={attachments.stageFiles}
                       attachments={(insert) =>
                         attachmentPanel &&
                         createPortal(
