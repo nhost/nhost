@@ -138,7 +138,7 @@ Backend MCP provides three GraphQL tools. Setting `MCP_STORAGE_URL` also enables
 
 Subscriptions are not currently supported.
 
-An assistant will typically use `get-schema` to understand the available data and operations before calling `graphql-query` or `graphql-mutation`.
+Call `get-schema` with no arguments to list operations. To search names and descriptions, pass `{"search":"order status"}`. Then request specific operations, for example `{"queries":["orders"],"depth":1}`. A depth of `0` returns signatures. Each additional level includes another layer of related types. Use `{"summary":false}` without filters for the full schema.
 
 You do not need to manually expose individual tables or operations as separate MCP tools. What the assistant can actually access is determined by the GraphQL schema and permissions available to the authenticated user.
 

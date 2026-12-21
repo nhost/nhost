@@ -8,7 +8,7 @@ If you're building on Nhost, this service lets your users interact with their pr
 
 The MCP server sits between your AI assistant and your Nhost project's services. It provides three GraphQL tools:
 
-- **`get-schema`** - Introspects the GraphQL schema so the assistant understands your data model. Returns either a summary of available operations or the full SDL for specific queries/mutations.
+- **`get-schema`** - Introspects the GraphQL schema so the assistant understands your data model. Lists operations by default. Search descriptions with `{"search":"order status"}` or request SDL with `{"queries":["orders"],"depth":1}`. Pass `{"summary":false}` without filters for full SDL.
 - **`graphql-query`** - Executes read-only GraphQL queries against your project.
 - **`graphql-mutation`** - Executes GraphQL mutations to create, update, or delete data.
 

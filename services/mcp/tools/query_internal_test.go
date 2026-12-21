@@ -321,6 +321,16 @@ func TestHandleGetSchema(t *testing.T) {
 
 	runSchemaTests(t, tool, []schemaTestCase{
 		{
+			name:     "search descriptions",
+			request:  GetSchemaRequest{Search: "users fetch"},
+			contains: []string{"query.users", "fetch users"},
+		},
+		{
+			name:     "select without summary flag",
+			request:  GetSchemaRequest{Queries: []string{"users"}, Depth: new(uint(0))},
+			contains: []string{"type query_root", "fetch users"},
+		},
+		{
 			name:     "returns summary",
 			request:  GetSchemaRequest{Summary: new(true), Queries: nil, Mutations: nil},
 			contains: []string{"users", "posts", "insert_users"},

@@ -169,6 +169,14 @@ func defaultTools() *mcp.ListToolsResult {
 				InputSchema: mcp.ToolInputSchema{
 					Type: "object",
 					Properties: map[string]any{
+						"search": map[string]any{
+							"type":        "string",
+							"description": "Match all words in schema names and descriptions; use separately from selection",
+						},
+						"depth": map[string]any{
+							"type":        "integer",
+							"description": "Reference levels: 0 for signatures, 1 for direct types (default for selected operations)",
+						},
 						"summary": map[string]any{
 							"default":     bool(true),
 							"description": string("only return a summary of the schema"),
