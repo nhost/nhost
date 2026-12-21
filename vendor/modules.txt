@@ -998,7 +998,7 @@ github.com/muesli/termenv
 # github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822
 ## explicit
 github.com/munnerz/goautoneg
-# github.com/nhost/be v0.0.0-20261218072114-f6a4150b1a9b
+# github.com/nhost/be v0.0.0-20261221152153-f18c9579c48a
 ## explicit; go 1.27.0
 github.com/nhost/be/lib/graphql
 github.com/nhost/be/lib/graphql/context

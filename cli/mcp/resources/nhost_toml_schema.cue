@@ -453,7 +453,7 @@ import (
 	// Releases:
 	//
 	// https://github.com/nhost/hasura-auth/releases
-	version: string | *"0.54.0"
+	version: string | *"0.55.0"
 
 	// Resources for the service
 	resources?: #Resources
