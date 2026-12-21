@@ -17,14 +17,11 @@ vi.mock('next/router', () => ({
   useRouter: mocks.useRouter,
 }));
 
-vi.mock(
-  '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions',
-  () => ({
-    __esModule: true,
-    default: mocks.useGetNhostFunctions,
-    useGetNhostFunctions: mocks.useGetNhostFunctions,
-  }),
-);
+vi.mock('@/features/orgs/projects/hooks/useGetNhostFunctions', () => ({
+  __esModule: true,
+  default: mocks.useGetNhostFunctions,
+  useGetNhostFunctions: mocks.useGetNhostFunctions,
+}));
 
 const mockFunctions = [
   {

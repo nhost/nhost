@@ -2,6 +2,7 @@ import type { QueryKey, UseQueryOptions } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
+import { POSTGRES_FUNCTIONS_QUERY_KEY } from '@/features/orgs/projects/common/utils/postgresFunctionsQueryKey';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import type {
   FetchPostgresFunctionsOptions,
@@ -9,7 +10,8 @@ import type {
 } from './fetchPostgresFunctions';
 import fetchPostgresFunctions from './fetchPostgresFunctions';
 
-export const POSTGRES_FUNCTIONS_QUERY_KEY = 'postgres-functions';
+export { POSTGRES_FUNCTIONS_QUERY_KEY } from '@/features/orgs/projects/common/utils/postgresFunctionsQueryKey';
+
 const POSTGRES_FUNCTIONS_STALE_TIME = 60_000;
 
 export interface UsePostgresFunctionsQueryOptions

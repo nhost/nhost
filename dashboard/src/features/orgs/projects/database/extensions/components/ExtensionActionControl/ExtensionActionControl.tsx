@@ -5,9 +5,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { PROTECTED_EXTENSIONS } from '@/features/orgs/projects/database/extensions/constants';
-import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
-import { getExtensionDisplayName } from '@/features/orgs/projects/database/extensions/utils/getExtensionDisplayName';
+import { PROTECTED_EXTENSIONS } from '@/features/orgs/projects/common/extensions/constants';
+import type { PostgresExtension } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { getExtensionDisplayName } from '@/features/orgs/projects/common/extensions/utils/getExtensionDisplayName';
 
 export type ExtensionAction = 'install' | 'uninstall' | 'preload';
 
