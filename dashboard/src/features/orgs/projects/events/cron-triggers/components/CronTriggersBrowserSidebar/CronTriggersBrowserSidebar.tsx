@@ -6,7 +6,13 @@ import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import CronTriggerListItem from './CronTriggerListItem';
 import CronTriggersBrowserSidebarSkeleton from './CronTriggersBrowserSidebarSkeleton';
 
-function CronTriggersBrowserSidebarContent() {
+interface CronTriggersBrowserSidebarContentProps {
+  onNavigate: VoidFunction;
+}
+
+function CronTriggersBrowserSidebarContent({
+  onNavigate,
+}: CronTriggersBrowserSidebarContentProps) {
   const {
     data: cronTriggersData,
     isLoading: isLoadingCronTriggers,
@@ -39,6 +45,7 @@ function CronTriggersBrowserSidebarContent() {
             <CronTriggerListItem
               key={cronTrigger.name}
               cronTrigger={cronTrigger}
+              onNavigate={onNavigate}
             />
           ))}
         </div>
@@ -57,7 +64,9 @@ export default function CronTriggersBrowserSidebar() {
 
   return (
     <FeatureSidebar>
-      <CronTriggersBrowserSidebarContent />
+      {(collapse) => (
+        <CronTriggersBrowserSidebarContent onNavigate={collapse} />
+      )}
     </FeatureSidebar>
   );
 }
