@@ -104,7 +104,8 @@ type TableConfiguration struct {
 	// CustomName overrides the GraphQL type name derived from the table's
 	// schema-qualified SQL name.
 	CustomName string `json:"custom_name,omitempty" toml:"custom_name,omitempty"`
-	// RootComments uses the same keys as the root names.
+	// RootComments overrides GraphQL descriptions by operation, using the same
+	// keys as CustomRootFields. Empty comments keep the generated descriptions.
 	RootComments CustomRootFields `json:"root_comments,omitzero" toml:"root_comments,omitempty"`
 	// CustomRootFields overrides the default names of the query and mutation
 	// root fields generated for this table.
