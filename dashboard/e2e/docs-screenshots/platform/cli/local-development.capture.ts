@@ -19,21 +19,22 @@ async function fillColumn(
   index: number,
   name: string,
   type: string,
+  defaultValue?: string,
 ) {
-  await dialog
-    .getByPlaceholder('Enter name', { exact: true })
-    .nth(index)
-    .fill(name);
-  await dialog
-    .getByRole('combobox', { name: 'Type', exact: true })
-    .nth(index)
-    .click();
-  await dialog.page().keyboard.type(type);
+  await dialog.getByTestId(`columns.${index}.name`).fill(name);
+  await dialog.getByTestId(`columns.${index}.type`).click();
   const page = dialog.page();
+  await page.keyboard.type(type);
   await page
     .getByRole('option')
     .filter({ has: page.getByText(type, { exact: true }) })
     .click();
+
+  if (defaultValue !== undefined) {
+    await dialog
+      .getByTestId(`columns.${index}.defaultValue`)
+      .fill(defaultValue);
+  }
 }
 
 test.afterEach(async ({ page }) => {
@@ -64,19 +65,18 @@ test('capture local migration and metadata changes', async ({ page }) => {
     await page.getByRole('link', { name: 'Database', exact: true }).click();
     await page.getByRole('button', { name: 'New Table', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Create a New Table' });
-    await dialog
-      .getByRole('textbox', { name: 'Name', exact: true })
-      .first()
-      .fill('messages');
+    await dialog.getByTestId('tableNameInput').fill('messages');
     await fillColumn(dialog, 1, 'text', 'text');
     await dialog.getByRole('button', { name: /add column/i }).click();
     await fillColumn(dialog, 2, 'author_id', 'uuid');
     await dialog.getByRole('button', { name: /add column/i }).click();
-    await fillColumn(dialog, 3, 'created_at', 'timestamp without time zone');
-    await dialog
-      .getByRole('combobox', { name: 'Default Value' })
-      .nth(3)
-      .fill('now()');
+    await fillColumn(
+      dialog,
+      3,
+      'created_at',
+      'timestamp without time zone',
+      'now()',
+    );
     await dialog.getByRole('heading', { name: 'Create a New Table' }).click();
     const create = dialog.getByRole('button', { name: 'Create', exact: true });
     await expect(create).toBeEnabled();

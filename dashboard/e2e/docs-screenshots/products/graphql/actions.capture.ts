@@ -42,16 +42,17 @@ test('capture creating an Action and allowing a role to call it', async ({
     /^([ \t]*)```graphql\r?\n(\1type Mutation \{[\s\S]+?)^\1```$/m,
   );
   await form
-    .locator('[aria-label="Action Definition"] .cm-content')
+    .getByRole('textbox', { name: 'Action Definition', exact: true })
     .fill(definition);
   await captureScreen(page, `${IMAGES}/action-definition.png`);
   const types = await readGuideSnippet(
     GUIDE,
     /^([ \t]*)```graphql\r?\n(\1input PaymentInput \{[\s\S]+?)^\1```$/m,
   );
-  const typeEditor = form.locator(
-    '[aria-label="Type Configuration"] .cm-content',
-  );
+  const typeEditor = form.getByRole('textbox', {
+    name: 'Type Configuration',
+    exact: true,
+  });
   await typeEditor.fill(types);
   await typeEditor.scrollIntoViewIfNeeded();
   await captureScreen(page, `${IMAGES}/type-configuration.png`);
@@ -85,7 +86,7 @@ test('capture creating an Action and allowing a role to call it', async ({
   await captureScreen(page, `${IMAGES}/request-and-response-options.png`);
   await form.getByRole('button', { name: 'Add Payload Transform' }).click();
   await selectOption(form, 'Transform Type', 'application/json');
-  const sample = form.locator('textarea[name="payloadTransform.sampleInput"]');
+  const sample = form.getByRole('textbox', { name: /Sample Input/i });
   await sample.fill(
     JSON.stringify(
       { input: { input: { orderId: 'demo', amount: 25, currency: 'USD' } } },
@@ -93,13 +94,20 @@ test('capture creating an Action and allowing a role to call it', async ({
       2,
     ),
   );
-  const payload = form.getByPlaceholder('Request Body Transform JSON Template');
+  const payload = form.getByRole('textbox', {
+    name: 'Request Body Transform JSON Template',
+  });
   await payload.fill(
     '{ "order": {{ $body.input.input.orderId }}, "total": {{ $body.input.input.amount }} }',
   );
-  await expect(form.locator('textarea:disabled')).toHaveValue(
-    /"order": "demo"/,
-  );
+  const payloadPreview = form.getByRole('textbox', {
+    name: 'Transformed Request Body',
+  });
+  await expect(payloadPreview).toHaveValue(/"order": "demo"/);
+  // Don't depend on when the select restores focus after its menu closes.
+  await form
+    .getByRole('combobox', { name: 'Transform Type', exact: true })
+    .focus();
   await withCaptureHeight(page, 1300, async () => {
     await payload.evaluate((field) =>
       field.scrollIntoView({ block: 'center' }),
@@ -108,9 +116,9 @@ test('capture creating an Action and allowing a role to call it', async ({
     await captureScreen(page, `${IMAGES}/payload-transform.png`);
   });
   await form.getByRole('button', { name: 'Add Response Transform' }).click();
-  const responseTemplate = form.locator(
-    'textarea[name="responseTransform.template"]',
-  );
+  const responseTemplate = form.getByRole('textbox', {
+    name: 'Response Body Transform Template',
+  });
   await responseTemplate.fill(
     '{ "transactionId": {{ $body.id }}, "status": {{ $body.state }} }',
   );
@@ -138,8 +146,7 @@ test('capture creating an Action and allowing a role to call it', async ({
     name: /permissions for.*processPayment/i,
   });
   const permissionCell = dialog
-    .getByText('public', { exact: true })
-    .locator('..')
+    .getByRole('group', { name: 'public', exact: true })
     .getByRole('button');
   await expect(permissionCell).toBeVisible();
   await captureScreen(
@@ -170,9 +177,12 @@ test('capture creating an Action and allowing a role to call it', async ({
   await page
     .getByRole('link', { name: 'Custom Types Editor', exact: true })
     .click();
-  await expect(
-    page.locator('.cm-content').filter({ hasText: 'input PaymentInput' }),
-  ).toBeVisible();
+  const customTypes = page.getByRole('textbox', {
+    name: 'Custom types SDL editor',
+    exact: true,
+  });
+  await expect(customTypes).toBeVisible();
+  await expect(customTypes).toContainText('input PaymentInput');
   await captureScreen(page, `${IMAGES}/custom-types-editor.png`);
 
   await createTrackedTable(

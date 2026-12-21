@@ -5,7 +5,12 @@ import {
   openDashboard,
   runDashboardSQL,
 } from '@/e2e/docs-screenshots/dashboard-capture';
-import { captureEventScreen } from '@/e2e/docs-screenshots/event-capture';
+import {
+  captureEventScreen,
+  eventRowFields,
+  readInvocation,
+} from '@/e2e/docs-screenshots/event-capture';
+import { utcTime } from '@/e2e/docs-screenshots/event-examples';
 
 const TRIGGER = 'community_description_updated';
 
@@ -63,15 +68,25 @@ test('capture manual event delivery and its invocation log', async ({
   await captureScreen(page, 'events/event-trigger-invoke.png');
   await invoke.click();
   const log = page.getByRole('dialog', { name: 'Invocation Log Details' });
-  await expect(log.getByText('200', { exact: true }).first()).toBeVisible({
-    timeout: 30_000,
-  });
-  await captureEventScreen(page, 'events/event-trigger-invocation-details.png');
+  const details = await readInvocation(log);
+  await captureEventScreen(
+    page,
+    'events/event-trigger-invocation-details.png',
+    details.fields,
+  );
   await page.keyboard.press('Escape');
 
   await page.getByRole('link', { name: 'Events', exact: true }).click();
   await page.getByRole('link', { name: TRIGGER, exact: true }).click();
   await page.getByRole('tab', { name: 'Events', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Expand row' })).toBeVisible();
-  await captureEventScreen(page, 'events/event-trigger-events.png');
+  const row = page.getByRole('row').filter({ hasText: details.eventId });
+  await expect(row.getByRole('button', { name: 'Expand row' })).toBeVisible();
+  const createdAt = utcTime(
+    await row.getByText(/^\d{4}-\d{2}-\d{2}T/).innerText(),
+  );
+  await captureEventScreen(
+    page,
+    'events/event-trigger-events.png',
+    eventRowFields(row, details.eventId, createdAt),
+  );
 });

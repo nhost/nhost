@@ -24,7 +24,7 @@ export function storageUrl() {
   return `https://local.storage.local.nhost.run:${capturePort()}/v1`;
 }
 
-export function playgroundQueryEditor(page: Page) {
+function playgroundQueryEditor(page: Page) {
   return page
     .getByRole('region', { name: 'Query editor', exact: true })
     .locator('.monaco-editor');
@@ -79,13 +79,9 @@ export async function capturePlaygroundResult(
   await expect(page.getByTestId('graphql-response-status')).toHaveText(
     'Success',
   );
-  // After verifying the response, omit request timing and Monaco's asynchronous
-  // diagnostic underline. Keep the query, response, and success status visible.
+  // Keep the success status but omit response metadata such as request timing.
   await captureScreen(page, file, {
-    style: `
-      [data-testid="graphql-response-status"] + span { display: none; }
-      [aria-label="Query editor"] .monaco-editor .squiggly-error { background-image: none !important; }
-    `,
+    style: '[data-testid="graphql-response-meta"] { display: none; }',
   });
 }
 
@@ -281,7 +277,9 @@ export async function runDashboardSQL(
 ) {
   await page.getByRole('link', { name: 'Database', exact: true }).click();
   await page.getByRole('link', { name: 'SQL Console' }).click();
-  await page.locator('.cm-content[contenteditable]').fill(sql);
+  await page
+    .getByRole('textbox', { name: 'SQL editor', exact: true })
+    .fill(sql);
   await page.getByRole('switch', { name: 'Track this' }).setChecked(track);
   await page
     .getByRole('switch', { name: 'Cascade metadata' })
@@ -360,7 +358,9 @@ export async function setCustomCheck(
 ) {
   await dialog.getByLabel('With custom check').check();
   await dialog.getByRole('button', { name: 'JSON', exact: true }).click();
-  await dialog.locator('textarea').fill(JSON.stringify(filter));
+  await dialog
+    .getByRole('textbox', { name: 'Permission rule JSON' })
+    .fill(JSON.stringify(filter));
   await dialog.getByRole('button', { name: 'Visual', exact: true }).click();
 }
 

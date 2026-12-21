@@ -1,103 +1,109 @@
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { z } from 'zod';
 import { captureScreen } from './dashboard-capture';
+import {
+  applyEventText,
+  EVENT_TIME,
+  exampleId,
+  examplePayload,
+  INVOCATION_TIME,
+  restoreEventText,
+  type ScheduledEvent,
+  utcTime,
+} from './event-examples';
 
-interface EventCaptureOptions {
-  annualSchedule?: boolean;
-  scheduledInvocation?: boolean;
+export interface EventField {
+  target: Locator;
+  original: string;
+  example: string;
 }
 
-// Runs in the browser so only the displayed values change, not the live event.
-function normalizeEventText(body: Element, options: EventCaptureOptions) {
-  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-  const changes: { node: Node; text: string }[] = [];
-  const ids = new Map<string, string>();
-  const times = new Map<string, string>();
-  const isoTime =
-    /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?/g;
-  const sampleTimes = new Set<string>();
-  const nodes: { node: Node; text: string }[] = [];
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const text = node.nodeValue;
-    if (!text || node.parentElement?.closest('script, style')) {
-      continue;
-    }
-    nodes.push({ node, text });
-    for (const [time] of text.matchAll(isoTime)) {
-      sampleTimes.add(time);
-    }
-  }
-  const baseTime = Date.UTC(2026, 0, 1, 12);
-  for (const [index, time] of [...sampleTimes].sort().entries()) {
-    const sample = options.annualSchedule
-      ? new Date(Date.UTC(2027 + index, 0, 1))
-      : new Date(baseTime + index * 1000);
-    times.set(time, sample.toISOString());
-  }
-
-  // Display precision and delivery timing can change the order of the
-  // live timestamp strings, even for the same scheduled event.
-  function scheduledTime(parent: Element, before: string) {
-    if (parent.previousElementSibling?.textContent?.trim() === 'Created:') {
-      return '2026-01-01T12:00:02.000Z';
-    }
-    if (!parent.matches('pre > code')) {
-      return undefined;
-    }
-    if (before.endsWith('"created_at": "')) {
-      return '2026-01-01T12:00:00.000Z';
-    }
-    if (before.endsWith('"scheduled_time": "')) {
-      return '2026-01-01T12:00:01.000Z';
-    }
-    return undefined;
-  }
-
-  for (const { node, text } of nodes) {
-    const parent = node.parentElement;
-    const normalized = text
-      .replace(/\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi, (id) => {
-        if (!ids.has(id)) {
-          const suffix = String(ids.size + 1).padStart(12, '0');
-          ids.set(id, `00000000-0000-4000-8000-${suffix}`);
-        }
-        return ids.get(id) ?? id;
-      })
-      .replace(isoTime, (time, offset: number, content: string) => {
-        const sample = times.get(time) ?? time;
-        if (options.scheduledInvocation && parent?.closest('[role="dialog"]')) {
-          return scheduledTime(parent, content.slice(0, offset)) ?? sample;
-        }
-        return sample;
-      })
-      .replace(
-        /\b\d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}:\d{2} \(UTC\+00:00\)/g,
-        '01 Jan 2026, 12:00:00 (UTC+00:00)',
+// Keep a handle to the exact text node, not a locator that could resolve to a
+// different row after an update. Never replace elements or their children.
+function prepareField({ target, original, example }: EventField) {
+  return target.evaluateHandle(
+    (element, values) => {
+      const matches = Array.from(element.childNodes).filter(
+        (child) => child instanceof Text && child.data === values.original,
       );
-    if (text !== normalized) {
-      changes.push({ node, text });
-      node.nodeValue = normalized;
-    }
-  }
-  return changes;
+      const [node] = matches;
+      if (matches.length !== 1 || !(node instanceof Text)) {
+        throw new Error('Expected a single text node for the event field.');
+      }
+      return { node, ...values, applied: false };
+    },
+    { original, example },
+  );
 }
 
 export async function captureEventScreen(
   page: Page,
   file: string,
-  options: EventCaptureOptions = {},
+  fields: EventField[],
 ) {
-  const originals = await page
-    .locator('body')
-    .evaluateHandle(normalizeEventText, options);
-
+  const changes: Awaited<ReturnType<typeof prepareField>>[] = [];
   try {
-    await captureScreen(page, file);
+    for (const field of fields) {
+      changes.push(await prepareField(field));
+    }
+    try {
+      await page.evaluate(applyEventText, changes);
+      await captureScreen(page, file);
+    } finally {
+      await page.evaluate(restoreEventText, changes);
+    }
   } finally {
-    await originals.evaluate((changes) => {
-      for (const { node, text } of changes) {
-        node.nodeValue = text;
-      }
-    });
-    await originals.dispose();
+    await Promise.all(changes.map((change) => change.dispose()));
   }
+}
+
+export function eventRowFields(
+  row: Locator,
+  id: string,
+  time: string,
+  number = 1,
+  exampleTime = EVENT_TIME,
+): EventField[] {
+  return [
+    {
+      target: row.getByText(id, { exact: true }),
+      original: id,
+      example: exampleId(number),
+    },
+    {
+      target: row.getByText(time, { exact: true }),
+      original: time,
+      example: exampleTime,
+    },
+  ];
+}
+
+export async function readInvocation(log: Locator, scheduled?: ScheduledEvent) {
+  await expect(log.getByText('200', { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  const event = log.getByTestId('invocation-event-id');
+  const invocation = log.getByTestId('invocation-id');
+  const created = log.getByTestId('invocation-created-at');
+  const payload = log
+    .getByRole('tabpanel', { name: 'Request' })
+    .getByRole('code');
+  const eventId = z.uuid().parse(await event.innerText());
+  const invocationId = z.uuid().parse(await invocation.innerText());
+  expect(invocationId).not.toBe(eventId);
+  const createdAt = await created.innerText();
+  const invocationTime = utcTime(createdAt);
+  const request = (await payload.textContent()) ?? '';
+  const example = examplePayload(request, eventId, scheduled);
+  return {
+    eventId,
+    invocationId,
+    invocationTime,
+    fields: [
+      { target: event, original: eventId, example: exampleId(1) },
+      { target: invocation, original: invocationId, example: exampleId(2) },
+      { target: created, original: createdAt, example: INVOCATION_TIME },
+      { target: payload, original: request, example },
+    ],
+  };
 }

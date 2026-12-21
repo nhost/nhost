@@ -9,7 +9,6 @@ import {
   createTrackedTable,
   graphqlUrl,
   openDashboard,
-  playgroundQueryEditor,
   readGuideSnippet,
   runPlaygroundQuery,
   selectOption,
@@ -116,11 +115,13 @@ test('capture the native query workflow and verify the resulting GraphQL field',
     GUIDE,
     /^([ \t]*)```sql\r?\n(\1SELECT[\s\S]+?\{\{min_views\}\}[\s\S]+?)^\1```$/m,
   );
-  const sqlEditor = queryForm.locator('[aria-label="SQL"]');
-  const sqlContent = sqlEditor.locator('.cm-content');
-  await sqlContent.fill(sql);
-  // Move the cursor off the completion position without changing the query.
-  await sqlContent.press('ArrowLeft');
+  const sqlEditor = queryForm.getByRole('textbox', {
+    name: 'SQL',
+    exact: true,
+  });
+  await sqlEditor.fill(sql);
+  // Show the start of the query and move away from the completion position.
+  await sqlEditor.press('ControlOrMeta+Home');
   await queryForm
     .getByRole('button', { name: 'Add argument', exact: true })
     .click();
@@ -132,10 +133,9 @@ test('capture the native query workflow and verify the resulting GraphQL field',
     queryForm.getByLabel('Argument 1 type', { exact: true }),
     'integer',
   );
-  await expect(sqlEditor.locator('.cm-tooltip-autocomplete')).not.toBeVisible();
-  await sqlEditor.locator('.cm-scroller').evaluate((editor) => {
-    editor.scrollTo({ top: 0 });
-  });
+  await expect(
+    queryForm.getByRole('listbox', { name: 'Completions', exact: true }),
+  ).not.toBeVisible();
   await captureScreen(page, `${IMAGES}/native-queries-create.png`);
   await queryForm.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(
@@ -180,10 +180,11 @@ test('capture the native query workflow and verify the resulting GraphQL field',
 
   await page.getByRole('link', { name: 'GraphQL', exact: true }).click();
   // Monaco renders plain text before it tokenizes the welcome comments.
-  const comment = playgroundQueryEditor(page)
-    .locator('.view-line .mtki')
-    .first();
-  await expect(comment).toBeVisible({ timeout: 30_000 });
+  const welcome = page
+    .getByRole('region', { name: 'Query editor', exact: true })
+    .getByText('# Welcome to GraphiQL', { exact: true });
+  await expect(welcome).toBeVisible({ timeout: 30_000 });
+  await expect(welcome).toHaveCSS('font-style', 'italic');
   await captureScreen(page, `${IMAGES}/graphql-playground-nav.png`, {
     style: '.monaco-editor .scrollbar { opacity: 0 !important; }',
   });
@@ -228,7 +229,7 @@ test('capture the native query workflow and verify the resulting GraphQL field',
     GUIDE,
     /^([ \t]*)```sql\r?\n(\1SELECT\r?\n\s+id AS post_id,[\s\S]+?)^\1```$/m,
   );
-  await sqlContent.fill(statsSql);
+  await sqlEditor.fill(statsSql);
   await queryForm.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(
     page.getByRole('link', { name: STATS_QUERY, exact: true }),

@@ -87,20 +87,22 @@ test('capture event retry, webhook headers, and request transformations', async 
   await form.getByRole('button', { name: 'Add Options Transform' }).click();
   await form.getByRole('radio', { name: 'PUT', exact: true }).check();
   const params = form.getByRole('heading', { name: 'Key Value Query Params' });
-  await params.locator('..').getByRole('button').click();
+  await form.getByRole('button', { name: 'Add query parameter' }).click();
   await form.getByPlaceholder('Key', { exact: true }).fill('source');
   await form.getByPlaceholder('Value', { exact: true }).fill('articles');
   await centerForCapture(params);
   await captureScreen(page, 'events/transformations-request-options.png');
 
   await form.getByRole('button', { name: 'Add Payload Transform' }).click();
-  const sample = form.locator('textarea[name="payloadTransform.sampleInput"]');
+  const sample = form.getByRole('textbox', { name: /Sample Input/i });
   await sample.fill(JSON.stringify(SAMPLE_EVENT, null, 2));
   await selectOption(form, 'Transform Type', 'application/json');
-  const template = form.getByPlaceholder(
-    'Request Body Transform JSON Template',
-  );
-  const preview = form.locator('textarea:disabled');
+  const template = form.getByRole('textbox', {
+    name: 'Request Body Transform JSON Template',
+  });
+  const preview = form.getByRole('textbox', {
+    name: 'Transformed Request Body',
+  });
   await withCaptureHeight(page, 1300, async () => {
     await template.fill('{ "title": {{ $body.event.data.new.title }} }');
     await expect(preview).toHaveValue(/Release notes/);

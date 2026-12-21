@@ -64,7 +64,7 @@ test('capture computed field setup and verify an inline SQL function', async ({
     'products/graphql/computed-fields.mdx',
     /^([ \t]*)```sql\r?\n(\1CREATE OR REPLACE FUNCTION public\.product_discounted_price\([\s\S]+?)^\1```$/m,
   );
-  const editor = form.locator('.cm-content[contenteditable]');
+  const editor = form.getByRole('textbox', { name: 'SQL editor', exact: true });
   await editor.fill(sql);
   await editor.press('ArrowLeft');
   const run = form.getByRole('button', { name: 'Run', exact: true });

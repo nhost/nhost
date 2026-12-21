@@ -1,9 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { z } from 'zod';
 import {
   captureScreen,
   openDashboard,
 } from '@/e2e/docs-screenshots/dashboard-capture';
-import { captureEventScreen } from '@/e2e/docs-screenshots/event-capture';
+import {
+  captureEventScreen,
+  type EventField,
+  eventRowFields,
+} from '@/e2e/docs-screenshots/event-capture';
+import { utcTime } from '@/e2e/docs-screenshots/event-examples';
 
 const TRIGGER = 'stale_todos_check';
 
@@ -45,10 +51,27 @@ test('capture creating and viewing a cron trigger', async ({ page }) => {
     .getByRole('button', { name: 'Filter events by processed status' })
     .click();
   await page.getByRole('menuitemradio', { name: /^Scheduled/ }).click();
-  await expect(
-    events.getByRole('row').nth(1).getByLabel('Scheduled', { exact: true }),
-  ).toBeVisible();
-  await captureEventScreen(page, 'events/cron-trigger-events.png', {
-    annualSchedule: true,
+  const scheduledEvents = events.getByRole('row').filter({
+    has: page.getByLabel('Scheduled', { exact: true }),
+    visible: true,
   });
+  await expect(scheduledEvents).toHaveCount(10);
+  const rows = await scheduledEvents.all();
+  const ids = new Set<string>();
+  const fields: EventField[] = [];
+  let latestYear: number | undefined;
+  for (const [index, row] of rows.entries()) {
+    const id = z.uuid().parse(await row.getByText(/^[\da-f]{8}-/i).innerText());
+    expect(ids.has(id), 'Each cron event needs a unique ID').toBe(false);
+    ids.add(id);
+    const time = utcTime(
+      await row.getByText(/^\d{4}-\d{2}-\d{2}T/).innerText(),
+    );
+    // The trigger runs on January 1 each year, newest event first.
+    latestYear ??= new Date(time).getUTCFullYear();
+    expect(time).toBe(`${latestYear - index}-01-01T00:00:00.000Z`);
+    const example = `${2027 + rows.length - 1 - index}-01-01T00:00:00.000Z`;
+    fields.push(...eventRowFields(row, id, time, index + 1, example));
+  }
+  await captureEventScreen(page, 'events/cron-trigger-events.png', fields);
 });
