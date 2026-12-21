@@ -1,6 +1,7 @@
 ---
 name: "dashboard: documentation screenshots"
 on:
+  pull_request:
   pull_request_target:
     paths:
       - ".github/workflows/dashboard_docs_screenshots_checks.yaml"
@@ -33,6 +34,11 @@ concurrency:
 
 jobs:
   detect-changes:
+    # Temporary calibration before this workflow exists on main.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.number == 5516 &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     uses: ./.github/workflows/wf_detect_changes.yaml
     with:
       patterns: |
