@@ -1,5 +1,14 @@
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// Without these custom sizes from tailwind.config.js, tailwind-merge
+// treats classes like `text-xs-` as colors and drops them next to `text-primary`.
+const twMerge = extendTailwindMerge({
+  classGroups: {
+    'font-size': [{ text: ['xs-', 'sm-', 'sm+'] }],
+    rounded: [{ rounded: ['sm+'] }],
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
