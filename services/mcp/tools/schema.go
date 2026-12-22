@@ -38,18 +38,21 @@ func (t *Tool) RegisterSchema(mcpServer *mcpserver.MCPServer) {
 		mcp.WithString(
 			"search",
 			mcp.Description(
-				"Match all words in schema names and descriptions; use separately from selection",
+				"Match all words in names and descriptions. Do not combine with queries, mutations or depth.",
 			),
 		),
 		mcp.WithInteger(
 			"depth",
+			mcp.Min(0),
 			mcp.Description(
 				"Reference levels: 0 for signatures, 1 for direct types (default for selected operations)",
 			),
 		),
 		mcp.WithBoolean(
 			"summary",
-			mcp.Description("only return a summary of the schema"),
+			mcp.Description(
+				"List operation names (true) or return full SDL (false). Ignored with search, queries, mutations or depth.",
+			),
 			mcp.DefaultBool(true),
 		),
 		mcp.WithArray(
@@ -69,6 +72,15 @@ func (t *Tool) RegisterSchema(mcpServer *mcpserver.MCPServer) {
 func (t *Tool) handleGetSchema(
 	ctx context.Context, _ mcp.CallToolRequest, args GetSchemaRequest,
 ) (*mcp.CallToolResult, error) {
+	// MCP clients may send [] for unused filters. The renderer distinguishes nil from [].
+	if len(args.Queries) == 0 {
+		args.Queries = nil
+	}
+
+	if len(args.Mutations) == 0 {
+		args.Mutations = nil
+	}
+
 	var introspection graphqlschema.ResponseIntrospection
 	if err := graphql.Query(
 		ctx,

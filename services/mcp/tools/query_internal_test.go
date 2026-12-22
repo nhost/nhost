@@ -326,9 +326,45 @@ func TestHandleGetSchema(t *testing.T) {
 			contains: []string{"query.users", "fetch users"},
 		},
 		{
-			name:     "select without summary flag",
+			name:     "list operations with empty filters",
+			request:  GetSchemaRequest{Queries: []string{}, Mutations: []string{}},
+			contains: []string{`"query"`, `"users"`, `"posts"`, `"insert_users"`},
+		},
+		{
+			name: "search with empty filters",
+			request: GetSchemaRequest{
+				Search:    "users fetch",
+				Queries:   []string{},
+				Mutations: []string{},
+			},
+			contains: []string{"query.users", "fetch users"},
+		},
+		{
+			name: "full schema with empty filters",
+			request: GetSchemaRequest{
+				Summary:   new(false),
+				Queries:   []string{},
+				Mutations: []string{},
+			},
+			contains: []string{"type query_root", "type mutation_root", "type users", "type posts"},
+		},
+		{
+			name:     "depth zero returns only selected signatures",
 			request:  GetSchemaRequest{Queries: []string{"users"}, Depth: new(uint(0))},
 			contains: []string{"type query_root", "fetch users"},
+			excludes: []string{"type users", "posts", "insert_users"},
+		},
+		{
+			name:     "default depth includes direct types of selected queries",
+			request:  GetSchemaRequest{Queries: []string{"users"}, Mutations: []string{}},
+			contains: []string{"type query_root", "fetch users", "type users"},
+			excludes: []string{"posts", "insert_users"},
+		},
+		{
+			name:     "unknown query returns a tool error",
+			request:  GetSchemaRequest{Queries: []string{"missing"}},
+			isError:  true,
+			contains: []string{"failed to inspect schema", `unknown query "missing"`},
 		},
 		{
 			name:     "returns summary",
@@ -468,7 +504,9 @@ func runOperationTests(
 type schemaTestCase struct {
 	name     string
 	request  GetSchemaRequest
+	isError  bool
 	contains []string
+	excludes []string
 }
 
 func runSchemaTests(t *testing.T, tool *Tool, tests []schemaTestCase) {
@@ -487,15 +525,20 @@ func runSchemaTests(t *testing.T, tool *Tool, tests []schemaTestCase) {
 				t.Fatalf("unexpected error: %v", err)
 			}
 
-			if result.IsError {
-				t.Fatal("expected success, got error result")
-			}
-
 			text := resultText(t, result)
+			if result.IsError != tc.isError {
+				t.Fatalf("IsError = %v, want %v: %s", result.IsError, tc.isError, text)
+			}
 
 			for _, name := range tc.contains {
 				if !strings.Contains(text, name) {
 					t.Errorf("result should contain %q, got:\n%s", name, text)
+				}
+			}
+
+			for _, name := range tc.excludes {
+				if strings.Contains(text, name) {
+					t.Errorf("result should not contain %q, got:\n%s", name, text)
 				}
 			}
 		})
