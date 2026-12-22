@@ -21,7 +21,7 @@ func TestCloudAccess(t *testing.T) {
 		want     string
 		rejected bool
 	}{
-		{name: "disabled", rejected: true},
+		{name: "disabled", rejected: true, want: "Cloud is not configured"},
 		{name: "read only summary", cloud: &config.Cloud{}, want: `"projects"`},
 		{
 			name:    "read only search",
@@ -33,6 +33,14 @@ func TestCloudAccess(t *testing.T) {
 			name:     "read only selection",
 			cloud:    &config.Cloud{},
 			options:  graphqlschema.Options{Mutations: []string{"deleteProject"}},
+			want:     "enable_mutations",
+			rejected: true,
+		},
+		{
+			name:     "unknown mutation",
+			cloud:    &config.Cloud{EnableMutations: true},
+			options:  graphqlschema.Options{Mutations: []string{"unknown"}},
+			want:     `unknown mutation "unknown"`,
 			rejected: true,
 		},
 		{
@@ -67,13 +75,9 @@ func TestCloudAccess(t *testing.T) {
 				t.Fatalf("unexpected result %v, error %v", result, err)
 			}
 
-			if tt.rejected {
-				return
-			}
-
 			text, ok := result.Content[0].(mcp.TextContent)
 			if !ok || !strings.Contains(text.Text, tt.want) ||
-				(!tt.cloud.EnableMutations && strings.Contains(text.Text, "deleteProject")) {
+				(tt.cloud != nil && !tt.cloud.EnableMutations && strings.Contains(text.Text, "deleteProject")) {
 				t.Errorf("unexpected result %q", text.Text)
 			}
 		})

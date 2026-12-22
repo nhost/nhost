@@ -25,6 +25,15 @@ func NewTool(
 }
 
 func (t *Tool) Register(mcpServer *server.MCPServer) {
+	subdomain := []mcp.PropertyOption{
+		mcp.Description(
+			"Project to get the GraphQL schema for. Required when service is `project`",
+		),
+	}
+	if names := t.cfg.Projects.Subdomains(); len(names) > 0 {
+		subdomain = append(subdomain, mcp.Enum(names...))
+	}
+
 	queryTool := mcp.NewTool(
 		ToolGetSchemaName,
 		mcp.WithDescription(ToolGetGraphqlSchemaInstructions),
@@ -40,16 +49,10 @@ func (t *Tool) Register(mcpServer *server.MCPServer) {
 		mcp.WithString(
 			"role",
 			mcp.Description(
-				"role to use when executing queries. Keep in mind the schema depends on the role so if you retrieved the schema for a different role previously retrieve it for this role beforehand as it might differ", //nolint:lll
+				"Required when service is `project`. The schema depends on the role. Fetch it again if you change roles.",
 			),
 		),
-		mcp.WithString(
-			"subdomain",
-			mcp.Description(
-				"Project to get the GraphQL schema for. Required when service is `project`",
-			),
-			mcp.Enum(t.cfg.Projects.Subdomains()...),
-		),
+		mcp.WithString("subdomain", subdomain...),
 		mcp.WithString(
 			"search",
 			mcp.Description(
@@ -59,7 +62,8 @@ func (t *Tool) Register(mcpServer *server.MCPServer) {
 		mcp.WithInteger(
 			"depth",
 			mcp.Description(
-				"Reference levels: 0 for signatures, 1 for direct types (default for selected operations)",
+				"Reference levels: 0 for signatures, 1 for direct types (default for selected operations). "+
+					"Deeper types are named but not defined. Increase depth to include them.",
 			),
 		),
 		mcp.WithString("service", mcp.Enum("project", "cloud"), mcp.DefaultString("project")),
@@ -94,26 +98,14 @@ type HandleRequest struct {
 func (t *Tool) handle(
 	ctx context.Context, _ mcp.CallToolRequest, args HandleRequest,
 ) (*mcp.CallToolResult, error) {
+	// In the CLI, depth limits SDL but does not request it by itself.
+	if args.Search == "" && args.Queries == nil && args.Mutations == nil &&
+		(args.Summary == nil || *args.Summary) {
+		args.Depth = nil
+	}
+
 	if args.Service == "cloud" {
-		if t.cfg.Cloud == nil {
-			return mcp.NewToolResultError("Cloud is not configured"), nil
-		}
-
-		snapshot, err := t.cloudSchema()
-		if err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
-		}
-
-		if !t.cfg.Cloud.EnableMutations {
-			snapshot.Mutation = nil
-		}
-
-		schema, err := args.Inspect(snapshot)
-		if err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
-		}
-
-		return mcp.NewToolResultText(schema), nil
+		return t.handleCloud(args.Options)
 	}
 
 	if (args.Service != "" && args.Service != "project") || args.Role == "" ||
@@ -124,6 +116,35 @@ func (t *Tool) handle(
 	schema, err := t.handleProjectGraphqlSchema(
 		ctx, args.Role, args.Subdomain, args.Options,
 	)
+	if err != nil {
+		return mcp.NewToolResultError(err.Error()), nil
+	}
+
+	return mcp.NewToolResultText(schema), nil
+}
+
+func (t *Tool) handleCloud(options graphqlschema.Options) (*mcp.CallToolResult, error) {
+	if t.cfg.Cloud == nil {
+		return mcp.NewToolResultError("Cloud is not configured"), nil
+	}
+
+	if !t.cfg.Cloud.EnableMutations && len(options.Mutations) > 0 {
+		return mcp.NewToolResultError(
+			"Cloud mutations are disabled. To enable them, set enable_mutations = true " +
+				"in the [cloud] section of the MCP configuration file and restart the server.",
+		), nil
+	}
+
+	snapshot, err := t.cloudSchema()
+	if err != nil {
+		return mcp.NewToolResultError(err.Error()), nil
+	}
+
+	if !t.cfg.Cloud.EnableMutations {
+		snapshot.Mutation = nil
+	}
+
+	schema, err := options.Inspect(snapshot)
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
 	}
