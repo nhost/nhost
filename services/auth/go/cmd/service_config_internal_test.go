@@ -301,6 +301,16 @@ func TestServiceConfigBooleans(t *testing.T) {
 	}
 }
 
+func TestStandaloneIgnoresEngineSettings(t *testing.T) {
+	clearAuthEnv(t)
+	t.Setenv("AUTH_DATABASE_URL", "postgres://pool")
+	t.Setenv("AUTH_MIGRATIONS_DATABASE_URL", "postgres://migrations")
+	t.Setenv("AUTH_JWT_SECRET", "test-placeholder")
+
+	cfg := readServiceConfig(t, "--"+flagEncryptionKey+"="+testEncryptionKey)
+	assertConfigGolden(t, "testdata/config_defaults.golden", &cfg)
+}
+
 func TestServiceConfigPostgresPrecedence(t *testing.T) {
 	clearAuthEnv(t)
 

@@ -50,7 +50,11 @@ const (
 )
 
 // CommandServe returns the flags and action used to start the Storage server.
-func CommandServe() *cli.Command { //nolint:funlen
+func CommandServe() *cli.Command {
+	return commandServe("")
+}
+
+func commandServe(prefix string) *cli.Command { //nolint:funlen
 	return &cli.Command{ //nolint:exhaustruct
 		Name:  "serve",
 		Usage: "Start storage server",
@@ -59,55 +63,55 @@ func CommandServe() *cli.Command { //nolint:funlen
 				Name:     flagDebug,
 				Usage:    "enable debug messages",
 				Category: "general",
-				Sources:  cli.EnvVars("DEBUG"),
+				Sources:  cli.EnvVars(prefix + "DEBUG"),
 			},
 			&cli.BoolFlag{ //nolint: exhaustruct
 				Name:     flagLogFormatTEXT,
 				Usage:    "format logs in plain text",
 				Category: "general",
 				Value:    false,
-				Sources:  cli.EnvVars("LOG_FORMAT_TEXT"),
+				Sources:  cli.EnvVars(prefix + "LOG_FORMAT_TEXT"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagPublicURL,
 				Usage:    "public URL of the service",
 				Value:    "http://localhost:8000",
 				Category: "server",
-				Sources:  cli.EnvVars("PUBLIC_URL"),
+				Sources:  cli.EnvVars(prefix + "PUBLIC_URL"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagAPIRootPrefix,
 				Usage:    "API root prefix",
 				Value:    "/v1",
 				Category: "server",
-				Sources:  cli.EnvVars("API_ROOT_PREFIX"),
+				Sources:  cli.EnvVars(prefix + "API_ROOT_PREFIX"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagBind,
 				Usage:    "bind the service to this address",
 				Value:    ":8000",
 				Category: "server",
-				Sources:  cli.EnvVars("BIND"),
+				Sources:  cli.EnvVars(prefix + "BIND"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagHasuraEndpoint,
 				Usage:    "Use this endpoint when connecting using graphql as metadata storage",
 				Category: "hasura",
-				Sources:  cli.EnvVars("HASURA_ENDPOINT"),
+				Sources:  cli.EnvVars(prefix + "HASURA_ENDPOINT"),
 			},
 			&cli.BoolFlag{ //nolint:exhaustruct
 				Name:     flagHasuraMetadata,
 				Usage:    "Apply Hasura's metadata",
 				Category: "hasura",
-				Sources:  cli.EnvVars("HASURA_METADATA"),
+				Sources:  cli.EnvVars(prefix + "HASURA_METADATA"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagHasuraAdminSecret,
 				Usage:    "Hasura admin secret",
 				Category: "hasura",
 				Sources: cli.EnvVars(
-					"HASURA_GRAPHQL_ADMIN_SECRET",
-					"HASURA_GRAPHQL_ADMIN_SECRET",
+					prefix+"HASURA_GRAPHQL_ADMIN_SECRET",
+					prefix+"HASURA_GRAPHQL_ADMIN_SECRET",
 				),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
@@ -115,113 +119,113 @@ func CommandServe() *cli.Command { //nolint:funlen
 				Usage:    "Hasura database name",
 				Value:    "default",
 				Category: "hasura",
-				Sources:  cli.EnvVars("HASURA_DB_NAME"),
+				Sources:  cli.EnvVars(prefix + "HASURA_DB_NAME"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagS3Endpoint,
 				Usage:    "S3 Endpoint",
 				Category: "s3",
-				Sources:  cli.EnvVars("S3_ENDPOINT"),
+				Sources:  cli.EnvVars(prefix + "S3_ENDPOINT"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagS3AccessKey,
 				Usage:    "S3 Access key",
 				Category: "s3",
-				Sources:  cli.EnvVars("S3_ACCESS_KEY"),
+				Sources:  cli.EnvVars(prefix + "S3_ACCESS_KEY"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagS3SecretKey,
 				Usage:    "S3 Secret key",
 				Category: "s3",
-				Sources:  cli.EnvVars("S3_SECRET_KEY"),
+				Sources:  cli.EnvVars(prefix + "S3_SECRET_KEY"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagS3Region,
 				Usage:    "S3 region",
 				Value:    "no-region",
 				Category: "s3",
-				Sources:  cli.EnvVars("S3_REGION"),
+				Sources:  cli.EnvVars(prefix + "S3_REGION"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagS3Bucket,
 				Usage:    "S3 bucket",
 				Category: "s3",
-				Sources:  cli.EnvVars("S3_BUCKET"),
+				Sources:  cli.EnvVars(prefix + "S3_BUCKET"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagS3RootFolder,
 				Usage:    "All buckets will be created inside this root",
 				Category: "s3",
-				Sources:  cli.EnvVars("S3_ROOT_FOLDER"),
+				Sources:  cli.EnvVars(prefix + "S3_ROOT_FOLDER"),
 			},
 			&cli.BoolFlag{ //nolint:exhaustruct
 				Name:     flagS3DisableHTTPS,
 				Usage:    "Disable HTTPS for S3",
 				Category: "s3",
-				Sources:  cli.EnvVars("S3_DISABLE_HTTPS"),
+				Sources:  cli.EnvVars(prefix + "S3_DISABLE_HTTPS"),
 			},
 			&cli.BoolFlag{ //nolint:exhaustruct
 				Name:     flagPostgresMigrations,
 				Usage:    "Apply Postgres migrations",
 				Category: "postgres",
-				Sources:  cli.EnvVars("POSTGRES_MIGRATIONS"),
+				Sources:  cli.EnvVars(prefix + "POSTGRES_MIGRATIONS"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagPostgresMigrationsSource,
 				Usage:    "postgres connection, i.e. postgres://user@pass:localhost:5432/mydb",
 				Category: "postgres",
 				Required: true,
-				Sources:  cli.EnvVars("POSTGRES_MIGRATIONS_SOURCE"),
+				Sources:  cli.EnvVars(prefix + "POSTGRES_MIGRATIONS_SOURCE"),
 			},
 			&cli.BoolFlag{ //nolint:exhaustruct
 				Name:     flagCDNCacheControl,
 				Usage:    "Enable CDN-Cache-Control header middleware",
 				Category: "cdn",
-				Sources:  cli.EnvVars("CDN_CACHE_CONTROL"),
+				Sources:  cli.EnvVars(prefix + "CDN_CACHE_CONTROL"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagFastlyService,
 				Usage:    "Enable Fastly middleware and enable automated purges",
 				Category: "cdn",
-				Sources:  cli.EnvVars("FASTLY_SERVICE"),
+				Sources:  cli.EnvVars(prefix + "FASTLY_SERVICE"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagFastlyKey,
 				Usage:    "Fastly CDN Key to authenticate purges",
 				Category: "cdn",
-				Sources:  cli.EnvVars("FASTLY_KEY"),
+				Sources:  cli.EnvVars(prefix + "FASTLY_KEY"),
 			},
 			&cli.StringSliceFlag{ //nolint:exhaustruct
 				Name:     flagCorsAllowOrigins,
 				Usage:    "CORS allow origins",
 				Value:    []string{"*"},
 				Category: "cors",
-				Sources:  cli.EnvVars("CORS_ALLOW_ORIGINS"),
+				Sources:  cli.EnvVars(prefix + "CORS_ALLOW_ORIGINS"),
 			},
 			&cli.BoolFlag{ //nolint:exhaustruct
 				Name:     flagCorsAllowCredentials,
 				Usage:    "CORS allow credentials",
 				Category: "cors",
-				Sources:  cli.EnvVars("CORS_ALLOW_CREDENTIALS"),
+				Sources:  cli.EnvVars(prefix + "CORS_ALLOW_CREDENTIALS"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagClamavServer,
 				Usage:    "If set, use ClamAV to scan files. Example: tcp://clamavd:3310",
 				Category: "antivirus",
-				Sources:  cli.EnvVars("CLAMAV_SERVER"),
+				Sources:  cli.EnvVars(prefix + "CLAMAV_SERVER"),
 			},
 			&cli.StringFlag{ //nolint:exhaustruct
 				Name:     flagPprofBind,
 				Usage:    "If set, bind pprof and vips debug endpoints to this address. Example: :6060",
 				Category: "debug",
-				Sources:  cli.EnvVars("BIND_PPROF"),
+				Sources:  cli.EnvVars(prefix + "BIND_PPROF"),
 			},
 			&cli.IntFlag{ //nolint:exhaustruct
 				Name:     flagImageTransformerWorkers,
 				Usage:    "number of concurrent image transformation workers (0 = 2 * GOMAXPROCS)",
 				Value:    0,
 				Category: "server",
-				Sources:  cli.EnvVars("IMAGE_TRANSFORMER_WORKERS"),
+				Sources:  cli.EnvVars(prefix + "IMAGE_TRANSFORMER_WORKERS"),
 			},
 			&cli.IntFlag{ //nolint:exhaustruct
 				Name: flagImageTransformerMaxDim,
@@ -229,14 +233,14 @@ func CommandServe() *cli.Command { //nolint:funlen
 					"resized to; bounds libvips memory use per request",
 				Value:    image.DefaultMaxImageDimension,
 				Category: "server",
-				Sources:  cli.EnvVars("IMAGE_TRANSFORMER_MAX_DIMENSION"),
+				Sources:  cli.EnvVars(prefix + "IMAGE_TRANSFORMER_MAX_DIMENSION"),
 			},
 			&cli.FloatFlag{ //nolint:exhaustruct
 				Name:     flagImageTransformerMaxBlur,
 				Usage:    "maximum Gaussian blur sigma that may be applied to an image",
 				Value:    image.DefaultMaxBlurSigma,
 				Category: "server",
-				Sources:  cli.EnvVars("IMAGE_TRANSFORMER_MAX_BLUR_SIGMA"),
+				Sources:  cli.EnvVars(prefix + "IMAGE_TRANSFORMER_MAX_BLUR_SIGMA"),
 			},
 		},
 		Action: serve,
@@ -271,7 +275,14 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 // ConfigFromEnv loads Storage's service settings. The engine supplies the Hasura URL and admin secret.
 func ConfigFromEnv(ctx context.Context) (server.Config, error) {
-	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (server.Config, error) {
+	command := commandServe("STORAGE_")
+	for _, flag := range command.Flags {
+		if f, ok := flag.(*cli.StringFlag); ok && f.Name == flagPostgresMigrationsSource {
+			f.Sources = cli.EnvVars("STORAGE_MIGRATIONS_DATABASE_URL")
+		}
+	}
+
+	cfg, err := clienv.Config(ctx, command, func(cmd *cli.Command) (server.Config, error) {
 		return serviceConfig(cmd), nil
 	}, flagBind, flagDebug, flagLogFormatTEXT, flagPprofBind, flagHasuraEndpoint, flagHasuraAdminSecret)
 	if err != nil {

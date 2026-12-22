@@ -11,7 +11,30 @@ import (
 
 // ConfigFromEnv loads Auth's service settings. The engine supplies the Hasura URL and admin secret.
 func ConfigFromEnv(ctx context.Context) (server.Config, error) {
-	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (server.Config, error) {
+	command := CommandServe()
+
+	for _, flag := range command.Flags {
+		f, ok := flag.(*cli.StringFlag)
+		if !ok {
+			continue
+		}
+
+		switch f.Name {
+		case flagPostgresConnection:
+			f.Sources = cli.EnvVars("AUTH_DATABASE_URL")
+		case flagPostgresMigrationsConnection:
+			f.Sources = cli.EnvVars("AUTH_MIGRATIONS_DATABASE_URL")
+		case flagHasuraGraphqlJWTSecret:
+			f.Sources = cli.EnvVars("AUTH_JWT_SECRET")
+		default:
+			continue
+		}
+
+		f.Value = ""
+		f.Required = true
+	}
+
+	cfg, err := clienv.Config(ctx, command, func(cmd *cli.Command) (server.Config, error) {
 		return configFromCommand(cmd), nil
 	}, flagPort, flagDebug, flagLogFormatTEXT, flagGraphqlURL, flagHasuraAdminSecret)
 	if err != nil {

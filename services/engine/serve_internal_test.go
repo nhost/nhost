@@ -31,7 +31,7 @@ func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
 		flag string
 	}{
 		{"Auth", "AUTH_ENCRYPTION_KEY", "encryption-key"},
-		{"Storage", "POSTGRES_MIGRATIONS_SOURCE", "postgres-migrations-source"},
+		{"Storage", "STORAGE_MIGRATIONS_DATABASE_URL", "postgres-migrations-source"},
 		{"Constellation", "CONSTELLATION_JWT_SECRET", "jwt-secret"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,7 +49,7 @@ func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
 				"nhost-engine", "serve", "--bind", "invalid-bind-address", "--debug",
 			})
 			if err == nil || !strings.Contains(err.Error(), tt.name) ||
-				!strings.Contains(err.Error(), tt.flag) {
+				!strings.Contains(err.Error(), "--"+tt.flag+" ("+tt.env+")") {
 				t.Fatalf(
 					"error = %v; want a %s configuration error naming %s",
 					err,
@@ -400,7 +400,7 @@ func TestEngineAuthIssuer(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv(
-				"HASURA_GRAPHQL_JWT_SECRET",
+				"AUTH_JWT_SECRET",
 				`{"type":"HS256","key":"`+strings.Repeat("fixture", 5)+`"`+tt.issuerField+`}`,
 			)
 
@@ -449,7 +449,10 @@ func setEngineConfigEnv(t *testing.T) {
 	}
 
 	t.Setenv("AUTH_ENCRYPTION_KEY", "test-placeholder")
-	t.Setenv("POSTGRES_MIGRATIONS_SOURCE", "test-placeholder")
+	t.Setenv("AUTH_DATABASE_URL", "postgres://auth-pool")
+	t.Setenv("AUTH_MIGRATIONS_DATABASE_URL", "postgres://auth-migrations")
+	t.Setenv("AUTH_JWT_SECRET", "test-placeholder")
+	t.Setenv("STORAGE_MIGRATIONS_DATABASE_URL", "test-placeholder")
 	t.Setenv("ENGINE_ADMIN_SECRET", "test-placeholder")
 	t.Setenv("ENGINE_HASURA_URL", "http://hasura:8080")
 	t.Setenv("CONSTELLATION_JWT_SECRET", "test-placeholder")

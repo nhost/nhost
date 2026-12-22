@@ -28,11 +28,32 @@ Set `ENGINE_HASURA_URL` to an HTTP or HTTPS origin such as `http://hasura:8080`.
 
 All three timeouts must be positive. The header timeout is the shorter of the read timeout and 5 seconds. The header and idle timeouts apply to every service. Only Constellation, `/healthz`, and `/metrics` keep read and write deadlines after the headers arrive.
 
-For service settings, use the standalone environment variables, including `POSTGRES_CONNECTION` and `HASURA_GRAPHQL_JWT_SECRET` for Auth and `PUBLIC_URL` for Storage. The engine accepts no service flags. It writes JSON logs to stdout and tags service logs with `service`. Native library warnings and crash reports go to stderr.
+The engine accepts no service flags. Use these environment variables for service settings. The engine ignores the names it replaces. Required values must be nonempty.
+
+| Engine variable | Standalone variable | Requirement |
+| --- | --- | --- |
+| `AUTH_DATABASE_URL` | `POSTGRES_CONNECTION`, then `HASURA_GRAPHQL_DATABASE_URL` | Required for the connection pool |
+| `AUTH_MIGRATIONS_DATABASE_URL` | `POSTGRES_MIGRATIONS_CONNECTION` | Required, no fallback to the pool URL |
+| `AUTH_JWT_SECRET` | `HASURA_GRAPHQL_JWT_SECRET` | Required for signing |
+| `AUTH_ENCRYPTION_KEY` | Same | Required |
+| Other `AUTH_*` settings | Same, including aliases | Unchanged |
+| `STORAGE_MIGRATIONS_DATABASE_URL` | `POSTGRES_MIGRATIONS_SOURCE` | Required |
+| `STORAGE_<name>` | `<name>` for every other Storage setting | Unchanged |
+| `CONSTELLATION_JWT_SECRET` | Same | Required for verification |
+| `CONSTELLATION_HASURA_UPSTREAM_URL` | Same | Optional, defaults to `ENGINE_HASURA_URL` |
+| Other `CONSTELLATION_*` settings | Same | Unchanged |
+
+Use `ENGINE_BIND` for the shared listener and `ENGINE_DEBUG` for debug logging. The engine ignores these per-service listener, logging, and profiling settings:
+
+- Auth: `AUTH_PORT`, `AUTH_DEBUG`, `AUTH_LOG_FORMAT_TEXT`
+- Storage: `STORAGE_BIND`, `STORAGE_DEBUG`, `STORAGE_LOG_FORMAT_TEXT`, `STORAGE_BIND_PPROF`
+- Constellation: `CONSTELLATION_BIND_ADDRESS`, `CONSTELLATION_DEBUG`, `CONSTELLATION_LOG_FORMAT_TEXT`, `CONSTELLATION_PROFILE_ADDRESS`
+
+The engine writes JSON logs to stdout and tags service logs with `service`. Native library warnings and crash reports go to stderr.
 
 ## Routes
 
-The engine mounts Auth at `/auth`, Storage at `/storage`, and Constellation at `/graphql`. Set public URLs separately, including `AUTH_SERVER_URL` for Auth and `PUBLIC_URL` for Storage. The mounts don't change those URLs.
+The engine mounts Auth at `/auth`, Storage at `/storage`, and Constellation at `/graphql`. Set public URLs separately, including `AUTH_SERVER_URL` for Auth and `STORAGE_PUBLIC_URL` for Storage. The mounts don't change those URLs.
 
 At ingress, prepend the service mount to the public request path and set `X-Nhost-Engine-Ingress: 1`. For example, forward `/v1/graphql` to `/graphql/v1/graphql`. Only with that marker does the engine strip the mount from redirects that remove a trailing slash. Direct requests keep the mount in redirects. See the [Traefik example](test/integration/traefik.yaml).
 

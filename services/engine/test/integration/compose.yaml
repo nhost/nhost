@@ -5,10 +5,6 @@ x-hasura: &hasura
   HASURA_GRAPHQL_JWT_SECRET: ${JWT_SECRET:?}
 
 x-service-settings: &service-settings
-  POSTGRES_MIGRATIONS_SOURCE: *database
-  POSTGRES_MIGRATIONS_CONNECTION: *database
-  POSTGRES_MIGRATIONS: '1'
-  HASURA_METADATA: '1'
   AUTH_ENCRYPTION_KEY: ${AUTH_KEY:?}
   AUTH_JWT_CUSTOM_CLAIMS: '{"account-id":"id"}'
   AUTH_API_PREFIX: /v1
@@ -21,11 +17,6 @@ x-service-settings: &service-settings
   AUTH_USER_DEFAULT_ALLOWED_ROLES: user,me
   AUTH_USER_DEFAULT_ROLE: user
   AUTH_RATE_LIMIT_ENABLE: 'false'
-  PUBLIC_URL: http://storage.localhost
-  S3_ACCESS_KEY: ${S3_USER:?}
-  S3_SECRET_KEY: ${S3_PASSWORD:?}
-  S3_BUCKET: nhost
-  S3_ENDPOINT: http://minio:9000
   CONSTELLATION_JWT_SECRET: ${JWT_SECRET:?}
   CONSTELLATION_METADATA_DATABASE_URL: *database
 
@@ -80,11 +71,21 @@ services:
       ENGINE_ADMIN_SECRET: ${ADMIN_SECRET:?}
       ENGINE_HASURA_URL: http://hasura:8080
       HASURA_GRAPHQL_DATABASE_URL: *database
-      HASURA_GRAPHQL_JWT_SECRET: ${JWT_SECRET:?}
       ENGINE_SHUTDOWN_TIMEOUT: ${IT_SHUTDOWN_TIMEOUT:-30s}
       ENGINE_SHUTDOWN_CLEANUP_RESERVE: ${IT_CLEANUP_RESERVE:-5s}
       ENGINE_BIND: ':8000'
       ENGINE_METRICS_ENABLED: 'true'
+      AUTH_DATABASE_URL: *database
+      AUTH_MIGRATIONS_DATABASE_URL: *database
+      AUTH_JWT_SECRET: ${JWT_SECRET:?}
+      STORAGE_MIGRATIONS_DATABASE_URL: *database
+      STORAGE_POSTGRES_MIGRATIONS: '1'
+      STORAGE_HASURA_METADATA: '1'
+      STORAGE_PUBLIC_URL: http://storage.localhost
+      STORAGE_S3_ACCESS_KEY: ${S3_USER:?}
+      STORAGE_S3_SECRET_KEY: ${S3_PASSWORD:?}
+      STORAGE_S3_BUCKET: nhost
+      STORAGE_S3_ENDPOINT: http://minio:9000
 
   auth:
     profiles: [standalone]
@@ -93,6 +94,15 @@ services:
     ports: ['127.0.0.1::8000']
     environment: &standalone-env
       <<: [*hasura, *service-settings]
+      POSTGRES_MIGRATIONS_SOURCE: *database
+      POSTGRES_MIGRATIONS_CONNECTION: *database
+      POSTGRES_MIGRATIONS: '1'
+      HASURA_METADATA: '1'
+      PUBLIC_URL: http://storage.localhost
+      S3_ACCESS_KEY: ${S3_USER:?}
+      S3_SECRET_KEY: ${S3_PASSWORD:?}
+      S3_BUCKET: nhost
+      S3_ENDPOINT: http://minio:9000
       HASURA_ENDPOINT: http://hasura:8080/v1
       HASURA_GRAPHQL_GRAPHQL_URL: http://hasura:8080/v1/graphql
       CONSTELLATION_ADMIN_SECRET: ${ADMIN_SECRET:?}
