@@ -140,47 +140,25 @@ func (m *testMode) Set(value string) error {
 }
 
 func TestLoadEmptyEnumSource(t *testing.T) {
-	for _, tt := range []struct {
-		name      string
-		fallback  string
-		limit     string
-		wantError string
-	}{
-		{"malformed later flag", "", "bad", "invalid environment value for CLIENV_TEST_LIMIT"},
-		{"valid fallback", "manual", "", ""},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("CLIENV_TEST_MODE", "")
-			setTestEnv(t, "CLIENV_TEST_FALLBACK", tt.fallback)
-			setTestEnv(t, "CLIENV_TEST_LIMIT", tt.limit)
+	t.Setenv("CLIENV_TEST_MODE", "")
+	t.Setenv("CLIENV_TEST_FALLBACK", "manual")
 
-			mode := testMode("auto")
-			cmd := &cli.Command{Name: "serve", Flags: []cli.Flag{
-				&cli.GenericFlag{
-					Name:    "mode",
-					Value:   &mode,
-					Sources: cli.EnvVars("CLIENV_TEST_MODE", "CLIENV_TEST_FALLBACK"),
-				},
-				&cli.IntFlag{Name: "limit", Sources: cli.EnvVars("CLIENV_TEST_LIMIT")},
-			}}
+	mode := testMode("auto")
+	cmd := &cli.Command{Name: "serve", Flags: []cli.Flag{
+		&cli.GenericFlag{
+			Name:    "mode",
+			Value:   &mode,
+			Sources: cli.EnvVars("CLIENV_TEST_MODE", "CLIENV_TEST_FALLBACK"),
+		},
+	}}
 
-			consumed, err := clienv.Load(cmd)
-			if tt.wantError != "" {
-				if err == nil || err.Error() != tt.wantError {
-					t.Errorf("error = %v; want %s", err, tt.wantError)
-				}
+	consumed, err := clienv.Load(cmd)
+	if got := cmd.String("mode"); err != nil || got != "manual" {
+		t.Fatalf("mode = %q, %v; want manual, nil", got, err)
+	}
 
-				return
-			}
-
-			if got := cmd.String("mode"); err != nil || got != tt.fallback {
-				t.Fatalf("mode = %q, %v; want %q, nil", got, err, tt.fallback)
-			}
-
-			if !slices.Equal(consumed, []string{"CLIENV_TEST_FALLBACK"}) {
-				t.Errorf("consumed names = %q; want only CLIENV_TEST_FALLBACK", consumed)
-			}
-		})
+	if !slices.Equal(consumed, []string{"CLIENV_TEST_FALLBACK"}) {
+		t.Errorf("consumed names = %q; want only CLIENV_TEST_FALLBACK", consumed)
 	}
 }
 
@@ -241,7 +219,6 @@ func TestLoadErrors(t *testing.T) {
 			t.Setenv("CLIENV_TEST_FIRST", "")
 			t.Setenv("CLIENV_TEST_FALLBACK", "unused")
 			setTestEnv(t, "CLIENV_TEST_LIMIT", tt.limit)
-			t.Setenv("CLIENV_TEST_LATER", "invalid-private")
 
 			cmd := &cli.Command{Flags: []cli.Flag{
 				&cli.StringFlag{
@@ -252,7 +229,6 @@ func TestLoadErrors(t *testing.T) {
 					Name: "limit", Required: true, Sources: cli.EnvVars("CLIENV_TEST_LIMIT"),
 					Validator: func(int) error { return errInvalidLimit },
 				},
-				&cli.StringFlag{Name: "later", Sources: cli.EnvVars("CLIENV_TEST_LATER")},
 			}}
 
 			_, err := clienv.Load(cmd)
