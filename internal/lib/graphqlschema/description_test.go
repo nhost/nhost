@@ -1,4 +1,4 @@
-package graphql_test
+package graphqlschema_test
 
 import (
 	"testing"

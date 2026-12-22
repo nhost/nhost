@@ -1,4 +1,4 @@
-package graphql_test
+package graphqlschema_test
 
 import (
 	"encoding/json"
@@ -16,7 +16,7 @@ var update = flag.Bool( //nolint:gochecknoglobals // Opt-in golden updates.
 	"refresh introspection SDL fixtures",
 )
 
-func TestParse(t *testing.T) {
+func TestRenderGolden(t *testing.T) {
 	t.Parallel()
 
 	b, err := os.ReadFile("testdata/schema.json")
@@ -43,7 +43,7 @@ func TestParse(t *testing.T) {
 			},
 		},
 		{
-			name: "with_filter_and_disable_nesting",
+			name: "with_filter_depth_1",
 			filter: graphqlschema.Options{
 				Queries:   []string{"app", "apps"},
 				Mutations: []string{"updateApp", "updateConfig"},
@@ -76,7 +76,7 @@ func TestParse(t *testing.T) {
 			}
 
 			if diff := cmp.Diff(string(b), got); diff != "" {
-				t.Errorf("ParseSchema() mismatch (-want +got):\n%s", diff)
+				t.Errorf("Render() mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
