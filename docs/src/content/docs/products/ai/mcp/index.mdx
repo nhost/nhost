@@ -131,14 +131,18 @@ Backend MCP provides three GraphQL tools. Setting `MCP_STORAGE_URL` also enables
 
 | Tool | What it does | Read-only | Destructive |
 |---|---|---|---|
-| `get-schema` | Introspects the GraphQL schema and returns available operations or SDL for selected queries and mutations. | Yes | No |
+| `get-schema` | Lists operations, searches schema names and descriptions, or returns schema definitions in SDL. | Yes | No |
 | `graphql-query` | Executes a GraphQL query. Mutations are rejected. | Yes | No |
 | `graphql-mutation` | Executes a GraphQL mutation to create, update, or delete data. Queries are rejected. | No | Yes |
 | `storage-download` (optional) | Downloads a file, with optional image transformations, conditional requests, and byte ranges. | Yes | No |
 
 Subscriptions are not currently supported.
 
-Call `get-schema` with no arguments to list operations. To search names and descriptions, pass `{"search":"order status"}`. Then request specific operations, for example `{"queries":["orders"],"depth":1}`. A depth of `0` returns signatures. Each additional level includes another layer of related types. Use `{"summary":false}` without filters for the full schema.
+Before calling `graphql-query` or `graphql-mutation`, an assistant can use `get-schema` to explore the schema:
+
+- **List or search.** With no arguments, `get-schema` lists available operations. With `{"search":"order status"}`, it matches both words in names and descriptions. The assistant must use `search` separately from `queries`, `mutations`, and `depth`.
+- **Inspect specific operations.** For example, `{"queries":["orders"],"depth":1}` returns the `orders` signature and the types it references directly. The default depth for selected operations is `1`. A depth of `0` returns only signatures. Each additional level includes another layer of related types.
+- **Read the full schema.** The assistant passes `{"summary":false}` without filters.
 
 You do not need to manually expose individual tables or operations as separate MCP tools. What the assistant can actually access is determined by the GraphQL schema and permissions available to the authenticated user.
 
