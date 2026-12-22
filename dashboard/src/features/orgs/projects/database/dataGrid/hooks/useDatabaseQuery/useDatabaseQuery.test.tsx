@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PropsWithChildren } from 'react';
 import { vi } from 'vitest';
-import type { FetchDatabaseReturnType } from '@/features/orgs/projects/database/dataGrid/hooks/useDatabaseQuery/fetchDatabase';
-import useDatabaseQuery from '@/features/orgs/projects/database/dataGrid/hooks/useDatabaseQuery/useDatabaseQuery';
 import { renderHook, waitFor } from '@/tests/testUtils';
+import type { FetchDatabaseReturnType } from './fetchDatabase';
+import useDatabaseQuery from './useDatabaseQuery';
 
 const DATABASE_QUERY_KEY = ['default'];
 

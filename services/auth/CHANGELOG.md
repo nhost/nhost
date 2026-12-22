@@ -1,3 +1,41 @@
+## [auth@0.55.0] - 2026-12-17
+
+### 🚀 Features
+
+- *(auth)* Return state and issuer to OAuth2 consent pages (#5474)
+- *(auth)* Let OAuth2 consent pages grant a subset of scopes (#5479)
+- *(auth)* Store client IP and user agent in session metadata (#5509)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Limit TOTP attempts per user (#5526)
+
+## [auth@0.54.1] - 2026-12-14
+
+### 🐛 Bug Fixes
+
+- *(auth)* Keep PATs and OAuth2 grants on sign-out-all (#5442)
+- *(auth)* Refuse TOTP generation while TOTP is already active (#5525)
+
+## [auth@0.54.0] - 2026-11-27
+
+### 🚀 Features
+
+- *(auth)* Type JWTs by purpose and add audience, sid and jti claims (#5240)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Make ticket redemption single-use under concurrent requests (#5389)
+- *(auth)* Keep the MFA ticket when the TOTP code is wrong (#5394)
+- *(auth)* Type JWTs by purpose (#5114)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(auth)* Remove pg version from schema dump (#5409)
+
 ## [auth@0.53.0] - 2026-11-16
 
 ### 🚀 Features

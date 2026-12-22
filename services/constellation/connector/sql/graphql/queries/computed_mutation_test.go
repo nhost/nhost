@@ -1,7 +1,6 @@
 package queries_test
 
 import (
-	"encoding/json"
 	"errors"
 	"reflect"
 	"strings"
@@ -132,8 +131,7 @@ func TestComputedScalarMutationReturning(t *testing.T) {
 
 			got := computedResult(t, pool, ops[0])
 			if !reflect.DeepEqual(got, tc.want) {
-				body, _ := json.Marshal(got)
-				t.Fatalf("mutation response %s; want %#v", body, tc.want)
+				t.Fatalf("mutation response %#v; want %#v", got, tc.want)
 			}
 
 			if tc.name == "insert nested array relationship" {

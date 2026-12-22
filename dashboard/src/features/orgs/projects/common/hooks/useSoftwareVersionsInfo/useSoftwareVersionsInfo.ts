@@ -17,12 +17,13 @@ export interface UseSoftwareVersionsInfoOptions
     GetConfiguredVersionsQueryVariables
   > {}
 
-type ServiceVersionInfo = {
+interface ServiceVersionInfo {
   configuredVersion: string | undefined | null;
   recommendedVersions: string[];
   isVersionMismatch: boolean;
-};
+}
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useSoftwareVersionsInfo(
   options: UseSoftwareVersionsInfoOptions = {},
 ): {

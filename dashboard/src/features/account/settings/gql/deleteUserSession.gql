@@ -1,0 +1,5 @@
+mutation DeleteUserSession($id: uuid!) {
+  deleteAuthRefreshToken(id: $id) {
+    id
+  }
+}

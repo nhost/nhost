@@ -1,5 +1,4 @@
 import { vi } from 'vitest';
-import SupportPopover from '@/components/layout/Header/SupportPopover';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
   mockScrollIntoViewAndPointerCapture,
@@ -7,6 +6,7 @@ import {
   screen,
   TestUserEvent,
 } from '@/tests/testUtils';
+import SupportPopover from './SupportPopover';
 
 mockScrollIntoViewAndPointerCapture();
 

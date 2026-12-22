@@ -6,8 +6,7 @@ import { metadataOperation } from '@/utils/hasura-api/metadataFetch';
 import type { MetadataOperationOptions } from '@/utils/hasura-api/types';
 
 export type ManageActionPermissionType =
-  | 'create_action_permission'
-  | 'drop_action_permission';
+  'create_action_permission' | 'drop_action_permission';
 
 export interface ManageActionPermissionVariables {
   /**

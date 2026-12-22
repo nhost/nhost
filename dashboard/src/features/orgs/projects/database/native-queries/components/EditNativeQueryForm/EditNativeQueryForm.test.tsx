@@ -1,4 +1,3 @@
-import { EditNativeQueryForm } from '@/features/orgs/projects/database/native-queries/components/EditNativeQueryForm';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
   render,
@@ -8,6 +7,7 @@ import {
   within,
 } from '@/tests/testUtils';
 import type { NativeQueryItem } from '@/utils/hasura-api/generated/schemas';
+import { EditNativeQueryForm } from './index';
 
 const mocks = vi.hoisted(() => ({
   modelsResult: {
@@ -35,8 +35,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/router', () => ({ useRouter: () => mocks.router }));
-vi.mock('@uiw/react-codemirror', () => ({
-  default: ({
+vi.mock('@/components/ui/v3/code-editor', () => ({
+  CodeEditor: ({
     value,
     onChange,
     autoFocus,

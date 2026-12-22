@@ -1,16 +1,23 @@
 package schema
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 	"github.com/nhost/nhost/services/constellation/graph"
+	"github.com/nhost/nhost/services/constellation/internal/selectroots"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
 
-// generateTableQueryFields generates query fields for a table.
-func generateTableQueryFields(
-	queryFields *[]*graph.Field,
+func allowsRootField(allowed *[]string, field string) bool {
+	return allowed == nil || slices.Contains(*allowed, field)
+}
+
+// generateTableSelectFields handles the root operations shared by queries and live subscriptions.
+func generateTableSelectFields(
+	fields *[]*graph.Field,
 	tableMeta *metadata.TableMetadata,
 	tableInfo *introspection.Table,
 	customTableName string,
@@ -19,25 +26,29 @@ func generateTableQueryFields(
 	role string,
 	md *metadata.DatabaseMetadata,
 	caps Capabilities,
+	allowedRoots *[]string,
 ) {
-	*queryFields = append(
-		*queryFields,
-		generateCollectionField(tableMeta, customTableName, qualifiedName, caps),
-	)
+	if allowsRootField(allowedRoots, selectroots.Select) {
+		*fields = append(
+			*fields,
+			generateCollectionField(tableMeta, customTableName, qualifiedName, caps),
+		)
+	}
 
 	// _by_pk requires the role to be able to read every primary-key column;
 	// otherwise the field would error on an otherwise valid lookup.
-	if len(tableInfo.PrimaryKeys) > 0 &&
+	if allowsRootField(allowedRoots, selectroots.SelectByPK) && len(tableInfo.PrimaryKeys) > 0 &&
 		allPKColumnsAllowed(tableInfo.PrimaryKeys, allowedColumns) {
-		*queryFields = append(
-			*queryFields,
+		*fields = append(
+			*fields,
 			generateByPkField(tableMeta, tableInfo, customTableName, qualifiedName, md),
 		)
 	}
 
-	if allowAggregations(tableMeta, role) {
-		*queryFields = append(
-			*queryFields,
+	if allowsRootField(allowedRoots, selectroots.SelectAggregate) &&
+		allowAggregations(tableMeta, role) {
+		*fields = append(
+			*fields,
 			generateAggregateField(tableMeta, customTableName, qualifiedName, caps),
 		)
 	}
@@ -59,10 +70,10 @@ func generateCollectionField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: collectionName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.Select, fmt.Sprintf(
 			"fetch data from the table: \"%s\"",
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNonNullListType(graph.NewNonNullType(customTableName)),
 		Arguments: arguments,
 	}
@@ -154,10 +165,10 @@ func generateByPkField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: byPkName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.SelectByPk, fmt.Sprintf(
 			"fetch data from the table: \"%s\" using primary key columns",
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNamedType(customTableName),
 		Arguments: pkArgs,
 	}

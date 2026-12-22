@@ -74,6 +74,7 @@ type TableSource struct {
 
 // ColumnConfig configures a column's GraphQL representation.
 type ColumnConfig struct {
+	Comment string `json:"comment,omitempty" toml:"comment,omitempty"`
 	// CustomName overrides the SQL column name with this identifier in the
 	// generated GraphQL schema.
 	CustomName string `json:"custom_name" toml:"custom_name"`
@@ -96,12 +97,16 @@ type CustomRootFields struct {
 
 // TableConfiguration allows customizing a table's GraphQL representation.
 type TableConfiguration struct {
+	Comment string `json:"comment,omitempty" toml:"comment,omitempty"`
 	// ColumnConfig maps SQL column names to per-column overrides such as
 	// custom GraphQL field names.
 	ColumnConfig map[string]ColumnConfig `json:"column_config,omitempty" toml:"column_config,omitempty"`
 	// CustomName overrides the GraphQL type name derived from the table's
 	// schema-qualified SQL name.
 	CustomName string `json:"custom_name,omitempty" toml:"custom_name,omitempty"`
+	// RootComments overrides GraphQL descriptions by operation, using the same
+	// keys as CustomRootFields. Empty comments keep the generated descriptions.
+	RootComments CustomRootFields `json:"root_comments,omitzero" toml:"root_comments,omitempty"`
 	// CustomRootFields overrides the default names of the query and mutation
 	// root fields generated for this table.
 	CustomRootFields CustomRootFields `json:"custom_root_fields,omitzero" toml:"custom_root_fields,omitempty"`
@@ -143,9 +148,14 @@ type SelectPermissionConfig struct {
 	// Filter is a Hasura-style boolean expression that is AND-ed into the
 	// WHERE clause of every SELECT this role issues against the table.
 	Filter map[string]any `json:"filter,omitempty" toml:"filter,omitempty"`
-	// AllowAggregations enables the table's aggregate root field for this
-	// role when true; aggregates are forbidden when false.
+	// AllowAggregations permits aggregates for this role. Root allowlists
+	// can further restrict top-level aggregate fields.
 	AllowAggregations bool `json:"allow_aggregations,omitzero" toml:"allow_aggregations,omitempty"`
+	// Root-field allowlists use Hasura operation names, not custom GraphQL
+	// names. Nil leaves the defaults in place; an empty list hides every root
+	// field for this table and operation kind. Neither affects nested selects.
+	QueryRootFields        *[]string `json:"query_root_fields,omitzero"        toml:"query_root_fields,omitempty"`
+	SubscriptionRootFields *[]string `json:"subscription_root_fields,omitzero" toml:"subscription_root_fields,omitempty"`
 }
 
 // InsertPermissionConfig contains the insert permission configuration.
@@ -187,14 +197,16 @@ type DeletePermissionConfig struct {
 
 // ObjectRelationship defines an object (many-to-one) relationship.
 type ObjectRelationship struct {
-	Name  string            `json:"name"  toml:"name"`
-	Using RelationshipUsing `json:"using" toml:"using"`
+	Comment string            `json:"comment,omitempty" toml:"comment,omitempty"`
+	Name    string            `json:"name"              toml:"name"`
+	Using   RelationshipUsing `json:"using"             toml:"using"`
 }
 
 // ArrayRelationship defines an array (one-to-many) relationship.
 type ArrayRelationship struct {
-	Name  string            `json:"name"  toml:"name"`
-	Using RelationshipUsing `json:"using" toml:"using"`
+	Comment string            `json:"comment,omitempty" toml:"comment,omitempty"`
+	Name    string            `json:"name"              toml:"name"`
+	Using   RelationshipUsing `json:"using"             toml:"using"`
 }
 
 // RelationshipUsing describes how a relationship is defined. Exactly one of

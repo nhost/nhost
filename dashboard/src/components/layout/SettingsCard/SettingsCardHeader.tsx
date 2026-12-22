@@ -1,10 +1,10 @@
 import Image from 'next/image';
-import * as React from 'react';
+import type * as React from 'react';
+import { cn } from '@/lib/utils';
 import {
   SettingsDocsLink,
   type SettingsDocsLinkProps,
-} from '@/components/layout/SettingsCard/SettingsDocsLink';
-import { cn } from '@/lib/utils';
+} from './SettingsDocsLink';
 
 export interface SettingsCardHeaderProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
@@ -31,11 +31,6 @@ export interface SettingsCardHeaderProps
    */
   control?: React.ReactNode;
   /**
-   * `lg` for a page with a few big sections (like project General), where
-   * the card titles act as section headings.
-   */
-  size?: 'default' | 'lg';
-  /**
    * Content under the title and description, in the same column, so a
    * `control` on the right stays centred against all of it (e.g. a single
    * field with its Save button).
@@ -47,25 +42,19 @@ export interface SettingsCardHeaderProps
   docsLink?: SettingsDocsLinkProps;
 }
 
-const SettingsCardHeader = React.forwardRef<
-  HTMLDivElement,
-  SettingsCardHeaderProps
->(
-  (
-    {
-      className,
-      title,
-      description,
-      icon,
-      actions,
-      control,
-      size = 'default',
-      children,
-      docsLink,
-      ...props
-    },
-    ref,
-  ) => (
+function SettingsCardHeader({
+  className,
+  title,
+  description,
+  icon,
+  actions,
+  control,
+  children,
+  docsLink,
+  ref,
+  ...props
+}: SettingsCardHeaderProps & { ref?: React.Ref<HTMLDivElement> }) {
+  return (
     <div
       ref={ref}
       className={cn(
@@ -93,14 +82,7 @@ const SettingsCardHeader = React.forwardRef<
         <div className="grid min-w-0 grid-flow-row gap-0.5">
           <div className="flex items-center gap-1">
             {typeof title === 'string' ? (
-              <h3
-                className={cn(
-                  'font-semibold',
-                  size === 'lg' ? 'text-xl' : 'text-lg',
-                )}
-              >
-                {title}
-              </h3>
+              <h3 className="font-semibold text-lg">{title}</h3>
             ) : (
               title
             )}
@@ -122,8 +104,7 @@ const SettingsCardHeader = React.forwardRef<
         </div>
       )}
     </div>
-  ),
-);
-SettingsCardHeader.displayName = 'SettingsCardHeader';
+  );
+}
 
 export { SettingsCardHeader };

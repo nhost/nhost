@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { vi } from 'vitest';
+import { render, screen, TestUserEvent } from '@/tests/testUtils';
 import {
   type InputSuggestion,
   InputWithSuggestions,
-} from '@/components/ui/v3/input-with-suggestions';
-import { render, screen, TestUserEvent } from '@/tests/testUtils';
+} from './input-with-suggestions';
 
 const SUGGESTIONS: InputSuggestion[] = [
   { label: 'now()', value: 'now()' },

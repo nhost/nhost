@@ -1,11 +1,7 @@
-import {
-  type ComponentPropsWithoutRef,
-  forwardRef,
-  type ReactElement,
-} from 'react';
-import { getNodeText } from '@/components/presentational/CodeBlock/getNodeText';
+import type { ComponentPropsWithoutRef, ReactElement, Ref } from 'react';
 import { CopyToClipboardButton } from '@/components/presentational/CopyToClipboardButton';
 import { cn } from '@/lib/utils';
+import { getNodeText } from './getNodeText';
 
 export interface CodeBlockPropsBase {
   filename?: string;
@@ -42,11 +38,15 @@ function CodeTabBar({
   );
 }
 
-export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
-  (
-    { filename, children, className, copyToClipboardToastTitle, ...props },
-    ref,
-  ) => (
+export function CodeBlock({
+  filename,
+  children,
+  className,
+  copyToClipboardToastTitle,
+  ref,
+  ...props
+}: CodeBlockProps & { ref?: Ref<HTMLDivElement> }) {
+  return (
     <div
       className={cn(
         'not-prose relative mt-5 w-full min-w-0 max-w-full rounded-md bg-muted px-2 pb-2',
@@ -75,5 +75,5 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
         <code className="break-all font-mono">{children}</code>
       </pre>
     </div>
-  ),
-);
+  );
+}

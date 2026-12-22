@@ -13,8 +13,9 @@ metadata.RemoteSchemaMetadata
 remoteschema.New (connector.go)
   • resolve URL, timeout, static headers
   • buildRoleSchemas: parse SDL for every non-admin role
-  • Introspect the live endpoint → admin schema
   • Construct httpClient
+  • Introspect the live endpoint → admin schema
+  • inheritDescriptions: fill missing descriptions on permitted elements
         │
         ▼
 *Connector { schemas, presets, httpClient, forwardClientHeaders }
@@ -41,7 +42,11 @@ Two sources of truth coexist:
 
 `buildRoleSchemas` (`connector.go:114`) walks all non-admin permissions and parses each. Admin is *intentionally* skipped — see the comment on that function — because the introspection result is authoritative.
 
-Both paths funnel into `pruneUnreachableTypes` (`prune.go:46`). This walks reachability from `Query` / `Mutation` / `Subscription` (plus directive arguments) and drops any type that isn't reachable. Without pruning, a role's SDL could leak unrelated types into the composed schema; pruning makes sure only the types the role can actually reference survive.
+`inheritDescriptions` fills gaps in the role SDL without adding schema elements or replacing role descriptions. It matches root types by operation and other types by name. A field skips upstream text if the role hides an argument, including through `@preset`.
+
+`restrictedTypes` compares input fields, enum values, and union members by name. It follows references from restricted types back to their enclosing inputs, including through lists and cycles. The connector skips upstream descriptions for those types and for input fields and arguments that use them. A field also skips upstream text if it accepts a restricted argument or returns a restricted type. Unaffected siblings and visible enum values can still inherit descriptions. Hiding an output field alone doesn't suppress the description of its parent object or interface.
+
+Both paths call `(*graph.Schema).PruneUnreachableTypes` in `graph/prune.go`. It keeps types reachable from the query, mutation, and subscription roots or from directive arguments. When an SQL connector sets `RestrictedReadRoots`, composition prunes the merged role schema again after it adds cross-source relationships. This preserves types the role can still reach through a relationship.
 
 ## @preset directive
 
@@ -130,7 +135,7 @@ Response handling has one important relationship-specific exception: root-field 
 
 `convertToGraphSchema` (in `connector/remoteschema/schema.go`) lowers gqlparser's `*ast.Schema` to `graph.Schema` — the same intermediate representation the SQL schema generator targets. This is what lets `connector/composer` and `connector/schemamerge` merge remote and local schemas uniformly.
 
-Builtin types (`String`, `Int`, `Float`, `Boolean`, `ID`, and the `__*` introspection types — list in `prune.go:builtinTypes`) are skipped. Fields whose name starts with `__` are also filtered (`convertFields`); the schema-merge stage adds the standard introspection wiring back later.
+Builtin types (`String`, `Int`, `Float`, `Boolean`, `ID`, and the `__*` introspection types — list in `builtin_types.go:builtinTypes`) are skipped. Fields whose name starts with `__` are also filtered (`convertFields`); the schema-merge stage adds the standard introspection wiring back later.
 
 ## Failure modes worth knowing
 
@@ -149,7 +154,9 @@ Builtin types (`String`, `Int`, `Float`, `Boolean`, `ID`, and the `__*` introspe
 | `connector/remoteschema/connector.go` | `Connector`, `New`, factories, `Execute` |
 | `connector/remoteschema/introspect.go` | Live introspection query, conversion to `graph.Schema` |
 | `connector/remoteschema/schema.go` | SDL parsing, `@preset` extraction, conversion to `graph.Schema` |
-| `connector/remoteschema/prune.go` | Unreachable-type pruning, builtin filter |
+| `connector/remoteschema/descriptions.go` | Per-role description inheritance and restricted types |
+| `connector/remoteschema/builtin_types.go` | Builtin and introspection type filter |
+| `graph/prune.go` | Unreachable-type pruning |
 | `connector/remoteschema/execute.go` | `applyPresetsToDocument`, operation and fragment cloning, query rendering, HTTP request |
 | `connector/remoteschema/http.go` | `httpClient`, header precedence, client-header forwarding, `HTTPDoer` |
 | `connector/remoteschema/errors.go` | `GraphQLError` for partial responses with errors |

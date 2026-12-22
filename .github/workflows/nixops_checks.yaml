@@ -9,6 +9,8 @@ on:
       - ".github/**"
       - "services/functions/Makefile"
       - "services/postgres/Makefile"
+      - "dashboard/e2e/docs-screenshots/capture.sh"
+      - "dashboard/e2e/docs-screenshots/screenshots.py"
       - ".github/workflows/wf_check.yaml"
       - ".github/actions/cache-nix/**"
       - ".github/actions/setup-nix/**"
@@ -24,6 +26,11 @@ on:
       # the pinned-toolchains check in checks.nixops scans every .nix file
       # in the repo, so run it whenever any of them changes
       - "**.nix"
+
+      # the ci check in checks.nixops compares the $schema version in every
+      # Biome config with the pinned Biome, so run it whenever one changes
+      - "**biome.json"
+      - "**biome.jsonc"
   merge_group:
 
 concurrency:
@@ -38,6 +45,8 @@ jobs:
         .github/**
         services/functions/Makefile
         services/postgres/Makefile
+        dashboard/e2e/docs-screenshots/capture.sh
+        dashboard/e2e/docs-screenshots/screenshots.py
         .github/workflows/wf_check.yaml
         .github/actions/cache-nix/**
         .github/actions/setup-nix/**
@@ -48,6 +57,8 @@ jobs:
         ci/**
         build/**
         **.nix
+        **biome.json
+        **biome.jsonc
 
   check-permissions:
     needs: [detect-changes]
@@ -67,6 +78,8 @@ jobs:
       RUNS_ON: >-
         ["nhost-aarch64-16c32g",
          "nhost-x86_64-8c16g"]
+      # Each architecture publishes an independent cache.
+      FAIL_FAST: false
       BUILD: true
       NAME: nixops
       PROJECT: nixops

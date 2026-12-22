@@ -1,6 +1,7 @@
 package controller_test
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -27,7 +28,7 @@ func TestCreatePAT(t *testing.T) {
 			Method: jwt.SigningMethodHS256,
 			Header: map[string]any{
 				"alg": "HS256",
-				"typ": "JWT",
+				"typ": "nhost-session+jwt",
 			},
 			Claims: jwt.MapClaims{
 				"exp": float64(time.Now().Add(900 * time.Second).Unix()),
@@ -207,9 +208,10 @@ func TestCreatePAT(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
 
-			c, jwtGetter := getController(t, ctrl, tc.config, tc.db)
+			c, _ := getController(t, ctrl, tc.config, tc.db)
 
-			ctx := jwtGetter.ToContext(t.Context(), tc.jwtTokenFn())
+			ctx := sessionRequestContext(t.Context(), http.MethodPost, "/pat")
+			ctx.Set(controller.JWTContextKey, tc.jwtTokenFn())
 
 			cmpopts := []cmp.Option{
 				cmpopts.IgnoreFields(

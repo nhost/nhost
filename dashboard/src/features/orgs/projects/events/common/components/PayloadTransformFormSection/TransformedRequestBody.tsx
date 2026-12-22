@@ -1,5 +1,5 @@
 import debounce from 'lodash.debounce';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/v3/alert';
 import { FormDescription, FormItem, FormLabel } from '@/components/ui/v3/form';
@@ -12,7 +12,10 @@ import {
 } from '@/features/orgs/projects/events/common/utils/buildTestWebhookTransformDTO';
 import type { TestWebhookTransformArgs } from '@/utils/hasura-api/generated/schemas';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TransformedRequestBody() {
+  const requestBodyId = useId();
+  const descriptionId = `${requestBodyId}-description`;
   const form = useFormContext();
   const values = form.watch() as WebhookTransformFormValues;
 
@@ -69,10 +72,10 @@ export default function TransformedRequestBody() {
 
   return (
     <FormItem>
-      <FormLabel className="text-foreground">
+      <FormLabel htmlFor={requestBodyId} className="text-foreground">
         Transformed Request Body
       </FormLabel>
-      <FormDescription>
+      <FormDescription id={descriptionId}>
         Sample request body to be delivered based on your input and
         transformation template.
       </FormDescription>
@@ -93,6 +96,8 @@ export default function TransformedRequestBody() {
       {canRun && (
         <div className="relative w-full max-w-lg">
           <Textarea
+            id={requestBodyId}
+            aria-describedby={descriptionId}
             className="min-h-[250px] w-full font-mono text-foreground"
             value={requestBody}
             disabled

@@ -11589,7 +11589,7 @@ type departments {
     where: department_files_bool_exp
   ): department_files_aggregate!
   """
-  An array relationship
+  KB entries available to this department
   """
   kb_entry_departments(
     """
@@ -11769,11 +11769,11 @@ type kb_entries {
   updated_at: timestamptz!
   embeddings_outdated: Boolean!
   """
-  An object relationship
+  Relationship to the user who uploaded the KB entry
   """
   uploader: users!
   """
-  An array relationship
+  Departments that have access to this KB entry
   """
   kb_entry_departments(
     """
@@ -11893,11 +11893,11 @@ type kb_entry_departments {
   kb_entry_id: uuid!
   department_id: uuid!
   """
-  An object relationship
+  The department this junction references
   """
   department: departments!
   """
-  An object relationship
+  The KB entry this junction references
   """
   kb_entry: kb_entries!
 }

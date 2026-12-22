@@ -1,5 +1,5 @@
 import { InfoIcon } from 'lucide-react';
-import { forwardRef } from 'react';
+import type { Ref } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { Input } from '@/components/ui/v3/input';
 import { TextLink } from '@/components/ui/v3/text-link';
@@ -15,8 +15,11 @@ type LogsRegexFilterProps = UseFormRegisterReturn<
   }
 >;
 
-const LogsRegexFilter = forwardRef<HTMLInputElement, LogsRegexFilterProps>(
-  (props, ref) => (
+function LogsRegexFilter({
+  ref,
+  ...props
+}: LogsRegexFilterProps & { ref?: Ref<HTMLInputElement> }) {
+  return (
     <div className="relative flex w-full min-w-0 items-center">
       {/* Has a link inside, so it stays open while hovered. */}
       <Tooltip interactive>
@@ -79,7 +82,7 @@ const LogsRegexFilter = forwardRef<HTMLInputElement, LogsRegexFilterProps>(
         className="min-w-[20rem] pl-9"
       />
     </div>
-  ),
-);
+  );
+}
 
 export default LogsRegexFilter;

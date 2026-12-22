@@ -42,7 +42,9 @@ When adding SQL generation, always go through the `Dialect` interface — never 
 
 ## Tables
 
-PostgreSQL introspection (`connector/sql/postgres/introspect.go`) discovers all non-system schemas and their tables, columns, primary keys, foreign keys, and unique constraints. Tables become visible to GraphQL only when listed in `tables.yaml` and individually tracked.
+PostgreSQL introspection (`connector/sql/postgres/introspect.go`) reads columns,
+primary keys, foreign keys, unique constraints, and standalone unique indexes
+for tracked tables. Track a table in metadata to expose it in GraphQL.
 
 ### Table metadata
 
@@ -144,9 +146,9 @@ select_permissions:
 
 Caveats:
 
-- **No primary key, no foreign keys.** Views don't appear in `pg_constraint`/`pg_index`, so `<view>_by_pk` is not generated and FK-based relationships cannot be auto-detected. Use `manual_configuration` to declare relationships against views.
+- **No primary key, no foreign keys.** Views have neither, so `<view>_by_pk` is not generated and FK-based relationships cannot be auto-detected. Use `manual_configuration` to declare relationships against views.
 - **Mutations are best-effort.** `insert_<view>`, `update_<view>`, `delete_<view>` are generated, but the SQL runs against the view at execution time — PostgreSQL will reject the mutation unless the view is auto-updatable or has `INSTEAD OF` triggers. Materialized views are not writable at all.
-- **No upsert.** `on_conflict` requires an introspected constraint and is omitted when none exist.
+- **No upsert.** Regular views have no primary key, unique constraints, or unique indexes, so their insert fields omit `on_conflict`. Materialized views can have unique indexes but do not expose insert fields.
 - **No write permissions.** Configure only `select_permissions` for matviews and non-updatable views; the other permission blocks will generate fields that fail at runtime.
 
 ### Enum tables
@@ -281,7 +283,8 @@ delete_permissions:
 - Session variables of the form `X-Hasura-*` are extracted from request headers or JWT Hasura claims by `controller/middleware/`.
 - `_eq: X-Hasura-User-Id` substitutes the session variable as a parameterized SQL value.
 - `set` (insert/update) writes column presets — including session variables — on every affected row.
-- **Not enforced:** a per-role `limit` on select permissions, plus `query_root_fields`, `subscription_root_fields`, `backend_only`, and `validate_input`. These parse without error but have no effect — see [hasura-metadata-support.md](./hasura-metadata-support.md).
+- `query_root_fields` and `subscription_root_fields` control which of a table's generated root fields a role can use. Use Hasura operation names such as `select_by_pk`, even when the GraphQL field has a custom name. These lists do not restrict nested relationships or tracked functions that return the table. Control tracked function access with the function's own `permissions`; the table's select filter and column permissions still apply.
+- **Not enforced:** a per-role `limit` on select permissions, plus `backend_only` and `validate_input`. These parse without error but have no effect. See [Hasura metadata support](./hasura-metadata-support.md).
 
 ### Computed fields on tracked tables
 
@@ -384,7 +387,8 @@ JSONB mutation operators are produced only when the table has at least one JSONB
 
 ### Upsert (`on_conflict`)
 
-Available when the table has a primary key or unique constraint. The argument structure is:
+The GraphQL schema exposes `on_conflict` on insert fields for tables with a
+primary key, a unique constraint, or a standalone unique index.
 
 ```graphql
 insert_users(
@@ -397,9 +401,15 @@ insert_users(
 )
 ```
 
-- `constraint` is one of the introspected unique/primary key constraints.
+- `constraint` takes a value from the `<table>_constraint` enum.
 - `update_columns: []` becomes `ON CONFLICT ... DO NOTHING`.
 - `where` is optional and scopes the `DO UPDATE`.
+
+For Hasura compatibility, the enum lists standalone unique indexes, including
+partial and expression indexes. PostgreSQL rejects those index names with a
+`constraint does not exist` error because Constellation uses
+`ON CONFLICT ON CONSTRAINT`. For a named upsert target, use a non-deferrable
+primary key or `UNIQUE` constraint.
 
 Generated SQL: `ON CONFLICT ON CONSTRAINT "<name>" DO UPDATE SET col = EXCLUDED.col [WHERE ...]`. Implementation: `connector/sql/graphql/queries/mutation_insert_on_conflict.go`.
 

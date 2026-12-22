@@ -1,10 +1,6 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { createElement } from 'react';
-import {
-  BaseNativeQueryForm,
-  createNativeQueryFormSchema,
-} from '@/features/orgs/projects/database/native-queries/components/BaseNativeQueryForm';
 import type { NativeQueryFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 import {
   queryClient,
@@ -14,11 +10,12 @@ import {
   waitFor,
 } from '@/tests/testUtils';
 import type { ExportMetadataResponse } from '@/utils/hasura-api/generated/schemas';
+import { BaseNativeQueryForm, createNativeQueryFormSchema } from './index';
 
 Element.prototype.scrollIntoView = vi.fn();
 
-vi.mock('@uiw/react-codemirror', () => ({
-  default: ({ value }: { value?: string }) =>
+vi.mock('@/components/ui/v3/code-editor', () => ({
+  CodeEditor: ({ value }: { value?: string }) =>
     createElement('div', {
       'data-testid': 'sql-editor',
       'data-value': value,

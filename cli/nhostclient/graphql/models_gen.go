@@ -10,6 +10,15 @@ import (
 	"time"
 )
 
+type APIKey struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+	// Identifier of the key. Safe to log and display.
+	ID string `json:"id"`
+	// The plaintext key. It is returned only once and is never stored.
+	Key string `json:"key"`
+}
+
+// Anyone holding this URL can download the backup before expires_at.
 type BackupPresignedURL struct {
 	ExpiresAt time.Time `json:"expires_at"`
 	URL       string    `json:"url"`
@@ -29,517 +38,858 @@ type BooleanComparisonExp struct {
 }
 
 type ConfigAi struct {
+	// Automatic embeddings generation settings.
 	AutoEmbeddings *ConfigAIAutoEmbeddings `json:"autoEmbeddings,omitempty"`
-	Openai         *ConfigAIOpenai         `json:"openai"`
-	Resources      *ConfigAIResources      `json:"resources"`
-	Version        *string                 `json:"version,omitempty"`
-	WebhookSecret  string                  `json:"webhookSecret"`
+	// OpenAI API configuration.
+	Openai *ConfigAIOpenai `json:"openai"`
+	// Compute resources and scaling for the service.
+	Resources *ConfigAIResources `json:"resources"`
+	// Version of the service image to deploy.
+	Version *string `json:"version,omitempty"`
+	// Secret used to authenticate webhook calls.
+	WebhookSecret string `json:"webhookSecret"`
 }
 
+// Automatic embeddings generation settings.
 type ConfigAIAutoEmbeddings struct {
+	// How often, in minutes, embeddings are synchronized.
 	SynchPeriodMinutes *uint32 `json:"synchPeriodMinutes,omitempty"`
 }
 
 type ConfigAIAutoEmbeddingsUpdateInput struct {
+	// How often, in minutes, embeddings are synchronized.
 	SynchPeriodMinutes *uint32 `json:"synchPeriodMinutes,omitempty"`
 }
 
+// OpenAI API configuration.
 type ConfigAIOpenai struct {
-	APIKey       string  `json:"apiKey"`
+	// API key used to authenticate with the service.
+	APIKey string `json:"apiKey"`
+	// Organization identifier for the provider.
 	Organization *string `json:"organization,omitempty"`
 }
 
 type ConfigAIOpenaiUpdateInput struct {
-	APIKey       *string `json:"apiKey,omitempty"`
+	// API key used to authenticate with the service.
+	APIKey *string `json:"apiKey,omitempty"`
+	// Organization identifier for the provider.
 	Organization *string `json:"organization,omitempty"`
 }
 
+// Compute resources and scaling for the service.
 type ConfigAIResources struct {
+	// CPU and memory allocation.
 	Compute *ConfigComputeResources `json:"compute"`
 }
 
 type ConfigAIResourcesUpdateInput struct {
+	// CPU and memory allocation.
 	Compute *ConfigComputeResourcesUpdateInput `json:"compute,omitempty"`
 }
 
 type ConfigAIUpdateInput struct {
+	// Automatic embeddings generation settings.
 	AutoEmbeddings *ConfigAIAutoEmbeddingsUpdateInput `json:"autoEmbeddings,omitempty"`
-	Openai         *ConfigAIOpenaiUpdateInput         `json:"openai,omitempty"`
-	Resources      *ConfigAIResourcesUpdateInput      `json:"resources,omitempty"`
-	Version        *string                            `json:"version,omitempty"`
-	WebhookSecret  *string                            `json:"webhookSecret,omitempty"`
+	// OpenAI API configuration.
+	Openai *ConfigAIOpenaiUpdateInput `json:"openai,omitempty"`
+	// Compute resources and scaling for the service.
+	Resources *ConfigAIResourcesUpdateInput `json:"resources,omitempty"`
+	// Version of the service image to deploy.
+	Version *string `json:"version,omitempty"`
+	// Secret used to authenticate webhook calls.
+	WebhookSecret *string `json:"webhookSecret,omitempty"`
 }
 
+// Configuration for auth service
+// You can find more information about the configuration here:
+// https://github.com/nhost/hasura-auth/blob/main/docs/environment-variables.md
 type ConfigAuth struct {
+	// Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+	// and provider-state tokens, and requires when validating them.
+	// When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+	// `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+	// Keep it equal to the `audience` of any Hasura JWT secret.
+	Audience *string `json:"audience,omitempty"`
+	// Settings for elevated-privilege operations.
 	ElevatedPrivileges *ConfigAuthElevatedPrivileges `json:"elevatedPrivileges,omitempty"`
-	Method             *ConfigAuthMethod             `json:"method,omitempty"`
-	Misc               *ConfigAuthMisc               `json:"misc,omitempty"`
-	Oauth2Provider     *ConfigAuthOauth2Provider     `json:"oauth2Provider,omitempty"`
-	RateLimit          *ConfigAuthRateLimit          `json:"rateLimit,omitempty"`
-	Redirections       *ConfigAuthRedirections       `json:"redirections,omitempty"`
-	Resources          *ConfigResources              `json:"resources,omitempty"`
-	Session            *ConfigAuthSession            `json:"session,omitempty"`
-	SignUp             *ConfigAuthSignUp             `json:"signUp,omitempty"`
-	Totp               *ConfigAuthTotp               `json:"totp,omitempty"`
-	User               *ConfigAuthUser               `json:"user,omitempty"`
-	Version            *string                       `json:"version,omitempty"`
+	// Available authentication methods.
+	Method *ConfigAuthMethod `json:"method,omitempty"`
+	// Miscellaneous authentication settings.
+	Misc *ConfigAuthMisc `json:"misc,omitempty"`
+	// Settings for acting as an OAuth 2.0 provider.
+	Oauth2Provider *ConfigAuthOauth2Provider `json:"oauth2Provider,omitempty"`
+	// Rate limiting applied to the service.
+	RateLimit *ConfigAuthRateLimit `json:"rateLimit,omitempty"`
+	// Allowed post-authentication redirect URLs.
+	Redirections *ConfigAuthRedirections `json:"redirections,omitempty"`
+	// Resources for the service
+	Resources *ConfigResources `json:"resources,omitempty"`
+	// Access and refresh token settings.
+	Session *ConfigAuthSession `json:"session,omitempty"`
+	// User sign-up settings.
+	SignUp *ConfigAuthSignUp `json:"signUp,omitempty"`
+	// Time-based one-time password (TOTP) authentication.
+	Totp *ConfigAuthTotp `json:"totp,omitempty"`
+	// Default settings applied to users.
+	User *ConfigAuthUser `json:"user,omitempty"`
+	// Version of auth, you can see available versions in the URL below:
+	// https://hub.docker.com/r/nhost/hasura-auth/tags
+	//
+	// Releases:
+	//
+	// https://github.com/nhost/hasura-auth/releases
+	Version *string `json:"version,omitempty"`
 }
 
+// Settings for elevated-privilege operations.
 type ConfigAuthElevatedPrivileges struct {
+	// How elevated privileges are granted.
 	Mode *string `json:"mode,omitempty"`
 }
 
 type ConfigAuthElevatedPrivilegesUpdateInput struct {
+	// How elevated privileges are granted.
 	Mode *string `json:"mode,omitempty"`
 }
 
+// Available authentication methods.
 type ConfigAuthMethod struct {
-	Anonymous         *ConfigAuthMethodAnonymous         `json:"anonymous,omitempty"`
-	EmailPassword     *ConfigAuthMethodEmailPassword     `json:"emailPassword,omitempty"`
+	// Anonymous (guest) sign-in.
+	Anonymous *ConfigAuthMethodAnonymous `json:"anonymous,omitempty"`
+	// Email and password sign-in.
+	EmailPassword *ConfigAuthMethodEmailPassword `json:"emailPassword,omitempty"`
+	// Passwordless sign-in via email magic link.
 	EmailPasswordless *ConfigAuthMethodEmailPasswordless `json:"emailPasswordless,omitempty"`
-	Oauth             *ConfigAuthMethodOauth             `json:"oauth,omitempty"`
-	Otp               *ConfigAuthMethodOtp               `json:"otp,omitempty"`
-	SmsPasswordless   *ConfigAuthMethodSmsPasswordless   `json:"smsPasswordless,omitempty"`
-	Webauthn          *ConfigAuthMethodWebauthn          `json:"webauthn,omitempty"`
+	// OAuth social sign-in providers.
+	Oauth *ConfigAuthMethodOauth `json:"oauth,omitempty"`
+	// Custom OpenID Connect sign-in providers.
+	Oidc []*ConfigOIDCProvider `json:"oidc,omitempty"`
+	// One-time password (OTP) sign-in.
+	Otp *ConfigAuthMethodOtp `json:"otp,omitempty"`
+	// Passwordless sign-in via SMS.
+	// Deprecated: use otp.sms instead. The two flags remain independent in
+	// config; their values are OR-ed only when generating hasura-auth environment
+	// variables.
+	SmsPasswordless *ConfigAuthMethodSmsPasswordless `json:"smsPasswordless,omitempty"`
+	// WebAuthn / passkey sign-in.
+	Webauthn *ConfigAuthMethodWebauthn `json:"webauthn,omitempty"`
 }
 
+// Anonymous (guest) sign-in.
 type ConfigAuthMethodAnonymous struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodAnonymousUpdateInput struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
+// Email and password sign-in.
 type ConfigAuthMethodEmailPassword struct {
-	EmailVerificationRequired *bool   `json:"emailVerificationRequired,omitempty"`
-	HibpEnabled               *bool   `json:"hibpEnabled,omitempty"`
-	PasswordMinLength         *uint32 `json:"passwordMinLength,omitempty"`
+	// Require users to verify their email before signing in.
+	EmailVerificationRequired *bool `json:"emailVerificationRequired,omitempty"`
+	// Reject passwords found in known data breaches (Have I Been Pwned).
+	HibpEnabled *bool `json:"hibpEnabled,omitempty"`
+	// Minimum allowed password length.
+	PasswordMinLength *uint32 `json:"passwordMinLength,omitempty"`
 }
 
 type ConfigAuthMethodEmailPasswordUpdateInput struct {
-	EmailVerificationRequired *bool   `json:"emailVerificationRequired,omitempty"`
-	HibpEnabled               *bool   `json:"hibpEnabled,omitempty"`
-	PasswordMinLength         *uint32 `json:"passwordMinLength,omitempty"`
+	// Require users to verify their email before signing in.
+	EmailVerificationRequired *bool `json:"emailVerificationRequired,omitempty"`
+	// Reject passwords found in known data breaches (Have I Been Pwned).
+	HibpEnabled *bool `json:"hibpEnabled,omitempty"`
+	// Minimum allowed password length.
+	PasswordMinLength *uint32 `json:"passwordMinLength,omitempty"`
 }
 
+// Passwordless sign-in via email magic link.
 type ConfigAuthMethodEmailPasswordless struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodEmailPasswordlessUpdateInput struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
+// OAuth social sign-in providers.
 type ConfigAuthMethodOauth struct {
-	Apple       *ConfigAuthMethodOauthApple           `json:"apple,omitempty"`
-	Azuread     *ConfigAuthMethodOauthAzuread         `json:"azuread,omitempty"`
-	Bitbucket   *ConfigStandardOauthProvider          `json:"bitbucket,omitempty"`
-	Discord     *ConfigStandardOauthProviderWithScope `json:"discord,omitempty"`
-	Entraid     *ConfigAuthMethodOauthEntraid         `json:"entraid,omitempty"`
-	Facebook    *ConfigStandardOauthProviderWithScope `json:"facebook,omitempty"`
-	Github      *ConfigStandardOauthProviderWithScope `json:"github,omitempty"`
-	Gitlab      *ConfigStandardOauthProviderWithScope `json:"gitlab,omitempty"`
-	Google      *ConfigStandardOauthProviderWithScope `json:"google,omitempty"`
-	Linkedin    *ConfigStandardOauthProviderWithScope `json:"linkedin,omitempty"`
-	Spotify     *ConfigStandardOauthProviderWithScope `json:"spotify,omitempty"`
-	Strava      *ConfigStandardOauthProviderWithScope `json:"strava,omitempty"`
-	Twitch      *ConfigStandardOauthProviderWithScope `json:"twitch,omitempty"`
-	Twitter     *ConfigAuthMethodOauthTwitter         `json:"twitter,omitempty"`
+	// Apple OAuth provider.
+	Apple *ConfigAuthMethodOauthApple `json:"apple,omitempty"`
+	// Azure AD OAuth provider.
+	Azuread *ConfigAuthMethodOauthAzuread `json:"azuread,omitempty"`
+	// Bitbucket OAuth provider.
+	Bitbucket *ConfigStandardOauthProvider `json:"bitbucket,omitempty"`
+	// Discord OAuth provider.
+	Discord *ConfigStandardOauthProviderWithScope `json:"discord,omitempty"`
+	// Microsoft Entra ID OAuth provider.
+	Entraid *ConfigAuthMethodOauthEntraid `json:"entraid,omitempty"`
+	// Facebook OAuth provider.
+	Facebook *ConfigStandardOauthProviderWithScope `json:"facebook,omitempty"`
+	// GitHub OAuth provider.
+	Github *ConfigStandardOauthProviderWithScope `json:"github,omitempty"`
+	// GitLab OAuth provider.
+	Gitlab *ConfigStandardOauthProviderWithScope `json:"gitlab,omitempty"`
+	// Google OAuth provider.
+	Google *ConfigStandardOauthProviderWithScope `json:"google,omitempty"`
+	// LinkedIn OAuth provider.
+	Linkedin *ConfigStandardOauthProviderWithScope `json:"linkedin,omitempty"`
+	// Spotify OAuth provider.
+	Spotify *ConfigStandardOauthProviderWithScope `json:"spotify,omitempty"`
+	// Strava OAuth provider.
+	Strava *ConfigStandardOauthProviderWithScope `json:"strava,omitempty"`
+	// Twitch OAuth provider.
+	Twitch *ConfigStandardOauthProviderWithScope `json:"twitch,omitempty"`
+	// Twitter (X) OAuth provider.
+	Twitter *ConfigAuthMethodOauthTwitter `json:"twitter,omitempty"`
+	// Microsoft account (Windows Live) OAuth provider.
 	Windowslive *ConfigStandardOauthProviderWithScope `json:"windowslive,omitempty"`
-	Workos      *ConfigAuthMethodOauthWorkos          `json:"workos,omitempty"`
+	// WorkOS OAuth provider.
+	Workos *ConfigAuthMethodOauthWorkos `json:"workos,omitempty"`
 }
 
+// Apple OAuth provider.
 type ConfigAuthMethodOauthApple struct {
-	Audience   *string  `json:"audience,omitempty"`
-	ClientID   *string  `json:"clientId,omitempty"`
-	Enabled    *bool    `json:"enabled,omitempty"`
-	KeyID      *string  `json:"keyId,omitempty"`
-	PrivateKey *string  `json:"privateKey,omitempty"`
-	Scope      []string `json:"scope,omitempty"`
-	TeamID     *string  `json:"teamId,omitempty"`
+	// Expected audience claim for the provider's tokens.
+	Audience *string `json:"audience,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Apple key ID.
+	KeyID *string `json:"keyId,omitempty"`
+	// Apple private key.
+	PrivateKey *string `json:"privateKey,omitempty"`
+	// OAuth scopes requested from the provider.
+	Scope []string `json:"scope,omitempty"`
+	// Apple team ID.
+	TeamID *string `json:"teamId,omitempty"`
 }
 
 type ConfigAuthMethodOauthAppleUpdateInput struct {
-	Audience   *string  `json:"audience,omitempty"`
-	ClientID   *string  `json:"clientId,omitempty"`
-	Enabled    *bool    `json:"enabled,omitempty"`
-	KeyID      *string  `json:"keyId,omitempty"`
-	PrivateKey *string  `json:"privateKey,omitempty"`
-	Scope      []string `json:"scope,omitempty"`
-	TeamID     *string  `json:"teamId,omitempty"`
+	// Expected audience claim for the provider's tokens.
+	Audience *string `json:"audience,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Apple key ID.
+	KeyID *string `json:"keyId,omitempty"`
+	// Apple private key.
+	PrivateKey *string `json:"privateKey,omitempty"`
+	// OAuth scopes requested from the provider.
+	Scope []string `json:"scope,omitempty"`
+	// Apple team ID.
+	TeamID *string `json:"teamId,omitempty"`
 }
 
+// Azure AD OAuth provider.
 type ConfigAuthMethodOauthAzuread struct {
-	ClientID     *string `json:"clientId,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
 	ClientSecret *string `json:"clientSecret,omitempty"`
-	Enabled      *bool   `json:"enabled,omitempty"`
-	Tenant       *string `json:"tenant,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Directory (tenant) ID for the provider.
+	Tenant *string `json:"tenant,omitempty"`
 }
 
 type ConfigAuthMethodOauthAzureadUpdateInput struct {
-	ClientID     *string `json:"clientId,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
 	ClientSecret *string `json:"clientSecret,omitempty"`
-	Enabled      *bool   `json:"enabled,omitempty"`
-	Tenant       *string `json:"tenant,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Directory (tenant) ID for the provider.
+	Tenant *string `json:"tenant,omitempty"`
 }
 
+// Microsoft Entra ID OAuth provider.
 type ConfigAuthMethodOauthEntraid struct {
-	ClientID     *string `json:"clientId,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
 	ClientSecret *string `json:"clientSecret,omitempty"`
-	Enabled      *bool   `json:"enabled,omitempty"`
-	Tenant       *string `json:"tenant,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Directory (tenant) ID for the provider.
+	Tenant *string `json:"tenant,omitempty"`
 }
 
 type ConfigAuthMethodOauthEntraidUpdateInput struct {
-	ClientID     *string `json:"clientId,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
 	ClientSecret *string `json:"clientSecret,omitempty"`
-	Enabled      *bool   `json:"enabled,omitempty"`
-	Tenant       *string `json:"tenant,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Directory (tenant) ID for the provider.
+	Tenant *string `json:"tenant,omitempty"`
 }
 
+// Twitter (X) OAuth provider.
 type ConfigAuthMethodOauthTwitter struct {
-	ConsumerKey    *string `json:"consumerKey,omitempty"`
+	// Twitter (X) consumer key.
+	ConsumerKey *string `json:"consumerKey,omitempty"`
+	// Twitter (X) consumer secret.
 	ConsumerSecret *string `json:"consumerSecret,omitempty"`
-	Enabled        *bool   `json:"enabled,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodOauthTwitterUpdateInput struct {
-	ConsumerKey    *string `json:"consumerKey,omitempty"`
+	// Twitter (X) consumer key.
+	ConsumerKey *string `json:"consumerKey,omitempty"`
+	// Twitter (X) consumer secret.
 	ConsumerSecret *string `json:"consumerSecret,omitempty"`
-	Enabled        *bool   `json:"enabled,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodOauthUpdateInput struct {
-	Apple       *ConfigAuthMethodOauthAppleUpdateInput           `json:"apple,omitempty"`
-	Azuread     *ConfigAuthMethodOauthAzureadUpdateInput         `json:"azuread,omitempty"`
-	Bitbucket   *ConfigStandardOauthProviderUpdateInput          `json:"bitbucket,omitempty"`
-	Discord     *ConfigStandardOauthProviderWithScopeUpdateInput `json:"discord,omitempty"`
-	Entraid     *ConfigAuthMethodOauthEntraidUpdateInput         `json:"entraid,omitempty"`
-	Facebook    *ConfigStandardOauthProviderWithScopeUpdateInput `json:"facebook,omitempty"`
-	Github      *ConfigStandardOauthProviderWithScopeUpdateInput `json:"github,omitempty"`
-	Gitlab      *ConfigStandardOauthProviderWithScopeUpdateInput `json:"gitlab,omitempty"`
-	Google      *ConfigStandardOauthProviderWithScopeUpdateInput `json:"google,omitempty"`
-	Linkedin    *ConfigStandardOauthProviderWithScopeUpdateInput `json:"linkedin,omitempty"`
-	Spotify     *ConfigStandardOauthProviderWithScopeUpdateInput `json:"spotify,omitempty"`
-	Strava      *ConfigStandardOauthProviderWithScopeUpdateInput `json:"strava,omitempty"`
-	Twitch      *ConfigStandardOauthProviderWithScopeUpdateInput `json:"twitch,omitempty"`
-	Twitter     *ConfigAuthMethodOauthTwitterUpdateInput         `json:"twitter,omitempty"`
+	// Apple OAuth provider.
+	Apple *ConfigAuthMethodOauthAppleUpdateInput `json:"apple,omitempty"`
+	// Azure AD OAuth provider.
+	Azuread *ConfigAuthMethodOauthAzureadUpdateInput `json:"azuread,omitempty"`
+	// Bitbucket OAuth provider.
+	Bitbucket *ConfigStandardOauthProviderUpdateInput `json:"bitbucket,omitempty"`
+	// Discord OAuth provider.
+	Discord *ConfigStandardOauthProviderWithScopeUpdateInput `json:"discord,omitempty"`
+	// Microsoft Entra ID OAuth provider.
+	Entraid *ConfigAuthMethodOauthEntraidUpdateInput `json:"entraid,omitempty"`
+	// Facebook OAuth provider.
+	Facebook *ConfigStandardOauthProviderWithScopeUpdateInput `json:"facebook,omitempty"`
+	// GitHub OAuth provider.
+	Github *ConfigStandardOauthProviderWithScopeUpdateInput `json:"github,omitempty"`
+	// GitLab OAuth provider.
+	Gitlab *ConfigStandardOauthProviderWithScopeUpdateInput `json:"gitlab,omitempty"`
+	// Google OAuth provider.
+	Google *ConfigStandardOauthProviderWithScopeUpdateInput `json:"google,omitempty"`
+	// LinkedIn OAuth provider.
+	Linkedin *ConfigStandardOauthProviderWithScopeUpdateInput `json:"linkedin,omitempty"`
+	// Spotify OAuth provider.
+	Spotify *ConfigStandardOauthProviderWithScopeUpdateInput `json:"spotify,omitempty"`
+	// Strava OAuth provider.
+	Strava *ConfigStandardOauthProviderWithScopeUpdateInput `json:"strava,omitempty"`
+	// Twitch OAuth provider.
+	Twitch *ConfigStandardOauthProviderWithScopeUpdateInput `json:"twitch,omitempty"`
+	// Twitter (X) OAuth provider.
+	Twitter *ConfigAuthMethodOauthTwitterUpdateInput `json:"twitter,omitempty"`
+	// Microsoft account (Windows Live) OAuth provider.
 	Windowslive *ConfigStandardOauthProviderWithScopeUpdateInput `json:"windowslive,omitempty"`
-	Workos      *ConfigAuthMethodOauthWorkosUpdateInput          `json:"workos,omitempty"`
+	// WorkOS OAuth provider.
+	Workos *ConfigAuthMethodOauthWorkosUpdateInput `json:"workos,omitempty"`
 }
 
+// WorkOS OAuth provider.
 type ConfigAuthMethodOauthWorkos struct {
-	ClientID     *string `json:"clientId,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
 	ClientSecret *string `json:"clientSecret,omitempty"`
-	Connection   *string `json:"connection,omitempty"`
-	Enabled      *bool   `json:"enabled,omitempty"`
+	// Specific connection to use for the provider.
+	Connection *string `json:"connection,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Organization identifier for the provider.
 	Organization *string `json:"organization,omitempty"`
 }
 
 type ConfigAuthMethodOauthWorkosUpdateInput struct {
-	ClientID     *string `json:"clientId,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
 	ClientSecret *string `json:"clientSecret,omitempty"`
-	Connection   *string `json:"connection,omitempty"`
-	Enabled      *bool   `json:"enabled,omitempty"`
+	// Specific connection to use for the provider.
+	Connection *string `json:"connection,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Organization identifier for the provider.
 	Organization *string `json:"organization,omitempty"`
 }
 
+// One-time password (OTP) sign-in.
 type ConfigAuthMethodOtp struct {
+	// Enable one-time-password sign-in over email.
 	Email *ConfigAuthMethodOtpEmail `json:"email,omitempty"`
-	Sms   *ConfigAuthMethodOtpSms   `json:"sms,omitempty"`
+	// Enable one-time-password over SMS, for passwordless sign-in and
+	// session elevation.
+	Sms *ConfigAuthMethodOtpSms `json:"sms,omitempty"`
 }
 
+// Enable one-time-password sign-in over email.
 type ConfigAuthMethodOtpEmail struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodOtpEmailUpdateInput struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
+// Enable one-time-password over SMS, for passwordless sign-in and
+// session elevation.
 type ConfigAuthMethodOtpSms struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodOtpSmsUpdateInput struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodOtpUpdateInput struct {
+	// Enable one-time-password sign-in over email.
 	Email *ConfigAuthMethodOtpEmailUpdateInput `json:"email,omitempty"`
-	Sms   *ConfigAuthMethodOtpSmsUpdateInput   `json:"sms,omitempty"`
+	// Enable one-time-password over SMS, for passwordless sign-in and
+	// session elevation.
+	Sms *ConfigAuthMethodOtpSmsUpdateInput `json:"sms,omitempty"`
 }
 
+// Passwordless sign-in via SMS.
+// Deprecated: use otp.sms instead. The two flags remain independent in
+// config; their values are OR-ed only when generating hasura-auth environment
+// variables.
 type ConfigAuthMethodSmsPasswordless struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodSmsPasswordlessUpdateInput struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthMethodUpdateInput struct {
-	Anonymous         *ConfigAuthMethodAnonymousUpdateInput         `json:"anonymous,omitempty"`
-	EmailPassword     *ConfigAuthMethodEmailPasswordUpdateInput     `json:"emailPassword,omitempty"`
+	// Anonymous (guest) sign-in.
+	Anonymous *ConfigAuthMethodAnonymousUpdateInput `json:"anonymous,omitempty"`
+	// Email and password sign-in.
+	EmailPassword *ConfigAuthMethodEmailPasswordUpdateInput `json:"emailPassword,omitempty"`
+	// Passwordless sign-in via email magic link.
 	EmailPasswordless *ConfigAuthMethodEmailPasswordlessUpdateInput `json:"emailPasswordless,omitempty"`
-	Oauth             *ConfigAuthMethodOauthUpdateInput             `json:"oauth,omitempty"`
-	Otp               *ConfigAuthMethodOtpUpdateInput               `json:"otp,omitempty"`
-	SmsPasswordless   *ConfigAuthMethodSmsPasswordlessUpdateInput   `json:"smsPasswordless,omitempty"`
-	Webauthn          *ConfigAuthMethodWebauthnUpdateInput          `json:"webauthn,omitempty"`
+	// OAuth social sign-in providers.
+	Oauth *ConfigAuthMethodOauthUpdateInput `json:"oauth,omitempty"`
+	// Custom OpenID Connect sign-in providers.
+	Oidc []*ConfigOIDCProviderUpdateInput `json:"oidc,omitempty"`
+	// One-time password (OTP) sign-in.
+	Otp *ConfigAuthMethodOtpUpdateInput `json:"otp,omitempty"`
+	// Passwordless sign-in via SMS.
+	// Deprecated: use otp.sms instead. The two flags remain independent in
+	// config; their values are OR-ed only when generating hasura-auth environment
+	// variables.
+	SmsPasswordless *ConfigAuthMethodSmsPasswordlessUpdateInput `json:"smsPasswordless,omitempty"`
+	// WebAuthn / passkey sign-in.
+	Webauthn *ConfigAuthMethodWebauthnUpdateInput `json:"webauthn,omitempty"`
 }
 
+// WebAuthn / passkey sign-in.
 type ConfigAuthMethodWebauthn struct {
-	Attestation  *ConfigAuthMethodWebauthnAttestation  `json:"attestation,omitempty"`
-	Enabled      *bool                                 `json:"enabled,omitempty"`
+	// WebAuthn attestation conveyance settings.
+	Attestation *ConfigAuthMethodWebauthnAttestation `json:"attestation,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// WebAuthn relying party settings.
 	RelyingParty *ConfigAuthMethodWebauthnRelyingParty `json:"relyingParty,omitempty"`
 }
 
+// WebAuthn attestation conveyance settings.
 type ConfigAuthMethodWebauthnAttestation struct {
+	// Timeout, in milliseconds, for WebAuthn ceremonies.
 	Timeout *uint32 `json:"timeout,omitempty"`
 }
 
 type ConfigAuthMethodWebauthnAttestationUpdateInput struct {
+	// Timeout, in milliseconds, for WebAuthn ceremonies.
 	Timeout *uint32 `json:"timeout,omitempty"`
 }
 
+// WebAuthn relying party settings.
 type ConfigAuthMethodWebauthnRelyingParty struct {
-	ID      *string  `json:"id,omitempty"`
-	Name    *string  `json:"name,omitempty"`
+	// Relying party identifier (typically your domain).
+	ID *string `json:"id,omitempty"`
+	// Human-readable relying party name.
+	Name *string `json:"name,omitempty"`
+	// Allowed origins for WebAuthn ceremonies.
 	Origins []string `json:"origins,omitempty"`
 }
 
 type ConfigAuthMethodWebauthnRelyingPartyUpdateInput struct {
-	ID      *string  `json:"id,omitempty"`
-	Name    *string  `json:"name,omitempty"`
+	// Relying party identifier (typically your domain).
+	ID *string `json:"id,omitempty"`
+	// Human-readable relying party name.
+	Name *string `json:"name,omitempty"`
+	// Allowed origins for WebAuthn ceremonies.
 	Origins []string `json:"origins,omitempty"`
 }
 
 type ConfigAuthMethodWebauthnUpdateInput struct {
-	Attestation  *ConfigAuthMethodWebauthnAttestationUpdateInput  `json:"attestation,omitempty"`
-	Enabled      *bool                                            `json:"enabled,omitempty"`
+	// WebAuthn attestation conveyance settings.
+	Attestation *ConfigAuthMethodWebauthnAttestationUpdateInput `json:"attestation,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// WebAuthn relying party settings.
 	RelyingParty *ConfigAuthMethodWebauthnRelyingPartyUpdateInput `json:"relyingParty,omitempty"`
 }
 
+// Miscellaneous authentication settings.
 type ConfigAuthMisc struct {
+	// Hide detailed error messages from API responses.
 	ConcealErrors *bool `json:"concealErrors,omitempty"`
 }
 
 type ConfigAuthMiscUpdateInput struct {
+	// Hide detailed error messages from API responses.
 	ConcealErrors *bool `json:"concealErrors,omitempty"`
 }
 
+// Settings for acting as an OAuth 2.0 provider.
 type ConfigAuthOauth2Provider struct {
-	AccessToken              *ConfigAuthOauth2ProviderAccessToken              `json:"accessToken,omitempty"`
+	// Access token settings.
+	AccessToken *ConfigAuthOauth2ProviderAccessToken `json:"accessToken,omitempty"`
+	// Client ID metadata document settings.
 	ClientIDMetadataDocument *ConfigAuthOauth2ProviderClientIDMetadataDocument `json:"clientIdMetadataDocument,omitempty"`
-	Enabled                  *bool                                             `json:"enabled,omitempty"`
-	LoginURL                 *string                                           `json:"loginURL,omitempty"`
-	RefreshToken             *ConfigAuthOauth2ProviderRefreshToken             `json:"refreshToken,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// URL of your login page for the OAuth 2.0 authorization flow.
+	LoginURL *string `json:"loginURL,omitempty"`
+	// Refresh token settings.
+	RefreshToken *ConfigAuthOauth2ProviderRefreshToken `json:"refreshToken,omitempty"`
 }
 
+// Access token settings.
 type ConfigAuthOauth2ProviderAccessToken struct {
+	// Token lifetime, in seconds.
 	ExpiresIn *uint32 `json:"expiresIn,omitempty"`
 }
 
 type ConfigAuthOauth2ProviderAccessTokenUpdateInput struct {
+	// Token lifetime, in seconds.
 	ExpiresIn *uint32 `json:"expiresIn,omitempty"`
 }
 
+// Client ID metadata document settings.
 type ConfigAuthOauth2ProviderClientIDMetadataDocument struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigAuthOauth2ProviderClientIDMetadataDocumentUpdateInput struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
+// Refresh token settings.
 type ConfigAuthOauth2ProviderRefreshToken struct {
+	// Token lifetime, in seconds.
 	ExpiresIn *uint32 `json:"expiresIn,omitempty"`
 }
 
 type ConfigAuthOauth2ProviderRefreshTokenUpdateInput struct {
+	// Token lifetime, in seconds.
 	ExpiresIn *uint32 `json:"expiresIn,omitempty"`
 }
 
 type ConfigAuthOauth2ProviderUpdateInput struct {
-	AccessToken              *ConfigAuthOauth2ProviderAccessTokenUpdateInput              `json:"accessToken,omitempty"`
+	// Access token settings.
+	AccessToken *ConfigAuthOauth2ProviderAccessTokenUpdateInput `json:"accessToken,omitempty"`
+	// Client ID metadata document settings.
 	ClientIDMetadataDocument *ConfigAuthOauth2ProviderClientIDMetadataDocumentUpdateInput `json:"clientIdMetadataDocument,omitempty"`
-	Enabled                  *bool                                                        `json:"enabled,omitempty"`
-	LoginURL                 *string                                                      `json:"loginURL,omitempty"`
-	RefreshToken             *ConfigAuthOauth2ProviderRefreshTokenUpdateInput             `json:"refreshToken,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// URL of your login page for the OAuth 2.0 authorization flow.
+	LoginURL *string `json:"loginURL,omitempty"`
+	// Refresh token settings.
+	RefreshToken *ConfigAuthOauth2ProviderRefreshTokenUpdateInput `json:"refreshToken,omitempty"`
 }
 
 type ConfigAuthRateLimit struct {
-	BruteForce   *ConfigRateLimit `json:"bruteForce,omitempty"`
-	Emails       *ConfigRateLimit `json:"emails,omitempty"`
-	Global       *ConfigRateLimit `json:"global,omitempty"`
+	// Rate limit to mitigate brute-force attacks.
+	BruteForce *ConfigRateLimit `json:"bruteForce,omitempty"`
+	// Rate limit for outgoing emails.
+	Emails *ConfigRateLimit `json:"emails,omitempty"`
+	// Global rate limit applied across all auth endpoints.
+	Global *ConfigRateLimit `json:"global,omitempty"`
+	// Rate limit for OAuth 2.0 server endpoints.
 	Oauth2Server *ConfigRateLimit `json:"oauth2Server,omitempty"`
-	Signups      *ConfigRateLimit `json:"signups,omitempty"`
-	Sms          *ConfigRateLimit `json:"sms,omitempty"`
+	// Rate limit for new sign-ups.
+	Signups *ConfigRateLimit `json:"signups,omitempty"`
+	// Rate limit for outgoing SMS messages.
+	Sms *ConfigRateLimit `json:"sms,omitempty"`
 }
 
 type ConfigAuthRateLimitUpdateInput struct {
-	BruteForce   *ConfigRateLimitUpdateInput `json:"bruteForce,omitempty"`
-	Emails       *ConfigRateLimitUpdateInput `json:"emails,omitempty"`
-	Global       *ConfigRateLimitUpdateInput `json:"global,omitempty"`
+	// Rate limit to mitigate brute-force attacks.
+	BruteForce *ConfigRateLimitUpdateInput `json:"bruteForce,omitempty"`
+	// Rate limit for outgoing emails.
+	Emails *ConfigRateLimitUpdateInput `json:"emails,omitempty"`
+	// Global rate limit applied across all auth endpoints.
+	Global *ConfigRateLimitUpdateInput `json:"global,omitempty"`
+	// Rate limit for OAuth 2.0 server endpoints.
 	Oauth2Server *ConfigRateLimitUpdateInput `json:"oauth2Server,omitempty"`
-	Signups      *ConfigRateLimitUpdateInput `json:"signups,omitempty"`
-	Sms          *ConfigRateLimitUpdateInput `json:"sms,omitempty"`
+	// Rate limit for new sign-ups.
+	Signups *ConfigRateLimitUpdateInput `json:"signups,omitempty"`
+	// Rate limit for outgoing SMS messages.
+	Sms *ConfigRateLimitUpdateInput `json:"sms,omitempty"`
 }
 
+// Allowed post-authentication redirect URLs.
 type ConfigAuthRedirections struct {
+	// Additional URLs permitted as post-authentication redirect targets.
 	AllowedUrls []string `json:"allowedUrls,omitempty"`
-	ClientURL   *string  `json:"clientUrl,omitempty"`
+	// URL of your frontend application, used for post-authentication redirects.
+	ClientURL *string `json:"clientUrl,omitempty"`
 }
 
 type ConfigAuthRedirectionsUpdateInput struct {
+	// Additional URLs permitted as post-authentication redirect targets.
 	AllowedUrls []string `json:"allowedUrls,omitempty"`
-	ClientURL   *string  `json:"clientUrl,omitempty"`
+	// URL of your frontend application, used for post-authentication redirects.
+	ClientURL *string `json:"clientUrl,omitempty"`
 }
 
+// Access and refresh token settings.
 type ConfigAuthSession struct {
-	AccessToken  *ConfigAuthSessionAccessToken  `json:"accessToken,omitempty"`
+	// Access token settings.
+	AccessToken *ConfigAuthSessionAccessToken `json:"accessToken,omitempty"`
+	// Refresh token settings.
 	RefreshToken *ConfigAuthSessionRefreshToken `json:"refreshToken,omitempty"`
 }
 
+// Access token settings.
 type ConfigAuthSessionAccessToken struct {
+	// Custom claims added to the JWT, mapped from the session and database.
 	CustomClaims []*ConfigAuthsessionaccessTokenCustomClaims `json:"customClaims,omitempty"`
-	ExpiresIn    *uint32                                     `json:"expiresIn,omitempty"`
+	// Lifetime of an access token, in seconds.
+	ExpiresIn *uint32 `json:"expiresIn,omitempty"`
 }
 
 type ConfigAuthSessionAccessTokenUpdateInput struct {
+	// Custom claims added to the JWT, mapped from the session and database.
 	CustomClaims []*ConfigAuthsessionaccessTokenCustomClaimsUpdateInput `json:"customClaims,omitempty"`
-	ExpiresIn    *uint32                                                `json:"expiresIn,omitempty"`
+	// Lifetime of an access token, in seconds.
+	ExpiresIn *uint32 `json:"expiresIn,omitempty"`
 }
 
+// Refresh token settings.
 type ConfigAuthSessionRefreshToken struct {
+	// Lifetime of a refresh token, in seconds.
 	ExpiresIn *uint32 `json:"expiresIn,omitempty"`
 }
 
 type ConfigAuthSessionRefreshTokenUpdateInput struct {
+	// Lifetime of a refresh token, in seconds.
 	ExpiresIn *uint32 `json:"expiresIn,omitempty"`
 }
 
 type ConfigAuthSessionUpdateInput struct {
-	AccessToken  *ConfigAuthSessionAccessTokenUpdateInput  `json:"accessToken,omitempty"`
+	// Access token settings.
+	AccessToken *ConfigAuthSessionAccessTokenUpdateInput `json:"accessToken,omitempty"`
+	// Refresh token settings.
 	RefreshToken *ConfigAuthSessionRefreshTokenUpdateInput `json:"refreshToken,omitempty"`
 }
 
+// User sign-up settings.
 type ConfigAuthSignUp struct {
-	DisableAutoSignup *bool                      `json:"disableAutoSignup,omitempty"`
-	DisableNewUsers   *bool                      `json:"disableNewUsers,omitempty"`
-	Enabled           *bool                      `json:"enabled,omitempty"`
-	Turnstile         *ConfigAuthSignUpTurnstile `json:"turnstile,omitempty"`
+	// Require explicit account creation instead of signing users up on first login.
+	DisableAutoSignup *bool `json:"disableAutoSignup,omitempty"`
+	// Block newly registered users from signing in until activated.
+	DisableNewUsers *bool `json:"disableNewUsers,omitempty"`
+	// Allow new users to sign up.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Cloudflare Turnstile bot-protection settings.
+	Turnstile *ConfigAuthSignUpTurnstile `json:"turnstile,omitempty"`
 }
 
+// Cloudflare Turnstile bot-protection settings.
 type ConfigAuthSignUpTurnstile struct {
+	// Secret key used to verify Turnstile tokens.
 	SecretKey string `json:"secretKey"`
 }
 
 type ConfigAuthSignUpTurnstileUpdateInput struct {
+	// Secret key used to verify Turnstile tokens.
 	SecretKey *string `json:"secretKey,omitempty"`
 }
 
 type ConfigAuthSignUpUpdateInput struct {
-	DisableAutoSignup *bool                                 `json:"disableAutoSignup,omitempty"`
-	DisableNewUsers   *bool                                 `json:"disableNewUsers,omitempty"`
-	Enabled           *bool                                 `json:"enabled,omitempty"`
-	Turnstile         *ConfigAuthSignUpTurnstileUpdateInput `json:"turnstile,omitempty"`
+	// Require explicit account creation instead of signing users up on first login.
+	DisableAutoSignup *bool `json:"disableAutoSignup,omitempty"`
+	// Block newly registered users from signing in until activated.
+	DisableNewUsers *bool `json:"disableNewUsers,omitempty"`
+	// Allow new users to sign up.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Cloudflare Turnstile bot-protection settings.
+	Turnstile *ConfigAuthSignUpTurnstileUpdateInput `json:"turnstile,omitempty"`
 }
 
+// Time-based one-time password (TOTP) authentication.
 type ConfigAuthTotp struct {
-	Enabled *bool   `json:"enabled,omitempty"`
-	Issuer  *string `json:"issuer,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// TOTP issuer name shown in authenticator apps.
+	Issuer *string `json:"issuer,omitempty"`
 }
 
 type ConfigAuthTotpUpdateInput struct {
-	Enabled *bool   `json:"enabled,omitempty"`
-	Issuer  *string `json:"issuer,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// TOTP issuer name shown in authenticator apps.
+	Issuer *string `json:"issuer,omitempty"`
 }
 
 type ConfigAuthUpdateInput struct {
+	// Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+	// and provider-state tokens, and requires when validating them.
+	// When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+	// `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+	// Keep it equal to the `audience` of any Hasura JWT secret.
+	Audience *string `json:"audience,omitempty"`
+	// Settings for elevated-privilege operations.
 	ElevatedPrivileges *ConfigAuthElevatedPrivilegesUpdateInput `json:"elevatedPrivileges,omitempty"`
-	Method             *ConfigAuthMethodUpdateInput             `json:"method,omitempty"`
-	Misc               *ConfigAuthMiscUpdateInput               `json:"misc,omitempty"`
-	Oauth2Provider     *ConfigAuthOauth2ProviderUpdateInput     `json:"oauth2Provider,omitempty"`
-	RateLimit          *ConfigAuthRateLimitUpdateInput          `json:"rateLimit,omitempty"`
-	Redirections       *ConfigAuthRedirectionsUpdateInput       `json:"redirections,omitempty"`
-	Resources          *ConfigResourcesUpdateInput              `json:"resources,omitempty"`
-	Session            *ConfigAuthSessionUpdateInput            `json:"session,omitempty"`
-	SignUp             *ConfigAuthSignUpUpdateInput             `json:"signUp,omitempty"`
-	Totp               *ConfigAuthTotpUpdateInput               `json:"totp,omitempty"`
-	User               *ConfigAuthUserUpdateInput               `json:"user,omitempty"`
-	Version            *string                                  `json:"version,omitempty"`
+	// Available authentication methods.
+	Method *ConfigAuthMethodUpdateInput `json:"method,omitempty"`
+	// Miscellaneous authentication settings.
+	Misc *ConfigAuthMiscUpdateInput `json:"misc,omitempty"`
+	// Settings for acting as an OAuth 2.0 provider.
+	Oauth2Provider *ConfigAuthOauth2ProviderUpdateInput `json:"oauth2Provider,omitempty"`
+	// Rate limiting applied to the service.
+	RateLimit *ConfigAuthRateLimitUpdateInput `json:"rateLimit,omitempty"`
+	// Allowed post-authentication redirect URLs.
+	Redirections *ConfigAuthRedirectionsUpdateInput `json:"redirections,omitempty"`
+	// Resources for the service
+	Resources *ConfigResourcesUpdateInput `json:"resources,omitempty"`
+	// Access and refresh token settings.
+	Session *ConfigAuthSessionUpdateInput `json:"session,omitempty"`
+	// User sign-up settings.
+	SignUp *ConfigAuthSignUpUpdateInput `json:"signUp,omitempty"`
+	// Time-based one-time password (TOTP) authentication.
+	Totp *ConfigAuthTotpUpdateInput `json:"totp,omitempty"`
+	// Default settings applied to users.
+	User *ConfigAuthUserUpdateInput `json:"user,omitempty"`
+	// Version of auth, you can see available versions in the URL below:
+	// https://hub.docker.com/r/nhost/hasura-auth/tags
+	//
+	// Releases:
+	//
+	// https://github.com/nhost/hasura-auth/releases
+	Version *string `json:"version,omitempty"`
 }
 
+// Default settings applied to users.
 type ConfigAuthUser struct {
-	Email        *ConfigAuthUserEmail        `json:"email,omitempty"`
+	// Restrictions on which email addresses may sign up.
+	Email *ConfigAuthUserEmail `json:"email,omitempty"`
+	// Allowed and blocked email domains for sign-up.
 	EmailDomains *ConfigAuthUserEmailDomains `json:"emailDomains,omitempty"`
-	Gravatar     *ConfigAuthUserGravatar     `json:"gravatar,omitempty"`
-	Locale       *ConfigAuthUserLocale       `json:"locale,omitempty"`
-	Roles        *ConfigAuthUserRoles        `json:"roles,omitempty"`
+	// Gravatar avatar settings.
+	Gravatar *ConfigAuthUserGravatar `json:"gravatar,omitempty"`
+	// Default and allowed locales for users.
+	Locale *ConfigAuthUserLocale `json:"locale,omitempty"`
+	// Default and allowed roles for users.
+	Roles *ConfigAuthUserRoles `json:"roles,omitempty"`
 }
 
+// Restrictions on which email addresses may sign up.
 type ConfigAuthUserEmail struct {
+	// Email addresses permitted to sign up.
 	Allowed []string `json:"allowed,omitempty"`
+	// Email addresses blocked from signing up.
 	Blocked []string `json:"blocked,omitempty"`
 }
 
+// Allowed and blocked email domains for sign-up.
 type ConfigAuthUserEmailDomains struct {
+	// Email domains permitted to sign up.
 	Allowed []string `json:"allowed,omitempty"`
+	// Email domains blocked from signing up.
 	Blocked []string `json:"blocked,omitempty"`
 }
 
 type ConfigAuthUserEmailDomainsUpdateInput struct {
+	// Email domains permitted to sign up.
 	Allowed []string `json:"allowed,omitempty"`
+	// Email domains blocked from signing up.
 	Blocked []string `json:"blocked,omitempty"`
 }
 
 type ConfigAuthUserEmailUpdateInput struct {
+	// Email addresses permitted to sign up.
 	Allowed []string `json:"allowed,omitempty"`
+	// Email addresses blocked from signing up.
 	Blocked []string `json:"blocked,omitempty"`
 }
 
+// Gravatar avatar settings.
 type ConfigAuthUserGravatar struct {
+	// Fallback Gravatar image used when a user has none.
 	Default *string `json:"default,omitempty"`
-	Enabled *bool   `json:"enabled,omitempty"`
-	Rating  *string `json:"rating,omitempty"`
+	// Use Gravatar to provide default user avatars.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Maximum Gravatar content rating to allow.
+	Rating *string `json:"rating,omitempty"`
 }
 
 type ConfigAuthUserGravatarUpdateInput struct {
+	// Fallback Gravatar image used when a user has none.
 	Default *string `json:"default,omitempty"`
-	Enabled *bool   `json:"enabled,omitempty"`
-	Rating  *string `json:"rating,omitempty"`
+	// Use Gravatar to provide default user avatars.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Maximum Gravatar content rating to allow.
+	Rating *string `json:"rating,omitempty"`
 }
 
+// Default and allowed locales for users.
 type ConfigAuthUserLocale struct {
+	// Locales users are allowed to select.
 	Allowed []string `json:"allowed,omitempty"`
-	Default *string  `json:"default,omitempty"`
+	// Default locale used for emails and messages.
+	Default *string `json:"default,omitempty"`
 }
 
 type ConfigAuthUserLocaleUpdateInput struct {
+	// Locales users are allowed to select.
 	Allowed []string `json:"allowed,omitempty"`
-	Default *string  `json:"default,omitempty"`
+	// Default locale used for emails and messages.
+	Default *string `json:"default,omitempty"`
 }
 
+// Default and allowed roles for users.
 type ConfigAuthUserRoles struct {
+	// Roles a user is allowed to assume.
 	Allowed []string `json:"allowed,omitempty"`
-	Default *string  `json:"default,omitempty"`
+	// Default role assigned to new users.
+	Default *string `json:"default,omitempty"`
 }
 
 type ConfigAuthUserRolesUpdateInput struct {
+	// Roles a user is allowed to assume.
 	Allowed []string `json:"allowed,omitempty"`
-	Default *string  `json:"default,omitempty"`
+	// Default role assigned to new users.
+	Default *string `json:"default,omitempty"`
 }
 
 type ConfigAuthUserUpdateInput struct {
-	Email        *ConfigAuthUserEmailUpdateInput        `json:"email,omitempty"`
+	// Restrictions on which email addresses may sign up.
+	Email *ConfigAuthUserEmailUpdateInput `json:"email,omitempty"`
+	// Allowed and blocked email domains for sign-up.
 	EmailDomains *ConfigAuthUserEmailDomainsUpdateInput `json:"emailDomains,omitempty"`
-	Gravatar     *ConfigAuthUserGravatarUpdateInput     `json:"gravatar,omitempty"`
-	Locale       *ConfigAuthUserLocaleUpdateInput       `json:"locale,omitempty"`
-	Roles        *ConfigAuthUserRolesUpdateInput        `json:"roles,omitempty"`
+	// Gravatar avatar settings.
+	Gravatar *ConfigAuthUserGravatarUpdateInput `json:"gravatar,omitempty"`
+	// Default and allowed locales for users.
+	Locale *ConfigAuthUserLocaleUpdateInput `json:"locale,omitempty"`
+	// Default and allowed roles for users.
+	Roles *ConfigAuthUserRolesUpdateInput `json:"roles,omitempty"`
 }
 
+// Custom claims added to the JWT, mapped from the session and database.
 type ConfigAuthsessionaccessTokenCustomClaims struct {
 	Default *string `json:"default,omitempty"`
 	Key     string  `json:"key"`
@@ -553,14 +903,17 @@ type ConfigAuthsessionaccessTokenCustomClaimsUpdateInput struct {
 }
 
 type ConfigAutoscaler struct {
+	// Maximum number of replicas the autoscaler may create.
 	MaxReplicas uint32 `json:"maxReplicas"`
 }
 
 type ConfigAutoscalerInsertInput struct {
+	// Maximum number of replicas the autoscaler may create.
 	MaxReplicas uint32 `json:"maxReplicas"`
 }
 
 type ConfigAutoscalerUpdateInput struct {
+	// Maximum number of replicas the autoscaler may create.
 	MaxReplicas *uint32 `json:"maxReplicas,omitempty"`
 }
 
@@ -578,196 +931,311 @@ type ConfigClaimMapUpdateInput struct {
 	Value   *string `json:"value,omitempty"`
 }
 
+// Resource configuration for a service
 type ConfigComputeResources struct {
-	CPU    uint32 `json:"cpu"`
+	// milicpus, 1000 milicpus = 1 cpu
+	CPU uint32 `json:"cpu"`
+	// MiB: 128MiB to 30GiB
 	Memory uint32 `json:"memory"`
 }
 
 type ConfigComputeResourcesInsertInput struct {
-	CPU    uint32 `json:"cpu"`
+	// milicpus, 1000 milicpus = 1 cpu
+	CPU uint32 `json:"cpu"`
+	// MiB: 128MiB to 30GiB
 	Memory uint32 `json:"memory"`
 }
 
 type ConfigComputeResourcesUpdateInput struct {
-	CPU    *uint32 `json:"cpu,omitempty"`
+	// milicpus, 1000 milicpus = 1 cpu
+	CPU *uint32 `json:"cpu,omitempty"`
+	// MiB: 128MiB to 30GiB
 	Memory *uint32 `json:"memory,omitempty"`
 }
 
+// Project service settings. Read unresolved values before changing configuration.
 type ConfigConfig struct {
-	Ai            *ConfigAi            `json:"ai,omitempty"`
-	Auth          *ConfigAuth          `json:"auth,omitempty"`
-	Experimental  *ConfigExperimental  `json:"experimental,omitempty"`
-	Functions     *ConfigFunctions     `json:"functions,omitempty"`
-	Global        *ConfigGlobal        `json:"global,omitempty"`
-	Graphql       *ConfigGraphql       `json:"graphql,omitempty"`
-	Hasura        *ConfigHasura        `json:"hasura"`
+	// AI service settings for agents and automatic embeddings.
+	Ai *ConfigAi `json:"ai,omitempty"`
+	// Configuration for auth service
+	Auth *ConfigAuth `json:"auth,omitempty"`
+	// Experimental configuration for unreleased services. Subject to breaking changes.
+	Experimental *ConfigExperimental `json:"experimental,omitempty"`
+	// Configuration for functions service
+	Functions *ConfigFunctions `json:"functions,omitempty"`
+	// Global configuration that applies to all services
+	Global *ConfigGlobal `json:"global,omitempty"`
+	// Advanced configuration for GraphQL
+	Graphql *ConfigGraphql `json:"graphql,omitempty"`
+	// Configuration for hasura
+	Hasura *ConfigHasura `json:"hasura"`
+	// Configuration for observability service
 	Observability *ConfigObservability `json:"observability"`
-	Postgres      *ConfigPostgres      `json:"postgres"`
-	Provider      *ConfigProvider      `json:"provider,omitempty"`
-	Storage       *ConfigStorage       `json:"storage,omitempty"`
+	// Configuration for postgres service
+	Postgres *ConfigPostgres `json:"postgres"`
+	// Configuration for third party providers like SMTP, SMS, etc.
+	Provider *ConfigProvider `json:"provider,omitempty"`
+	// Configuration for storage service
+	Storage *ConfigStorage `json:"storage,omitempty"`
 }
 
 type ConfigConfigUpdateInput struct {
-	Ai            *ConfigAIUpdateInput            `json:"ai,omitempty"`
-	Auth          *ConfigAuthUpdateInput          `json:"auth,omitempty"`
-	Experimental  *ConfigExperimentalUpdateInput  `json:"experimental,omitempty"`
-	Functions     *ConfigFunctionsUpdateInput     `json:"functions,omitempty"`
-	Global        *ConfigGlobalUpdateInput        `json:"global,omitempty"`
-	Graphql       *ConfigGraphqlUpdateInput       `json:"graphql,omitempty"`
-	Hasura        *ConfigHasuraUpdateInput        `json:"hasura,omitempty"`
+	// AI service settings for agents and automatic embeddings.
+	Ai *ConfigAIUpdateInput `json:"ai,omitempty"`
+	// Configuration for auth service
+	Auth *ConfigAuthUpdateInput `json:"auth,omitempty"`
+	// Experimental configuration for unreleased services. Subject to breaking changes.
+	Experimental *ConfigExperimentalUpdateInput `json:"experimental,omitempty"`
+	// Configuration for functions service
+	Functions *ConfigFunctionsUpdateInput `json:"functions,omitempty"`
+	// Global configuration that applies to all services
+	Global *ConfigGlobalUpdateInput `json:"global,omitempty"`
+	// Advanced configuration for GraphQL
+	Graphql *ConfigGraphqlUpdateInput `json:"graphql,omitempty"`
+	// Configuration for hasura
+	Hasura *ConfigHasuraUpdateInput `json:"hasura,omitempty"`
+	// Configuration for observability service
 	Observability *ConfigObservabilityUpdateInput `json:"observability,omitempty"`
-	Postgres      *ConfigPostgresUpdateInput      `json:"postgres,omitempty"`
-	Provider      *ConfigProviderUpdateInput      `json:"provider,omitempty"`
-	Storage       *ConfigStorageUpdateInput       `json:"storage,omitempty"`
+	// Configuration for postgres service
+	Postgres *ConfigPostgresUpdateInput `json:"postgres,omitempty"`
+	// Configuration for third party providers like SMTP, SMS, etc.
+	Provider *ConfigProviderUpdateInput `json:"provider,omitempty"`
+	// Configuration for storage service
+	Storage *ConfigStorageUpdateInput `json:"storage,omitempty"`
 }
 
 type ConfigConstellation struct {
+	// Advanced configuration settings for the service.
 	Settings *ConfigConstellationSettings `json:"settings,omitempty"`
-	Version  *string                      `json:"version,omitempty"`
+	// Version of constellation, you can see available versions in the URL below:
+	// https://hub.docker.com/r/nhost/constellation/tags
+	Version *string `json:"version,omitempty"`
 }
 
+// Advanced configuration settings for the service.
 type ConfigConstellationSettings struct {
-	CorsAllowedOrigins       []string `json:"corsAllowedOrigins,omitempty"`
-	Debug                    *bool    `json:"debug,omitempty"`
-	DevMode                  *bool    `json:"devMode,omitempty"`
-	SubscriptionPollInterval *string  `json:"subscriptionPollInterval,omitempty"`
+	// CORS allowed origins. If set, these are used as-is.
+	// If unset, origins are derived from auth.redirections.clientUrl and
+	// auth.redirections.allowedUrls (paths/queries/fragments stripped).
+	CorsAllowedOrigins []string `json:"corsAllowedOrigins,omitempty"`
+	// Enable debug logging.
+	Debug *bool `json:"debug,omitempty"`
+	// Return raw connector/database error detail to clients instead of
+	// the sanitized generic message. For development only — never enable
+	// in production, as it leaks internal schema and data values.
+	DevMode *bool `json:"devMode,omitempty"`
+	// Polling interval for GraphQL subscriptions.
+	SubscriptionPollInterval *string `json:"subscriptionPollInterval,omitempty"`
 }
 
 type ConfigConstellationSettingsUpdateInput struct {
-	CorsAllowedOrigins       []string `json:"corsAllowedOrigins,omitempty"`
-	Debug                    *bool    `json:"debug,omitempty"`
-	DevMode                  *bool    `json:"devMode,omitempty"`
-	SubscriptionPollInterval *string  `json:"subscriptionPollInterval,omitempty"`
+	// CORS allowed origins. If set, these are used as-is.
+	// If unset, origins are derived from auth.redirections.clientUrl and
+	// auth.redirections.allowedUrls (paths/queries/fragments stripped).
+	CorsAllowedOrigins []string `json:"corsAllowedOrigins,omitempty"`
+	// Enable debug logging.
+	Debug *bool `json:"debug,omitempty"`
+	// Return raw connector/database error detail to clients instead of
+	// the sanitized generic message. For development only — never enable
+	// in production, as it leaks internal schema and data values.
+	DevMode *bool `json:"devMode,omitempty"`
+	// Polling interval for GraphQL subscriptions.
+	SubscriptionPollInterval *string `json:"subscriptionPollInterval,omitempty"`
 }
 
 type ConfigConstellationUpdateInput struct {
+	// Advanced configuration settings for the service.
 	Settings *ConfigConstellationSettingsUpdateInput `json:"settings,omitempty"`
-	Version  *string                                 `json:"version,omitempty"`
+	// Version of constellation, you can see available versions in the URL below:
+	// https://hub.docker.com/r/nhost/constellation/tags
+	Version *string `json:"version,omitempty"`
 }
 
 type ConfigEnvironmentVariable struct {
-	Name  string `json:"name"`
+	// Name of the environment variable
+	Name string `json:"name"`
+	// Value of the environment variable
 	Value string `json:"value"`
 }
 
 type ConfigEnvironmentVariableInsertInput struct {
-	Name  string `json:"name"`
+	// Name of the environment variable
+	Name string `json:"name"`
+	// Value of the environment variable
 	Value string `json:"value"`
 }
 
 type ConfigEnvironmentVariableUpdateInput struct {
-	Name  *string `json:"name,omitempty"`
+	// Name of the environment variable
+	Name *string `json:"name,omitempty"`
+	// Value of the environment variable
 	Value *string `json:"value,omitempty"`
 }
 
 type ConfigExperimental struct {
+	// Constellation GraphQL engine settings.
 	Constellation *ConfigConstellation `json:"constellation,omitempty"`
 }
 
 type ConfigExperimentalUpdateInput struct {
+	// Constellation GraphQL engine settings.
 	Constellation *ConfigConstellationUpdateInput `json:"constellation,omitempty"`
 }
 
+// Configuration for functions service
 type ConfigFunctions struct {
-	Node      *ConfigFunctionsNode      `json:"node,omitempty"`
-	RateLimit *ConfigRateLimit          `json:"rateLimit,omitempty"`
+	// Node.js runtime configuration for functions.
+	Node *ConfigFunctionsNode `json:"node,omitempty"`
+	// Rate limiting applied to the service.
+	RateLimit *ConfigRateLimit `json:"rateLimit,omitempty"`
+	// Networking configuration for the functions service.
 	Resources *ConfigFunctionsResources `json:"resources,omitempty"`
 }
 
+// Node.js runtime configuration for functions.
 type ConfigFunctionsNode struct {
+	// Node.js major version used to run functions.
 	Version *int64 `json:"version,omitempty"`
 }
 
 type ConfigFunctionsNodeUpdateInput struct {
+	// Node.js major version used to run functions.
 	Version *int64 `json:"version,omitempty"`
 }
 
+// Networking configuration for the functions service.
 type ConfigFunctionsResources struct {
+	// Network exposure and ingress configuration.
 	Networking *ConfigNetworking `json:"networking,omitempty"`
 }
 
 type ConfigFunctionsResourcesUpdateInput struct {
+	// Network exposure and ingress configuration.
 	Networking *ConfigNetworkingUpdateInput `json:"networking,omitempty"`
 }
 
 type ConfigFunctionsUpdateInput struct {
-	Node      *ConfigFunctionsNodeUpdateInput      `json:"node,omitempty"`
-	RateLimit *ConfigRateLimitUpdateInput          `json:"rateLimit,omitempty"`
+	// Node.js runtime configuration for functions.
+	Node *ConfigFunctionsNodeUpdateInput `json:"node,omitempty"`
+	// Rate limiting applied to the service.
+	RateLimit *ConfigRateLimitUpdateInput `json:"rateLimit,omitempty"`
+	// Networking configuration for the functions service.
 	Resources *ConfigFunctionsResourcesUpdateInput `json:"resources,omitempty"`
 }
 
+// Global configuration that applies to all services
 type ConfigGlobal struct {
+	// User-defined environment variables that are spread over all services
 	Environment []*ConfigGlobalEnvironmentVariable `json:"environment,omitempty"`
 }
 
 type ConfigGlobalEnvironmentVariable struct {
-	Name  string `json:"name"`
+	// Name of the environment variable
+	Name string `json:"name"`
+	// Value of the environment variable
 	Value string `json:"value"`
 }
 
 type ConfigGlobalEnvironmentVariableUpdateInput struct {
-	Name  *string `json:"name,omitempty"`
+	// Name of the environment variable
+	Name *string `json:"name,omitempty"`
+	// Value of the environment variable
 	Value *string `json:"value,omitempty"`
 }
 
 type ConfigGlobalUpdateInput struct {
+	// User-defined environment variables that are spread over all services
 	Environment []*ConfigGlobalEnvironmentVariableUpdateInput `json:"environment,omitempty"`
 }
 
 type ConfigGrafana struct {
-	AdminPassword string                 `json:"adminPassword"`
-	Alerting      *ConfigGrafanaAlerting `json:"alerting,omitempty"`
-	Contacts      *ConfigGrafanaContacts `json:"contacts,omitempty"`
-	SMTP          *ConfigGrafanaSMTP     `json:"smtp,omitempty"`
+	// Admin password for Grafana.
+	AdminPassword string `json:"adminPassword"`
+	// Grafana alerting configuration.
+	Alerting *ConfigGrafanaAlerting `json:"alerting,omitempty"`
+	// Contact points for Grafana alerts.
+	Contacts *ConfigGrafanaContacts `json:"contacts,omitempty"`
+	// SMTP server used to send emails.
+	SMTP *ConfigGrafanaSMTP `json:"smtp,omitempty"`
 }
 
+// Grafana alerting configuration.
 type ConfigGrafanaAlerting struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigGrafanaAlertingUpdateInput struct {
+	// Enable this feature.
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
+// Contact points for Grafana alerts.
 type ConfigGrafanaContacts struct {
-	Discord   []*ConfigGrafanacontactsDiscord   `json:"discord,omitempty"`
-	Emails    []string                          `json:"emails,omitempty"`
+	// Discord alert contact.
+	Discord []*ConfigGrafanacontactsDiscord `json:"discord,omitempty"`
+	// Email addresses to send alerts to.
+	Emails []string `json:"emails,omitempty"`
+	// PagerDuty alert contact.
 	Pagerduty []*ConfigGrafanacontactsPagerduty `json:"pagerduty,omitempty"`
-	Slack     []*ConfigGrafanacontactsSlack     `json:"slack,omitempty"`
-	Webhook   []*ConfigGrafanacontactsWebhook   `json:"webhook,omitempty"`
+	// Slack alert contact.
+	Slack []*ConfigGrafanacontactsSlack `json:"slack,omitempty"`
+	// Webhook alert contact.
+	Webhook []*ConfigGrafanacontactsWebhook `json:"webhook,omitempty"`
 }
 
 type ConfigGrafanaContactsUpdateInput struct {
-	Discord   []*ConfigGrafanacontactsDiscordUpdateInput   `json:"discord,omitempty"`
-	Emails    []string                                     `json:"emails,omitempty"`
+	// Discord alert contact.
+	Discord []*ConfigGrafanacontactsDiscordUpdateInput `json:"discord,omitempty"`
+	// Email addresses to send alerts to.
+	Emails []string `json:"emails,omitempty"`
+	// PagerDuty alert contact.
 	Pagerduty []*ConfigGrafanacontactsPagerdutyUpdateInput `json:"pagerduty,omitempty"`
-	Slack     []*ConfigGrafanacontactsSlackUpdateInput     `json:"slack,omitempty"`
-	Webhook   []*ConfigGrafanacontactsWebhookUpdateInput   `json:"webhook,omitempty"`
+	// Slack alert contact.
+	Slack []*ConfigGrafanacontactsSlackUpdateInput `json:"slack,omitempty"`
+	// Webhook alert contact.
+	Webhook []*ConfigGrafanacontactsWebhookUpdateInput `json:"webhook,omitempty"`
 }
 
+// SMTP server used to send emails.
 type ConfigGrafanaSMTP struct {
-	Host     string `json:"host"`
+	// SMTP server hostname.
+	Host string `json:"host"`
+	// Password for SMTP authentication.
 	Password string `json:"password"`
-	Port     uint32 `json:"port"`
-	Sender   string `json:"sender"`
-	User     string `json:"user"`
+	// SMTP server port.
+	Port uint32 `json:"port"`
+	// From address for outgoing emails.
+	Sender string `json:"sender"`
+	// Username for SMTP authentication.
+	User string `json:"user"`
 }
 
 type ConfigGrafanaSMTPUpdateInput struct {
-	Host     *string `json:"host,omitempty"`
+	// SMTP server hostname.
+	Host *string `json:"host,omitempty"`
+	// Password for SMTP authentication.
 	Password *string `json:"password,omitempty"`
-	Port     *uint32 `json:"port,omitempty"`
-	Sender   *string `json:"sender,omitempty"`
-	User     *string `json:"user,omitempty"`
+	// SMTP server port.
+	Port *uint32 `json:"port,omitempty"`
+	// From address for outgoing emails.
+	Sender *string `json:"sender,omitempty"`
+	// Username for SMTP authentication.
+	User *string `json:"user,omitempty"`
 }
 
 type ConfigGrafanaUpdateInput struct {
-	AdminPassword *string                           `json:"adminPassword,omitempty"`
-	Alerting      *ConfigGrafanaAlertingUpdateInput `json:"alerting,omitempty"`
-	Contacts      *ConfigGrafanaContactsUpdateInput `json:"contacts,omitempty"`
-	SMTP          *ConfigGrafanaSMTPUpdateInput     `json:"smtp,omitempty"`
+	// Admin password for Grafana.
+	AdminPassword *string `json:"adminPassword,omitempty"`
+	// Grafana alerting configuration.
+	Alerting *ConfigGrafanaAlertingUpdateInput `json:"alerting,omitempty"`
+	// Contact points for Grafana alerts.
+	Contacts *ConfigGrafanaContactsUpdateInput `json:"contacts,omitempty"`
+	// SMTP server used to send emails.
+	SMTP *ConfigGrafanaSMTPUpdateInput `json:"smtp,omitempty"`
 }
 
+// Discord alert contact.
 type ConfigGrafanacontactsDiscord struct {
 	AvatarURL string `json:"avatarUrl"`
 	URL       string `json:"url"`
@@ -778,6 +1246,7 @@ type ConfigGrafanacontactsDiscordUpdateInput struct {
 	URL       *string `json:"url,omitempty"`
 }
 
+// PagerDuty alert contact.
 type ConfigGrafanacontactsPagerduty struct {
 	Class          string `json:"class"`
 	Component      string `json:"component"`
@@ -794,6 +1263,7 @@ type ConfigGrafanacontactsPagerdutyUpdateInput struct {
 	Severity       *string `json:"severity,omitempty"`
 }
 
+// Slack alert contact.
 type ConfigGrafanacontactsSlack struct {
 	EndpointURL    string   `json:"endpointURL"`
 	IconEmoji      string   `json:"iconEmoji"`
@@ -820,6 +1290,7 @@ type ConfigGrafanacontactsSlackUpdateInput struct {
 	Username       *string  `json:"username,omitempty"`
 }
 
+// Webhook alert contact.
 type ConfigGrafanacontactsWebhook struct {
 	AuthorizationCredentials string `json:"authorizationCredentials"`
 	AuthorizationScheme      string `json:"authorizationScheme"`
@@ -841,99 +1312,163 @@ type ConfigGrafanacontactsWebhookUpdateInput struct {
 }
 
 type ConfigGraphql struct {
+	// Security controls for the GraphQL API.
 	Security *ConfigGraphqlSecurity `json:"security,omitempty"`
 }
 
 type ConfigGraphqlSecurity struct {
-	ForbidAminSecret *bool   `json:"forbidAminSecret,omitempty"`
-	MaxDepthQueries  *string `json:"maxDepthQueries,omitempty"`
+	// Reject requests authenticated with the admin secret.
+	ForbidAminSecret *bool `json:"forbidAminSecret,omitempty"`
+	// Maximum allowed depth of a GraphQL query.
+	MaxDepthQueries *string `json:"maxDepthQueries,omitempty"`
 }
 
 type ConfigGraphqlSecurityUpdateInput struct {
-	ForbidAminSecret *bool   `json:"forbidAminSecret,omitempty"`
-	MaxDepthQueries  *string `json:"maxDepthQueries,omitempty"`
+	// Reject requests authenticated with the admin secret.
+	ForbidAminSecret *bool `json:"forbidAminSecret,omitempty"`
+	// Maximum allowed depth of a GraphQL query.
+	MaxDepthQueries *string `json:"maxDepthQueries,omitempty"`
 }
 
 type ConfigGraphqlUpdateInput struct {
+	// Security controls for the GraphQL API.
 	Security *ConfigGraphqlSecurityUpdateInput `json:"security,omitempty"`
 }
 
+// Configuration for hasura service
 type ConfigHasura struct {
-	AdminSecret   string                `json:"adminSecret"`
-	AuthHook      *ConfigHasuraAuthHook `json:"authHook,omitempty"`
-	Events        *ConfigHasuraEvents   `json:"events,omitempty"`
-	JwtSecrets    []*ConfigJWTSecret    `json:"jwtSecrets,omitempty"`
-	Logs          *ConfigHasuraLogs     `json:"logs,omitempty"`
-	RateLimit     *ConfigRateLimit      `json:"rateLimit,omitempty"`
-	Resources     *ConfigResources      `json:"resources,omitempty"`
-	Settings      *ConfigHasuraSettings `json:"settings,omitempty"`
-	Version       *string               `json:"version,omitempty"`
-	WebhookSecret string                `json:"webhookSecret"`
+	// Admin secret
+	AdminSecret string `json:"adminSecret"`
+	// Webhook used to authenticate GraphQL requests.
+	AuthHook *ConfigHasuraAuthHook `json:"authHook,omitempty"`
+	// Event delivery configuration.
+	Events *ConfigHasuraEvents `json:"events,omitempty"`
+	// JWT Secrets configuration
+	JwtSecrets []*ConfigJWTSecret `json:"jwtSecrets,omitempty"`
+	// Logging configuration for the service.
+	Logs *ConfigHasuraLogs `json:"logs,omitempty"`
+	// Rate limiting applied to the service.
+	RateLimit *ConfigRateLimit `json:"rateLimit,omitempty"`
+	// Resources for the service
+	Resources *ConfigResources `json:"resources,omitempty"`
+	// Configuration for hasura services
+	// Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+	Settings *ConfigHasuraSettings `json:"settings,omitempty"`
+	// Version of hasura, you can see available versions in the URL below:
+	// https://hub.docker.com/r/hasura/graphql-engine/tags
+	Version *string `json:"version,omitempty"`
+	// Webhook secret
+	WebhookSecret string `json:"webhookSecret"`
 }
 
+// Webhook used to authenticate GraphQL requests.
 type ConfigHasuraAuthHook struct {
-	Mode            *string `json:"mode,omitempty"`
-	SendRequestBody *bool   `json:"sendRequestBody,omitempty"`
-	URL             string  `json:"url"`
+	// HTTP method used to call the auth webhook (GET or POST).
+	Mode *string `json:"mode,omitempty"`
+	// Forward the request body to the auth webhook.
+	SendRequestBody *bool `json:"sendRequestBody,omitempty"`
+	// URL of the webhook used to authenticate requests.
+	URL string `json:"url"`
 }
 
 type ConfigHasuraAuthHookUpdateInput struct {
-	Mode            *string `json:"mode,omitempty"`
-	SendRequestBody *bool   `json:"sendRequestBody,omitempty"`
-	URL             *string `json:"url,omitempty"`
+	// HTTP method used to call the auth webhook (GET or POST).
+	Mode *string `json:"mode,omitempty"`
+	// Forward the request body to the auth webhook.
+	SendRequestBody *bool `json:"sendRequestBody,omitempty"`
+	// URL of the webhook used to authenticate requests.
+	URL *string `json:"url,omitempty"`
 }
 
+// Event delivery configuration.
 type ConfigHasuraEvents struct {
+	// Maximum number of concurrent HTTP connections used to deliver events.
 	HTTPPoolSize *uint32 `json:"httpPoolSize,omitempty"`
 }
 
 type ConfigHasuraEventsUpdateInput struct {
+	// Maximum number of concurrent HTTP connections used to deliver events.
 	HTTPPoolSize *uint32 `json:"httpPoolSize,omitempty"`
 }
 
+// Logging configuration for the service.
 type ConfigHasuraLogs struct {
+	// Minimum severity of log messages to emit.
 	Level *string `json:"level,omitempty"`
 }
 
 type ConfigHasuraLogsUpdateInput struct {
+	// Minimum severity of log messages to emit.
 	Level *string `json:"level,omitempty"`
 }
 
+// Configuration for hasura services
+// Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
 type ConfigHasuraSettings struct {
-	CorsDomain                            []string `json:"corsDomain,omitempty"`
-	DevMode                               *bool    `json:"devMode,omitempty"`
-	EnableAllowList                       *bool    `json:"enableAllowList,omitempty"`
-	EnableConsole                         *bool    `json:"enableConsole,omitempty"`
-	EnableRemoteSchemaPermissions         *bool    `json:"enableRemoteSchemaPermissions,omitempty"`
-	EnabledAPIs                           []string `json:"enabledAPIs,omitempty"`
-	InferFunctionPermissions              *bool    `json:"inferFunctionPermissions,omitempty"`
-	LiveQueriesMultiplexedRefetchInterval *uint32  `json:"liveQueriesMultiplexedRefetchInterval,omitempty"`
-	StringifyNumericTypes                 *bool    `json:"stringifyNumericTypes,omitempty"`
+	// Comma-separated list of domains allowed to make cross-origin requests.
+	CorsDomain []string `json:"corsDomain,omitempty"`
+	// Include detailed error messages in API responses (development only).
+	DevMode *bool `json:"devMode,omitempty"`
+	// Restrict execution to queries in the allowlist.
+	EnableAllowList *bool `json:"enableAllowList,omitempty"`
+	// Serve the web console for managing the GraphQL API.
+	EnableConsole *bool `json:"enableConsole,omitempty"`
+	// Enforce role-based permissions on remote schemas.
+	EnableRemoteSchemaPermissions *bool `json:"enableRemoteSchemaPermissions,omitempty"`
+	// Comma-separated list of APIs to expose (e.g. metadata, graphql).
+	EnabledAPIs []string `json:"enabledAPIs,omitempty"`
+	// Automatically infer permissions for custom SQL functions.
+	InferFunctionPermissions *bool `json:"inferFunctionPermissions,omitempty"`
+	// How often, in milliseconds, live queries are refetched.
+	LiveQueriesMultiplexedRefetchInterval *uint32 `json:"liveQueriesMultiplexedRefetchInterval,omitempty"`
+	// Return numeric and bigint values as strings to avoid precision loss.
+	StringifyNumericTypes *bool `json:"stringifyNumericTypes,omitempty"`
 }
 
 type ConfigHasuraSettingsUpdateInput struct {
-	CorsDomain                            []string `json:"corsDomain,omitempty"`
-	DevMode                               *bool    `json:"devMode,omitempty"`
-	EnableAllowList                       *bool    `json:"enableAllowList,omitempty"`
-	EnableConsole                         *bool    `json:"enableConsole,omitempty"`
-	EnableRemoteSchemaPermissions         *bool    `json:"enableRemoteSchemaPermissions,omitempty"`
-	EnabledAPIs                           []string `json:"enabledAPIs,omitempty"`
-	InferFunctionPermissions              *bool    `json:"inferFunctionPermissions,omitempty"`
-	LiveQueriesMultiplexedRefetchInterval *uint32  `json:"liveQueriesMultiplexedRefetchInterval,omitempty"`
-	StringifyNumericTypes                 *bool    `json:"stringifyNumericTypes,omitempty"`
+	// Comma-separated list of domains allowed to make cross-origin requests.
+	CorsDomain []string `json:"corsDomain,omitempty"`
+	// Include detailed error messages in API responses (development only).
+	DevMode *bool `json:"devMode,omitempty"`
+	// Restrict execution to queries in the allowlist.
+	EnableAllowList *bool `json:"enableAllowList,omitempty"`
+	// Serve the web console for managing the GraphQL API.
+	EnableConsole *bool `json:"enableConsole,omitempty"`
+	// Enforce role-based permissions on remote schemas.
+	EnableRemoteSchemaPermissions *bool `json:"enableRemoteSchemaPermissions,omitempty"`
+	// Comma-separated list of APIs to expose (e.g. metadata, graphql).
+	EnabledAPIs []string `json:"enabledAPIs,omitempty"`
+	// Automatically infer permissions for custom SQL functions.
+	InferFunctionPermissions *bool `json:"inferFunctionPermissions,omitempty"`
+	// How often, in milliseconds, live queries are refetched.
+	LiveQueriesMultiplexedRefetchInterval *uint32 `json:"liveQueriesMultiplexedRefetchInterval,omitempty"`
+	// Return numeric and bigint values as strings to avoid precision loss.
+	StringifyNumericTypes *bool `json:"stringifyNumericTypes,omitempty"`
 }
 
 type ConfigHasuraUpdateInput struct {
-	AdminSecret   *string                          `json:"adminSecret,omitempty"`
-	AuthHook      *ConfigHasuraAuthHookUpdateInput `json:"authHook,omitempty"`
-	Events        *ConfigHasuraEventsUpdateInput   `json:"events,omitempty"`
-	JwtSecrets    []*ConfigJWTSecretUpdateInput    `json:"jwtSecrets,omitempty"`
-	Logs          *ConfigHasuraLogsUpdateInput     `json:"logs,omitempty"`
-	RateLimit     *ConfigRateLimitUpdateInput      `json:"rateLimit,omitempty"`
-	Resources     *ConfigResourcesUpdateInput      `json:"resources,omitempty"`
-	Settings      *ConfigHasuraSettingsUpdateInput `json:"settings,omitempty"`
-	Version       *string                          `json:"version,omitempty"`
-	WebhookSecret *string                          `json:"webhookSecret,omitempty"`
+	// Admin secret
+	AdminSecret *string `json:"adminSecret,omitempty"`
+	// Webhook used to authenticate GraphQL requests.
+	AuthHook *ConfigHasuraAuthHookUpdateInput `json:"authHook,omitempty"`
+	// Event delivery configuration.
+	Events *ConfigHasuraEventsUpdateInput `json:"events,omitempty"`
+	// JWT Secrets configuration
+	JwtSecrets []*ConfigJWTSecretUpdateInput `json:"jwtSecrets,omitempty"`
+	// Logging configuration for the service.
+	Logs *ConfigHasuraLogsUpdateInput `json:"logs,omitempty"`
+	// Rate limiting applied to the service.
+	RateLimit *ConfigRateLimitUpdateInput `json:"rateLimit,omitempty"`
+	// Resources for the service
+	Resources *ConfigResourcesUpdateInput `json:"resources,omitempty"`
+	// Configuration for hasura services
+	// Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+	Settings *ConfigHasuraSettingsUpdateInput `json:"settings,omitempty"`
+	// Version of hasura, you can see available versions in the URL below:
+	// https://hub.docker.com/r/hasura/graphql-engine/tags
+	Version *string `json:"version,omitempty"`
+	// Webhook secret
+	WebhookSecret *string `json:"webhookSecret,omitempty"`
 }
 
 type ConfigHealthCheck struct {
@@ -955,32 +1490,44 @@ type ConfigHealthCheckUpdateInput struct {
 }
 
 type ConfigIngress struct {
-	Fqdn []string          `json:"fqdn,omitempty"`
-	TLS  *ConfigIngressTLS `json:"tls,omitempty"`
+	// Fully-qualified domain names for the ingress.
+	Fqdn []string `json:"fqdn,omitempty"`
+	// TLS configuration for the ingress.
+	TLS *ConfigIngressTLS `json:"tls,omitempty"`
 }
 
 type ConfigIngressInsertInput struct {
-	Fqdn []string                     `json:"fqdn,omitempty"`
-	TLS  *ConfigIngressTLSInsertInput `json:"tls,omitempty"`
+	// Fully-qualified domain names for the ingress.
+	Fqdn []string `json:"fqdn,omitempty"`
+	// TLS configuration for the ingress.
+	TLS *ConfigIngressTLSInsertInput `json:"tls,omitempty"`
 }
 
+// TLS configuration for the ingress.
 type ConfigIngressTLS struct {
+	// Client certificate authority for mutual TLS.
 	ClientCa *string `json:"clientCA,omitempty"`
 }
 
 type ConfigIngressTLSInsertInput struct {
+	// Client certificate authority for mutual TLS.
 	ClientCa *string `json:"clientCA,omitempty"`
 }
 
 type ConfigIngressTLSUpdateInput struct {
+	// Client certificate authority for mutual TLS.
 	ClientCa *string `json:"clientCA,omitempty"`
 }
 
 type ConfigIngressUpdateInput struct {
-	Fqdn []string                     `json:"fqdn,omitempty"`
-	TLS  *ConfigIngressTLSUpdateInput `json:"tls,omitempty"`
+	// Fully-qualified domain names for the ingress.
+	Fqdn []string `json:"fqdn,omitempty"`
+	// TLS configuration for the ingress.
+	TLS *ConfigIngressTLSUpdateInput `json:"tls,omitempty"`
 }
 
+// Signing key and configuration used to verify JSON Web Tokens.
+// See [JSON Web Tokens](/products/auth/jwt) for the full configuration and examples.
 type ConfigJWTSecret struct {
 	AllowedSkew         *uint32           `json:"allowed_skew,omitempty"`
 	Audience            *string           `json:"audience,omitempty"`
@@ -1014,94 +1561,209 @@ type ConfigJWTSecretUpdateInput struct {
 }
 
 type ConfigNetworking struct {
+	// Ingress rules exposing the service.
 	Ingresses []*ConfigIngress `json:"ingresses,omitempty"`
 }
 
 type ConfigNetworkingUpdateInput struct {
+	// Ingress rules exposing the service.
 	Ingresses []*ConfigIngressUpdateInput `json:"ingresses,omitempty"`
 }
 
+// OpenID Connect provider configuration. Use non-empty printable ASCII for
+// `clientId` and each entry in `scopes` and `audiences`. Spaces, double quotes,
+// and backslashes are disallowed.
+type ConfigOIDCProvider struct {
+	// Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+	// the client ID automatically. Browser flows require the client ID.
+	Audiences []string `json:"audiences,omitempty"`
+	// OAuth client ID registered with the identity provider.
+	ClientID string `json:"clientId"`
+	// OAuth client secret. The value must be non-blank and can come from a project secret.
+	ClientSecret string `json:"clientSecret"`
+	// Skip ID-token nonce verification for this provider.
+	DisableNonce *bool `json:"disableNonce,omitempty"`
+	// HTTPS discovery endpoint without user info or a fragment. Omit this field or
+	// set it to an empty string to derive the discovery endpoint from the issuer.
+	DiscoveryURL *string `json:"discoveryUrl,omitempty"`
+	// HTTPS issuer URL configured in the identity provider. User info, query strings,
+	// and fragments are disallowed.
+	Issuer string `json:"issuer"`
+	// Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults
+	// to `openid`, `email`, and `profile` when the list is omitted or empty.
+	Scopes []string `json:"scopes,omitempty"`
+	// Unique provider identifier used in the Auth callback URL.
+	Slug string `json:"slug"`
+}
+
+type ConfigOIDCProviderUpdateInput struct {
+	// Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+	// the client ID automatically. Browser flows require the client ID.
+	Audiences []string `json:"audiences,omitempty"`
+	// OAuth client ID registered with the identity provider.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret. The value must be non-blank and can come from a project secret.
+	ClientSecret *string `json:"clientSecret,omitempty"`
+	// Skip ID-token nonce verification for this provider.
+	DisableNonce *bool `json:"disableNonce,omitempty"`
+	// HTTPS discovery endpoint without user info or a fragment. Omit this field or
+	// set it to an empty string to derive the discovery endpoint from the issuer.
+	DiscoveryURL *string `json:"discoveryUrl,omitempty"`
+	// HTTPS issuer URL configured in the identity provider. User info, query strings,
+	// and fragments are disallowed.
+	Issuer *string `json:"issuer,omitempty"`
+	// Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults
+	// to `openid`, `email`, and `profile` when the list is omitted or empty.
+	Scopes []string `json:"scopes,omitempty"`
+	// Unique provider identifier used in the Auth callback URL.
+	Slug *string `json:"slug,omitempty"`
+}
+
 type ConfigObservability struct {
+	// Grafana dashboards and alerting configuration.
 	Grafana *ConfigGrafana `json:"grafana"`
 }
 
 type ConfigObservabilityUpdateInput struct {
+	// Grafana dashboards and alerting configuration.
 	Grafana *ConfigGrafanaUpdateInput `json:"grafana,omitempty"`
 }
 
+// Configuration for postgres service
 type ConfigPostgres struct {
-	Pitr      *ConfigPostgresPitr      `json:"pitr,omitempty"`
+	// Point-in-time recovery settings.
+	Pitr *ConfigPostgresPitr `json:"pitr,omitempty"`
+	// Resources for the service
 	Resources *ConfigPostgresResources `json:"resources"`
-	Settings  *ConfigPostgresSettings  `json:"settings,omitempty"`
-	Version   *string                  `json:"version,omitempty"`
+	// Advanced configuration settings for the service.
+	Settings *ConfigPostgresSettings `json:"settings,omitempty"`
+	// Version of postgres, you can see available versions in the URL below:
+	// https://hub.docker.com/r/nhost/postgres/tags
+	Version *string `json:"version,omitempty"`
 }
 
+// Point-in-time recovery settings.
 type ConfigPostgresPitr struct {
+	// Number of days to retain backups.
 	Retention *uint32 `json:"retention,omitempty"`
 }
 
 type ConfigPostgresPitrUpdateInput struct {
+	// Number of days to retain backups.
 	Retention *uint32 `json:"retention,omitempty"`
 }
 
+// Resources for the service
 type ConfigPostgresResources struct {
-	AllowedCIDRs       []string                        `json:"allowedCIDRs,omitempty"`
-	Compute            *ConfigResourcesCompute         `json:"compute,omitempty"`
-	EnablePublicAccess *bool                           `json:"enablePublicAccess,omitempty"`
-	Replicas           *int64                          `json:"replicas,omitempty"`
-	Storage            *ConfigPostgresResourcesStorage `json:"storage"`
+	// CIDR prefixes for IP-based access control.
+	// When set, only connections from these CIDRs are allowed.
+	// When unset, all IPs are allowed.
+	// Only effective when enablePublicAccess is true.
+	AllowedCIDRs []string `json:"allowedCIDRs,omitempty"`
+	// CPU and memory allocation.
+	Compute *ConfigResourcesCompute `json:"compute,omitempty"`
+	// Expose the database on a public endpoint.
+	EnablePublicAccess *bool `json:"enablePublicAccess,omitempty"`
+	// Number of service replicas to run.
+	Replicas *int64 `json:"replicas,omitempty"`
+	// Persistent disk storage.
+	Storage *ConfigPostgresResourcesStorage `json:"storage"`
 }
 
+// Persistent disk storage.
 type ConfigPostgresResourcesStorage struct {
+	// Storage capacity, in gigabytes.
 	Capacity uint32 `json:"capacity"`
 }
 
 type ConfigPostgresResourcesStorageUpdateInput struct {
+	// Storage capacity, in gigabytes.
 	Capacity *uint32 `json:"capacity,omitempty"`
 }
 
 type ConfigPostgresResourcesUpdateInput struct {
-	AllowedCIDRs       []string                                   `json:"allowedCIDRs,omitempty"`
-	Compute            *ConfigResourcesComputeUpdateInput         `json:"compute,omitempty"`
-	EnablePublicAccess *bool                                      `json:"enablePublicAccess,omitempty"`
-	Replicas           *int64                                     `json:"replicas,omitempty"`
-	Storage            *ConfigPostgresResourcesStorageUpdateInput `json:"storage,omitempty"`
+	// CIDR prefixes for IP-based access control.
+	// When set, only connections from these CIDRs are allowed.
+	// When unset, all IPs are allowed.
+	// Only effective when enablePublicAccess is true.
+	AllowedCIDRs []string `json:"allowedCIDRs,omitempty"`
+	// CPU and memory allocation.
+	Compute *ConfigResourcesComputeUpdateInput `json:"compute,omitempty"`
+	// Expose the database on a public endpoint.
+	EnablePublicAccess *bool `json:"enablePublicAccess,omitempty"`
+	// Number of service replicas to run.
+	Replicas *int64 `json:"replicas,omitempty"`
+	// Persistent disk storage.
+	Storage *ConfigPostgresResourcesStorageUpdateInput `json:"storage,omitempty"`
 }
 
+// Advanced configuration settings for the service.
 type ConfigPostgresSettings struct {
-	ArchiveTimeout                *string                           `json:"archiveTimeout,omitempty"`
-	CheckpointCompletionTarget    *float64                          `json:"checkpointCompletionTarget,omitempty"`
-	CheckpointTimeout             *string                           `json:"checkpointTimeout,omitempty"`
-	DefaultStatisticsTarget       *string                           `json:"defaultStatisticsTarget,omitempty"`
-	EffectiveCacheSize            *string                           `json:"effectiveCacheSize,omitempty"`
-	EffectiveIOConcurrency        *string                           `json:"effectiveIOConcurrency,omitempty"`
-	Extensions                    *ConfigPostgresSettingsExtensions `json:"extensions,omitempty"`
-	HugePages                     *string                           `json:"hugePages,omitempty"`
-	Jit                           *string                           `json:"jit,omitempty"`
-	LogAutovacuumMinDuration      *string                           `json:"logAutovacuumMinDuration,omitempty"`
-	LogMinDurationStatement       *string                           `json:"logMinDurationStatement,omitempty"`
-	LogTempFiles                  *string                           `json:"logTempFiles,omitempty"`
-	MaintenanceWorkMem            *string                           `json:"maintenanceWorkMem,omitempty"`
-	MaxConnections                *string                           `json:"maxConnections,omitempty"`
-	MaxParallelMaintenanceWorkers *string                           `json:"maxParallelMaintenanceWorkers,omitempty"`
-	MaxParallelWorkers            *string                           `json:"maxParallelWorkers,omitempty"`
-	MaxParallelWorkersPerGather   *string                           `json:"maxParallelWorkersPerGather,omitempty"`
-	MaxReplicationSlots           *string                           `json:"maxReplicationSlots,omitempty"`
-	MaxSlotWalKeepSize            *string                           `json:"maxSlotWalKeepSize,omitempty"`
-	MaxWalSenders                 *string                           `json:"maxWalSenders,omitempty"`
-	MaxWalSize                    *string                           `json:"maxWalSize,omitempty"`
-	MaxWorkerProcesses            *string                           `json:"maxWorkerProcesses,omitempty"`
-	MinWalSize                    *string                           `json:"minWalSize,omitempty"`
-	RandomPageCost                *float64                          `json:"randomPageCost,omitempty"`
-	SharedBuffers                 *string                           `json:"sharedBuffers,omitempty"`
-	SharedPreloadLibraries        []string                          `json:"sharedPreloadLibraries,omitempty"`
-	TrackIoTiming                 *string                           `json:"trackIoTiming,omitempty"`
-	WalBuffers                    *string                           `json:"walBuffers,omitempty"`
-	WalCompression                *string                           `json:"walCompression,omitempty"`
-	WalLevel                      *string                           `json:"walLevel,omitempty"`
-	WorkMem                       *string                           `json:"workMem,omitempty"`
+	// Force a WAL segment switch after this many seconds.
+	ArchiveTimeout *string `json:"archiveTimeout,omitempty"`
+	// Target fraction of the checkpoint interval over which to spread writes.
+	CheckpointCompletionTarget *float64 `json:"checkpointCompletionTarget,omitempty"`
+	// Maximum time between automatic checkpoints (PostgreSQL accepts time units).
+	CheckpointTimeout *string `json:"checkpointTimeout,omitempty"`
+	// Default sample size for table statistics.
+	DefaultStatisticsTarget *string `json:"defaultStatisticsTarget,omitempty"`
+	// Planner estimate of memory available for disk caching.
+	EffectiveCacheSize *string `json:"effectiveCacheSize,omitempty"`
+	// Number of concurrent disk I/O operations the planner expects.
+	EffectiveIOConcurrency *string `json:"effectiveIOConcurrency,omitempty"`
+	// Settings for PostgreSQL extensions.
+	Extensions *ConfigPostgresSettingsExtensions `json:"extensions,omitempty"`
+	// Whether to use huge memory pages.
+	HugePages *string `json:"hugePages,omitempty"`
+	// Enable just-in-time compilation of queries.
+	Jit *string `json:"jit,omitempty"`
+	// Minimum autovacuum duration to log; -1 disables logging.
+	LogAutovacuumMinDuration *string `json:"logAutovacuumMinDuration,omitempty"`
+	// Minimum statement duration to log; -1 disables logging.
+	LogMinDurationStatement *string `json:"logMinDurationStatement,omitempty"`
+	// Minimum temporary file size to log; -1 disables logging.
+	LogTempFiles *string `json:"logTempFiles,omitempty"`
+	// Memory used for maintenance operations such as VACUUM.
+	MaintenanceWorkMem *string `json:"maintenanceWorkMem,omitempty"`
+	// Maximum number of concurrent database connections.
+	MaxConnections *string `json:"maxConnections,omitempty"`
+	// Maximum parallel workers for maintenance operations.
+	MaxParallelMaintenanceWorkers *string `json:"maxParallelMaintenanceWorkers,omitempty"`
+	// Maximum parallel workers across the system.
+	MaxParallelWorkers *string `json:"maxParallelWorkers,omitempty"`
+	// Maximum parallel workers per Gather node.
+	MaxParallelWorkersPerGather *string `json:"maxParallelWorkersPerGather,omitempty"`
+	// Maximum number of replication slots.
+	MaxReplicationSlots *string `json:"maxReplicationSlots,omitempty"`
+	// Maximum WAL retained by replication slots; -1 disables the limit.
+	MaxSlotWalKeepSize *string `json:"maxSlotWalKeepSize,omitempty"`
+	// Maximum number of concurrent WAL sender processes.
+	MaxWalSenders *string `json:"maxWalSenders,omitempty"`
+	// Maximum write-ahead log size before a checkpoint is triggered.
+	MaxWalSize *string `json:"maxWalSize,omitempty"`
+	// Maximum number of background worker processes.
+	MaxWorkerProcesses *string `json:"maxWorkerProcesses,omitempty"`
+	// Minimum size to shrink the write-ahead log to.
+	MinWalSize *string `json:"minWalSize,omitempty"`
+	// Planner's estimated cost of a non-sequential disk page fetch.
+	RandomPageCost *float64 `json:"randomPageCost,omitempty"`
+	// Memory dedicated to the shared buffer cache.
+	SharedBuffers *string `json:"sharedBuffers,omitempty"`
+	// Libraries to load, in order, when PostgreSQL starts.
+	SharedPreloadLibraries []string `json:"sharedPreloadLibraries,omitempty"`
+	// Collect timing statistics for disk I/O.
+	TrackIoTiming *string `json:"trackIoTiming,omitempty"`
+	// Memory used for write-ahead log buffers.
+	WalBuffers *string `json:"walBuffers,omitempty"`
+	// Compress full-page images in the write-ahead log.
+	WalCompression *string `json:"walCompression,omitempty"`
+	// Amount of information written to the write-ahead log.
+	WalLevel *string `json:"walLevel,omitempty"`
+	// Memory used per query operation before spilling to disk.
+	WorkMem *string `json:"workMem,omitempty"`
 }
 
+// Settings for PostgreSQL extensions.
 type ConfigPostgresSettingsExtensions struct {
 	Cron             *ConfigPostgresSettingsExtensionsCron             `json:"cron,omitempty"`
 	PgDurable        *ConfigPostgresSettingsExtensionsPgDurable        `json:"pgDurable,omitempty"`
@@ -1110,50 +1772,74 @@ type ConfigPostgresSettingsExtensions struct {
 }
 
 type ConfigPostgresSettingsExtensionsCron struct {
-	LogRun         *string `json:"logRun,omitempty"`
+	// Record job runs.
+	LogRun *string `json:"logRun,omitempty"`
+	// Maximum concurrent jobs.
 	MaxRunningJobs *string `json:"maxRunningJobs,omitempty"`
-	Timezone       *string `json:"timezone,omitempty"`
+	// Time zone used for job schedules.
+	Timezone *string `json:"timezone,omitempty"`
 }
 
 type ConfigPostgresSettingsExtensionsCronUpdateInput struct {
-	LogRun         *string `json:"logRun,omitempty"`
+	// Record job runs.
+	LogRun *string `json:"logRun,omitempty"`
+	// Maximum concurrent jobs.
 	MaxRunningJobs *string `json:"maxRunningJobs,omitempty"`
-	Timezone       *string `json:"timezone,omitempty"`
+	// Time zone used for job schedules.
+	Timezone *string `json:"timezone,omitempty"`
 }
 
 type ConfigPostgresSettingsExtensionsPgDurable struct {
+	// Allowed HTTP host patterns. An empty list denies all hosts in restricted mode.
 	HTTPAllowedDomains []string `json:"httpAllowedDomains,omitempty"`
-	HTTPSecurity       *string  `json:"httpSecurity,omitempty"`
-	LogWorkflowSQL     *string  `json:"logWorkflowSql,omitempty"`
-	MaxUserConnections *string  `json:"maxUserConnections,omitempty"`
-	RetentionDays      *string  `json:"retentionDays,omitempty"`
+	// HTTP egress policy. Unrestricted permits private-network destinations.
+	HTTPSecurity *string `json:"httpSecurity,omitempty"`
+	// Log substituted workflow SQL, which may contain secrets.
+	LogWorkflowSQL *string `json:"logWorkflowSql,omitempty"`
+	// Maximum concurrent workflow SQL connections.
+	MaxUserConnections *string `json:"maxUserConnections,omitempty"`
+	// Days to retain completed workflow instances.
+	RetentionDays *string `json:"retentionDays,omitempty"`
 }
 
 type ConfigPostgresSettingsExtensionsPgDurableUpdateInput struct {
+	// Allowed HTTP host patterns. An empty list denies all hosts in restricted mode.
 	HTTPAllowedDomains []string `json:"httpAllowedDomains,omitempty"`
-	HTTPSecurity       *string  `json:"httpSecurity,omitempty"`
-	LogWorkflowSQL     *string  `json:"logWorkflowSql,omitempty"`
-	MaxUserConnections *string  `json:"maxUserConnections,omitempty"`
-	RetentionDays      *string  `json:"retentionDays,omitempty"`
+	// HTTP egress policy. Unrestricted permits private-network destinations.
+	HTTPSecurity *string `json:"httpSecurity,omitempty"`
+	// Log substituted workflow SQL, which may contain secrets.
+	LogWorkflowSQL *string `json:"logWorkflowSql,omitempty"`
+	// Maximum concurrent workflow SQL connections.
+	MaxUserConnections *string `json:"maxUserConnections,omitempty"`
+	// Days to retain completed workflow instances.
+	RetentionDays *string `json:"retentionDays,omitempty"`
 }
 
 type ConfigPostgresSettingsExtensionsPgStatStatements struct {
-	Max           *string `json:"max,omitempty"`
-	Track         *string `json:"track,omitempty"`
+	// Maximum distinct statements tracked.
+	Max *string `json:"max,omitempty"`
+	// Which statements to track.
+	Track *string `json:"track,omitempty"`
+	// Track planning time.
 	TrackPlanning *string `json:"trackPlanning,omitempty"`
 }
 
 type ConfigPostgresSettingsExtensionsPgStatStatementsUpdateInput struct {
-	Max           *string `json:"max,omitempty"`
-	Track         *string `json:"track,omitempty"`
+	// Maximum distinct statements tracked.
+	Max *string `json:"max,omitempty"`
+	// Which statements to track.
+	Track *string `json:"track,omitempty"`
+	// Track planning time.
 	TrackPlanning *string `json:"trackPlanning,omitempty"`
 }
 
 type ConfigPostgresSettingsExtensionsTimescaledb struct {
+	// Maximum number of background workers.
 	MaxBackgroundWorkers *string `json:"maxBackgroundWorkers,omitempty"`
 }
 
 type ConfigPostgresSettingsExtensionsTimescaledbUpdateInput struct {
+	// Maximum number of background workers.
 	MaxBackgroundWorkers *string `json:"maxBackgroundWorkers,omitempty"`
 }
 
@@ -1165,93 +1851,152 @@ type ConfigPostgresSettingsExtensionsUpdateInput struct {
 }
 
 type ConfigPostgresSettingsUpdateInput struct {
-	ArchiveTimeout                *string                                      `json:"archiveTimeout,omitempty"`
-	CheckpointCompletionTarget    *float64                                     `json:"checkpointCompletionTarget,omitempty"`
-	CheckpointTimeout             *string                                      `json:"checkpointTimeout,omitempty"`
-	DefaultStatisticsTarget       *string                                      `json:"defaultStatisticsTarget,omitempty"`
-	EffectiveCacheSize            *string                                      `json:"effectiveCacheSize,omitempty"`
-	EffectiveIOConcurrency        *string                                      `json:"effectiveIOConcurrency,omitempty"`
-	Extensions                    *ConfigPostgresSettingsExtensionsUpdateInput `json:"extensions,omitempty"`
-	HugePages                     *string                                      `json:"hugePages,omitempty"`
-	Jit                           *string                                      `json:"jit,omitempty"`
-	LogAutovacuumMinDuration      *string                                      `json:"logAutovacuumMinDuration,omitempty"`
-	LogMinDurationStatement       *string                                      `json:"logMinDurationStatement,omitempty"`
-	LogTempFiles                  *string                                      `json:"logTempFiles,omitempty"`
-	MaintenanceWorkMem            *string                                      `json:"maintenanceWorkMem,omitempty"`
-	MaxConnections                *string                                      `json:"maxConnections,omitempty"`
-	MaxParallelMaintenanceWorkers *string                                      `json:"maxParallelMaintenanceWorkers,omitempty"`
-	MaxParallelWorkers            *string                                      `json:"maxParallelWorkers,omitempty"`
-	MaxParallelWorkersPerGather   *string                                      `json:"maxParallelWorkersPerGather,omitempty"`
-	MaxReplicationSlots           *string                                      `json:"maxReplicationSlots,omitempty"`
-	MaxSlotWalKeepSize            *string                                      `json:"maxSlotWalKeepSize,omitempty"`
-	MaxWalSenders                 *string                                      `json:"maxWalSenders,omitempty"`
-	MaxWalSize                    *string                                      `json:"maxWalSize,omitempty"`
-	MaxWorkerProcesses            *string                                      `json:"maxWorkerProcesses,omitempty"`
-	MinWalSize                    *string                                      `json:"minWalSize,omitempty"`
-	RandomPageCost                *float64                                     `json:"randomPageCost,omitempty"`
-	SharedBuffers                 *string                                      `json:"sharedBuffers,omitempty"`
-	SharedPreloadLibraries        []string                                     `json:"sharedPreloadLibraries,omitempty"`
-	TrackIoTiming                 *string                                      `json:"trackIoTiming,omitempty"`
-	WalBuffers                    *string                                      `json:"walBuffers,omitempty"`
-	WalCompression                *string                                      `json:"walCompression,omitempty"`
-	WalLevel                      *string                                      `json:"walLevel,omitempty"`
-	WorkMem                       *string                                      `json:"workMem,omitempty"`
+	// Force a WAL segment switch after this many seconds.
+	ArchiveTimeout *string `json:"archiveTimeout,omitempty"`
+	// Target fraction of the checkpoint interval over which to spread writes.
+	CheckpointCompletionTarget *float64 `json:"checkpointCompletionTarget,omitempty"`
+	// Maximum time between automatic checkpoints (PostgreSQL accepts time units).
+	CheckpointTimeout *string `json:"checkpointTimeout,omitempty"`
+	// Default sample size for table statistics.
+	DefaultStatisticsTarget *string `json:"defaultStatisticsTarget,omitempty"`
+	// Planner estimate of memory available for disk caching.
+	EffectiveCacheSize *string `json:"effectiveCacheSize,omitempty"`
+	// Number of concurrent disk I/O operations the planner expects.
+	EffectiveIOConcurrency *string `json:"effectiveIOConcurrency,omitempty"`
+	// Settings for PostgreSQL extensions.
+	Extensions *ConfigPostgresSettingsExtensionsUpdateInput `json:"extensions,omitempty"`
+	// Whether to use huge memory pages.
+	HugePages *string `json:"hugePages,omitempty"`
+	// Enable just-in-time compilation of queries.
+	Jit *string `json:"jit,omitempty"`
+	// Minimum autovacuum duration to log; -1 disables logging.
+	LogAutovacuumMinDuration *string `json:"logAutovacuumMinDuration,omitempty"`
+	// Minimum statement duration to log; -1 disables logging.
+	LogMinDurationStatement *string `json:"logMinDurationStatement,omitempty"`
+	// Minimum temporary file size to log; -1 disables logging.
+	LogTempFiles *string `json:"logTempFiles,omitempty"`
+	// Memory used for maintenance operations such as VACUUM.
+	MaintenanceWorkMem *string `json:"maintenanceWorkMem,omitempty"`
+	// Maximum number of concurrent database connections.
+	MaxConnections *string `json:"maxConnections,omitempty"`
+	// Maximum parallel workers for maintenance operations.
+	MaxParallelMaintenanceWorkers *string `json:"maxParallelMaintenanceWorkers,omitempty"`
+	// Maximum parallel workers across the system.
+	MaxParallelWorkers *string `json:"maxParallelWorkers,omitempty"`
+	// Maximum parallel workers per Gather node.
+	MaxParallelWorkersPerGather *string `json:"maxParallelWorkersPerGather,omitempty"`
+	// Maximum number of replication slots.
+	MaxReplicationSlots *string `json:"maxReplicationSlots,omitempty"`
+	// Maximum WAL retained by replication slots; -1 disables the limit.
+	MaxSlotWalKeepSize *string `json:"maxSlotWalKeepSize,omitempty"`
+	// Maximum number of concurrent WAL sender processes.
+	MaxWalSenders *string `json:"maxWalSenders,omitempty"`
+	// Maximum write-ahead log size before a checkpoint is triggered.
+	MaxWalSize *string `json:"maxWalSize,omitempty"`
+	// Maximum number of background worker processes.
+	MaxWorkerProcesses *string `json:"maxWorkerProcesses,omitempty"`
+	// Minimum size to shrink the write-ahead log to.
+	MinWalSize *string `json:"minWalSize,omitempty"`
+	// Planner's estimated cost of a non-sequential disk page fetch.
+	RandomPageCost *float64 `json:"randomPageCost,omitempty"`
+	// Memory dedicated to the shared buffer cache.
+	SharedBuffers *string `json:"sharedBuffers,omitempty"`
+	// Libraries to load, in order, when PostgreSQL starts.
+	SharedPreloadLibraries []string `json:"sharedPreloadLibraries,omitempty"`
+	// Collect timing statistics for disk I/O.
+	TrackIoTiming *string `json:"trackIoTiming,omitempty"`
+	// Memory used for write-ahead log buffers.
+	WalBuffers *string `json:"walBuffers,omitempty"`
+	// Compress full-page images in the write-ahead log.
+	WalCompression *string `json:"walCompression,omitempty"`
+	// Amount of information written to the write-ahead log.
+	WalLevel *string `json:"walLevel,omitempty"`
+	// Memory used per query operation before spilling to disk.
+	WorkMem *string `json:"workMem,omitempty"`
 }
 
 type ConfigPostgresUpdateInput struct {
-	Pitr      *ConfigPostgresPitrUpdateInput      `json:"pitr,omitempty"`
+	// Point-in-time recovery settings.
+	Pitr *ConfigPostgresPitrUpdateInput `json:"pitr,omitempty"`
+	// Resources for the service
 	Resources *ConfigPostgresResourcesUpdateInput `json:"resources,omitempty"`
-	Settings  *ConfigPostgresSettingsUpdateInput  `json:"settings,omitempty"`
-	Version   *string                             `json:"version,omitempty"`
+	// Advanced configuration settings for the service.
+	Settings *ConfigPostgresSettingsUpdateInput `json:"settings,omitempty"`
+	// Version of postgres, you can see available versions in the URL below:
+	// https://hub.docker.com/r/nhost/postgres/tags
+	Version *string `json:"version,omitempty"`
 }
 
 type ConfigProvider struct {
-	Sms  *ConfigSms  `json:"sms,omitempty"`
+	// SMS provider configuration.
+	Sms *ConfigSms `json:"sms,omitempty"`
+	// SMTP server used to send emails.
 	SMTP *ConfigSMTP `json:"smtp,omitempty"`
 }
 
 type ConfigProviderUpdateInput struct {
-	Sms  *ConfigSmsUpdateInput  `json:"sms,omitempty"`
+	// SMS provider configuration.
+	Sms *ConfigSmsUpdateInput `json:"sms,omitempty"`
+	// SMTP server used to send emails.
 	SMTP *ConfigSMTPUpdateInput `json:"smtp,omitempty"`
 }
 
 type ConfigRateLimit struct {
+	// Length of the rate-limit window.
 	Interval string `json:"interval"`
-	Limit    uint32 `json:"limit"`
+	// Maximum number of requests allowed per interval.
+	Limit uint32 `json:"limit"`
 }
 
 type ConfigRateLimitInsertInput struct {
+	// Length of the rate-limit window.
 	Interval string `json:"interval"`
-	Limit    uint32 `json:"limit"`
+	// Maximum number of requests allowed per interval.
+	Limit uint32 `json:"limit"`
 }
 
 type ConfigRateLimitUpdateInput struct {
+	// Length of the rate-limit window.
 	Interval *string `json:"interval,omitempty"`
-	Limit    *uint32 `json:"limit,omitempty"`
+	// Maximum number of requests allowed per interval.
+	Limit *uint32 `json:"limit,omitempty"`
 }
 
+// Resource configuration for a service
 type ConfigResources struct {
-	Autoscaler *ConfigAutoscaler       `json:"autoscaler,omitempty"`
-	Compute    *ConfigResourcesCompute `json:"compute,omitempty"`
-	Networking *ConfigNetworking       `json:"networking,omitempty"`
-	Replicas   *uint32                 `json:"replicas,omitempty"`
+	// Automatic replica scaling settings.
+	Autoscaler *ConfigAutoscaler `json:"autoscaler,omitempty"`
+	// CPU and memory allocation.
+	Compute *ConfigResourcesCompute `json:"compute,omitempty"`
+	// Network exposure and ingress configuration.
+	Networking *ConfigNetworking `json:"networking,omitempty"`
+	// Number of replicas for a service
+	Replicas *uint32 `json:"replicas,omitempty"`
 }
 
 type ConfigResourcesCompute struct {
-	CPU    uint32 `json:"cpu"`
+	// milicpus, 1000 milicpus = 1 cpu
+	CPU uint32 `json:"cpu"`
+	// MiB: 128MiB to 30GiB
 	Memory uint32 `json:"memory"`
 }
 
 type ConfigResourcesComputeUpdateInput struct {
-	CPU    *uint32 `json:"cpu,omitempty"`
+	// milicpus, 1000 milicpus = 1 cpu
+	CPU *uint32 `json:"cpu,omitempty"`
+	// MiB: 128MiB to 30GiB
 	Memory *uint32 `json:"memory,omitempty"`
 }
 
 type ConfigResourcesUpdateInput struct {
-	Autoscaler *ConfigAutoscalerUpdateInput       `json:"autoscaler,omitempty"`
-	Compute    *ConfigResourcesComputeUpdateInput `json:"compute,omitempty"`
-	Networking *ConfigNetworkingUpdateInput       `json:"networking,omitempty"`
-	Replicas   *uint32                            `json:"replicas,omitempty"`
+	// Automatic replica scaling settings.
+	Autoscaler *ConfigAutoscalerUpdateInput `json:"autoscaler,omitempty"`
+	// CPU and memory allocation.
+	Compute *ConfigResourcesComputeUpdateInput `json:"compute,omitempty"`
+	// Network exposure and ingress configuration.
+	Networking *ConfigNetworkingUpdateInput `json:"networking,omitempty"`
+	// Number of replicas for a service
+	Replicas *uint32 `json:"replicas,omitempty"`
 }
 
 type ConfigRunServiceConfig struct {
@@ -1290,17 +2035,20 @@ type ConfigRunServiceConfigWithID struct {
 }
 
 type ConfigRunServiceImage struct {
-	Image           string  `json:"image"`
+	Image string `json:"image"`
+	// content of "auths", i.e., { "auths": $THIS }
 	PullCredentials *string `json:"pullCredentials,omitempty"`
 }
 
 type ConfigRunServiceImageInsertInput struct {
-	Image           string  `json:"image"`
+	Image string `json:"image"`
+	// content of "auths", i.e., { "auths": $THIS }
 	PullCredentials *string `json:"pullCredentials,omitempty"`
 }
 
 type ConfigRunServiceImageUpdateInput struct {
-	Image           *string `json:"image,omitempty"`
+	Image *string `json:"image,omitempty"`
+	// content of "auths", i.e., { "auths": $THIS }
 	PullCredentials *string `json:"pullCredentials,omitempty"`
 }
 
@@ -1328,57 +2076,75 @@ type ConfigRunServicePortUpdateInput struct {
 	Type      *string                     `json:"type,omitempty"`
 }
 
+// Resource configuration for a service
 type ConfigRunServiceResources struct {
-	Autoscaler *ConfigAutoscaler                   `json:"autoscaler,omitempty"`
-	Compute    *ConfigComputeResources             `json:"compute"`
-	Replicas   uint32                              `json:"replicas"`
-	Storage    []*ConfigRunServiceResourcesStorage `json:"storage,omitempty"`
+	Autoscaler *ConfigAutoscaler       `json:"autoscaler,omitempty"`
+	Compute    *ConfigComputeResources `json:"compute"`
+	// Number of replicas for a service
+	Replicas uint32                              `json:"replicas"`
+	Storage  []*ConfigRunServiceResourcesStorage `json:"storage,omitempty"`
 }
 
 type ConfigRunServiceResourcesInsertInput struct {
-	Autoscaler *ConfigAutoscalerInsertInput                   `json:"autoscaler,omitempty"`
-	Compute    *ConfigComputeResourcesInsertInput             `json:"compute"`
-	Replicas   uint32                                         `json:"replicas"`
-	Storage    []*ConfigRunServiceResourcesStorageInsertInput `json:"storage,omitempty"`
+	Autoscaler *ConfigAutoscalerInsertInput       `json:"autoscaler,omitempty"`
+	Compute    *ConfigComputeResourcesInsertInput `json:"compute"`
+	// Number of replicas for a service
+	Replicas uint32                                         `json:"replicas"`
+	Storage  []*ConfigRunServiceResourcesStorageInsertInput `json:"storage,omitempty"`
 }
 
 type ConfigRunServiceResourcesStorage struct {
+	// GiB
 	Capacity uint32 `json:"capacity"`
-	Name     string `json:"name"`
-	Path     string `json:"path"`
+	// name of the volume, changing it will cause data loss
+	Name string `json:"name"`
+	Path string `json:"path"`
 }
 
 type ConfigRunServiceResourcesStorageInsertInput struct {
+	// GiB
 	Capacity uint32 `json:"capacity"`
-	Name     string `json:"name"`
-	Path     string `json:"path"`
+	// name of the volume, changing it will cause data loss
+	Name string `json:"name"`
+	Path string `json:"path"`
 }
 
 type ConfigRunServiceResourcesStorageUpdateInput struct {
+	// GiB
 	Capacity *uint32 `json:"capacity,omitempty"`
-	Name     *string `json:"name,omitempty"`
-	Path     *string `json:"path,omitempty"`
+	// name of the volume, changing it will cause data loss
+	Name *string `json:"name,omitempty"`
+	Path *string `json:"path,omitempty"`
 }
 
 type ConfigRunServiceResourcesUpdateInput struct {
-	Autoscaler *ConfigAutoscalerUpdateInput                   `json:"autoscaler,omitempty"`
-	Compute    *ConfigComputeResourcesUpdateInput             `json:"compute,omitempty"`
-	Replicas   *uint32                                        `json:"replicas,omitempty"`
-	Storage    []*ConfigRunServiceResourcesStorageUpdateInput `json:"storage,omitempty"`
+	Autoscaler *ConfigAutoscalerUpdateInput       `json:"autoscaler,omitempty"`
+	Compute    *ConfigComputeResourcesUpdateInput `json:"compute,omitempty"`
+	// Number of replicas for a service
+	Replicas *uint32                                        `json:"replicas,omitempty"`
+	Storage  []*ConfigRunServiceResourcesStorageUpdateInput `json:"storage,omitempty"`
 }
 
 type ConfigSms struct {
-	AccountSid         string  `json:"accountSid"`
-	AuthToken          string  `json:"authToken"`
-	MessagingServiceID string  `json:"messagingServiceId"`
-	Provider           *string `json:"provider,omitempty"`
+	// Provider account SID.
+	AccountSid string `json:"accountSid"`
+	// Provider auth token.
+	AuthToken string `json:"authToken"`
+	// Provider messaging service ID.
+	MessagingServiceID string `json:"messagingServiceId"`
+	// SMS provider to use.
+	Provider *string `json:"provider,omitempty"`
 }
 
 type ConfigSmsUpdateInput struct {
-	AccountSid         *string `json:"accountSid,omitempty"`
-	AuthToken          *string `json:"authToken,omitempty"`
+	// Provider account SID.
+	AccountSid *string `json:"accountSid,omitempty"`
+	// Provider auth token.
+	AuthToken *string `json:"authToken,omitempty"`
+	// Provider messaging service ID.
 	MessagingServiceID *string `json:"messagingServiceId,omitempty"`
-	Provider           *string `json:"provider,omitempty"`
+	// SMS provider to use.
+	Provider *string `json:"provider,omitempty"`
 }
 
 type ConfigSMTP struct {
@@ -1388,7 +2154,8 @@ type ConfigSMTP struct {
 	Port     *uint32 `json:"port,omitempty"`
 	Secure   *bool   `json:"secure,omitempty"`
 	Sender   *string `json:"sender,omitempty"`
-	User     *string `json:"user,omitempty"`
+	// these are needed for backwards compatibility, they're actually ignored
+	User *string `json:"user,omitempty"`
 }
 
 type ConfigSMTPUpdateInput struct {
@@ -1398,69 +2165,123 @@ type ConfigSMTPUpdateInput struct {
 	Port     *uint32 `json:"port,omitempty"`
 	Secure   *bool   `json:"secure,omitempty"`
 	Sender   *string `json:"sender,omitempty"`
-	User     *string `json:"user,omitempty"`
+	// these are needed for backwards compatibility, they're actually ignored
+	User *string `json:"user,omitempty"`
 }
 
 type ConfigStandardOauthProvider struct {
-	ClientID     *string `json:"clientId,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
 	ClientSecret *string `json:"clientSecret,omitempty"`
-	Enabled      *bool   `json:"enabled,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigStandardOauthProviderUpdateInput struct {
-	ClientID     *string `json:"clientId,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
 	ClientSecret *string `json:"clientSecret,omitempty"`
-	Enabled      *bool   `json:"enabled,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
 }
 
 type ConfigStandardOauthProviderWithScope struct {
-	Audience     *string  `json:"audience,omitempty"`
-	ClientID     *string  `json:"clientId,omitempty"`
-	ClientSecret *string  `json:"clientSecret,omitempty"`
-	Enabled      *bool    `json:"enabled,omitempty"`
-	Scope        []string `json:"scope,omitempty"`
+	// Expected audience claim for the provider's tokens.
+	Audience *string `json:"audience,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
+	ClientSecret *string `json:"clientSecret,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// OAuth scopes requested from the provider.
+	Scope []string `json:"scope,omitempty"`
 }
 
 type ConfigStandardOauthProviderWithScopeUpdateInput struct {
-	Audience     *string  `json:"audience,omitempty"`
-	ClientID     *string  `json:"clientId,omitempty"`
-	ClientSecret *string  `json:"clientSecret,omitempty"`
-	Enabled      *bool    `json:"enabled,omitempty"`
-	Scope        []string `json:"scope,omitempty"`
+	// Expected audience claim for the provider's tokens.
+	Audience *string `json:"audience,omitempty"`
+	// OAuth client ID.
+	ClientID *string `json:"clientId,omitempty"`
+	// OAuth client secret.
+	ClientSecret *string `json:"clientSecret,omitempty"`
+	// Enable this feature.
+	Enabled *bool `json:"enabled,omitempty"`
+	// OAuth scopes requested from the provider.
+	Scope []string `json:"scope,omitempty"`
 }
 
+// Configuration for storage service
 type ConfigStorage struct {
-	Antivirus        *ConfigStorageAntivirus        `json:"antivirus,omitempty"`
+	// Antivirus scanning for uploaded files.
+	Antivirus *ConfigStorageAntivirus `json:"antivirus,omitempty"`
+	// Bounds applied to on-the-fly image transformations to keep a single
+	// request from exhausting the service's memory/CPU. Omit to use the
+	// storage service's built-in defaults.
 	ImageTransformer *ConfigStorageImageTransformer `json:"imageTransformer,omitempty"`
-	RateLimit        *ConfigRateLimit               `json:"rateLimit,omitempty"`
-	Resources        *ConfigResources               `json:"resources,omitempty"`
-	Version          *string                        `json:"version,omitempty"`
+	// Rate limiting applied to the service.
+	RateLimit *ConfigRateLimit `json:"rateLimit,omitempty"`
+	// Networking (custom domains at the moment) are not allowed as we need to do further
+	// configurations in the CDN. We will enable it again in the future.
+	Resources *ConfigResources `json:"resources,omitempty"`
+	// Version of storage service, you can see available versions in the URL below:
+	// https://hub.docker.com/r/nhost/hasura-storage/tags
+	//
+	// Releases:
+	//
+	// https://github.com/nhost/hasura-storage/releases
+	Version *string `json:"version,omitempty"`
 }
 
+// Antivirus scanning for uploaded files.
 type ConfigStorageAntivirus struct {
+	// Address of the antivirus (ClamAV) server.
 	Server *string `json:"server,omitempty"`
 }
 
 type ConfigStorageAntivirusUpdateInput struct {
+	// Address of the antivirus (ClamAV) server.
 	Server *string `json:"server,omitempty"`
 }
 
+// Bounds applied to on-the-fly image transformations to keep a single
+// request from exhausting the service's memory/CPU. Omit to use the
+// storage service's built-in defaults.
 type ConfigStorageImageTransformer struct {
-	MaxBlurSigma            *uint32 `json:"maxBlurSigma,omitempty"`
+	// Maximum Gaussian blur sigma that may be applied to an image.
+	MaxBlurSigma *uint32 `json:"maxBlurSigma,omitempty"`
+	// Maximum width or height, in pixels, an image may be resized to.
 	MaxImageOutputDimension *uint32 `json:"maxImageOutputDimension,omitempty"`
 }
 
 type ConfigStorageImageTransformerUpdateInput struct {
-	MaxBlurSigma            *uint32 `json:"maxBlurSigma,omitempty"`
+	// Maximum Gaussian blur sigma that may be applied to an image.
+	MaxBlurSigma *uint32 `json:"maxBlurSigma,omitempty"`
+	// Maximum width or height, in pixels, an image may be resized to.
 	MaxImageOutputDimension *uint32 `json:"maxImageOutputDimension,omitempty"`
 }
 
 type ConfigStorageUpdateInput struct {
-	Antivirus        *ConfigStorageAntivirusUpdateInput        `json:"antivirus,omitempty"`
+	// Antivirus scanning for uploaded files.
+	Antivirus *ConfigStorageAntivirusUpdateInput `json:"antivirus,omitempty"`
+	// Bounds applied to on-the-fly image transformations to keep a single
+	// request from exhausting the service's memory/CPU. Omit to use the
+	// storage service's built-in defaults.
 	ImageTransformer *ConfigStorageImageTransformerUpdateInput `json:"imageTransformer,omitempty"`
-	RateLimit        *ConfigRateLimitUpdateInput               `json:"rateLimit,omitempty"`
-	Resources        *ConfigResourcesUpdateInput               `json:"resources,omitempty"`
-	Version          *string                                   `json:"version,omitempty"`
+	// Rate limiting applied to the service.
+	RateLimit *ConfigRateLimitUpdateInput `json:"rateLimit,omitempty"`
+	// Networking (custom domains at the moment) are not allowed as we need to do further
+	// configurations in the CDN. We will enable it again in the future.
+	Resources *ConfigResourcesUpdateInput `json:"resources,omitempty"`
+	// Version of storage service, you can see available versions in the URL below:
+	// https://hub.docker.com/r/nhost/hasura-storage/tags
+	//
+	// Releases:
+	//
+	// https://github.com/nhost/hasura-storage/releases
+	Version *string `json:"version,omitempty"`
 }
 
 type ConfigSystemConfig struct {
@@ -1483,6 +2304,8 @@ type ConfigSystemConfigAuthEmailTemplates struct {
 }
 
 type ConfigSystemConfigGraphql struct {
+	// manually enable graphi on a per-service basis
+	// by default it follows the plan
 	FeatureAdvancedGraphql *bool `json:"featureAdvancedGraphql,omitempty"`
 }
 
@@ -1511,17 +2334,24 @@ type ContainerError struct {
 	Name      string     `json:"name"`
 }
 
+// A time series for a functions metric. `timestamps` and `datapoints` are
+// parallel arrays of the same length. `labels` carries the values of the
+// dimensions left intact by `groupBy`.
 type FunctionsMetricSeries struct {
 	Datapoints []string     `json:"datapoints"`
 	Labels     string       `json:"labels"`
 	Timestamps []*time.Time `json:"timestamps"`
 }
 
+// A single aggregated value for a functions metric, optionally tagged with the
+// labels left intact by `groupBy` (e.g. `{method: "GET"}`). When no `groupBy` is
+// provided exactly one item is returned with empty labels.
 type FunctionsMetricValue struct {
 	Labels string `json:"labels"`
 	Value  string `json:"value"`
 }
 
+// Created Run service and validated settings. The serviceID identifies it within the project.
 type InsertRunServiceConfigResponse struct {
 	Config    *ConfigRunServiceConfig `json:"config"`
 	ServiceID string                  `json:"serviceID"`
@@ -1545,7 +2375,9 @@ type InvoiceItem struct {
 	Description string `json:"Description"`
 }
 
+// An upcoming invoice estimate with individual line items and the end of the billing period.
 type InvoiceSummary struct {
+	// Estimated amount due in US dollars, not cents.
 	AmountDue string         `json:"AmountDue"`
 	PeriodEnd time.Time      `json:"PeriodEnd"`
 	Items     []*InvoiceItem `json:"items"`
@@ -1557,6 +2389,7 @@ type LastError struct {
 	Reason   string `json:"reason"`
 }
 
+// One timestamped log line and its originating service. Logs may contain sensitive data.
 type Log struct {
 	Log       string    `json:"log"`
 	Service   string    `json:"service"`
@@ -1575,13 +2408,16 @@ type PiTRBaseBackup struct {
 	Timeline int64     `json:"timeline"`
 }
 
+// Output from one task in a deployment pipeline run.
 type PipelineRunLog struct {
 	Log       string    `json:"log"`
 	Task      string    `json:"task"`
 	Timestamp time.Time `json:"timestamp"`
 }
 
+// Checkout result. Use Status to decide whether to continue checkout or open the organization.
 type PostOrganizationRequestResponse struct {
+	// Sensitive checkout client secret for an open session. Do not log or publish it.
 	ClientSecret *string        `json:"ClientSecret,omitempty"`
 	Slug         string         `json:"Slug"`
 	Status       CheckoutStatus `json:"Status"`
@@ -1653,6 +2489,8 @@ type StringComparisonExp struct {
 	Similar *string `json:"_similar,omitempty"`
 }
 
+// Egress (bytes), LambdaUsageSeconds (seconds), requests and invocations are totals over the
+// selected window. PostgresVolumeUsage is a snapshot of used bytes at the end of the window.
 type UsageSummary struct {
 	Egress               string `json:"Egress"`
 	FunctionsInvocations string `json:"FunctionsInvocations"`
@@ -1662,7 +2500,7 @@ type UsageSummary struct {
 	TotalRequests        string `json:"TotalRequests"`
 }
 
-// columns and relationships of "announcements"
+// Platform notices. Check expiration and the current user’s read receipts when displaying them.
 type Announcements struct {
 	ID        string     `json:"id"`
 	Href      string     `json:"href"`
@@ -1699,7 +2537,7 @@ type AnnouncementsOrderBy struct {
 	ReadAggregate *AnnouncementsReadAggregateOrderBy `json:"read_aggregate,omitempty"`
 }
 
-// columns and relationships of "announcements_read"
+// Read receipt for an announcement. Insert to mark as read and delete the receipt to mark as unread.
 type AnnouncementsRead struct {
 	ID             string    `json:"id"`
 	CreatedAt      time.Time `json:"createdAt"`
@@ -1803,11 +2641,224 @@ type AnnouncementsStreamCursorValueInput struct {
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 }
 
-// columns and relationships of "app_state_history"
+// Capabilities that can be granted to organization API keys. Grant only the scopes required by the consumer.
+type APIKeyScopeTypes struct {
+	Value   string `json:"value"`
+	Comment string `json:"comment"`
+}
+
+// Boolean expression to filter rows from the table "api_key_scope_types". All fields are combined with a logical 'AND'.
+type APIKeyScopeTypesBoolExp struct {
+	And     []*APIKeyScopeTypesBoolExp `json:"_and,omitempty"`
+	Not     *APIKeyScopeTypesBoolExp   `json:"_not,omitempty"`
+	Or      []*APIKeyScopeTypesBoolExp `json:"_or,omitempty"`
+	Value   *StringComparisonExp       `json:"value,omitempty"`
+	Comment *StringComparisonExp       `json:"comment,omitempty"`
+}
+
+// Boolean expression to compare columns of type "apiKeyScopeTypes_enum". All fields are combined with logical 'AND'.
+type APIKeyScopeTypesEnumComparisonExp struct {
+	Eq     *APIKeyScopeTypesEnum  `json:"_eq,omitempty"`
+	In     []APIKeyScopeTypesEnum `json:"_in,omitempty"`
+	IsNull *bool                  `json:"_is_null,omitempty"`
+	Neq    *APIKeyScopeTypesEnum  `json:"_neq,omitempty"`
+	Nin    []APIKeyScopeTypesEnum `json:"_nin,omitempty"`
+}
+
+// Ordering options when selecting data from "api_key_scope_types".
+type APIKeyScopeTypesOrderBy struct {
+	Value   *OrderBy `json:"value,omitempty"`
+	Comment *OrderBy `json:"comment,omitempty"`
+}
+
+// Streaming cursor of the table "apiKeyScopeTypes"
+type APIKeyScopeTypesStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *APIKeyScopeTypesStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type APIKeyScopeTypesStreamCursorValueInput struct {
+	Value   *string `json:"value,omitempty"`
+	Comment *string `json:"comment,omitempty"`
+}
+
+// Scopes granted to an API key; scope_options is validated per scope
+type APIKeyScopes struct {
+	ID           string         `json:"id"`
+	APIKeyID     string         `json:"apiKeyID"`
+	ScopeOptions map[string]any `json:"scopeOptions"`
+	// One granted capability. To change permissions, create a replacement key with the required scopes.
+	Scope APIKeyScopeTypesEnum `json:"scope"`
+	// An object relationship
+	APIKey *APIKeys `json:"apiKey"`
+	// An object relationship
+	ScopeType *APIKeyScopeTypes `json:"scopeType"`
+}
+
+// order by aggregate values of table "api_key_scopes"
+type APIKeyScopesAggregateOrderBy struct {
+	Count *OrderBy                `json:"count,omitempty"`
+	Max   *APIKeyScopesMaxOrderBy `json:"max,omitempty"`
+	Min   *APIKeyScopesMinOrderBy `json:"min,omitempty"`
+}
+
+// Boolean expression to filter rows from the table "api_key_scopes". All fields are combined with a logical 'AND'.
+type APIKeyScopesBoolExp struct {
+	And          []*APIKeyScopesBoolExp `json:"_and,omitempty"`
+	Not          *APIKeyScopesBoolExp   `json:"_not,omitempty"`
+	Or           []*APIKeyScopesBoolExp `json:"_or,omitempty"`
+	ID           *UUIDComparisonExp     `json:"id,omitempty"`
+	APIKeyID     *UUIDComparisonExp     `json:"apiKeyID,omitempty"`
+	ScopeOptions *JsonbComparisonExp    `json:"scopeOptions,omitempty"`
+	// One granted capability. To change permissions, create a replacement key with the required scopes.
+	Scope     *APIKeyScopeTypesEnumComparisonExp `json:"scope,omitempty"`
+	APIKey    *APIKeysBoolExp                    `json:"apiKey,omitempty"`
+	ScopeType *APIKeyScopeTypesBoolExp           `json:"scopeType,omitempty"`
+}
+
+// order by max() on columns of table "api_key_scopes"
+type APIKeyScopesMaxOrderBy struct {
+	ID           *OrderBy `json:"id,omitempty"`
+	APIKeyID     *OrderBy `json:"apiKeyID,omitempty"`
+	ScopeOptions *OrderBy `json:"scopeOptions,omitempty"`
+}
+
+// order by min() on columns of table "api_key_scopes"
+type APIKeyScopesMinOrderBy struct {
+	ID           *OrderBy `json:"id,omitempty"`
+	APIKeyID     *OrderBy `json:"apiKeyID,omitempty"`
+	ScopeOptions *OrderBy `json:"scopeOptions,omitempty"`
+}
+
+// Ordering options when selecting data from "api_key_scopes".
+type APIKeyScopesOrderBy struct {
+	ID           *OrderBy `json:"id,omitempty"`
+	APIKeyID     *OrderBy `json:"apiKeyID,omitempty"`
+	ScopeOptions *OrderBy `json:"scopeOptions,omitempty"`
+	// One granted capability. To change permissions, create a replacement key with the required scopes.
+	Scope     *OrderBy                 `json:"scope,omitempty"`
+	APIKey    *APIKeysOrderBy          `json:"apiKey,omitempty"`
+	ScopeType *APIKeyScopeTypesOrderBy `json:"scopeType,omitempty"`
+}
+
+// Streaming cursor of the table "api_key_scopes"
+type APIKeyScopesStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *APIKeyScopesStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type APIKeyScopesStreamCursorValueInput struct {
+	ID           *string        `json:"id,omitempty"`
+	APIKeyID     *string        `json:"apiKeyID,omitempty"`
+	ScopeOptions map[string]any `json:"scopeOptions,omitempty"`
+	// One granted capability. To change permissions, create a replacement key with the required scopes.
+	Scope *APIKeyScopeTypesEnum `json:"scope,omitempty"`
+}
+
+// Organization API key records. Create with createAPIKey and store the returned plaintext immediately; it cannot be read back. Rotate by creating a replacement, switching consumers, then calling revokeAPIKey with the old ID.
+type APIKeys struct {
+	ID                   string    `json:"id"`
+	OrganizationID       string    `json:"organizationID"`
+	CreatedBy            *string   `json:"createdBy,omitempty"`
+	CreatedByUserID      string    `json:"createdByUserID"`
+	CreatedByEmail       *string   `json:"createdByEmail,omitempty"`
+	CreatedByDisplayName string    `json:"createdByDisplayName"`
+	Description          string    `json:"description"`
+	CreatedAt            time.Time `json:"createdAt"`
+	// Expiration instant. Check revocation as well as expiry before relying on a key.
+	ExpiresAt time.Time `json:"expiresAt"`
+	// When the key was revoked. A revoked key cannot be reactivated.
+	RevokedAt  *time.Time `json:"revokedAt,omitempty"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+	// An object relationship
+	Creator *Users `json:"creator,omitempty"`
+	// An object relationship
+	Organization *Organizations `json:"organization"`
+	// An array relationship
+	Scopes []*APIKeyScopes `json:"scopes"`
+}
+
+// Boolean expression to filter rows from the table "api_keys". All fields are combined with a logical 'AND'.
+type APIKeysBoolExp struct {
+	And                  []*APIKeysBoolExp         `json:"_and,omitempty"`
+	Not                  *APIKeysBoolExp           `json:"_not,omitempty"`
+	Or                   []*APIKeysBoolExp         `json:"_or,omitempty"`
+	ID                   *UUIDComparisonExp        `json:"id,omitempty"`
+	OrganizationID       *UUIDComparisonExp        `json:"organizationID,omitempty"`
+	CreatedBy            *UUIDComparisonExp        `json:"createdBy,omitempty"`
+	CreatedByUserID      *UUIDComparisonExp        `json:"createdByUserID,omitempty"`
+	CreatedByEmail       *StringComparisonExp      `json:"createdByEmail,omitempty"`
+	CreatedByDisplayName *StringComparisonExp      `json:"createdByDisplayName,omitempty"`
+	Description          *StringComparisonExp      `json:"description,omitempty"`
+	CreatedAt            *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	// Expiration instant. Check revocation as well as expiry before relying on a key.
+	ExpiresAt *TimestamptzComparisonExp `json:"expiresAt,omitempty"`
+	// When the key was revoked. A revoked key cannot be reactivated.
+	RevokedAt    *TimestamptzComparisonExp `json:"revokedAt,omitempty"`
+	LastUsedAt   *TimestamptzComparisonExp `json:"lastUsedAt,omitempty"`
+	Creator      *UsersBoolExp             `json:"creator,omitempty"`
+	Organization *OrganizationsBoolExp     `json:"organization,omitempty"`
+	Scopes       *APIKeyScopesBoolExp      `json:"scopes,omitempty"`
+}
+
+// Ordering options when selecting data from "api_keys".
+type APIKeysOrderBy struct {
+	ID                   *OrderBy `json:"id,omitempty"`
+	OrganizationID       *OrderBy `json:"organizationID,omitempty"`
+	CreatedBy            *OrderBy `json:"createdBy,omitempty"`
+	CreatedByUserID      *OrderBy `json:"createdByUserID,omitempty"`
+	CreatedByEmail       *OrderBy `json:"createdByEmail,omitempty"`
+	CreatedByDisplayName *OrderBy `json:"createdByDisplayName,omitempty"`
+	Description          *OrderBy `json:"description,omitempty"`
+	CreatedAt            *OrderBy `json:"createdAt,omitempty"`
+	// Expiration instant. Check revocation as well as expiry before relying on a key.
+	ExpiresAt *OrderBy `json:"expiresAt,omitempty"`
+	// When the key was revoked. A revoked key cannot be reactivated.
+	RevokedAt       *OrderBy                      `json:"revokedAt,omitempty"`
+	LastUsedAt      *OrderBy                      `json:"lastUsedAt,omitempty"`
+	Creator         *UsersOrderBy                 `json:"creator,omitempty"`
+	Organization    *OrganizationsOrderBy         `json:"organization,omitempty"`
+	ScopesAggregate *APIKeyScopesAggregateOrderBy `json:"scopes_aggregate,omitempty"`
+}
+
+// Streaming cursor of the table "api_keys"
+type APIKeysStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *APIKeysStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type APIKeysStreamCursorValueInput struct {
+	ID                   *string    `json:"id,omitempty"`
+	OrganizationID       *string    `json:"organizationID,omitempty"`
+	CreatedBy            *string    `json:"createdBy,omitempty"`
+	CreatedByUserID      *string    `json:"createdByUserID,omitempty"`
+	CreatedByEmail       *string    `json:"createdByEmail,omitempty"`
+	CreatedByDisplayName *string    `json:"createdByDisplayName,omitempty"`
+	Description          *string    `json:"description,omitempty"`
+	CreatedAt            *time.Time `json:"createdAt,omitempty"`
+	// Expiration instant. Check revocation as well as expiry before relying on a key.
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+	// When the key was revoked. A revoked key cannot be reactivated.
+	RevokedAt  *time.Time `json:"revokedAt,omitempty"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+}
+
+// Observed project transitions. Read the newest event first (order_by: {createdAt: desc}, limit: 1) and compare stateId to the requested desiredState. No events means no observation yet.
 type AppStateHistory struct {
-	ID        string    `json:"id"`
-	AppID     string    `json:"appId"`
-	StateID   int64     `json:"stateId"`
+	ID    string `json:"id"`
+	AppID string `json:"appId"`
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+	StateID int64 `json:"stateId"`
+	// Optional transition details or failure reason. Check this when stateId is 8.
 	Message   *string   `json:"message,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
 	// An object relationship
@@ -1831,17 +2882,20 @@ type AppStateHistoryAggregateOrderBy struct {
 
 // order by avg() on columns of table "app_state_history"
 type AppStateHistoryAvgOrderBy struct {
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	StateID *OrderBy `json:"stateId,omitempty"`
 }
 
 // Boolean expression to filter rows from the table "app_state_history". All fields are combined with a logical 'AND'.
 type AppStateHistoryBoolExp struct {
-	And       []*AppStateHistoryBoolExp `json:"_and,omitempty"`
-	Not       *AppStateHistoryBoolExp   `json:"_not,omitempty"`
-	Or        []*AppStateHistoryBoolExp `json:"_or,omitempty"`
-	ID        *UUIDComparisonExp        `json:"id,omitempty"`
-	AppID     *UUIDComparisonExp        `json:"appId,omitempty"`
-	StateID   *IntComparisonExp         `json:"stateId,omitempty"`
+	And   []*AppStateHistoryBoolExp `json:"_and,omitempty"`
+	Not   *AppStateHistoryBoolExp   `json:"_not,omitempty"`
+	Or    []*AppStateHistoryBoolExp `json:"_or,omitempty"`
+	ID    *UUIDComparisonExp        `json:"id,omitempty"`
+	AppID *UUIDComparisonExp        `json:"appId,omitempty"`
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+	StateID *IntComparisonExp `json:"stateId,omitempty"`
+	// Optional transition details or failure reason. Check this when stateId is 8.
 	Message   *StringComparisonExp      `json:"message,omitempty"`
 	CreatedAt *TimestamptzComparisonExp `json:"createdAt,omitempty"`
 	App       *AppsBoolExp              `json:"app,omitempty"`
@@ -1849,27 +2903,33 @@ type AppStateHistoryBoolExp struct {
 
 // order by max() on columns of table "app_state_history"
 type AppStateHistoryMaxOrderBy struct {
-	ID        *OrderBy `json:"id,omitempty"`
-	AppID     *OrderBy `json:"appId,omitempty"`
-	StateID   *OrderBy `json:"stateId,omitempty"`
+	ID    *OrderBy `json:"id,omitempty"`
+	AppID *OrderBy `json:"appId,omitempty"`
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+	StateID *OrderBy `json:"stateId,omitempty"`
+	// Optional transition details or failure reason. Check this when stateId is 8.
 	Message   *OrderBy `json:"message,omitempty"`
 	CreatedAt *OrderBy `json:"createdAt,omitempty"`
 }
 
 // order by min() on columns of table "app_state_history"
 type AppStateHistoryMinOrderBy struct {
-	ID        *OrderBy `json:"id,omitempty"`
-	AppID     *OrderBy `json:"appId,omitempty"`
-	StateID   *OrderBy `json:"stateId,omitempty"`
+	ID    *OrderBy `json:"id,omitempty"`
+	AppID *OrderBy `json:"appId,omitempty"`
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+	StateID *OrderBy `json:"stateId,omitempty"`
+	// Optional transition details or failure reason. Check this when stateId is 8.
 	Message   *OrderBy `json:"message,omitempty"`
 	CreatedAt *OrderBy `json:"createdAt,omitempty"`
 }
 
 // Ordering options when selecting data from "app_state_history".
 type AppStateHistoryOrderBy struct {
-	ID        *OrderBy     `json:"id,omitempty"`
-	AppID     *OrderBy     `json:"appId,omitempty"`
-	StateID   *OrderBy     `json:"stateId,omitempty"`
+	ID    *OrderBy `json:"id,omitempty"`
+	AppID *OrderBy `json:"appId,omitempty"`
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+	StateID *OrderBy `json:"stateId,omitempty"`
+	// Optional transition details or failure reason. Check this when stateId is 8.
 	Message   *OrderBy     `json:"message,omitempty"`
 	CreatedAt *OrderBy     `json:"createdAt,omitempty"`
 	App       *AppsOrderBy `json:"app,omitempty"`
@@ -1877,16 +2937,19 @@ type AppStateHistoryOrderBy struct {
 
 // order by stddev() on columns of table "app_state_history"
 type AppStateHistoryStddevOrderBy struct {
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	StateID *OrderBy `json:"stateId,omitempty"`
 }
 
 // order by stddev_pop() on columns of table "app_state_history"
 type AppStateHistoryStddevPopOrderBy struct {
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	StateID *OrderBy `json:"stateId,omitempty"`
 }
 
 // order by stddev_samp() on columns of table "app_state_history"
 type AppStateHistoryStddevSampOrderBy struct {
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	StateID *OrderBy `json:"stateId,omitempty"`
 }
 
@@ -1900,57 +2963,84 @@ type AppStateHistoryStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type AppStateHistoryStreamCursorValueInput struct {
-	ID        *string    `json:"id,omitempty"`
-	AppID     *string    `json:"appId,omitempty"`
-	StateID   *int64     `json:"stateId,omitempty"`
+	ID    *string `json:"id,omitempty"`
+	AppID *string `json:"appId,omitempty"`
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+	StateID *int64 `json:"stateId,omitempty"`
+	// Optional transition details or failure reason. Check this when stateId is 8.
 	Message   *string    `json:"message,omitempty"`
 	CreatedAt *time.Time `json:"createdAt,omitempty"`
 }
 
 // order by sum() on columns of table "app_state_history"
 type AppStateHistorySumOrderBy struct {
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	StateID *OrderBy `json:"stateId,omitempty"`
 }
 
 // order by var_pop() on columns of table "app_state_history"
 type AppStateHistoryVarPopOrderBy struct {
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	StateID *OrderBy `json:"stateId,omitempty"`
 }
 
 // order by var_samp() on columns of table "app_state_history"
 type AppStateHistoryVarSampOrderBy struct {
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	StateID *OrderBy `json:"stateId,omitempty"`
 }
 
 // order by variance() on columns of table "app_state_history"
 type AppStateHistoryVarianceOrderBy struct {
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	StateID *OrderBy `json:"stateId,omitempty"`
 }
 
-// columns and relationships of "apps"
+// An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+// Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+// To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
 type Apps struct {
-	ID                         string         `json:"id"`
-	CreatedAt                  time.Time      `json:"createdAt"`
-	UpdatedAt                  time.Time      `json:"updatedAt"`
-	Name                       string         `json:"name"`
-	Slug                       string         `json:"slug"`
-	GithubRepositoryID         *string        `json:"githubRepositoryId,omitempty"`
-	Subdomain                  string         `json:"subdomain"`
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
+	ID        string    `json:"id"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name string `json:"name"`
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug string `json:"slug"`
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
+	GithubRepositoryID *string `json:"githubRepositoryId,omitempty"`
+	// Unique project identifier in service URLs. This is not the project UUID, name or slug.
+	Subdomain string `json:"subdomain"`
+	// Git branch to deploy from the linked repository. Defaults to main.
 	RepositoryProductionBranch string         `json:"repositoryProductionBranch"`
 	MetadataFunctions          map[string]any `json:"metadataFunctions"`
-	DesiredState               int64          `json:"desiredState"`
-	CreatorUserID              *string        `json:"creatorUserId,omitempty"`
-	NhostBaseFolder            string         `json:"nhostBaseFolder"`
-	IsLocked                   *bool          `json:"isLocked,omitempty"`
-	IsLockedReason             *string        `json:"isLockedReason,omitempty"`
-	OrganizationID             string         `json:"organizationID"`
-	AutomaticDeploys           bool           `json:"automaticDeploys"`
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+	DesiredState  int64   `json:"desiredState"`
+	CreatorUserID *string `json:"creatorUserId,omitempty"`
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+	NhostBaseFolder string `json:"nhostBaseFolder"`
+	// Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+	IsLocked *bool `json:"isLocked,omitempty"`
+	// Explanation of a project restriction. A reason alone does not establish that the project is locked.
+	IsLockedReason *string `json:"isLockedReason,omitempty"`
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
+	OrganizationID string `json:"organizationID"`
+	// Whether pushes to the configured branch automatically trigger deployments.
+	AutomaticDeploys bool `json:"automaticDeploys"`
+	// Parent project for a branch project. Null for a standalone project.
+	ParentAppID      *string                `json:"parentAppId,omitempty"`
+	BranchSourceType *BranchSourceTypesEnum `json:"branchSourceType,omitempty"`
+	// Identifier of the branch source, interpreted according to branchSourceType.
+	BranchSourceID *string `json:"branchSourceId,omitempty"`
 	// An object relationship
 	Creator *Users `json:"creator,omitempty"`
 	// An object relationship
 	GithubRepository *GithubRepositories `json:"githubRepository,omitempty"`
 	// An object relationship
 	Organization *Organizations `json:"organization"`
+	// An object relationship
+	ParentApp *Apps `json:"parentApp,omitempty"`
 	// An object relationship
 	Region *Regions `json:"region"`
 	// An array relationship
@@ -1960,6 +3050,8 @@ type Apps struct {
 	// An array relationship
 	BillingTimeBasedUsages []*BillingTimeBasedUsage `json:"billingTimeBasedUsages"`
 	// An array relationship
+	BranchApps []*Apps `json:"branchApps"`
+	// An array relationship
 	Deployments []*Deployments `json:"deployments"`
 	// An array relationship
 	FeatureFlags []*FeatureFlags `json:"featureFlags"`
@@ -1968,10 +3060,16 @@ type Apps struct {
 	// An array relationship
 	RunServices []*RunService `json:"runServices"`
 	// An aggregate relationship
-	RunServicesAggregate *RunServiceAggregate         `json:"runServices_aggregate"`
-	AppSecrets           []*ConfigEnvironmentVariable `json:"appSecrets"`
-	Config               *ConfigConfig                `json:"config,omitempty"`
-	SystemConfig         *ConfigSystemConfig          `json:"systemConfig,omitempty"`
+	RunServicesAggregate *RunServiceAggregate `json:"runServices_aggregate"`
+	// Read project secrets. Select names only unless values are required. Do not print secret values
+	// or include them in logs.
+	AppSecrets []*ConfigEnvironmentVariable `json:"appSecrets"`
+	// Read project settings. Start with resolve: false to keep secret placeholders. Resolving can
+	// expose credentials. Use updateConfig to patch selected settings.
+	Config *ConfigConfig `json:"config,omitempty"`
+	// Read platform-managed settings for a project. For user-configurable service settings use config
+	// instead.
+	SystemConfig *ConfigSystemConfig `json:"systemConfig,omitempty"`
 }
 
 // order by aggregate values of table "apps"
@@ -1989,99 +3087,165 @@ type AppsAggregateOrderBy struct {
 	Variance   *AppsVarianceOrderBy   `json:"variance,omitempty"`
 }
 
+// input type for inserting array relation for remote table "apps"
+type AppsArrRelInsertInput struct {
+	Data []*AppsInsertInput `json:"data"`
+	// upsert condition
+	OnConflict *AppsOnConflict `json:"on_conflict,omitempty"`
+}
+
 // order by avg() on columns of table "apps"
 type AppsAvgOrderBy struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
 }
 
 // Boolean expression to filter rows from the table "apps". All fields are combined with a logical 'AND'.
 type AppsBoolExp struct {
-	And                        []*AppsBoolExp                `json:"_and,omitempty"`
-	Not                        *AppsBoolExp                  `json:"_not,omitempty"`
-	Or                         []*AppsBoolExp                `json:"_or,omitempty"`
-	ID                         *UUIDComparisonExp            `json:"id,omitempty"`
-	CreatedAt                  *TimestamptzComparisonExp     `json:"createdAt,omitempty"`
-	UpdatedAt                  *TimestamptzComparisonExp     `json:"updatedAt,omitempty"`
-	Name                       *StringComparisonExp          `json:"name,omitempty"`
-	Slug                       *StringComparisonExp          `json:"slug,omitempty"`
-	GithubRepositoryID         *UUIDComparisonExp            `json:"githubRepositoryId,omitempty"`
-	Subdomain                  *StringComparisonExp          `json:"subdomain,omitempty"`
-	RepositoryProductionBranch *StringComparisonExp          `json:"repositoryProductionBranch,omitempty"`
-	MetadataFunctions          *JsonbComparisonExp           `json:"metadataFunctions,omitempty"`
-	DesiredState               *IntComparisonExp             `json:"desiredState,omitempty"`
-	CreatorUserID              *UUIDComparisonExp            `json:"creatorUserId,omitempty"`
-	NhostBaseFolder            *StringComparisonExp          `json:"nhostBaseFolder,omitempty"`
-	IsLocked                   *BooleanComparisonExp         `json:"isLocked,omitempty"`
-	IsLockedReason             *StringComparisonExp          `json:"isLockedReason,omitempty"`
-	OrganizationID             *UUIDComparisonExp            `json:"organizationID,omitempty"`
-	AutomaticDeploys           *BooleanComparisonExp         `json:"automaticDeploys,omitempty"`
-	Creator                    *UsersBoolExp                 `json:"creator,omitempty"`
-	GithubRepository           *GithubRepositoriesBoolExp    `json:"githubRepository,omitempty"`
-	Organization               *OrganizationsBoolExp         `json:"organization,omitempty"`
-	Region                     *RegionsBoolExp               `json:"region,omitempty"`
-	AppStates                  *AppStateHistoryBoolExp       `json:"appStates,omitempty"`
-	Backups                    *BackupsBoolExp               `json:"backups,omitempty"`
-	BillingTimeBasedUsages     *BillingTimeBasedUsageBoolExp `json:"billingTimeBasedUsages,omitempty"`
-	Deployments                *DeploymentsBoolExp           `json:"deployments,omitempty"`
-	FeatureFlags               *FeatureFlagsBoolExp          `json:"featureFlags,omitempty"`
-	PipelineRuns               *PipelineRunsBoolExp          `json:"pipelineRuns,omitempty"`
-	RunServices                *RunServiceBoolExp            `json:"runServices,omitempty"`
-	RunServicesAggregate       *RunServiceAggregateBoolExp   `json:"runServices_aggregate,omitempty"`
+	And []*AppsBoolExp `json:"_and,omitempty"`
+	Not *AppsBoolExp   `json:"_not,omitempty"`
+	Or  []*AppsBoolExp `json:"_or,omitempty"`
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
+	ID        *UUIDComparisonExp        `json:"id,omitempty"`
+	CreatedAt *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	UpdatedAt *TimestamptzComparisonExp `json:"updatedAt,omitempty"`
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name *StringComparisonExp `json:"name,omitempty"`
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug *StringComparisonExp `json:"slug,omitempty"`
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
+	GithubRepositoryID *UUIDComparisonExp `json:"githubRepositoryId,omitempty"`
+	// Unique project identifier in service URLs. This is not the project UUID, name or slug.
+	Subdomain *StringComparisonExp `json:"subdomain,omitempty"`
+	// Git branch to deploy from the linked repository. Defaults to main.
+	RepositoryProductionBranch *StringComparisonExp `json:"repositoryProductionBranch,omitempty"`
+	MetadataFunctions          *JsonbComparisonExp  `json:"metadataFunctions,omitempty"`
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+	DesiredState  *IntComparisonExp  `json:"desiredState,omitempty"`
+	CreatorUserID *UUIDComparisonExp `json:"creatorUserId,omitempty"`
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+	NhostBaseFolder *StringComparisonExp `json:"nhostBaseFolder,omitempty"`
+	// Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+	IsLocked *BooleanComparisonExp `json:"isLocked,omitempty"`
+	// Explanation of a project restriction. A reason alone does not establish that the project is locked.
+	IsLockedReason *StringComparisonExp `json:"isLockedReason,omitempty"`
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
+	OrganizationID *UUIDComparisonExp `json:"organizationID,omitempty"`
+	// Whether pushes to the configured branch automatically trigger deployments.
+	AutomaticDeploys *BooleanComparisonExp `json:"automaticDeploys,omitempty"`
+	// Parent project for a branch project. Null for a standalone project.
+	ParentAppID      *UUIDComparisonExp                  `json:"parentAppId,omitempty"`
+	BranchSourceType *BranchSourceTypesEnumComparisonExp `json:"branchSourceType,omitempty"`
+	// Identifier of the branch source, interpreted according to branchSourceType.
+	BranchSourceID         *StringComparisonExp          `json:"branchSourceId,omitempty"`
+	Creator                *UsersBoolExp                 `json:"creator,omitempty"`
+	GithubRepository       *GithubRepositoriesBoolExp    `json:"githubRepository,omitempty"`
+	Organization           *OrganizationsBoolExp         `json:"organization,omitempty"`
+	ParentApp              *AppsBoolExp                  `json:"parentApp,omitempty"`
+	Region                 *RegionsBoolExp               `json:"region,omitempty"`
+	AppStates              *AppStateHistoryBoolExp       `json:"appStates,omitempty"`
+	Backups                *BackupsBoolExp               `json:"backups,omitempty"`
+	BillingTimeBasedUsages *BillingTimeBasedUsageBoolExp `json:"billingTimeBasedUsages,omitempty"`
+	BranchApps             *AppsBoolExp                  `json:"branchApps,omitempty"`
+	Deployments            *DeploymentsBoolExp           `json:"deployments,omitempty"`
+	FeatureFlags           *FeatureFlagsBoolExp          `json:"featureFlags,omitempty"`
+	PipelineRuns           *PipelineRunsBoolExp          `json:"pipelineRuns,omitempty"`
+	RunServices            *RunServiceBoolExp            `json:"runServices,omitempty"`
+	RunServicesAggregate   *RunServiceAggregateBoolExp   `json:"runServices_aggregate,omitempty"`
 }
 
 // input type for incrementing numeric columns in table "apps"
 type AppsIncInput struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *int64 `json:"desiredState,omitempty"`
 }
 
 // input type for inserting data into table "apps"
 type AppsInsertInput struct {
-	Name           *string                        `json:"name,omitempty"`
-	Slug           *string                        `json:"slug,omitempty"`
-	RegionID       *string                        `json:"regionId,omitempty"`
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name *string `json:"name,omitempty"`
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug *string `json:"slug,omitempty"`
+	// Deployment region. Choose an available region ID when creating the project.
+	RegionID *string `json:"regionId,omitempty"`
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
 	OrganizationID *string                        `json:"organizationID,omitempty"`
+	ParentApp      *AppsObjRelInsertInput         `json:"parentApp,omitempty"`
+	BranchApps     *AppsArrRelInsertInput         `json:"branchApps,omitempty"`
 	FeatureFlags   *FeatureFlagsArrRelInsertInput `json:"featureFlags,omitempty"`
 	PipelineRuns   *PipelineRunsArrRelInsertInput `json:"pipelineRuns,omitempty"`
 }
 
 // order by max() on columns of table "apps"
 type AppsMaxOrderBy struct {
-	ID                         *OrderBy `json:"id,omitempty"`
-	CreatedAt                  *OrderBy `json:"createdAt,omitempty"`
-	UpdatedAt                  *OrderBy `json:"updatedAt,omitempty"`
-	Name                       *OrderBy `json:"name,omitempty"`
-	Slug                       *OrderBy `json:"slug,omitempty"`
-	GithubRepositoryID         *OrderBy `json:"githubRepositoryId,omitempty"`
-	Subdomain                  *OrderBy `json:"subdomain,omitempty"`
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name *OrderBy `json:"name,omitempty"`
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug *OrderBy `json:"slug,omitempty"`
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
+	GithubRepositoryID *OrderBy `json:"githubRepositoryId,omitempty"`
+	// Unique project identifier in service URLs. This is not the project UUID, name or slug.
+	Subdomain *OrderBy `json:"subdomain,omitempty"`
+	// Git branch to deploy from the linked repository. Defaults to main.
 	RepositoryProductionBranch *OrderBy `json:"repositoryProductionBranch,omitempty"`
 	MetadataFunctions          *OrderBy `json:"metadataFunctions,omitempty"`
-	DesiredState               *OrderBy `json:"desiredState,omitempty"`
-	CreatorUserID              *OrderBy `json:"creatorUserId,omitempty"`
-	NhostBaseFolder            *OrderBy `json:"nhostBaseFolder,omitempty"`
-	IsLocked                   *OrderBy `json:"isLocked,omitempty"`
-	IsLockedReason             *OrderBy `json:"isLockedReason,omitempty"`
-	OrganizationID             *OrderBy `json:"organizationID,omitempty"`
-	AutomaticDeploys           *OrderBy `json:"automaticDeploys,omitempty"`
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+	DesiredState  *OrderBy `json:"desiredState,omitempty"`
+	CreatorUserID *OrderBy `json:"creatorUserId,omitempty"`
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+	NhostBaseFolder *OrderBy `json:"nhostBaseFolder,omitempty"`
+	// Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+	IsLocked *OrderBy `json:"isLocked,omitempty"`
+	// Explanation of a project restriction. A reason alone does not establish that the project is locked.
+	IsLockedReason *OrderBy `json:"isLockedReason,omitempty"`
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
+	OrganizationID *OrderBy `json:"organizationID,omitempty"`
+	// Whether pushes to the configured branch automatically trigger deployments.
+	AutomaticDeploys *OrderBy `json:"automaticDeploys,omitempty"`
+	// Parent project for a branch project. Null for a standalone project.
+	ParentAppID *OrderBy `json:"parentAppId,omitempty"`
+	// Identifier of the branch source, interpreted according to branchSourceType.
+	BranchSourceID *OrderBy `json:"branchSourceId,omitempty"`
 }
 
 // order by min() on columns of table "apps"
 type AppsMinOrderBy struct {
-	ID                         *OrderBy `json:"id,omitempty"`
-	CreatedAt                  *OrderBy `json:"createdAt,omitempty"`
-	UpdatedAt                  *OrderBy `json:"updatedAt,omitempty"`
-	Name                       *OrderBy `json:"name,omitempty"`
-	Slug                       *OrderBy `json:"slug,omitempty"`
-	GithubRepositoryID         *OrderBy `json:"githubRepositoryId,omitempty"`
-	Subdomain                  *OrderBy `json:"subdomain,omitempty"`
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name *OrderBy `json:"name,omitempty"`
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug *OrderBy `json:"slug,omitempty"`
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
+	GithubRepositoryID *OrderBy `json:"githubRepositoryId,omitempty"`
+	// Unique project identifier in service URLs. This is not the project UUID, name or slug.
+	Subdomain *OrderBy `json:"subdomain,omitempty"`
+	// Git branch to deploy from the linked repository. Defaults to main.
 	RepositoryProductionBranch *OrderBy `json:"repositoryProductionBranch,omitempty"`
 	MetadataFunctions          *OrderBy `json:"metadataFunctions,omitempty"`
-	DesiredState               *OrderBy `json:"desiredState,omitempty"`
-	CreatorUserID              *OrderBy `json:"creatorUserId,omitempty"`
-	NhostBaseFolder            *OrderBy `json:"nhostBaseFolder,omitempty"`
-	IsLocked                   *OrderBy `json:"isLocked,omitempty"`
-	IsLockedReason             *OrderBy `json:"isLockedReason,omitempty"`
-	OrganizationID             *OrderBy `json:"organizationID,omitempty"`
-	AutomaticDeploys           *OrderBy `json:"automaticDeploys,omitempty"`
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+	DesiredState  *OrderBy `json:"desiredState,omitempty"`
+	CreatorUserID *OrderBy `json:"creatorUserId,omitempty"`
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+	NhostBaseFolder *OrderBy `json:"nhostBaseFolder,omitempty"`
+	// Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+	IsLocked *OrderBy `json:"isLocked,omitempty"`
+	// Explanation of a project restriction. A reason alone does not establish that the project is locked.
+	IsLockedReason *OrderBy `json:"isLockedReason,omitempty"`
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
+	OrganizationID *OrderBy `json:"organizationID,omitempty"`
+	// Whether pushes to the configured branch automatically trigger deployments.
+	AutomaticDeploys *OrderBy `json:"automaticDeploys,omitempty"`
+	// Parent project for a branch project. Null for a standalone project.
+	ParentAppID *OrderBy `json:"parentAppId,omitempty"`
+	// Identifier of the branch source, interpreted according to branchSourceType.
+	BranchSourceID *OrderBy `json:"branchSourceId,omitempty"`
 }
 
 // response of any mutation on the table "apps"
@@ -2108,29 +3272,48 @@ type AppsOnConflict struct {
 
 // Ordering options when selecting data from "apps".
 type AppsOrderBy struct {
-	ID                              *OrderBy                               `json:"id,omitempty"`
-	CreatedAt                       *OrderBy                               `json:"createdAt,omitempty"`
-	UpdatedAt                       *OrderBy                               `json:"updatedAt,omitempty"`
-	Name                            *OrderBy                               `json:"name,omitempty"`
-	Slug                            *OrderBy                               `json:"slug,omitempty"`
-	GithubRepositoryID              *OrderBy                               `json:"githubRepositoryId,omitempty"`
-	Subdomain                       *OrderBy                               `json:"subdomain,omitempty"`
-	RepositoryProductionBranch      *OrderBy                               `json:"repositoryProductionBranch,omitempty"`
-	MetadataFunctions               *OrderBy                               `json:"metadataFunctions,omitempty"`
-	DesiredState                    *OrderBy                               `json:"desiredState,omitempty"`
-	CreatorUserID                   *OrderBy                               `json:"creatorUserId,omitempty"`
-	NhostBaseFolder                 *OrderBy                               `json:"nhostBaseFolder,omitempty"`
-	IsLocked                        *OrderBy                               `json:"isLocked,omitempty"`
-	IsLockedReason                  *OrderBy                               `json:"isLockedReason,omitempty"`
-	OrganizationID                  *OrderBy                               `json:"organizationID,omitempty"`
-	AutomaticDeploys                *OrderBy                               `json:"automaticDeploys,omitempty"`
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name *OrderBy `json:"name,omitempty"`
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug *OrderBy `json:"slug,omitempty"`
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
+	GithubRepositoryID *OrderBy `json:"githubRepositoryId,omitempty"`
+	// Unique project identifier in service URLs. This is not the project UUID, name or slug.
+	Subdomain *OrderBy `json:"subdomain,omitempty"`
+	// Git branch to deploy from the linked repository. Defaults to main.
+	RepositoryProductionBranch *OrderBy `json:"repositoryProductionBranch,omitempty"`
+	MetadataFunctions          *OrderBy `json:"metadataFunctions,omitempty"`
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+	DesiredState  *OrderBy `json:"desiredState,omitempty"`
+	CreatorUserID *OrderBy `json:"creatorUserId,omitempty"`
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+	NhostBaseFolder *OrderBy `json:"nhostBaseFolder,omitempty"`
+	// Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+	IsLocked *OrderBy `json:"isLocked,omitempty"`
+	// Explanation of a project restriction. A reason alone does not establish that the project is locked.
+	IsLockedReason *OrderBy `json:"isLockedReason,omitempty"`
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
+	OrganizationID *OrderBy `json:"organizationID,omitempty"`
+	// Whether pushes to the configured branch automatically trigger deployments.
+	AutomaticDeploys *OrderBy `json:"automaticDeploys,omitempty"`
+	// Parent project for a branch project. Null for a standalone project.
+	ParentAppID      *OrderBy `json:"parentAppId,omitempty"`
+	BranchSourceType *OrderBy `json:"branchSourceType,omitempty"`
+	// Identifier of the branch source, interpreted according to branchSourceType.
+	BranchSourceID                  *OrderBy                               `json:"branchSourceId,omitempty"`
 	Creator                         *UsersOrderBy                          `json:"creator,omitempty"`
 	GithubRepository                *GithubRepositoriesOrderBy             `json:"githubRepository,omitempty"`
 	Organization                    *OrganizationsOrderBy                  `json:"organization,omitempty"`
+	ParentApp                       *AppsOrderBy                           `json:"parentApp,omitempty"`
 	Region                          *RegionsOrderBy                        `json:"region,omitempty"`
 	AppStatesAggregate              *AppStateHistoryAggregateOrderBy       `json:"appStates_aggregate,omitempty"`
 	BackupsAggregate                *BackupsAggregateOrderBy               `json:"backups_aggregate,omitempty"`
 	BillingTimeBasedUsagesAggregate *BillingTimeBasedUsageAggregateOrderBy `json:"billingTimeBasedUsages_aggregate,omitempty"`
+	BranchAppsAggregate             *AppsAggregateOrderBy                  `json:"branchApps_aggregate,omitempty"`
 	DeploymentsAggregate            *DeploymentsAggregateOrderBy           `json:"deployments_aggregate,omitempty"`
 	FeatureFlagsAggregate           *FeatureFlagsAggregateOrderBy          `json:"featureFlags_aggregate,omitempty"`
 	PipelineRunsAggregate           *PipelineRunsAggregateOrderBy          `json:"pipelineRuns_aggregate,omitempty"`
@@ -2139,32 +3322,43 @@ type AppsOrderBy struct {
 
 // primary key columns input for table: apps
 type AppsPkColumnsInput struct {
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
 	ID string `json:"id"`
 }
 
 // input type for updating data in table "apps"
 type AppsSetInput struct {
-	Name                       *string `json:"name,omitempty"`
-	Slug                       *string `json:"slug,omitempty"`
-	GithubRepositoryID         *string `json:"githubRepositoryId,omitempty"`
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name *string `json:"name,omitempty"`
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug *string `json:"slug,omitempty"`
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
+	GithubRepositoryID *string `json:"githubRepositoryId,omitempty"`
+	// Git branch to deploy from the linked repository. Defaults to main.
 	RepositoryProductionBranch *string `json:"repositoryProductionBranch,omitempty"`
-	DesiredState               *int64  `json:"desiredState,omitempty"`
-	NhostBaseFolder            *string `json:"nhostBaseFolder,omitempty"`
-	AutomaticDeploys           *bool   `json:"automaticDeploys,omitempty"`
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+	DesiredState *int64 `json:"desiredState,omitempty"`
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+	NhostBaseFolder *string `json:"nhostBaseFolder,omitempty"`
+	// Whether pushes to the configured branch automatically trigger deployments.
+	AutomaticDeploys *bool `json:"automaticDeploys,omitempty"`
 }
 
 // order by stddev() on columns of table "apps"
 type AppsStddevOrderBy struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
 }
 
 // order by stddev_pop() on columns of table "apps"
 type AppsStddevPopOrderBy struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
 }
 
 // order by stddev_samp() on columns of table "apps"
 type AppsStddevSampOrderBy struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
 }
 
@@ -2178,26 +3372,44 @@ type AppsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type AppsStreamCursorValueInput struct {
-	ID                         *string        `json:"id,omitempty"`
-	CreatedAt                  *time.Time     `json:"createdAt,omitempty"`
-	UpdatedAt                  *time.Time     `json:"updatedAt,omitempty"`
-	Name                       *string        `json:"name,omitempty"`
-	Slug                       *string        `json:"slug,omitempty"`
-	GithubRepositoryID         *string        `json:"githubRepositoryId,omitempty"`
-	Subdomain                  *string        `json:"subdomain,omitempty"`
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
+	ID        *string    `json:"id,omitempty"`
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name *string `json:"name,omitempty"`
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug *string `json:"slug,omitempty"`
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
+	GithubRepositoryID *string `json:"githubRepositoryId,omitempty"`
+	// Unique project identifier in service URLs. This is not the project UUID, name or slug.
+	Subdomain *string `json:"subdomain,omitempty"`
+	// Git branch to deploy from the linked repository. Defaults to main.
 	RepositoryProductionBranch *string        `json:"repositoryProductionBranch,omitempty"`
 	MetadataFunctions          map[string]any `json:"metadataFunctions,omitempty"`
-	DesiredState               *int64         `json:"desiredState,omitempty"`
-	CreatorUserID              *string        `json:"creatorUserId,omitempty"`
-	NhostBaseFolder            *string        `json:"nhostBaseFolder,omitempty"`
-	IsLocked                   *bool          `json:"isLocked,omitempty"`
-	IsLockedReason             *string        `json:"isLockedReason,omitempty"`
-	OrganizationID             *string        `json:"organizationID,omitempty"`
-	AutomaticDeploys           *bool          `json:"automaticDeploys,omitempty"`
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+	DesiredState  *int64  `json:"desiredState,omitempty"`
+	CreatorUserID *string `json:"creatorUserId,omitempty"`
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+	NhostBaseFolder *string `json:"nhostBaseFolder,omitempty"`
+	// Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+	IsLocked *bool `json:"isLocked,omitempty"`
+	// Explanation of a project restriction. A reason alone does not establish that the project is locked.
+	IsLockedReason *string `json:"isLockedReason,omitempty"`
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
+	OrganizationID *string `json:"organizationID,omitempty"`
+	// Whether pushes to the configured branch automatically trigger deployments.
+	AutomaticDeploys *bool `json:"automaticDeploys,omitempty"`
+	// Parent project for a branch project. Null for a standalone project.
+	ParentAppID      *string                `json:"parentAppId,omitempty"`
+	BranchSourceType *BranchSourceTypesEnum `json:"branchSourceType,omitempty"`
+	// Identifier of the branch source, interpreted according to branchSourceType.
+	BranchSourceID *string `json:"branchSourceId,omitempty"`
 }
 
 // order by sum() on columns of table "apps"
 type AppsSumOrderBy struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
 }
 
@@ -2212,16 +3424,19 @@ type AppsUpdates struct {
 
 // order by var_pop() on columns of table "apps"
 type AppsVarPopOrderBy struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
 }
 
 // order by var_samp() on columns of table "apps"
 type AppsVarSampOrderBy struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
 }
 
 // order by variance() on columns of table "apps"
 type AppsVarianceOrderBy struct {
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	DesiredState *OrderBy `json:"desiredState,omitempty"`
 }
 
@@ -2460,16 +3675,19 @@ type AuthUserSecurityKeysStreamCursorValueInput struct {
 	Nickname *string `json:"nickname,omitempty"`
 }
 
-// columns and relationships of "backups"
+// Logical database backups. Select a completed backup of the source project, then use getBackupPresignedURL to download or restoreApplicationDatabase to restore. For physical recovery use getPiTRBaseBackups instead.
 type Backups struct {
-	ID              string     `json:"id"`
-	AppID           string     `json:"appId"`
-	Size            int64      `json:"size"`
-	CreatedAt       time.Time  `json:"createdAt"`
-	CompletedAt     *time.Time `json:"completedAt,omitempty"`
-	Status          *string    `json:"status,omitempty"`
-	FailureReason   *string    `json:"failureReason,omitempty"`
-	ExpireCondition *string    `json:"expireCondition,omitempty"`
+	// Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+	ID    string `json:"id"`
+	AppID string `json:"appId"`
+	// Backup size in bytes.
+	Size        int64      `json:"size"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+	// Check for successful completion before restoring. Inspect failureReason on failure.
+	Status          *string `json:"status,omitempty"`
+	FailureReason   *string `json:"failureReason,omitempty"`
+	ExpireCondition *string `json:"expireCondition,omitempty"`
 	// An object relationship
 	App *Apps `json:"app"`
 }
@@ -2491,32 +3709,39 @@ type BackupsAggregateOrderBy struct {
 
 // order by avg() on columns of table "backups"
 type BackupsAvgOrderBy struct {
+	// Backup size in bytes.
 	Size *OrderBy `json:"size,omitempty"`
 }
 
 // Boolean expression to filter rows from the table "backups". All fields are combined with a logical 'AND'.
 type BackupsBoolExp struct {
-	And             []*BackupsBoolExp         `json:"_and,omitempty"`
-	Not             *BackupsBoolExp           `json:"_not,omitempty"`
-	Or              []*BackupsBoolExp         `json:"_or,omitempty"`
-	ID              *UUIDComparisonExp        `json:"id,omitempty"`
-	AppID           *UUIDComparisonExp        `json:"appId,omitempty"`
-	Size            *BigintComparisonExp      `json:"size,omitempty"`
-	CreatedAt       *TimestamptzComparisonExp `json:"createdAt,omitempty"`
-	CompletedAt     *TimestamptzComparisonExp `json:"completedAt,omitempty"`
-	Status          *StringComparisonExp      `json:"status,omitempty"`
-	FailureReason   *StringComparisonExp      `json:"failureReason,omitempty"`
-	ExpireCondition *StringComparisonExp      `json:"expireCondition,omitempty"`
-	App             *AppsBoolExp              `json:"app,omitempty"`
+	And []*BackupsBoolExp `json:"_and,omitempty"`
+	Not *BackupsBoolExp   `json:"_not,omitempty"`
+	Or  []*BackupsBoolExp `json:"_or,omitempty"`
+	// Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+	ID    *UUIDComparisonExp `json:"id,omitempty"`
+	AppID *UUIDComparisonExp `json:"appId,omitempty"`
+	// Backup size in bytes.
+	Size        *BigintComparisonExp      `json:"size,omitempty"`
+	CreatedAt   *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	CompletedAt *TimestamptzComparisonExp `json:"completedAt,omitempty"`
+	// Check for successful completion before restoring. Inspect failureReason on failure.
+	Status          *StringComparisonExp `json:"status,omitempty"`
+	FailureReason   *StringComparisonExp `json:"failureReason,omitempty"`
+	ExpireCondition *StringComparisonExp `json:"expireCondition,omitempty"`
+	App             *AppsBoolExp         `json:"app,omitempty"`
 }
 
 // order by max() on columns of table "backups"
 type BackupsMaxOrderBy struct {
-	ID              *OrderBy `json:"id,omitempty"`
-	AppID           *OrderBy `json:"appId,omitempty"`
-	Size            *OrderBy `json:"size,omitempty"`
-	CreatedAt       *OrderBy `json:"createdAt,omitempty"`
-	CompletedAt     *OrderBy `json:"completedAt,omitempty"`
+	// Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+	ID    *OrderBy `json:"id,omitempty"`
+	AppID *OrderBy `json:"appId,omitempty"`
+	// Backup size in bytes.
+	Size        *OrderBy `json:"size,omitempty"`
+	CreatedAt   *OrderBy `json:"createdAt,omitempty"`
+	CompletedAt *OrderBy `json:"completedAt,omitempty"`
+	// Check for successful completion before restoring. Inspect failureReason on failure.
 	Status          *OrderBy `json:"status,omitempty"`
 	FailureReason   *OrderBy `json:"failureReason,omitempty"`
 	ExpireCondition *OrderBy `json:"expireCondition,omitempty"`
@@ -2524,11 +3749,14 @@ type BackupsMaxOrderBy struct {
 
 // order by min() on columns of table "backups"
 type BackupsMinOrderBy struct {
-	ID              *OrderBy `json:"id,omitempty"`
-	AppID           *OrderBy `json:"appId,omitempty"`
-	Size            *OrderBy `json:"size,omitempty"`
-	CreatedAt       *OrderBy `json:"createdAt,omitempty"`
-	CompletedAt     *OrderBy `json:"completedAt,omitempty"`
+	// Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+	ID    *OrderBy `json:"id,omitempty"`
+	AppID *OrderBy `json:"appId,omitempty"`
+	// Backup size in bytes.
+	Size        *OrderBy `json:"size,omitempty"`
+	CreatedAt   *OrderBy `json:"createdAt,omitempty"`
+	CompletedAt *OrderBy `json:"completedAt,omitempty"`
+	// Check for successful completion before restoring. Inspect failureReason on failure.
 	Status          *OrderBy `json:"status,omitempty"`
 	FailureReason   *OrderBy `json:"failureReason,omitempty"`
 	ExpireCondition *OrderBy `json:"expireCondition,omitempty"`
@@ -2536,11 +3764,14 @@ type BackupsMinOrderBy struct {
 
 // Ordering options when selecting data from "backups".
 type BackupsOrderBy struct {
-	ID              *OrderBy     `json:"id,omitempty"`
-	AppID           *OrderBy     `json:"appId,omitempty"`
-	Size            *OrderBy     `json:"size,omitempty"`
-	CreatedAt       *OrderBy     `json:"createdAt,omitempty"`
-	CompletedAt     *OrderBy     `json:"completedAt,omitempty"`
+	// Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+	ID    *OrderBy `json:"id,omitempty"`
+	AppID *OrderBy `json:"appId,omitempty"`
+	// Backup size in bytes.
+	Size        *OrderBy `json:"size,omitempty"`
+	CreatedAt   *OrderBy `json:"createdAt,omitempty"`
+	CompletedAt *OrderBy `json:"completedAt,omitempty"`
+	// Check for successful completion before restoring. Inspect failureReason on failure.
 	Status          *OrderBy     `json:"status,omitempty"`
 	FailureReason   *OrderBy     `json:"failureReason,omitempty"`
 	ExpireCondition *OrderBy     `json:"expireCondition,omitempty"`
@@ -2549,16 +3780,19 @@ type BackupsOrderBy struct {
 
 // order by stddev() on columns of table "backups"
 type BackupsStddevOrderBy struct {
+	// Backup size in bytes.
 	Size *OrderBy `json:"size,omitempty"`
 }
 
 // order by stddev_pop() on columns of table "backups"
 type BackupsStddevPopOrderBy struct {
+	// Backup size in bytes.
 	Size *OrderBy `json:"size,omitempty"`
 }
 
 // order by stddev_samp() on columns of table "backups"
 type BackupsStddevSampOrderBy struct {
+	// Backup size in bytes.
 	Size *OrderBy `json:"size,omitempty"`
 }
 
@@ -2572,33 +3806,40 @@ type BackupsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type BackupsStreamCursorValueInput struct {
-	ID              *string    `json:"id,omitempty"`
-	AppID           *string    `json:"appId,omitempty"`
-	Size            *int64     `json:"size,omitempty"`
-	CreatedAt       *time.Time `json:"createdAt,omitempty"`
-	CompletedAt     *time.Time `json:"completedAt,omitempty"`
-	Status          *string    `json:"status,omitempty"`
-	FailureReason   *string    `json:"failureReason,omitempty"`
-	ExpireCondition *string    `json:"expireCondition,omitempty"`
+	// Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+	ID    *string `json:"id,omitempty"`
+	AppID *string `json:"appId,omitempty"`
+	// Backup size in bytes.
+	Size        *int64     `json:"size,omitempty"`
+	CreatedAt   *time.Time `json:"createdAt,omitempty"`
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+	// Check for successful completion before restoring. Inspect failureReason on failure.
+	Status          *string `json:"status,omitempty"`
+	FailureReason   *string `json:"failureReason,omitempty"`
+	ExpireCondition *string `json:"expireCondition,omitempty"`
 }
 
 // order by sum() on columns of table "backups"
 type BackupsSumOrderBy struct {
+	// Backup size in bytes.
 	Size *OrderBy `json:"size,omitempty"`
 }
 
 // order by var_pop() on columns of table "backups"
 type BackupsVarPopOrderBy struct {
+	// Backup size in bytes.
 	Size *OrderBy `json:"size,omitempty"`
 }
 
 // order by var_samp() on columns of table "backups"
 type BackupsVarSampOrderBy struct {
+	// Backup size in bytes.
 	Size *OrderBy `json:"size,omitempty"`
 }
 
 // order by variance() on columns of table "backups"
 type BackupsVarianceOrderBy struct {
+	// Backup size in bytes.
 	Size *OrderBy `json:"size,omitempty"`
 }
 
@@ -2624,7 +3865,7 @@ type BillingReportTypeEnumComparisonExp struct {
 	Nin    []BillingReportTypeEnum `json:"_nin,omitempty"`
 }
 
-// columns and relationships of "billing.reports"
+// Usage reported for a project and billing interval. Interpret quantities by report type; use billingGetNextInvoice for estimated charges.
 type BillingReports struct {
 	AppID          string                `json:"appID"`
 	ReportEnds     time.Time             `json:"reportEnds"`
@@ -2675,7 +3916,7 @@ type BillingReportsStreamCursorValueInput struct {
 	OrganizationID *string                `json:"organizationID,omitempty"`
 }
 
-// columns and relationships of "billing.resources"
+// Project resource allocations for billing. Use configuration operations to change resources, not billing records.
 type BillingResources struct {
 	AppID            string  `json:"appID"`
 	FunctionsAmount  int64   `json:"functionsAmount"`
@@ -2730,7 +3971,7 @@ type BillingResourcesStreamCursorValueInput struct {
 	Pitr             *int64  `json:"pitr,omitempty"`
 }
 
-// columns and relationships of "billing.time_based_usage"
+// Current billable allocations by project and product. Not historical consumption or a quoted price.
 type BillingTimeBasedUsage struct {
 	AppID string `json:"appID"`
 	// Current billable quantity in product-specific units; reports integrate this quantity over minutes. Not physical inventory.
@@ -2906,6 +4147,50 @@ type BpcharComparisonExp struct {
 	Similar *string `json:"_similar,omitempty"`
 }
 
+// Kinds of source events that identify a temporary branch project under a parent project.
+type BranchSourceTypes struct {
+	Value   string  `json:"value"`
+	Comment *string `json:"comment,omitempty"`
+}
+
+// Boolean expression to filter rows from the table "branch_source_types". All fields are combined with a logical 'AND'.
+type BranchSourceTypesBoolExp struct {
+	And     []*BranchSourceTypesBoolExp `json:"_and,omitempty"`
+	Not     *BranchSourceTypesBoolExp   `json:"_not,omitempty"`
+	Or      []*BranchSourceTypesBoolExp `json:"_or,omitempty"`
+	Value   *StringComparisonExp        `json:"value,omitempty"`
+	Comment *StringComparisonExp        `json:"comment,omitempty"`
+}
+
+// Boolean expression to compare columns of type "branchSourceTypes_enum". All fields are combined with logical 'AND'.
+type BranchSourceTypesEnumComparisonExp struct {
+	Eq     *BranchSourceTypesEnum  `json:"_eq,omitempty"`
+	In     []BranchSourceTypesEnum `json:"_in,omitempty"`
+	IsNull *bool                   `json:"_is_null,omitempty"`
+	Neq    *BranchSourceTypesEnum  `json:"_neq,omitempty"`
+	Nin    []BranchSourceTypesEnum `json:"_nin,omitempty"`
+}
+
+// Ordering options when selecting data from "branch_source_types".
+type BranchSourceTypesOrderBy struct {
+	Value   *OrderBy `json:"value,omitempty"`
+	Comment *OrderBy `json:"comment,omitempty"`
+}
+
+// Streaming cursor of the table "branchSourceTypes"
+type BranchSourceTypesStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *BranchSourceTypesStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type BranchSourceTypesStreamCursorValueInput struct {
+	Value   *string `json:"value,omitempty"`
+	Comment *string `json:"comment,omitempty"`
+}
+
 // Boolean expression to compare columns of type "citext". All fields are combined with logical 'AND'.
 type CitextComparisonExp struct {
 	Eq  *string `json:"_eq,omitempty"`
@@ -2939,7 +4224,7 @@ type CitextComparisonExp struct {
 	Similar *string `json:"_similar,omitempty"`
 }
 
-// columns and relationships of "cli_tokens"
+// CLI authorization records for the signed-in user. Treat tokens as credentials, not project identifiers.
 type CliTokens struct {
 	ID        string    `json:"id"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -3011,7 +4296,7 @@ type CliTokensStreamCursorValueInput struct {
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 }
 
-// columns and relationships of "continents"
+// Geographic grouping for countries in the region catalog.
 type Continents struct {
 	// Continent code
 	Code string `json:"code"`
@@ -3058,7 +4343,7 @@ type ContinentsStreamCursorValueInput struct {
 	Name *string `json:"name,omitempty"`
 }
 
-// columns and relationships of "countries"
+// Country codes and names for hosting locations. Join to regions by country code.
 type Countries struct {
 	// Two-letter country code (ISO 3166-1 alpha-2)
 	Code string `json:"code"`
@@ -3144,7 +4429,7 @@ type CountriesStreamCursorValueInput struct {
 	EmojiFlag     *string `json:"emojiFlag,omitempty"`
 }
 
-// columns and relationships of "deployment_logs"
+// Log messages for legacy deployments. Filter by deployment ID and order by creation time to follow execution.
 type DeploymentLogs struct {
 	ID           string    `json:"id"`
 	DeploymentID string    `json:"deploymentId"`
@@ -3214,7 +4499,7 @@ type DeploymentLogsStreamCursorValueInput struct {
 	CreatedAt    *time.Time `json:"createdAt,omitempty"`
 }
 
-// Table that keeps track of deployments done by watchtower
+// Legacy Git deployment records with separate migration, metadata and function stages. See unifiedDeployments for history including pipeline runs.
 type Deployments struct {
 	ID                  string     `json:"id"`
 	CommitSha           string     `json:"commitSHA"`
@@ -3378,7 +4663,7 @@ type DeploymentsStreamCursorValueInput struct {
 	CreatedAt           *time.Time `json:"createdAt,omitempty"`
 }
 
-// columns and relationships of "feature_flags"
+// Project-specific feature switches. Check each description before enabling a feature.
 type FeatureFlags struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -3592,7 +4877,7 @@ type FilesStreamCursorValueInput struct {
 	Metadata         map[string]any `json:"metadata,omitempty"`
 }
 
-// columns and relationships of "github_app_installations"
+// GitHub App installations linked to an account. Install the GitHub App and grant repository access before connecting a project.
 type GithubAppInstallations struct {
 	ID               string    `json:"id"`
 	CreatedAt        time.Time `json:"createdAt"`
@@ -3704,7 +4989,7 @@ type GithubAppInstallationsStreamCursorValueInput struct {
 	AccountAvatarURL *string    `json:"accountAvatarUrl,omitempty"`
 }
 
-// columns and relationships of "github_repositories"
+// Repositories accessible via the GitHub App. Match fullName (owner/repository). For connectGithubRepo, pass the GitHub repository node ID (REST node_id or GraphQL Repository.id from GitHub) as githubNodeID, not the local UUID.
 type GithubRepositories struct {
 	ID        string    `json:"id"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -3835,7 +5120,7 @@ type OrganizationCostsThresholdsEnumComparisonExp struct {
 	Nin    []OrganizationCostsThresholdsEnum `json:"_nin,omitempty"`
 }
 
-// columns and relationships of "organization_member_invites"
+// Pending invitations do not grant access. A paid organization admin uses insertOrganizationMemberInvite with organizationID, email and role. The recipient accepts with organizationMemberInviteAccept(args: {id: $inviteID}) using the invited email. Delete the invitation to decline or cancel.
 type OrganizationMemberInvites struct {
 	ID             string                      `json:"id"`
 	CreatedAt      time.Time                   `json:"createdAt"`
@@ -3958,11 +5243,12 @@ type OrganizationMemberInvitesUpdates struct {
 	Where *OrganizationMemberInvitesBoolExp `json:"where"`
 }
 
-// columns and relationships of "organization_members"
+// Current organization memberships. Where available, use updateOrganizationMember to change a role or deleteOrganizationMember to remove a member. Paid organizations must keep an administrator. Removing the last member of a Starter organization deletes the organization and its projects.
 type OrganizationMembers struct {
-	ID            string                      `json:"id"`
-	CreatedAt     time.Time                   `json:"createdAt"`
-	UpdatedAt     time.Time                   `json:"updatedAt"`
+	ID        string    `json:"id"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	// Organization UUID. The GraphQL field is spelled organizatonID on membership records.
 	OrganizatonID string                      `json:"organizatonID"`
 	UserID        string                      `json:"userID"`
 	Role          OrganizationMembersRoleEnum `json:"role"`
@@ -3981,12 +5267,13 @@ type OrganizationMembersAggregateOrderBy struct {
 
 // Boolean expression to filter rows from the table "organization_members". All fields are combined with a logical 'AND'.
 type OrganizationMembersBoolExp struct {
-	And           []*OrganizationMembersBoolExp             `json:"_and,omitempty"`
-	Not           *OrganizationMembersBoolExp               `json:"_not,omitempty"`
-	Or            []*OrganizationMembersBoolExp             `json:"_or,omitempty"`
-	ID            *UUIDComparisonExp                        `json:"id,omitempty"`
-	CreatedAt     *TimestamptzComparisonExp                 `json:"createdAt,omitempty"`
-	UpdatedAt     *TimestamptzComparisonExp                 `json:"updatedAt,omitempty"`
+	And       []*OrganizationMembersBoolExp `json:"_and,omitempty"`
+	Not       *OrganizationMembersBoolExp   `json:"_not,omitempty"`
+	Or        []*OrganizationMembersBoolExp `json:"_or,omitempty"`
+	ID        *UUIDComparisonExp            `json:"id,omitempty"`
+	CreatedAt *TimestamptzComparisonExp     `json:"createdAt,omitempty"`
+	UpdatedAt *TimestamptzComparisonExp     `json:"updatedAt,omitempty"`
+	// Organization UUID. The GraphQL field is spelled organizatonID on membership records.
 	OrganizatonID *UUIDComparisonExp                        `json:"organizatonID,omitempty"`
 	UserID        *UUIDComparisonExp                        `json:"userID,omitempty"`
 	Role          *OrganizationMembersRoleEnumComparisonExp `json:"role,omitempty"`
@@ -3996,18 +5283,20 @@ type OrganizationMembersBoolExp struct {
 
 // order by max() on columns of table "organization_members"
 type OrganizationMembersMaxOrderBy struct {
-	ID            *OrderBy `json:"id,omitempty"`
-	CreatedAt     *OrderBy `json:"createdAt,omitempty"`
-	UpdatedAt     *OrderBy `json:"updatedAt,omitempty"`
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
+	// Organization UUID. The GraphQL field is spelled organizatonID on membership records.
 	OrganizatonID *OrderBy `json:"organizatonID,omitempty"`
 	UserID        *OrderBy `json:"userID,omitempty"`
 }
 
 // order by min() on columns of table "organization_members"
 type OrganizationMembersMinOrderBy struct {
-	ID            *OrderBy `json:"id,omitempty"`
-	CreatedAt     *OrderBy `json:"createdAt,omitempty"`
-	UpdatedAt     *OrderBy `json:"updatedAt,omitempty"`
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
+	// Organization UUID. The GraphQL field is spelled organizatonID on membership records.
 	OrganizatonID *OrderBy `json:"organizatonID,omitempty"`
 	UserID        *OrderBy `json:"userID,omitempty"`
 }
@@ -4022,9 +5311,10 @@ type OrganizationMembersMutationResponse struct {
 
 // Ordering options when selecting data from "organization_members".
 type OrganizationMembersOrderBy struct {
-	ID            *OrderBy              `json:"id,omitempty"`
-	CreatedAt     *OrderBy              `json:"createdAt,omitempty"`
-	UpdatedAt     *OrderBy              `json:"updatedAt,omitempty"`
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
+	// Organization UUID. The GraphQL field is spelled organizatonID on membership records.
 	OrganizatonID *OrderBy              `json:"organizatonID,omitempty"`
 	UserID        *OrderBy              `json:"userID,omitempty"`
 	Role          *OrderBy              `json:"role,omitempty"`
@@ -4061,9 +5351,10 @@ type OrganizationMembersStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type OrganizationMembersStreamCursorValueInput struct {
-	ID            *string                      `json:"id,omitempty"`
-	CreatedAt     *time.Time                   `json:"createdAt,omitempty"`
-	UpdatedAt     *time.Time                   `json:"updatedAt,omitempty"`
+	ID        *string    `json:"id,omitempty"`
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+	// Organization UUID. The GraphQL field is spelled organizatonID on membership records.
 	OrganizatonID *string                      `json:"organizatonID,omitempty"`
 	UserID        *string                      `json:"userID,omitempty"`
 	Role          *OrganizationMembersRoleEnum `json:"role,omitempty"`
@@ -4076,7 +5367,7 @@ type OrganizationMembersUpdates struct {
 	Where *OrganizationMembersBoolExp `json:"where"`
 }
 
-// columns and relationships of "organization_new_request"
+// Pending checkout for organization creation or upgrade. Pass the session ID to billingPostOrganizationRequest to check progress.
 type OrganizationNewRequest struct {
 	ID        string    `json:"id"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -4144,14 +5435,16 @@ type OrganizationStatusEnumComparisonExp struct {
 	Nin    []OrganizationStatusEnum `json:"_nin,omitempty"`
 }
 
-// columns and relationships of "organizations"
+// Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest.
 type Organizations struct {
-	ID               string                          `json:"id"`
-	CreatedAt        time.Time                       `json:"createdAt"`
-	UpdatedAt        time.Time                       `json:"updatedAt"`
-	Name             string                          `json:"name"`
-	Slug             string                          `json:"slug"`
-	PlanID           string                          `json:"planID"`
+	ID        string    `json:"id"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	Name      string    `json:"name"`
+	Slug      string    `json:"slug"`
+	// Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
+	PlanID string `json:"planID"`
+	// Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
 	Status           OrganizationStatusEnum          `json:"status"`
 	Threshold        int64                           `json:"threshold"`
 	CurrentThreshold OrganizationCostsThresholdsEnum `json:"current_threshold"`
@@ -4189,15 +5482,17 @@ type OrganizationsAvgOrderBy struct {
 
 // Boolean expression to filter rows from the table "organizations". All fields are combined with a logical 'AND'.
 type OrganizationsBoolExp struct {
-	And                   []*OrganizationsBoolExp                       `json:"_and,omitempty"`
-	Not                   *OrganizationsBoolExp                         `json:"_not,omitempty"`
-	Or                    []*OrganizationsBoolExp                       `json:"_or,omitempty"`
-	ID                    *UUIDComparisonExp                            `json:"id,omitempty"`
-	CreatedAt             *TimestamptzComparisonExp                     `json:"createdAt,omitempty"`
-	UpdatedAt             *TimestamptzComparisonExp                     `json:"updatedAt,omitempty"`
-	Name                  *StringComparisonExp                          `json:"name,omitempty"`
-	Slug                  *StringComparisonExp                          `json:"slug,omitempty"`
-	PlanID                *UUIDComparisonExp                            `json:"planID,omitempty"`
+	And       []*OrganizationsBoolExp   `json:"_and,omitempty"`
+	Not       *OrganizationsBoolExp     `json:"_not,omitempty"`
+	Or        []*OrganizationsBoolExp   `json:"_or,omitempty"`
+	ID        *UUIDComparisonExp        `json:"id,omitempty"`
+	CreatedAt *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	UpdatedAt *TimestamptzComparisonExp `json:"updatedAt,omitempty"`
+	Name      *StringComparisonExp      `json:"name,omitempty"`
+	Slug      *StringComparisonExp      `json:"slug,omitempty"`
+	// Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
+	PlanID *UUIDComparisonExp `json:"planID,omitempty"`
+	// Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
 	Status                *OrganizationStatusEnumComparisonExp          `json:"status,omitempty"`
 	Threshold             *IntComparisonExp                             `json:"threshold,omitempty"`
 	CurrentThreshold      *OrganizationCostsThresholdsEnumComparisonExp `json:"current_threshold,omitempty"`
@@ -4220,6 +5515,7 @@ type OrganizationsMaxOrderBy struct {
 	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
 	Name      *OrderBy `json:"name,omitempty"`
 	Slug      *OrderBy `json:"slug,omitempty"`
+	// Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
 	PlanID    *OrderBy `json:"planID,omitempty"`
 	Threshold *OrderBy `json:"threshold,omitempty"`
 }
@@ -4231,6 +5527,7 @@ type OrganizationsMinOrderBy struct {
 	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
 	Name      *OrderBy `json:"name,omitempty"`
 	Slug      *OrderBy `json:"slug,omitempty"`
+	// Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
 	PlanID    *OrderBy `json:"planID,omitempty"`
 	Threshold *OrderBy `json:"threshold,omitempty"`
 }
@@ -4245,12 +5542,14 @@ type OrganizationsMutationResponse struct {
 
 // Ordering options when selecting data from "organizations".
 type OrganizationsOrderBy struct {
-	ID                             *OrderBy                                    `json:"id,omitempty"`
-	CreatedAt                      *OrderBy                                    `json:"createdAt,omitempty"`
-	UpdatedAt                      *OrderBy                                    `json:"updatedAt,omitempty"`
-	Name                           *OrderBy                                    `json:"name,omitempty"`
-	Slug                           *OrderBy                                    `json:"slug,omitempty"`
-	PlanID                         *OrderBy                                    `json:"planID,omitempty"`
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
+	Name      *OrderBy `json:"name,omitempty"`
+	Slug      *OrderBy `json:"slug,omitempty"`
+	// Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
+	PlanID *OrderBy `json:"planID,omitempty"`
+	// Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
 	Status                         *OrderBy                                    `json:"status,omitempty"`
 	Threshold                      *OrderBy                                    `json:"threshold,omitempty"`
 	CurrentThreshold               *OrderBy                                    `json:"current_threshold,omitempty"`
@@ -4297,12 +5596,14 @@ type OrganizationsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type OrganizationsStreamCursorValueInput struct {
-	ID               *string                          `json:"id,omitempty"`
-	CreatedAt        *time.Time                       `json:"createdAt,omitempty"`
-	UpdatedAt        *time.Time                       `json:"updatedAt,omitempty"`
-	Name             *string                          `json:"name,omitempty"`
-	Slug             *string                          `json:"slug,omitempty"`
-	PlanID           *string                          `json:"planID,omitempty"`
+	ID        *string    `json:"id,omitempty"`
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+	Name      *string    `json:"name,omitempty"`
+	Slug      *string    `json:"slug,omitempty"`
+	// Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
+	PlanID *string `json:"planID,omitempty"`
+	// Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
 	Status           *OrganizationStatusEnum          `json:"status,omitempty"`
 	Threshold        *int64                           `json:"threshold,omitempty"`
 	CurrentThreshold *OrganizationCostsThresholdsEnum `json:"current_threshold,omitempty"`
@@ -4346,7 +5647,7 @@ type PipelineRunStatusEnumComparisonExp struct {
 	Nin    []PipelineRunStatusEnum `json:"_nin,omitempty"`
 }
 
-// columns and relationships of "pipeline_runs"
+// Deployment and branch automation jobs. Order by createdAt descending for recent runs. Follow status and fetch getPipelineRunLogs with the project and run IDs. Where available, use insertPipelineRun for a backend build.
 type PipelineRuns struct {
 	ID        string                `json:"id"`
 	CreatedAt time.Time             `json:"createdAt"`
@@ -4355,10 +5656,12 @@ type PipelineRuns struct {
 	StartedAt *time.Time            `json:"startedAt,omitempty"`
 	EndedAt   *time.Time            `json:"endedAt,omitempty"`
 	Status    PipelineRunStatusEnum `json:"status"`
-	Input     map[string]any        `json:"input"`
-	Substatus map[string]any        `json:"substatus,omitempty"`
-	Metadata  map[string]any        `json:"metadata,omitempty"`
-	AppID     *string               `json:"appId,omitempty"`
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
+	Input map[string]any `json:"input"`
+	// Progress details within the current pipeline status.
+	Substatus map[string]any `json:"substatus,omitempty"`
+	Metadata  map[string]any `json:"metadata,omitempty"`
+	AppID     *string        `json:"appId,omitempty"`
 	// An object relationship
 	App *Apps `json:"app,omitempty"`
 }
@@ -4389,15 +5692,18 @@ type PipelineRunsBoolExp struct {
 	StartedAt *TimestamptzComparisonExp           `json:"startedAt,omitempty"`
 	EndedAt   *TimestamptzComparisonExp           `json:"endedAt,omitempty"`
 	Status    *PipelineRunStatusEnumComparisonExp `json:"status,omitempty"`
-	Input     *JsonbComparisonExp                 `json:"input,omitempty"`
-	Substatus *JsonbComparisonExp                 `json:"substatus,omitempty"`
-	Metadata  *JsonbComparisonExp                 `json:"metadata,omitempty"`
-	AppID     *UUIDComparisonExp                  `json:"appId,omitempty"`
-	App       *AppsBoolExp                        `json:"app,omitempty"`
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
+	Input *JsonbComparisonExp `json:"input,omitempty"`
+	// Progress details within the current pipeline status.
+	Substatus *JsonbComparisonExp `json:"substatus,omitempty"`
+	Metadata  *JsonbComparisonExp `json:"metadata,omitempty"`
+	AppID     *UUIDComparisonExp  `json:"appId,omitempty"`
+	App       *AppsBoolExp        `json:"app,omitempty"`
 }
 
 // input type for inserting data into table "pipeline_runs"
 type PipelineRunsInsertInput struct {
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
 	Input map[string]any         `json:"input,omitempty"`
 	App   *AppsObjRelInsertInput `json:"app,omitempty"`
 }
@@ -4410,7 +5716,9 @@ type PipelineRunsMaxOrderBy struct {
 	Name      *OrderBy `json:"name,omitempty"`
 	StartedAt *OrderBy `json:"startedAt,omitempty"`
 	EndedAt   *OrderBy `json:"endedAt,omitempty"`
-	Input     *OrderBy `json:"input,omitempty"`
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
+	Input *OrderBy `json:"input,omitempty"`
+	// Progress details within the current pipeline status.
 	Substatus *OrderBy `json:"substatus,omitempty"`
 	Metadata  *OrderBy `json:"metadata,omitempty"`
 	AppID     *OrderBy `json:"appId,omitempty"`
@@ -4424,7 +5732,9 @@ type PipelineRunsMinOrderBy struct {
 	Name      *OrderBy `json:"name,omitempty"`
 	StartedAt *OrderBy `json:"startedAt,omitempty"`
 	EndedAt   *OrderBy `json:"endedAt,omitempty"`
-	Input     *OrderBy `json:"input,omitempty"`
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
+	Input *OrderBy `json:"input,omitempty"`
+	// Progress details within the current pipeline status.
 	Substatus *OrderBy `json:"substatus,omitempty"`
 	Metadata  *OrderBy `json:"metadata,omitempty"`
 	AppID     *OrderBy `json:"appId,omitempty"`
@@ -4447,14 +5757,16 @@ type PipelineRunsOnConflict struct {
 
 // Ordering options when selecting data from "pipeline_runs".
 type PipelineRunsOrderBy struct {
-	ID        *OrderBy     `json:"id,omitempty"`
-	CreatedAt *OrderBy     `json:"createdAt,omitempty"`
-	UpdatedAt *OrderBy     `json:"updatedAt,omitempty"`
-	Name      *OrderBy     `json:"name,omitempty"`
-	StartedAt *OrderBy     `json:"startedAt,omitempty"`
-	EndedAt   *OrderBy     `json:"endedAt,omitempty"`
-	Status    *OrderBy     `json:"status,omitempty"`
-	Input     *OrderBy     `json:"input,omitempty"`
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
+	Name      *OrderBy `json:"name,omitempty"`
+	StartedAt *OrderBy `json:"startedAt,omitempty"`
+	EndedAt   *OrderBy `json:"endedAt,omitempty"`
+	Status    *OrderBy `json:"status,omitempty"`
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
+	Input *OrderBy `json:"input,omitempty"`
+	// Progress details within the current pipeline status.
 	Substatus *OrderBy     `json:"substatus,omitempty"`
 	Metadata  *OrderBy     `json:"metadata,omitempty"`
 	AppID     *OrderBy     `json:"appId,omitempty"`
@@ -4478,18 +5790,21 @@ type PipelineRunsStreamCursorValueInput struct {
 	StartedAt *time.Time             `json:"startedAt,omitempty"`
 	EndedAt   *time.Time             `json:"endedAt,omitempty"`
 	Status    *PipelineRunStatusEnum `json:"status,omitempty"`
-	Input     map[string]any         `json:"input,omitempty"`
-	Substatus map[string]any         `json:"substatus,omitempty"`
-	Metadata  map[string]any         `json:"metadata,omitempty"`
-	AppID     *string                `json:"appId,omitempty"`
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
+	Input map[string]any `json:"input,omitempty"`
+	// Progress details within the current pipeline status.
+	Substatus map[string]any `json:"substatus,omitempty"`
+	Metadata  map[string]any `json:"metadata,omitempty"`
+	AppID     *string        `json:"appId,omitempty"`
 }
 
-// columns and relationships of "plans"
+// Organization subscription plans and project entitlements. Pick a current public plan ID for checkout. A deprecated plan can still apply to existing organizations.
 type Plans struct {
-	ID                                 string       `json:"id"`
-	CreatedAt                          time.Time    `json:"createdAt"`
-	UpatedAt                           time.Time    `json:"upatedAt"`
-	Name                               string       `json:"name"`
+	ID        string    `json:"id"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpatedAt  time.Time `json:"upatedAt"`
+	Name      string    `json:"name"`
+	// Free organizations can request at most one live project at a time.
 	IsFree                             bool         `json:"isFree"`
 	FeatureBackupEnabled               bool         `json:"featureBackupEnabled"`
 	FeatureMaxDbSize                   int64        `json:"featureMaxDbSize"`
@@ -4501,20 +5816,22 @@ type Plans struct {
 	IsPublic                           bool         `json:"isPublic"`
 	Deprecated                         bool         `json:"deprecated"`
 	SLALevel                           SLALevelEnum `json:"slaLevel"`
-	SupportAllowedSeverities           []string     `json:"supportAllowedSeverities"`
+	// Ticket severities available to this organization. Match values to supportSeverities before submitting.
+	SupportAllowedSeverities []string `json:"supportAllowedSeverities"`
 	// An array relationship
 	Organizations []*Organizations `json:"organizations"`
 }
 
 // Boolean expression to filter rows from the table "plans". All fields are combined with a logical 'AND'.
 type PlansBoolExp struct {
-	And                                []*PlansBoolExp            `json:"_and,omitempty"`
-	Not                                *PlansBoolExp              `json:"_not,omitempty"`
-	Or                                 []*PlansBoolExp            `json:"_or,omitempty"`
-	ID                                 *UUIDComparisonExp         `json:"id,omitempty"`
-	CreatedAt                          *TimestamptzComparisonExp  `json:"createdAt,omitempty"`
-	UpatedAt                           *TimestamptzComparisonExp  `json:"upatedAt,omitempty"`
-	Name                               *StringComparisonExp       `json:"name,omitempty"`
+	And       []*PlansBoolExp           `json:"_and,omitempty"`
+	Not       *PlansBoolExp             `json:"_not,omitempty"`
+	Or        []*PlansBoolExp           `json:"_or,omitempty"`
+	ID        *UUIDComparisonExp        `json:"id,omitempty"`
+	CreatedAt *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	UpatedAt  *TimestamptzComparisonExp `json:"upatedAt,omitempty"`
+	Name      *StringComparisonExp      `json:"name,omitempty"`
+	// Free organizations can request at most one live project at a time.
 	IsFree                             *BooleanComparisonExp      `json:"isFree,omitempty"`
 	FeatureBackupEnabled               *BooleanComparisonExp      `json:"featureBackupEnabled,omitempty"`
 	FeatureMaxDbSize                   *IntComparisonExp          `json:"featureMaxDbSize,omitempty"`
@@ -4526,29 +5843,32 @@ type PlansBoolExp struct {
 	IsPublic                           *BooleanComparisonExp      `json:"isPublic,omitempty"`
 	Deprecated                         *BooleanComparisonExp      `json:"deprecated,omitempty"`
 	SLALevel                           *SLALevelEnumComparisonExp `json:"slaLevel,omitempty"`
-	SupportAllowedSeverities           *StringArrayComparisonExp  `json:"supportAllowedSeverities,omitempty"`
-	Organizations                      *OrganizationsBoolExp      `json:"organizations,omitempty"`
+	// Ticket severities available to this organization. Match values to supportSeverities before submitting.
+	SupportAllowedSeverities *StringArrayComparisonExp `json:"supportAllowedSeverities,omitempty"`
+	Organizations            *OrganizationsBoolExp     `json:"organizations,omitempty"`
 }
 
 // Ordering options when selecting data from "plans".
 type PlansOrderBy struct {
-	ID                                 *OrderBy                       `json:"id,omitempty"`
-	CreatedAt                          *OrderBy                       `json:"createdAt,omitempty"`
-	UpatedAt                           *OrderBy                       `json:"upatedAt,omitempty"`
-	Name                               *OrderBy                       `json:"name,omitempty"`
-	IsFree                             *OrderBy                       `json:"isFree,omitempty"`
-	FeatureBackupEnabled               *OrderBy                       `json:"featureBackupEnabled,omitempty"`
-	FeatureMaxDbSize                   *OrderBy                       `json:"featureMaxDbSize,omitempty"`
-	FeatureCustomDomainsEnabled        *OrderBy                       `json:"featureCustomDomainsEnabled,omitempty"`
-	FeatureCustomEmailTemplatesEnabled *OrderBy                       `json:"featureCustomEmailTemplatesEnabled,omitempty"`
-	Price                              *OrderBy                       `json:"price,omitempty"`
-	Sort                               *OrderBy                       `json:"sort,omitempty"`
-	IsDefault                          *OrderBy                       `json:"isDefault,omitempty"`
-	IsPublic                           *OrderBy                       `json:"isPublic,omitempty"`
-	Deprecated                         *OrderBy                       `json:"deprecated,omitempty"`
-	SLALevel                           *OrderBy                       `json:"slaLevel,omitempty"`
-	SupportAllowedSeverities           *OrderBy                       `json:"supportAllowedSeverities,omitempty"`
-	OrganizationsAggregate             *OrganizationsAggregateOrderBy `json:"organizations_aggregate,omitempty"`
+	ID        *OrderBy `json:"id,omitempty"`
+	CreatedAt *OrderBy `json:"createdAt,omitempty"`
+	UpatedAt  *OrderBy `json:"upatedAt,omitempty"`
+	Name      *OrderBy `json:"name,omitempty"`
+	// Free organizations can request at most one live project at a time.
+	IsFree                             *OrderBy `json:"isFree,omitempty"`
+	FeatureBackupEnabled               *OrderBy `json:"featureBackupEnabled,omitempty"`
+	FeatureMaxDbSize                   *OrderBy `json:"featureMaxDbSize,omitempty"`
+	FeatureCustomDomainsEnabled        *OrderBy `json:"featureCustomDomainsEnabled,omitempty"`
+	FeatureCustomEmailTemplatesEnabled *OrderBy `json:"featureCustomEmailTemplatesEnabled,omitempty"`
+	Price                              *OrderBy `json:"price,omitempty"`
+	Sort                               *OrderBy `json:"sort,omitempty"`
+	IsDefault                          *OrderBy `json:"isDefault,omitempty"`
+	IsPublic                           *OrderBy `json:"isPublic,omitempty"`
+	Deprecated                         *OrderBy `json:"deprecated,omitempty"`
+	SLALevel                           *OrderBy `json:"slaLevel,omitempty"`
+	// Ticket severities available to this organization. Match values to supportSeverities before submitting.
+	SupportAllowedSeverities *OrderBy                       `json:"supportAllowedSeverities,omitempty"`
+	OrganizationsAggregate   *OrganizationsAggregateOrderBy `json:"organizations_aggregate,omitempty"`
 }
 
 // Streaming cursor of the table "plans"
@@ -4561,10 +5881,11 @@ type PlansStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type PlansStreamCursorValueInput struct {
-	ID                                 *string       `json:"id,omitempty"`
-	CreatedAt                          *time.Time    `json:"createdAt,omitempty"`
-	UpatedAt                           *time.Time    `json:"upatedAt,omitempty"`
-	Name                               *string       `json:"name,omitempty"`
+	ID        *string    `json:"id,omitempty"`
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	UpatedAt  *time.Time `json:"upatedAt,omitempty"`
+	Name      *string    `json:"name,omitempty"`
+	// Free organizations can request at most one live project at a time.
 	IsFree                             *bool         `json:"isFree,omitempty"`
 	FeatureBackupEnabled               *bool         `json:"featureBackupEnabled,omitempty"`
 	FeatureMaxDbSize                   *int64        `json:"featureMaxDbSize,omitempty"`
@@ -4576,7 +5897,8 @@ type PlansStreamCursorValueInput struct {
 	IsPublic                           *bool         `json:"isPublic,omitempty"`
 	Deprecated                         *bool         `json:"deprecated,omitempty"`
 	SLALevel                           *SLALevelEnum `json:"slaLevel,omitempty"`
-	SupportAllowedSeverities           []string      `json:"supportAllowedSeverities,omitempty"`
+	// Ticket severities available to this organization. Match values to supportSeverities before submitting.
+	SupportAllowedSeverities []string `json:"supportAllowedSeverities,omitempty"`
 }
 
 type QueryRoot struct {
@@ -4591,18 +5913,20 @@ type RegionTypeEnumComparisonExp struct {
 	Nin    []RegionTypeEnum `json:"_nin,omitempty"`
 }
 
-// columns and relationships of "regions"
+// Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name.
 type Regions struct {
-	ID              string         `json:"id"`
-	City            string         `json:"city"`
-	CountryCode     string         `json:"countryCode"`
-	IsGdprCompliant bool           `json:"isGdprCompliant"`
-	AWSName         string         `json:"awsName"`
-	Active          bool           `json:"active"`
-	Type            RegionTypeEnum `json:"type"`
-	Description     *string        `json:"description,omitempty"`
-	Domain          string         `json:"domain"`
-	Name            string         `json:"name"`
+	ID              string `json:"id"`
+	City            string `json:"city"`
+	CountryCode     string `json:"countryCode"`
+	IsGdprCompliant bool   `json:"isGdprCompliant"`
+	AWSName         string `json:"awsName"`
+	// Whether the region is open for provisioning new projects.
+	Active      bool           `json:"active"`
+	Type        RegionTypeEnum `json:"type"`
+	Description *string        `json:"description,omitempty"`
+	// Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+	Domain string `json:"domain"`
+	Name   string `json:"name"`
 	// An object relationship
 	Country *Countries `json:"country"`
 	// An array relationship
@@ -4618,7 +5942,7 @@ type RegionsAggregateOrderBy struct {
 	Min   *RegionsMinOrderBy `json:"min,omitempty"`
 }
 
-// columns and relationships of "regions_allowed_organization"
+// Grants an organization access to a private hosting region.
 type RegionsAllowedOrganization struct {
 	ID             string    `json:"id"`
 	CreatedAt      time.Time `json:"createdAt"`
@@ -4706,17 +6030,19 @@ type RegionsAllowedOrganizationStreamCursorValueInput struct {
 
 // Boolean expression to filter rows from the table "regions". All fields are combined with a logical 'AND'.
 type RegionsBoolExp struct {
-	And                  []*RegionsBoolExp                  `json:"_and,omitempty"`
-	Not                  *RegionsBoolExp                    `json:"_not,omitempty"`
-	Or                   []*RegionsBoolExp                  `json:"_or,omitempty"`
-	ID                   *UUIDComparisonExp                 `json:"id,omitempty"`
-	City                 *StringComparisonExp               `json:"city,omitempty"`
-	CountryCode          *StringComparisonExp               `json:"countryCode,omitempty"`
-	IsGdprCompliant      *BooleanComparisonExp              `json:"isGdprCompliant,omitempty"`
-	AWSName              *StringComparisonExp               `json:"awsName,omitempty"`
-	Active               *BooleanComparisonExp              `json:"active,omitempty"`
-	Type                 *RegionTypeEnumComparisonExp       `json:"type,omitempty"`
-	Description          *StringComparisonExp               `json:"description,omitempty"`
+	And             []*RegionsBoolExp     `json:"_and,omitempty"`
+	Not             *RegionsBoolExp       `json:"_not,omitempty"`
+	Or              []*RegionsBoolExp     `json:"_or,omitempty"`
+	ID              *UUIDComparisonExp    `json:"id,omitempty"`
+	City            *StringComparisonExp  `json:"city,omitempty"`
+	CountryCode     *StringComparisonExp  `json:"countryCode,omitempty"`
+	IsGdprCompliant *BooleanComparisonExp `json:"isGdprCompliant,omitempty"`
+	AWSName         *StringComparisonExp  `json:"awsName,omitempty"`
+	// Whether the region is open for provisioning new projects.
+	Active      *BooleanComparisonExp        `json:"active,omitempty"`
+	Type        *RegionTypeEnumComparisonExp `json:"type,omitempty"`
+	Description *StringComparisonExp         `json:"description,omitempty"`
+	// Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
 	Domain               *StringComparisonExp               `json:"domain,omitempty"`
 	Name                 *StringComparisonExp               `json:"name,omitempty"`
 	Country              *CountriesBoolExp                  `json:"country,omitempty"`
@@ -4731,10 +6057,12 @@ type RegionsMaxOrderBy struct {
 	CountryCode     *OrderBy `json:"countryCode,omitempty"`
 	IsGdprCompliant *OrderBy `json:"isGdprCompliant,omitempty"`
 	AWSName         *OrderBy `json:"awsName,omitempty"`
-	Active          *OrderBy `json:"active,omitempty"`
-	Description     *OrderBy `json:"description,omitempty"`
-	Domain          *OrderBy `json:"domain,omitempty"`
-	Name            *OrderBy `json:"name,omitempty"`
+	// Whether the region is open for provisioning new projects.
+	Active      *OrderBy `json:"active,omitempty"`
+	Description *OrderBy `json:"description,omitempty"`
+	// Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+	Domain *OrderBy `json:"domain,omitempty"`
+	Name   *OrderBy `json:"name,omitempty"`
 }
 
 // order by min() on columns of table "regions"
@@ -4744,22 +6072,26 @@ type RegionsMinOrderBy struct {
 	CountryCode     *OrderBy `json:"countryCode,omitempty"`
 	IsGdprCompliant *OrderBy `json:"isGdprCompliant,omitempty"`
 	AWSName         *OrderBy `json:"awsName,omitempty"`
-	Active          *OrderBy `json:"active,omitempty"`
-	Description     *OrderBy `json:"description,omitempty"`
-	Domain          *OrderBy `json:"domain,omitempty"`
-	Name            *OrderBy `json:"name,omitempty"`
+	// Whether the region is open for provisioning new projects.
+	Active      *OrderBy `json:"active,omitempty"`
+	Description *OrderBy `json:"description,omitempty"`
+	// Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+	Domain *OrderBy `json:"domain,omitempty"`
+	Name   *OrderBy `json:"name,omitempty"`
 }
 
 // Ordering options when selecting data from "regions".
 type RegionsOrderBy struct {
-	ID                            *OrderBy                                    `json:"id,omitempty"`
-	City                          *OrderBy                                    `json:"city,omitempty"`
-	CountryCode                   *OrderBy                                    `json:"countryCode,omitempty"`
-	IsGdprCompliant               *OrderBy                                    `json:"isGdprCompliant,omitempty"`
-	AWSName                       *OrderBy                                    `json:"awsName,omitempty"`
-	Active                        *OrderBy                                    `json:"active,omitempty"`
-	Type                          *OrderBy                                    `json:"type,omitempty"`
-	Description                   *OrderBy                                    `json:"description,omitempty"`
+	ID              *OrderBy `json:"id,omitempty"`
+	City            *OrderBy `json:"city,omitempty"`
+	CountryCode     *OrderBy `json:"countryCode,omitempty"`
+	IsGdprCompliant *OrderBy `json:"isGdprCompliant,omitempty"`
+	AWSName         *OrderBy `json:"awsName,omitempty"`
+	// Whether the region is open for provisioning new projects.
+	Active      *OrderBy `json:"active,omitempty"`
+	Type        *OrderBy `json:"type,omitempty"`
+	Description *OrderBy `json:"description,omitempty"`
+	// Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
 	Domain                        *OrderBy                                    `json:"domain,omitempty"`
 	Name                          *OrderBy                                    `json:"name,omitempty"`
 	Country                       *CountriesOrderBy                           `json:"country,omitempty"`
@@ -4777,27 +6109,32 @@ type RegionsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type RegionsStreamCursorValueInput struct {
-	ID              *string         `json:"id,omitempty"`
-	City            *string         `json:"city,omitempty"`
-	CountryCode     *string         `json:"countryCode,omitempty"`
-	IsGdprCompliant *bool           `json:"isGdprCompliant,omitempty"`
-	AWSName         *string         `json:"awsName,omitempty"`
-	Active          *bool           `json:"active,omitempty"`
-	Type            *RegionTypeEnum `json:"type,omitempty"`
-	Description     *string         `json:"description,omitempty"`
-	Domain          *string         `json:"domain,omitempty"`
-	Name            *string         `json:"name,omitempty"`
+	ID              *string `json:"id,omitempty"`
+	City            *string `json:"city,omitempty"`
+	CountryCode     *string `json:"countryCode,omitempty"`
+	IsGdprCompliant *bool   `json:"isGdprCompliant,omitempty"`
+	AWSName         *string `json:"awsName,omitempty"`
+	// Whether the region is open for provisioning new projects.
+	Active      *bool           `json:"active,omitempty"`
+	Type        *RegionTypeEnum `json:"type,omitempty"`
+	Description *string         `json:"description,omitempty"`
+	// Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+	Domain *string `json:"domain,omitempty"`
+	Name   *string `json:"name,omitempty"`
 }
 
-// columns and relationships of "run_service"
+// A Run service belongs to one project. Read its settings with runServiceConfig. Where available, create with insertRunServiceConfig or patch with updateRunServiceConfig. Review the service and its data before deleting.
 type RunService struct {
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID        string    `json:"id"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 	AppID     string    `json:"appID"`
 	Subdomain string    `json:"subdomain"`
 	// An object relationship
-	App    *Apps                   `json:"app"`
+	App *Apps `json:"app"`
+	// Read a Run service by project UUID and service UUID. Use resolve: false to keep secret
+	// references. Discover service IDs with runServiceConfigs.
 	Config *ConfigRunServiceConfig `json:"config,omitempty"`
 }
 
@@ -4834,9 +6171,10 @@ type RunServiceAggregateOrderBy struct {
 
 // Boolean expression to filter rows from the table "run_service". All fields are combined with a logical 'AND'.
 type RunServiceBoolExp struct {
-	And       []*RunServiceBoolExp      `json:"_and,omitempty"`
-	Not       *RunServiceBoolExp        `json:"_not,omitempty"`
-	Or        []*RunServiceBoolExp      `json:"_or,omitempty"`
+	And []*RunServiceBoolExp `json:"_and,omitempty"`
+	Not *RunServiceBoolExp   `json:"_not,omitempty"`
+	Or  []*RunServiceBoolExp `json:"_or,omitempty"`
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID        *UUIDComparisonExp        `json:"id,omitempty"`
 	CreatedAt *TimestamptzComparisonExp `json:"createdAt,omitempty"`
 	UpdatedAt *TimestamptzComparisonExp `json:"updatedAt,omitempty"`
@@ -4847,6 +6185,7 @@ type RunServiceBoolExp struct {
 
 // aggregate max on columns
 type RunServiceMaxFields struct {
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID        *string    `json:"id,omitempty"`
 	CreatedAt *time.Time `json:"createdAt,omitempty"`
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
@@ -4856,6 +6195,7 @@ type RunServiceMaxFields struct {
 
 // order by max() on columns of table "run_service"
 type RunServiceMaxOrderBy struct {
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID        *OrderBy `json:"id,omitempty"`
 	CreatedAt *OrderBy `json:"createdAt,omitempty"`
 	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
@@ -4865,6 +6205,7 @@ type RunServiceMaxOrderBy struct {
 
 // aggregate min on columns
 type RunServiceMinFields struct {
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID        *string    `json:"id,omitempty"`
 	CreatedAt *time.Time `json:"createdAt,omitempty"`
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
@@ -4874,6 +6215,7 @@ type RunServiceMinFields struct {
 
 // order by min() on columns of table "run_service"
 type RunServiceMinOrderBy struct {
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID        *OrderBy `json:"id,omitempty"`
 	CreatedAt *OrderBy `json:"createdAt,omitempty"`
 	UpdatedAt *OrderBy `json:"updatedAt,omitempty"`
@@ -4891,6 +6233,7 @@ type RunServiceMutationResponse struct {
 
 // Ordering options when selecting data from "run_service".
 type RunServiceOrderBy struct {
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID        *OrderBy     `json:"id,omitempty"`
 	CreatedAt *OrderBy     `json:"createdAt,omitempty"`
 	UpdatedAt *OrderBy     `json:"updatedAt,omitempty"`
@@ -4909,6 +6252,7 @@ type RunServiceStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type RunServiceStreamCursorValueInput struct {
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID        *string    `json:"id,omitempty"`
 	CreatedAt *time.Time `json:"createdAt,omitempty"`
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
@@ -4934,7 +6278,7 @@ type SoftwareTypeEnumComparisonExp struct {
 	Nin    []SoftwareTypeEnum `json:"_nin,omitempty"`
 }
 
-// columns and relationships of "software_versions"
+// Available version tags by software component. Use a supported version, not the row ID, when configuring a service.
 type SoftwareVersions struct {
 	ID       string           `json:"id"`
 	Version  string           `json:"version"`
@@ -4974,267 +6318,9 @@ type SoftwareVersionsStreamCursorValueInput struct {
 }
 
 type SubscriptionRoot struct {
-	// fetch data from the table: "auth.refresh_tokens"
-	AuthRefreshTokens []*AuthRefreshTokens `json:"authRefreshTokens"`
-	// fetch data from the table: "auth.refresh_tokens" using primary key columns
-	AuthRefreshToken *AuthRefreshTokens `json:"authRefreshToken,omitempty"`
-	// fetch data from the table in a streaming manner: "auth.refresh_tokens"
-	AuthRefreshTokensStream []*AuthRefreshTokens `json:"authRefreshTokens_stream"`
-	// fetch data from the table: "auth.user_providers"
-	AuthUserProviders []*AuthUserProviders `json:"authUserProviders"`
-	// fetch data from the table: "auth.user_providers" using primary key columns
-	AuthUserProvider *AuthUserProviders `json:"authUserProvider,omitempty"`
-	// fetch data from the table in a streaming manner: "auth.user_providers"
-	AuthUserProvidersStream []*AuthUserProviders `json:"authUserProviders_stream"`
-	// fetch data from the table: "auth.user_security_keys"
-	AuthUserSecurityKeys []*AuthUserSecurityKeys `json:"authUserSecurityKeys"`
-	// fetch data from the table: "auth.user_security_keys" using primary key columns
-	AuthUserSecurityKey *AuthUserSecurityKeys `json:"authUserSecurityKey,omitempty"`
-	// fetch data from the table in a streaming manner: "auth.user_security_keys"
-	AuthUserSecurityKeysStream []*AuthUserSecurityKeys `json:"authUserSecurityKeys_stream"`
-	// fetch data from the table: "auth.users"
-	Users []*Users `json:"users"`
-	// fetch data from the table: "auth.users" using primary key columns
-	User *Users `json:"user,omitempty"`
-	// fetch data from the table in a streaming manner: "auth.users"
-	UsersStream []*Users `json:"users_stream"`
-	// fetch data from the table: "billing.reports"
-	BillingReports []*BillingReports `json:"billingReports"`
-	// fetch data from the table in a streaming manner: "billing.reports"
-	BillingReportsStream []*BillingReports `json:"billingReportsStream"`
-	// fetch data from the table: "billing.resources"
-	BillingResources []*BillingResources `json:"billingResources"`
-	// fetch data from the table in a streaming manner: "billing.resources"
-	BillingResourcesStream []*BillingResources `json:"billingResourcesStream"`
-	// fetch data from the table: "billing.time_based_usage"
-	BillingTimeBasedUsages []*BillingTimeBasedUsage `json:"billingTimeBasedUsages"`
-	// fetch data from the table in a streaming manner: "billing.time_based_usage"
-	BillingTimeBasedUsageStream []*BillingTimeBasedUsage `json:"billing_time_based_usage_stream"`
-	// fetch data from the table: "announcements"
-	Announcements []*Announcements `json:"announcements"`
-	// fetch data from the table: "announcements" using primary key columns
-	AnnouncementsByPk *Announcements `json:"announcements_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "announcements"
-	AnnouncementsStream []*Announcements `json:"announcements_stream"`
-	// fetch data from the table: "announcements_read"
-	AnnouncementsRead []*AnnouncementsRead `json:"announcementsRead"`
-	// fetch data from the table: "announcements_read" using primary key columns
-	AnnouncementRead *AnnouncementsRead `json:"announcementRead,omitempty"`
-	// fetch data from the table in a streaming manner: "announcements_read"
-	AnnouncementsReadStream []*AnnouncementsRead `json:"announcementsReadStream"`
-	// fetch data from the table: "app_state_history"
-	AppStateHistories []*AppStateHistory `json:"appStateHistories"`
-	// fetch data from the table: "app_state_history" using primary key columns
-	AppStateHistory *AppStateHistory `json:"appStateHistory,omitempty"`
-	// fetch data from the table in a streaming manner: "app_state_history"
-	AppStateHistoryStream []*AppStateHistory `json:"appStateHistory_stream"`
-	// fetch data from the table: "apps"
-	Apps []*Apps `json:"apps"`
-	// fetch data from the table: "apps" using primary key columns
-	App *Apps `json:"app,omitempty"`
-	// fetch data from the table in a streaming manner: "apps"
-	AppsStream []*Apps `json:"apps_stream"`
-	// fetch data from the table: "backups"
-	Backups []*Backups `json:"backups"`
-	// fetch data from the table: "backups" using primary key columns
-	Backup *Backups `json:"backup,omitempty"`
-	// fetch data from the table in a streaming manner: "backups"
-	BackupsStream []*Backups `json:"backups_stream"`
-	// fetch data from the table: "cli_tokens"
-	CliTokens []*CliTokens `json:"cliTokens"`
-	// fetch data from the table: "cli_tokens" using primary key columns
-	CliToken *CliTokens `json:"cliToken,omitempty"`
-	// fetch data from the table in a streaming manner: "cli_tokens"
-	CliTokensStream []*CliTokens `json:"cliTokens_stream"`
-	// fetch data from the table: "continents"
-	Continents []*Continents `json:"continents"`
-	// fetch data from the table: "continents" using primary key columns
-	ContinentsByPk *Continents `json:"continents_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "continents"
-	ContinentsStream []*Continents `json:"continents_stream"`
-	// fetch data from the table: "countries"
-	Countries []*Countries `json:"countries"`
-	// fetch data from the table: "countries" using primary key columns
-	CountriesByPk *Countries `json:"countries_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "countries"
-	CountriesStream []*Countries `json:"countries_stream"`
-	// fetch data from the table: "deployment_logs"
-	DeploymentLogs []*DeploymentLogs `json:"deploymentLogs"`
-	// fetch data from the table: "deployment_logs" using primary key columns
-	DeploymentLog *DeploymentLogs `json:"deploymentLog,omitempty"`
-	// fetch data from the table in a streaming manner: "deployment_logs"
-	DeploymentLogsStream []*DeploymentLogs `json:"deploymentLogs_stream"`
-	// fetch data from the table: "deployments"
-	Deployments []*Deployments `json:"deployments"`
-	// fetch data from the table: "deployments" using primary key columns
-	Deployment *Deployments `json:"deployment,omitempty"`
-	// fetch data from the table in a streaming manner: "deployments"
-	DeploymentsStream []*Deployments `json:"deployments_stream"`
-	// fetch data from the table: "feature_flags"
-	FeatureFlags []*FeatureFlags `json:"featureFlags"`
-	// fetch data from the table: "feature_flags" using primary key columns
-	FeatureFlag *FeatureFlags `json:"featureFlag,omitempty"`
-	// fetch data from the table in a streaming manner: "feature_flags"
-	FeatureFlagsStream []*FeatureFlags `json:"featureFlags_stream"`
-	// fetch data from the table: "github_app_installations"
-	GithubAppInstallations []*GithubAppInstallations `json:"githubAppInstallations"`
-	// fetch data from the table: "github_app_installations" using primary key columns
-	GithubAppInstallation *GithubAppInstallations `json:"githubAppInstallation,omitempty"`
-	// fetch data from the table in a streaming manner: "github_app_installations"
-	GithubAppInstallationsStream []*GithubAppInstallations `json:"githubAppInstallations_stream"`
-	// fetch data from the table: "github_repositories"
-	GithubRepositories []*GithubRepositories `json:"githubRepositories"`
-	// fetch data from the table: "github_repositories" using primary key columns
-	GithubRepository *GithubRepositories `json:"githubRepository,omitempty"`
-	// fetch data from the table in a streaming manner: "github_repositories"
-	GithubRepositoriesStream []*GithubRepositories `json:"githubRepositories_stream"`
-	// fetch data from the table: "organization_member_invites"
-	OrganizationMemberInvites []*OrganizationMemberInvites `json:"organizationMemberInvites"`
-	// fetch data from the table: "organization_member_invites" using primary key columns
-	OrganizationMemberInvite *OrganizationMemberInvites `json:"organizationMemberInvite,omitempty"`
-	// fetch data from the table in a streaming manner: "organization_member_invites"
-	OrganizationMemberInvitesStream []*OrganizationMemberInvites `json:"organizationMemberInvitesStream"`
-	// fetch data from the table: "organization_members"
-	OrganizationMembers []*OrganizationMembers `json:"organizationMembers"`
-	// fetch data from the table: "organization_members" using primary key columns
-	OrganizationMember *OrganizationMembers `json:"organizationMember,omitempty"`
-	// fetch data from the table in a streaming manner: "organization_members"
-	OrganizationMembersStream []*OrganizationMembers `json:"organizationMembersStream"`
-	// fetch data from the table: "organization_new_request"
-	OrganizationNewRequests []*OrganizationNewRequest `json:"organizationNewRequests"`
-	// fetch data from the table: "organization_new_request" using primary key columns
-	OrganizationNewRequest *OrganizationNewRequest `json:"organizationNewRequest,omitempty"`
-	// fetch data from the table in a streaming manner: "organization_new_request"
-	OrganizationNewRequestsStream []*OrganizationNewRequest `json:"organizationNewRequestsStream"`
-	// fetch data from the table: "organizations"
-	Organizations []*Organizations `json:"organizations"`
-	// fetch data from the table: "organizations" using primary key columns
-	Organization *Organizations `json:"organization,omitempty"`
-	// fetch data from the table in a streaming manner: "organizations"
-	OrganizationsSteam []*Organizations `json:"organizationsSteam"`
-	// fetch data from the table: "pipeline_runs"
-	PipelineRuns []*PipelineRuns `json:"pipelineRuns"`
-	// fetch data from the table: "pipeline_runs" using primary key columns
-	PipelineRun *PipelineRuns `json:"pipelineRun,omitempty"`
-	// fetch data from the table in a streaming manner: "pipeline_runs"
-	PipelineRunsStream []*PipelineRuns `json:"pipelineRuns_stream"`
-	// fetch data from the table: "plans"
-	Plans []*Plans `json:"plans"`
-	// fetch data from the table: "plans" using primary key columns
-	Plan *Plans `json:"plan,omitempty"`
-	// fetch data from the table in a streaming manner: "plans"
-	PlansStream []*Plans `json:"plans_stream"`
-	// fetch data from the table: "regions"
-	Regions []*Regions `json:"regions"`
-	// fetch data from the table: "regions" using primary key columns
-	RegionsByPk *Regions `json:"regions_by_pk,omitempty"`
-	// fetch data from the table in a streaming manner: "regions"
-	RegionsStream []*Regions `json:"regions_stream"`
-	// fetch data from the table: "regions_allowed_organization"
-	RegionsAllowedOrganizations []*RegionsAllowedOrganization `json:"regionsAllowedOrganizations"`
-	// fetch data from the table: "regions_allowed_organization" using primary key columns
-	RegionsAllowedOrganization *RegionsAllowedOrganization `json:"regionsAllowedOrganization,omitempty"`
-	// fetch data from the table in a streaming manner: "regions_allowed_organization"
-	RegionsAllowedOrganizationsStream []*RegionsAllowedOrganization `json:"regionsAllowedOrganizationsStream"`
-	// fetch data from the table: "run_service"
-	RunServices []*RunService `json:"runServices"`
-	// fetch data from the table: "run_service" using primary key columns
-	RunService *RunService `json:"runService,omitempty"`
-	// fetch aggregated fields from the table: "run_service"
-	RunServicesAggregate *RunServiceAggregate `json:"runServicesAggregate"`
-	// fetch data from the table in a streaming manner: "run_service"
-	RunServiceStream []*RunService `json:"run_service_stream"`
-	// fetch data from the table: "software_versions"
-	SoftwareVersions []*SoftwareVersions `json:"softwareVersions"`
-	// fetch data from the table: "software_versions" using primary key columns
-	SoftwareVersion *SoftwareVersions `json:"softwareVersion,omitempty"`
-	// fetch data from the table in a streaming manner: "software_versions"
-	SoftwareVersionsStream []*SoftwareVersions `json:"softwareVersionsStream"`
-	// fetch data from the table: "unified_deployments"
-	UnifiedDeployments []*UnifiedDeployments `json:"unifiedDeployments"`
-	// fetch data from the table in a streaming manner: "unified_deployments"
-	UnifiedDeploymentsStream []*UnifiedDeployments `json:"unifiedDeployments_stream"`
-	// fetch data from the table: "storage.files"
-	Files []*Files `json:"files"`
-	// fetch data from the table: "storage.files" using primary key columns
-	File *Files `json:"file,omitempty"`
-	// fetch data from the table in a streaming manner: "storage.files"
-	FilesStream []*Files `json:"files_stream"`
-	// fetch data from the table: "support.attachment_drafts"
-	SupportAttachmentDrafts []*SupportAttachmentDrafts `json:"supportAttachmentDrafts"`
-	// fetch data from the table: "support.attachment_drafts" using primary key columns
-	SupportAttachmentDraft *SupportAttachmentDrafts `json:"supportAttachmentDraft,omitempty"`
-	// fetch aggregated fields from the table: "support.attachment_drafts"
-	SupportAttachmentDraftsAggregate *SupportAttachmentDraftsAggregate `json:"supportAttachmentDraftsAggregate"`
-	// fetch data from the table in a streaming manner: "support.attachment_drafts"
-	SupportAttachmentDraftsStream []*SupportAttachmentDrafts `json:"supportAttachmentDraftsStream"`
-	// fetch data from the table: "support.attachment_uploads"
-	SupportAttachmentUploads []*SupportAttachmentUploads `json:"supportAttachmentUploads"`
-	// fetch data from the table: "support.attachment_uploads" using primary key columns
-	SupportAttachmentUpload *SupportAttachmentUploads `json:"supportAttachmentUpload,omitempty"`
-	// fetch aggregated fields from the table: "support.attachment_uploads"
-	SupportAttachmentUploadsAggregate *SupportAttachmentUploadsAggregate `json:"supportAttachmentUploadsAggregate"`
-	// fetch data from the table in a streaming manner: "support.attachment_uploads"
-	SupportAttachmentUploadsStream []*SupportAttachmentUploads `json:"supportAttachmentUploads_stream"`
-	// fetch data from the table: "support.comments"
-	SupportComments []*SupportComments `json:"supportComments"`
-	// fetch data from the table: "support.comments" using primary key columns
-	SupportComment *SupportComments `json:"supportComment,omitempty"`
-	// fetch aggregated fields from the table: "support.comments"
-	SupportCommentsAggregate *SupportCommentsAggregate `json:"supportCommentsAggregate"`
-	// fetch data from the table in a streaming manner: "support.comments"
-	SupportCommentsStream []*SupportComments `json:"supportCommentsStream"`
-	// fetch data from the table: "support.severities"
-	SupportSeverities []*SupportSeverities `json:"supportSeverities"`
-	// fetch data from the table: "support.severities" using primary key columns
-	SupportSeverity *SupportSeverities `json:"supportSeverity,omitempty"`
-	// fetch aggregated fields from the table: "support.severities"
-	SupportSeveritiesAggregate *SupportSeveritiesAggregate `json:"supportSeveritiesAggregate"`
-	// fetch data from the table in a streaming manner: "support.severities"
-	SupportSeveritiesStream []*SupportSeverities `json:"supportSeveritiesStream"`
-	// fetch data from the table: "support.ticket_event_kinds"
-	SupportTicketEventKinds []*SupportTicketEventKinds `json:"supportTicketEventKinds"`
-	// fetch data from the table: "support.ticket_event_kinds" using primary key columns
-	SupportTicketEventKind *SupportTicketEventKinds `json:"supportTicketEventKind,omitempty"`
-	// fetch aggregated fields from the table: "support.ticket_event_kinds"
-	SupportTicketEventKindsAggregate *SupportTicketEventKindsAggregate `json:"supportTicketEventKindsAggregate"`
-	// fetch data from the table in a streaming manner: "support.ticket_event_kinds"
-	SupportTicketEventKindsStream []*SupportTicketEventKinds `json:"supportTicketEventKindsStream"`
-	// fetch data from the table: "support.ticket_events"
-	SupportTicketEvents []*SupportTicketEvents `json:"supportTicketEvents"`
-	// fetch data from the table: "support.ticket_events" using primary key columns
-	SupportTicketEvent *SupportTicketEvents `json:"supportTicketEvent,omitempty"`
-	// fetch aggregated fields from the table: "support.ticket_events"
-	SupportTicketEventsAggregate *SupportTicketEventsAggregate `json:"supportTicketEventsAggregate"`
-	// fetch data from the table in a streaming manner: "support.ticket_events"
-	SupportTicketEventsStream []*SupportTicketEvents `json:"supportTicketEventsStream"`
-	// fetch data from the table: "support.ticket_statuses"
-	SupportTicketStatuses []*SupportTicketStatuses `json:"supportTicketStatuses"`
-	// fetch data from the table: "support.ticket_statuses" using primary key columns
-	SupportTicketStatus *SupportTicketStatuses `json:"supportTicketStatus,omitempty"`
-	// fetch aggregated fields from the table: "support.ticket_statuses"
-	SupportTicketStatusesAggregate *SupportTicketStatusesAggregate `json:"supportTicketStatusesAggregate"`
-	// fetch data from the table in a streaming manner: "support.ticket_statuses"
-	SupportTicketStatusesStream []*SupportTicketStatuses `json:"supportTicketStatusesStream"`
-	// fetch data from the table: "support.ticket_transitions"
-	SupportTicketTransitions []*SupportTicketTransitions `json:"supportTicketTransitions"`
-	// fetch data from the table: "support.ticket_transitions" using primary key columns
-	SupportTicketTransition *SupportTicketTransitions `json:"supportTicketTransition,omitempty"`
-	// fetch aggregated fields from the table: "support.ticket_transitions"
-	SupportTicketTransitionsAggregate *SupportTicketTransitionsAggregate `json:"supportTicketTransitionsAggregate"`
-	// fetch data from the table in a streaming manner: "support.ticket_transitions"
-	SupportTicketTransitionsStream []*SupportTicketTransitions `json:"supportTicketTransitionsStream"`
-	// fetch data from the table: "support.tickets"
-	SupportTickets []*SupportTickets `json:"supportTickets"`
-	// fetch data from the table: "support.tickets" using primary key columns
-	SupportTicket *SupportTickets `json:"supportTicket,omitempty"`
-	// fetch aggregated fields from the table: "support.tickets"
-	SupportTicketsAggregate *SupportTicketsAggregate `json:"supportTicketsAggregate"`
-	// fetch data from the table in a streaming manner: "support.tickets"
-	SupportTicketsStream []*SupportTickets `json:"supportTicketsStream"`
 }
 
-// columns and relationships of "support.attachment_drafts"
+// Before creating a ticket, use insertSupportAttachmentDraft for the organization. Reserve uploads against its ID. Unsubmitted drafts expire after 48 hours.
 type SupportAttachmentDrafts struct {
 	ID              string    `json:"id"`
 	OrganizationID  string    `json:"organizationID"`
@@ -5359,7 +6445,7 @@ type SupportAttachmentDraftsStreamCursorValueInput struct {
 	CreatedAt       *time.Time `json:"createdAt,omitempty"`
 }
 
-// columns and relationships of "support.attachment_uploads"
+// Reserve a file with insertSupportAttachmentUpload using exactly one of draftID or ticketID. Upload through Storage to support_tickets_attachments with the reservation ID as the file ID and the same role. Complete or discard every draft upload before submitting.
 type SupportAttachmentUploads struct {
 	ID               string     `json:"id"`
 	TicketID         *string    `json:"ticketID,omitempty"`
@@ -5369,7 +6455,8 @@ type SupportAttachmentUploads struct {
 	CreatedAt        time.Time  `json:"createdAt"`
 	ClaimedAt        *time.Time `json:"claimedAt,omitempty"`
 	DraftID          *string    `json:"draftID,omitempty"`
-	DiscardedAt      *time.Time `json:"discardedAt,omitempty"`
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt *time.Time `json:"discardedAt,omitempty"`
 	// An object relationship
 	Draft *SupportAttachmentDrafts `json:"draft,omitempty"`
 	// An object relationship
@@ -5429,10 +6516,11 @@ type SupportAttachmentUploadsBoolExp struct {
 	CreatedAt        *TimestamptzComparisonExp          `json:"createdAt,omitempty"`
 	ClaimedAt        *TimestamptzComparisonExp          `json:"claimedAt,omitempty"`
 	DraftID          *UUIDComparisonExp                 `json:"draftID,omitempty"`
-	DiscardedAt      *TimestamptzComparisonExp          `json:"discardedAt,omitempty"`
-	Draft            *SupportAttachmentDraftsBoolExp    `json:"draft,omitempty"`
-	File             *FilesBoolExp                      `json:"file,omitempty"`
-	Ticket           *SupportTicketsBoolExp             `json:"ticket,omitempty"`
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt *TimestamptzComparisonExp       `json:"discardedAt,omitempty"`
+	Draft       *SupportAttachmentDraftsBoolExp `json:"draft,omitempty"`
+	File        *FilesBoolExp                   `json:"file,omitempty"`
+	Ticket      *SupportTicketsBoolExp          `json:"ticket,omitempty"`
 }
 
 // input type for inserting data into table "support.attachment_uploads"
@@ -5454,7 +6542,8 @@ type SupportAttachmentUploadsMaxFields struct {
 	CreatedAt        *time.Time `json:"createdAt,omitempty"`
 	ClaimedAt        *time.Time `json:"claimedAt,omitempty"`
 	DraftID          *string    `json:"draftID,omitempty"`
-	DiscardedAt      *time.Time `json:"discardedAt,omitempty"`
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt *time.Time `json:"discardedAt,omitempty"`
 }
 
 // order by max() on columns of table "support.attachment_uploads"
@@ -5467,7 +6556,8 @@ type SupportAttachmentUploadsMaxOrderBy struct {
 	CreatedAt        *OrderBy `json:"createdAt,omitempty"`
 	ClaimedAt        *OrderBy `json:"claimedAt,omitempty"`
 	DraftID          *OrderBy `json:"draftID,omitempty"`
-	DiscardedAt      *OrderBy `json:"discardedAt,omitempty"`
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt *OrderBy `json:"discardedAt,omitempty"`
 }
 
 // aggregate min on columns
@@ -5480,7 +6570,8 @@ type SupportAttachmentUploadsMinFields struct {
 	CreatedAt        *time.Time `json:"createdAt,omitempty"`
 	ClaimedAt        *time.Time `json:"claimedAt,omitempty"`
 	DraftID          *string    `json:"draftID,omitempty"`
-	DiscardedAt      *time.Time `json:"discardedAt,omitempty"`
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt *time.Time `json:"discardedAt,omitempty"`
 }
 
 // order by min() on columns of table "support.attachment_uploads"
@@ -5493,7 +6584,8 @@ type SupportAttachmentUploadsMinOrderBy struct {
 	CreatedAt        *OrderBy `json:"createdAt,omitempty"`
 	ClaimedAt        *OrderBy `json:"claimedAt,omitempty"`
 	DraftID          *OrderBy `json:"draftID,omitempty"`
-	DiscardedAt      *OrderBy `json:"discardedAt,omitempty"`
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt *OrderBy `json:"discardedAt,omitempty"`
 }
 
 // response of any mutation on the table "support.attachment_uploads"
@@ -5520,18 +6612,19 @@ type SupportAttachmentUploadsOnConflict struct {
 
 // Ordering options when selecting data from "support.attachment_uploads".
 type SupportAttachmentUploadsOrderBy struct {
-	ID               *OrderBy                        `json:"id,omitempty"`
-	TicketID         *OrderBy                        `json:"ticketID,omitempty"`
-	UploadedByUserID *OrderBy                        `json:"uploadedByUserID,omitempty"`
-	UploadedByRole   *OrderBy                        `json:"uploadedByRole,omitempty"`
-	UploaderName     *OrderBy                        `json:"uploaderName,omitempty"`
-	CreatedAt        *OrderBy                        `json:"createdAt,omitempty"`
-	ClaimedAt        *OrderBy                        `json:"claimedAt,omitempty"`
-	DraftID          *OrderBy                        `json:"draftID,omitempty"`
-	DiscardedAt      *OrderBy                        `json:"discardedAt,omitempty"`
-	Draft            *SupportAttachmentDraftsOrderBy `json:"draft,omitempty"`
-	File             *FilesOrderBy                   `json:"file,omitempty"`
-	Ticket           *SupportTicketsOrderBy          `json:"ticket,omitempty"`
+	ID               *OrderBy `json:"id,omitempty"`
+	TicketID         *OrderBy `json:"ticketID,omitempty"`
+	UploadedByUserID *OrderBy `json:"uploadedByUserID,omitempty"`
+	UploadedByRole   *OrderBy `json:"uploadedByRole,omitempty"`
+	UploaderName     *OrderBy `json:"uploaderName,omitempty"`
+	CreatedAt        *OrderBy `json:"createdAt,omitempty"`
+	ClaimedAt        *OrderBy `json:"claimedAt,omitempty"`
+	DraftID          *OrderBy `json:"draftID,omitempty"`
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt *OrderBy                        `json:"discardedAt,omitempty"`
+	Draft       *SupportAttachmentDraftsOrderBy `json:"draft,omitempty"`
+	File        *FilesOrderBy                   `json:"file,omitempty"`
+	Ticket      *SupportTicketsOrderBy          `json:"ticket,omitempty"`
 }
 
 // primary key columns input for table: support.attachment_uploads
@@ -5541,6 +6634,7 @@ type SupportAttachmentUploadsPkColumnsInput struct {
 
 // input type for updating data in table "support.attachment_uploads"
 type SupportAttachmentUploadsSetInput struct {
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
 	DiscardedAt *time.Time `json:"discardedAt,omitempty"`
 }
 
@@ -5562,7 +6656,8 @@ type SupportAttachmentUploadsStreamCursorValueInput struct {
 	CreatedAt        *time.Time `json:"createdAt,omitempty"`
 	ClaimedAt        *time.Time `json:"claimedAt,omitempty"`
 	DraftID          *string    `json:"draftID,omitempty"`
-	DiscardedAt      *time.Time `json:"discardedAt,omitempty"`
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt *time.Time `json:"discardedAt,omitempty"`
 }
 
 type SupportAttachmentUploadsUpdates struct {
@@ -5572,7 +6667,7 @@ type SupportAttachmentUploadsUpdates struct {
 	Where *SupportAttachmentUploadsBoolExp `json:"where"`
 }
 
-// columns and relationships of "support.comments"
+// Public ticket conversation. Reply with insertSupportComment using ticketID and body. A customer reply returns an active ticket to support. Do not include credentials.
 type SupportComments struct {
 	ID         string    `json:"id"`
 	TicketID   string    `json:"ticketID"`
@@ -5735,7 +6830,7 @@ type SupportCommentsStreamCursorValueInput struct {
 	CreatedAt  *time.Time `json:"createdAt,omitempty"`
 }
 
-// columns and relationships of "support.severities"
+// Impact levels for support requests. The organization plan determines which levels are available.
 type SupportSeverities struct {
 	Value       string `json:"value"`
 	Description string `json:"description"`
@@ -5804,7 +6899,7 @@ type SupportSeveritiesStreamCursorValueInput struct {
 	Description *string `json:"description,omitempty"`
 }
 
-// columns and relationships of "support.ticket_event_kinds"
+// Kinds of changes visible in ticket activity.
 type SupportTicketEventKinds struct {
 	Value       string `json:"value"`
 	Description string `json:"description"`
@@ -5873,7 +6968,7 @@ type SupportTicketEventKindsStreamCursorValueInput struct {
 	Description *string `json:"description,omitempty"`
 }
 
-// columns and relationships of "support.ticket_events"
+// Ticket activity history. Order by creation time to follow status, assignment and other changes.
 type SupportTicketEvents struct {
 	ID        string                      `json:"id"`
 	TicketID  string                      `json:"ticketID"`
@@ -6011,7 +7106,7 @@ type SupportTicketEventsStreamCursorValueInput struct {
 	CreatedAt *time.Time                   `json:"createdAt,omitempty"`
 }
 
-// columns and relationships of "support.ticket_statuses"
+// Workflow states of a support ticket. See supportTicketTransitions for allowed changes.
 type SupportTicketStatuses struct {
 	Value       string `json:"value"`
 	Description string `json:"description"`
@@ -6080,7 +7175,7 @@ type SupportTicketStatusesStreamCursorValueInput struct {
 	Description *string `json:"description,omitempty"`
 }
 
-// columns and relationships of "support.ticket_transitions"
+// Allowed ticket status changes. For customers, customerAllowed transitions happen automatically on a reply with insertSupportComment. Only support staff can set the status directly.
 type SupportTicketTransitions struct {
 	FromStatus      SupportTicketStatusesEnum `json:"fromStatus"`
 	ToStatus        SupportTicketStatusesEnum `json:"toStatus"`
@@ -6142,29 +7237,33 @@ type SupportTicketTransitionsStreamCursorValueInput struct {
 	CustomerAllowed *bool                      `json:"customerAllowed,omitempty"`
 }
 
-// columns and relationships of "support.tickets"
+// Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final.
 type SupportTickets struct {
-	ID                string                    `json:"id"`
-	Number            int64                     `json:"number"`
-	OrganizationID    string                    `json:"organizationID"`
-	OrganizationName  string                    `json:"organizationName"`
-	ProjectID         *string                   `json:"projectID,omitempty"`
-	ProjectName       *string                   `json:"projectName,omitempty"`
-	RequesterID       string                    `json:"requesterID"`
-	RequesterName     string                    `json:"requesterName"`
-	AssigneeID        *string                   `json:"assigneeID,omitempty"`
-	AssigneeName      *string                   `json:"assigneeName,omitempty"`
-	Title             string                    `json:"title"`
-	Description       string                    `json:"description"`
-	Severity          SupportSeveritiesEnum     `json:"severity"`
-	Services          []string                  `json:"services"`
-	Status            SupportTicketStatusesEnum `json:"status"`
-	Version           int64                     `json:"version"`
-	CreatedAt         time.Time                 `json:"createdAt"`
-	UpdatedAt         time.Time                 `json:"updatedAt"`
-	ResolvedAt        *time.Time                `json:"resolvedAt,omitempty"`
-	ClosedAt          *time.Time                `json:"closedAt,omitempty"`
-	AttachmentDraftID *string                   `json:"attachmentDraftID,omitempty"`
+	ID string `json:"id"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number           int64                 `json:"number"`
+	OrganizationID   string                `json:"organizationID"`
+	OrganizationName string                `json:"organizationName"`
+	ProjectID        *string               `json:"projectID,omitempty"`
+	ProjectName      *string               `json:"projectName,omitempty"`
+	RequesterID      string                `json:"requesterID"`
+	RequesterName    string                `json:"requesterName"`
+	AssigneeID       *string               `json:"assigneeID,omitempty"`
+	AssigneeName     *string               `json:"assigneeName,omitempty"`
+	Title            string                `json:"title"`
+	Description      string                `json:"description"`
+	Severity         SupportSeveritiesEnum `json:"severity"`
+	Services         []string              `json:"services"`
+	// Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+	Status SupportTicketStatusesEnum `json:"status"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+	Version    int64      `json:"version"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	UpdatedAt  time.Time  `json:"updatedAt"`
+	ResolvedAt *time.Time `json:"resolvedAt,omitempty"`
+	ClosedAt   *time.Time `json:"closedAt,omitempty"`
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+	AttachmentDraftID *string `json:"attachmentDraftID,omitempty"`
 	// An object relationship
 	Organization *Organizations `json:"organization"`
 	// An object relationship
@@ -6206,35 +7305,41 @@ type SupportTicketsAggregateFields struct {
 
 // aggregate avg on columns
 type SupportTicketsAvgFields struct {
-	Number  *float64 `json:"number,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number *float64 `json:"number,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	Version *float64 `json:"version,omitempty"`
 }
 
 // Boolean expression to filter rows from the table "support.tickets". All fields are combined with a logical 'AND'.
 type SupportTicketsBoolExp struct {
-	And                  []*SupportTicketsBoolExp                  `json:"_and,omitempty"`
-	Not                  *SupportTicketsBoolExp                    `json:"_not,omitempty"`
-	Or                   []*SupportTicketsBoolExp                  `json:"_or,omitempty"`
-	ID                   *UUIDComparisonExp                        `json:"id,omitempty"`
-	Number               *BigintComparisonExp                      `json:"number,omitempty"`
-	OrganizationID       *UUIDComparisonExp                        `json:"organizationID,omitempty"`
-	OrganizationName     *StringComparisonExp                      `json:"organizationName,omitempty"`
-	ProjectID            *UUIDComparisonExp                        `json:"projectID,omitempty"`
-	ProjectName          *StringComparisonExp                      `json:"projectName,omitempty"`
-	RequesterID          *UUIDComparisonExp                        `json:"requesterID,omitempty"`
-	RequesterName        *StringComparisonExp                      `json:"requesterName,omitempty"`
-	AssigneeID           *UUIDComparisonExp                        `json:"assigneeID,omitempty"`
-	AssigneeName         *StringComparisonExp                      `json:"assigneeName,omitempty"`
-	Title                *StringComparisonExp                      `json:"title,omitempty"`
-	Description          *StringComparisonExp                      `json:"description,omitempty"`
-	Severity             *SupportSeveritiesEnumComparisonExp       `json:"severity,omitempty"`
-	Services             *StringArrayComparisonExp                 `json:"services,omitempty"`
-	Status               *SupportTicketStatusesEnumComparisonExp   `json:"status,omitempty"`
-	Version              *IntComparisonExp                         `json:"version,omitempty"`
-	CreatedAt            *TimestamptzComparisonExp                 `json:"createdAt,omitempty"`
-	UpdatedAt            *TimestamptzComparisonExp                 `json:"updatedAt,omitempty"`
-	ResolvedAt           *TimestamptzComparisonExp                 `json:"resolvedAt,omitempty"`
-	ClosedAt             *TimestamptzComparisonExp                 `json:"closedAt,omitempty"`
+	And []*SupportTicketsBoolExp `json:"_and,omitempty"`
+	Not *SupportTicketsBoolExp   `json:"_not,omitempty"`
+	Or  []*SupportTicketsBoolExp `json:"_or,omitempty"`
+	ID  *UUIDComparisonExp       `json:"id,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number           *BigintComparisonExp                `json:"number,omitempty"`
+	OrganizationID   *UUIDComparisonExp                  `json:"organizationID,omitempty"`
+	OrganizationName *StringComparisonExp                `json:"organizationName,omitempty"`
+	ProjectID        *UUIDComparisonExp                  `json:"projectID,omitempty"`
+	ProjectName      *StringComparisonExp                `json:"projectName,omitempty"`
+	RequesterID      *UUIDComparisonExp                  `json:"requesterID,omitempty"`
+	RequesterName    *StringComparisonExp                `json:"requesterName,omitempty"`
+	AssigneeID       *UUIDComparisonExp                  `json:"assigneeID,omitempty"`
+	AssigneeName     *StringComparisonExp                `json:"assigneeName,omitempty"`
+	Title            *StringComparisonExp                `json:"title,omitempty"`
+	Description      *StringComparisonExp                `json:"description,omitempty"`
+	Severity         *SupportSeveritiesEnumComparisonExp `json:"severity,omitempty"`
+	Services         *StringArrayComparisonExp           `json:"services,omitempty"`
+	// Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+	Status *SupportTicketStatusesEnumComparisonExp `json:"status,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+	Version    *IntComparisonExp         `json:"version,omitempty"`
+	CreatedAt  *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	UpdatedAt  *TimestamptzComparisonExp `json:"updatedAt,omitempty"`
+	ResolvedAt *TimestamptzComparisonExp `json:"resolvedAt,omitempty"`
+	ClosedAt   *TimestamptzComparisonExp `json:"closedAt,omitempty"`
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
 	AttachmentDraftID    *UUIDComparisonExp                        `json:"attachmentDraftID,omitempty"`
 	Organization         *OrganizationsBoolExp                     `json:"organization,omitempty"`
 	Project              *AppsBoolExp                              `json:"project,omitempty"`
@@ -6248,12 +7353,13 @@ type SupportTicketsBoolExp struct {
 
 // input type for inserting data into table "support.tickets"
 type SupportTicketsInsertInput struct {
-	OrganizationID    *string                                    `json:"organizationID,omitempty"`
-	ProjectID         *string                                    `json:"projectID,omitempty"`
-	Title             *string                                    `json:"title,omitempty"`
-	Description       *string                                    `json:"description,omitempty"`
-	Severity          *SupportSeveritiesEnum                     `json:"severity,omitempty"`
-	Services          []string                                   `json:"services,omitempty"`
+	OrganizationID *string                `json:"organizationID,omitempty"`
+	ProjectID      *string                `json:"projectID,omitempty"`
+	Title          *string                `json:"title,omitempty"`
+	Description    *string                `json:"description,omitempty"`
+	Severity       *SupportSeveritiesEnum `json:"severity,omitempty"`
+	Services       []string               `json:"services,omitempty"`
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
 	AttachmentDraftID *string                                    `json:"attachmentDraftID,omitempty"`
 	Project           *AppsObjRelInsertInput                     `json:"project,omitempty"`
 	Attachments       *SupportAttachmentUploadsArrRelInsertInput `json:"attachments,omitempty"`
@@ -6262,46 +7368,52 @@ type SupportTicketsInsertInput struct {
 
 // aggregate max on columns
 type SupportTicketsMaxFields struct {
-	ID                *string    `json:"id,omitempty"`
-	Number            *int64     `json:"number,omitempty"`
-	OrganizationID    *string    `json:"organizationID,omitempty"`
-	OrganizationName  *string    `json:"organizationName,omitempty"`
-	ProjectID         *string    `json:"projectID,omitempty"`
-	ProjectName       *string    `json:"projectName,omitempty"`
-	RequesterID       *string    `json:"requesterID,omitempty"`
-	RequesterName     *string    `json:"requesterName,omitempty"`
-	AssigneeID        *string    `json:"assigneeID,omitempty"`
-	AssigneeName      *string    `json:"assigneeName,omitempty"`
-	Title             *string    `json:"title,omitempty"`
-	Description       *string    `json:"description,omitempty"`
-	Version           *int64     `json:"version,omitempty"`
-	CreatedAt         *time.Time `json:"createdAt,omitempty"`
-	UpdatedAt         *time.Time `json:"updatedAt,omitempty"`
-	ResolvedAt        *time.Time `json:"resolvedAt,omitempty"`
-	ClosedAt          *time.Time `json:"closedAt,omitempty"`
-	AttachmentDraftID *string    `json:"attachmentDraftID,omitempty"`
+	ID *string `json:"id,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number           *int64  `json:"number,omitempty"`
+	OrganizationID   *string `json:"organizationID,omitempty"`
+	OrganizationName *string `json:"organizationName,omitempty"`
+	ProjectID        *string `json:"projectID,omitempty"`
+	ProjectName      *string `json:"projectName,omitempty"`
+	RequesterID      *string `json:"requesterID,omitempty"`
+	RequesterName    *string `json:"requesterName,omitempty"`
+	AssigneeID       *string `json:"assigneeID,omitempty"`
+	AssigneeName     *string `json:"assigneeName,omitempty"`
+	Title            *string `json:"title,omitempty"`
+	Description      *string `json:"description,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+	Version    *int64     `json:"version,omitempty"`
+	CreatedAt  *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+	ResolvedAt *time.Time `json:"resolvedAt,omitempty"`
+	ClosedAt   *time.Time `json:"closedAt,omitempty"`
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+	AttachmentDraftID *string `json:"attachmentDraftID,omitempty"`
 }
 
 // aggregate min on columns
 type SupportTicketsMinFields struct {
-	ID                *string    `json:"id,omitempty"`
-	Number            *int64     `json:"number,omitempty"`
-	OrganizationID    *string    `json:"organizationID,omitempty"`
-	OrganizationName  *string    `json:"organizationName,omitempty"`
-	ProjectID         *string    `json:"projectID,omitempty"`
-	ProjectName       *string    `json:"projectName,omitempty"`
-	RequesterID       *string    `json:"requesterID,omitempty"`
-	RequesterName     *string    `json:"requesterName,omitempty"`
-	AssigneeID        *string    `json:"assigneeID,omitempty"`
-	AssigneeName      *string    `json:"assigneeName,omitempty"`
-	Title             *string    `json:"title,omitempty"`
-	Description       *string    `json:"description,omitempty"`
-	Version           *int64     `json:"version,omitempty"`
-	CreatedAt         *time.Time `json:"createdAt,omitempty"`
-	UpdatedAt         *time.Time `json:"updatedAt,omitempty"`
-	ResolvedAt        *time.Time `json:"resolvedAt,omitempty"`
-	ClosedAt          *time.Time `json:"closedAt,omitempty"`
-	AttachmentDraftID *string    `json:"attachmentDraftID,omitempty"`
+	ID *string `json:"id,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number           *int64  `json:"number,omitempty"`
+	OrganizationID   *string `json:"organizationID,omitempty"`
+	OrganizationName *string `json:"organizationName,omitempty"`
+	ProjectID        *string `json:"projectID,omitempty"`
+	ProjectName      *string `json:"projectName,omitempty"`
+	RequesterID      *string `json:"requesterID,omitempty"`
+	RequesterName    *string `json:"requesterName,omitempty"`
+	AssigneeID       *string `json:"assigneeID,omitempty"`
+	AssigneeName     *string `json:"assigneeName,omitempty"`
+	Title            *string `json:"title,omitempty"`
+	Description      *string `json:"description,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+	Version    *int64     `json:"version,omitempty"`
+	CreatedAt  *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+	ResolvedAt *time.Time `json:"resolvedAt,omitempty"`
+	ClosedAt   *time.Time `json:"closedAt,omitempty"`
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+	AttachmentDraftID *string `json:"attachmentDraftID,omitempty"`
 }
 
 // response of any mutation on the table "support.tickets"
@@ -6328,26 +7440,30 @@ type SupportTicketsOnConflict struct {
 
 // Ordering options when selecting data from "support.tickets".
 type SupportTicketsOrderBy struct {
-	ID                   *OrderBy                                  `json:"id,omitempty"`
-	Number               *OrderBy                                  `json:"number,omitempty"`
-	OrganizationID       *OrderBy                                  `json:"organizationID,omitempty"`
-	OrganizationName     *OrderBy                                  `json:"organizationName,omitempty"`
-	ProjectID            *OrderBy                                  `json:"projectID,omitempty"`
-	ProjectName          *OrderBy                                  `json:"projectName,omitempty"`
-	RequesterID          *OrderBy                                  `json:"requesterID,omitempty"`
-	RequesterName        *OrderBy                                  `json:"requesterName,omitempty"`
-	AssigneeID           *OrderBy                                  `json:"assigneeID,omitempty"`
-	AssigneeName         *OrderBy                                  `json:"assigneeName,omitempty"`
-	Title                *OrderBy                                  `json:"title,omitempty"`
-	Description          *OrderBy                                  `json:"description,omitempty"`
-	Severity             *OrderBy                                  `json:"severity,omitempty"`
-	Services             *OrderBy                                  `json:"services,omitempty"`
-	Status               *OrderBy                                  `json:"status,omitempty"`
-	Version              *OrderBy                                  `json:"version,omitempty"`
-	CreatedAt            *OrderBy                                  `json:"createdAt,omitempty"`
-	UpdatedAt            *OrderBy                                  `json:"updatedAt,omitempty"`
-	ResolvedAt           *OrderBy                                  `json:"resolvedAt,omitempty"`
-	ClosedAt             *OrderBy                                  `json:"closedAt,omitempty"`
+	ID *OrderBy `json:"id,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number           *OrderBy `json:"number,omitempty"`
+	OrganizationID   *OrderBy `json:"organizationID,omitempty"`
+	OrganizationName *OrderBy `json:"organizationName,omitempty"`
+	ProjectID        *OrderBy `json:"projectID,omitempty"`
+	ProjectName      *OrderBy `json:"projectName,omitempty"`
+	RequesterID      *OrderBy `json:"requesterID,omitempty"`
+	RequesterName    *OrderBy `json:"requesterName,omitempty"`
+	AssigneeID       *OrderBy `json:"assigneeID,omitempty"`
+	AssigneeName     *OrderBy `json:"assigneeName,omitempty"`
+	Title            *OrderBy `json:"title,omitempty"`
+	Description      *OrderBy `json:"description,omitempty"`
+	Severity         *OrderBy `json:"severity,omitempty"`
+	Services         *OrderBy `json:"services,omitempty"`
+	// Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+	Status *OrderBy `json:"status,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+	Version    *OrderBy `json:"version,omitempty"`
+	CreatedAt  *OrderBy `json:"createdAt,omitempty"`
+	UpdatedAt  *OrderBy `json:"updatedAt,omitempty"`
+	ResolvedAt *OrderBy `json:"resolvedAt,omitempty"`
+	ClosedAt   *OrderBy `json:"closedAt,omitempty"`
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
 	AttachmentDraftID    *OrderBy                                  `json:"attachmentDraftID,omitempty"`
 	Organization         *OrganizationsOrderBy                     `json:"organization,omitempty"`
 	Project              *AppsOrderBy                              `json:"project,omitempty"`
@@ -6358,19 +7474,25 @@ type SupportTicketsOrderBy struct {
 
 // aggregate stddev on columns
 type SupportTicketsStddevFields struct {
-	Number  *float64 `json:"number,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number *float64 `json:"number,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	Version *float64 `json:"version,omitempty"`
 }
 
 // aggregate stddev_pop on columns
 type SupportTicketsStddevPopFields struct {
-	Number  *float64 `json:"number,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number *float64 `json:"number,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	Version *float64 `json:"version,omitempty"`
 }
 
 // aggregate stddev_samp on columns
 type SupportTicketsStddevSampFields struct {
-	Number  *float64 `json:"number,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number *float64 `json:"number,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	Version *float64 `json:"version,omitempty"`
 }
 
@@ -6384,50 +7506,62 @@ type SupportTicketsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type SupportTicketsStreamCursorValueInput struct {
-	ID                *string                    `json:"id,omitempty"`
-	Number            *int64                     `json:"number,omitempty"`
-	OrganizationID    *string                    `json:"organizationID,omitempty"`
-	OrganizationName  *string                    `json:"organizationName,omitempty"`
-	ProjectID         *string                    `json:"projectID,omitempty"`
-	ProjectName       *string                    `json:"projectName,omitempty"`
-	RequesterID       *string                    `json:"requesterID,omitempty"`
-	RequesterName     *string                    `json:"requesterName,omitempty"`
-	AssigneeID        *string                    `json:"assigneeID,omitempty"`
-	AssigneeName      *string                    `json:"assigneeName,omitempty"`
-	Title             *string                    `json:"title,omitempty"`
-	Description       *string                    `json:"description,omitempty"`
-	Severity          *SupportSeveritiesEnum     `json:"severity,omitempty"`
-	Services          []string                   `json:"services,omitempty"`
-	Status            *SupportTicketStatusesEnum `json:"status,omitempty"`
-	Version           *int64                     `json:"version,omitempty"`
-	CreatedAt         *time.Time                 `json:"createdAt,omitempty"`
-	UpdatedAt         *time.Time                 `json:"updatedAt,omitempty"`
-	ResolvedAt        *time.Time                 `json:"resolvedAt,omitempty"`
-	ClosedAt          *time.Time                 `json:"closedAt,omitempty"`
-	AttachmentDraftID *string                    `json:"attachmentDraftID,omitempty"`
+	ID *string `json:"id,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number           *int64                 `json:"number,omitempty"`
+	OrganizationID   *string                `json:"organizationID,omitempty"`
+	OrganizationName *string                `json:"organizationName,omitempty"`
+	ProjectID        *string                `json:"projectID,omitempty"`
+	ProjectName      *string                `json:"projectName,omitempty"`
+	RequesterID      *string                `json:"requesterID,omitempty"`
+	RequesterName    *string                `json:"requesterName,omitempty"`
+	AssigneeID       *string                `json:"assigneeID,omitempty"`
+	AssigneeName     *string                `json:"assigneeName,omitempty"`
+	Title            *string                `json:"title,omitempty"`
+	Description      *string                `json:"description,omitempty"`
+	Severity         *SupportSeveritiesEnum `json:"severity,omitempty"`
+	Services         []string               `json:"services,omitempty"`
+	// Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+	Status *SupportTicketStatusesEnum `json:"status,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+	Version    *int64     `json:"version,omitempty"`
+	CreatedAt  *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+	ResolvedAt *time.Time `json:"resolvedAt,omitempty"`
+	ClosedAt   *time.Time `json:"closedAt,omitempty"`
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
+	AttachmentDraftID *string `json:"attachmentDraftID,omitempty"`
 }
 
 // aggregate sum on columns
 type SupportTicketsSumFields struct {
-	Number  *int64 `json:"number,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number *int64 `json:"number,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	Version *int64 `json:"version,omitempty"`
 }
 
 // aggregate var_pop on columns
 type SupportTicketsVarPopFields struct {
-	Number  *float64 `json:"number,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number *float64 `json:"number,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	Version *float64 `json:"version,omitempty"`
 }
 
 // aggregate var_samp on columns
 type SupportTicketsVarSampFields struct {
-	Number  *float64 `json:"number,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number *float64 `json:"number,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	Version *float64 `json:"version,omitempty"`
 }
 
 // aggregate variance on columns
 type SupportTicketsVarianceFields struct {
-	Number  *float64 `json:"number,omitempty"`
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number *float64 `json:"number,omitempty"`
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	Version *float64 `json:"version,omitempty"`
 }
 
@@ -6444,10 +7578,11 @@ type TimestamptzComparisonExp struct {
 	Nin    []*time.Time `json:"_nin,omitempty"`
 }
 
-// columns and relationships of "unified_deployments"
+// Read-only history combining deployments and pipeline builds. Filter by appId and order by createdAt descending. Use source to choose the log API.
 type UnifiedDeployments struct {
-	ID                  *string    `json:"id,omitempty"`
-	AppID               *string    `json:"appId,omitempty"`
+	ID    *string `json:"id,omitempty"`
+	AppID *string `json:"appId,omitempty"`
+	// For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
 	Source              *string    `json:"source,omitempty"`
 	CommitSha           *string    `json:"commitSHA,omitempty"`
 	CommitUserName      *string    `json:"commitUserName,omitempty"`
@@ -6463,27 +7598,29 @@ type UnifiedDeployments struct {
 
 // Boolean expression to filter rows from the table "unified_deployments". All fields are combined with a logical 'AND'.
 type UnifiedDeploymentsBoolExp struct {
-	And                 []*UnifiedDeploymentsBoolExp `json:"_and,omitempty"`
-	Not                 *UnifiedDeploymentsBoolExp   `json:"_not,omitempty"`
-	Or                  []*UnifiedDeploymentsBoolExp `json:"_or,omitempty"`
-	ID                  *UUIDComparisonExp           `json:"id,omitempty"`
-	AppID               *UUIDComparisonExp           `json:"appId,omitempty"`
-	Source              *StringComparisonExp         `json:"source,omitempty"`
-	CommitSha           *StringComparisonExp         `json:"commitSHA,omitempty"`
-	CommitUserName      *StringComparisonExp         `json:"commitUserName,omitempty"`
-	CommitUserAvatarURL *StringComparisonExp         `json:"commitUserAvatarUrl,omitempty"`
-	CommitMessage       *StringComparisonExp         `json:"commitMessage,omitempty"`
-	StartedAt           *TimestamptzComparisonExp    `json:"startedAt,omitempty"`
-	EndedAt             *TimestamptzComparisonExp    `json:"endedAt,omitempty"`
-	Status              *StringComparisonExp         `json:"status,omitempty"`
-	CreatedAt           *TimestamptzComparisonExp    `json:"createdAt,omitempty"`
-	App                 *AppsBoolExp                 `json:"app,omitempty"`
+	And   []*UnifiedDeploymentsBoolExp `json:"_and,omitempty"`
+	Not   *UnifiedDeploymentsBoolExp   `json:"_not,omitempty"`
+	Or    []*UnifiedDeploymentsBoolExp `json:"_or,omitempty"`
+	ID    *UUIDComparisonExp           `json:"id,omitempty"`
+	AppID *UUIDComparisonExp           `json:"appId,omitempty"`
+	// For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
+	Source              *StringComparisonExp      `json:"source,omitempty"`
+	CommitSha           *StringComparisonExp      `json:"commitSHA,omitempty"`
+	CommitUserName      *StringComparisonExp      `json:"commitUserName,omitempty"`
+	CommitUserAvatarURL *StringComparisonExp      `json:"commitUserAvatarUrl,omitempty"`
+	CommitMessage       *StringComparisonExp      `json:"commitMessage,omitempty"`
+	StartedAt           *TimestamptzComparisonExp `json:"startedAt,omitempty"`
+	EndedAt             *TimestamptzComparisonExp `json:"endedAt,omitempty"`
+	Status              *StringComparisonExp      `json:"status,omitempty"`
+	CreatedAt           *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	App                 *AppsBoolExp              `json:"app,omitempty"`
 }
 
 // Ordering options when selecting data from "unified_deployments".
 type UnifiedDeploymentsOrderBy struct {
-	ID                  *OrderBy     `json:"id,omitempty"`
-	AppID               *OrderBy     `json:"appId,omitempty"`
+	ID    *OrderBy `json:"id,omitempty"`
+	AppID *OrderBy `json:"appId,omitempty"`
+	// For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
 	Source              *OrderBy     `json:"source,omitempty"`
 	CommitSha           *OrderBy     `json:"commitSHA,omitempty"`
 	CommitUserName      *OrderBy     `json:"commitUserName,omitempty"`
@@ -6506,8 +7643,9 @@ type UnifiedDeploymentsStreamCursorInput struct {
 
 // Initial value of the column from where the streaming should start
 type UnifiedDeploymentsStreamCursorValueInput struct {
-	ID                  *string    `json:"id,omitempty"`
-	AppID               *string    `json:"appId,omitempty"`
+	ID    *string `json:"id,omitempty"`
+	AppID *string `json:"appId,omitempty"`
+	// For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
 	Source              *string    `json:"source,omitempty"`
 	CommitSha           *string    `json:"commitSHA,omitempty"`
 	CommitUserName      *string    `json:"commitUserName,omitempty"`
@@ -6632,6 +7770,60 @@ type UUIDComparisonExp struct {
 	Nin    []string `json:"_nin,omitempty"`
 }
 
+// What an API key may be used for. Values match the api_key_scope_types table.
+type APIKeyScope string
+
+const (
+	APIKeyScopeAiGateway APIKeyScope = "ai_gateway"
+)
+
+var AllAPIKeyScope = []APIKeyScope{
+	APIKeyScopeAiGateway,
+}
+
+func (e APIKeyScope) IsValid() bool {
+	switch e {
+	case APIKeyScopeAiGateway:
+		return true
+	}
+	return false
+}
+
+func (e APIKeyScope) String() string {
+	return string(e)
+}
+
+func (e *APIKeyScope) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = APIKeyScope(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid APIKeyScope", str)
+	}
+	return nil
+}
+
+func (e APIKeyScope) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *APIKeyScope) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e APIKeyScope) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 type CheckoutStatus string
 
 const (
@@ -6672,7 +7864,7 @@ func (e *CheckoutStatus) UnmarshalGQL(v any) error {
 }
 
 func (e CheckoutStatus) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CheckoutStatus) UnmarshalJSON(b []byte) error {
@@ -6689,12 +7881,26 @@ func (e CheckoutStatus) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// How to aggregate the chosen `FunctionsMetric`.
+//
+// `AVG` is implemented as a per-request ratio: `sum(metric) / sum(invocations)`.
+// This means `AVG/BYTES_SENT` is the average response size, `AVG/DURATION` is
+// the average response time, and `AVG/ERRORS` is the error rate.
+//
+// Not every combination is meaningful:
+//   - `INVOCATIONS + AVG` is rejected at runtime (the ratio is always 1).
+//   - `MAX`/`MIN` use `[$__range:]` as the outer subquery window in both
+//     resolvers, so the peak/trough is taken over the full selected range.
 type FunctionsAggregate string
 
 const (
+	// Per-request average: `sum(metric) / sum(invocations)`. Not valid for `metric: INVOCATIONS`.
 	FunctionsAggregateAvg FunctionsAggregate = "AVG"
+	// Peak rate observed during the selected window.
 	FunctionsAggregateMax FunctionsAggregate = "MAX"
+	// Trough rate observed during the selected window.
 	FunctionsAggregateMin FunctionsAggregate = "MIN"
+	// Sum the metric over the selected window.
 	FunctionsAggregateSum FunctionsAggregate = "SUM"
 )
 
@@ -6731,7 +7937,7 @@ func (e *FunctionsAggregate) UnmarshalGQL(v any) error {
 }
 
 func (e FunctionsAggregate) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FunctionsAggregate) UnmarshalJSON(b []byte) error {
@@ -6748,9 +7954,11 @@ func (e FunctionsAggregate) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// The underlying quantity to query from the functions histogram backend.
 type FunctionsHistogramMetric string
 
 const (
+	// Function execution time histogram, in seconds.
 	FunctionsHistogramMetricDuration FunctionsHistogramMetric = "DURATION"
 )
 
@@ -6784,7 +7992,7 @@ func (e *FunctionsHistogramMetric) UnmarshalGQL(v any) error {
 }
 
 func (e FunctionsHistogramMetric) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FunctionsHistogramMetric) UnmarshalJSON(b []byte) error {
@@ -6801,10 +8009,14 @@ func (e FunctionsHistogramMetric) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// Labels that may be passed to `groupBy` to split a metric into one series per
+// label value. Labels not listed here are summed across by default.
 type FunctionsLabel string
 
 const (
+	// HTTP method of the request (GET, POST, ...).
 	FunctionsLabelMethod FunctionsLabel = "METHOD"
+	// HTTP status code of the response.
 	FunctionsLabelStatus FunctionsLabel = "STATUS"
 )
 
@@ -6839,7 +8051,7 @@ func (e *FunctionsLabel) UnmarshalGQL(v any) error {
 }
 
 func (e FunctionsLabel) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FunctionsLabel) UnmarshalJSON(b []byte) error {
@@ -6856,12 +8068,17 @@ func (e FunctionsLabel) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// The underlying quantity to query from the functions metrics backend.
 type FunctionsMetric string
 
 const (
-	FunctionsMetricBytesSent   FunctionsMetric = "BYTES_SENT"
-	FunctionsMetricDuration    FunctionsMetric = "DURATION"
-	FunctionsMetricErrors      FunctionsMetric = "ERRORS"
+	// Total response bytes sent by functions.
+	FunctionsMetricBytesSent FunctionsMetric = "BYTES_SENT"
+	// Cumulative function execution time, in seconds.
+	FunctionsMetricDuration FunctionsMetric = "DURATION"
+	// Number of invocations that returned a 4xx or 5xx status.
+	FunctionsMetricErrors FunctionsMetric = "ERRORS"
+	// Number of function invocations (request count).
 	FunctionsMetricInvocations FunctionsMetric = "INVOCATIONS"
 )
 
@@ -6898,7 +8115,7 @@ func (e *FunctionsMetric) UnmarshalGQL(v any) error {
 }
 
 func (e FunctionsMetric) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FunctionsMetric) UnmarshalJSON(b []byte) error {
@@ -6959,7 +8176,7 @@ func (e *ServiceState) UnmarshalGQL(v any) error {
 }
 
 func (e ServiceState) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *ServiceState) UnmarshalJSON(b []byte) error {
@@ -7017,7 +8234,7 @@ func (e *AnnouncementsReadConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AnnouncementsReadConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AnnouncementsReadConstraint) UnmarshalJSON(b []byte) error {
@@ -7081,7 +8298,7 @@ func (e *AnnouncementsReadSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AnnouncementsReadSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AnnouncementsReadSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7136,7 +8353,7 @@ func (e *AnnouncementsReadUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AnnouncementsReadUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AnnouncementsReadUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -7206,7 +8423,7 @@ func (e *AnnouncementsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AnnouncementsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AnnouncementsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7223,6 +8440,267 @@ func (e AnnouncementsSelectColumn) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type APIKeyScopeTypesEnum string
+
+const (
+	// Access to the AI gateway
+	APIKeyScopeTypesEnumAiGateway APIKeyScopeTypesEnum = "ai_gateway"
+)
+
+var AllAPIKeyScopeTypesEnum = []APIKeyScopeTypesEnum{
+	APIKeyScopeTypesEnumAiGateway,
+}
+
+func (e APIKeyScopeTypesEnum) IsValid() bool {
+	switch e {
+	case APIKeyScopeTypesEnumAiGateway:
+		return true
+	}
+	return false
+}
+
+func (e APIKeyScopeTypesEnum) String() string {
+	return string(e)
+}
+
+func (e *APIKeyScopeTypesEnum) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = APIKeyScopeTypesEnum(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid apiKeyScopeTypes_enum", str)
+	}
+	return nil
+}
+
+func (e APIKeyScopeTypesEnum) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *APIKeyScopeTypesEnum) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e APIKeyScopeTypesEnum) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "api_key_scope_types"
+type APIKeyScopeTypesSelectColumn string
+
+const (
+	// column name
+	APIKeyScopeTypesSelectColumnValue APIKeyScopeTypesSelectColumn = "value"
+	// column name
+	APIKeyScopeTypesSelectColumnComment APIKeyScopeTypesSelectColumn = "comment"
+)
+
+var AllAPIKeyScopeTypesSelectColumn = []APIKeyScopeTypesSelectColumn{
+	APIKeyScopeTypesSelectColumnValue,
+	APIKeyScopeTypesSelectColumnComment,
+}
+
+func (e APIKeyScopeTypesSelectColumn) IsValid() bool {
+	switch e {
+	case APIKeyScopeTypesSelectColumnValue, APIKeyScopeTypesSelectColumnComment:
+		return true
+	}
+	return false
+}
+
+func (e APIKeyScopeTypesSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *APIKeyScopeTypesSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = APIKeyScopeTypesSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid apiKeyScopeTypes_select_column", str)
+	}
+	return nil
+}
+
+func (e APIKeyScopeTypesSelectColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *APIKeyScopeTypesSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e APIKeyScopeTypesSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "api_key_scopes"
+type APIKeyScopesSelectColumn string
+
+const (
+	// column name
+	APIKeyScopesSelectColumnID APIKeyScopesSelectColumn = "id"
+	// column name
+	APIKeyScopesSelectColumnAPIKeyID APIKeyScopesSelectColumn = "apiKeyID"
+	// column name
+	APIKeyScopesSelectColumnScopeOptions APIKeyScopesSelectColumn = "scopeOptions"
+	// One granted capability. To change permissions, create a replacement key with the required scopes.
+	APIKeyScopesSelectColumnScope APIKeyScopesSelectColumn = "scope"
+)
+
+var AllAPIKeyScopesSelectColumn = []APIKeyScopesSelectColumn{
+	APIKeyScopesSelectColumnID,
+	APIKeyScopesSelectColumnAPIKeyID,
+	APIKeyScopesSelectColumnScopeOptions,
+	APIKeyScopesSelectColumnScope,
+}
+
+func (e APIKeyScopesSelectColumn) IsValid() bool {
+	switch e {
+	case APIKeyScopesSelectColumnID, APIKeyScopesSelectColumnAPIKeyID, APIKeyScopesSelectColumnScopeOptions, APIKeyScopesSelectColumnScope:
+		return true
+	}
+	return false
+}
+
+func (e APIKeyScopesSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *APIKeyScopesSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = APIKeyScopesSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid api_key_scopes_select_column", str)
+	}
+	return nil
+}
+
+func (e APIKeyScopesSelectColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *APIKeyScopesSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e APIKeyScopesSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "api_keys"
+type APIKeysSelectColumn string
+
+const (
+	// column name
+	APIKeysSelectColumnID APIKeysSelectColumn = "id"
+	// column name
+	APIKeysSelectColumnOrganizationID APIKeysSelectColumn = "organizationID"
+	// column name
+	APIKeysSelectColumnCreatedBy APIKeysSelectColumn = "createdBy"
+	// column name
+	APIKeysSelectColumnCreatedByUserID APIKeysSelectColumn = "createdByUserID"
+	// column name
+	APIKeysSelectColumnCreatedByEmail APIKeysSelectColumn = "createdByEmail"
+	// column name
+	APIKeysSelectColumnCreatedByDisplayName APIKeysSelectColumn = "createdByDisplayName"
+	// column name
+	APIKeysSelectColumnDescription APIKeysSelectColumn = "description"
+	// column name
+	APIKeysSelectColumnCreatedAt APIKeysSelectColumn = "createdAt"
+	// Expiration instant. Check revocation as well as expiry before relying on a key.
+	APIKeysSelectColumnExpiresAt APIKeysSelectColumn = "expiresAt"
+	// When the key was revoked. A revoked key cannot be reactivated.
+	APIKeysSelectColumnRevokedAt APIKeysSelectColumn = "revokedAt"
+	// column name
+	APIKeysSelectColumnLastUsedAt APIKeysSelectColumn = "lastUsedAt"
+)
+
+var AllAPIKeysSelectColumn = []APIKeysSelectColumn{
+	APIKeysSelectColumnID,
+	APIKeysSelectColumnOrganizationID,
+	APIKeysSelectColumnCreatedBy,
+	APIKeysSelectColumnCreatedByUserID,
+	APIKeysSelectColumnCreatedByEmail,
+	APIKeysSelectColumnCreatedByDisplayName,
+	APIKeysSelectColumnDescription,
+	APIKeysSelectColumnCreatedAt,
+	APIKeysSelectColumnExpiresAt,
+	APIKeysSelectColumnRevokedAt,
+	APIKeysSelectColumnLastUsedAt,
+}
+
+func (e APIKeysSelectColumn) IsValid() bool {
+	switch e {
+	case APIKeysSelectColumnID, APIKeysSelectColumnOrganizationID, APIKeysSelectColumnCreatedBy, APIKeysSelectColumnCreatedByUserID, APIKeysSelectColumnCreatedByEmail, APIKeysSelectColumnCreatedByDisplayName, APIKeysSelectColumnDescription, APIKeysSelectColumnCreatedAt, APIKeysSelectColumnExpiresAt, APIKeysSelectColumnRevokedAt, APIKeysSelectColumnLastUsedAt:
+		return true
+	}
+	return false
+}
+
+func (e APIKeysSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *APIKeysSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = APIKeysSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid api_keys_select_column", str)
+	}
+	return nil
+}
+
+func (e APIKeysSelectColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *APIKeysSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e APIKeysSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 // select columns of table "app_state_history"
 type AppStateHistorySelectColumn string
 
@@ -7231,9 +8709,9 @@ const (
 	AppStateHistorySelectColumnID AppStateHistorySelectColumn = "id"
 	// column name
 	AppStateHistorySelectColumnAppID AppStateHistorySelectColumn = "appId"
-	// column name
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
 	AppStateHistorySelectColumnStateID AppStateHistorySelectColumn = "stateId"
-	// column name
+	// Optional transition details or failure reason. Check this when stateId is 8.
 	AppStateHistorySelectColumnMessage AppStateHistorySelectColumn = "message"
 	// column name
 	AppStateHistorySelectColumnCreatedAt AppStateHistorySelectColumn = "createdAt"
@@ -7273,7 +8751,7 @@ func (e *AppStateHistorySelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AppStateHistorySelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AppStateHistorySelectColumn) UnmarshalJSON(b []byte) error {
@@ -7296,18 +8774,21 @@ type AppsConstraint string
 const (
 	// unique or primary key constraint on columns "id"
 	AppsConstraintAppsPkey AppsConstraint = "apps_pkey"
+	// unique or primary key constraint on columns "parent_app_id", "branch_source_type", "branch_source_id", "github_repository_id"
+	AppsConstraintAppsParentAppIDBranchSourceRepoUniq AppsConstraint = "apps_parent_app_id_branch_source_repo_uniq"
 	// unique or primary key constraint on columns "subdomain"
 	AppsConstraintAppsSubdomainKey AppsConstraint = "apps_subdomain_key"
 )
 
 var AllAppsConstraint = []AppsConstraint{
 	AppsConstraintAppsPkey,
+	AppsConstraintAppsParentAppIDBranchSourceRepoUniq,
 	AppsConstraintAppsSubdomainKey,
 }
 
 func (e AppsConstraint) IsValid() bool {
 	switch e {
-	case AppsConstraintAppsPkey, AppsConstraintAppsSubdomainKey:
+	case AppsConstraintAppsPkey, AppsConstraintAppsParentAppIDBranchSourceRepoUniq, AppsConstraintAppsSubdomainKey:
 		return true
 	}
 	return false
@@ -7331,7 +8812,7 @@ func (e *AppsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e AppsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AppsConstraint) UnmarshalJSON(b []byte) error {
@@ -7352,38 +8833,44 @@ func (e AppsConstraint) MarshalJSON() ([]byte, error) {
 type AppsSelectColumn string
 
 const (
-	// column name
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
 	AppsSelectColumnID AppsSelectColumn = "id"
 	// column name
 	AppsSelectColumnCreatedAt AppsSelectColumn = "createdAt"
 	// column name
 	AppsSelectColumnUpdatedAt AppsSelectColumn = "updatedAt"
-	// column name
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
 	AppsSelectColumnName AppsSelectColumn = "name"
-	// column name
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
 	AppsSelectColumnSlug AppsSelectColumn = "slug"
-	// column name
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
 	AppsSelectColumnGithubRepositoryID AppsSelectColumn = "githubRepositoryId"
-	// column name
+	// Unique project identifier in service URLs. This is not the project UUID, name or slug.
 	AppsSelectColumnSubdomain AppsSelectColumn = "subdomain"
-	// column name
+	// Git branch to deploy from the linked repository. Defaults to main.
 	AppsSelectColumnRepositoryProductionBranch AppsSelectColumn = "repositoryProductionBranch"
 	// column name
 	AppsSelectColumnMetadataFunctions AppsSelectColumn = "metadataFunctions"
-	// column name
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	AppsSelectColumnDesiredState AppsSelectColumn = "desiredState"
 	// column name
 	AppsSelectColumnCreatorUserID AppsSelectColumn = "creatorUserId"
-	// column name
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
 	AppsSelectColumnNhostBaseFolder AppsSelectColumn = "nhostBaseFolder"
-	// column name
+	// Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
 	AppsSelectColumnIsLocked AppsSelectColumn = "isLocked"
-	// column name
+	// Explanation of a project restriction. A reason alone does not establish that the project is locked.
 	AppsSelectColumnIsLockedReason AppsSelectColumn = "isLockedReason"
-	// column name
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
 	AppsSelectColumnOrganizationID AppsSelectColumn = "organizationID"
-	// column name
+	// Whether pushes to the configured branch automatically trigger deployments.
 	AppsSelectColumnAutomaticDeploys AppsSelectColumn = "automaticDeploys"
+	// Parent project for a branch project. Null for a standalone project.
+	AppsSelectColumnParentAppID AppsSelectColumn = "parentAppId"
+	// column name
+	AppsSelectColumnBranchSourceType AppsSelectColumn = "branchSourceType"
+	// Identifier of the branch source, interpreted according to branchSourceType.
+	AppsSelectColumnBranchSourceID AppsSelectColumn = "branchSourceId"
 )
 
 var AllAppsSelectColumn = []AppsSelectColumn{
@@ -7403,11 +8890,14 @@ var AllAppsSelectColumn = []AppsSelectColumn{
 	AppsSelectColumnIsLockedReason,
 	AppsSelectColumnOrganizationID,
 	AppsSelectColumnAutomaticDeploys,
+	AppsSelectColumnParentAppID,
+	AppsSelectColumnBranchSourceType,
+	AppsSelectColumnBranchSourceID,
 }
 
 func (e AppsSelectColumn) IsValid() bool {
 	switch e {
-	case AppsSelectColumnID, AppsSelectColumnCreatedAt, AppsSelectColumnUpdatedAt, AppsSelectColumnName, AppsSelectColumnSlug, AppsSelectColumnGithubRepositoryID, AppsSelectColumnSubdomain, AppsSelectColumnRepositoryProductionBranch, AppsSelectColumnMetadataFunctions, AppsSelectColumnDesiredState, AppsSelectColumnCreatorUserID, AppsSelectColumnNhostBaseFolder, AppsSelectColumnIsLocked, AppsSelectColumnIsLockedReason, AppsSelectColumnOrganizationID, AppsSelectColumnAutomaticDeploys:
+	case AppsSelectColumnID, AppsSelectColumnCreatedAt, AppsSelectColumnUpdatedAt, AppsSelectColumnName, AppsSelectColumnSlug, AppsSelectColumnGithubRepositoryID, AppsSelectColumnSubdomain, AppsSelectColumnRepositoryProductionBranch, AppsSelectColumnMetadataFunctions, AppsSelectColumnDesiredState, AppsSelectColumnCreatorUserID, AppsSelectColumnNhostBaseFolder, AppsSelectColumnIsLocked, AppsSelectColumnIsLockedReason, AppsSelectColumnOrganizationID, AppsSelectColumnAutomaticDeploys, AppsSelectColumnParentAppID, AppsSelectColumnBranchSourceType, AppsSelectColumnBranchSourceID:
 		return true
 	}
 	return false
@@ -7431,7 +8921,7 @@ func (e *AppsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AppsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AppsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7452,19 +8942,19 @@ func (e AppsSelectColumn) MarshalJSON() ([]byte, error) {
 type AppsUpdateColumn string
 
 const (
-	// column name
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
 	AppsUpdateColumnName AppsUpdateColumn = "name"
-	// column name
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
 	AppsUpdateColumnSlug AppsUpdateColumn = "slug"
-	// column name
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
 	AppsUpdateColumnGithubRepositoryID AppsUpdateColumn = "githubRepositoryId"
-	// column name
+	// Git branch to deploy from the linked repository. Defaults to main.
 	AppsUpdateColumnRepositoryProductionBranch AppsUpdateColumn = "repositoryProductionBranch"
-	// column name
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
 	AppsUpdateColumnDesiredState AppsUpdateColumn = "desiredState"
-	// column name
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
 	AppsUpdateColumnNhostBaseFolder AppsUpdateColumn = "nhostBaseFolder"
-	// column name
+	// Whether pushes to the configured branch automatically trigger deployments.
 	AppsUpdateColumnAutomaticDeploys AppsUpdateColumn = "automaticDeploys"
 )
 
@@ -7504,7 +8994,7 @@ func (e *AppsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AppsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AppsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -7561,7 +9051,7 @@ func (e *AuthRefreshTokenTypesEnum) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokenTypesEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokenTypesEnum) UnmarshalJSON(b []byte) error {
@@ -7631,7 +9121,7 @@ func (e *AuthRefreshTokensSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthRefreshTokensSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthRefreshTokensSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7689,7 +9179,7 @@ func (e *AuthUserProvidersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserProvidersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserProvidersSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7750,7 +9240,7 @@ func (e *AuthUserSecurityKeysSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e AuthUserSecurityKeysSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *AuthUserSecurityKeysSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7771,17 +9261,17 @@ func (e AuthUserSecurityKeysSelectColumn) MarshalJSON() ([]byte, error) {
 type BackupsSelectColumn string
 
 const (
-	// column name
+	// Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
 	BackupsSelectColumnID BackupsSelectColumn = "id"
 	// column name
 	BackupsSelectColumnAppID BackupsSelectColumn = "appId"
-	// column name
+	// Backup size in bytes.
 	BackupsSelectColumnSize BackupsSelectColumn = "size"
 	// column name
 	BackupsSelectColumnCreatedAt BackupsSelectColumn = "createdAt"
 	// column name
 	BackupsSelectColumnCompletedAt BackupsSelectColumn = "completedAt"
-	// column name
+	// Check for successful completion before restoring. Inspect failureReason on failure.
 	BackupsSelectColumnStatus BackupsSelectColumn = "status"
 	// column name
 	BackupsSelectColumnFailureReason BackupsSelectColumn = "failureReason"
@@ -7826,7 +9316,7 @@ func (e *BackupsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BackupsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BackupsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -7886,7 +9376,7 @@ func (e *BillingReportTypeEnum) UnmarshalGQL(v any) error {
 }
 
 func (e BillingReportTypeEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingReportTypeEnum) UnmarshalJSON(b []byte) error {
@@ -7953,7 +9443,7 @@ func (e *BillingReportsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BillingReportsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingReportsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8023,7 +9513,7 @@ func (e *BillingResourcesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BillingResourcesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingResourcesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8077,7 +9567,7 @@ func (e *BillingTimeBasedUsageProductTypeEnum) UnmarshalGQL(v any) error {
 }
 
 func (e BillingTimeBasedUsageProductTypeEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingTimeBasedUsageProductTypeEnum) UnmarshalJSON(b []byte) error {
@@ -8141,7 +9631,7 @@ func (e *BillingTimeBasedUsageSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e BillingTimeBasedUsageSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *BillingTimeBasedUsageSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8153,6 +9643,118 @@ func (e *BillingTimeBasedUsageSelectColumn) UnmarshalJSON(b []byte) error {
 }
 
 func (e BillingTimeBasedUsageSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type BranchSourceTypesEnum string
+
+const (
+	// Branch created from a GitHub pull request
+	BranchSourceTypesEnumGithubPullRequest BranchSourceTypesEnum = "github_pull_request"
+)
+
+var AllBranchSourceTypesEnum = []BranchSourceTypesEnum{
+	BranchSourceTypesEnumGithubPullRequest,
+}
+
+func (e BranchSourceTypesEnum) IsValid() bool {
+	switch e {
+	case BranchSourceTypesEnumGithubPullRequest:
+		return true
+	}
+	return false
+}
+
+func (e BranchSourceTypesEnum) String() string {
+	return string(e)
+}
+
+func (e *BranchSourceTypesEnum) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = BranchSourceTypesEnum(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid branchSourceTypes_enum", str)
+	}
+	return nil
+}
+
+func (e BranchSourceTypesEnum) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *BranchSourceTypesEnum) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e BranchSourceTypesEnum) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "branch_source_types"
+type BranchSourceTypesSelectColumn string
+
+const (
+	// column name
+	BranchSourceTypesSelectColumnValue BranchSourceTypesSelectColumn = "value"
+	// column name
+	BranchSourceTypesSelectColumnComment BranchSourceTypesSelectColumn = "comment"
+)
+
+var AllBranchSourceTypesSelectColumn = []BranchSourceTypesSelectColumn{
+	BranchSourceTypesSelectColumnValue,
+	BranchSourceTypesSelectColumnComment,
+}
+
+func (e BranchSourceTypesSelectColumn) IsValid() bool {
+	switch e {
+	case BranchSourceTypesSelectColumnValue, BranchSourceTypesSelectColumnComment:
+		return true
+	}
+	return false
+}
+
+func (e BranchSourceTypesSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *BranchSourceTypesSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = BranchSourceTypesSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid branchSourceTypes_select_column", str)
+	}
+	return nil
+}
+
+func (e BranchSourceTypesSelectColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *BranchSourceTypesSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e BranchSourceTypesSelectColumn) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
@@ -8202,7 +9804,7 @@ func (e *CliTokensSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e CliTokensSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CliTokensSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8260,7 +9862,7 @@ func (e *ContinentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e ContinentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *ContinentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8324,7 +9926,7 @@ func (e *CountriesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e CountriesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CountriesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8382,7 +9984,7 @@ func (e *CursorOrdering) UnmarshalGQL(v any) error {
 }
 
 func (e CursorOrdering) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *CursorOrdering) UnmarshalJSON(b []byte) error {
@@ -8446,7 +10048,7 @@ func (e *DeploymentLogsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e DeploymentLogsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *DeploymentLogsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8555,7 +10157,7 @@ func (e *DeploymentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e DeploymentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *DeploymentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8610,7 +10212,7 @@ func (e *FeatureFlagsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e FeatureFlagsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FeatureFlagsConstraint) UnmarshalJSON(b []byte) error {
@@ -8677,7 +10279,7 @@ func (e *FeatureFlagsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FeatureFlagsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FeatureFlagsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8732,7 +10334,7 @@ func (e *FeatureFlagsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FeatureFlagsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FeatureFlagsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -8787,7 +10389,7 @@ func (e *FilesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e FilesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesConstraint) UnmarshalJSON(b []byte) error {
@@ -8872,7 +10474,7 @@ func (e *FilesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -8927,7 +10529,7 @@ func (e *FilesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e FilesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *FilesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -8985,7 +10587,7 @@ func (e *GithubAppInstallationsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e GithubAppInstallationsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *GithubAppInstallationsConstraint) UnmarshalJSON(b []byte) error {
@@ -9055,7 +10657,7 @@ func (e *GithubAppInstallationsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e GithubAppInstallationsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *GithubAppInstallationsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9110,7 +10712,7 @@ func (e *GithubAppInstallationsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e GithubAppInstallationsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *GithubAppInstallationsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9180,7 +10782,7 @@ func (e *GithubRepositoriesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e GithubRepositoriesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *GithubRepositoriesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9250,7 +10852,7 @@ func (e *OrderBy) UnmarshalGQL(v any) error {
 }
 
 func (e OrderBy) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrderBy) UnmarshalJSON(b []byte) error {
@@ -9313,7 +10915,7 @@ func (e *OrganizationCostsThresholdsEnum) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationCostsThresholdsEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationCostsThresholdsEnum) UnmarshalJSON(b []byte) error {
@@ -9371,7 +10973,7 @@ func (e *OrganizationMemberInvitesConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMemberInvitesConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMemberInvitesConstraint) UnmarshalJSON(b []byte) error {
@@ -9441,7 +11043,7 @@ func (e *OrganizationMemberInvitesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMemberInvitesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMemberInvitesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9496,7 +11098,7 @@ func (e *OrganizationMemberInvitesUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMemberInvitesUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMemberInvitesUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -9553,7 +11155,7 @@ func (e *OrganizationMembersRoleEnum) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMembersRoleEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMembersRoleEnum) UnmarshalJSON(b []byte) error {
@@ -9580,7 +11182,7 @@ const (
 	OrganizationMembersSelectColumnCreatedAt OrganizationMembersSelectColumn = "createdAt"
 	// column name
 	OrganizationMembersSelectColumnUpdatedAt OrganizationMembersSelectColumn = "updatedAt"
-	// column name
+	// Organization UUID. The GraphQL field is spelled organizatonID on membership records.
 	OrganizationMembersSelectColumnOrganizatonID OrganizationMembersSelectColumn = "organizatonID"
 	// column name
 	OrganizationMembersSelectColumnUserID OrganizationMembersSelectColumn = "userID"
@@ -9623,7 +11225,7 @@ func (e *OrganizationMembersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationMembersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationMembersSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9693,7 +11295,7 @@ func (e *OrganizationNewRequestSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationNewRequestSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationNewRequestSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9759,7 +11361,7 @@ func (e *OrganizationStatusEnum) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationStatusEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationStatusEnum) UnmarshalJSON(b []byte) error {
@@ -9790,9 +11392,9 @@ const (
 	OrganizationsSelectColumnName OrganizationsSelectColumn = "name"
 	// column name
 	OrganizationsSelectColumnSlug OrganizationsSelectColumn = "slug"
-	// column name
+	// Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
 	OrganizationsSelectColumnPlanID OrganizationsSelectColumn = "planID"
-	// column name
+	// Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
 	OrganizationsSelectColumnStatus OrganizationsSelectColumn = "status"
 	// column name
 	OrganizationsSelectColumnThreshold OrganizationsSelectColumn = "threshold"
@@ -9838,7 +11440,7 @@ func (e *OrganizationsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e OrganizationsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *OrganizationsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -9904,7 +11506,7 @@ func (e *PipelineRunStatusEnum) UnmarshalGQL(v any) error {
 }
 
 func (e PipelineRunStatusEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PipelineRunStatusEnum) UnmarshalJSON(b []byte) error {
@@ -9959,7 +11561,7 @@ func (e *PipelineRunsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e PipelineRunsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PipelineRunsConstraint) UnmarshalJSON(b []byte) error {
@@ -9994,9 +11596,9 @@ const (
 	PipelineRunsSelectColumnEndedAt PipelineRunsSelectColumn = "endedAt"
 	// column name
 	PipelineRunsSelectColumnStatus PipelineRunsSelectColumn = "status"
-	// column name
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
 	PipelineRunsSelectColumnInput PipelineRunsSelectColumn = "input"
-	// column name
+	// Progress details within the current pipeline status.
 	PipelineRunsSelectColumnSubstatus PipelineRunsSelectColumn = "substatus"
 	// column name
 	PipelineRunsSelectColumnMetadata PipelineRunsSelectColumn = "metadata"
@@ -10044,7 +11646,7 @@ func (e *PipelineRunsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e PipelineRunsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PipelineRunsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10099,7 +11701,7 @@ func (e *PipelineRunsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e PipelineRunsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PipelineRunsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -10128,7 +11730,7 @@ const (
 	PlansSelectColumnUpatedAt PlansSelectColumn = "upatedAt"
 	// column name
 	PlansSelectColumnName PlansSelectColumn = "name"
-	// column name
+	// Free organizations can request at most one live project at a time.
 	PlansSelectColumnIsFree PlansSelectColumn = "isFree"
 	// column name
 	PlansSelectColumnFeatureBackupEnabled PlansSelectColumn = "featureBackupEnabled"
@@ -10150,7 +11752,7 @@ const (
 	PlansSelectColumnDeprecated PlansSelectColumn = "deprecated"
 	// column name
 	PlansSelectColumnSLALevel PlansSelectColumn = "slaLevel"
-	// column name
+	// Ticket severities available to this organization. Match values to supportSeverities before submitting.
 	PlansSelectColumnSupportAllowedSeverities PlansSelectColumn = "supportAllowedSeverities"
 )
 
@@ -10199,7 +11801,7 @@ func (e *PlansSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e PlansSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *PlansSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10256,7 +11858,7 @@ func (e *RegionTypeEnum) UnmarshalGQL(v any) error {
 }
 
 func (e RegionTypeEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *RegionTypeEnum) UnmarshalJSON(b []byte) error {
@@ -10326,7 +11928,7 @@ func (e *RegionsAllowedOrganizationSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e RegionsAllowedOrganizationSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *RegionsAllowedOrganizationSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10357,13 +11959,13 @@ const (
 	RegionsSelectColumnIsGdprCompliant RegionsSelectColumn = "isGdprCompliant"
 	// column name
 	RegionsSelectColumnAWSName RegionsSelectColumn = "awsName"
-	// column name
+	// Whether the region is open for provisioning new projects.
 	RegionsSelectColumnActive RegionsSelectColumn = "active"
 	// column name
 	RegionsSelectColumnType RegionsSelectColumn = "type"
 	// column name
 	RegionsSelectColumnDescription RegionsSelectColumn = "description"
-	// column name
+	// Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
 	RegionsSelectColumnDomain RegionsSelectColumn = "domain"
 	// column name
 	RegionsSelectColumnName RegionsSelectColumn = "name"
@@ -10408,7 +12010,7 @@ func (e *RegionsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e RegionsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *RegionsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10429,7 +12031,7 @@ func (e RegionsSelectColumn) MarshalJSON() ([]byte, error) {
 type RunServiceSelectColumn string
 
 const (
-	// column name
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	RunServiceSelectColumnID RunServiceSelectColumn = "id"
 	// column name
 	RunServiceSelectColumnCreatedAt RunServiceSelectColumn = "createdAt"
@@ -10475,7 +12077,7 @@ func (e *RunServiceSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e RunServiceSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *RunServiceSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10535,7 +12137,7 @@ func (e *SLALevelEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SLALevelEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SLALevelEnum) UnmarshalJSON(b []byte) error {
@@ -10601,7 +12203,7 @@ func (e *SoftwareTypeEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SoftwareTypeEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SoftwareTypeEnum) UnmarshalJSON(b []byte) error {
@@ -10662,7 +12264,7 @@ func (e *SoftwareVersionsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SoftwareVersionsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SoftwareVersionsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10717,7 +12319,7 @@ func (e *SupportAttachmentDraftsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentDraftsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentDraftsConstraint) UnmarshalJSON(b []byte) error {
@@ -10784,7 +12386,7 @@ func (e *SupportAttachmentDraftsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentDraftsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentDraftsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10839,7 +12441,7 @@ func (e *SupportAttachmentDraftsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentDraftsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentDraftsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -10894,7 +12496,7 @@ func (e *SupportAttachmentUploadsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentUploadsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentUploadsConstraint) UnmarshalJSON(b []byte) error {
@@ -10931,7 +12533,7 @@ const (
 	SupportAttachmentUploadsSelectColumnClaimedAt SupportAttachmentUploadsSelectColumn = "claimedAt"
 	// column name
 	SupportAttachmentUploadsSelectColumnDraftID SupportAttachmentUploadsSelectColumn = "draftID"
-	// column name
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
 	SupportAttachmentUploadsSelectColumnDiscardedAt SupportAttachmentUploadsSelectColumn = "discardedAt"
 )
 
@@ -10973,7 +12575,7 @@ func (e *SupportAttachmentUploadsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentUploadsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentUploadsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -10994,7 +12596,7 @@ func (e SupportAttachmentUploadsSelectColumn) MarshalJSON() ([]byte, error) {
 type SupportAttachmentUploadsUpdateColumn string
 
 const (
-	// column name
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
 	SupportAttachmentUploadsUpdateColumnDiscardedAt SupportAttachmentUploadsUpdateColumn = "discardedAt"
 )
 
@@ -11028,7 +12630,7 @@ func (e *SupportAttachmentUploadsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportAttachmentUploadsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportAttachmentUploadsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -11083,7 +12685,7 @@ func (e *SupportCommentsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e SupportCommentsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportCommentsConstraint) UnmarshalJSON(b []byte) error {
@@ -11156,7 +12758,7 @@ func (e *SupportCommentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportCommentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportCommentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11211,7 +12813,7 @@ func (e *SupportCommentsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportCommentsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportCommentsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -11274,7 +12876,7 @@ func (e *SupportSeveritiesEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SupportSeveritiesEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportSeveritiesEnum) UnmarshalJSON(b []byte) error {
@@ -11332,7 +12934,7 @@ func (e *SupportSeveritiesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportSeveritiesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportSeveritiesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11395,7 +12997,7 @@ func (e *SupportTicketEventKindsEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketEventKindsEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketEventKindsEnum) UnmarshalJSON(b []byte) error {
@@ -11453,7 +13055,7 @@ func (e *SupportTicketEventKindsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketEventKindsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketEventKindsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11529,7 +13131,7 @@ func (e *SupportTicketEventsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketEventsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketEventsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11598,7 +13200,7 @@ func (e *SupportTicketStatusesEnum) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketStatusesEnum) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketStatusesEnum) UnmarshalJSON(b []byte) error {
@@ -11656,7 +13258,7 @@ func (e *SupportTicketStatusesSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketStatusesSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketStatusesSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11717,7 +13319,7 @@ func (e *SupportTicketTransitionsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketTransitionsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketTransitionsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11778,7 +13380,7 @@ func (e *SupportTicketsConstraint) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketsConstraint) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketsConstraint) UnmarshalJSON(b []byte) error {
@@ -11801,7 +13403,7 @@ type SupportTicketsSelectColumn string
 const (
 	// column name
 	SupportTicketsSelectColumnID SupportTicketsSelectColumn = "id"
-	// column name
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
 	SupportTicketsSelectColumnNumber SupportTicketsSelectColumn = "number"
 	// column name
 	SupportTicketsSelectColumnOrganizationID SupportTicketsSelectColumn = "organizationID"
@@ -11827,9 +13429,9 @@ const (
 	SupportTicketsSelectColumnSeverity SupportTicketsSelectColumn = "severity"
 	// column name
 	SupportTicketsSelectColumnServices SupportTicketsSelectColumn = "services"
-	// column name
+	// Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
 	SupportTicketsSelectColumnStatus SupportTicketsSelectColumn = "status"
-	// column name
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
 	SupportTicketsSelectColumnVersion SupportTicketsSelectColumn = "version"
 	// column name
 	SupportTicketsSelectColumnCreatedAt SupportTicketsSelectColumn = "createdAt"
@@ -11839,7 +13441,7 @@ const (
 	SupportTicketsSelectColumnResolvedAt SupportTicketsSelectColumn = "resolvedAt"
 	// column name
 	SupportTicketsSelectColumnClosedAt SupportTicketsSelectColumn = "closedAt"
-	// column name
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
 	SupportTicketsSelectColumnAttachmentDraftID SupportTicketsSelectColumn = "attachmentDraftID"
 )
 
@@ -11893,7 +13495,7 @@ func (e *SupportTicketsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -11948,7 +13550,7 @@ func (e *SupportTicketsUpdateColumn) UnmarshalGQL(v any) error {
 }
 
 func (e SupportTicketsUpdateColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *SupportTicketsUpdateColumn) UnmarshalJSON(b []byte) error {
@@ -11973,7 +13575,7 @@ const (
 	UnifiedDeploymentsSelectColumnID UnifiedDeploymentsSelectColumn = "id"
 	// column name
 	UnifiedDeploymentsSelectColumnAppID UnifiedDeploymentsSelectColumn = "appId"
-	// column name
+	// For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
 	UnifiedDeploymentsSelectColumnSource UnifiedDeploymentsSelectColumn = "source"
 	// column name
 	UnifiedDeploymentsSelectColumnCommitSha UnifiedDeploymentsSelectColumn = "commitSHA"
@@ -12033,7 +13635,7 @@ func (e *UnifiedDeploymentsSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e UnifiedDeploymentsSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UnifiedDeploymentsSelectColumn) UnmarshalJSON(b []byte) error {
@@ -12100,7 +13702,7 @@ func (e *UsersSelectColumn) UnmarshalGQL(v any) error {
 }
 
 func (e UsersSelectColumn) MarshalGQL(w io.Writer) {
-	fmt.Fprint(w, strconv.Quote(e.String()))
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
 func (e *UsersSelectColumn) UnmarshalJSON(b []byte) error {

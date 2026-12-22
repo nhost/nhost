@@ -65,10 +65,7 @@ By the end of this part, you'll have:
 First, we'll perform the database changes to set up the todos table with proper schema and relationships to users.
 
 In your Nhost project dashboard:
-1. Navigate to **Database**
-2. Click on **SQL Console**
-
-Enter the following SQL:
+Open **Database → SQL Console** and enter the following SQL:
 
 <Tabs>
 
@@ -107,22 +104,23 @@ CREATE TRIGGER update_todos_updated_at
   </TabItem>
 
   <TabItem label="UI">
-  ![Database SQL Editor](/images/tutorials/todos/1.png)
+  ![Database SQL Editor](/images/tutorials/todos/1.webp)
   </TabItem>
 
 
 </Tabs>
 
 :::caution
-Please make sure to enable **Track this** so that the new table todos is available through the auto-generated APIs
+Turn on **Track this**, then click **Run**. Tracking lets you grant GraphQL permissions on the `todos` table.
 :::
 
 
 
 ### Set Up Permissions
 
-It’s now time to set permission rules for the table you just created. With the table `todos` selected, click on **…**, followed by **Edit Permissions**.
-You will set permissions for the **user** role and actions **insert**, **select**, **update**, and **delete**.
+In **Database → Table editor & Browser**, select the `todos` table. Open the **⋯** menu next to it and choose **Edit Permissions**.
+
+In the `user` row, configure each action in the tabs below. Click **Save** after each action.
 
 <Tabs>
 
@@ -131,28 +129,28 @@ You will set permissions for the **user** role and actions **insert**, **select*
 When inserting permissions we are only allowing users to set the `title`, `details`, and `completed` columns as the rest of the columns are set automatically by the backend. The `user_id` column is configured as a preset to the currently authenticated user's ID using the `X-Hasura-User-Id` session variable. This ensures that each todo is associated with the user who created it.
 
 
-![Insert Permissions Configuration](/images/tutorials/todos/2.png)
+![Insert Permissions Configuration](/images/tutorials/todos/2.webp)
 </TabItem>
 
 <TabItem label="Select">
 
 For selecting (reading) todos, we are allowing to read all columns but only for rows where the `user_id` matches the authenticated user's ID. This ensures that users can only see their own todos.
 
-![Select Permissions Configuration](/images/tutorials/todos/3.png)
+![Select Permissions Configuration](/images/tutorials/todos/3.webp)
 </TabItem>
 
 <TabItem label="Update">
 
 When updating todos, we are allowing users to modify the `title`, `details`, and `completed` columns but only for rows where the `user_id` matches their own ID. This prevents users from modifying todos that do not belong to them.
 
-![Update Permissions Configuration](/images/tutorials/todos/4.png)
+![Update Permissions Configuration](/images/tutorials/todos/4.webp)
 </TabItem>
 
 <TabItem label="Delete">
 
 For deleting todos, we are allowing users to delete rows only where the `user_id` matches their own ID. This ensures that users cannot delete todos that belong to other users.
 
-![Delete Permissions Configuration](/images/tutorials/todos/5.png)
+![Delete Permissions Configuration](/images/tutorials/todos/5.webp)
 </TabItem>
 
 </Tabs>

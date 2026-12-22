@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import {
   CircleHelpIcon,
   CircleUserIcon,
@@ -9,14 +10,15 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { getAccountSettingsHref } from '@/constants/accountSettingsTabs';
 import {
   getSettingsPageRoute,
   orgPages,
   projectPages,
   projectSettingsPages,
   projectSubPagesBySlug,
-} from '@/features/command-palette/catalog';
-import type { CommandNode } from '@/features/command-palette/types';
+} from './catalog';
+import type { CommandNode } from './types';
 
 const iconClassName = 'h-4 w-4';
 
@@ -362,6 +364,7 @@ const subPageChildren: Record<
     'project-graphql',
     {
       playground: ['graphql', 'api', 'console'],
+      schema: ['graphql', 'schema', 'sdl', 'types', 'roles'],
       'remote-schemas': ['graphql', 'remote', 'schemas'],
       actions: ['graphql', 'mutations', 'webhooks', 'custom types'],
       metadata: ['graphql', 'metadata'],
@@ -640,17 +643,49 @@ const rawTree: CommandNode = {
       icon: <CircleUserIcon className={iconClassName} />,
       kind: 'page',
       path: '/account',
-      keywords: ['account', 'profile', 'settings'],
+      keywords: ['account', 'profile', 'settings', 'cookies'],
       gate: 'platform',
+      children: [
+        {
+          id: 'account-settings-authentication',
+          title: 'Authentication',
+          kind: 'setting',
+          path: getAccountSettingsHref('authentication'),
+          keywords: [
+            'security',
+            'password',
+            'mfa',
+            'multi-factor',
+            'passkeys',
+            'github',
+          ],
+          gate: 'platform',
+        },
+        {
+          id: 'account-settings-sessions',
+          title: 'Sessions',
+          kind: 'setting',
+          path: getAccountSettingsHref('sessions'),
+          keywords: ['security', 'sessions', 'devices', 'sign out'],
+          gate: 'platform',
+        },
+        {
+          id: 'account-settings-personal-access-tokens',
+          title: 'Personal access tokens',
+          kind: 'setting',
+          path: getAccountSettingsHref('personal-access-tokens'),
+          keywords: ['security', 'personal access tokens', 'pat', 'cli'],
+          gate: 'platform',
+        },
+      ],
     },
     {
       id: 'support',
-      title: 'Support',
+      title: 'Support tickets',
       icon: <CircleHelpIcon className={iconClassName} />,
       kind: 'page',
-      path: '/support',
-      scope: 'external',
-      keywords: ['support', 'help', 'contact'],
+      path: '/support/tickets',
+      keywords: ['support', 'tickets', 'help', 'contact'],
       gate: 'platform',
     },
     {

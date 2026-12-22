@@ -519,7 +519,7 @@ func (c *Connection) connectionExpirationTimer() (<-chan time.Time, func()) {
 func (c *Connection) drainConnectionAckWriteNotifications() {
 	for {
 		select {
-		case <-c.connectionAckWriteCh:
+		case <-c.connectionAckWriteCh: //nolint:errcheck // Discard stale notifications before sending a new ack.
 		default:
 			return
 		}

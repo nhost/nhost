@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface SettingsRowProps
@@ -22,8 +22,15 @@ export interface SettingsRowProps
  * Availability: title and description on the left, the button on the right.
  * Stacked rows get a divider between them.
  */
-const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
-  ({ className, title, description, action, ...props }, ref) => (
+function SettingsRow({
+  className,
+  title,
+  description,
+  action,
+  ref,
+  ...props
+}: SettingsRowProps & { ref?: React.Ref<HTMLDivElement> }) {
+  return (
     <div
       ref={ref}
       className={cn(
@@ -41,8 +48,7 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
 
       {action && <div className="flex shrink-0 items-center">{action}</div>}
     </div>
-  ),
-);
-SettingsRow.displayName = 'SettingsRow';
+  );
+}
 
 export { SettingsRow };

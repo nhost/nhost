@@ -10,11 +10,11 @@ rec {
   # huge dependency cones instead of substituting them from cache.nixos.org.
   go = prev.go_1_27.overrideAttrs (
     finalAttrs: previousAttrs: rec {
-      version = "1.27.4";
+      version = "1.27.5";
 
       src = final.fetchurl {
         url = "https://go.dev/dl/go${version}.src.tar.gz";
-        sha256 = "sha256-c8+4VxrsDAEXdofbhxY9Rqog6XeWcncokaoXZU2aYJk=";
+        sha256 = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
       };
 
     }
@@ -22,16 +22,17 @@ rec {
 
   buildGoModule = prev.buildGoModule.override { inherit go; };
 
+  # v2 drops the path:rule:line ignore format used by tools/betterleaks and CI.
   betterleaks = final.nhost.buildGoModule rec {
     pname = "betterleaks";
-    version = "1.8.1";
+    version = "1.10.1";
     src = final.fetchFromGitHub {
       owner = "betterleaks";
       repo = "betterleaks";
       rev = "v${version}";
-      sha256 = "sha256-TFWjGY5s1/X3JGCvXiK2n0mkedWvcwzOfWYkVBsFBg8=";
+      sha256 = "sha256-27u8JVp6KRfY9ZFTdN7dSooW4nt6dCDhfjFSU3YKajE=";
     };
-    vendorHash = "sha256-iawGHP22k96dnpoSMNxlMJ8aHZPOW1Mbaih6vAh3G94=";
+    vendorHash = "sha256-ro62XSWPEXLWxbs2iLZahlcZOaEYCLUZerat0PPtg34=";
     subPackages = [ "." ];
     env.CGO_ENABLED = 0;
     ldflags = [
@@ -51,16 +52,16 @@ rec {
 
   mcp-publisher = final.nhost.buildGoModule rec {
     pname = "mcp-publisher";
-    version = "1.8.1";
+    version = "1.8.36";
 
     src = final.fetchFromGitHub {
       owner = "modelcontextprotocol";
       repo = "registry";
       rev = "v${version}";
-      hash = "sha256-oFV7XCy3XtG7r7gdNvu8AQ6pxAy9RJMT2hQDa9o/E5Y=";
+      hash = "sha256-yUr1oVCy/zUD+PGDTRYNDLRymE9HwOXBgQ2fa72RUKo=";
     };
 
-    vendorHash = "sha256-VXlhv9dBLORtuwGdiyI9Gc4Jf9rQH90DU91knqFaRzA=";
+    vendorHash = "sha256-i7HzdLWYvZDUY9X/4qfSeuUb7mINZTT09SIgZ0a7UDg=";
     subPackages = [ "cmd/publisher" ];
     env.CGO_ENABLED = 0;
 
@@ -126,14 +127,14 @@ rec {
 
   golangci-lint = final.nhost.buildGoModule rec {
     pname = "golangci-lint";
-    version = "2.14.0";
+    version = "2.16.0";
     src = final.fetchFromGitHub {
       owner = "golangci";
       repo = "golangci-lint";
       rev = "v${version}";
-      sha256 = "sha256-HATA7JKHwEouM+8jYZbQrkX7p4gut4IpyTvcBexu/4o=";
+      sha256 = "sha256-MV8BIrJuQ+mmWYJtqPtbE9uoAO6L2aWWUa3YtKSJMRs=";
     };
-    vendorHash = "sha256-ekP/zDhYMpMG+tYAyYHNfLOCt/JkxrXUw1jHUEfsM8k=";
+    vendorHash = "sha256-WOcX/P3RmGvyDFk7kNF/AcBGQSQRkE+CyCcqaFGNUgc=";
     subPackages = [ "cmd/golangci-lint" ];
     ldflags = [
       "-s"
@@ -147,14 +148,14 @@ rec {
 
   golines = final.nhost.buildGoModule rec {
     pname = "golines";
-    version = "0.15.0";
+    version = "0.16.1";
     src = final.fetchFromGitHub {
       owner = "golangci";
       repo = "golines";
       rev = "v${version}";
-      sha256 = "sha256-gjm76dGbFTisQdiM0GAQJRcAreQUWIBuqYbLU2ruCNk=";
+      sha256 = "sha256-3oLSlwKaJQVtM2INiU56WaCGsEzDVDLxiahBN+3IzkY=";
     };
-    vendorHash = "sha256-cLzCpjifb0lc6UaDW2JZBQABixz98EJ4syLapX7I8y8=";
+    vendorHash = "sha256-MCoRDIG3M+xtgaY6/7W066ZxTarMV5bo/lUtxiHeNfs=";
     meta = with final.lib; {
       description = "A golang formatter that fixes long lines";
       homepage = "https://github.com/golangci/golines";
@@ -165,14 +166,14 @@ rec {
 
   govulncheck = final.nhost.buildGoModule rec {
     pname = "govulncheck";
-    version = "1.8.0";
+    version = "1.11.0";
     src = final.fetchFromGitHub {
       owner = "golang";
       repo = "vuln";
       rev = "v${version}";
-      sha256 = "sha256-OvgAEWf7WtPNXZEZYNeSqy7dZP9cF3wfQSt9WU79OIM=";
+      sha256 = "sha256-4PnN2EiWoTaKhjTfb53apEKACj4Pn5Tpo24OWaXRuOo=";
     };
-    vendorHash = "sha256-wSSxsmEzpFiaDfRsgFWOtA9UnoENm57VVltB+MA6y0E=";
+    vendorHash = "sha256-5ynuZoQWrj/cS7k3XUCEXX6jx/k3lqdJzkzNs7qiEvA=";
     subPackages = [ "cmd/govulncheck" ];
     doCheck = false;
   };
@@ -180,32 +181,27 @@ rec {
   gqlgen =
     (prev.gqlgen.override { inherit (final.nhost) buildGoModule; }).overrideAttrs
       (oldAttrs: rec {
-        version = "0.17.91";
+        version = "0.17.98";
         src = final.fetchFromGitHub {
           owner = "99designs";
           repo = "gqlgen";
           rev = "v${version}";
-          sha256 = "sha256-z4VCso3IxV8R9ov9qeyO9UH7DqExe1ybJF6eTaV7odI=";
+          sha256 = "sha256-GdsuSR4rY83ZPlYIq/ZSAdJbCVur2hpCN+mxSA4b0Ks=";
         };
-        # golang.org/x/tools < v0.50.0 can't decode the export data written by
-        # go 1.27.2 and breaks code generation. Drop once upstream bumps it.
-        patches = [ ./patches/gqlgen-x-tools-v0.50.0.patch ];
-        vendorHash = "sha256-pOr9U3UmiVV7FL4gDxBqgodY0HNdCLjvXucIY+/dS28=";
+        vendorHash = "sha256-Nrn/0PTyxP4Y0zW3SjIvqyJ8U392uFzE6RMe/OYDybQ=";
         doCheck = false;
       });
 
   gqlgenc = final.nhost.buildGoModule rec {
     pname = "gqlgenc";
-    version = "0.38.2";
+    version = "0.50.0";
     src = final.fetchFromGitHub {
       owner = "gqlgo";
       repo = pname;
       rev = "v${version}";
-      sha256 = "sha256-zb7hXGULyaLYEhcoJhirzlQCBblO3kPhCjp3obT6XTc=";
+      sha256 = "sha256-6N2inFMEyS4P0jSsCbGAhAIhswojqgzwTJmHBZNXVvI=";
     };
-    # See gqlgen above. Drop once upstream bumps golang.org/x/tools.
-    patches = [ ./patches/gqlgenc-x-tools-v0.50.0.patch ];
-    vendorHash = "sha256-anLcdB4D2ENbdjfm5K5tMCpVFnLaxPu+o1jCJklelE4=";
+    vendorHash = "sha256-5M5Eq0KAUCeWpVsIMEcTcPg5GieK12IhOvvdDlV/o/0=";
     doCheck = false;
     subPackages = [ "./." ];
     meta = with final.lib; {
@@ -239,13 +235,13 @@ rec {
   });
 
   oapi-codegen = prev.oapi-codegen.overrideAttrs (oldAttrs: rec {
-    version = "2.7.1";
+    version = "2.9.0";
     src = final.fetchFromGitHub {
       owner = "oapi-codegen";
       repo = "oapi-codegen";
       rev = "v${version}";
-      hash = "sha256-Yfw4hb5EOYvBxl95OpUdLS+ZfCi5cHhHUf2LPS9xp0U=";
+      hash = "sha256-lBfYZTr3YEwVsQO8YZ+z+5nmLlB9ehJWvUrrxUHM7AU=";
     };
-    vendorHash = "sha256-ecO8nmegFAvhsvMaQ3W0wCwqbF2jUn48nSIvQGhwwcc=";
+    vendorHash = "sha256-AgFmVUnSmstfe1l4leS+3Dt8eL3Lercj1+6MuWsjvqY=";
   });
 }

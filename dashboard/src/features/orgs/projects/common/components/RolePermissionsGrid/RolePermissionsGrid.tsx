@@ -71,6 +71,27 @@ function PermissionIcon({ access }: { access: RolePermissionAccess }) {
   }
 }
 
+function PermissionToggle({ row }: { row: RolePermissionRow }) {
+  return (
+    <fieldset
+      aria-label={row.role}
+      className="grid min-w-0 grid-cols-2 items-center"
+    >
+      <span className="truncate border-r p-2 text-sm">{row.role}</span>
+      <span className="inline-grid h-full w-full items-center p-0 text-center">
+        <CollapsibleTrigger asChild>
+          <button
+            type="button"
+            className="flex h-full w-full items-center justify-center rounded-none p-2 hover:bg-muted/50"
+          >
+            <PermissionIcon access={row.access} />
+          </button>
+        </CollapsibleTrigger>
+      </span>
+    </fieldset>
+  );
+}
+
 export default function RolePermissionsGrid({
   rows,
   expandedRole,
@@ -122,21 +143,7 @@ export default function RolePermissionsGrid({
               }
               className={cn(!isLast && 'border-b')}
             >
-              <div className="grid grid-cols-2 items-center">
-                <span className="truncate border-r p-2 text-sm">
-                  {row.role}
-                </span>
-                <span className="inline-grid h-full w-full items-center p-0 text-center">
-                  <CollapsibleTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex h-full w-full items-center justify-center rounded-none p-2 hover:bg-muted/50"
-                    >
-                      <PermissionIcon access={row.access} />
-                    </button>
-                  </CollapsibleTrigger>
-                </span>
-              </div>
+              <PermissionToggle row={row} />
               <CollapsibleContent>
                 <div className="border-t bg-muted/30 p-4">
                   <div className="flex flex-col gap-3">

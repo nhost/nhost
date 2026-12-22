@@ -27,7 +27,9 @@ work.
 Emails the local stack sends, such as sign-in links and codes, land in Mailhog
 at https://local.mailhog.local.nhost.run.
 
-Other commands in `frontend/`: `pnpm test`, `pnpm lint` and `pnpm build`.
+Other commands in `frontend/`: `pnpm test` and `pnpm build`.
+
+The template ships without a linter or formatter, so add the one you prefer.
 
 ## Sign-in methods
 

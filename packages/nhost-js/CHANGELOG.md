@@ -1,3 +1,66 @@
+## [@nhost/nhost-js@4.11.0] - 2026-12-21
+
+### 🚀 Features
+
+- *(auth)* Return state and issuer to OAuth2 consent pages (#5474)
+- *(auth)* Let OAuth2 consent pages grant a subset of scopes (#5479)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Keep PATs and OAuth2 grants on sign-out-all (#5442)
+- *(dashboard)* Upgrade the GraphQL playground to GraphiQL 6 and redesign it (#5446)
+- *(nhost-js)* Return the decoded session after a token refresh (#5460)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5410)
+- *(deps)* Update vulnerable dependencies (#5495)
+- *(deps)* Update vulnerable dependencies (#5506)
+- *(deps)* Update vulnerable dependencies (#5527)
+- *(deps)* Update vulnerable dependencies (#5557)
+- *(deps)* Update vulnerable dependencies (#5567)
+
+## [@nhost/nhost-js@4.10.0] - 2026-11-27
+
+### 🚀 Features
+
+- *(auth)* Elevate sessions using TOTP (#4612)
+- *(auth)* Elevate sessions using email OTP (#4665)
+- *(auth)* Elevate sessions using SMS OTP (#4831)
+- *(auth)* Type JWTs by purpose and add audience, sid and jti claims (#5240)
+
+
+### 🐛 Bug Fixes
+
+- *(nhost-js)* Prevent recursive refresh with custom auth URLs (#5243)
+- *(auth)* Type JWTs by purpose (#5114)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(ci)* Update dependencies due to CVEs (#5307)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5087)
+- *(deps)* Update vulnerable dependencies (#5098)
+- *(deps)* Update vulnerable dependencies (#5103)
+- *(deps)* Update vulnerable dependencies (#5123)
+- *(deps)* Update vulnerable dependencies (#5135)
+- *(deps)* Update vulnerable dependencies (#5226)
+- *(deps)* Update vulnerable dependencies (#5242)
+- *(deps)* Update vulnerable dependencies (#5256)
+- *(deps)* Fix workspace minimatch, glob and graphql-scalars audits (#5330)
+- *(deps)* Update vulnerable dependencies (#5398)
+
 ## [@nhost/nhost-js@4.9.0] - 2026-09-30
 
 ### 🚀 Features

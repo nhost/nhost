@@ -2,6 +2,7 @@ import type { ChangeEvent, KeyboardEvent, Ref } from 'react';
 import { useEffect } from 'react';
 import { Input } from '@/components/ui/v3/input';
 import { Textarea } from '@/components/ui/v3/textarea';
+import { isSpatialType } from '@/features/orgs/projects/database/dataGrid/utils/spatialTypeHelpers';
 import { CellResetButtons } from '@/features/orgs/projects/storage/dataGrid/components/CellResetButtons';
 import type { UnknownDataGridRow } from '@/features/orgs/projects/storage/dataGrid/components/DataGrid';
 import {
@@ -13,6 +14,8 @@ export type DataGridTextCellProps<
   TData extends UnknownDataGridRow = UnknownDataGridRow,
 > = CommonDataGridCellProps<TData, string | null>;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataGridTextCell<
   TData extends UnknownDataGridRow = UnknownDataGridRow,
 >({
@@ -34,7 +37,8 @@ export default function DataGridTextCell<
     baseType === 'character' ||
     baseType === 'character varying' ||
     baseType === 'json' ||
-    baseType === 'jsonb';
+    baseType === 'jsonb' ||
+    isSpatialType(baseType);
 
   const normalizedOptimisticValue =
     optimisticValue !== null && typeof optimisticValue === 'object'

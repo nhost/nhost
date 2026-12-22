@@ -1,9 +1,20 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.11/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "root": true,
   "javascript": { "formatter": { "quoteStyle": "single" }, "globals": [] },
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "ignoreUnknown": false },
+  "files": {
+    "ignoreUnknown": false,
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml",
+      "!packages/nhost-js/build",
+      "!packages/stripe-graphql-js/dev",
+      "!services/functions/example-*"
+    ]
+  },
   "formatter": {
     "enabled": true,
     "indentStyle": "space"
@@ -11,7 +22,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "complexity": {
         "useLiteralKeys": "off"
       },

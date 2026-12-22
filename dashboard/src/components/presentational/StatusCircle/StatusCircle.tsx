@@ -1,13 +1,7 @@
 import { cn } from '@/lib/utils';
 
 export type PipelineRunStatus =
-  | 'pending'
-  | 'running'
-  | 'succeeded'
-  | 'failed'
-  | 'aborted'
-  | undefined
-  | null;
+  'pending' | 'running' | 'succeeded' | 'failed' | 'aborted' | undefined | null;
 
 // Legacy deployment statuses (deprecated)
 export type DeploymentStatus =
@@ -19,9 +13,9 @@ export type DeploymentStatus =
   | undefined
   | null;
 
-export type StatusCircleProps = {
+export interface StatusCircleProps {
   status: PipelineRunStatus | DeploymentStatus;
-};
+}
 
 export default function StatusCircle({ status }: StatusCircleProps) {
   const base = 'w-1.5 h-1.5 rounded-full';

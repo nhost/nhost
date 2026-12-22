@@ -25,7 +25,10 @@ let
       ../../vendor
       ../../.golangci.yaml
       ../../govulncheck.yaml
+      (fs.fileFilter (f: f.hasExt "go") ../../internal/lib/graphqlschema)
+      ../../internal/lib/graphqlschema/testdata
       (fs.fileFilter (f: f.hasExt "go") ./.)
+      ./tools/storage_preview.html
       (fs.fileFilter (f: f.hasExt "go") ../../cli/mcp/graphql)
       (fs.fileFilter (f: f.hasExt "go") ../../internal/lib/oapi/middleware)
     ];
@@ -54,6 +57,11 @@ rec {
       nativeBuildInputs
       checkDeps
       ;
+
+    # The shared schema renderer is outside the service test subtree.
+    extraCheck = ''
+      go test ./internal/lib/graphqlschema
+    '';
   };
 
   devShell = nixops-lib.go.devShell {

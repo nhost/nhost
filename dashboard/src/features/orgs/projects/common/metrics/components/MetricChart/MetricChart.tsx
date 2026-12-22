@@ -49,6 +49,7 @@ export interface MetricChartProps {
 // zooms from a near-zero drag distance.
 const MIN_ZOOM_RANGE_MS = 10_000;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function MetricChart({
   data,
   accessors,

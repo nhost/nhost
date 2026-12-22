@@ -1,12 +1,11 @@
 /** biome-ignore-all lint/a11y/useSemanticElements: shadcn components */
 import { cva, type VariantProps } from 'class-variance-authority';
-import React from 'react';
-
-import { Button } from '@/components/ui/v3/button';
-import { controlHeight } from '@/components/ui/v3/control';
-import { Input } from '@/components/ui/v3/input';
-import { Textarea } from '@/components/ui/v3/textarea';
+import type React from 'react';
 import { cn } from '@/lib/utils';
+import { Button } from './button';
+import { controlHeight } from './control';
+import { Input } from './input';
+import { Textarea } from './textarea';
 
 function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
@@ -146,10 +145,12 @@ function InputGroupText({ className, ...props }: React.ComponentProps<'span'>) {
   );
 }
 
-const InputGroupInput = React.forwardRef<
-  React.ComponentRef<typeof Input>,
-  React.ComponentPropsWithoutRef<typeof Input>
->(({ className, wrapperClassName, ...props }, ref) => {
+function InputGroupInput({
+  className,
+  wrapperClassName,
+  ref,
+  ...props
+}: React.ComponentProps<typeof Input>) {
   return (
     <Input
       data-slot="input-group-control"
@@ -162,13 +163,15 @@ const InputGroupInput = React.forwardRef<
       {...props}
     />
   );
-});
-InputGroupInput.displayName = 'InputGroupInput';
+}
 
-const InputGroupTextarea = React.forwardRef<
-  HTMLTextAreaElement,
-  React.ComponentProps<'textarea'>
->(({ className, ...props }, ref) => {
+function InputGroupTextarea({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<'textarea'> & {
+  ref?: React.Ref<HTMLTextAreaElement>;
+}) {
   return (
     <Textarea
       data-slot="input-group-control"
@@ -180,8 +183,7 @@ const InputGroupTextarea = React.forwardRef<
       {...props}
     />
   );
-});
-InputGroupTextarea.displayName = 'InputGroupTextarea';
+}
 
 export {
   InputGroup,

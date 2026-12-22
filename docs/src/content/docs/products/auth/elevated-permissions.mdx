@@ -107,6 +107,7 @@ Signing in, including completing a TOTP MFA challenge, does not itself add the e
 - Email elevation codes expire after **10 minutes**; SMS elevation codes expire after **5 minutes**. Both are six-digit, single-use codes.
 - Only one email or SMS OTP can be outstanding per user. Requesting another code, including for sign-in or a phone-number change, replaces the previous one. When offering resend or switching methods, prompt for the newest code.
 - An incorrect or expired code returns `invalid-otp`. After **five incorrect attempts**, the code is invalidated and verification returns `otp-too-many-attempts`; request a new code to continue. Error concealment can replace this with a generic error.
+- An incorrect TOTP code returns `invalid-totp`. After **five incorrect codes**, verification returns `otp-too-many-attempts`; wait the number of seconds in the `Retry-After` response header and try again. Error concealment can replace this with a generic error that has no `Retry-After` header.
 
 ### API endpoints and SDK methods
 
@@ -124,11 +125,11 @@ All `/elevate/*` endpoints are subject to the brute-force [rate limit](/platform
 
 You can use the claim `x-hasura-auth-elevated` in exactly the same way you would normally use `X-Hasura-User-Id` for added security. For instance, the following permissions would allow users to see their data without any extra security:
 
-![example-select-permissions](/images/auth/elevated-permissions/select.png)
+![example-select-permissions](/images/auth/elevated-permissions/select.webp)
 
 While the following permissions would require them first to elevate their access in order to update them:
 
-![example-update-permissions](/images/auth/elevated-permissions/update.png)
+![example-update-permissions](/images/auth/elevated-permissions/update.webp)
 
 ## Protecting Auth data
 

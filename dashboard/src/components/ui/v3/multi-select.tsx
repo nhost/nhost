@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from 'lucide-react';
 import {
   type ComponentPropsWithoutRef,
@@ -11,7 +12,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Badge } from '@/components/ui/v3/badge';
+import { cn, isNotEmptyValue } from '@/lib/utils';
+import { Badge } from './badge';
 import {
   Command,
   CommandEmpty,
@@ -20,23 +22,18 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from '@/components/ui/v3/command';
-import { controlMinHeight, controlText } from '@/components/ui/v3/control';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/v3/popover';
-import { cn, isNotEmptyValue } from '@/lib/utils';
+} from './command';
+import { controlMinHeight, controlText } from './control';
+import { Popover, PopoverContent, PopoverTrigger } from './popover';
 
-type MultiSelectContextType = {
+interface MultiSelectContextType {
   open: boolean;
   setOpen: (open: boolean) => void;
   selectedValues: Set<string>;
   toggleValue: (value: string) => void;
   items: Map<string, ReactNode>;
   onItemAdded: (value: string, label: ReactNode) => void;
-};
+}
 const MultiSelectContext = createContext<MultiSelectContextType | null>(null);
 
 function useMultiSelectContext() {
@@ -146,6 +143,7 @@ export function MultiSelectTrigger({
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function MultiSelectValue({
   placeholder,
   clickToRemove = true,

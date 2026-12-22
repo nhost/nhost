@@ -20,12 +20,15 @@ let
       ../vendor
       ../.golangci.yaml
       ../govulncheck.yaml
+      (fs.fileFilter (f: f.hasExt "go") ../internal/lib/graphqlschema)
       (fs.fileFilter (f: f.hasExt "go") ./.)
       ./get_access_token.sh
       ./cert.sh
       ./test_certbot_magicdns_auth_hook.sh
       ./gqlgenc.yaml
       ./ssl/.ssl
+      ./cmd/cloud/cloud_schema.graphql
+      ./cmd/cloud/testdata
       ./cmd/config/testdata
       ./cmd/project/templates
       ./nhostclient/graphql/query
@@ -45,7 +48,6 @@ let
       ./mcp/resources/cloud_schema-with-mutations.graphql
       ./mcp/resources/nhost_toml_schema.cue
       ./cmd/mcp/testdata
-      ./mcp/graphql/testdata
 
       # constellation (used by `nhost schema` for SDL dump/diff)
       (fs.fileFilter (f: f.hasExt "go") ../services/constellation)
@@ -123,7 +125,6 @@ rec {
         bash
         dash
         nhost.certbot-full
-        python312Packages.certbot-dns-route53
         kubectl
         dnsutils
         shellcheck

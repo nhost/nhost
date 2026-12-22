@@ -1,12 +1,12 @@
 import { PostgreSQL, sql } from '@codemirror/lang-sql';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { githubDark, githubLight } from '@uiw/codemirror-theme-github';
-import CodeMirror from '@uiw/react-codemirror';
 import { ExpandIcon, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { DiscardChangesDialog } from '@/components/common/DiscardChangesDialog';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
+import { CodeEditor } from '@/components/ui/v3/code-editor';
 import { Combobox } from '@/components/ui/v3/combobox';
 import { CommandItem } from '@/components/ui/v3/command';
 import {
@@ -19,22 +19,23 @@ import {
 } from '@/components/ui/v3/dialog';
 import { Input } from '@/components/ui/v3/input';
 import { Label } from '@/components/ui/v3/label';
-import {
-  type BaseNativeQueryFormProps,
-  createNativeQueryFormSchema,
-  DEFAULT_VALUES,
-} from '@/features/orgs/projects/database/native-queries/components/BaseNativeQueryForm/BaseNativeQueryFormTypes';
 import { CreateLogicalModelForm } from '@/features/orgs/projects/database/native-queries/components/CreateLogicalModelForm';
 import { NativeQueryArgumentsSection } from '@/features/orgs/projects/database/native-queries/components/NativeQueryArgumentsSection';
 import type { NativeQueryFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 import { codeMirrorAppBackground } from '@/lib/codeMirrorAppTheme';
 import { useThemePreference } from '@/providers/Theme';
+import {
+  type BaseNativeQueryFormProps,
+  createNativeQueryFormSchema,
+  DEFAULT_VALUES,
+} from './BaseNativeQueryFormTypes';
 
 // Shared by both editors; a stable reference so CodeMirror doesn't reconfigure.
 const SQL_EXTENSIONS = [sql({ dialect: PostgreSQL }), codeMirrorAppBackground];
 
 export type { NativeQueryFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseNativeQueryForm({
   values = DEFAULT_VALUES,
   originalName,
@@ -210,7 +211,7 @@ export default function BaseNativeQueryForm({
                 name="code"
                 render={({ field }) => (
                   <div className="relative">
-                    <CodeMirror
+                    <CodeEditor
                       aria-label="SQL"
                       value={field.value}
                       height="180px"
@@ -243,7 +244,7 @@ export default function BaseNativeQueryForm({
                           </DialogDescription>
                         </DialogHeader>
                         <div className="min-h-0 flex-1 overflow-hidden">
-                          <CodeMirror
+                          <CodeEditor
                             aria-label="Expanded SQL editor"
                             value={field.value}
                             height="100%"

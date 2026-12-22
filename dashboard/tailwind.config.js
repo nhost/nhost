@@ -193,8 +193,12 @@ module.exports = {
         apps: '928px',
         '2.5xl': '720px',
       },
+      gridTemplateColumns: {
+        'support-ticket': '16rem minmax(0, 1fr)',
+      },
       minHeight: {
         38: '9.5rem',
+        112: '28rem',
       },
       paddingLeft: {
         'pl-1.5': '7px',
@@ -269,6 +273,7 @@ module.exports = {
       },
       animation: {
         blinking: 'blinking 1s infinite',
+        'cursor-blink': 'blinking 1s step-end -0.5s infinite',
         toastenter: 'enter 200ms ease-out',
         toastleave: 'leave 150ms ease-in forwards',
         progress: 'progress 1s infinite linear',

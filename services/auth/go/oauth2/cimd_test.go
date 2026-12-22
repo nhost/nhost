@@ -243,7 +243,7 @@ func TestFetchCIMDMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 					"redirect_uris": []string{serverURL + "/callback"},
 				}
 
-				json.NewEncoder(w).Encode(meta) //nolint:errcheck
+				writeCIMDResponse(t, w, meta)
 			}),
 		)
 		defer server.Close()
@@ -306,7 +306,7 @@ func TestFetchCIMDMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 					"redirect_uris": []string{"https://other.example.com/callback"},
 				}
 
-				json.NewEncoder(w).Encode(meta) //nolint:errcheck
+				writeCIMDResponse(t, w, meta)
 			}),
 		)
 		defer server.Close()
@@ -398,7 +398,7 @@ func TestFetchCIMDMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 					"client_secret": "should-not-be-here",
 				}
 
-				json.NewEncoder(w).Encode(meta) //nolint:errcheck
+				writeCIMDResponse(t, w, meta)
 			}),
 		)
 		defer server.Close()
@@ -435,7 +435,7 @@ func TestFetchCIMDMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 					"redirect_uris": []string{"https://evil.example.com/callback"},
 				}
 
-				json.NewEncoder(w).Encode(meta) //nolint:errcheck
+				writeCIMDResponse(t, w, meta)
 			}),
 		)
 		defer server.Close()
@@ -475,7 +475,7 @@ func TestFetchCIMDMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 					},
 				}
 
-				json.NewEncoder(w).Encode(meta) //nolint:errcheck
+				writeCIMDResponse(t, w, meta)
 			}),
 		)
 		defer server.Close()
@@ -511,7 +511,7 @@ func TestFetchCIMDMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 					"client_id": serverURL + "/client.json",
 				}
 
-				json.NewEncoder(w).Encode(meta) //nolint:errcheck
+				writeCIMDResponse(t, w, meta)
 			}),
 		)
 		defer server.Close()
@@ -605,7 +605,7 @@ func TestResolveCIMDClient(t *testing.T) { //nolint:maintidx
 
 			maps.Copy(meta, extraFields)
 
-			json.NewEncoder(w).Encode(meta) //nolint:errcheck
+			writeCIMDResponse(t, w, meta)
 		}
 	}
 
@@ -842,5 +842,13 @@ func TestResolveCIMDClient(t *testing.T) { //nolint:maintidx
 				t.Errorf("expected client_id %q, got %q", tc.clientID, got.ClientID)
 			}
 		})
+	}
+}
+
+func writeCIMDResponse(t *testing.T, w http.ResponseWriter, response any) {
+	t.Helper()
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		t.Errorf("encoding test response: %v", err)
 	}
 }

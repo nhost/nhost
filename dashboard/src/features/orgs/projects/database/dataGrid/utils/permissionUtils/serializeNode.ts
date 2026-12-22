@@ -1,4 +1,4 @@
-import type { RuleNode } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils/types';
+import type { RuleNode } from './types';
 
 function deepMerge(
   target: Record<string, unknown>,

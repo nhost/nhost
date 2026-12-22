@@ -1,4 +1,5 @@
 import { useDialog } from '@/components/common/DialogProvider';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import {
   SettingsCard,
   SettingsCardContent,
@@ -14,7 +15,6 @@ import {
 } from '@/features/orgs/projects/common/utils/generateAppServiceUrl';
 import { EditJwtSecretForm } from '@/features/orgs/projects/environmentVariables/settings/components/EditJwtSecretForm';
 import { MaskedValue } from '@/features/orgs/projects/environmentVariables/settings/components/MaskedValue';
-import { VariableGroup } from '@/features/orgs/projects/environmentVariables/settings/components/VariableGroup';
 import { getJwtSecretsWithoutFalsyValues } from '@/features/orgs/projects/environmentVariables/settings/utils/getJwtSecretsWithoutFalsyValues';
 import { useAppClient } from '@/features/orgs/projects/hooks/useAppClient';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
@@ -22,6 +22,7 @@ import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { useGetEnvironmentVariablesQuery } from '@/generated/graphql';
 import { getHasuraConsoleServiceUrl } from '@/utils/env';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SystemEnvironmentVariableSettings() {
   const appClient = useAppClient();
   const { project } = useProject();

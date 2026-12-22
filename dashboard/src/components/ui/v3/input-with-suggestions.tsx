@@ -9,13 +9,9 @@ import {
   useState,
 } from 'react';
 import { mergeRefs } from 'react-merge-refs';
-import { Input, type InputProps } from '@/components/ui/v3/input';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/v3/input-group';
 import { cn } from '@/lib/utils';
+import { Input, type InputProps } from './input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from './input-group';
 
 export interface InputSuggestion {
   /**
@@ -41,6 +37,10 @@ export interface InputWithSuggestionsProps
    */
   filterSuggestions?: boolean;
   /**
+   * Called after a suggestion is picked, with its `value`.
+   */
+  onSuggestionSelect?: (value: string) => void;
+  /**
    * Node rendered at the right end of the input (e.g. an info tooltip).
    */
   endAdornment?: ReactNode;
@@ -56,11 +56,13 @@ export interface InputWithSuggestionsProps
  * list opens on focus, typing, or click, and closes when focus leaves the
  * component. The suggestion options are intentionally not in the tab order.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function InputWithSuggestions({
   value,
   onChange,
   suggestions,
   filterSuggestions = true,
+  onSuggestionSelect,
   endAdornment,
   disabled,
   onFocus,
@@ -105,11 +107,13 @@ function InputWithSuggestions({
   function pickSuggestion(suggestionValue: string) {
     onChange(suggestionValue);
     close();
+    onSuggestionSelect?.(suggestionValue);
     // Note: keep focus on the input so typing/arrowing can continue and a
     // click or ArrowDown reopens the list.
     inputRef.current?.focus();
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (disabled) {
       return;

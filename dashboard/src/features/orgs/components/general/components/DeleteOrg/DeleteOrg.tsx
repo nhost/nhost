@@ -36,6 +36,7 @@ interface DeleteOrgFormValues {
   acknowledgeIrreversible: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DeleteOrg() {
   const router = useRouter();
   const { org } = useCurrentOrg();
@@ -112,7 +113,6 @@ export default function DeleteOrg() {
   return (
     <SettingsCard>
       <SettingsCardHeader
-        size="lg"
         title="Delete organization"
         description="Proceed with caution, as this action is irreversible and will permanently remove the organization."
         control={

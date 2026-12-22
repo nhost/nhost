@@ -8,10 +8,7 @@ import type {
 } from '@/utils/hasura-api/generated/schemas';
 
 export type ClientCustomTypeKind =
-  | 'scalar'
-  | 'enum'
-  | 'object'
-  | 'input_object';
+  'scalar' | 'enum' | 'object' | 'input_object';
 
 export interface ClientCustomType {
   kind: ClientCustomTypeKind;

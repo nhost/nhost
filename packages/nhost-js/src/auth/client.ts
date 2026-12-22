@@ -141,21 +141,13 @@ export interface AuthenticatorSelection {
  * The authenticator transports that can be used
  */
 export type AuthenticatorTransport =
-  | 'usb'
-  | 'nfc'
-  | 'ble'
-  | 'smart-card'
-  | 'hybrid'
-  | 'internal';
+  'usb' | 'nfc' | 'ble' | 'smart-card' | 'hybrid' | 'internal';
 
 /**
  * The attestation conveyance preference
  */
 export type ConveyancePreference =
-  | 'none'
-  | 'indirect'
-  | 'direct'
-  | 'enterprise';
+  'none' | 'indirect' | 'direct' | 'enterprise';
 
 /**
  * 
@@ -566,9 +558,7 @@ export interface PublicKeyCredentialDescriptor {
  * Hints to help guide the user through the experience
  */
 export type PublicKeyCredentialHints =
-  | 'security-key'
-  | 'client-device'
-  | 'hybrid';
+  'security-key' | 'client-device' | 'hybrid';
 
 /**
  * 
@@ -1203,14 +1193,14 @@ export interface SignInWebauthnVerifyRequest {
 /**
  * 
  @property refreshToken? (`string`) - Refresh token for the current session
- @property all? (`boolean`) - Sign out from all connected devices*/
+ @property all? (`boolean`) - Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.*/
 export interface SignOutRequest {
   /**
    * Refresh token for the current session
    */
   refreshToken?: string;
   /**
-   * Sign out from all connected devices
+   * Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.
    */
   all?: boolean;
 }
@@ -1521,8 +1511,7 @@ export interface User {
  * Which sign-in method to use
  */
 export type UserDeanonymizeRequestSignInMethod =
-  | 'email-password'
-  | 'passwordless';
+  'email-password' | 'passwordless';
 
 /**
  * 
@@ -1784,9 +1773,7 @@ export interface UserPasswordResetRequest {
  * A requirement for user verification for the operation
  */
 export type UserVerificationRequirement =
-  | 'required'
-  | 'preferred'
-  | 'discouraged';
+  'required' | 'preferred' | 'discouraged';
 
 /**
  * 
@@ -1822,10 +1809,10 @@ export interface VerifyAddSecurityKeyResponse {
 
 /**
  * 
- @property token? (`string`) - JWT token to verify*/
+ @property token? (`string`) - Session access token to verify*/
 export interface VerifyTokenRequest {
   /**
-   * JWT token to verify
+   * Session access token to verify
    */
   token?: string;
 }
@@ -1944,8 +1931,7 @@ export interface OAuth2DiscoveryResponse {
  *
  */
 export type OAuth2TokenRequestGrant_type =
-  | 'authorization_code'
-  | 'refresh_token';
+  'authorization_code' | 'refresh_token';
 
 /**
  * 
@@ -2086,8 +2072,7 @@ export interface OAuth2JWKSResponse {
  *
  */
 export type OAuth2RevokeRequestToken_type_hint =
-  | 'access_token'
-  | 'refresh_token';
+  'access_token' | 'refresh_token';
 
 /**
  * 
@@ -2118,8 +2103,7 @@ export interface OAuth2RevokeRequest {
  *
  */
 export type OAuth2IntrospectRequestToken_type_hint =
-  | 'access_token'
-  | 'refresh_token';
+  'access_token' | 'refresh_token';
 
 /**
  * 
@@ -2149,6 +2133,9 @@ export interface OAuth2IntrospectRequest {
 /**
  * 
  @property active (`boolean`) - 
+ @property aud? (`string[]`) - Audiences of an active access token, when present in the token.
+ @property jti? (`string`) - Unique identifier of an active access token, when present in the token.
+ @property sid? (`string`) - Nhost extension identifying the session backing an active access or refresh token.
  @property scope? (`string`) - 
  @property client_id? (`string`) - 
  @property sub? (`string`) - 
@@ -2161,6 +2148,18 @@ export interface OAuth2IntrospectResponse {
    *
    */
   active: boolean;
+  /**
+   * Audiences of an active access token, when present in the token.
+   */
+  aud?: string[];
+  /**
+   * Unique identifier of an active access token, when present in the token.
+   */
+  jti?: string;
+  /**
+   * Nhost extension identifying the session backing an active access or refresh token.
+   */
+  sid?: string;
   /**
    *
    */
@@ -2197,7 +2196,9 @@ export interface OAuth2IntrospectResponse {
     *    Format - uuid
  @property clientId (`string`) - 
  @property scopes (`string[]`) - 
- @property redirectUri (`string`) - */
+ @property redirectUri (`string`) - 
+ @property state? (`string`) - The non-empty state value from the authorization request, when provided.
+ @property issuer (`string`) - The OAuth2 issuer, matching the issuer in the discovery document.*/
 export interface OAuth2LoginResponse {
   /**
    *
@@ -2216,18 +2217,31 @@ export interface OAuth2LoginResponse {
    *
    */
   redirectUri: string;
+  /**
+   * The non-empty state value from the authorization request, when provided.
+   */
+  state?: string;
+  /**
+   * The OAuth2 issuer, matching the issuer in the discovery document.
+   */
+  issuer: string;
 }
 
 /**
  * 
  @property requestId (`string`) - 
-    *    Format - uuid*/
+    *    Format - uuid
+ @property scopes? (`string[]`) - Scopes to grant. Omit to grant all requested scopes. When provided, must be a non-empty subset of the requested scopes, with each scope listed once. Granted scopes keep their original request order. Empty selections, duplicate scopes and scopes not requested return invalid-request. Null or non-string values return schema-validation-error.*/
 export interface OAuth2LoginRequest {
   /**
    *
    *    Format - uuid
    */
   requestId: string;
+  /**
+   * Scopes to grant. Omit to grant all requested scopes. When provided, must be a non-empty subset of the requested scopes, with each scope listed once. Granted scopes keep their original request order. Empty selections, duplicate scopes and scopes not requested return invalid-request. Null or non-string values return schema-validation-error.
+   */
+  scopes?: string[];
 }
 
 /**
@@ -2277,10 +2291,7 @@ export type TicketQuery = string;
  * Type of the ticket
  */
 export type TicketTypeQuery =
-  | 'emailVerify'
-  | 'emailConfirmChange'
-  | 'signinPasswordless'
-  | 'passwordReset';
+  'emailVerify' | 'emailConfirmChange' | 'signinPasswordless' | 'passwordReset';
 
 /**
  * 
@@ -3130,7 +3141,7 @@ If the user already exists at callback time, they are redirected with `error=use
 
   /**
      Summary: Verify JWT token
-     Verify the validity of a JWT access token. If no request body is provided, the Authorization header will be used for verification.
+     Verify the validity of a session access token issued on sign-in. If no request body is provided, the Authorization header will be used for verification. Access tokens and ID tokens issued by the OAuth2 provider are rejected; verify OAuth2 access tokens with /oauth2/introspect instead.
 
      This method may return different T based on the response code:
      - 200: string

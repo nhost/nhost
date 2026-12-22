@@ -68,14 +68,14 @@ describe('password reset layout, through a change', () => {
 
     await submit('a new password');
 
-    expect(container.innerText).toContain('Password changed');
+    expect(container.textContent).toContain('Password changed');
 
     // What Next renders under the layout once the action has cleared the
     // session.
     await render(<p>This link no longer works</p>);
 
-    expect(container.innerText).toContain('Password changed');
-    expect(container.innerText).not.toContain('This link no longer works');
+    expect(container.textContent).toContain('Password changed');
+    expect(container.textContent).not.toContain('This link no longer works');
   });
 
   // The proxy keeps a reset link's session on this page until a password is

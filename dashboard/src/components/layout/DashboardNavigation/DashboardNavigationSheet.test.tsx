@@ -1,8 +1,8 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import DashboardNavigationSheet from '@/components/layout/DashboardNavigation/DashboardNavigationSheet';
 import { mockRouter } from '@/tests/mocks';
 import { act, render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
+import DashboardNavigationSheet from './DashboardNavigationSheet';
 
 const useOrgsMock = vi.hoisted(() => vi.fn());
 const useProjectMock = vi.hoisted(() => vi.fn());

@@ -53,7 +53,11 @@ func authFn(
 
 func setupRouter(logger *slog.Logger) (*gin.Engine, error) {
 	ctrl := controller.NewController()
-	handler := api.NewStrictHandler(ctrl, []api.StrictMiddlewareFunc{})
+	handler := api.NewStrictHandlerWithOptions(ctrl, nil, api.StrictGinServerOptions{
+		RequestErrorHandlerFunc:  oapi.RecordRequestError,
+		HandlerErrorFunc:         oapi.RecordInternalError,
+		ResponseErrorHandlerFunc: oapi.RecordInternalError,
+	})
 
 	swagger, err := api.GetSpec()
 	if err != nil {

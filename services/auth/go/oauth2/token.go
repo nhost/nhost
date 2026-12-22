@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nhost/nhost/services/auth/go/api"
 	"github.com/nhost/nhost/services/auth/go/sql"
+	"github.com/nhost/nhost/services/auth/go/tokenpurpose"
 )
 
 var errUserLacksRequestedRole = errors.New("user does not have the requested graphql role")
@@ -96,9 +97,12 @@ func (p *Provider) ValidateCodeExchange(
 func (p *Provider) IssueTokensFromCode(
 	ctx context.Context,
 	validated *ValidatedCodeExchange,
+	metadata []byte,
 	logger *slog.Logger,
 ) (*api.OAuth2TokenResponse, *Error) {
-	return p.issueTokens(ctx, validated.CodeHash, validated.UserID, validated.AuthReq, logger)
+	return p.issueTokens(
+		ctx, validated.CodeHash, validated.UserID, validated.AuthReq, metadata, logger,
+	)
 }
 
 // ValidatedRefreshGrant holds the validated state of a refresh token grant,
@@ -164,8 +168,8 @@ func (p *Provider) IssueTokensFromRefresh( //nolint:funlen
 	accessTokenTTL := time.Duration(p.config.AccessTokenTTL) * time.Second
 	refreshTokenTTL := time.Duration(p.config.RefreshTokenTTL) * time.Second
 
-	accessToken, err := p.createAccessToken(
-		ctx, rt.UserID, rt.ClientID, rt.Scopes, accessTokenTTL, logger,
+	claims, err := p.buildAccessTokenClaims(
+		ctx, rt.UserID, rt.ClientID, rt.Scopes, logger,
 	)
 	if err != nil {
 		if errors.Is(err, errUserLacksRequestedRole) {
@@ -179,6 +183,12 @@ func (p *Provider) IssueTokensFromRefresh( //nolint:funlen
 
 		logger.ErrorContext(ctx, "error creating OAuth2 access token", logError(err))
 
+		return nil, &Error{Err: "server_error", Description: "Internal server error"}
+	}
+
+	accessToken, err := p.signAccessToken(claims, rt.ID, accessTokenTTL)
+	if err != nil {
+		logger.ErrorContext(ctx, "error signing OAuth2 access token", logError(err))
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
 	}
 
@@ -239,13 +249,14 @@ func (p *Provider) issueTokens( //nolint:funlen
 	codeHash string,
 	userID uuid.UUID,
 	authReq sql.AuthOauth2AuthRequest,
+	metadata []byte,
 	logger *slog.Logger,
 ) (*api.OAuth2TokenResponse, *Error) {
 	accessTokenTTL := time.Duration(p.config.AccessTokenTTL) * time.Second
 	refreshTokenTTL := time.Duration(p.config.RefreshTokenTTL) * time.Second
 
-	accessToken, err := p.createAccessToken(
-		ctx, userID, authReq.ClientID, authReq.Scopes, accessTokenTTL, logger,
+	claims, err := p.buildAccessTokenClaims(
+		ctx, userID, authReq.ClientID, authReq.Scopes, logger,
 	)
 	if err != nil {
 		if errors.Is(err, errUserLacksRequestedRole) {
@@ -265,7 +276,7 @@ func (p *Provider) issueTokens( //nolint:funlen
 	refreshToken := uuid.NewString()
 	refreshTokenHash := HashToken(refreshToken)
 
-	_, err = p.db.ConsumeOAuth2CodeAndInsertRefreshToken(
+	rt, err := p.db.ConsumeOAuth2CodeAndInsertRefreshToken(
 		ctx,
 		sql.ConsumeOAuth2CodeAndInsertRefreshTokenParams{
 			CodeHash:  codeHash,
@@ -274,6 +285,7 @@ func (p *Provider) issueTokens( //nolint:funlen
 			UserID:    userID,
 			Scopes:    authReq.Scopes,
 			ExpiresAt: sql.TimestampTz(time.Now().Add(refreshTokenTTL)),
+			Metadata:  metadata,
 		},
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -283,6 +295,12 @@ func (p *Provider) issueTokens( //nolint:funlen
 
 	if err != nil {
 		logger.ErrorContext(ctx, "error consuming code and inserting refresh token", logError(err))
+		return nil, &Error{Err: "server_error", Description: "Internal server error"}
+	}
+
+	accessToken, err := p.signAccessToken(claims, rt.ID, accessTokenTTL)
+	if err != nil {
+		logger.ErrorContext(ctx, "error signing OAuth2 access token", logError(err))
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
 	}
 
@@ -320,27 +338,45 @@ func (p *Provider) issueTokens( //nolint:funlen
 	return resp, nil
 }
 
-func (p *Provider) createAccessToken(
+func (p *Provider) buildAccessTokenClaims(
 	ctx context.Context,
 	userID uuid.UUID,
 	clientID string,
 	scopes []string,
-	ttl time.Duration,
 	logger *slog.Logger,
-) (string, error) {
+) (jwt.MapClaims, error) {
+	audience := p.config.Audience
+	if audience == "" {
+		audience = clientID
+	}
+
 	claims := jwt.MapClaims{
-		"sub":   userID.String(),
-		"aud":   clientID,
-		"scope": strings.Join(scopes, " "),
+		"sub":       userID.String(),
+		"aud":       audience,
+		"client_id": clientID,
+		"scope":     strings.Join(scopes, " "),
 	}
 
 	if err := p.addGraphQLClaims(ctx, claims, scopes, userID, logger); err != nil {
-		return "", err
+		return nil, err
 	}
 
-	exp := time.Now().Add(ttl)
+	return claims, nil
+}
 
-	raw, err := p.signer.SignTokenWithClaims(claims, exp)
+func (p *Provider) signAccessToken(
+	claims jwt.MapClaims,
+	sessionID uuid.UUID,
+	ttl time.Duration,
+) (string, error) {
+	claims["sid"] = sessionID.String()
+	claims["jti"] = uuid.NewString()
+
+	raw, err := p.signer.SignTokenWithClaims(
+		claims,
+		time.Now().Add(ttl),
+		tokenpurpose.OAuth2AccessToken,
+	)
 	if err != nil {
 		return "", fmt.Errorf("error signing access token: %w", err)
 	}
@@ -434,7 +470,7 @@ func (p *Provider) createIDToken(
 
 	exp := now.Add(ttl)
 
-	raw, err := p.signer.SignTokenWithClaims(claims, exp)
+	raw, err := p.signer.SignTokenWithClaims(claims, exp, tokenpurpose.OIDCIDToken)
 	if err != nil {
 		return "", fmt.Errorf("error signing id token: %w", err)
 	}

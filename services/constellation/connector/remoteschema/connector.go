@@ -139,6 +139,7 @@ func New(
 		return nil, fmt.Errorf("failed to introspect remote schema for admin role: %w", err)
 	}
 
+	inheritDescriptions(connector.schemas, adminSchema)
 	connector.schemas[metadata.RoleAdmin] = adminSchema
 
 	return connector, nil
@@ -226,7 +227,7 @@ func (c *Connector) GetTypeName(identifier string) string {
 
 		for _, field := range t.Fields {
 			if field.Name == identifier {
-				return graphBaseTypeName(field.Type)
+				return field.Type.BaseName()
 			}
 		}
 	}

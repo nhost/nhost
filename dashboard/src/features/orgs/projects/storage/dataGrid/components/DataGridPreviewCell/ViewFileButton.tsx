@@ -1,20 +1,16 @@
 import type { ReactNode } from 'react';
-import { previewableImages } from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/constants';
-import ImageThumbnail from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/ImageThumbnail';
-import {
-  AudioIcon,
-  PdfIcon,
-  VideoIcon,
-} from '@/features/orgs/projects/storage/dataGrid/components/DataGridPreviewCell/icons';
 import { usePreviewToggle } from '@/features/orgs/projects/storage/dataGrid/hooks/usePreviewToggle';
 import { cn } from '@/lib/utils';
+import { previewableImages } from './constants';
+import ImageThumbnail from './ImageThumbnail';
+import { AudioIcon, PdfIcon, VideoIcon } from './icons';
 
 type FetchBlob = (
   init: RequestInit,
   size?: { width?: number; height?: number },
 ) => Promise<Blob | null>;
 
-export type ViewFileButtonProps = {
+export interface ViewFileButtonProps {
   fetchBlob: FetchBlob;
   blob?: Blob;
   mimeType?: string;
@@ -23,7 +19,7 @@ export type ViewFileButtonProps = {
   fallbackPreview?: ReactNode;
   isDisabled: boolean;
   onClick: () => void;
-};
+}
 
 export default function ViewFileButton({
   fetchBlob,

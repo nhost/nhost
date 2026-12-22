@@ -68,11 +68,8 @@
       ${l.optionalString (shadowedNames != [ ]) ''
         pattern='${pattern}'
 
-        # vercel/node-env.nix is generated node2nix code wired by the overlay
-        # with the pinned node; its internals intentionally still name the
-        # parameter `nodejs`. vendor/ is third-party code.
         matches=$(grep -rnE --include='*.nix' -e "$pattern" ${src} \
-          | grep -vE '/nixops/overlays/vercel/|/vendor/' \
+          | grep -v '/vendor/' \
           || true)
 
         if [ -n "$matches" ]; then

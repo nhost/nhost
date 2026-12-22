@@ -50,6 +50,10 @@ However, you can refresh tokens with the SDK:
 await nhost.auth.refreshToken({ refreshToken });
 ```
 
+### Session Metadata
+
+At sign-in, Nhost Auth records the client's IP address and user agent when available. For OAuth2 sessions, these values come from the client that exchanges the authorization code. Refreshing a session leaves them unchanged.
+
 ## Supported Methods
 
 <CardGroup cols={4}>

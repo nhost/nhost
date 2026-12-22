@@ -1,7 +1,7 @@
 import { HomeIcon } from 'lucide-react';
-import { DashboardSidebar } from '@/components/layout/DashboardSidebar';
 import { NavigationList } from '@/components/layout/NavigationList';
 import { fireEvent, render, screen } from '@/tests/testUtils';
+import { DashboardSidebar } from './index';
 
 const storageKey = 'dashboard-sidebar-test-collapsed';
 

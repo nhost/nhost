@@ -64,7 +64,7 @@ func TestSignUpOTPEmail(t *testing.T) {
 							NewPhoneNumber:  pgtype.Text{},
 							Otp:             "xxx",
 							OtpHashExpiresAt: sql.TimestampTz(
-								time.Now().Add(controller.In10Minutes),
+								time.Now().Add(controller.EmailOTPValidity),
 							),
 							OtpMethodLastUsed: sql.Text("email"),
 						},

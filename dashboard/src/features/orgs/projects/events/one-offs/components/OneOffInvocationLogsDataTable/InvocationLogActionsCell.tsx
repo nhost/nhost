@@ -34,6 +34,7 @@ export default function InvocationLogActionsCell({
           <Button
             variant="subtle"
             size="icon-sm"
+            aria-label="View invocation details"
             onClick={() => meta.setSelectedLog(row)}
           >
             <Eye className="h-4 w-4" />

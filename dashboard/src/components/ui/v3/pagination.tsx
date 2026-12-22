@@ -1,8 +1,7 @@
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
-import * as React from 'react';
-
-import { type ButtonProps, buttonVariants } from '@/components/ui/v3/button';
+import type * as React from 'react';
 import { cn } from '@/lib/utils';
+import { type ButtonProps, buttonVariants } from './button';
 
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
   return (
@@ -14,25 +13,31 @@ function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
   );
 }
 
-const PaginationContent = React.forwardRef<
-  HTMLUListElement,
-  React.ComponentPropsWithoutRef<'ul'>
->(({ className, ...props }, ref) => (
-  <ul
-    ref={ref}
-    className={cn('flex flex-row items-center gap-1', className)}
-    {...props}
-  />
-));
-PaginationContent.displayName = 'PaginationContent';
+function PaginationContent({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<'ul'> & {
+  ref?: React.Ref<HTMLUListElement>;
+}) {
+  return (
+    <ul
+      ref={ref}
+      className={cn('flex flex-row items-center gap-1', className)}
+      {...props}
+    />
+  );
+}
 
-const PaginationItem = React.forwardRef<
-  HTMLLIElement,
-  React.ComponentPropsWithoutRef<'li'>
->(({ className, ...props }, ref) => (
-  <li ref={ref} className={className} {...props} />
-));
-PaginationItem.displayName = 'PaginationItem';
+function PaginationItem({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<'li'> & {
+  ref?: React.Ref<HTMLLIElement>;
+}) {
+  return <li ref={ref} className={className} {...props} />;
+}
 
 type PaginationLinkProps = {
   isActive?: boolean;

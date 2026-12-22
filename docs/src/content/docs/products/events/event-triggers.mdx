@@ -21,7 +21,7 @@ Event triggers fire a webhook whenever a row in a tracked table is inserted, upd
 
 Navigate to **Events** > **Event Triggers** and click **New Event Trigger**.
 
-![Create Event Trigger](/images/events/event-trigger-create.png)
+![Create Event Trigger](/images/events/event-trigger-create.webp)
 
 | Field                          | Description                                                                                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -90,7 +90,7 @@ The webhook URL uses `{{ENV_VAR}}` environment-variable interpolation. This is d
 
 The **Manual** operation enables on-demand invocation from the dashboard. When browsing a table in the **Database** section, select a row and click **Invoke Event Trigger** in the toolbar. A dropdown lists all event triggers for that table — triggers with Manual enabled can be invoked with the selected row's data as the payload. Triggers without Manual enabled appear disabled with a lock icon.
 
-![Invoke Event Trigger](/images/events/event-trigger-invoke.png)
+![Invoke Event Trigger](/images/events/event-trigger-invoke.webp)
 
 ## Webhook Handler
 
@@ -169,17 +169,17 @@ Selecting a trigger opens its detail page with two tabs:
 
 Displays the trigger configuration: data source, schema, table, webhook URL, trigger operations, update columns, [retry settings](/products/events/retry-configuration), request headers, and transformation configuration.
 
-![Event Trigger Overview](/images/events/event-trigger-overview.png)
+![Event Trigger Overview](/images/events/event-trigger-overview.webp)
 
 ### Events
 
 Lists all events fired by this trigger. Each event shows its created time, delivery status, ID, and number of tries.
 
-![Event Trigger Events](/images/events/event-trigger-events.png)
+![Event Trigger Events](/images/events/event-trigger-events.webp)
 
 Expand an event to see its invocation logs. Each invocation shows the HTTP status code and has two actions:
 
 - **Redeliver** — re-sends the webhook for that invocation
 - **View Details** — opens the full request and response (URL, method, headers, body, status)
 
-![Event Trigger Invocation Details](/images/events/event-trigger-invocation-details.png)
+![Event Trigger Invocation Details](/images/events/event-trigger-invocation-details.webp)

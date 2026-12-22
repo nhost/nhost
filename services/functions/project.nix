@@ -35,8 +35,20 @@ let
   # Full node_modules including root deps (audit-ci, etc.) for check and devShell
   node_modules = mkNodeModules "--filter . --filter './${submodule}/**'";
 
-  # Slim node_modules with only runtime deps for the Docker image
-  node_modules_runtime = mkNodeModules "--filter './${submodule}/**'";
+  # Keep runtime layer digests reproducible across builds. Drop pnpm's state
+  # files with install timestamps and temporary paths. pnpm now writes relative
+  # .bin shims, so only check that no build directory leaked into the image.
+  node_modules_runtime = (mkNodeModules "--filter './${submodule}/**'").overrideAttrs (old: {
+    installPhase = old.installPhase + ''
+      rm -f $out/${submodule}/node_modules/.modules.yaml \
+        $out/${submodule}/node_modules/.pnpm-workspace-state-v1.json
+
+      if grep -rqF -- "$NIX_BUILD_TOP" $out; then
+        echo "build directory still referenced in $out" >&2
+        exit 1
+      fi
+    '';
+  });
 
   src = fs.toSource {
     root = ../..;

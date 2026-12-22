@@ -9,10 +9,10 @@ import { useUserData } from '@/hooks/useUserData';
 import { ApplicationStatus } from '@/types/application';
 import { discordAnnounce } from '@/utils/discordAnnounce';
 
-type ApplicationStateMetadata = {
+interface ApplicationStateMetadata {
   state: ApplicationStatus;
   createdAt?: string;
-};
+}
 
 /**
  * This hook will poll for a new application state
@@ -20,6 +20,7 @@ type ApplicationStateMetadata = {
  * When receiving at least one application state from the history
  * it will update the entire cache with the application state.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useCheckProvisioning() {
   const { project } = useProject();
   const [currentApplicationState, setCurrentApplicationState] =

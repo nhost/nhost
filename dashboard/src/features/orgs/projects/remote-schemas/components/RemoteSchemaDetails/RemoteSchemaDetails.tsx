@@ -1,5 +1,7 @@
+import { SiGraphql as GraphQLIcon } from '@icons-pack/react-simple-icons';
 import { InfoIcon, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/router';
+import { EmptyState } from '@/components/common/EmptyState';
 import { ButtonWithLoading as Button } from '@/components/ui/v3/button';
 import { InlineCode } from '@/components/ui/v3/inline-code';
 import { Input } from '@/components/ui/v3/input';
@@ -8,7 +10,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
-import { RemoteSchemaEmptyState } from '@/features/orgs/projects/remote-schemas/components/RemoteSchemaEmptyState';
 import { RemoteSchemaHeadersTable } from '@/features/orgs/projects/remote-schemas/components/RemoteSchemaHeadersTable';
 import { RemoteSchemaPreview } from '@/features/orgs/projects/remote-schemas/components/RemoteSchemaPreview';
 import useGetRemoteSchemas from '@/features/orgs/projects/remote-schemas/hooks/useGetRemoteSchemas/useGetRemoteSchemas';
@@ -16,6 +17,7 @@ import { useReloadRemoteSchemaMutation } from '@/features/orgs/projects/remote-s
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { isNotEmptyValue } from '@/lib/utils';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RemoteSchemaDetails() {
   const { mutateAsync: reloadRemoteSchema, isPending: isReloading } =
     useReloadRemoteSchemaMutation();
@@ -32,7 +34,8 @@ export default function RemoteSchemaDetails() {
 
   if (status === 'loading' || !remoteSchema) {
     return (
-      <RemoteSchemaEmptyState
+      <EmptyState
+        icon={GraphQLIcon}
         title="Remote schema not found"
         description={
           <span>
@@ -182,7 +185,7 @@ export default function RemoteSchemaDetails() {
           </Tooltip>
         </div>
       </div>
-      <RemoteSchemaPreview name={remoteSchema.name} />
+      <RemoteSchemaPreview key={remoteSchema.name} name={remoteSchema.name} />
     </div>
   );
 }

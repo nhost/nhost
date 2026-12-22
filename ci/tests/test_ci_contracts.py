@@ -2,6 +2,7 @@
 
 import fnmatch
 import json
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -95,6 +96,26 @@ class ContractsTests(unittest.TestCase):
         self.assertFalse(mac["CHECKS"])
         self.assertFalse(mac["DOCKER"])
 
+    def test_nixops_cache_builds_are_independent_and_bounded(self):
+        workflow = load(WORKFLOWS / "nixops_checks.yaml")
+        check = load(WORKFLOWS / "wf_check.yaml")
+        inputs = triggers(check)["workflow_call"]["inputs"]
+        self.assertIs(inputs["FAIL_FAST"]["default"], True)
+        self.assertEqual(
+            check["jobs"]["tests"]["strategy"]["fail-fast"], "${{ inputs.FAIL_FAST }}"
+        )
+        self.assertIs(workflow["jobs"]["tests"]["with"]["FAIL_FAST"], False)
+
+        action = load(REPO / ".github/actions/setup-nix/action.yml")
+        step = next(
+            step for step in action["runs"]["steps"]
+            if step["name"] == "Limit concurrent Linux cache builds"
+        )
+        self.assertEqual(
+            step["if"],
+            f"runner.os == 'Linux' && github.workflow == '{workflow['name']}'",
+        )
+
     def test_variants_and_release_build_only_calls_are_preserved(self):
         functions = load(WORKFLOWS / "functions_checks.yaml")["jobs"]["tests"]
         self.assertEqual(functions["strategy"]["matrix"]["node"], ["22", "24", "26"])
@@ -123,6 +144,19 @@ class ContractsTests(unittest.TestCase):
         self.assertIn(
             "govulncheck-wrapper -fix -- -scan=package ./...", fixes["run"]
         )
+
+    def test_security_updates_cover_templates(self):
+        workflow = load(WORKFLOWS / "gen_security_updates.yaml")
+        fixes = next(
+            step for step in workflow["jobs"]["run"]["steps"]
+            if step.get("name") == "Apply pnpm security fixes"
+        )
+        _, found, templates = fixes["run"].partition(
+            "for dir in templates/*/frontend"
+        )
+        self.assertTrue(found)
+        self.assertIn("pnpm audit --fix=update", templates)
+        self.assertIn("pnpm dedupe", templates)
 
     def test_cli_image_loader_does_not_record_an_unused_nix_shell(self):
         workflow = load(WORKFLOWS / "cli_wf_test_new_project.yaml")
@@ -207,6 +241,67 @@ class ContractsTests(unittest.TestCase):
                         self.assertIn("ci/**", patterns)
                     else:
                         self.assertFalse(matches)
+
+    def test_biome_config_changes_trigger_nixops_checks(self):
+        # test_biome_version.py compares the $schema of every Biome config
+        # with the pinned Biome, so a config-only change must run it too.
+        configs = [
+            str(path.relative_to(REPO))
+            for name in ("biome.json", "biome.jsonc")
+            for path in REPO.rglob(name)
+        ]
+        self.assertIn("biome.json", configs)
+        # Configs added later, in any project, must match as well.
+        configs += ["examples/new/biome.json", "examples/new/biome.jsonc"]
+        workflow = load(WORKFLOWS / "nixops_checks.yaml")
+        pattern_sets = [
+            triggers(workflow)["pull_request_target"]["paths"],
+            workflow["jobs"]["detect-changes"]["with"]["patterns"].splitlines(),
+        ]
+        for patterns in pattern_sets:
+            for config in configs:
+                with self.subTest(patterns=patterns, config=config):
+                    self.assertTrue(
+                        any(fnmatch.fnmatchcase(config, pattern) for pattern in patterns)
+                    )
+
+    def test_root_biome_config_changes_trigger_the_checks_that_lint_with_it(self):
+        # A project whose Nix source includes the root biome.json lints with
+        # it, so a change to that file alone must run the project's checks.
+        root_config = REPO / "biome.json"
+        covered = 0
+        for path in WORKFLOWS.glob("*checks.yaml"):
+            workflow = load(path)
+            projects = [
+                job["with"]["PROJECT"]
+                for job in workflow["jobs"].values()
+                if job.get("uses") == "./.github/workflows/wf_check.yaml"
+            ]
+            uses_root_config = any(
+                (REPO / project / reference).resolve() == root_config
+                for project in projects
+                if (REPO / project / "project.nix").exists()
+                for reference in re.findall(
+                    r"(?<![\w./])((?:\.\./)+biome\.json)\b",
+                    (REPO / project / "project.nix").read_text(),
+                )
+            )
+            if not uses_root_config:
+                continue
+            covered += 1
+            pattern_sets = [triggers(workflow)["pull_request_target"]["paths"]]
+            detect = workflow["jobs"].get("detect-changes")
+            if detect:
+                pattern_sets.append(detect["with"]["patterns"].splitlines())
+            for patterns in pattern_sets:
+                with self.subTest(workflow=path.name, patterns=patterns):
+                    self.assertTrue(
+                        any(
+                            fnmatch.fnmatchcase("biome.json", pattern)
+                            for pattern in patterns
+                        )
+                    )
+        self.assertGreater(covered, 0, "no check lints with the root biome.json")
 
     def test_variant_makefiles_use_shared_out_links_and_cache_roots(self):
         for project, variable, expected in [
