@@ -122,7 +122,7 @@ permissions:
 
 ### Descriptions
 
-Constellation fills missing descriptions on permitted schema elements with text from the remote schema. Review that text before granting access. Clients can read it through introspection, even if it mentions options the role can't use.
+Constellation fills missing descriptions on permitted schema elements with text from the remote schema. Clients can read this text through introspection. Review it before granting access, since Constellation checks the schema structure, not the contents of the text.
 
 To override a description for one role, put a GraphQL description before the element in that role's permission SDL. An empty string (`""`) doesn't override the remote description.
 
@@ -133,7 +133,9 @@ type Query {
 }
 ```
 
-If you omit a field argument or hide it with `@preset`, Constellation skips the remote field description. Provide your own field description in the permission SDL. Visible arguments can still inherit their own descriptions.
+If you omit an argument or hide it with `@preset`, Constellation skips the remote field description. If you hide an input field, enum value, or union member, Constellation also skips descriptions for the restricted type and for fields and arguments that use it. This applies through nested inputs and lists.
+
+For example, if `search(filter: Filter, limit: Int)` accepts a `Filter` that hides `includeDeleted`, the role won't inherit descriptions for `Filter`, `filter`, or `search`. The `limit` argument can still inherit its description. You can supply your own descriptions for the role in the permission SDL.
 
 ### Argument Presets with @preset
 
