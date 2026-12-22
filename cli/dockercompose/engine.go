@@ -83,10 +83,10 @@ func engine( //nolint:funlen // mostly the service literal
 	}
 
 	env, err := engineEnvironment(
+		cfg,
 		authService.Environment,
 		storageService.Environment,
 		graph.Environment,
-		cfg.GetGlobal().GetEnvironment(),
 	)
 	if err != nil {
 		return nil, err
@@ -125,42 +125,59 @@ func engine( //nolint:funlen // mostly the service literal
 }
 
 func engineEnvironment(
+	cfg *model.ConfigConfig,
 	authEnv, storageEnv, constellationEnv Environment,
-	globals []*model.ConfigGlobalEnvironmentVariable,
 ) (Environment, error) {
-	// Constellation needs HASURA_GRAPHQL_DATABASE_URL for metadata. Auth's legacy
-	// value can point to the migration role, so give it explicit connections instead.
+	// Older Auth versions put the migration role in HASURA_GRAPHQL_DATABASE_URL.
+	// Keep Constellation's value for metadata and set both Auth roles explicitly.
 	env := Environment{
-		"ENGINE_BIND":                    ":8000",
-		"POSTGRES_CONNECTION":            "postgres://nhost_hasura@postgres:5432/local",
-		"POSTGRES_MIGRATIONS_CONNECTION": "postgres://nhost_auth_admin@postgres:5432/local",
+		"ENGINE_BIND":                  ":8000",
+		"ENGINE_ADMIN_SECRET":          cfg.GetHasura().GetAdminSecret(),
+		"ENGINE_HASURA_URL":            hasuraOrigin,
+		"AUTH_DATABASE_URL":            authDatabaseURL,
+		"AUTH_MIGRATIONS_DATABASE_URL": authMigrationsDatabaseURL,
 	}
+	maps.Copy(env, constellationEnv)
+	delete(env, "CONSTELLATION_ADMIN_SECRET")
+	delete(env, "CONSTELLATION_DEBUG")
 
-	add := func(key, value string) error {
-		if prev, ok := env[key]; ok && prev != value {
-			return fmt.Errorf("%w: conflicting values for %s", ErrEngineUnsupported, key)
-		}
-
-		env[key] = value
-
-		return nil
+	// An empty destination drops a standalone setting. Only Storage needs a prefix.
+	rename := map[string]string{ //nolint:gosec // G101: variable names, not credentials.
+		"AUTH_HOST":                      "",
+		"AUTH_PORT":                      "",
+		"BIND":                           "",
+		"HASURA_ENDPOINT":                "",
+		"HASURA_GRAPHQL_ADMIN_SECRET":    "",
+		"HASURA_GRAPHQL_DATABASE_URL":    "",
+		"HASURA_GRAPHQL_GRAPHQL_URL":     "",
+		"POSTGRES_MIGRATIONS_CONNECTION": "",
+		"HASURA_GRAPHQL_JWT_SECRET":      "AUTH_JWT_SECRET",
+		"POSTGRES_MIGRATIONS_SOURCE":     "STORAGE_MIGRATIONS_DATABASE_URL",
 	}
-	for i, component := range []Environment{authEnv, storageEnv, constellationEnv} {
+	add := func(component Environment, prefix string) {
 		for key, value := range component {
-			if i == 0 && key == "HASURA_GRAPHQL_DATABASE_URL" {
-				continue
+			name, ok := rename[key]
+			if !ok {
+				name = prefix + key
 			}
 
-			if err := add(key, value); err != nil {
-				return nil, err
+			if name != "" {
+				env[name] = value
 			}
 		}
 	}
+	add(authEnv, "")
+	add(storageEnv, "STORAGE_")
 
-	for _, v := range globals {
-		if err := add(v.Name, v.Value); err != nil {
-			return nil, err
+	for _, v := range cfg.GetGlobal().GetEnvironment() {
+		if prev, ok := env[v.Name]; ok && prev != v.Value {
+			return nil, fmt.Errorf(
+				"%w: conflicting values for %s; remove the global variable from nhost.toml",
+				ErrEngineUnsupported, v.Name,
+			)
 		}
+
+		env[v.Name] = v.Value
 	}
 
 	return env, nil

@@ -29,13 +29,35 @@ func expectedEngine(folder string, tls bool) *Service {
 		scheme = "https"
 	}
 
-	env := expectedAuth().Environment
-	maps.Copy(env, expectedStorage().Environment)
-	maps.Copy(env, expectedConstellation(tls).Environment)
+	env := expectedConstellation(tls).Environment
+	delete(env, "CONSTELLATION_ADMIN_SECRET")
+	delete(env, "CONSTELLATION_DEBUG")
+
+	auth := expectedAuth().Environment
+	for name, value := range auth {
+		if strings.HasPrefix(name, "AUTH_") && name != "AUTH_HOST" && name != "AUTH_PORT" {
+			env[name] = value
+		}
+	}
+
 	env["AUTH_SERVER_URL"] = scheme + "://dev.auth.local.nhost.run:1337/v1"
-	env["PUBLIC_URL"] = scheme + "://dev.storage.local.nhost.run:1337"
+	env["AUTH_DATABASE_URL"] = "postgres://nhost_hasura@postgres:5432/local"
+	env["AUTH_MIGRATIONS_DATABASE_URL"] = "postgres://nhost_auth_admin@postgres:5432/local"
+	env["AUTH_JWT_SECRET"] = auth["HASURA_GRAPHQL_JWT_SECRET"]
 	env["ENGINE_BIND"] = ":8000"
-	env["POSTGRES_CONNECTION"] = "postgres://nhost_hasura@postgres:5432/local"
+	env["ENGINE_ADMIN_SECRET"] = "adminSecret"
+	env["ENGINE_HASURA_URL"] = "http://graphql:8080"
+
+	storage := expectedStorage().Environment
+	for _, name := range []string{
+		"CLAMAV_SERVER", "HASURA_METADATA", "POSTGRES_MIGRATIONS", "S3_ACCESS_KEY",
+		"S3_BUCKET", "S3_ENDPOINT", "S3_REGION", "S3_ROOT_FOLDER", "S3_SECRET_KEY",
+	} {
+		env["STORAGE_"+name] = storage[name]
+	}
+
+	env["STORAGE_PUBLIC_URL"] = scheme + "://dev.storage.local.nhost.run:1337"
+	env["STORAGE_MIGRATIONS_DATABASE_URL"] = storage["POSTGRES_MIGRATIONS_SOURCE"]
 
 	labels := map[string]string{
 		"traefik.enable": "true",
@@ -256,37 +278,57 @@ func TestEngineSwitch(
 func TestEngineGlobals(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct{ key, value string }{
-		{"ENGINE_BIND", ":8000"},
-		{"PUBLIC_URL", "http://dev.storage.local.nhost.run:1337"},
-		{"POSTGRES_MIGRATIONS_CONNECTION", "postgres://nhost_auth_admin@postgres:5432/local"},
-		{"CONSTELLATION_METADATA_DATABASE_URL", "postgres://postgres:postgres@postgres:5432/local"},
+	tests := []struct {
+		key, value string
+		generated  bool
+	}{
+		{"ENGINE_BIND", ":8000", true},
+		{"ENGINE_ADMIN_SECRET", "adminSecret", true},
+		{"ENGINE_HASURA_URL", "http://graphql:8080", true},
+		{"AUTH_CLIENT_URL", "http://localhost:3000", true},
+		{"AUTH_MIGRATIONS_DATABASE_URL", "postgres://nhost_auth_admin@postgres:5432/local", true},
+		{"STORAGE_PUBLIC_URL", "http://dev.storage.local.nhost.run:1337", true},
+		{"STORAGE_S3_REGION", "", true},
+		{
+			"CONSTELLATION_METADATA_DATABASE_URL",
+			"postgres://postgres:postgres@postgres:5432/local",
+			true,
+		},
+		{"NHOST_WEBHOOK_SECRET", "webhookSecret", true},
+		{"PUBLIC_URL", "https://example.com", false},
+		{"CONSTELLATION_HASURA_UPSTREAM_URL", "http://other:8080/", false},
+		{"CONSTELLATION_HASURA_UPSTREAM_URL", "", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.key, func(t *testing.T) {
 			t.Parallel()
 
 			cfg := engineConfig()
-			v := &model.ConfigGlobalEnvironmentVariable{Name: tt.key, Value: "do-not-print"}
+			v := &model.ConfigGlobalEnvironmentVariable{Name: tt.key, Value: tt.value}
 			cfg.Global.Environment = append(cfg.Global.Environment, v)
+			want := expectedEngine("test", false).Environment
 
-			_, err := engine(cfg, "dev", 1337, false, "test", "")
-			if !errors.Is(err, ErrEngineUnsupported) ||
-				err.Error() != ErrEngineUnsupported.Error()+": conflicting values for "+tt.key {
-				t.Fatalf("unexpected conflict error: %v", err)
+			if tt.generated {
+				v.Value = "do-not-print"
+				_, err := engine(cfg, "dev", 1337, false, "test", "")
+
+				wantErr := ErrEngineUnsupported.Error() + ": conflicting values for " + tt.key +
+					"; remove the global variable from nhost.toml"
+				if !errors.Is(err, ErrEngineUnsupported) || err.Error() != wantErr {
+					t.Fatalf("unexpected conflict error: %v", err)
+				}
+
+				v.Value = tt.value
+			} else {
+				want[tt.key] = tt.value
 			}
-
-			v.Value = tt.value
 
 			svc, err := engine(cfg, "dev", 1337, false, "test", "")
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			if diff := cmp.Diff(
-				expectedEngine("test", false).Environment,
-				svc.Environment,
-			); diff != "" {
+			if diff := cmp.Diff(want, svc.Environment); diff != "" {
 				t.Error(diff)
 			}
 		})
@@ -379,6 +421,13 @@ func TestEngineEnvironment(t *testing.T) {
 
 	cfg := engineConfig()
 	cfg.Global.Environment = nil
+	cfg.Storage.ImageTransformer = &model.ConfigStorageImageTransformer{
+		MaxImageOutputDimension: new(uint32(2048)),
+		MaxBlurSigma:            new(uint32(10)),
+	}
+	cfg.Hasura.JwtSecrets = []*model.ConfigJWTSecret{{
+		Type: new("RS256"), Key: new("verification"), SigningKey: new("signing"),
+	}}
 
 	a, err := auth(cfg, "dev", 1337, false, "test", 0)
 	if err != nil {
@@ -401,35 +450,76 @@ func TestEngineEnvironment(t *testing.T) {
 		maps.Clone(s.Environment),
 		maps.Clone(c.Environment),
 	}
-	seen := map[string]bool{}
 
-	var collisions []string
-	for _, component := range components {
-		for k := range component {
-			if seen[k] {
-				collisions = append(collisions, k)
-			}
-
-			seen[k] = true
-		}
-	}
-
-	slices.Sort(collisions)
-
-	if diff := cmp.Diff(
-		[]string{"HASURA_GRAPHQL_ADMIN_SECRET", "HASURA_GRAPHQL_DATABASE_URL"},
-		collisions,
-	); diff != "" {
-		t.Error(diff)
-	}
-
-	env, err := engineEnvironment(a.Environment, s.Environment, c.Environment, nil)
+	env, err := engineEnvironment(cfg, a.Environment, s.Environment, c.Environment)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if diff := cmp.Diff(before, components); diff != "" {
 		t.Error(diff)
+	}
+
+	// Keep this list independent of appconfig so new standalone names can't slip in.
+	want := []string{
+		"CONSTELLATION_CORS_ALLOWED_ORIGINS",
+		"CONSTELLATION_DEV_MODE",
+		"CONSTELLATION_JWT_SECRET",
+		"CONSTELLATION_METADATA_DATABASE_URL",
+		"CONSTELLATION_SUBSCRIPTION_POLL_INTERVAL",
+		"ENGINE_ADMIN_SECRET",
+		"ENGINE_BIND",
+		"ENGINE_HASURA_URL",
+		"GRAPHITE_WEBHOOK_SECRET",
+		"HASURA_GRAPHQL_DATABASE_URL",
+		"NHOST_ADMIN_SECRET",
+		"NHOST_AUTH_URL",
+		"NHOST_FUNCTIONS_URL",
+		"NHOST_GRAPHQL_DATABASE_URL",
+		"NHOST_GRAPHQL_URL",
+		"NHOST_JWT_SECRET",
+		"NHOST_REGION",
+		"NHOST_STORAGE_URL",
+		"NHOST_SUBDOMAIN",
+		"NHOST_WEBHOOK_SECRET",
+		"STORAGE_CLAMAV_SERVER",
+		"STORAGE_HASURA_METADATA",
+		"STORAGE_IMAGE_TRANSFORMER_MAX_BLUR_SIGMA",
+		"STORAGE_IMAGE_TRANSFORMER_MAX_DIMENSION",
+		"STORAGE_MIGRATIONS_DATABASE_URL",
+		"STORAGE_POSTGRES_MIGRATIONS",
+		"STORAGE_PUBLIC_URL",
+		"STORAGE_S3_ACCESS_KEY",
+		"STORAGE_S3_BUCKET",
+		"STORAGE_S3_ENDPOINT",
+		"STORAGE_S3_REGION",
+		"STORAGE_S3_ROOT_FOLDER",
+		"STORAGE_S3_SECRET_KEY",
+	}
+
+	var names []string
+	for name := range env {
+		if !strings.HasPrefix(name, "AUTH_") {
+			names = append(names, name)
+		}
+	}
+
+	slices.Sort(names)
+
+	if diff := cmp.Diff(want, names); diff != "" {
+		t.Error(diff)
+	}
+
+	for name, value := range (Environment{
+		"AUTH_JWT_SECRET":                          `{"key":"verification","signing_key":"signing","type":"RS256"}`,
+		"CONSTELLATION_JWT_SECRET":                 `{"key":"verification","type":"RS256"}`,
+		"NHOST_JWT_SECRET":                         `{"key":"verification","type":"RS256"}`,
+		"STORAGE_IMAGE_TRANSFORMER_MAX_DIMENSION":  "2048",
+		"STORAGE_IMAGE_TRANSFORMER_MAX_BLUR_SIGMA": "10",
+	}) {
+		if env[name] != value {
+			t.Errorf("unexpected value for %s", name)
+		}
 	}
 
 	cfg.Auth.Version = new("0.21.3")

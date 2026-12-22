@@ -68,7 +68,7 @@ You can't deploy the experimental engine to Nhost Cloud yet. If you deploy `nhos
 
 The engine requires Auth. Set `hasura.jwtSecrets[0]` to a JWT secret that Auth supports and leave `hasura.authHook` unset.
 
-Nhost hasn't published an official engine image yet. Build or obtain an engine image and tag it locally. For example, if your image is named `my-engine`:
+Nhost hasn't published an official engine image yet. Build or obtain an engine image that matches your CLI and tag it locally. Upgrade or roll back both together. For example, if your image is named `my-engine`:
 
 ```bash
 docker tag my-engine nhost/engine:my-build
@@ -85,8 +85,11 @@ Run `nhost up` without `--auth-port` or `--storage-port`. The engine doesn't sup
 
 ### What changes inside the engine
 
-- The engine image supplies Auth and Storage. The CLI ignores `auth.version` and `storage.version` in engine mode, but these settings determine which standalone services start when you switch back. Constellation uses its default settings.
-- All three services share one process and see all global environment variables. If a global variable has the same name as one the CLI generates for a service or the engine, the values must match. If you see `conflicting values for <NAME>`, remove the conflicting global variable from `nhost.toml`. If you set `ENGINE_SHUTDOWN_TIMEOUT` as a global variable, Docker gives the engine that long plus 10 seconds to stop.
+- The engine image supplies Auth and Storage. The CLI ignores `auth.version` and `storage.version` in engine mode, but these settings determine which standalone services start when you switch back. Constellation uses its default settings, with CORS origins from the local dashboard URL and `auth.redirections`.
+- The engine reads shared settings from `ENGINE_*`. Each service reads its own settings from `AUTH_*`, `STORAGE_*`, or `CONSTELLATION_*`. If a global variable in `nhost.toml` conflicts with a value the CLI generates for the same name, `nhost up` fails. Remove the global variable or use the same value.
+- Constellation proxies requests it doesn't handle to Hasura. Set `CONSTELLATION_HASURA_UPSTREAM_URL` as a global variable to change the destination, or set it to an empty string to disable the proxy.
+- Constellation metadata can't read variables the engine or its services use for settings, even on reload. It can still read project variables such as `NHOST_WEBHOOK_SECRET` and globals that don't supply settings.
+- If you set `ENGINE_SHUTDOWN_TIMEOUT` as a global variable, Docker gives the engine that long plus 10 seconds to stop.
 - The Docker hostnames `auth`, `storage`, `constellation`, `hasura-auth-service`, `hasura-storage-service`, and `constellation-service` no longer exist. Inside the Docker network, call Auth through the public Auth URL that the CLI prints, and use `http://engine:8000/storage/v1` for Storage. Nhost AI uses the Storage URL automatically.
 
 ### Switch back to standalone services
