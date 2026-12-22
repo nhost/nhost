@@ -1,8 +1,9 @@
-package graphql
+package graphqlschema_test
 
 import (
 	"testing"
 
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -13,32 +14,26 @@ func TestRenderDescription(t *testing.T) {
 	tests := []struct {
 		name        string
 		description string
-		want        string
 	}{
 		{
 			name:        "plain text",
 			description: "fetch data",
-			want:        `"""fetch data"""`,
 		},
 		{
 			name:        "trailing quote",
 			description: `fetch data from the table: "apps"`,
-			want:        `"""fetch data from the table: "apps"` + "\n  " + `"""`,
 		},
 		{
 			name:        "inner triple quotes",
 			description: `say """hi""" now`,
-			want:        `"""say \"""hi\""" now"""`,
 		},
 		{
 			name:        "trailing triple quotes",
 			description: `ends with """`,
-			want:        `"""ends with \"""` + "\n  " + `"""`,
 		},
 		{
 			name:        "trailing backslash",
 			description: `path\`,
-			want:        `"""path\` + "\n  " + `"""`,
 		},
 	}
 
@@ -46,14 +41,30 @@ func TestRenderDescription(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := renderDescription(tt.description)
-			if got != tt.want {
-				t.Fatalf("renderDescription() = %q, want %q", got, tt.want)
+			response := graphqlschema.ResponseIntrospection{}
+			response.Data.Schema.QueryType = graphqlschema.Type{
+				Kind: graphqlschema.KindObject,
+				Name: new("Query"),
+				Fields: []graphqlschema.Field{
+					{
+						Name:        "field",
+						Description: &tt.description,
+						Type: graphqlschema.Type{
+							Kind: graphqlschema.KindScalar,
+							Name: new("String"),
+						},
+					},
+				},
+			}
+
+			got, err := (graphqlschema.Options{Summary: new(false)}).Render(response)
+			if err != nil {
+				t.Fatal(err)
 			}
 
 			doc, err := parser.ParseSchema(&ast.Source{
 				Name:    "schema.graphql",
-				Input:   "type Query {\n  " + got + "\n  field: String\n}\n",
+				Input:   got,
 				BuiltIn: false,
 			})
 			if err != nil {

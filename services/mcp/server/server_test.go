@@ -176,7 +176,7 @@ func defaultTools() *mcp.ListToolsResult {
 						"depth": map[string]any{
 							"type":        "integer",
 							"minimum":     float64(0),
-							"description": "Reference levels: 0 for signatures, 1 for direct types (default for selected operations)",
+							"description": "Reference levels: 0 for signatures, 1 for direct types (default for selected operations). Deeper types are named but not defined. Increase depth to include them.",
 						},
 						"summary": map[string]any{
 							"default":     bool(true),

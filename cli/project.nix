@@ -48,7 +48,6 @@ let
       ./mcp/resources/cloud_schema-with-mutations.graphql
       ./mcp/resources/nhost_toml_schema.cue
       ./cmd/mcp/testdata
-      ./mcp/graphql/testdata
 
       # constellation (used by `nhost schema` for SDL dump/diff)
       (fs.fileFilter (f: f.hasExt "go") ../services/constellation)

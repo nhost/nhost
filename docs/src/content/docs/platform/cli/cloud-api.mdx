@@ -74,6 +74,8 @@ nhost cloud graphql schema --depth 2 app updateApp
 
 The command prints the arguments, return types, and related type definitions in GraphQL schema definition language (SDL). The snapshot describes operations, not your permission to run them.
 
+With Cloud enabled in CLI MCP, pass `{"service":"cloud","search":"pause project"}` to `get-schema`. Then select operations with `{"service":"cloud","queries":["app"],"mutations":["updateApp"],"depth":2}`. The tool lists mutations only when you enable them.
+
 ### Confirm a project state change
 
 The `desiredState` field records a request. To confirm that the project reached that state, check the latest event instead:

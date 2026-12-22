@@ -45,7 +45,8 @@ func (t *Tool) RegisterSchema(mcpServer *mcpserver.MCPServer) {
 			"depth",
 			mcp.Min(0),
 			mcp.Description(
-				"Reference levels: 0 for signatures, 1 for direct types (default for selected operations)",
+				"Reference levels: 0 for signatures, 1 for direct types (default for selected operations). "+
+					"Deeper types are named but not defined. Increase depth to include them.",
 			),
 		),
 		mcp.WithBoolean(
