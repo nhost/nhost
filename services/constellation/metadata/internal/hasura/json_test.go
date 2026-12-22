@@ -682,9 +682,9 @@ func TestFromJSON_TableConfiguration(t *testing.T) {
 		)
 	}
 
-	if table.Configuration.CustomRootFields.Select != "authProviderRequests" {
+	if table.Configuration.CustomRootFields.Select.Name != "authProviderRequests" {
 		t.Errorf("expected select root field 'authProviderRequests', got %q",
-			table.Configuration.CustomRootFields.Select)
+			table.Configuration.CustomRootFields.Select.Name)
 	}
 
 	dbURL := meta.Databases[0].Configuration.ConnectionInfo.DatabaseURL.URL

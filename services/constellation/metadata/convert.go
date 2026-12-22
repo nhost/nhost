@@ -258,8 +258,9 @@ func convertObjectRelationships(rels []hasura.ObjectRelationship) []ObjectRelati
 	result := make([]ObjectRelationship, len(rels))
 	for i, rel := range rels {
 		result[i] = ObjectRelationship{
-			Name:  rel.Name,
-			Using: convertRelationshipUsing(rel.Using),
+			Name:    rel.Name,
+			Comment: rel.Comment,
+			Using:   convertRelationshipUsing(rel.Using),
 		}
 	}
 
@@ -270,8 +271,9 @@ func convertArrayRelationships(rels []hasura.ArrayRelationship) []ArrayRelations
 	result := make([]ArrayRelationship, len(rels))
 	for i, rel := range rels {
 		result[i] = ArrayRelationship{
-			Name:  rel.Name,
-			Using: convertRelationshipUsing(rel.Using),
+			Name:    rel.Name,
+			Comment: rel.Comment,
+			Using:   convertRelationshipUsing(rel.Using),
 		}
 	}
 
@@ -514,25 +516,39 @@ func convertTableConfiguration(h hasura.TableConfiguration) TableConfiguration {
 	if len(h.ColumnConfig) > 0 {
 		columnConfig = make(map[string]ColumnConfig, len(h.ColumnConfig))
 		for k, v := range h.ColumnConfig {
-			columnConfig[k] = ColumnConfig{CustomName: v.CustomName}
+			columnConfig[k] = ColumnConfig{CustomName: v.CustomName, Comment: v.Comment}
 		}
 	}
 
 	return TableConfiguration{
 		ColumnConfig: columnConfig,
 		CustomName:   h.CustomName,
+		Comment:      h.Comment,
 		CustomRootFields: CustomRootFields{
-			Delete:          h.CustomRootFields.Delete,
-			DeleteByPk:      h.CustomRootFields.DeleteByPk,
-			Insert:          h.CustomRootFields.Insert,
-			InsertOne:       h.CustomRootFields.InsertOne,
-			Select:          h.CustomRootFields.Select,
-			SelectAggregate: h.CustomRootFields.SelectAggregate,
-			SelectByPk:      h.CustomRootFields.SelectByPk,
-			SelectStream:    h.CustomRootFields.SelectStream,
-			Update:          h.CustomRootFields.Update,
-			UpdateByPk:      h.CustomRootFields.UpdateByPk,
-			UpdateMany:      h.CustomRootFields.UpdateMany,
+			Delete:          h.CustomRootFields.Delete.Name,
+			DeleteByPk:      h.CustomRootFields.DeleteByPk.Name,
+			Insert:          h.CustomRootFields.Insert.Name,
+			InsertOne:       h.CustomRootFields.InsertOne.Name,
+			Select:          h.CustomRootFields.Select.Name,
+			SelectAggregate: h.CustomRootFields.SelectAggregate.Name,
+			SelectByPk:      h.CustomRootFields.SelectByPk.Name,
+			SelectStream:    h.CustomRootFields.SelectStream.Name,
+			Update:          h.CustomRootFields.Update.Name,
+			UpdateByPk:      h.CustomRootFields.UpdateByPk.Name,
+			UpdateMany:      h.CustomRootFields.UpdateMany.Name,
+		},
+		RootComments: CustomRootFields{
+			Delete:          h.CustomRootFields.Delete.Comment,
+			DeleteByPk:      h.CustomRootFields.DeleteByPk.Comment,
+			Insert:          h.CustomRootFields.Insert.Comment,
+			InsertOne:       h.CustomRootFields.InsertOne.Comment,
+			Select:          h.CustomRootFields.Select.Comment,
+			SelectAggregate: h.CustomRootFields.SelectAggregate.Comment,
+			SelectByPk:      h.CustomRootFields.SelectByPk.Comment,
+			SelectStream:    h.CustomRootFields.SelectStream.Comment,
+			Update:          h.CustomRootFields.Update.Comment,
+			UpdateByPk:      h.CustomRootFields.UpdateByPk.Comment,
+			UpdateMany:      h.CustomRootFields.UpdateMany.Comment,
 		},
 	}
 }
