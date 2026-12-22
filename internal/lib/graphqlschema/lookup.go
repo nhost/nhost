@@ -1,11 +1,14 @@
-package graphqlutil
+package graphqlschema
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // MaxDepth bounds the number of batched __type requests in one lookup.
@@ -28,18 +31,19 @@ type Selection struct {
 
 // GraphQL introspection can select a type by name, but cannot select a single
 // field. Fetch only the requested root lists and filter them before following
-// references. Omit descriptions, which can dwarf the signatures themselves.
+// references. Include descriptions for signatures at depth zero, but omit
+// them from compact lookups because they can dwarf the signatures themselves.
 const rootQuery = `
 query OperationSignatures($queries: Boolean!, $mutations: Boolean!) {
   __schema {
-    queryType @include(if: $queries) { ...Details }
-    mutationType @include(if: $mutations) { ...Details }
+    queryType @include(if: $queries) { ...FullType }
+    mutationType @include(if: $mutations) { ...FullType }
   }
 }
-` + detailsFragment
+`
 
 const detailsFragment = `
-fragment Details on __Type {
+fragment FullType on __Type {
   kind
   name
   fields(includeDeprecated: true) {
@@ -80,8 +84,13 @@ func (s Selection) validationHint() string {
 		}
 	}
 
-	if s.Depth != nil && (*s.Depth < 1 || *s.Depth > MaxDepth) {
-		return fmt.Sprintf("set depth to a value between 1 and %d.", MaxDepth)
+	minDepth := 0
+	if len(s.Types) > 0 {
+		minDepth = 1
+	}
+
+	if s.Depth != nil && (*s.Depth < minDepth || *s.Depth > MaxDepth) {
+		return fmt.Sprintf("set depth to a value between %d and %d.", minDepth, MaxDepth)
 	}
 
 	return ""
@@ -107,22 +116,28 @@ func (s Selection) Lookup(
 		queue.add(name)
 	}
 
-	if len(s.Queries)+len(s.Mutations) > 0 {
-		var roots IntrospectionResponse
-
-		vars := map[string]any{"queries": len(s.Queries) > 0, "mutations": len(s.Mutations) > 0}
-		if err := fetch(rootQuery, vars, &roots); err != nil {
-			return "", fmt.Errorf("fetching operation signatures: %w", err)
-		}
-
-		queries := queue.selectFields(&out, "query", &roots.Schema.QueryType, s.Queries)
-		mutations := queue.selectFields(&out, "mutation", roots.Schema.MutationType, s.Mutations)
-		out.WriteString(render(queries, mutations, nil))
-	}
-
 	depth := defaultDepth
 	if s.Depth != nil {
 		depth = *s.Depth
+	}
+
+	if len(s.Queries)+len(s.Mutations) > 0 {
+		var roots IntrospectionResponse
+
+		fragment := detailsFragment
+		if depth == 0 {
+			fragment = fullTypeFragment
+		}
+
+		vars := map[string]any{"queries": len(s.Queries) > 0, "mutations": len(s.Mutations) > 0}
+		if err := fetch(rootQuery+fragment, vars, &roots); err != nil {
+			return "", fmt.Errorf("fetching operation signatures: %w", err)
+		}
+
+		queries := queue.selectFields(&out, "Query", &roots.Schema.QueryType, s.Queries)
+		mutations := queue.selectFields(&out, "Mutation", roots.Schema.MutationType, s.Mutations)
+		writeDefinition(&out, queries)
+		writeDefinition(&out, mutations)
 	}
 
 	start := 0
@@ -139,7 +154,7 @@ func (s Selection) Lookup(
 		queue.renderBatch(&out, batch, types, level+1 < depth)
 	}
 
-	if queue.limited {
+	if queue.limited && depth > 0 {
 		out.WriteString("# Type limit reached. Request missing definitions by name with types.\n")
 	}
 
@@ -160,7 +175,7 @@ func typeQuery(names []string) (string, map[string]any) {
 	for i, name := range names {
 		alias := typeAlias(i)
 		params[i] = "$" + alias + ": String!"
-		fields[i] = alias + ": __type(name: $" + alias + ") { ...Details }"
+		fields[i] = alias + ": __type(name: $" + alias + ") { ...FullType }"
 		vars[alias] = name
 	}
 
@@ -186,7 +201,7 @@ func (q *typeQueue) renderBatch(
 			continue
 		}
 
-		renderTypeDefs(out, []typeInfo{{kind: string(t.Kind), name: name, typ: *t}}, nil)
+		writeDefinition(out, t)
 
 		if expand {
 			q.references(*t)
@@ -245,7 +260,7 @@ func (q *typeQueue) references(t Type) {
 
 func (q *typeQueue) selectFields(
 	out *strings.Builder, kind string, root *Type, names []string,
-) map[string]Field {
+) *Type {
 	selected := make(map[string]Field)
 	if root != nil {
 		for _, field := range root.Fields {
@@ -259,11 +274,41 @@ func (q *typeQueue) selectFields(
 		if field, ok := selected[name]; ok {
 			q.field(field)
 		} else {
-			out.WriteString(
-				"# Unknown " + kind + " " + strconv.Quote(name) + ". Check the schema summary.\n",
+			fmt.Fprintf(
+				out,
+				"# Unknown %s %q. Check the schema summary.\n",
+				strings.ToLower(kind),
+				name,
 			)
 		}
 	}
 
-	return selected
+	if len(selected) == 0 {
+		return nil
+	}
+
+	selectedRoot := *root
+	selectedRoot.Kind = KindObject
+
+	if selectedRoot.Name == nil {
+		selectedRoot.Name = &kind
+	}
+
+	selectedRoot.Fields = make([]Field, 0, len(selected))
+	for _, name := range slices.Sorted(maps.Keys(selected)) {
+		selectedRoot.Fields = append(selectedRoot.Fields, selected[name])
+	}
+
+	return &selectedRoot
+}
+
+func writeDefinition(out *strings.Builder, t *Type) {
+	if t == nil {
+		return
+	}
+
+	doc := new(ast.SchemaDocument)
+	doc.Definitions = ast.DefinitionList{definition(t)}
+	out.Write(Format(doc))
+	out.WriteByte('\n')
 }

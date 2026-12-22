@@ -1,4 +1,4 @@
-package graphqlutil
+package graphqlschema
 
 import (
 	"encoding/json"
@@ -62,7 +62,7 @@ func TestParseSchema(t *testing.T) { //nolint:maintidx
 				"type users",
 				"id: uuid",
 				"name: String",
-				"type Query",
+				"type query_root",
 				"users: [users]",
 			},
 		},
@@ -88,7 +88,7 @@ func TestParseSchema(t *testing.T) { //nolint:maintidx
 					},
 				},
 			},
-			contains: []string{"type Query", "ping: String"},
+			contains: []string{"type query_root", "ping: String"},
 		},
 		{
 			name: "with mutations",
@@ -135,7 +135,7 @@ func TestParseSchema(t *testing.T) { //nolint:maintidx
 					},
 				},
 			},
-			contains: []string{"type Query", "type Mutation", "insert_users"},
+			contains: []string{"type query_root", "type mutation_root", "insert_users"},
 		},
 		{
 			name: "enum type",
@@ -169,7 +169,7 @@ func TestParseSchema(t *testing.T) { //nolint:maintidx
 				"enum StatusEnum",
 				"ACTIVE",
 				"INACTIVE",
-				"type Query",
+				"type query_root",
 				"status: StatusEnum",
 			},
 		},
@@ -349,7 +349,7 @@ func TestParseSchema(t *testing.T) { //nolint:maintidx
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			result := ParseSchema(tc.response)
+			result := fullSchema(tc.response)
 			for _, s := range tc.contains {
 				if !strings.Contains(result, s) {
 					t.Errorf("expected output to contain %q, got:\n%s", s, result)
@@ -378,8 +378,8 @@ func TestParseSchemaNoMutationBlock(t *testing.T) {
 		},
 	}
 
-	result := ParseSchema(response)
-	if strings.Contains(result, "type Mutation") {
+	result := fullSchema(response)
+	if strings.Contains(result, "type mutation_root") {
 		t.Errorf("expected no Mutation block when mutationType is nil, got:\n%s", result)
 	}
 }
@@ -452,7 +452,7 @@ func TestSummarizeSchema(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			result := SummarizeSchema(tc.response)
+			result := summarize(tc.response)
 
 			var got map[string][]string
 			if err := json.Unmarshal([]byte(result), &got); err != nil {
@@ -484,7 +484,7 @@ func TestSummarizeSchemaNoMutationKey(t *testing.T) {
 		},
 	}
 
-	result := SummarizeSchema(response)
+	result := summarize(response)
 
 	var got map[string][]string
 	if err := json.Unmarshal([]byte(result), &got); err != nil {
@@ -560,10 +560,15 @@ func TestGetTypeName(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := getTypeName(tc.typ)
+			got := typeRef(&tc.typ).String()
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
+}
+
+func fullSchema(response ResponseIntrospection) string {
+	schema := response.Data.Schema.AST()
+	return string(Format(Select(schema, rootNames(schema.Query), rootNames(schema.Mutation), 100)))
 }

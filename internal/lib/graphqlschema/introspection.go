@@ -1,4 +1,4 @@
-package graphqlutil
+package graphqlschema
 
 // SummaryIntrospectionQuery retrieves only the root operation names needed for a schema summary.
 const SummaryIntrospectionQuery = `
@@ -23,7 +23,7 @@ const IntrospectionQuery = `
 query IntrospectionQuery {
   __schema {
     queryType {
-			...FullType
+      ...FullType
     }
     mutationType {
       ...FullType
@@ -33,8 +33,9 @@ query IntrospectionQuery {
     }
   }
 }
+` + fullTypeFragment
 
-fragment FullType on __Type {
+const fullTypeFragment = `fragment FullType on __Type {
   kind
   name
   description

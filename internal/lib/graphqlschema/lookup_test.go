@@ -1,4 +1,4 @@
-package graphqlutil_test
+package graphqlschema_test
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/nhost/nhost/services/ai/agents/tool/graphqlutil"
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 )
 
 func TestLookup(t *testing.T) {
@@ -52,6 +52,12 @@ func TestLookup(t *testing.T) {
 			selection: `{"queries":["items","items"]}`,
 			responses: []string{roots, direct, nested},
 			want:      signatures + items + enums,
+		},
+		{
+			name:      "signature only skips type requests",
+			selection: `{"queries":["items"],"depth":0}`,
+			responses: []string{roots},
+			want:      signatures,
 		},
 		{
 			name:      "depth one includes direct input and return types only",
@@ -97,7 +103,7 @@ func TestLookup(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var selection graphqlutil.Selection
+			var selection graphqlschema.Selection
 			if err := json.Unmarshal([]byte(tc.selection), &selection); err != nil {
 				t.Fatal(err)
 			}
@@ -113,14 +119,7 @@ func TestLookup(t *testing.T) {
 				calls++
 
 				if strings.Contains(query, "__type(") {
-					var aliases map[string]json.RawMessage
-					if err := json.Unmarshal([]byte(data), &aliases); err != nil {
-						t.Fatal(err)
-					}
-
-					if len(vars) != len(aliases) {
-						t.Fatalf("unexpected batch: %v", vars)
-					}
+					checkTypeBatch(t, data, vars)
 				}
 
 				if err := json.Unmarshal([]byte(data), dst); err != nil {
@@ -140,10 +139,23 @@ func TestLookup(t *testing.T) {
 	}
 }
 
+func checkTypeBatch(t *testing.T, data string, vars map[string]any) {
+	t.Helper()
+
+	var aliases map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(data), &aliases); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(vars) != len(aliases) {
+		t.Fatalf("unexpected batch: %v", vars)
+	}
+}
+
 func TestLookupLimit(t *testing.T) {
 	t.Parallel()
 
-	var selection graphqlutil.Selection
+	var selection graphqlschema.Selection
 
 	selection.Types = []string{"Wide"}
 
@@ -205,7 +217,7 @@ func TestLookupFetchError(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var selection graphqlutil.Selection
+			var selection graphqlschema.Selection
 			if err := json.Unmarshal([]byte(tc.args), &selection); err != nil {
 				t.Fatal(err)
 			}

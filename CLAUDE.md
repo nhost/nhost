@@ -23,6 +23,7 @@ Hybrid Go + TypeScript monorepo containing Nhost's open-source services, SDK, CL
 ### Shared Libraries (`internal/lib/`)
 
 - `internal/lib/oapi` - shared OpenAPI middleware and utilities
+- `internal/lib/graphqlschema` - GraphQL introspection, description search, and depth-limited SDL for the CLI, MCP, and AI agents
 - `internal/lib/clidocs` - CLI documentation generation
 - `internal/lib/pgmigrate` - target-oriented PostgreSQL migrations with immutable database-backed SQL catalogs
 - `internal/lib/syncmap` - typed generic map safe for concurrent use
