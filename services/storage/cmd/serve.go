@@ -275,7 +275,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 // ConfigFromEnv loads Storage's service settings and reports which variables supplied them.
 // The engine supplies the Hasura URL and admin secret.
-func ConfigFromEnv(ctx context.Context) (server.Config, []string, error) {
+func ConfigFromEnv() (server.Config, []string, error) {
 	command := commandServe("STORAGE_")
 	for _, flag := range command.Flags {
 		if f, ok := flag.(*cli.StringFlag); ok && f.Name == flagPostgresMigrationsSource {
@@ -283,14 +283,15 @@ func ConfigFromEnv(ctx context.Context) (server.Config, []string, error) {
 		}
 	}
 
-	cfg, names, err := clienv.Config(ctx, command, func(cmd *cli.Command) (server.Config, error) {
-		return serviceConfig(cmd), nil
-	}, flagBind, flagDebug, flagLogFormatTEXT, flagPprofBind, flagHasuraEndpoint, flagHasuraAdminSecret)
+	names, err := clienv.Load(
+		command, flagBind, flagDebug, flagLogFormatTEXT, flagPprofBind,
+		flagHasuraEndpoint, flagHasuraAdminSecret,
+	)
 	if err != nil {
-		return cfg, nil, fmt.Errorf("loading Storage config: %w", err)
+		return server.Config{}, nil, fmt.Errorf("loading Storage config: %w", err)
 	}
 
-	return cfg, names, nil
+	return serviceConfig(command), names, nil
 }
 
 func serviceConfig(cmd *cli.Command) server.Config {

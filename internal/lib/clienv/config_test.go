@@ -3,7 +3,6 @@ package clienv_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"slices"
 	"testing"
@@ -13,7 +12,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-func TestConfig(t *testing.T) {
+func TestLoad(t *testing.T) {
 	const badFirst, badSecond = "invalid-private-first", "invalid-private-second"
 
 	for _, tt := range []struct {
@@ -60,24 +59,17 @@ func TestConfig(t *testing.T) {
 
 			before := os.Environ()
 
-			got, consumed, err := clienv.Config(
-				t.Context(),
-				cmd,
-				func(cmd *cli.Command) (time.Duration, error) {
-					return cmd.Duration("first"), nil
-				},
-				"skip",
-			)
+			consumed, err := clienv.Load(cmd, "skip")
 			if !slices.Equal(consumed, tt.wantVars) {
 				t.Errorf("consumed names = %q; want %q", consumed, tt.wantVars)
 			}
 
 			if !slices.Equal(before, os.Environ()) {
-				t.Error("Config changed the environment")
+				t.Error("Load changed the environment")
 			}
 
 			if tt.wantError == "" {
-				if err != nil || got != tt.want {
+				if got := cmd.Duration("first"); err != nil || got != tt.want {
 					t.Errorf("config = %s, %v; want %s, nil", got, err, tt.want)
 				}
 
@@ -91,7 +83,7 @@ func TestConfig(t *testing.T) {
 	}
 }
 
-func TestConfigEmptySources(t *testing.T) {
+func TestLoadEmptySources(t *testing.T) {
 	t.Setenv("CLIENV_TEST_STRING", "")
 	t.Setenv("CLIENV_TEST_BOOL", "")
 	t.Setenv("CLIENV_TEST_DURATION", "")
@@ -104,6 +96,7 @@ func TestConfigEmptySources(t *testing.T) {
 		},
 		&cli.BoolFlag{
 			Name:    "enabled",
+			Value:   true,
 			Sources: cli.EnvVars("CLIENV_TEST_BOOL", "CLIENV_TEST_FALLBACK"),
 		},
 		&cli.DurationFlag{
@@ -112,15 +105,13 @@ func TestConfigEmptySources(t *testing.T) {
 		},
 	}}
 
-	got, consumed, err := clienv.Config(
-		t.Context(),
-		cmd,
-		func(cmd *cli.Command) (time.Duration, error) {
-			return cmd.Duration("timeout"), nil
-		},
-	)
-	if err != nil || got != time.Second {
+	consumed, err := clienv.Load(cmd)
+	if got := cmd.Duration("timeout"); err != nil || got != time.Second {
 		t.Fatalf("config = %s, %v; want 1s, nil", got, err)
+	}
+
+	if cmd.Bool("enabled") {
+		t.Error("empty boolean should be false")
 	}
 
 	want := []string{"CLIENV_TEST_STRING", "CLIENV_TEST_BOOL", "CLIENV_TEST_FALLBACK"}
@@ -147,7 +138,7 @@ func (m *testMode) Set(value string) error {
 	return nil
 }
 
-func TestConfigEmptyEnumSource(t *testing.T) {
+func TestLoadEmptyEnumSource(t *testing.T) {
 	for _, tt := range []struct {
 		name      string
 		fallback  string
@@ -172,13 +163,7 @@ func TestConfigEmptyEnumSource(t *testing.T) {
 				&cli.IntFlag{Name: "limit", Sources: cli.EnvVars("CLIENV_TEST_LIMIT")},
 			}}
 
-			got, consumed, err := clienv.Config(
-				t.Context(),
-				cmd,
-				func(cmd *cli.Command) (string, error) {
-					return cmd.String("mode"), nil
-				},
-			)
+			consumed, err := clienv.Load(cmd)
 			if tt.wantError != "" {
 				if err == nil || err.Error() != tt.wantError {
 					t.Errorf("error = %v; want %s", err, tt.wantError)
@@ -187,7 +172,7 @@ func TestConfigEmptyEnumSource(t *testing.T) {
 				return
 			}
 
-			if err != nil || got != tt.fallback {
+			if got := cmd.String("mode"); err != nil || got != tt.fallback {
 				t.Fatalf("mode = %q, %v; want %q, nil", got, err, tt.fallback)
 			}
 
@@ -198,7 +183,7 @@ func TestConfigEmptyEnumSource(t *testing.T) {
 	}
 }
 
-func TestConfigRequiresFlags(t *testing.T) {
+func TestLoadRequiresFlags(t *testing.T) {
 	const env = "CLIENV_TEST_REQUIRED"
 
 	for _, tt := range []struct {
@@ -225,10 +210,7 @@ func TestConfigRequiresFlags(t *testing.T) {
 				}},
 			}
 
-			_, _, err := clienv.Config(t.Context(), cmd, func(*cli.Command) (string, error) {
-				t.Fatal("mapping called without the required flag")
-				return "", nil
-			})
+			_, err := clienv.Load(cmd)
 			if err == nil || err.Error() != "required flags not set: "+tt.want {
 				t.Fatalf("expected a missing flag error naming %s", tt.want)
 			}
@@ -236,79 +218,64 @@ func TestConfigRequiresFlags(t *testing.T) {
 	}
 }
 
-func TestConfigIsolatesParentCommand(t *testing.T) {
-	t.Parallel()
+var errInvalidLimit = errors.New("private validator error")
 
-	calls := 0
-
-	parent := &cli.Command{
-		Name: "parent",
-		Flags: []cli.Flag{&cli.StringFlag{
-			Name: "outer-only", Value: "outer",
-		}},
-		Before: func(ctx context.Context, _ *cli.Command) (context.Context, error) {
-			calls++
-			return ctx, nil
+func TestLoadErrors(t *testing.T) {
+	for _, tt := range []struct {
+		name, limit, want string
+	}{
+		{
+			"several missing", "",
+			"required flags not set: --first (CLIENV_TEST_FIRST, CLIENV_TEST_FALLBACK), " +
+				"--limit (CLIENV_TEST_LIMIT)",
 		},
-		Action: func(ctx context.Context, _ *cli.Command) error {
-			cmd := &cli.Command{Name: "serve"}
+		{"parse before missing", "bad", "invalid environment value for --limit (CLIENV_TEST_LIMIT)"},
+		{"validator before missing", "-1", "invalid environment value for --limit (CLIENV_TEST_LIMIT)"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("CLIENV_TEST_FIRST", "")
+			t.Setenv("CLIENV_TEST_FALLBACK", "unused")
+			setTestEnv(t, "CLIENV_TEST_LIMIT", tt.limit)
+			t.Setenv("CLIENV_TEST_LATER", "invalid-private")
 
-			_, _, err := clienv.Config(ctx, cmd, func(cmd *cli.Command) (string, error) {
-				if cmd.Root() != cmd || cmd.String("outer-only") != "" {
-					t.Error("config command inherited its caller's command chain")
-				}
+			cmd := &cli.Command{Flags: []cli.Flag{
+				&cli.StringFlag{
+					Name: "first", Required: true,
+					Sources: cli.EnvVars("CLIENV_TEST_FIRST", "CLIENV_TEST_FALLBACK"),
+				},
+				&cli.IntFlag{
+					Name: "limit", Required: true, Sources: cli.EnvVars("CLIENV_TEST_LIMIT"),
+					Validator: func(int) error { return errInvalidLimit },
+				},
+				&cli.StringFlag{Name: "later", Sources: cli.EnvVars("CLIENV_TEST_LATER")},
+			}}
 
-				return "", nil
-			})
-			if err != nil {
-				return fmt.Errorf("loading config in parent: %w", err)
+			_, err := clienv.Load(cmd)
+			if err == nil || err.Error() != tt.want {
+				t.Fatalf("error = %v; want %s", err, tt.want)
 			}
-
-			return nil
-		},
-	}
-	if err := parent.Run(t.Context(), []string{parent.Name}); err != nil {
-		t.Fatal(err)
-	}
-
-	if calls != 1 {
-		t.Errorf("parent Before ran %d times, want one", calls)
+		})
 	}
 }
 
-func TestConfigPreservesDeadlineAndCancellation(t *testing.T) {
-	t.Parallel()
+func TestLoadStringSlice(t *testing.T) {
+	t.Setenv("CLIENV_TEST_LIST", "first,second")
 
-	deadline := time.Now().Add(time.Minute)
+	cmd := &cli.Command{Flags: []cli.Flag{
+		&cli.StringSliceFlag{Name: "list", Sources: cli.EnvVars(" CLIENV_TEST_LIST ")},
+	}}
 
-	ctx, cancel := context.WithDeadline(t.Context(), deadline)
-	defer cancel()
-
-	cmd := &cli.Command{
-		Name: "serve",
-		Before: func(runCtx context.Context, _ *cli.Command) (context.Context, error) {
-			if got, ok := runCtx.Deadline(); !ok || got != deadline {
-				t.Errorf("command deadline = %v, %t; want %v", got, ok, deadline)
-			}
-
-			cancel()
-
-			select {
-			case <-runCtx.Done():
-			default:
-				t.Error("command did not observe caller cancellation")
-			}
-
-			return runCtx, nil
-		},
+	consumed, err := clienv.Load(cmd)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	_, _, err := clienv.Config(ctx, cmd, func(*cli.Command) (string, error) {
-		t.Fatal("mapping called despite cancellation")
-		return "", nil
-	})
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("Config returned %v, want context.Canceled", err)
+	if got := cmd.StringSlice("list"); !slices.Equal(got, []string{"first", "second"}) {
+		t.Errorf("list = %q; want first and second", got)
+	}
+
+	if !slices.Equal(consumed, []string{"CLIENV_TEST_LIST"}) {
+		t.Errorf("consumed names = %q; want only CLIENV_TEST_LIST", consumed)
 	}
 }
 

@@ -47,7 +47,7 @@ func TestConfigFromEnv(t *testing.T) {
 				t.Setenv("STORAGE_IMAGE_TRANSFORMER_MAX_DIMENSION", tt.maxDimension)
 			}
 
-			cfg, consumed, err := cmd.ConfigFromEnv(t.Context())
+			cfg, consumed, err := cmd.ConfigFromEnv()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -93,7 +93,7 @@ func TestConfigFromEnvRejectsInvalidSettings(t *testing.T) {
 				t.Setenv(tt.env, *tt.value)
 			}
 
-			_, _, err := cmd.ConfigFromEnv(t.Context())
+			_, _, err := cmd.ConfigFromEnv()
 			if err == nil || !strings.Contains(err.Error(), "Storage") ||
 				!strings.Contains(err.Error(), "("+tt.env+")") ||
 				strings.Contains(err.Error(), "private") {

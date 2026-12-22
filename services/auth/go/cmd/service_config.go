@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/nhost/nhost/internal/lib/clienv"
@@ -11,7 +10,7 @@ import (
 
 // ConfigFromEnv loads Auth's service settings and reports which variables supplied them.
 // The engine supplies the Hasura URL and admin secret.
-func ConfigFromEnv(ctx context.Context) (server.Config, []string, error) {
+func ConfigFromEnv() (server.Config, []string, error) {
 	command := CommandServe()
 
 	for _, flag := range command.Flags {
@@ -31,18 +30,18 @@ func ConfigFromEnv(ctx context.Context) (server.Config, []string, error) {
 			continue
 		}
 
-		f.Value = ""
 		f.Required = true
 	}
 
-	cfg, names, err := clienv.Config(ctx, command, func(cmd *cli.Command) (server.Config, error) {
-		return configFromCommand(cmd), nil
-	}, flagPort, flagDebug, flagLogFormatTEXT, flagGraphqlURL, flagHasuraAdminSecret)
+	names, err := clienv.Load(
+		command, flagPort, flagDebug, flagLogFormatTEXT,
+		flagGraphqlURL, flagHasuraAdminSecret,
+	)
 	if err != nil {
-		return cfg, nil, fmt.Errorf("loading Auth config: %w", err)
+		return server.Config{}, nil, fmt.Errorf("loading Auth config: %w", err)
 	}
 
-	return cfg, names, nil
+	return configFromCommand(command), names, nil
 }
 
 // configFromCommand snapshots service settings after CLI and environment resolution.

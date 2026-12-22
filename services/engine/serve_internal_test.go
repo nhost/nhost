@@ -16,6 +16,7 @@ import (
 
 	"github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/auth/go/controller"
+	"github.com/urfave/cli/v3"
 )
 
 var errStopBeforeBind = errors.New("stop before opening sockets")
@@ -99,6 +100,52 @@ func TestEngineCanceledBeforeLoading(t *testing.T) {
 	}
 }
 
+func TestEngineCanceledDuringLoading(t *testing.T) {
+	for _, tt := range []struct{ name, upstream string }{
+		{"valid settings", "http://upstream:8080"},
+		{"invalid settings", "invalid"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
+			t.Setenv("CONSTELLATION_HASURA_UPSTREAM_URL", tt.upstream)
+			t.Setenv("ENGINE_TEST_CANCEL", "yes")
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			shared := sharedCommand()
+			shared.Flags = append(shared.Flags, &cli.StringFlag{
+				Name: "cancel", Sources: cli.EnvVars("ENGINE_TEST_CANCEL"),
+				Validator: func(string) error {
+					cancel()
+					return nil
+				},
+			})
+			start := func(context.Context, *http.Server, serve.Options, ...serve.Definition) error {
+				t.Fatal("started services after cancellation")
+				return nil
+			}
+
+			cmd := commandServe(start, newLogger)
+
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("context canceled before loading: %v", err)
+			}
+
+			before := os.Environ()
+			err := runSharedEngine(ctx, cmd, shared, start, slog.Default())
+
+			if !slices.Equal(before, os.Environ()) {
+				t.Error("canceled configuration load changed the environment")
+			}
+
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("error = %v; want context.Canceled", err)
+			}
+		})
+	}
+}
+
 func TestEngineServiceSettings(t *testing.T) {
 	setEngineConfigEnv(t)
 	t.Setenv("AUTH_DATABASE_URL", "postgres://pool")
@@ -107,7 +154,7 @@ func TestEngineServiceSettings(t *testing.T) {
 	t.Setenv("CONSTELLATION_METADATA_DATABASE_URL", "postgres://metadata")
 	t.Setenv("AUTH_SMTP_PASS", "password")
 
-	cfg, err := loadServiceConfigs(t.Context(), commandServe(serve.Run, newLogger))
+	cfg, _, err := loadServiceConfigs(sharedCommand(), Version)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +194,7 @@ func TestSharedSettings(t *testing.T) {
 			t.Setenv("HASURA_GRAPHQL_GRAPHQL_URL", "standalone")
 			t.Setenv("HASURA_ENDPOINT", "standalone")
 
-			cfg, err := loadServiceConfigs(t.Context(), commandServe(serve.Run, newLogger))
+			cfg, _, err := loadServiceConfigs(sharedCommand(), Version)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -490,7 +537,7 @@ func TestEngineAuthIssuer(t *testing.T) {
 				`{"type":"HS256","key":"`+strings.Repeat("fixture", 5)+`"`+tt.issuerField+`}`,
 			)
 
-			cfg, err := loadServiceConfigs(t.Context(), commandServe(serve.Run, newLogger))
+			cfg, _, err := loadServiceConfigs(sharedCommand(), Version)
 			if err != nil {
 				t.Fatal(err)
 			}

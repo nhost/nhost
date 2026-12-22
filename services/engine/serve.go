@@ -96,14 +96,15 @@ func commandServe(start startEngine, initLogger func(bool) *slog.Logger) *cli.Co
 			},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
-			return runSharedEngine(ctx, cmd, start, initLogger(cmd.Bool(flagDebug)))
+			logger := initLogger(cmd.Bool(flagDebug))
+			return runSharedEngine(ctx, cmd, sharedCommand(), start, logger)
 		},
 	}
 }
 
 func runSharedEngine(
 	ctx context.Context,
-	cmd *cli.Command,
+	cmd, sharedCmd *cli.Command,
 	start startEngine,
 	logger *slog.Logger,
 ) error {
@@ -114,8 +115,20 @@ func runSharedEngine(
 		return errShutdownBudget
 	}
 
-	cfg, err := loadServiceConfigs(ctx, cmd)
+	cfg, names, err := loadServiceConfigs(sharedCmd, cmd.Root().Version)
+
+	if canceled := ctx.Err(); canceled != nil {
+		return fmt.Errorf("loading settings: %w", canceled)
+	}
+
 	if err != nil {
+		return err
+	}
+
+	// Metadata resolves environment references on every load. Remove settings
+	// only after all loaders succeed and before building any service.
+	engineFlags := slices.Concat(cmd.Flags, sharedCmd.Flags)
+	if err := unsetSettings(engineFlags, names); err != nil {
 		return err
 	}
 
@@ -255,7 +268,7 @@ type sharedConfig struct {
 
 // Keep these settings off the public command: CLI parse errors can include values.
 func sharedCommand() *cli.Command {
-	return &cli.Command{ //nolint:exhaustruct // clienv runs only the environment mapping.
+	return &cli.Command{ //nolint:exhaustruct // clienv reads only the flags.
 		Name: "shared",
 		Flags: []cli.Flag{
 			&cli.StringFlag{ //nolint:exhaustruct // Environment only.
@@ -330,34 +343,29 @@ type serviceConfigs struct {
 	httpServer *http.Server
 }
 
-func loadServiceConfigs(ctx context.Context, cmd *cli.Command) (serviceConfigs, error) {
-	sharedCmd := sharedCommand()
-
-	shared, _, err := clienv.Config(ctx, sharedCmd, sharedConfigFromCommand)
-	if err != nil {
-		return serviceConfigs{}, fmt.Errorf("loading shared settings: %w", err)
+func loadServiceConfigs(sharedCmd *cli.Command, version string) (serviceConfigs, []string, error) {
+	if _, err := clienv.Load(sharedCmd); err != nil {
+		return serviceConfigs{}, nil, fmt.Errorf("loading shared settings: %w", err)
 	}
 
-	authConfig, authVars, err := authcmd.ConfigFromEnv(ctx)
+	shared, err := sharedConfigFromCommand(sharedCmd)
 	if err != nil {
-		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
+		return serviceConfigs{}, nil, fmt.Errorf("loading shared settings: %w", err)
 	}
 
-	storageConfig, storageVars, err := storagecmd.ConfigFromEnv(ctx)
+	authConfig, authVars, err := authcmd.ConfigFromEnv()
 	if err != nil {
-		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
+		return serviceConfigs{}, nil, fmt.Errorf("loading service settings: %w", err)
 	}
 
-	graphqlConfig, graphqlVars, err := constellationcmd.ConfigFromEnv(ctx, shared.hasuraURL+"/")
+	storageConfig, storageVars, err := storagecmd.ConfigFromEnv()
 	if err != nil {
-		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
+		return serviceConfigs{}, nil, fmt.Errorf("loading service settings: %w", err)
 	}
 
-	// Metadata resolves environment references on every load. Remove settings
-	// only after all loaders succeed and before building any service.
-	engineFlags := slices.Concat(cmd.Flags, sharedCmd.Flags)
-	if err := unsetSettings(engineFlags, authVars, storageVars, graphqlVars); err != nil {
-		return serviceConfigs{}, err
+	graphqlConfig, graphqlVars, err := constellationcmd.ConfigFromEnv(shared.hasuraURL + "/")
+	if err != nil {
+		return serviceConfigs{}, nil, fmt.Errorf("loading service settings: %w", err)
 	}
 
 	authConfig.Hasura.AdminSecret = shared.adminSecret
@@ -369,7 +377,6 @@ func loadServiceConfigs(ctx context.Context, cmd *cli.Command) (serviceConfigs, 
 	authConfig.Hasura.GraphQLURL = shared.hasuraURL + "/v1/graphql"
 
 	// Storage's /version uses its own build version, set at link time.
-	version := cmd.Root().Version
 	authConfig.Version = version
 	graphqlConfig.Version = version
 
@@ -378,12 +385,10 @@ func loadServiceConfigs(ctx context.Context, cmd *cli.Command) (serviceConfigs, 
 		storage:    storageConfig,
 		graphql:    graphqlConfig,
 		httpServer: shared.httpServer,
-	}, nil
+	}, slices.Concat(authVars, storageVars, graphqlVars), nil
 }
 
-func unsetSettings(engineFlags []cli.Flag, consumed ...[]string) error {
-	names := slices.Concat(consumed...)
-
+func unsetSettings(engineFlags []cli.Flag, names []string) error {
 	// Remove every engine variable, even when a command-line flag overrode it.
 	for _, flag := range engineFlags {
 		if sourced, ok := flag.(cli.DocGenerationFlag); ok {

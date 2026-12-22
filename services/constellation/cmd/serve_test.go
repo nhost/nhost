@@ -47,7 +47,7 @@ func TestConfigFromEnv(t *testing.T) {
 				t.Setenv(upstreamEnv, *tt.upstream)
 			}
 
-			cfg, consumed, err := cmd.ConfigFromEnv(t.Context(), defaultUpstream)
+			cfg, consumed, err := cmd.ConfigFromEnv(defaultUpstream)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -78,7 +78,7 @@ func TestConfigFromEnv(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, _, err := cmd.ConfigFromEnv(t.Context(), defaultUpstream)
+		_, _, err := cmd.ConfigFromEnv(defaultUpstream)
 		if err == nil || !strings.Contains(err.Error(), "Constellation") ||
 			!strings.Contains(err.Error(), "--jwt-secret (CONSTELLATION_JWT_SECRET)") {
 			t.Fatalf("error = %v; want a Constellation jwt-secret error", err)
@@ -101,7 +101,7 @@ func TestConfigFromEnvRejectsInvalidUpstream(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv(upstreamEnv, tt.value)
 
-			_, _, err := cmd.ConfigFromEnv(t.Context(), "http://engine-hasura:8080/")
+			_, _, err := cmd.ConfigFromEnv("http://engine-hasura:8080/")
 			if err == nil || !strings.Contains(err.Error(), upstreamEnv) ||
 				strings.Contains(err.Error(), "private") {
 				t.Fatal("expected a redacted error naming the upstream variable")
