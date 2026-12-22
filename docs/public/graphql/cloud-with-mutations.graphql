@@ -109,7 +109,8 @@ type query_root {
   """
   config(appID: uuid!,
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): ConfigConfig
@@ -119,8 +120,9 @@ mutation root
 """
 type mutation_root {
   """
-  Permanently delete the project identified by appID. Requires organization admin access. Verify
-  the project and back up data first. To stop it temporarily, pause instead.
+  Permanently delete the project and all its branch projects, including their data. Requires
+  organization admin access. Locked projects block deletion. Back up first, or pause instead
+  to stop the project temporarily.
   """
   billingDeleteApp(appID: uuid!): Boolean!
   """
@@ -151,11 +153,6 @@ type mutation_root {
     """
     _set: apps_set_input
   pk_columns: apps_pk_columns_input!): apps
-  """
-  Patch project settings. Omitted fields keep their values. Read config with resolve: false first,
-  then send only the changes. The merged configuration must validate. Service changes may trigger
-  redeployments and additional charges.
-  """
   updateConfig(appID: uuid!, config: ConfigConfigUpdateInput!): ConfigConfig!
 }
 """
@@ -295,7 +292,7 @@ type apps {
   """
   name: String!
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String!
   """
@@ -359,7 +356,7 @@ type apps {
   """
   githubRepository: githubRepositories
   """
-  Owner of this project. Read its plan for limits and members for access.
+  An object relationship
   """
   organization: organizations!
   """
@@ -371,7 +368,7 @@ type apps {
   """
   region: regions!
   """
-  Observed project transitions. For current status use appStates(order_by: {createdAt: desc}, limit: 1) { stateId message }.
+  An array relationship
   """
   appStates(
     """
@@ -400,7 +397,7 @@ type apps {
     where: appStateHistory_bool_exp
   ): [appStateHistory!]!
   """
-  Logical backups of this project. Check status before downloading or restoring.
+  An array relationship
   """
   backups(
     """
@@ -458,7 +455,7 @@ type apps {
     where: billing_time_based_usage_bool_exp
   ): [billing_time_based_usage!]!
   """
-  Temporary projects created from this project for branch previews.
+  An array relationship
   """
   branchApps(
     """
@@ -545,7 +542,7 @@ type apps {
     where: featureFlags_bool_exp
   ): [featureFlags!]!
   """
-  Builds and automation jobs. Order by createdAt descending for recent runs.
+  An array relationship
   """
   pipelineRuns(
     """
@@ -574,7 +571,7 @@ type apps {
     where: pipelineRuns_bool_exp
   ): [pipelineRuns!]!
   """
-  Container services belonging to this project. Use their IDs as serviceID.
+  An array relationship
   """
   runServices(
     """
@@ -642,7 +639,8 @@ type apps {
   """
   config(
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): ConfigConfig
@@ -670,7 +668,7 @@ input apps_bool_exp {
   """
   name: String_comparison_exp
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String_comparison_exp
   """
@@ -770,7 +768,7 @@ input apps_insert_input {
   """
   name: String
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String
   """
@@ -809,7 +807,7 @@ input apps_order_by {
   """
   name: order_by
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: order_by
   """
@@ -903,7 +901,7 @@ enum apps_select_column {
   """
   name
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug
   """
@@ -972,7 +970,7 @@ input apps_set_input {
   """
   name: String
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String
   """
@@ -1005,7 +1003,7 @@ enum apps_update_column {
   """
   name
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug
   """
@@ -1328,7 +1326,7 @@ enum organization_status_enum {
   OK
 }
 """
-Organization that owns projects, membership and billing. Use billingCreateOrganizationRequest to create one. Use the organization UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and entitlements.
+Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest.
 """
 type organizations {
   id: uuid!
@@ -1337,7 +1335,7 @@ type organizations {
   name: String!
   slug: String!
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: uuid!
   """
@@ -1380,7 +1378,7 @@ type organizations {
     where: regions_allowed_organization_bool_exp
   ): [regions_allowed_organization!]!
   """
-  Projects owned and billed by this organization.
+  An array relationship
   """
   apps(
     """
@@ -1409,7 +1407,7 @@ type organizations {
     where: apps_bool_exp
   ): [apps!]!
   """
-  Outstanding invitations. An invitation does not confer access.
+  An array relationship
   """
   invites(
     """
@@ -1438,7 +1436,7 @@ type organizations {
     where: organization_member_invites_bool_exp
   ): [organization_member_invites!]!
   """
-  Current members and their organization roles. Pending invitations are separate.
+  An array relationship
   """
   members(
     """
@@ -1480,7 +1478,7 @@ input organizations_bool_exp {
   name: String_comparison_exp
   slug: String_comparison_exp
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: uuid_comparison_exp
   """
@@ -1505,7 +1503,7 @@ input organizations_order_by {
   name: order_by
   slug: order_by
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: order_by
   """
@@ -1545,7 +1543,7 @@ enum organizations_select_column {
   """
   slug
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID
   """
@@ -1594,7 +1592,7 @@ enum pipelineRuns_select_column {
   """
   status
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input
   """
@@ -1621,7 +1619,7 @@ enum region_type_enum {
   public
 }
 """
-Project hosting locations. Filter on active and check organization eligibility for private regions. Use the region UUID as regionId in insertApp, not the provider region name.
+Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name.
 """
 type regions {
   id: uuid!
@@ -1636,7 +1634,7 @@ type regions {
   type: region_type_enum!
   description: String
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: String!
   name: String!
@@ -1751,7 +1749,7 @@ input regions_bool_exp {
   type: region_type_enum_comparison_exp
   description: String_comparison_exp
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: String_comparison_exp
   name: String_comparison_exp
@@ -1775,7 +1773,7 @@ input regions_order_by {
   type: order_by
   description: order_by
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: order_by
   name: order_by
@@ -1820,7 +1818,7 @@ enum regions_select_column {
   """
   description
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain
   """
