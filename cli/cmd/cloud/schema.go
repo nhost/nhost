@@ -20,6 +20,9 @@ func CommandSchema() *cli.Command {
 			"Cloud schema snapshot (offline, no login)",
 		ArgsUsage: "[field ...]",
 		Description: "Without arguments, prints a sorted JSON summary of query and mutation names. " +
+			"Use --search by itself to find names and descriptions. To inspect an operation, " +
+			"drop the 'query.' or 'mutation.' prefix and any '(argument:)' suffix from the result. " +
+			"Inspect a type or field through an operation that uses it. " +
 			"Name one or more query or mutation fields to print them as SDL. " +
 			"Selected root fields are level 0; their return and argument types are level 1. Each type " +
 			"reference adds a level, including input fields, implemented interfaces, union members and " +
