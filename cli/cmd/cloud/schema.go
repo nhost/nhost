@@ -66,7 +66,7 @@ func commandSchema(_ context.Context, cmd *cli.Command) error {
 	if cmd.IsSet("search") {
 		data, err := graphqlschema.Search(schema, cmd.String("search"))
 		if err != nil {
-			return fmt.Errorf("%w: %w", errInvalidSelection, err)
+			return fmt.Errorf("failed to search schema: %w", err)
 		}
 
 		clienv.FromCLI(cmd).Println("%s", data)

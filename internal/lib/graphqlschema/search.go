@@ -31,19 +31,21 @@ func Search(schema *ast.Schema, search string) (string, error) {
 
 	matches := make([]match, 0)
 	add := func(name, description string, priority int) {
-		text := strings.ToLower(name + " " + description)
-		for _, term := range terms {
-			if !strings.Contains(text, term) {
-				return
-			}
+		if !containsTerms(strings.ToLower(name+" "+description), terms) {
+			return
 		}
 
+		lowerName := strings.ToLower(name)
 		_, field, qualified := strings.Cut(name, ".")
+
 		switch {
 		case strings.EqualFold(name, search) || strings.EqualFold(field, search):
 			priority -= 6
-		case strings.Contains(strings.ToLower(name), search):
+		case strings.Contains(lowerName, search):
 			priority -= 4
+		// Prefer a multi-word name match without also boosting each of its arguments.
+		case !strings.Contains(name, "(") && containsTerms(lowerName, terms):
+			priority -= 3
 		// Rank usage examples that name the field itself ahead of passing mentions.
 		case qualified && strings.Contains(description, field):
 			priority -= 2
@@ -72,6 +74,16 @@ func Search(schema *ast.Schema, search string) (string, error) {
 	}
 
 	return string(data), nil
+}
+
+func containsTerms(text string, terms []string) bool {
+	for _, term := range terms {
+		if !strings.Contains(text, term) {
+			return false
+		}
+	}
+
+	return true
 }
 
 func searchDefinition(schema *ast.Schema, def *ast.Definition, add func(string, string, int)) {
