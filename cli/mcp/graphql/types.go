@@ -3,6 +3,8 @@ package graphql
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 )
 
 type Kind string
@@ -39,20 +41,8 @@ const (
 
 type ResponseIntrospection = Response[IntrospectionResponse]
 
-type Response[T any] struct {
-	Data   T        `json:"data"`
-	Errors []Errors `json:"errors"`
-}
-
-type Extensions struct {
-	Path string `json:"path"`
-	Code string `json:"code"`
-}
-
-type Errors struct {
-	Message    string     `json:"message"`
-	Extensions Extensions `json:"extensions"`
-}
+// Response is the envelope shared by queries and introspection.
+type Response[T any] = graphqlschema.Response[T]
 
 type IntrospectionResponse struct {
 	Schema Schema `json:"__schema"`
