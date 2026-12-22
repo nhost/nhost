@@ -3801,8 +3801,8 @@ input String_comparison_exp {
 }
 scalar Timestamp
 """
-Usage totals. Egress and PostgresVolumeUsage are bytes; LambdaUsageSeconds is cumulative
-function execution time in seconds.
+Egress (bytes), LambdaUsageSeconds (seconds), requests and invocations are totals over the
+selected window. PostgresVolumeUsage is a snapshot of used bytes at the end of the window.
 """
 type UsageSummary {
   Egress: float64!
@@ -4723,7 +4723,7 @@ type apps {
   """
   name: String!
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String!
   """
@@ -4787,7 +4787,7 @@ type apps {
   """
   githubRepository: githubRepositories
   """
-  Owner of this project. Read its plan for limits and members for access.
+  An object relationship
   """
   organization: organizations!
   """
@@ -4799,7 +4799,7 @@ type apps {
   """
   region: regions!
   """
-  Observed project transitions. For current status use appStates(order_by: {createdAt: desc}, limit: 1) { stateId message }.
+  An array relationship
   """
   appStates(
     """
@@ -4828,7 +4828,7 @@ type apps {
     where: appStateHistory_bool_exp
   ): [appStateHistory!]!
   """
-  Logical backups of this project. Check status before downloading or restoring.
+  An array relationship
   """
   backups(
     """
@@ -4886,7 +4886,7 @@ type apps {
     where: billing_time_based_usage_bool_exp
   ): [billing_time_based_usage!]!
   """
-  Temporary projects created from this project for branch previews.
+  An array relationship
   """
   branchApps(
     """
@@ -4973,7 +4973,7 @@ type apps {
     where: featureFlags_bool_exp
   ): [featureFlags!]!
   """
-  Builds and automation jobs. Order by createdAt descending for recent runs.
+  An array relationship
   """
   pipelineRuns(
     """
@@ -5002,7 +5002,7 @@ type apps {
     where: pipelineRuns_bool_exp
   ): [pipelineRuns!]!
   """
-  Container services belonging to this project. Use their IDs as serviceID.
+  An array relationship
   """
   runServices(
     """
@@ -5070,7 +5070,8 @@ type apps {
   """
   config(
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): ConfigConfig
@@ -5133,7 +5134,7 @@ input apps_bool_exp {
   """
   name: String_comparison_exp
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String_comparison_exp
   """
@@ -5233,7 +5234,7 @@ input apps_insert_input {
   """
   name: String
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String
   """
@@ -5264,7 +5265,7 @@ input apps_max_order_by {
   """
   name: order_by
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: order_by
   """
@@ -5329,7 +5330,7 @@ input apps_min_order_by {
   """
   name: order_by
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: order_by
   """
@@ -5425,7 +5426,7 @@ input apps_order_by {
   """
   name: order_by
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: order_by
   """
@@ -5519,7 +5520,7 @@ enum apps_select_column {
   """
   name
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug
   """
@@ -5588,7 +5589,7 @@ input apps_set_input {
   """
   name: String
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String
   """
@@ -5667,7 +5668,7 @@ input apps_stream_cursor_value_input {
   """
   name: String
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug: String
   """
@@ -5736,7 +5737,7 @@ enum apps_update_column {
   """
   name
   """
-  Project slug for dashboard URLs within the organization (1–32 characters).
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
   """
   slug
   """
@@ -8457,7 +8458,7 @@ enum githubAppInstallations_update_column {
   _PLACEHOLDER
 }
 """
-Repositories accessible via the GitHub App. Match fullName (owner/repository), then pass externalGithubAppRepositoryNodeId to connectGithubRepo as githubNodeID.
+Repositories accessible via the GitHub App. Match fullName (owner/repository). For connectGithubRepo, pass the GitHub repository node ID (REST node_id or GraphQL Repository.id from GitHub) as githubNodeID, not the local UUID.
 """
 type githubRepositories {
   id: uuid!
@@ -8671,13 +8672,16 @@ type mutation_root {
   """
   billingCreateOrganizationRequest(organizationName: String!, planID: uuid!, redirectURL: String!): String!
   """
-  Permanently delete the project identified by appID. Requires organization admin access. Verify
-  the project and back up data first. To stop it temporarily, pause instead.
+  Permanently delete the project and all its branch projects, including their data. Requires
+  organization admin access. Locked projects block deletion. Back up first, or pause instead
+  to stop the project temporarily.
   """
   billingDeleteApp(appID: uuid!): Boolean!
   """
-  Permanently delete the organization and schedule cancellation of its paid subscription. Requires
-  admin access. Review projects and billing before confirming.
+  Permanently delete the organization, all its projects and branch projects, their data,
+  memberships and API keys. Requires organization admin access. Any locked project blocks
+  deletion. Transfer projects with billingTransferApp or back them up first. For paid plans,
+  subscription cancellation is scheduled for four hours after deletion.
   """
   billingDeleteOrganization(organizationID: uuid!): Boolean!
   """
@@ -8702,8 +8706,9 @@ type mutation_root {
   """
   backupApplicationDatabasePiTR(appID: String!): Boolean!
   """
-  Connect a project to GitHub using the repository node ID, not the database UUID. Specify the
-  base folder and production branch. Configure automaticDeploys on the project to control
+  Connect a repository listed in githubRepositories through the Nhost GitHub App. For
+  githubNodeID use GitHub's REST node_id or GraphQL Repository.id, not the local UUID. Specify
+  the base folder and production branch. Configure automaticDeploys on the project to control
   deployments on push.
   """
   connectGithubRepo(appID: uuid!, githubNodeID: String!, baseFolder: String!, productionBranch: String!): Boolean!
@@ -8728,10 +8733,12 @@ type mutation_root {
   """
   restoreApplicationDatabase(appID: String!, fromAppID: String, backupID: String!): Boolean!
   """
-  Restore the target database to recoveryTarget using point-in-time recovery. This replaces data.
-  Set fromAppID to restore from another project.
-  If `baseBackupName` is not provided, we will attempt to determine the base backup
-  by using the newest backup that is older than `recoveryTarget`
+  Restore the target database to recoveryTarget using point-in-time recovery. This replaces
+  data. For a different source, set fromAppID. The source must have PiTR enabled and share the
+  target's organization, region and PostgreSQL version. Choose baseBackupName from
+  getPiTRBaseBackups on the source (fromAppID), not the target. Omit it to select the latest
+  backup at or before recoveryTarget. A true result means scheduled, not completed. Follow the
+  target's appStates.
   """
   restoreApplicationDatabasePiTR(appID: String!, fromAppID: String, recoveryTarget: Timestamp!, baseBackupName: String): Boolean!
   """
@@ -9415,13 +9422,20 @@ type mutation_root {
     where: organization_members_bool_exp
   ): [organization_members!]!
   """
-  Request a PostgreSQL major version upgrade on a live project. Back up data first. Use a newer
-  supported version and monitor appStates for migration progress. Do not use updateConfig for
-  major upgrades.
+  Use this instead of updateConfig for a PostgreSQL major upgrade on a live project. Back up
+  first and plan for downtime. Other services stop while the database is backed up, upgraded
+  and restored. Monitor appStates for live or errored. There is no automatic rollback.
   """
-  changeDatabaseVersion(appID: uuid!, version: String!,
+  changeDatabaseVersion(appID: uuid!,
     """
-    Bypasses version and live-state guards. Leave unset for normal upgrades.
+    Full supported PostgreSQL image tag in the format of config.postgres.version
+    (for example 18.7-20261118-1), with a higher major version.
+    """
+    version: String!
+
+    """
+    Skips version and live-state checks. Do not retry failed checks with force:
+    a downgrade can leave the project errored.
     """
     force: Boolean
   ): Boolean!
@@ -9436,8 +9450,9 @@ type mutation_root {
   """
   deleteSecret(appID: uuid!, key: String!): ConfigEnvironmentVariable
   """
-  Create a Run service on a live project. Choose a unique service name and provide its container
-  image. Save the returned serviceID for updates and logs.
+  Create a Run service on a live project. Choose a unique service name and provide its
+  container image. Save serviceID for configuration changes. For logs, pass the service name
+  from getServiceLabelValues to the service filter of logs.
   """
   insertRunServiceConfig(appID: uuid!, config: ConfigRunServiceConfigInsertInput!): InsertRunServiceConfigResponse!
   """
@@ -9451,19 +9466,16 @@ type mutation_root {
   """
   replaceConfigRawJSON(appID: uuid!, rawJSON: String!): String!
   """
-  Replace all settings for a Run service. Use updateRunServiceConfig instead to keep unspecified
-  settings.
+  Replace all settings for a Run service. Omitting a resources.storage entry can delete the
+  volume and its data. Use updateRunServiceConfig to keep unspecified fields.
   """
   replaceRunServiceConfig(appID: uuid!, serviceID: uuid!, config: ConfigRunServiceConfigInsertInput!): ConfigRunServiceConfig!
-  """
-  Patch project settings. Omitted fields keep their values. Read config with resolve: false first,
-  then send only the changes. The merged configuration must validate. Service changes may trigger
-  redeployments and additional charges.
-  """
   updateConfig(appID: uuid!, config: ConfigConfigUpdateInput!): ConfigConfig!
   """
-  Patch an existing Run service by serviceID. Read its unresolved configuration first. Omitted
-  fields keep their values. Changes can restart the service.
+  Read runServiceConfig with resolve: false before patching. Nested objects merge and omitted
+  fields keep their values. Each supplied list replaces the whole list: include every item to
+  keep. Explicit null clears an optional setting so its default can apply. Removing a
+  resources.storage entry can delete the volume and its data. Changes can restart the service.
   """
   updateRunServiceConfig(appID: uuid!, serviceID: uuid!, config: ConfigRunServiceConfigUpdateInput!): ConfigRunServiceConfig!
   """
@@ -9533,7 +9545,7 @@ input organization_costs_thresholds_enum_comparison_exp {
   _nin: [organization_costs_thresholds_enum!]
 }
 """
-Pending invitations do not grant access. An admin uses insertOrganizationMemberInvite with organizationID, email and role. The recipient accepts with organizationMemberInviteAccept(args: {id: $inviteID}) using the invited email. Delete the invitation to decline or cancel.
+Pending invitations do not grant access. A paid organization admin uses insertOrganizationMemberInvite with organizationID, email and role. The recipient accepts with organizationMemberInviteAccept(args: {id: $inviteID}) using the invited email. Delete the invitation to decline or cancel.
 """
 type organization_member_invites {
   id: uuid!
@@ -9735,7 +9747,7 @@ input organization_member_invites_updates {
   where: organization_member_invites_bool_exp!
 }
 """
-Current organization memberships. ADMIN can manage invitations and roles. Use updateOrganizationMember to change a role or deleteOrganizationMember to remove a member. An organization must retain an administrator.
+Current organization memberships. Where available, use updateOrganizationMember to change a role or deleteOrganizationMember to remove a member. Paid organizations must keep an administrator. Removing the last member of a Starter organization deletes the organization and its projects.
 """
 type organization_members {
   id: uuid!
@@ -10070,7 +10082,7 @@ input organization_status_enum_comparison_exp {
   _nin: [organization_status_enum!]
 }
 """
-Organization that owns projects, membership and billing. Use billingCreateOrganizationRequest to create one. Use the organization UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and entitlements.
+Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest.
 """
 type organizations {
   id: uuid!
@@ -10079,7 +10091,7 @@ type organizations {
   name: String!
   slug: String!
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: uuid!
   """
@@ -10122,7 +10134,7 @@ type organizations {
     where: regions_allowed_organization_bool_exp
   ): [regions_allowed_organization!]!
   """
-  Projects owned and billed by this organization.
+  An array relationship
   """
   apps(
     """
@@ -10151,7 +10163,7 @@ type organizations {
     where: apps_bool_exp
   ): [apps!]!
   """
-  Outstanding invitations. An invitation does not confer access.
+  An array relationship
   """
   invites(
     """
@@ -10180,7 +10192,7 @@ type organizations {
     where: organization_member_invites_bool_exp
   ): [organization_member_invites!]!
   """
-  Current members and their organization roles. Pending invitations are separate.
+  An array relationship
   """
   members(
     """
@@ -10244,7 +10256,7 @@ input organizations_bool_exp {
   name: String_comparison_exp
   slug: String_comparison_exp
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: uuid_comparison_exp
   """
@@ -10275,7 +10287,7 @@ input organizations_max_order_by {
   name: order_by
   slug: order_by
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: order_by
   threshold: order_by
@@ -10290,7 +10302,7 @@ input organizations_min_order_by {
   name: order_by
   slug: order_by
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: order_by
   threshold: order_by
@@ -10318,7 +10330,7 @@ input organizations_order_by {
   name: order_by
   slug: order_by
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: order_by
   """
@@ -10364,7 +10376,7 @@ enum organizations_select_column {
   """
   slug
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID
   """
@@ -10428,7 +10440,7 @@ input organizations_stream_cursor_value_input {
   name: String
   slug: String
   """
-  Current plan. Administrators change paid plans with billingChangeOrganizationPlan or start checkout with billingUpgradeFreeOrganization.
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
   """
   planID: uuid
   """
@@ -10509,7 +10521,7 @@ input pipelineRunStatus_enum_comparison_exp {
   _nin: [pipelineRunStatus_enum!]
 }
 """
-Deployment and branch automation jobs. Use insertPipelineRun for a backend build. Follow status and fetch getPipelineRunLogs with the project and run IDs. Order by createdAt descending for recent runs.
+Deployment and branch automation jobs. Order by createdAt descending for recent runs. Follow status and fetch getPipelineRunLogs with the project and run IDs. Where available, use insertPipelineRun for a backend build.
 """
 type pipelineRuns {
   id: uuid!
@@ -10520,7 +10532,7 @@ type pipelineRuns {
   endedAt: timestamptz
   status: pipelineRunStatus_enum!
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input(
     """
@@ -10582,7 +10594,7 @@ input pipelineRuns_bool_exp {
   endedAt: timestamptz_comparison_exp
   status: pipelineRunStatus_enum_comparison_exp
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input: jsonb_comparison_exp
   """
@@ -10607,7 +10619,7 @@ input type for inserting data into table "pipeline_runs"
 """
 input pipelineRuns_insert_input {
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input: jsonb
   app: apps_obj_rel_insert_input
@@ -10623,7 +10635,7 @@ input pipelineRuns_max_order_by {
   startedAt: order_by
   endedAt: order_by
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input: order_by
   """
@@ -10644,7 +10656,7 @@ input pipelineRuns_min_order_by {
   startedAt: order_by
   endedAt: order_by
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input: order_by
   """
@@ -10687,7 +10699,7 @@ input pipelineRuns_order_by {
   endedAt: order_by
   status: order_by
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input: order_by
   """
@@ -10731,7 +10743,7 @@ enum pipelineRuns_select_column {
   """
   status
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input
   """
@@ -10772,7 +10784,7 @@ input pipelineRuns_stream_cursor_value_input {
   endedAt: timestamptz
   status: pipelineRunStatus_enum
   """
-  For a manual deployment, pass input as JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Use snake_case inside this JSON.
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
   """
   input: jsonb
   """
@@ -11022,8 +11034,9 @@ type query_root {
   """
   billingGetNextInvoice(organizationID: uuid!): InvoiceSummary
   """
-  Create a temporary Stripe billing portal URL for an organization administrator. Open it
-  privately to manage payment details and invoices.
+  Create a temporary Stripe portal URL for a paid organization's administrator. Open it
+  privately to manage payment details and invoices. For a free organization, start checkout
+  with billingUpgradeFreeOrganization instead.
   """
   billingOrganizationCustomePortal(organizationID: uuid!): String!
   """
@@ -11109,8 +11122,8 @@ type query_root {
   """
   getLogsVolume(appID: String!, from: Timestamp, to: Timestamp): Metrics!
   """
-  List physical base backups for point-in-time recovery. Use the name, not a logical backup ID, as
-  baseBackupName when restoring.
+  List physical base backups for point-in-time recovery. Query the source project and use the
+  returned name, not a logical backup ID, as baseBackupName when restoring.
   """
   getPiTRBaseBackups(appID: String!): [PiTRBaseBackup!]!
   """
@@ -11142,13 +11155,14 @@ type query_root {
   """
   getTotalRequests(appID: String!, from: Timestamp, to: Timestamp): Metrics!
   """
-  Read project usage over a time window. Requires privileged access; use getUsageForOrganization
-  for organization totals.
+  Read project usage over a time window. Requires privileged access. For organization usage
+  and its storage limitations, see getUsageForOrganization.
   """
   getUsageForApp(appID: String!, from: Timestamp, to: Timestamp): UsageSummary!
   """
-  Sum project usage for an organization over a time window. Returns resource consumption, not
-  prices.
+  Read organization usage, not prices. PostgresVolumeUsage reflects one project at the end of
+  the window, not the organization total. For total disk usage, sum getPostgresVolumeUsage for
+  each project at the same time.
   """
   getUsageForOrganization(organizationID: String!, from: Timestamp, to: Timestamp): UsageSummary!
   """
@@ -12970,7 +12984,8 @@ type query_root {
   """
   config(appID: uuid!,
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): ConfigConfig
@@ -12980,7 +12995,8 @@ type query_root {
   """
   configRawJSON(appID: uuid!,
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): String!
@@ -12990,7 +13006,8 @@ type query_root {
   """
   runServiceConfig(appID: uuid!, serviceID: uuid!,
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): ConfigRunServiceConfig
@@ -13000,7 +13017,8 @@ type query_root {
   """
   runServiceConfigRawJSON(appID: uuid!, serviceID: uuid!,
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): String!
@@ -13010,7 +13028,8 @@ type query_root {
   """
   runServiceConfigs(appID: uuid!,
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): [ConfigRunServiceConfigWithID!]!
@@ -13041,7 +13060,7 @@ input region_type_enum_comparison_exp {
   _nin: [region_type_enum!]
 }
 """
-Project hosting locations. Filter on active and check organization eligibility for private regions. Use the region UUID as regionId in insertApp, not the provider region name.
+Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name.
 """
 type regions {
   id: uuid!
@@ -13056,7 +13075,7 @@ type regions {
   type: region_type_enum!
   description: String
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: String!
   name: String!
@@ -13281,7 +13300,7 @@ input regions_bool_exp {
   type: region_type_enum_comparison_exp
   description: String_comparison_exp
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: String_comparison_exp
   name: String_comparison_exp
@@ -13304,7 +13323,7 @@ input regions_max_order_by {
   active: order_by
   description: order_by
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: order_by
   name: order_by
@@ -13324,7 +13343,7 @@ input regions_min_order_by {
   active: order_by
   description: order_by
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: order_by
   name: order_by
@@ -13345,7 +13364,7 @@ input regions_order_by {
   type: order_by
   description: order_by
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: order_by
   name: order_by
@@ -13390,7 +13409,7 @@ enum regions_select_column {
   """
   description
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain
   """
@@ -13427,13 +13446,13 @@ input regions_stream_cursor_value_input {
   type: region_type_enum
   description: String
   """
-  Base domain used with the project subdomain and service to construct service URLs.
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
   """
   domain: String
   name: String
 }
 """
-A Run service belongs to one project. Use insertRunServiceConfig to create one. Read its settings with runServiceConfig and patch with updateRunServiceConfig. Review the service and its data before deleting.
+A Run service belongs to one project. Read its settings with runServiceConfig. Where available, create with insertRunServiceConfig or patch with updateRunServiceConfig. Review the service and its data before deleting.
 """
 type run_service {
   """
@@ -13454,7 +13473,8 @@ type run_service {
   """
   config(
     """
-    False keeps secret references; true substitutes sensitive values.
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
     """
     resolve: Boolean!
   ): ConfigRunServiceConfig
@@ -17820,7 +17840,7 @@ input supportTicketStatuses_stream_cursor_value_input {
   description: String
 }
 """
-Allowed status changes by source and destination. Check customerAllowed and the current role before changing status.
+Allowed ticket status changes. For customers, customerAllowed transitions happen automatically on a reply with insertSupportComment. Only support staff can set the status directly.
 """
 type supportTicketTransitions {
   fromStatus: supportTicketStatuses_enum!
@@ -18651,7 +18671,7 @@ type unifiedDeployments {
   id: uuid
   appId: uuid
   """
-  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
   """
   source: String
   commitSHA: String
@@ -18677,7 +18697,7 @@ input unifiedDeployments_bool_exp {
   id: uuid_comparison_exp
   appId: uuid_comparison_exp
   """
-  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
   """
   source: String_comparison_exp
   commitSHA: String_comparison_exp
@@ -18697,7 +18717,7 @@ input unifiedDeployments_order_by {
   id: order_by
   appId: order_by
   """
-  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
   """
   source: order_by
   commitSHA: order_by
@@ -18723,7 +18743,7 @@ enum unifiedDeployments_select_column {
   """
   appId
   """
-  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
   """
   source
   """
@@ -18779,7 +18799,7 @@ input unifiedDeployments_stream_cursor_value_input {
   id: uuid
   appId: uuid
   """
-  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment query deploymentLogs by deployment ID.
+  For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
   """
   source: String
   commitSHA: String
