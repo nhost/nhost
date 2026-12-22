@@ -22,14 +22,10 @@ import (
 var errStopBeforeBind = errors.New("stop before opening sockets")
 
 func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
-	for _, tt := range []struct {
-		name string
-		env  string
-		flag string
-	}{
-		{"Auth", "AUTH_ENCRYPTION_KEY", "encryption-key"},
-		{"Storage", "STORAGE_MIGRATIONS_DATABASE_URL", "postgres-migrations-source"},
-		{"Constellation", "CONSTELLATION_JWT_SECRET", "jwt-secret"},
+	for _, tt := range []struct{ name, env string }{
+		{"Auth", "AUTH_ENCRYPTION_KEY"},
+		{"Storage", "STORAGE_MIGRATIONS_DATABASE_URL"},
+		{"Constellation", "CONSTELLATION_JWT_SECRET"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			setEngineConfigEnv(t)
@@ -55,12 +51,12 @@ func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
 			}
 
 			if err == nil || !strings.Contains(err.Error(), tt.name) ||
-				!strings.Contains(err.Error(), "--"+tt.flag+" ("+tt.env+")") {
+				!strings.Contains(err.Error(), tt.env) || strings.Contains(err.Error(), "--") {
 				t.Fatalf(
 					"error = %v; want a %s configuration error naming %s",
 					err,
 					tt.name,
-					tt.flag,
+					tt.env,
 				)
 			}
 		})
@@ -265,7 +261,7 @@ func TestEngineRejectsInvalidSharedSettings(t *testing.T) {
 			}
 
 			if err == nil || !strings.Contains(err.Error(), tt.setting) ||
-				strings.Contains(err.Error(), "private") {
+				strings.Contains(err.Error(), "--") || strings.Contains(err.Error(), "private") {
 				t.Fatalf("expected a redacted error naming %s", tt.setting)
 			}
 		})
@@ -511,7 +507,7 @@ func TestEngineRejectsInvalidTimeout(t *testing.T) {
 				commandServe(serve.Run, newLogger),
 			).Run(t.Context(), []string{"nhost-engine", "serve", "--bind", "invalid-bind-address"})
 			if err == nil || !strings.Contains(err.Error(), tt.setting) ||
-				!strings.Contains(err.Error(), tt.reason) {
+				!strings.Contains(err.Error(), tt.reason) || strings.Contains(err.Error(), "--") {
 				t.Fatalf("want an error naming %s with reason %q", tt.setting, tt.reason)
 			}
 

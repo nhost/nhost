@@ -27,8 +27,9 @@ func TestLoad(t *testing.T) {
 		{"default", "", "", "", time.Second, "", nil},
 		{"fallback", "", "2s", "", 2 * time.Second, "", []string{"CLIENV_TEST_FALLBACK"}},
 		{"first source wins", "3s", badFirst, "", 3 * time.Second, "", []string{"CLIENV_TEST_FIRST"}},
-		{"valid before invalid", "3s", "", badSecond, 0, "--second (CLIENV_TEST_SECOND)", nil},
-		{"first invalid wins", badFirst, "", badSecond, 0, "--first (CLIENV_TEST_FIRST)", nil},
+		{"valid before invalid", "3s", "", badSecond, 0, "CLIENV_TEST_SECOND", nil},
+		{"first invalid wins", badFirst, "", badSecond, 0, "CLIENV_TEST_FIRST", nil},
+		{"invalid fallback", "", badFirst, "", 0, "CLIENV_TEST_FALLBACK", nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			setTestEnv(t, "CLIENV_TEST_FIRST", tt.first)
@@ -145,7 +146,7 @@ func TestLoadEmptyEnumSource(t *testing.T) {
 		limit     string
 		wantError string
 	}{
-		{"malformed later flag", "", "bad", "invalid environment value for --limit (CLIENV_TEST_LIMIT)"},
+		{"malformed later flag", "", "bad", "invalid environment value for CLIENV_TEST_LIMIT"},
 		{"valid fallback", "manual", "", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -183,8 +184,10 @@ func TestLoadEmptyEnumSource(t *testing.T) {
 	}
 }
 
-func TestLoadRequiresFlags(t *testing.T) {
+func TestLoadRequiresSettings(t *testing.T) {
 	const env = "CLIENV_TEST_REQUIRED"
+
+	setTestEnv(t, "CLIENV_TEST_FALLBACK", "")
 
 	for _, tt := range []struct {
 		name    string
@@ -192,9 +195,12 @@ func TestLoadRequiresFlags(t *testing.T) {
 		empty   bool
 		want    string
 	}{
-		{"no source", cli.EnvVars(), false, "--required"},
-		{"unset", cli.EnvVars(env), false, "--required (CLIENV_TEST_REQUIRED)"},
-		{"empty", cli.EnvVars(env), true, "--required (CLIENV_TEST_REQUIRED)"},
+		{"unset", cli.EnvVars(env), false, env},
+		{"empty", cli.EnvVars(env), true, env},
+		{
+			"unset aliases", cli.EnvVars(env, "CLIENV_TEST_FALLBACK"), false,
+			"CLIENV_TEST_REQUIRED or CLIENV_TEST_FALLBACK",
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.empty {
@@ -211,8 +217,8 @@ func TestLoadRequiresFlags(t *testing.T) {
 			}
 
 			_, err := clienv.Load(cmd)
-			if err == nil || err.Error() != "required flags not set: "+tt.want {
-				t.Fatalf("expected a missing flag error naming %s", tt.want)
+			if err == nil || err.Error() != "missing required settings: "+tt.want {
+				t.Fatalf("expected a missing setting error naming %s", tt.want)
 			}
 		})
 	}
@@ -226,11 +232,10 @@ func TestLoadErrors(t *testing.T) {
 	}{
 		{
 			"several missing", "",
-			"required flags not set: --first (CLIENV_TEST_FIRST, CLIENV_TEST_FALLBACK), " +
-				"--limit (CLIENV_TEST_LIMIT)",
+			"missing required settings: CLIENV_TEST_FIRST or CLIENV_TEST_FALLBACK, CLIENV_TEST_LIMIT",
 		},
-		{"parse before missing", "bad", "invalid environment value for --limit (CLIENV_TEST_LIMIT)"},
-		{"validator before missing", "-1", "invalid environment value for --limit (CLIENV_TEST_LIMIT)"},
+		{"parse before missing", "bad", "invalid environment value for CLIENV_TEST_LIMIT"},
+		{"validator before missing", "-1", "invalid environment value for CLIENV_TEST_LIMIT"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("CLIENV_TEST_FIRST", "")

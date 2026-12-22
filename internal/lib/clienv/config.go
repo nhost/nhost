@@ -13,13 +13,14 @@ import (
 
 var (
 	errInvalidEnvironment = errors.New("invalid environment value")
-	errRequiredFlags      = errors.New("required flags not set")
+	errMissingSettings    = errors.New("missing required settings")
 )
 
 // Load resolves defaults and environment sources on a fresh command, removing
-// flags named in skip. Required string flags must be nonempty. Load returns the
-// names that supplied values without changing the environment. It doesn't run
-// command hooks or flag actions, or apply custom separators.
+// flags named in skip. Every remaining flag must have an environment variable.
+// Required string flags must be nonempty. Load returns the names that supplied
+// values without changing the environment. It doesn't run command hooks or
+// flag actions, or apply custom separators.
 func Load(cmd *cli.Command, skip ...string) ([]string, error) {
 	cmd.Flags = slices.DeleteFunc(cmd.Flags, func(flag cli.Flag) bool {
 		return slices.Contains(skip, flag.Names()[0])
@@ -27,41 +28,28 @@ func Load(cmd *cli.Command, skip ...string) ([]string, error) {
 
 	var missing, consumed []string
 	for _, flag := range cmd.Flags {
+		name := sourceName(flag)
+
 		// Never wrap urfave's errors: they can include the supplied value.
 		if flag.PreParse() != nil || flag.PostParse() != nil {
-			return nil, fmt.Errorf(
-				"%w for %s",
-				errInvalidEnvironment,
-				settingName(flag, sourceName(flag)),
-			)
+			return nil, fmt.Errorf("%w for %s", errInvalidEnvironment, name)
 		}
 
 		if required, ok := flag.(cli.RequiredFlag); ok && required.IsRequired() &&
 			(!flag.IsSet() || flag.Get() == "") {
-			missing = append(missing, settingName(flag, strings.Join(envVars(flag), ", ")))
+			missing = append(missing, strings.Join(envVars(flag), " or "))
 		}
 
-		if flag.IsSet() {
-			if name := sourceName(flag); name != "" {
-				consumed = append(consumed, name)
-			}
+		if flag.IsSet() && name != "" {
+			consumed = append(consumed, name)
 		}
 	}
 
 	if len(missing) > 0 {
-		return nil, fmt.Errorf("%w: %s", errRequiredFlags, strings.Join(missing, ", "))
+		return nil, fmt.Errorf("%w: %s", errMissingSettings, strings.Join(missing, ", "))
 	}
 
 	return consumed, nil
-}
-
-func settingName(flag cli.Flag, source string) string {
-	name := "--" + flag.Names()[0]
-	if source != "" {
-		name += " (" + source + ")"
-	}
-
-	return name
 }
 
 func envVars(flag cli.Flag) []string {

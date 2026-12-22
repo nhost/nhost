@@ -89,7 +89,8 @@ func TestConfigFromEnvRequiresAuthSettings(t *testing.T) {
 		unsetEnv(t, "AUTH_DATABASE_URL")
 
 		_, _, err := cmd.ConfigFromEnv()
-		if err == nil || !strings.Contains(err.Error(), "--postgres (AUTH_DATABASE_URL)") {
+		if err == nil || !strings.Contains(err.Error(), "AUTH_DATABASE_URL") ||
+			strings.Contains(err.Error(), "--") {
 			t.Fatal("HASURA_GRAPHQL_DATABASE_URL must not supply Auth's pool connection")
 		}
 	})
@@ -115,7 +116,7 @@ func TestConfigFromEnvRequiresAuthSettings(t *testing.T) {
 
 			_, _, err := cmd.ConfigFromEnv()
 			if err == nil || !strings.Contains(err.Error(), "Auth") ||
-				!strings.Contains(err.Error(), "("+tt.env+")") ||
+				!strings.Contains(err.Error(), tt.env) || strings.Contains(err.Error(), "--") ||
 				strings.Contains(err.Error(), "standalone") {
 				t.Fatalf("expected a redacted Auth error naming %s", tt.env)
 			}

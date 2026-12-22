@@ -95,7 +95,7 @@ func TestConfigFromEnvRejectsInvalidSettings(t *testing.T) {
 
 			_, _, err := cmd.ConfigFromEnv()
 			if err == nil || !strings.Contains(err.Error(), "Storage") ||
-				!strings.Contains(err.Error(), "("+tt.env+")") ||
+				!strings.Contains(err.Error(), tt.env) || strings.Contains(err.Error(), "--") ||
 				strings.Contains(err.Error(), "private") {
 				t.Fatalf("expected a redacted Storage error naming %s", tt.env)
 			}

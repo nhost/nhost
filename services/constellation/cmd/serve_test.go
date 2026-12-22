@@ -80,8 +80,9 @@ func TestConfigFromEnv(t *testing.T) {
 
 		_, _, err := cmd.ConfigFromEnv(defaultUpstream)
 		if err == nil || !strings.Contains(err.Error(), "Constellation") ||
-			!strings.Contains(err.Error(), "--jwt-secret (CONSTELLATION_JWT_SECRET)") {
-			t.Fatalf("error = %v; want a Constellation jwt-secret error", err)
+			!strings.Contains(err.Error(), "CONSTELLATION_JWT_SECRET") ||
+			strings.Contains(err.Error(), "--") {
+			t.Fatalf("error = %v; want an error naming CONSTELLATION_JWT_SECRET", err)
 		}
 	})
 }
