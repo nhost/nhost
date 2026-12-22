@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/nhost/nhost/cli/clienv"
 	"github.com/nhost/nhost/cli/cmd/cloud"
@@ -65,7 +66,32 @@ func resource(schema *ast.Schema, withMutations bool) string {
 		}
 	}
 
+	addFilterInputs(schema, doc)
+
 	return string(graphqlschema.Format(doc))
+}
+
+// Keep the operators for each exposed filter without expanding relationships.
+// Visit appended inputs too: jsonb comparisons reference a cast input.
+func addFilterInputs(schema *ast.Schema, doc *ast.SchemaDocument) {
+	for i := 0; i < len(doc.Definitions); i++ {
+		def := doc.Definitions[i]
+		if def.Kind != ast.InputObject {
+			continue
+		}
+
+		for _, field := range def.Fields {
+			name := field.Type.Name()
+			if !strings.HasSuffix(name, "_comparison_exp") &&
+				!strings.HasSuffix(name, "_cast_exp") {
+				continue
+			}
+
+			if input := schema.Types[name]; input != nil && doc.Definitions.ForName(name) == nil {
+				doc.Definitions = append(doc.Definitions, input)
+			}
+		}
+	}
 }
 
 func action(ctx context.Context, cmd *cli.Command) error {
