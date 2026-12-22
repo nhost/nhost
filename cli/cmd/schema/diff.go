@@ -56,6 +56,8 @@ func normalize(schemaA, schemaB *ast.Schema) {
 
 	schemadiff.NormalizeFuncArgNullability(schemaA)
 	schemadiff.NormalizeFuncArgNullability(schemaB)
+	schemadiff.StripArgumentDescriptions(schemaA)
+	schemadiff.StripArgumentDescriptions(schemaB)
 }
 
 func diff(_ context.Context, cmd *cli.Command) error {
