@@ -80,21 +80,40 @@ func TestConfig(t *testing.T) {
 }
 
 func TestConfigRequiresFlags(t *testing.T) {
-	t.Parallel()
+	const env = "CLIENV_TEST_REQUIRED"
 
-	cmd := &cli.Command{
-		Name: "serve",
-		Flags: []cli.Flag{&cli.StringFlag{
-			Name: "required", Required: true,
-		}},
-	}
+	for _, tt := range []struct {
+		name    string
+		sources cli.ValueSourceChain
+		empty   bool
+		want    string
+	}{
+		{"no source", cli.EnvVars(), false, "--required"},
+		{"unset", cli.EnvVars(env), false, "--required (CLIENV_TEST_REQUIRED)"},
+		{"empty", cli.EnvVars(env), true, "--required (CLIENV_TEST_REQUIRED)"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.empty {
+				t.Setenv(env, "")
+			} else {
+				setTestEnv(t, env, "")
+			}
 
-	_, err := clienv.Config(t.Context(), cmd, func(*cli.Command) (string, error) {
-		t.Fatal("mapping called without the required flag")
-		return "", nil
-	})
-	if err == nil || err.Error() != "required flags not set: required" {
-		t.Fatal("expected a missing required flag error naming --required")
+			cmd := &cli.Command{
+				Name: "serve",
+				Flags: []cli.Flag{&cli.StringFlag{
+					Name: "required", Required: true, Sources: tt.sources,
+				}},
+			}
+
+			_, err := clienv.Config(t.Context(), cmd, func(*cli.Command) (string, error) {
+				t.Fatal("mapping called without the required flag")
+				return "", nil
+			})
+			if err == nil || err.Error() != "required flags not set: "+tt.want {
+				t.Fatalf("expected a missing flag error naming %s", tt.want)
+			}
+		})
 	}
 }
 

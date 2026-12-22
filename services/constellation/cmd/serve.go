@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	_ "net/http/pprof" //nolint:gosec // pprof is gated behind a CLI flag
+	"net/url"
 	"os"
 	"time"
 
@@ -64,7 +65,12 @@ const (
 	shutdownTimeout          = 30 * time.Second
 )
 
-var errFlagMustBeGreaterThanZero = errors.New("must be greater than 0")
+var (
+	errFlagMustBeGreaterThanZero = errors.New("must be greater than 0")
+	errInvalidUpstream           = errors.New(
+		"CONSTELLATION_HASURA_UPSTREAM_URL must be an absolute HTTP or HTTPS URL",
+	)
+)
 
 func generalFlags() []cli.Flag {
 	return []cli.Flag{
@@ -270,30 +276,29 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-// ConfigFromEnv loads Constellation's service settings and configures an
-// HTTP server's timeouts. The caller provides the address and starts serving.
-func ConfigFromEnv(ctx context.Context) (server.Config, *http.Server, error) {
-	type config struct {
-		service server.Config
-		server  *http.Server
-	}
-
-	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (config, error) {
-		httpServer, err := configuredHTTPServer(cmd)
-		if err != nil {
-			return config{}, err
+// ConfigFromEnv loads Constellation's service settings for the engine. An explicit
+// empty upstream disables the proxy. The engine supplies the admin secret.
+func ConfigFromEnv(ctx context.Context, defaultUpstream string) (server.Config, error) {
+	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (server.Config, error) {
+		cfg := serviceConfig(cmd)
+		if !cmd.IsSet(flagHasuraUpstreamURL) {
+			cfg.HasuraUpstreamURL = defaultUpstream
+		} else if cfg.HasuraUpstreamURL != "" {
+			// The proxy's validation error includes the supplied URL.
+			u, err := url.Parse(cfg.HasuraUpstreamURL)
+			if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+				return server.Config{}, errInvalidUpstream
+			}
 		}
 
-		return config{service: serviceConfig(cmd), server: httpServer}, nil
-	}, flagBindAddress, flagDebug, flagLogFormatTEXT, flagProfileAddress)
+		return cfg, nil
+	}, flagBindAddress, flagDebug, flagLogFormatTEXT, flagProfileAddress,
+		flagAdminSecret, flagHTTPReadTimeout, flagHTTPWriteTimeout, flagHTTPIdleTimeout)
 	if err != nil {
-		return server.Config{}, nil, fmt.Errorf(
-			"loading Constellation config: %w",
-			err,
-		)
+		return server.Config{}, fmt.Errorf("loading Constellation config: %w", err)
 	}
 
-	return cfg.service, cfg.server, nil
+	return cfg, nil
 }
 
 func serviceConfig(cmd *cli.Command) server.Config {

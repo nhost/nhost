@@ -269,11 +269,11 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-// ConfigFromEnv loads Storage's service settings without starting the standalone server.
+// ConfigFromEnv loads Storage's service settings. The engine supplies the Hasura URL and admin secret.
 func ConfigFromEnv(ctx context.Context) (server.Config, error) {
 	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (server.Config, error) {
 		return serviceConfig(cmd), nil
-	}, flagBind, flagDebug, flagLogFormatTEXT, flagPprofBind)
+	}, flagBind, flagDebug, flagLogFormatTEXT, flagPprofBind, flagHasuraEndpoint, flagHasuraAdminSecret)
 	if err != nil {
 		return cfg, fmt.Errorf("loading Storage config: %w", err)
 	}

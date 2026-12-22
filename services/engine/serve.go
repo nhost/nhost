@@ -7,9 +7,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 	"time"
 
+	"github.com/nhost/nhost/internal/lib/clienv"
 	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	authcmd "github.com/nhost/nhost/services/auth/go/cmd"
 	auth "github.com/nhost/nhost/services/auth/go/server"
@@ -21,8 +24,12 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var errShutdownBudget = errors.New(
-	"shutdown-timeout must be positive, with shutdown-cleanup-reserve between zero and the shutdown timeout",
+var (
+	errShutdownBudget = errors.New(
+		"shutdown-timeout must be positive, with shutdown-cleanup-reserve between zero and the shutdown timeout",
+	)
+	errInvalidHasuraURL   = errors.New("ENGINE_HASURA_URL must be an HTTP or HTTPS origin")
+	errNonPositiveTimeout = errors.New("must be greater than 0")
 )
 
 const (
@@ -32,9 +39,22 @@ const (
 	flagShutdownTimeout = "shutdown-timeout"
 	flagCleanupReserve  = "shutdown-cleanup-reserve"
 
-	defaultBind     = ":8000"
-	shutdownTimeout = 30 * time.Second
-	cleanupReserve  = 5 * time.Second
+	flagAdminSecret      = "admin-secret"
+	flagHasuraURL        = "hasura-url"
+	flagHTTPReadTimeout  = "http-read-timeout"
+	flagHTTPWriteTimeout = "http-write-timeout" //nolint:gosec // Timeout flag name, not a credential.
+	flagHTTPIdleTimeout  = "http-idle-timeout"
+	envHTTPReadTimeout   = "ENGINE_HTTP_READ_TIMEOUT"
+	envHTTPWriteTimeout  = "ENGINE_HTTP_WRITE_TIMEOUT" //nolint:gosec // Timeout variable name, not a credential.
+	envHTTPIdleTimeout   = "ENGINE_HTTP_IDLE_TIMEOUT"
+
+	defaultHTTPReadTimeout   = 30 * time.Second
+	defaultHTTPWriteTimeout  = 5 * time.Minute
+	defaultHTTPIdleTimeout   = 120 * time.Second
+	maxHTTPReadHeaderTimeout = 5 * time.Second
+	defaultBind              = ":8000"
+	shutdownTimeout          = 30 * time.Second
+	cleanupReserve           = 5 * time.Second
 )
 
 type startEngine func(
@@ -226,6 +246,82 @@ func endpoint(name, pattern string, handler http.Handler) serveutil.Definition {
 	}
 }
 
+type sharedConfig struct {
+	adminSecret string
+	hasuraURL   string
+	httpServer  *http.Server
+}
+
+// Keep these settings off the public command: CLI parse errors can include values.
+func sharedCommand() *cli.Command {
+	return &cli.Command{ //nolint:exhaustruct // clienv runs only the environment mapping.
+		Name: "shared",
+		Flags: []cli.Flag{
+			&cli.StringFlag{ //nolint:exhaustruct // Environment only.
+				Name: flagAdminSecret, Required: true, Sources: cli.EnvVars("ENGINE_ADMIN_SECRET"),
+			},
+			&cli.StringFlag{ //nolint:exhaustruct // Environment only.
+				Name: flagHasuraURL, Required: true, Sources: cli.EnvVars("ENGINE_HASURA_URL"),
+			},
+			&cli.DurationFlag{ //nolint:exhaustruct // Environment only.
+				Name:    flagHTTPReadTimeout,
+				Value:   defaultHTTPReadTimeout,
+				Sources: cli.EnvVars(envHTTPReadTimeout),
+			},
+			&cli.DurationFlag{ //nolint:exhaustruct // Environment only.
+				Name:    flagHTTPWriteTimeout,
+				Value:   defaultHTTPWriteTimeout,
+				Sources: cli.EnvVars(envHTTPWriteTimeout),
+			},
+			&cli.DurationFlag{ //nolint:exhaustruct // Environment only.
+				Name:    flagHTTPIdleTimeout,
+				Value:   defaultHTTPIdleTimeout,
+				Sources: cli.EnvVars(envHTTPIdleTimeout),
+			},
+		},
+	}
+}
+
+func sharedConfigFromCommand(cmd *cli.Command) (sharedConfig, error) {
+	raw := cmd.String(flagHasuraURL)
+
+	origin, err := url.Parse(raw)
+	if err != nil || (origin.Scheme != "http" && origin.Scheme != "https") ||
+		origin.Hostname() == "" || origin.User != nil || (origin.Path != "" && origin.Path != "/") ||
+		strings.ContainsAny(raw, "?#") {
+		// Parse errors include the URL. Even bare ? and # delimiters aren't part of an origin.
+		return sharedConfig{}, errInvalidHasuraURL
+	}
+
+	read := cmd.Duration(flagHTTPReadTimeout)
+	write := cmd.Duration(flagHTTPWriteTimeout)
+	idle := cmd.Duration(flagHTTPIdleTimeout)
+
+	for _, timeout := range []struct {
+		env   string
+		value time.Duration
+	}{
+		{envHTTPReadTimeout, read},
+		{envHTTPWriteTimeout, write},
+		{envHTTPIdleTimeout, idle},
+	} {
+		if timeout.value <= 0 {
+			return sharedConfig{}, fmt.Errorf("%s: %w", timeout.env, errNonPositiveTimeout)
+		}
+	}
+
+	return sharedConfig{
+		adminSecret: cmd.String(flagAdminSecret),
+		hasuraURL:   strings.TrimSuffix(raw, "/"),
+		httpServer: &http.Server{ //nolint:exhaustruct // The engine supplies the address and logger before serving.
+			ReadTimeout:       read,
+			WriteTimeout:      write,
+			ReadHeaderTimeout: min(read, maxHTTPReadHeaderTimeout),
+			IdleTimeout:       idle,
+		},
+	}, nil
+}
+
 type serviceConfigs struct {
 	auth       auth.Config
 	storage    storage.Config
@@ -234,8 +330,11 @@ type serviceConfigs struct {
 }
 
 func loadServiceConfigs(ctx context.Context, version string) (serviceConfigs, error) {
-	// The loaders keep service settings; the engine owns the bind address and logging.
-	// Constellation's loader also supplies the shared listener's timeouts.
+	shared, err := clienv.Config(ctx, sharedCommand(), sharedConfigFromCommand)
+	if err != nil {
+		return serviceConfigs{}, fmt.Errorf("loading shared settings: %w", err)
+	}
+
 	authConfig, err := authcmd.ConfigFromEnv(ctx)
 	if err != nil {
 		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
@@ -246,10 +345,18 @@ func loadServiceConfigs(ctx context.Context, version string) (serviceConfigs, er
 		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
 	}
 
-	graphqlConfig, httpServer, err := constellationcmd.ConfigFromEnv(ctx)
+	graphqlConfig, err := constellationcmd.ConfigFromEnv(ctx, shared.hasuraURL+"/")
 	if err != nil {
 		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
 	}
+
+	authConfig.Hasura.AdminSecret = shared.adminSecret
+	storageConfig.HasuraAdminSecret = shared.adminSecret
+	graphqlConfig.AdminSecret = shared.adminSecret
+
+	// Storage appends /graphql or /metadata. Auth replaces /graphql for metadata.
+	storageConfig.HasuraEndpoint = shared.hasuraURL + "/v1"
+	authConfig.Hasura.GraphQLURL = shared.hasuraURL + "/v1/graphql"
 
 	// Storage's /version uses its own build version, set at link time.
 	authConfig.Version = version
@@ -259,7 +366,7 @@ func loadServiceConfigs(ctx context.Context, version string) (serviceConfigs, er
 		auth:       authConfig,
 		storage:    storageConfig,
 		graphql:    graphqlConfig,
-		httpServer: httpServer,
+		httpServer: shared.httpServer,
 	}, nil
 }
 

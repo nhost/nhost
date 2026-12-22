@@ -4,6 +4,31 @@ x-hasura: &hasura
   HASURA_GRAPHQL_ADMIN_SECRET: ${ADMIN_SECRET:?}
   HASURA_GRAPHQL_JWT_SECRET: ${JWT_SECRET:?}
 
+x-service-settings: &service-settings
+  POSTGRES_MIGRATIONS_SOURCE: *database
+  POSTGRES_MIGRATIONS_CONNECTION: *database
+  POSTGRES_MIGRATIONS: '1'
+  HASURA_METADATA: '1'
+  AUTH_ENCRYPTION_KEY: ${AUTH_KEY:?}
+  AUTH_JWT_CUSTOM_CLAIMS: '{"account-id":"id"}'
+  AUTH_API_PREFIX: /v1
+  AUTH_CLIENT_URL: http://localhost:3000
+  AUTH_SERVER_URL: http://auth.localhost/v1
+  AUTH_EMAIL_SIGNIN_EMAIL_VERIFIED_REQUIRED: 'false'
+  AUTH_PASSWORD_HIBP_ENABLED: 'false'
+  AUTH_GRAVATAR_ENABLED: 'false'
+  AUTH_CONCEAL_ERRORS: 'false'
+  AUTH_USER_DEFAULT_ALLOWED_ROLES: user,me
+  AUTH_USER_DEFAULT_ROLE: user
+  AUTH_RATE_LIMIT_ENABLE: 'false'
+  PUBLIC_URL: http://storage.localhost
+  S3_ACCESS_KEY: ${S3_USER:?}
+  S3_SECRET_KEY: ${S3_PASSWORD:?}
+  S3_BUCKET: nhost
+  S3_ENDPOINT: http://minio:9000
+  CONSTELLATION_JWT_SECRET: ${JWT_SECRET:?}
+  CONSTELLATION_METADATA_DATABASE_URL: *database
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -50,59 +75,42 @@ services:
       test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8000/auth/healthz]
       interval: 1s
       retries: 90
-    environment: &service-env
-      <<: *hasura
+    environment:
+      <<: *service-settings
+      ENGINE_ADMIN_SECRET: ${ADMIN_SECRET:?}
+      ENGINE_HASURA_URL: http://hasura:8080
+      HASURA_GRAPHQL_DATABASE_URL: *database
+      HASURA_GRAPHQL_JWT_SECRET: ${JWT_SECRET:?}
       ENGINE_SHUTDOWN_TIMEOUT: ${IT_SHUTDOWN_TIMEOUT:-30s}
       ENGINE_SHUTDOWN_CLEANUP_RESERVE: ${IT_CLEANUP_RESERVE:-5s}
       ENGINE_BIND: ':8000'
       ENGINE_METRICS_ENABLED: 'true'
-      POSTGRES_MIGRATIONS_SOURCE: *database
-      POSTGRES_MIGRATIONS_CONNECTION: *database
-      POSTGRES_MIGRATIONS: '1'
-      HASURA_METADATA: '1'
-      HASURA_ENDPOINT: http://hasura:8080/v1
-      HASURA_GRAPHQL_GRAPHQL_URL: http://hasura:8080/v1/graphql
-      AUTH_ENCRYPTION_KEY: ${AUTH_KEY:?}
-      AUTH_API_PREFIX: /v1
-      AUTH_CLIENT_URL: http://localhost:3000
-      AUTH_SERVER_URL: http://auth.localhost/v1
-      AUTH_EMAIL_SIGNIN_EMAIL_VERIFIED_REQUIRED: 'false'
-      AUTH_PASSWORD_HIBP_ENABLED: 'false'
-      AUTH_GRAVATAR_ENABLED: 'false'
-      AUTH_CONCEAL_ERRORS: 'false'
-      AUTH_USER_DEFAULT_ALLOWED_ROLES: user,me
-      AUTH_USER_DEFAULT_ROLE: user
-      AUTH_RATE_LIMIT_ENABLE: 'false'
-      PUBLIC_URL: http://storage.localhost
-      S3_ACCESS_KEY: ${S3_USER:?}
-      S3_SECRET_KEY: ${S3_PASSWORD:?}
-      S3_BUCKET: nhost
-      S3_ENDPOINT: http://minio:9000
-      CONSTELLATION_ADMIN_SECRET: ${ADMIN_SECRET:?}
-      CONSTELLATION_JWT_SECRET: ${JWT_SECRET:?}
-      CONSTELLATION_HASURA_UPSTREAM_URL: http://hasura:8080/
-      CONSTELLATION_METADATA_DATABASE_URL: *database
 
   auth:
     profiles: [standalone]
     image: ${AUTH_IMAGE:-auth}
     command: [serve, --port, '8000']
     ports: ['127.0.0.1::8000']
-    environment: *service-env
+    environment: &standalone-env
+      <<: [*hasura, *service-settings]
+      HASURA_ENDPOINT: http://hasura:8080/v1
+      HASURA_GRAPHQL_GRAPHQL_URL: http://hasura:8080/v1/graphql
+      CONSTELLATION_ADMIN_SECRET: ${ADMIN_SECRET:?}
+      CONSTELLATION_HASURA_UPSTREAM_URL: http://hasura:8080/
 
   storage:
     profiles: [standalone]
     image: ${STORAGE_IMAGE:-storage}
     command: [serve]
     ports: ['127.0.0.1::8000']
-    environment: *service-env
+    environment: *standalone-env
 
   constellation:
     profiles: [standalone]
     image: ${CONSTELLATION_IMAGE:-constellation}
     command: [serve]
     ports: ['127.0.0.1::8000']
-    environment: *service-env
+    environment: *standalone-env
 
   traefik:
     image: traefik:v3.6

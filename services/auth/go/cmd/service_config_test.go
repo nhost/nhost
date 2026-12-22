@@ -12,6 +12,9 @@ func TestConfigFromEnv(t *testing.T) {
 	// The engine does not read or parse the standalone logging flags.
 	t.Setenv("AUTH_DEBUG", "not-a-boolean")
 
+	t.Setenv("HASURA_GRAPHQL_ADMIN_SECRET", "standalone")
+	t.Setenv("HASURA_GRAPHQL_GRAPHQL_URL", "standalone")
+
 	for _, tt := range []struct {
 		name      string
 		minLength string
@@ -27,6 +30,10 @@ func TestConfigFromEnv(t *testing.T) {
 			cfg, err := cmd.ConfigFromEnv(t.Context())
 			if err != nil {
 				t.Fatal(err)
+			}
+
+			if cfg.Hasura.AdminSecret != "" || cfg.Hasura.GraphQLURL != "" {
+				t.Error("loaded standalone Hasura settings")
 			}
 
 			if got := cfg.Users.PasswordMinLength; got != tt.want {

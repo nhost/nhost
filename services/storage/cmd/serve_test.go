@@ -12,6 +12,9 @@ import (
 func TestConfigFromEnv(t *testing.T) {
 	t.Setenv("DEBUG", "not-a-boolean") // Standalone logging flags are ignored.
 
+	t.Setenv("HASURA_GRAPHQL_ADMIN_SECRET", "standalone")
+	t.Setenv("HASURA_ENDPOINT", "standalone")
+
 	for _, tt := range []struct {
 		name         string
 		maxDimension string
@@ -27,6 +30,10 @@ func TestConfigFromEnv(t *testing.T) {
 			cfg, err := cmd.ConfigFromEnv(t.Context())
 			if err != nil {
 				t.Fatal(err)
+			}
+
+			if cfg.HasuraAdminSecret != "" || cfg.HasuraEndpoint != "" {
+				t.Error("loaded standalone Hasura settings")
 			}
 
 			if got := cfg.ImageTransformerMaxDim; got != tt.want {

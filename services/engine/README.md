@@ -14,9 +14,21 @@ Run `nhost-engine serve`. The command accepts these engine settings:
 | `--shutdown-cleanup-reserve` | `ENGINE_SHUTDOWN_CLEANUP_RESERVE` | `5s` |
 | `--metrics` | `ENGINE_METRICS_ENABLED` | `false` |
 
-Configure each service only through its existing environment variables. The engine accepts no service flags. It writes JSON logs to stdout and tags service logs with `service`. Native library warnings and crash reports go to stderr.
+Set these shared values through the environment only. The engine ignores their standalone equivalents.
 
-The shared listener takes its timeouts from Constellation's settings, so they also apply to Auth and Storage. `CONSTELLATION_HTTP_READ_TIMEOUT` sets the header timeout, capped at 5 seconds, and `CONSTELLATION_HTTP_IDLE_TIMEOUT` closes idle keep-alive connections for every service. The read timeout and `CONSTELLATION_HTTP_WRITE_TIMEOUT` set request deadlines for Constellation, `/healthz`, and `/metrics`. Auth and Storage requests have no read or write deadline after their headers arrive.
+| Environment variable | Default | Replaces |
+| --- | --- | --- |
+| `ENGINE_ADMIN_SECRET` | Required, nonempty | `HASURA_GRAPHQL_ADMIN_SECRET`, `CONSTELLATION_ADMIN_SECRET` |
+| `ENGINE_HASURA_URL` | Required | `HASURA_GRAPHQL_GRAPHQL_URL`, `HASURA_ENDPOINT` |
+| `ENGINE_HTTP_READ_TIMEOUT` | `30s` | `CONSTELLATION_HTTP_READ_TIMEOUT` |
+| `ENGINE_HTTP_WRITE_TIMEOUT` | `5m` | `CONSTELLATION_HTTP_WRITE_TIMEOUT` |
+| `ENGINE_HTTP_IDLE_TIMEOUT` | `120s` | `CONSTELLATION_HTTP_IDLE_TIMEOUT` |
+
+Set `ENGINE_HASURA_URL` to an HTTP or HTTPS origin such as `http://hasura:8080`. A trailing slash is optional. Auth and Storage use `/v1/graphql` for queries and `/v1/metadata` for startup updates. Constellation proxies unhandled requests to that origin. Set `CONSTELLATION_HASURA_UPSTREAM_URL` to another URL to override the proxy destination or to an empty string to disable the proxy.
+
+All three timeouts must be positive. The header timeout is the shorter of the read timeout and 5 seconds. The header and idle timeouts apply to every service. Only Constellation, `/healthz`, and `/metrics` keep read and write deadlines after the headers arrive.
+
+For service settings, use the standalone environment variables, including `POSTGRES_CONNECTION` and `HASURA_GRAPHQL_JWT_SECRET` for Auth and `PUBLIC_URL` for Storage. The engine accepts no service flags. It writes JSON logs to stdout and tags service logs with `service`. Native library warnings and crash reports go to stderr.
 
 ## Routes
 

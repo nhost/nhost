@@ -61,6 +61,92 @@ func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
 	}
 }
 
+func TestSharedSettings(t *testing.T) {
+	for _, tt := range []struct{ name, url, origin string }{
+		{"origin", "http://hasura:8080", "http://hasura:8080"},
+		{"trailing slash", "https://hasura.example.test/", "https://hasura.example.test"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
+			t.Setenv("ENGINE_HASURA_URL", tt.url)
+			t.Setenv("ENGINE_ADMIN_SECRET", "shared")
+			t.Setenv("CONSTELLATION_ADMIN_SECRET", "standalone")
+			t.Setenv("HASURA_GRAPHQL_ADMIN_SECRET", "standalone")
+			t.Setenv("HASURA_GRAPHQL_GRAPHQL_URL", "standalone")
+			t.Setenv("HASURA_ENDPOINT", "standalone")
+
+			cfg, err := loadServiceConfigs(t.Context(), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if cfg.auth.Hasura.AdminSecret != "shared" ||
+				cfg.storage.HasuraAdminSecret != "shared" ||
+				cfg.graphql.AdminSecret != "shared" {
+				t.Error("services did not receive the engine admin secret")
+			}
+
+			if cfg.auth.Hasura.GraphQLURL != tt.origin+"/v1/graphql" ||
+				cfg.storage.HasuraEndpoint != tt.origin+"/v1" ||
+				cfg.graphql.HasuraUpstreamURL != tt.origin+"/" {
+				t.Error("services did not receive the expected Hasura endpoints")
+			}
+		})
+	}
+}
+
+func TestEngineRejectsInvalidSharedSettings(t *testing.T) {
+	for _, tt := range []struct {
+		name, setting string
+		value         *string
+	}{
+		{"missing secret", "ENGINE_ADMIN_SECRET", nil},
+		{"empty secret", "ENGINE_ADMIN_SECRET", new("")},
+		{"missing URL", "ENGINE_HASURA_URL", nil},
+		{"empty URL", "ENGINE_HASURA_URL", new("")},
+		{"relative URL", "ENGINE_HASURA_URL", new("private")},
+		{"unsupported scheme", "ENGINE_HASURA_URL", new("ftp://private")},
+		{"missing host", "ENGINE_HASURA_URL", new("https://:8080")},
+		{"malformed URL", "ENGINE_HASURA_URL", new("http://private:bad")},
+		{"path", "ENGINE_HASURA_URL", new("https://private/v1")},
+		{"query", "ENGINE_HASURA_URL", new("https://private/?x=1")},
+		{"empty query", "ENGINE_HASURA_URL", new("https://private?")},
+		{"fragment", "ENGINE_HASURA_URL", new("https://private/#x")},
+		{"empty fragment", "ENGINE_HASURA_URL", new("https://private#")},
+		{"user info", "ENGINE_HASURA_URL", new("https://private@hasura")},
+		{"invalid proxy", "CONSTELLATION_HASURA_UPSTREAM_URL", new("http://private/%zz")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
+			t.Setenv("HASURA_GRAPHQL_ADMIN_SECRET", "private")
+			t.Setenv("CONSTELLATION_ADMIN_SECRET", "private")
+			t.Setenv("HASURA_GRAPHQL_GRAPHQL_URL", "https://private/v1/graphql")
+			t.Setenv("HASURA_ENDPOINT", "https://private/v1")
+
+			if tt.value == nil {
+				if err := os.Unsetenv(tt.setting); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				t.Setenv(tt.setting, *tt.value)
+			}
+
+			start := func(context.Context, *http.Server, serve.Options, ...serve.Definition) error {
+				t.Fatal("started services with invalid configuration")
+				return nil
+			}
+
+			err := engineCommand(
+				commandServe(start, newLogger),
+			).Run(t.Context(), []string{"nhost-engine", "serve"})
+			if err == nil || !strings.Contains(err.Error(), tt.setting) ||
+				strings.Contains(err.Error(), "private") {
+				t.Fatalf("expected a redacted error naming %s", tt.setting)
+			}
+		})
+	}
+}
+
 func TestEngineDefinitions(t *testing.T) {
 	setEngineConfigEnv(t)
 
@@ -83,10 +169,10 @@ func TestEngineDefinitions(t *testing.T) {
 		{
 			name: "environment overrides and flag precedence",
 			env: map[string]string{
-				"ENGINE_BIND":                      "127.0.0.1:10001",
-				"CONSTELLATION_HTTP_READ_TIMEOUT":  "180ms",
-				"CONSTELLATION_HTTP_WRITE_TIMEOUT": "2s",
-				"CONSTELLATION_HTTP_IDLE_TIMEOUT":  "37s",
+				"ENGINE_BIND":               "127.0.0.1:10001",
+				"ENGINE_HTTP_READ_TIMEOUT":  "180ms",
+				"ENGINE_HTTP_WRITE_TIMEOUT": "2s",
+				"ENGINE_HTTP_IDLE_TIMEOUT":  "37s",
 			},
 			args:        []string{"--bind", "127.0.0.1:0"},
 			address:     "127.0.0.1:0",
@@ -247,33 +333,44 @@ func checkHealth(t *testing.T, health serve.Definition) {
 	}
 }
 
-func TestEngineRejectsSeparateBindFlag(t *testing.T) {
+func TestEngineRejectsNonPublicFlags(t *testing.T) {
 	t.Parallel()
 
-	command := engineCommand(commandServe(serve.Run, newLogger))
+	for _, flag := range []string{"auth-bind", "admin-secret", "hasura-url", "http-read-timeout", "http-write-timeout", "http-idle-timeout"} {
+		t.Run(flag, func(t *testing.T) {
+			t.Parallel()
 
-	err := command.Run(t.Context(), []string{"nhost-engine", "serve", "--auth-bind", "127.0.0.1:0"})
-	if err == nil || !strings.Contains(err.Error(), "flag provided but not defined: -auth-bind") {
-		t.Fatalf("expected the separate Auth bind flag to be rejected, got %v", err)
+			command := engineCommand(commandServe(serve.Run, newLogger))
+
+			err := command.Run(
+				t.Context(),
+				[]string{"nhost-engine", "serve", "--" + flag, "private"},
+			)
+			if err == nil ||
+				!strings.Contains(err.Error(), "flag provided but not defined: -"+flag) ||
+				strings.Contains(err.Error(), "private") {
+				t.Fatalf("expected --%s to be rejected without printing its value", flag)
+			}
+		})
 	}
 }
 
-func TestEngineRejectsInvalidConstellationTimeout(t *testing.T) {
+func TestEngineRejectsInvalidTimeout(t *testing.T) {
 	setEngineConfigEnv(t)
 
 	for _, tt := range []struct {
 		name, setting, value, reason string
 	}{
-		{"read parse error", "CONSTELLATION_HTTP_READ_TIMEOUT", "private-input", "invalid environment value"},
-		{"write parse error", "CONSTELLATION_HTTP_WRITE_TIMEOUT", "private-input", "invalid environment value"},
-		{"idle parse error", "CONSTELLATION_HTTP_IDLE_TIMEOUT", "private-input", "invalid environment value"},
-		{"zero idle", "CONSTELLATION_HTTP_IDLE_TIMEOUT", "0s", "must be greater than 0"},
-		{"zero read", "CONSTELLATION_HTTP_READ_TIMEOUT", "0s", "must be greater than 0"},
-		{"negative write", "CONSTELLATION_HTTP_WRITE_TIMEOUT", "-1s", "must be greater than 0"},
+		{"read parse error", "ENGINE_HTTP_READ_TIMEOUT", "private-input", "invalid environment value"},
+		{"write parse error", "ENGINE_HTTP_WRITE_TIMEOUT", "private-input", "invalid environment value"},
+		{"idle parse error", "ENGINE_HTTP_IDLE_TIMEOUT", "private-input", "invalid environment value"},
+		{"zero idle", "ENGINE_HTTP_IDLE_TIMEOUT", "0s", "must be greater than 0"},
+		{"zero read", "ENGINE_HTTP_READ_TIMEOUT", "0s", "must be greater than 0"},
+		{"negative write", "ENGINE_HTTP_WRITE_TIMEOUT", "-1s", "must be greater than 0"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("CONSTELLATION_HTTP_READ_TIMEOUT", "1s")
-			t.Setenv("CONSTELLATION_HTTP_WRITE_TIMEOUT", "2s")
+			t.Setenv("ENGINE_HTTP_READ_TIMEOUT", "1s")
+			t.Setenv("ENGINE_HTTP_WRITE_TIMEOUT", "2s")
 			t.Setenv(tt.setting, tt.value)
 
 			err := engineCommand(
@@ -341,6 +438,8 @@ func setEngineConfigEnv(t *testing.T) {
 	for _, key := range []string{
 		"ENGINE_BIND", "ENGINE_METRICS_ENABLED",
 		"ENGINE_SHUTDOWN_TIMEOUT", "ENGINE_SHUTDOWN_CLEANUP_RESERVE",
+		"ENGINE_HTTP_READ_TIMEOUT", "ENGINE_HTTP_WRITE_TIMEOUT", "ENGINE_HTTP_IDLE_TIMEOUT",
+		"CONSTELLATION_HASURA_UPSTREAM_URL",
 	} {
 		t.Setenv(key, "")
 
@@ -351,9 +450,7 @@ func setEngineConfigEnv(t *testing.T) {
 
 	t.Setenv("AUTH_ENCRYPTION_KEY", "test-placeholder")
 	t.Setenv("POSTGRES_MIGRATIONS_SOURCE", "test-placeholder")
-	t.Setenv("CONSTELLATION_ADMIN_SECRET", "test-placeholder")
+	t.Setenv("ENGINE_ADMIN_SECRET", "test-placeholder")
+	t.Setenv("ENGINE_HASURA_URL", "http://hasura:8080")
 	t.Setenv("CONSTELLATION_JWT_SECRET", "test-placeholder")
-	t.Setenv("CONSTELLATION_HTTP_READ_TIMEOUT", "")
-	t.Setenv("CONSTELLATION_HTTP_WRITE_TIMEOUT", "")
-	t.Setenv("CONSTELLATION_HTTP_IDLE_TIMEOUT", "")
 }

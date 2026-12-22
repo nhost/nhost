@@ -1,4 +1,4 @@
-// Package clienv loads typed service configuration through standalone CLI flags.
+// Package clienv loads typed configuration through CLI flag environment sources.
 package clienv
 
 import (
@@ -25,8 +25,9 @@ type commandContext struct{ context.Context } //nolint:containedctx // This cont
 func (commandContext) Value(any) any { return nil }
 
 // Config reads environment sources, defaults and required flags from a fresh
-// standalone command, independently of any command in ctx. It runs the given
-// mapping instead of the standalone action and omits flags named in skip.
+// command, independently of any command in ctx. It runs the given mapping
+// instead of the command action and omits flags named in skip. Required string
+// flags must have a nonempty value.
 // Mapping errors are returned unchanged and must not contain sensitive values.
 func Config[T any]( //nolint:ireturn // T is the service's concrete config type.
 	ctx context.Context,
@@ -44,10 +45,15 @@ func Config[T any]( //nolint:ireturn // T is the service's concrete config type.
 	})
 	cmd.Writer, cmd.ErrWriter = io.Discard, io.Discard
 
-	var mappingErr error
+	var (
+		mappingErr error
+		missing    []string
+	)
 
 	cmd.Action = func(_ context.Context, cmd *cli.Command) error {
-		if ctx.Err() == nil {
+		// urfave counts an explicitly empty string as set.
+		missing = missingRequiredFlags(cmd.Flags)
+		if len(missing) == 0 && ctx.Err() == nil {
 			cfg, mappingErr = config(cmd)
 		}
 
@@ -56,15 +62,8 @@ func Config[T any]( //nolint:ireturn // T is the service's concrete config type.
 
 	// urfave's env parsing errors can contain raw values. Required flag names
 	// can be reported safely by reading them from the flag definitions instead.
-	var missing []string
-
 	cmd.OnUsageError = func(_ context.Context, cmd *cli.Command, _ error, _ bool) error {
-		for _, flag := range cmd.Flags {
-			if required, ok := flag.(cli.RequiredFlag); ok && required.IsRequired() &&
-				!flag.IsSet() {
-				missing = append(missing, flag.Names()[0])
-			}
-		}
+		missing = missingRequiredFlags(cmd.Flags)
 
 		return errInvalidEnvironment
 	}
@@ -75,15 +74,36 @@ func Config[T any]( //nolint:ireturn // T is the service's concrete config type.
 		return cfg, fmt.Errorf("loading environment: %w", canceled)
 	}
 
-	if err != nil {
-		if len(missing) > 0 {
-			return cfg, fmt.Errorf("%w: %s", errRequiredFlags, strings.Join(missing, ", "))
-		}
+	if len(missing) > 0 {
+		return cfg, fmt.Errorf("%w: %s", errRequiredFlags, strings.Join(missing, ", "))
+	}
 
+	if err != nil {
 		return cfg, invalidEnvironmentError(cmd.Flags)
 	}
 
 	return cfg, mappingErr
+}
+
+func missingRequiredFlags(flags []cli.Flag) []string {
+	var missing []string
+
+	for _, flag := range flags {
+		required, ok := flag.(cli.RequiredFlag)
+		if !ok || !required.IsRequired() || (flag.IsSet() && flag.Get() != "") {
+			continue
+		}
+
+		name := "--" + flag.Names()[0]
+		if sourced, ok := flag.(interface{ GetEnvVars() []string }); ok &&
+			len(sourced.GetEnvVars()) > 0 {
+			name += " (" + strings.Join(sourced.GetEnvVars(), ", ") + ")"
+		}
+
+		missing = append(missing, name)
+	}
+
+	return missing
 }
 
 func invalidEnvironmentError(flags []cli.Flag) error {

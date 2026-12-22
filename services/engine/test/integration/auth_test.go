@@ -5,6 +5,7 @@ package integration_test
 import (
 	"testing"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -55,6 +56,21 @@ func (s *stack) rotate(t *testing.T, user session) session {
 
 	next := decode[session](t, send(t, s.direct.post(t, path, body), "", 200))
 	assert.Equal(t, user.User.ID, next.User.ID)
+
+	// Auth fetches the custom claim from Hasura with the admin secret.
+	var claims struct {
+		jwt.RegisteredClaims
+
+		Hasura struct {
+			AccountID string `json:"x-hasura-account-id"`
+		} `json:"https://hasura.io/jwt/claims"`
+	}
+
+	_, err := jwt.ParseWithClaims(next.AccessToken, &claims, func(*jwt.Token) (any, error) {
+		return []byte(s.jwtKey), nil
+	}, jwt.WithValidMethods([]string{"HS256"}))
+	check(t, err)
+	assert.Equal(t, user.User.ID, claims.Hasura.AccountID)
 	assert.True(
 		t,
 		next.RefreshToken != "" && next.RefreshToken != user.RefreshToken,
