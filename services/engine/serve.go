@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -113,7 +114,7 @@ func runSharedEngine(
 		return errShutdownBudget
 	}
 
-	cfg, err := loadServiceConfigs(ctx, cmd.Root().Version)
+	cfg, err := loadServiceConfigs(ctx, cmd)
 	if err != nil {
 		return err
 	}
@@ -329,25 +330,34 @@ type serviceConfigs struct {
 	httpServer *http.Server
 }
 
-func loadServiceConfigs(ctx context.Context, version string) (serviceConfigs, error) {
-	shared, err := clienv.Config(ctx, sharedCommand(), sharedConfigFromCommand)
+func loadServiceConfigs(ctx context.Context, cmd *cli.Command) (serviceConfigs, error) {
+	sharedCmd := sharedCommand()
+
+	shared, _, err := clienv.Config(ctx, sharedCmd, sharedConfigFromCommand)
 	if err != nil {
 		return serviceConfigs{}, fmt.Errorf("loading shared settings: %w", err)
 	}
 
-	authConfig, err := authcmd.ConfigFromEnv(ctx)
+	authConfig, authVars, err := authcmd.ConfigFromEnv(ctx)
 	if err != nil {
 		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
 	}
 
-	storageConfig, err := storagecmd.ConfigFromEnv(ctx)
+	storageConfig, storageVars, err := storagecmd.ConfigFromEnv(ctx)
 	if err != nil {
 		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
 	}
 
-	graphqlConfig, err := constellationcmd.ConfigFromEnv(ctx, shared.hasuraURL+"/")
+	graphqlConfig, graphqlVars, err := constellationcmd.ConfigFromEnv(ctx, shared.hasuraURL+"/")
 	if err != nil {
 		return serviceConfigs{}, fmt.Errorf("loading service settings: %w", err)
+	}
+
+	// Metadata resolves environment references on every load. Remove settings
+	// only after all loaders succeed and before building any service.
+	engineFlags := slices.Concat(cmd.Flags, sharedCmd.Flags)
+	if err := unsetSettings(engineFlags, authVars, storageVars, graphqlVars); err != nil {
+		return serviceConfigs{}, err
 	}
 
 	authConfig.Hasura.AdminSecret = shared.adminSecret
@@ -359,6 +369,7 @@ func loadServiceConfigs(ctx context.Context, version string) (serviceConfigs, er
 	authConfig.Hasura.GraphQLURL = shared.hasuraURL + "/v1/graphql"
 
 	// Storage's /version uses its own build version, set at link time.
+	version := cmd.Root().Version
 	authConfig.Version = version
 	graphqlConfig.Version = version
 
@@ -368,6 +379,25 @@ func loadServiceConfigs(ctx context.Context, version string) (serviceConfigs, er
 		graphql:    graphqlConfig,
 		httpServer: shared.httpServer,
 	}, nil
+}
+
+func unsetSettings(engineFlags []cli.Flag, consumed ...[]string) error {
+	names := slices.Concat(consumed...)
+
+	// Remove every engine variable, even when a command-line flag overrode it.
+	for _, flag := range engineFlags {
+		if sourced, ok := flag.(cli.DocGenerationFlag); ok {
+			names = append(names, sourced.GetEnvVars()...)
+		}
+	}
+
+	for _, name := range names {
+		if err := os.Unsetenv(name); err != nil {
+			return fmt.Errorf("removing %s from the environment: %w", name, err)
+		}
+	}
+
+	return nil
 }
 
 func newLogger(debug bool) *slog.Logger {

@@ -27,17 +27,18 @@ func (commandContext) Value(any) any { return nil }
 // Config reads environment sources, defaults and required flags from a fresh
 // command, independently of any command in ctx. It runs the given mapping
 // instead of the command action and omits flags named in skip. Required string
-// flags must have a nonempty value.
+// flags must have a nonempty value. On success Config also returns the names
+// of the variables that supplied settings, without changing the environment.
 // Mapping errors are returned unchanged and must not contain sensitive values.
 func Config[T any]( //nolint:ireturn // T is the service's concrete config type.
 	ctx context.Context,
 	cmd *cli.Command,
 	config func(*cli.Command) (T, error),
 	skip ...string,
-) (T, error) {
+) (T, []string, error) {
 	var cfg T
 	if err := ctx.Err(); err != nil {
-		return cfg, fmt.Errorf("loading environment: %w", err)
+		return cfg, nil, fmt.Errorf("loading environment: %w", err)
 	}
 
 	cmd.Flags = slices.DeleteFunc(cmd.Flags, func(flag cli.Flag) bool {
@@ -71,18 +72,33 @@ func Config[T any]( //nolint:ireturn // T is the service's concrete config type.
 	//nolint:contextcheck // The wrapper delegates cancellation and deadline to ctx.
 	err := cmd.Run(commandContext{Context: ctx}, []string{cmd.Name})
 	if canceled := ctx.Err(); canceled != nil {
-		return cfg, fmt.Errorf("loading environment: %w", canceled)
+		return cfg, nil, fmt.Errorf("loading environment: %w", canceled)
 	}
 
 	if len(missing) > 0 {
-		return cfg, fmt.Errorf("%w: %s", errRequiredFlags, strings.Join(missing, ", "))
+		return cfg, nil, fmt.Errorf("%w: %s", errRequiredFlags, strings.Join(missing, ", "))
 	}
 
 	if err != nil {
-		return cfg, invalidEnvironmentError(cmd.Flags)
+		return cfg, nil, invalidEnvironmentError(cmd.Flags)
 	}
 
-	return cfg, mappingErr
+	if mappingErr != nil {
+		return cfg, nil, mappingErr
+	}
+
+	var consumed []string
+	for _, flag := range cmd.Flags {
+		if !flag.IsSet() {
+			continue
+		}
+
+		if name := sourceName(flag); name != "" {
+			consumed = append(consumed, name)
+		}
+	}
+
+	return cfg, consumed, nil
 }
 
 func missingRequiredFlags(flags []cli.Flag) []string {
@@ -110,25 +126,43 @@ func invalidEnvironmentError(flags []cli.Flag) error {
 	// urfave's PostParse loop stops at the first parse failure. Earlier flags
 	// with a resolved source are marked set; the failed flag is not.
 	for _, flag := range flags {
-		sourced, ok := flag.(interface{ GetEnvVars() []string })
-		if !ok || flag.IsSet() {
+		if flag.IsSet() {
 			continue
 		}
 
-		for _, name := range sourced.GetEnvVars() {
-			value, found := os.LookupEnv(strings.TrimSpace(name))
-			if !found {
-				continue
-			}
-
-			if value != "" {
-				return fmt.Errorf("%w for --%s (%s)", errInvalidEnvironment, flag.Names()[0], name)
-			}
-
-			// The first defined source wins, even when empty.
-			break
+		if name := sourceName(flag); name != "" {
+			return fmt.Errorf("%w for --%s (%s)", errInvalidEnvironment, flag.Names()[0], name)
 		}
 	}
 
 	return errInvalidEnvironment
+}
+
+func sourceName(flag cli.Flag) string {
+	sourced, ok := flag.(interface{ GetEnvVars() []string })
+	if !ok {
+		return ""
+	}
+
+	for _, name := range sourced.GetEnvVars() {
+		name = strings.TrimSpace(name)
+
+		value, found := os.LookupEnv(name)
+		if !found {
+			continue
+		}
+
+		if value != "" {
+			return name
+		}
+
+		// PostParse checks the flag's Value, not Get(), which can return a
+		// string even for a pointer-backed GenericFlag.
+		switch flag.(type) {
+		case *cli.StringFlag, *cli.BoolFlag:
+			return name
+		}
+	}
+
+	return ""
 }

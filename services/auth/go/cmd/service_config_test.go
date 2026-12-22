@@ -2,6 +2,7 @@ package cmd_test
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,9 +50,14 @@ func TestConfigFromEnv(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("AUTH_PASSWORD_MIN_LENGTH", tt.minLength)
 
-			cfg, err := cmd.ConfigFromEnv(t.Context())
+			cfg, consumed, err := cmd.ConfigFromEnv(t.Context())
 			if err != nil {
 				t.Fatal(err)
+			}
+
+			if !slices.Contains(consumed, "AUTH_MFA_TOTP_ISSUER") ||
+				slices.Contains(consumed, "AUTH_DEBUG") {
+				t.Error("incorrect set of consumed environment variables")
 			}
 
 			if cfg.Hasura.AdminSecret != "" || cfg.Hasura.GraphQLURL != "" {
@@ -82,7 +88,7 @@ func TestConfigFromEnvRequiresAuthSettings(t *testing.T) {
 		unsetEnv(t, "POSTGRES_CONNECTION")
 		unsetEnv(t, "AUTH_DATABASE_URL")
 
-		_, err := cmd.ConfigFromEnv(t.Context())
+		_, _, err := cmd.ConfigFromEnv(t.Context())
 		if err == nil || !strings.Contains(err.Error(), "--postgres (AUTH_DATABASE_URL)") {
 			t.Fatal("HASURA_GRAPHQL_DATABASE_URL must not supply Auth's pool connection")
 		}
@@ -107,7 +113,7 @@ func TestConfigFromEnvRequiresAuthSettings(t *testing.T) {
 				unsetEnv(t, tt.env)
 			}
 
-			_, err := cmd.ConfigFromEnv(t.Context())
+			_, _, err := cmd.ConfigFromEnv(t.Context())
 			if err == nil || !strings.Contains(err.Error(), "Auth") ||
 				!strings.Contains(err.Error(), "("+tt.env+")") ||
 				strings.Contains(err.Error(), "standalone") {

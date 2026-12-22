@@ -2,6 +2,7 @@ package cmd_test
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -46,9 +47,14 @@ func TestConfigFromEnv(t *testing.T) {
 				t.Setenv(upstreamEnv, *tt.upstream)
 			}
 
-			cfg, err := cmd.ConfigFromEnv(t.Context(), defaultUpstream)
+			cfg, consumed, err := cmd.ConfigFromEnv(t.Context(), defaultUpstream)
 			if err != nil {
 				t.Fatal(err)
+			}
+
+			if slices.Contains(consumed, upstreamEnv) != (tt.upstream != nil) ||
+				slices.Contains(consumed, "CONSTELLATION_ADMIN_SECRET") {
+				t.Error("incorrect set of consumed environment variables")
 			}
 
 			if cfg.AdminSecret != "" {
@@ -72,7 +78,7 @@ func TestConfigFromEnv(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, err := cmd.ConfigFromEnv(t.Context(), defaultUpstream)
+		_, _, err := cmd.ConfigFromEnv(t.Context(), defaultUpstream)
 		if err == nil || !strings.Contains(err.Error(), "Constellation") ||
 			!strings.Contains(err.Error(), "--jwt-secret (CONSTELLATION_JWT_SECRET)") {
 			t.Fatalf("error = %v; want a Constellation jwt-secret error", err)
@@ -95,7 +101,7 @@ func TestConfigFromEnvRejectsInvalidUpstream(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv(upstreamEnv, tt.value)
 
-			_, err := cmd.ConfigFromEnv(t.Context(), "http://engine-hasura:8080/")
+			_, _, err := cmd.ConfigFromEnv(t.Context(), "http://engine-hasura:8080/")
 			if err == nil || !strings.Contains(err.Error(), upstreamEnv) ||
 				strings.Contains(err.Error(), "private") {
 				t.Fatal("expected a redacted error naming the upstream variable")

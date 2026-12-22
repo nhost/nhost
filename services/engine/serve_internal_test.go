@@ -21,10 +21,6 @@ import (
 var errStopBeforeBind = errors.New("stop before opening sockets")
 
 func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
-	t.Setenv("ENGINE_DEBUG", "false")
-	setEngineConfigEnv(t)
-	t.Setenv("ENGINE_BIND", "invalid-bind-address")
-
 	for _, tt := range []struct {
 		name string
 		env  string
@@ -35,11 +31,16 @@ func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
 		{"Constellation", "CONSTELLATION_JWT_SECRET", "jwt-secret"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
+			t.Setenv("ENGINE_DEBUG", "false")
+			t.Setenv("ENGINE_BIND", "invalid-bind-address")
 			t.Setenv(tt.env, "")
 
 			if err := os.Unsetenv(tt.env); err != nil {
 				t.Fatal(err)
 			}
+
+			before := os.Environ()
 
 			// No socket can bind this address. These flags also must not be passed
 			// down to the service config loaders.
@@ -48,6 +49,10 @@ func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
 			).Run(t.Context(), []string{
 				"nhost-engine", "serve", "--bind", "invalid-bind-address", "--debug",
 			})
+			if !slices.Equal(before, os.Environ()) {
+				t.Error("failed configuration load changed the environment")
+			}
+
 			if err == nil || !strings.Contains(err.Error(), tt.name) ||
 				!strings.Contains(err.Error(), "--"+tt.flag+" ("+tt.env+")") {
 				t.Fatalf(
@@ -75,7 +80,7 @@ func TestSharedSettings(t *testing.T) {
 			t.Setenv("HASURA_GRAPHQL_GRAPHQL_URL", "standalone")
 			t.Setenv("HASURA_ENDPOINT", "standalone")
 
-			cfg, err := loadServiceConfigs(t.Context(), "")
+			cfg, err := loadServiceConfigs(t.Context(), commandServe(serve.Run, newLogger))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -148,8 +153,6 @@ func TestEngineRejectsInvalidSharedSettings(t *testing.T) {
 }
 
 func TestEngineDefinitions(t *testing.T) {
-	setEngineConfigEnv(t)
-
 	for _, tt := range []struct {
 		name                                   string
 		env                                    map[string]string
@@ -180,6 +183,8 @@ func TestEngineDefinitions(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
+
 			for key, value := range tt.env {
 				t.Setenv(key, value)
 			}
@@ -356,8 +361,6 @@ func TestEngineRejectsNonPublicFlags(t *testing.T) {
 }
 
 func TestEngineRejectsInvalidTimeout(t *testing.T) {
-	setEngineConfigEnv(t)
-
 	for _, tt := range []struct {
 		name, setting, value, reason string
 	}{
@@ -369,6 +372,7 @@ func TestEngineRejectsInvalidTimeout(t *testing.T) {
 		{"negative write", "ENGINE_HTTP_WRITE_TIMEOUT", "-1s", "must be greater than 0"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
 			t.Setenv("ENGINE_HTTP_READ_TIMEOUT", "1s")
 			t.Setenv("ENGINE_HTTP_WRITE_TIMEOUT", "2s")
 			t.Setenv(tt.setting, tt.value)
@@ -389,22 +393,21 @@ func TestEngineRejectsInvalidTimeout(t *testing.T) {
 }
 
 func TestEngineAuthIssuer(t *testing.T) {
-	setEngineConfigEnv(t)
-
 	const serverURL = "https://auth.example.test/v1"
-	t.Setenv("AUTH_SERVER_URL", serverURL)
 
 	for _, tt := range []struct{ name, issuerField, want string }{
 		{"default", "", serverURL},
 		{"explicit", `,"issuer":"https://issuer.example.test"`, "https://issuer.example.test"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
+			t.Setenv("AUTH_SERVER_URL", serverURL)
 			t.Setenv(
 				"AUTH_JWT_SECRET",
 				`{"type":"HS256","key":"`+strings.Repeat("fixture", 5)+`"`+tt.issuerField+`}`,
 			)
 
-			cfg, err := loadServiceConfigs(t.Context(), "")
+			cfg, err := loadServiceConfigs(t.Context(), commandServe(serve.Run, newLogger))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -435,12 +438,14 @@ func TestEngineAuthIssuer(t *testing.T) {
 func setEngineConfigEnv(t *testing.T) {
 	t.Helper()
 
-	for _, key := range []string{
-		"ENGINE_BIND", "ENGINE_METRICS_ENABLED",
-		"ENGINE_SHUTDOWN_TIMEOUT", "ENGINE_SHUTDOWN_CLEANUP_RESERVE",
-		"ENGINE_HTTP_READ_TIMEOUT", "ENGINE_HTTP_WRITE_TIMEOUT", "ENGINE_HTTP_IDLE_TIMEOUT",
-		"CONSTELLATION_HASURA_UPSTREAM_URL",
-	} {
+	// Isolate optional settings too: startup removes any inherited settings it uses.
+	for _, entry := range os.Environ() {
+		key, _, _ := strings.Cut(entry, "=")
+		if !strings.HasPrefix(key, "ENGINE_") && !strings.HasPrefix(key, "AUTH_") &&
+			!strings.HasPrefix(key, "STORAGE_") && !strings.HasPrefix(key, "CONSTELLATION_") {
+			continue
+		}
+
 		t.Setenv(key, "")
 
 		if err := os.Unsetenv(key); err != nil {

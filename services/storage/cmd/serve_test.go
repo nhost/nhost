@@ -3,6 +3,7 @@ package cmd_test
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -46,9 +47,14 @@ func TestConfigFromEnv(t *testing.T) {
 				t.Setenv("STORAGE_IMAGE_TRANSFORMER_MAX_DIMENSION", tt.maxDimension)
 			}
 
-			cfg, err := cmd.ConfigFromEnv(t.Context())
+			cfg, consumed, err := cmd.ConfigFromEnv(t.Context())
 			if err != nil {
 				t.Fatal(err)
+			}
+
+			if !slices.Contains(consumed, "STORAGE_MIGRATIONS_DATABASE_URL") ||
+				slices.Contains(consumed, "STORAGE_DEBUG") {
+				t.Error("incorrect set of consumed environment variables")
 			}
 
 			if cfg.HasuraAdminSecret != "" || cfg.HasuraEndpoint != "" {
@@ -87,7 +93,7 @@ func TestConfigFromEnvRejectsInvalidSettings(t *testing.T) {
 				t.Setenv(tt.env, *tt.value)
 			}
 
-			_, err := cmd.ConfigFromEnv(t.Context())
+			_, _, err := cmd.ConfigFromEnv(t.Context())
 			if err == nil || !strings.Contains(err.Error(), "Storage") ||
 				!strings.Contains(err.Error(), "("+tt.env+")") ||
 				strings.Contains(err.Error(), "private") {

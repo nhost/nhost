@@ -51,6 +51,14 @@ Use `ENGINE_BIND` for the shared listener and `ENGINE_DEBUG` for debug logging. 
 
 The engine writes JSON logs to stdout and tags service logs with `service`. Native library warnings and crash reports go to stderr.
 
+## Metadata and environment variables
+
+Before starting any service, the engine removes its own settings and the variables that supplied service settings from the process environment. Constellation metadata can't read them on initial load or reload. This includes globals that supply settings, such as `AUTH_CLIENT_URL`. Standalone Constellation doesn't remove any variables.
+
+Metadata can still read every other variable, including `NHOST_ADMIN_SECRET`, `HASURA_GRAPHQL_DATABASE_URL`, `NHOST_GRAPHQL_DATABASE_URL`, `NHOST_JWT_SECRET`, `AWS_*`, ignored old names, and unused aliases. This version of Auth ignores `AUTH_PROVIDER_OIDC`, so metadata can read any client secrets it contains.
+
+**Cloud rollout (R1):** Don't enable the engine in the cloud for projects with untrusted metadata until you address the remaining shared aliases.
+
 ## Routes
 
 The engine mounts Auth at `/auth`, Storage at `/storage`, and Constellation at `/graphql`. Set public URLs separately, including `AUTH_SERVER_URL` for Auth and `STORAGE_PUBLIC_URL` for Storage. The mounts don't change those URLs.

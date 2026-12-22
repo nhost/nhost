@@ -276,10 +276,13 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-// ConfigFromEnv loads Constellation's service settings for the engine. An explicit
-// empty upstream disables the proxy. The engine supplies the admin secret.
-func ConfigFromEnv(ctx context.Context, defaultUpstream string) (server.Config, error) {
-	cfg, err := clienv.Config(ctx, CommandServe(), func(cmd *cli.Command) (server.Config, error) {
+// ConfigFromEnv loads Constellation's service settings for the engine and reports
+// which variables supplied them. An explicit empty upstream disables the proxy.
+// The engine supplies the admin secret.
+func ConfigFromEnv(ctx context.Context, defaultUpstream string) (server.Config, []string, error) {
+	command := CommandServe()
+
+	cfg, names, err := clienv.Config(ctx, command, func(cmd *cli.Command) (server.Config, error) {
 		cfg := serviceConfig(cmd)
 		if !cmd.IsSet(flagHasuraUpstreamURL) {
 			cfg.HasuraUpstreamURL = defaultUpstream
@@ -295,10 +298,10 @@ func ConfigFromEnv(ctx context.Context, defaultUpstream string) (server.Config, 
 	}, flagBindAddress, flagDebug, flagLogFormatTEXT, flagProfileAddress,
 		flagAdminSecret, flagHTTPReadTimeout, flagHTTPWriteTimeout, flagHTTPIdleTimeout)
 	if err != nil {
-		return server.Config{}, fmt.Errorf("loading Constellation config: %w", err)
+		return server.Config{}, nil, fmt.Errorf("loading Constellation config: %w", err)
 	}
 
-	return cfg, nil
+	return cfg, names, nil
 }
 
 func serviceConfig(cmd *cli.Command) server.Config {

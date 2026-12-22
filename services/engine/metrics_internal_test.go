@@ -29,8 +29,6 @@ func checkErr(t *testing.T, err error) {
 }
 
 func TestMetricsFlag(t *testing.T) {
-	setEngineConfigEnv(t)
-
 	for _, tt := range []struct {
 		name, env string
 		args      []string
@@ -42,6 +40,8 @@ func TestMetricsFlag(t *testing.T) {
 		{"override", "true", []string{"--metrics=false"}, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
+
 			if tt.env != "" {
 				t.Setenv("ENGINE_METRICS_ENABLED", tt.env)
 			}

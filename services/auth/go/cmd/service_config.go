@@ -9,8 +9,9 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-// ConfigFromEnv loads Auth's service settings. The engine supplies the Hasura URL and admin secret.
-func ConfigFromEnv(ctx context.Context) (server.Config, error) {
+// ConfigFromEnv loads Auth's service settings and reports which variables supplied them.
+// The engine supplies the Hasura URL and admin secret.
+func ConfigFromEnv(ctx context.Context) (server.Config, []string, error) {
 	command := CommandServe()
 
 	for _, flag := range command.Flags {
@@ -34,14 +35,14 @@ func ConfigFromEnv(ctx context.Context) (server.Config, error) {
 		f.Required = true
 	}
 
-	cfg, err := clienv.Config(ctx, command, func(cmd *cli.Command) (server.Config, error) {
+	cfg, names, err := clienv.Config(ctx, command, func(cmd *cli.Command) (server.Config, error) {
 		return configFromCommand(cmd), nil
 	}, flagPort, flagDebug, flagLogFormatTEXT, flagGraphqlURL, flagHasuraAdminSecret)
 	if err != nil {
-		return cfg, fmt.Errorf("loading Auth config: %w", err)
+		return cfg, nil, fmt.Errorf("loading Auth config: %w", err)
 	}
 
-	return cfg, nil
+	return cfg, names, nil
 }
 
 // configFromCommand snapshots service settings after CLI and environment resolution.
