@@ -100,7 +100,7 @@ func TestGenerateDefaultsAndDescriptions(t *testing.T) {
 "queryType":{"name":"query_root"},"mutationType":{"name":"mutation_root"},
 "types":[
   {"kind":"OBJECT","name":"query_root","description":"before \"\"\" after","fields":[
-    {"name":"apps","type":{"kind":"SCALAR","name":"String"},"args":[
+    {"name":"apps","description":"List projects.\n\nFilter by mode.","type":{"kind":"SCALAR","name":"String"},"args":[
       {"name":"mode","type":{"kind":"ENUM","name":"Mode"},"defaultValue":"ACTIVE"},
       {"name":"text","type":{"kind":"SCALAR","name":"String"},"defaultValue":"\"quote: \\\" slash: \\\\ newline: \\n tab: \\t café\""},
       {"name":"numbers","type":{"kind":"LIST","ofType":{"kind":"SCALAR","name":"Int"}},"defaultValue":"[1, 2]"},
@@ -147,6 +147,11 @@ type mutation_root {
 before \""" after
 """
 type query_root {
+  """
+  List projects.
+
+  Filter by mode.
+  """
   apps(mode: Mode = ACTIVE, text: String = "quote: \" slash: \\ newline: \n tab: \t café", numbers: [Int] = [1,2], filter: Filter = {nested:{text:"value"},modes:[ACTIVE]}): String
 }
 `

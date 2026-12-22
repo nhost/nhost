@@ -53,13 +53,36 @@ nhost cloud graphql schema
 
 The output is a JSON object whose `query` and `mutation` arrays list every query and mutation name in sorted order.
 
-Add query or mutation names to the command to see their arguments and return types. For example, for the `apps` query and the `updateApp` mutation:
+If you don't know the operation name, search the names and descriptions:
 
 ```bash
-nhost cloud graphql schema apps updateApp
+nhost cloud graphql schema --search "pause project"
 ```
 
-For each query or mutation in the command, it prints its arguments, return type, and related type definitions in GraphQL schema definition language (SDL).
+The command returns up to 20 matches as JSON. Each term must appear in the name or description. Word order and capitalization don't matter.
+
+Run a separate command to inspect a match. Don't combine `--search` with field names or `--depth`.
+
+- For a query or mutation, drop the `query.` or `mutation.` prefix and any `(argument:)` suffix. For example, pass `updateApp` for `mutation.updateApp` and `app` for `query.app(id:)`.
+- For a type or one of its fields, inspect an operation that uses the type. The search above finds `apps.desiredState`. The `app` query reads one project, and the `updateApp` mutation changes its requested state.
+
+To inspect both operations and their related types, run:
+
+```bash
+nhost cloud graphql schema --depth 2 app updateApp
+```
+
+The command prints the arguments, return types, and related type definitions in GraphQL schema definition language (SDL). The snapshot describes operations, not your permission to run them.
+
+### Confirm a project state change
+
+The `desiredState` field records a request. To confirm that the project reached that state, check the latest event instead:
+
+1. To pause a project, pass `_set: {desiredState: 6}` to `updateApp`.
+2. Query `appStates(order_by: {createdAt: desc}, limit: 1) { stateId message }` on `app`. Wait for `stateId` to reach `6` (paused) before you request a resume.
+3. To resume, pass `_set: {desiredState: 5}` to `updateApp`. Check the latest event again until `stateId` reaches `5` (live).
+
+Set a time limit for both waits. If `stateId` reaches `8`, the change failed. Stop polling and read `message` for the reason.
 
 ### Control schema depth
 
@@ -130,8 +153,10 @@ If a mutation fails with a network error, check the current state before you sen
 
 ## Output and errors
 
-`nhost cloud graphql schema` and `nhost cloud graphql request` write results and errors to separate streams, which matters when a script or agent reads their output:
+`nhost cloud graphql schema` and `nhost cloud graphql request` write results to stdout and errors to stderr:
 
-- On success, the result goes to stdout. `schema` prints the summary JSON or SDL, and `request` prints the response's `data` field as JSON.
+- With no arguments, `schema` prints a JSON summary. With named operations, it prints SDL.
+- With `--search`, `schema` prints a JSON array of matches. Each match has a `name` and an optional `description`. A search with no matches prints `[]` and exits with code `0`.
+- On success, `request` prints the response's `data` field as JSON.
 - On failure, the command exits with code `1` and prints the error to stderr. For GraphQL and HTTP errors, the error includes the server's response.
 - An unknown flag or an invalid flag value also prints help text to stdout. Check the exit code before you use the output.
