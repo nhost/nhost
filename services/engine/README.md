@@ -38,10 +38,12 @@ The engine accepts no service flags. Use these environment variables for service
 | `AUTH_ENCRYPTION_KEY` | Same | Required |
 | Other `AUTH_*` settings | Same, including aliases | Unchanged |
 | `STORAGE_MIGRATIONS_DATABASE_URL` | `POSTGRES_MIGRATIONS_SOURCE` | Required |
-| `STORAGE_<name>` | `<name>` for every other Storage setting | Unchanged |
+| `STORAGE_<name>` | `<name>` for other Storage settings except those listed below | Unchanged |
 | `CONSTELLATION_JWT_SECRET` | Same | Required for verification |
 | `CONSTELLATION_HASURA_UPSTREAM_URL` | Same | Optional, defaults to `ENGINE_HASURA_URL` |
 | Other `CONSTELLATION_*` settings | Same | Unchanged |
+
+The engine ignores these three Storage variables, but metadata can still read them. Use `ENGINE_HASURA_URL` instead of `STORAGE_HASURA_ENDPOINT`, `ENGINE_ADMIN_SECRET` instead of `STORAGE_HASURA_GRAPHQL_ADMIN_SECRET`, and `STORAGE_MIGRATIONS_DATABASE_URL` instead of `STORAGE_POSTGRES_MIGRATIONS_SOURCE`.
 
 Use `ENGINE_BIND` for the shared listener and `ENGINE_DEBUG` for debug logging. The engine ignores these per-service listener, logging, and profiling settings:
 
@@ -50,6 +52,8 @@ Use `ENGINE_BIND` for the shared listener and `ENGINE_DEBUG` for debug logging. 
 - Constellation: `CONSTELLATION_BIND_ADDRESS`, `CONSTELLATION_DEBUG`, `CONSTELLATION_LOG_FORMAT_TEXT`, `CONSTELLATION_PROFILE_ADDRESS`
 
 The engine writes JSON logs to stdout and tags service logs with `service`. Native library warnings and crash reports go to stderr.
+
+With `URFAVE_CLI_TRACING=on`, the CLI library writes setting values, including credentials, to stderr. Tracing is off by default and also affects the standalone services. Leave it off wherever you use real credentials.
 
 ## Metadata and environment variables
 

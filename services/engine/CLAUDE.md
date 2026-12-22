@@ -23,6 +23,7 @@ make -C services/engine integration ENGINE_IMAGE=nhost/engine:0.0.0-dev
 
 - Mount service handlers directly on one listener. Don't add an engine proxy, a process supervisor, or per-service ports.
 - Remove engine settings and the variables that supplied service settings only after all loaders succeed and before building any service. Metadata still sees unused aliases, ignored old names, `AUTH_PROVIDER_OIDC`, `NHOST_ADMIN_SECRET`, `HASURA_GRAPHQL_DATABASE_URL`, `NHOST_GRAPHQL_DATABASE_URL`, `NHOST_JWT_SECRET`, `AWS_*`, and other unused variables.
+- When a loader skips a new flag, add its environment variable to the list of ignored settings in `TestEngineHidesServiceSettings` and the [README](README.md).
 - Cloud rollout (R1): Don't enable the engine in the cloud for projects with untrusted metadata until you address the remaining shared aliases.
 - Keep `internal/lib/serve` generic. Put engine metrics in `services/engine` and apply them through `engineRoute`. Metrics middleware must never wrap `http.ResponseWriter`.
 - Embed the Auth and Storage migration bundles unchanged. The engine adds no migrations or runtime migration checks.

@@ -1,21 +1,119 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
+	"github.com/nhost/nhost/internal/lib/serve"
+	authcmd "github.com/nhost/nhost/services/auth/go/cmd"
+	constellationcmd "github.com/nhost/nhost/services/constellation/cmd"
 	"github.com/nhost/nhost/services/constellation/controller"
 	"github.com/nhost/nhost/services/constellation/metadata"
 	metadatamock "github.com/nhost/nhost/services/constellation/metadata/mock"
+	storagecmd "github.com/nhost/nhost/services/storage/cmd"
+	"github.com/urfave/cli/v3"
 	"go.uber.org/mock/gomock"
 )
+
+func TestEngineHidesServiceSettings(t *testing.T) {
+	setEngineConfigEnv(t)
+
+	// The engine uses these names instead of the standalone flag sources.
+	names := []string{
+		"AUTH_DATABASE_URL", "AUTH_MIGRATIONS_DATABASE_URL", "AUTH_JWT_SECRET",
+		"STORAGE_MIGRATIONS_DATABASE_URL",
+	}
+	start := func(context.Context, *http.Server, serve.Options, ...serve.Definition) error {
+		var visible []string
+		for _, name := range names {
+			if _, ok := os.LookupEnv(name); ok {
+				visible = append(visible, name)
+			}
+		}
+
+		slices.Sort(visible)
+
+		ignored := []string{
+			"AUTH_DEBUG",
+			"AUTH_LOG_FORMAT_TEXT",
+			"AUTH_PORT",
+			"CONSTELLATION_ADMIN_SECRET",
+			"CONSTELLATION_BIND_ADDRESS",
+			"CONSTELLATION_DEBUG",
+			"CONSTELLATION_HTTP_IDLE_TIMEOUT",
+			"CONSTELLATION_HTTP_READ_TIMEOUT",
+			"CONSTELLATION_HTTP_WRITE_TIMEOUT",
+			"CONSTELLATION_LOG_FORMAT_TEXT",
+			"CONSTELLATION_PROFILE_ADDRESS",
+			"HASURA_GRAPHQL_ADMIN_SECRET",
+			"HASURA_GRAPHQL_GRAPHQL_URL",
+			"HASURA_GRAPHQL_JWT_SECRET",
+			"POSTGRES_CONNECTION",
+			"POSTGRES_MIGRATIONS_CONNECTION",
+			"STORAGE_BIND",
+			"STORAGE_BIND_PPROF",
+			"STORAGE_DEBUG",
+			"STORAGE_HASURA_ENDPOINT",
+			"STORAGE_HASURA_GRAPHQL_ADMIN_SECRET",
+			"STORAGE_LOG_FORMAT_TEXT",
+			"STORAGE_POSTGRES_MIGRATIONS_SOURCE",
+		}
+		if diff := cmp.Diff(ignored, visible); diff != "" {
+			t.Errorf("settings visible to metadata at startup (-want +got):\n%s", diff)
+		}
+
+		return errStopBeforeBind
+	}
+
+	cmd := commandServe(start, newLogger)
+	for _, service := range []struct {
+		cmd    *cli.Command
+		prefix string
+	}{
+		{cmd, ""},
+		{sharedCommand(), ""},
+		{authcmd.CommandServe(), ""},
+		{storagecmd.CommandServe(), "STORAGE_"},
+		{constellationcmd.CommandServe(), ""},
+	} {
+		for _, flag := range service.cmd.Flags {
+			sourced, ok := flag.(cli.DocGenerationFlag)
+			if !ok || len(sourced.GetEnvVars()) == 0 {
+				t.Fatalf("--%s has no environment sources", flag.Names()[0])
+			}
+
+			name := service.prefix + sourced.GetEnvVars()[0]
+
+			value := sourced.GetValue()
+			if value == "" {
+				value = "fixture"
+			}
+
+			t.Setenv(name, value)
+			names = append(names, name)
+		}
+	}
+
+	// GetValue returns empty or quoted defaults for strings, not valid URLs.
+	t.Setenv("ENGINE_HASURA_URL", "http://hasura:8080")
+	t.Setenv("CONSTELLATION_HASURA_UPSTREAM_URL", "http://upstream:8080")
+
+	err := engineCommand(cmd).Run(t.Context(), []string{"nhost-engine", "serve"})
+	if !errors.Is(err, errStopBeforeBind) {
+		t.Fatalf("starting engine: %v", err)
+	}
+}
 
 func TestEngineRemovesSettings(t *testing.T) {
 	setEngineConfigEnv(t)

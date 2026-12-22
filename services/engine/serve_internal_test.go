@@ -66,6 +66,73 @@ func TestServeLoadsConfigBeforeStartingServices(t *testing.T) {
 	}
 }
 
+func TestEngineCanceledBeforeLoading(t *testing.T) {
+	for _, tt := range []struct{ name, url string }{
+		{"valid settings", "http://hasura:8080"},
+		{"invalid settings", "invalid"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			setEngineConfigEnv(t)
+			t.Setenv("ENGINE_HASURA_URL", tt.url)
+
+			start := func(context.Context, *http.Server, serve.Options, ...serve.Definition) error {
+				t.Fatal("started services after cancellation")
+				return nil
+			}
+
+			ctx, cancel := context.WithCancel(t.Context())
+			cancel()
+
+			before := os.Environ()
+			err := engineCommand(
+				commandServe(start, newLogger),
+			).Run(ctx, []string{"nhost-engine", "serve"})
+
+			if !slices.Equal(before, os.Environ()) {
+				t.Error("canceled configuration load changed the environment")
+			}
+
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("error = %v; want context.Canceled", err)
+			}
+		})
+	}
+}
+
+func TestEngineServiceSettings(t *testing.T) {
+	setEngineConfigEnv(t)
+	t.Setenv("AUTH_DATABASE_URL", "postgres://pool")
+	t.Setenv("AUTH_MIGRATIONS_DATABASE_URL", "postgres://auth")
+	t.Setenv("STORAGE_MIGRATIONS_DATABASE_URL", "postgres://storage")
+	t.Setenv("CONSTELLATION_METADATA_DATABASE_URL", "postgres://metadata")
+	t.Setenv("AUTH_SMTP_PASS", "password")
+
+	cfg, err := loadServiceConfigs(t.Context(), commandServe(serve.Run, newLogger))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.auth.Postgres.URL != "postgres://pool" {
+		t.Error("Auth pool did not receive AUTH_DATABASE_URL")
+	}
+
+	if cfg.auth.Postgres.MigrationsURL != "postgres://auth" {
+		t.Error("Auth migrations did not receive AUTH_MIGRATIONS_DATABASE_URL")
+	}
+
+	if cfg.storage.PostgresMigrationsSource != "postgres://storage" {
+		t.Error("Storage migrations did not receive STORAGE_MIGRATIONS_DATABASE_URL")
+	}
+
+	if cfg.graphql.MetadataDatabaseURL != "postgres://metadata" {
+		t.Error("Constellation did not receive CONSTELLATION_METADATA_DATABASE_URL")
+	}
+
+	if cfg.auth.SMTP.Password != "password" {
+		t.Error("Auth did not receive AUTH_SMTP_PASS")
+	}
+}
+
 func TestSharedSettings(t *testing.T) {
 	for _, tt := range []struct{ name, url, origin string }{
 		{"origin", "http://hasura:8080", "http://hasura:8080"},
@@ -141,9 +208,15 @@ func TestEngineRejectsInvalidSharedSettings(t *testing.T) {
 				return nil
 			}
 
+			before := os.Environ()
+
 			err := engineCommand(
 				commandServe(start, newLogger),
 			).Run(t.Context(), []string{"nhost-engine", "serve"})
+			if !slices.Equal(before, os.Environ()) {
+				t.Error("failed configuration load changed the environment")
+			}
+
 			if err == nil || !strings.Contains(err.Error(), tt.setting) ||
 				strings.Contains(err.Error(), "private") {
 				t.Fatalf("expected a redacted error naming %s", tt.setting)
@@ -167,6 +240,16 @@ func TestEngineDefinitions(t *testing.T) {
 		{
 			name: "empty ENGINE_BIND uses the default address",
 			env:  map[string]string{"ENGINE_BIND": ""}, address: ":8000",
+			readTimeout: 30 * time.Second, writeTimeout: 5 * time.Minute, idleTimeout: 120 * time.Second,
+		},
+		{
+			name: "empty HTTP timeouts use the defaults",
+			env: map[string]string{
+				"ENGINE_HTTP_READ_TIMEOUT":  "",
+				"ENGINE_HTTP_WRITE_TIMEOUT": "",
+				"ENGINE_HTTP_IDLE_TIMEOUT":  "",
+			},
+			address:     ":8000",
 			readTimeout: 30 * time.Second, writeTimeout: 5 * time.Minute, idleTimeout: 120 * time.Second,
 		},
 		{
