@@ -111,14 +111,14 @@ function Conversation({
     defaultValues: { message: '' },
     resolver: zodResolver(messageSchema),
   });
-  // A failed decision may never succeed. The service keeps the batch and history
-  // restores it, so leaving the chat loses nothing.
-  const locked = !!chat.activity || (!!chat.calls.length && !chat.error);
+  // An unanswered approval doesn't lock the chat. The service keeps it, and
+  // history restores it.
+  const locked = !!chat.activity;
 
   function switchChat(saved?: SavedChat) {
     chat.switchChat(saved);
-    // A refused question is back in the composer. Let New chat send it.
-    if (saved || !chat.blocked) {
+    // Keep unsent text for a new chat.
+    if (saved) {
       form.reset();
     }
     setHistory(false);

@@ -455,6 +455,14 @@ it('restores pending changes for review without running them on open', async () 
   );
   await screen.findByText(/updateProject/);
   expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
+  expect(screen.queryByText(/updateProject/)).not.toBeInTheDocument();
+  expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Past question/ }),
+  );
+  await screen.findByText(/updateProject/);
   expect(decisions).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Deny all' }));
   await screen.findByText('Denied change');
@@ -659,6 +667,8 @@ it('previews another project without replacing the active chat or draft', async 
   const other = await screen.findByRole('button', { name: /Other project/ });
   await user.click(other);
   await waitFor(() => expect(other).toBeDisabled());
+  const history = screen.getByRole('region', { name: 'Chat history' });
+  expect(history).toHaveFocus();
   await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
   response.resolve();
   expect(await screen.findByText('Saved answer')).toBeVisible();
@@ -671,6 +681,7 @@ it('previews another project without replacing the active chat or draft', async 
   expect(mockRouter.push).not.toHaveBeenCalled();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Back to history' }));
+  expect(history).toHaveFocus();
   await user.click(
     screen.getByRole('button', { name: /Past question.*Current/ }),
   );
@@ -916,7 +927,7 @@ it.each([
     await screen.findByText(/updateProject/);
     expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
     expect(decisions).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Chat history' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Chat history' })).toBeEnabled();
     expect(
       screen.getByRole('button', { name: /Activity · 2 tool calls/ }),
     ).toBeVisible();
@@ -1074,6 +1085,40 @@ it('does not offer to repeat accepted decisions after a mid-reply disconnect', a
   expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
 });
 
+it('keeps focus on Stop during a reply and moves it to the message box after', async () => {
+  const user = new TestUserEvent();
+  const encoder = new TextEncoder();
+  let reply: ReadableStreamDefaultController<Uint8Array> | undefined;
+  server.use(
+    http.post(
+      `${SESSION_URL}/messages`,
+      () =>
+        new HttpResponse(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              reply = controller;
+            },
+          }),
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        ),
+    ),
+  );
+  render(<AskAI />);
+  const input = await openChat(user);
+  await user.type(input, 'Help{Enter}');
+  const stop = await screen.findByRole('button', { name: 'Stop reply' });
+  await waitFor(() => expect(reply).toBeDefined());
+  await user.keyboard('{Tab}');
+  expect(stop).toHaveFocus();
+  reply?.enqueue(encoder.encode('event: content_delta\ndata: First words\n\n'));
+  await screen.findByText('First words');
+  expect(stop).toHaveFocus();
+  reply?.enqueue(encoder.encode('event: done\ndata:\n\n'));
+  reply?.close();
+  await waitFor(() => expect(stop).not.toBeInTheDocument());
+  expect(input).toHaveFocus();
+});
+
 it('shows partial text, prevents concurrent sends and lets the user stop a reply', async () => {
   const user = new TestUserEvent();
   const aborted = vi.fn();
@@ -1123,8 +1168,8 @@ it('shows partial text, prevents concurrent sends and lets the user stop a reply
   expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
 });
 
-it('puts a message back in the composer when the session is still busy', async () => {
-  const user = new TestUserEvent();
+// The service refuses the first message because an earlier reply is finishing.
+async function sendToBusySession(user: TestUserEvent) {
   server.use(
     http.post(
       `${SESSION_URL}/messages`,
@@ -1140,11 +1185,28 @@ it('puts a message back in the composer when the session is still busy', async (
   );
   await waitFor(() => expect(input).toHaveValue('Help'));
   expect(screen.queryByText('Help')).not.toBeInTheDocument();
+  return input;
+}
+
+it('puts a message back in the composer when the session is still busy', async () => {
+  const user = new TestUserEvent();
+  const input = await sendToBusySession(user);
   await user.click(screen.getByRole('button', { name: 'Send message' }));
   expect(await screen.findByText('Answer 1')).toBeVisible();
   expect(screen.getByText('Help')).toBeVisible();
   expect(input).toHaveValue('');
   expect(created).toHaveBeenCalledOnce();
+});
+
+it('keeps an unsent message for a new chat', async () => {
+  const user = new TestUserEvent();
+  const input = await sendToBusySession(user);
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(input).toHaveValue('Help');
+  await user.click(screen.getByRole('button', { name: 'Send message' }));
+  expect(await screen.findByText('Answer 1')).toBeVisible();
+  expect(requests[0].url).toBe(`${AI_URL}/agents/sessions/chat-2/messages`);
 });
 
 it.each([

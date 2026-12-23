@@ -1,22 +1,41 @@
 import { ArrowUp, Square } from 'lucide-react';
-import { useEffect } from 'react';
-import { type UseFormReturn, useWatch } from 'react-hook-form';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  type UseFormReturn,
+  type UseFormSetFocus,
+  useWatch,
+} from 'react-hook-form';
 import { Button } from '@/components/ui/v3/button';
 import { Textarea } from '@/components/ui/v3/textarea';
 import type { useAskAI } from '@/features/ask-ai/hooks/useAskAI';
 
-interface ReplyButtonProps {
-  busy: boolean;
-  disabled: boolean;
-  onStop: VoidFunction;
+interface MessageForm {
+  message: string;
 }
 
-// The keys keep these as separate elements. Reusing one would turn Stop into
-// the submit button during its own click and send the draft.
-function ReplyButton({ busy, disabled, onStop }: ReplyButtonProps) {
-  return busy ? (
+interface StopButtonProps {
+  onStop: VoidFunction;
+  setFocus: UseFormSetFocus<MessageForm>;
+}
+
+// A separate component, so Send never reuses this element. Browsers would
+// otherwise turn Stop into the submit button mid-click and send the draft.
+function StopButton({ onStop, setFocus }: StopButtonProps) {
+  const button = useRef<HTMLButtonElement>(null);
+
+  // The button goes away when the reply ends. Don't let focus go with it.
+  useLayoutEffect(
+    () => () => {
+      if (button.current === document.activeElement) {
+        setFocus('message');
+      }
+    },
+    [setFocus],
+  );
+
+  return (
     <Button
-      key="stop"
+      ref={button}
       size="icon-sm"
       variant="outline"
       aria-label="Stop reply"
@@ -24,21 +43,11 @@ function ReplyButton({ busy, disabled, onStop }: ReplyButtonProps) {
     >
       <Square className="size-3 fill-current" />
     </Button>
-  ) : (
-    <Button
-      key="send"
-      type="submit"
-      size="icon-sm"
-      aria-label="Send message"
-      disabled={disabled}
-    >
-      <ArrowUp />
-    </Button>
   );
 }
 
 interface ChatComposerProps {
-  form: UseFormReturn<{ message: string }>;
+  form: UseFormReturn<MessageForm>;
   chat: ReturnType<typeof useAskAI>;
 }
 
@@ -97,14 +106,18 @@ export default function ChatComposer({ form, chat }: ChatComposerProps) {
           }
         }}
       />
-      <ReplyButton
-        busy={busy}
-        disabled={pending || !draft.trim()}
-        onStop={() => {
-          chat.stop();
-          setFocus('message');
-        }}
-      />
+      {busy ? (
+        <StopButton onStop={chat.stop} setFocus={setFocus} />
+      ) : (
+        <Button
+          type="submit"
+          size="icon-sm"
+          aria-label="Send message"
+          disabled={pending || !draft.trim()}
+        >
+          <ArrowUp />
+        </Button>
+      )}
     </form>
   );
 }

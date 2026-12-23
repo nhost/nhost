@@ -5,6 +5,7 @@ import {
   Loader2,
   MessageSquare,
 } from 'lucide-react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/v3/button';
 import { DialogDescription } from '@/components/ui/v3/dialog';
 import type {
@@ -175,48 +176,78 @@ function HistoryPager({ chats }: PagerProps) {
   );
 }
 
+interface PreviewProps {
+  selected: ChatSummary;
+  chat: SavedChat;
+  onBack: VoidFunction;
+}
+
+function ChatPreview({ selected, chat, onBack }: PreviewProps) {
+  return (
+    <>
+      <div className="p-4">
+        <Button size="xs" variant="ghost" onClick={onBack}>
+          <ArrowLeft /> Back to history
+        </Button>
+        <DialogDescription className="mt-2 text-xs [overflow-wrap:anywhere]">
+          Read-only.{' '}
+          {selected.scope
+            ? `You no longer have access to ${scopeLabel(selected.scope)}.`
+            : 'This chat has no saved context.'}
+        </DialogDescription>
+      </div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 text-sm">
+        <Messages messages={chat.messages} />
+      </div>
+    </>
+  );
+}
+
 export default function ChatHistory(props: ChatHistoryProps) {
+  const region = useRef<HTMLElement>(null);
   const history = useChatHistory(
     props.options,
     props.onOpen,
     props.orgs,
     props.maximized,
   );
-  const { chats, session, selected, open } = history;
-  if (selected && session.data && history.navigation === 'preview') {
-    return (
-      <>
-        <div className="p-4">
-          <Button size="xs" variant="ghost" onClick={() => open()}>
-            <ArrowLeft /> Back to history
-          </Button>
-          <DialogDescription className="mt-2 text-xs [overflow-wrap:anywhere]">
-            Read-only.{' '}
-            {selected.scope
-              ? `You no longer have access to ${scopeLabel(selected.scope)}.`
-              : 'This chat has no saved context.'}
-          </DialogDescription>
-        </div>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 text-sm">
-          <Messages messages={session.data.messages} />
-        </div>
-      </>
-    );
+  const { chats, session, selected, navigation } = history;
+
+  // Opening a chat disables its row and leaving a preview removes the button,
+  // so move focus off them first.
+  function open(item?: ChatSummary) {
+    region.current?.focus();
+    history.open(item);
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm">
-      <h3 className="font-semibold">Chat history</h3>
-      <DialogDescription className="mb-4 text-xs">
-        Chats marked with an arrow (↗) open in their original context.
-      </DialogDescription>
-      {chats.isLoading ? (
-        <p role="status">Loading chats…</p>
-      ) : chats.data ? (
-        <ChatList {...props} history={history} />
+    <section
+      ref={region}
+      tabIndex={-1}
+      aria-label="Chat history"
+      className="flex min-h-0 flex-1 flex-col outline-none"
+    >
+      {selected && session.data && navigation === 'preview' ? (
+        <ChatPreview
+          selected={selected}
+          chat={session.data}
+          onBack={() => open()}
+        />
       ) : (
-        <HistoryPager chats={chats} />
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm">
+          <h3 className="font-semibold">Chat history</h3>
+          <DialogDescription className="mb-4 text-xs">
+            Chats marked with an arrow (↗) open in their original context.
+          </DialogDescription>
+          {chats.isLoading ? (
+            <p role="status">Loading chats…</p>
+          ) : chats.data ? (
+            <ChatList {...props} history={{ ...history, open }} />
+          ) : (
+            <HistoryPager chats={chats} />
+          )}
+        </div>
       )}
-    </div>
+    </section>
   );
 }
