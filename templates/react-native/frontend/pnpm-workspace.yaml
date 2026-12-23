@@ -5,10 +5,11 @@
 allowBuilds:
   "@parcel/watcher": false
 
-# Patched releases of glob, minimatch, cross-spawn and terser for jest and
-# Expo's tooling, and of css-what for react-native-svg. Only callers that use
-# the named exports both majors keep are overridden; test-exclude@6 calls
-# minimatch as a function and keeps 3.x.
+# Patched releases of glob, minimatch, cross-spawn, terser, plist and parse5 for
+# jest and Expo's tooling. Only callers that use the named exports both majors
+# keep are overridden; test-exclude@6 calls minimatch as a function and keeps
+# 3.x. react-native-svg gets css-select 7, the first release built on the
+# patched majors of css-what and domutils.
 overrides:
   # GHSA-3g3m-2fjr-6pw4
   "glob@>=9.0.0 <14.0.2": ^14.0.2
@@ -19,5 +20,11 @@ overrides:
   "cross-spawn@<7.1.0": ^7.1.0
   # GHSA-ghv9-86vm-4v8m
   "terser@<5.51.3": ^5.51.3
-  # GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff
-  "css-what@>=3.0.0 <8.1.0": ">=8.1.0"
+  # css-what: GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff
+  # domutils: GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr
+  "react-native-svg>css-select": ^7.0.0
+  # GHSA-rwwr-mcmf-whxp
+  "simple-plist>plist": ^5.0.1
+  # GHSA-wp8c-jm64-5g84
+  "jsdom>parse5": ^8.1.1
+  "@types/jsdom>parse5": ^8.1.1
