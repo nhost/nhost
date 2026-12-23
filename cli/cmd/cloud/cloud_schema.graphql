@@ -3813,6 +3813,654 @@ type UsageSummary {
   TotalRequests: float64!
 }
 """
+columns and relationships of "ai.agent_messages"
+"""
+type aiAgentMessages {
+  id: uuid!
+  createdAt: timestamptz!
+  sessionID: uuid!
+  role: String!
+  content: String!
+  toolCalls(
+    """
+    JSON select path
+    """
+    path: String
+  ): jsonb
+  toolCallID: String
+  toolName: String
+  seq: bigint!
+  turnID: uuid
+  inputTokens: bigint
+  outputTokens: bigint
+  totalTokens: bigint
+  cacheReadTokens: bigint
+  cacheWriteTokens: bigint
+  reasoningTokens: bigint
+  costUSD: numeric
+  status: String
+  durationMs: bigint
+  timeToFirstTokenMs: bigint
+  contextWindow: Int
+  estimatedInputTokens: Int
+  reservedOutputTokens: Int
+  availableTokens: Int
+  contextCompaction(
+    """
+    JSON select path
+    """
+    path: String
+  ): jsonb
+  """
+  An object relationship
+  """
+  agentSession: aiAgentSessions!
+}
+"""
+order by aggregate values of table "ai.agent_messages"
+"""
+input aiAgentMessages_aggregate_order_by {
+  count: order_by
+  max: aiAgentMessages_max_order_by
+  min: aiAgentMessages_min_order_by
+  avg: aiAgentMessages_avg_order_by
+  stddev: aiAgentMessages_stddev_order_by
+  stddev_pop: aiAgentMessages_stddev_pop_order_by
+  stddev_samp: aiAgentMessages_stddev_samp_order_by
+  sum: aiAgentMessages_sum_order_by
+  var_pop: aiAgentMessages_var_pop_order_by
+  var_samp: aiAgentMessages_var_samp_order_by
+  variance: aiAgentMessages_variance_order_by
+}
+"""
+order by avg() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_avg_order_by {
+  seq: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+}
+"""
+Boolean expression to filter rows from the table "ai.agent_messages". All fields are combined with a logical 'AND'.
+"""
+input aiAgentMessages_bool_exp {
+  _and: [aiAgentMessages_bool_exp!]
+  _not: aiAgentMessages_bool_exp
+  _or: [aiAgentMessages_bool_exp!]
+  id: uuid_comparison_exp
+  createdAt: timestamptz_comparison_exp
+  sessionID: uuid_comparison_exp
+  role: String_comparison_exp
+  content: String_comparison_exp
+  toolCalls: jsonb_comparison_exp
+  toolCallID: String_comparison_exp
+  toolName: String_comparison_exp
+  seq: bigint_comparison_exp
+  turnID: uuid_comparison_exp
+  inputTokens: bigint_comparison_exp
+  outputTokens: bigint_comparison_exp
+  totalTokens: bigint_comparison_exp
+  cacheReadTokens: bigint_comparison_exp
+  cacheWriteTokens: bigint_comparison_exp
+  reasoningTokens: bigint_comparison_exp
+  costUSD: numeric_comparison_exp
+  status: String_comparison_exp
+  durationMs: bigint_comparison_exp
+  timeToFirstTokenMs: bigint_comparison_exp
+  contextWindow: Int_comparison_exp
+  estimatedInputTokens: Int_comparison_exp
+  reservedOutputTokens: Int_comparison_exp
+  availableTokens: Int_comparison_exp
+  contextCompaction: jsonb_comparison_exp
+  agentSession: aiAgentSessions_bool_exp
+}
+"""
+order by max() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_max_order_by {
+  id: order_by
+  createdAt: order_by
+  sessionID: order_by
+  role: order_by
+  content: order_by
+  toolCalls: order_by
+  toolCallID: order_by
+  toolName: order_by
+  seq: order_by
+  turnID: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  status: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+  contextCompaction: order_by
+}
+"""
+order by min() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_min_order_by {
+  id: order_by
+  createdAt: order_by
+  sessionID: order_by
+  role: order_by
+  content: order_by
+  toolCalls: order_by
+  toolCallID: order_by
+  toolName: order_by
+  seq: order_by
+  turnID: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  status: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+  contextCompaction: order_by
+}
+"""
+Ordering options when selecting data from "ai.agent_messages".
+"""
+input aiAgentMessages_order_by {
+  id: order_by
+  createdAt: order_by
+  sessionID: order_by
+  role: order_by
+  content: order_by
+  toolCalls: order_by
+  toolCallID: order_by
+  toolName: order_by
+  seq: order_by
+  turnID: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  status: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+  contextCompaction: order_by
+  agentSession: aiAgentSessions_order_by
+}
+"""
+select columns of table "ai.agent_messages"
+"""
+enum aiAgentMessages_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  sessionID
+  """
+  column name
+  """
+  role
+  """
+  column name
+  """
+  content
+  """
+  column name
+  """
+  toolCalls
+  """
+  column name
+  """
+  toolCallID
+  """
+  column name
+  """
+  toolName
+  """
+  column name
+  """
+  seq
+  """
+  column name
+  """
+  turnID
+  """
+  column name
+  """
+  inputTokens
+  """
+  column name
+  """
+  outputTokens
+  """
+  column name
+  """
+  totalTokens
+  """
+  column name
+  """
+  cacheReadTokens
+  """
+  column name
+  """
+  cacheWriteTokens
+  """
+  column name
+  """
+  reasoningTokens
+  """
+  column name
+  """
+  costUSD
+  """
+  column name
+  """
+  status
+  """
+  column name
+  """
+  durationMs
+  """
+  column name
+  """
+  timeToFirstTokenMs
+  """
+  column name
+  """
+  contextWindow
+  """
+  column name
+  """
+  estimatedInputTokens
+  """
+  column name
+  """
+  reservedOutputTokens
+  """
+  column name
+  """
+  availableTokens
+  """
+  column name
+  """
+  contextCompaction
+}
+"""
+order by stddev() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_stddev_order_by {
+  seq: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+}
+"""
+order by stddev_pop() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_stddev_pop_order_by {
+  seq: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+}
+"""
+order by stddev_samp() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_stddev_samp_order_by {
+  seq: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+}
+"""
+Streaming cursor of the table "aiAgentMessages"
+"""
+input aiAgentMessages_stream_cursor_input {
+  """
+  Stream column input with initial value
+  """
+  initial_value: aiAgentMessages_stream_cursor_value_input!
+  """
+  cursor ordering
+  """
+  ordering: cursor_ordering
+}
+"""
+Initial value of the column from where the streaming should start
+"""
+input aiAgentMessages_stream_cursor_value_input {
+  id: uuid
+  createdAt: timestamptz
+  sessionID: uuid
+  role: String
+  content: String
+  toolCalls: jsonb
+  toolCallID: String
+  toolName: String
+  seq: bigint
+  turnID: uuid
+  inputTokens: bigint
+  outputTokens: bigint
+  totalTokens: bigint
+  cacheReadTokens: bigint
+  cacheWriteTokens: bigint
+  reasoningTokens: bigint
+  costUSD: numeric
+  status: String
+  durationMs: bigint
+  timeToFirstTokenMs: bigint
+  contextWindow: Int
+  estimatedInputTokens: Int
+  reservedOutputTokens: Int
+  availableTokens: Int
+  contextCompaction: jsonb
+}
+"""
+order by sum() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_sum_order_by {
+  seq: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+}
+"""
+order by var_pop() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_var_pop_order_by {
+  seq: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+}
+"""
+order by var_samp() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_var_samp_order_by {
+  seq: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+}
+"""
+order by variance() on columns of table "ai.agent_messages"
+"""
+input aiAgentMessages_variance_order_by {
+  seq: order_by
+  inputTokens: order_by
+  outputTokens: order_by
+  totalTokens: order_by
+  cacheReadTokens: order_by
+  cacheWriteTokens: order_by
+  reasoningTokens: order_by
+  costUSD: order_by
+  durationMs: order_by
+  timeToFirstTokenMs: order_by
+  contextWindow: order_by
+  estimatedInputTokens: order_by
+  reservedOutputTokens: order_by
+  availableTokens: order_by
+}
+"""
+columns and relationships of "ai.agent_sessions"
+"""
+type aiAgentSessions {
+  id: uuid!
+  createdAt: timestamptz!
+  updatedAt: timestamptz!
+  agentID: uuid!
+  userID: uuid
+  """
+  An object relationship
+  """
+  user: users
+  """
+  An array relationship
+  """
+  agentMessages(
+    """
+    distinct select on columns
+    """
+    distinct_on: [aiAgentMessages_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [aiAgentMessages_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: aiAgentMessages_bool_exp
+  ): [aiAgentMessages!]!
+}
+"""
+Boolean expression to filter rows from the table "ai.agent_sessions". All fields are combined with a logical 'AND'.
+"""
+input aiAgentSessions_bool_exp {
+  _and: [aiAgentSessions_bool_exp!]
+  _not: aiAgentSessions_bool_exp
+  _or: [aiAgentSessions_bool_exp!]
+  id: uuid_comparison_exp
+  createdAt: timestamptz_comparison_exp
+  updatedAt: timestamptz_comparison_exp
+  agentID: uuid_comparison_exp
+  userID: uuid_comparison_exp
+  user: users_bool_exp
+  agentMessages: aiAgentMessages_bool_exp
+}
+"""
+unique or primary key constraints on table "ai.agent_sessions"
+"""
+enum aiAgentSessions_constraint {
+  """
+  unique or primary key constraint on columns "id"
+  """
+  agent_sessions_pkey
+}
+"""
+input type for inserting data into table "ai.agent_sessions"
+"""
+input aiAgentSessions_insert_input {
+  agentID: uuid
+}
+"""
+response of any mutation on the table "ai.agent_sessions"
+"""
+type aiAgentSessions_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [aiAgentSessions!]!
+}
+"""
+on_conflict condition type for table "ai.agent_sessions"
+"""
+input aiAgentSessions_on_conflict {
+  constraint: aiAgentSessions_constraint!
+  update_columns: [aiAgentSessions_update_column!]! = []
+  where: aiAgentSessions_bool_exp
+}
+"""
+Ordering options when selecting data from "ai.agent_sessions".
+"""
+input aiAgentSessions_order_by {
+  id: order_by
+  createdAt: order_by
+  updatedAt: order_by
+  agentID: order_by
+  userID: order_by
+  user: users_order_by
+  agentMessages_aggregate: aiAgentMessages_aggregate_order_by
+}
+"""
+select columns of table "ai.agent_sessions"
+"""
+enum aiAgentSessions_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  updatedAt
+  """
+  column name
+  """
+  agentID
+  """
+  column name
+  """
+  userID
+}
+"""
+Streaming cursor of the table "aiAgentSessions"
+"""
+input aiAgentSessions_stream_cursor_input {
+  """
+  Stream column input with initial value
+  """
+  initial_value: aiAgentSessions_stream_cursor_value_input!
+  """
+  cursor ordering
+  """
+  ordering: cursor_ordering
+}
+"""
+Initial value of the column from where the streaming should start
+"""
+input aiAgentSessions_stream_cursor_value_input {
+  id: uuid
+  createdAt: timestamptz
+  updatedAt: timestamptz
+  agentID: uuid
+  userID: uuid
+}
+"""
+placeholder for update columns of table "ai.agent_sessions" (current role has no relevant permissions)
+"""
+enum aiAgentSessions_update_column {
+  """
+  placeholder (do not use)
+  """
+  _PLACEHOLDER
+}
+"""
 Platform notices. Check expiration and the current user’s read receipts when displaying them.
 """
 type announcements {
@@ -8746,6 +9394,34 @@ type mutation_root {
   """
   revokeAPIKey(organizationID: uuid!, keyID: uuid!): Boolean!
   """
+  insert a single row into the table: "ai.agent_sessions"
+  """
+  insertAiAgentSession(
+    """
+    the row to be inserted
+    """
+    object: aiAgentSessions_insert_input!
+
+    """
+    upsert condition
+    """
+    on_conflict: aiAgentSessions_on_conflict
+  ): aiAgentSessions
+  """
+  insert data into the table: "ai.agent_sessions"
+  """
+  insertAiAgentSessions(
+    """
+    the rows to be inserted
+    """
+    objects: [aiAgentSessions_insert_input!]!
+
+    """
+    upsert condition
+    """
+    on_conflict: aiAgentSessions_on_conflict
+  ): aiAgentSessions_mutation_response
+  """
   delete single row from the table: "auth.refresh_tokens"
   """
   deleteAuthRefreshToken(id: uuid!): authRefreshTokens
@@ -9483,6 +10159,21 @@ type mutation_root {
   substitution. Do not log the returned value.
   """
   updateSecret(appID: uuid!, secret: ConfigEnvironmentVariableInsertInput!): ConfigEnvironmentVariable!
+}
+scalar numeric
+"""
+Boolean expression to compare columns of type "numeric". All fields are combined with logical 'AND'.
+"""
+input numeric_comparison_exp {
+  _eq: numeric
+  _gt: numeric
+  _gte: numeric
+  _in: [numeric!]
+  _is_null: Boolean
+  _lt: numeric
+  _lte: numeric
+  _neq: numeric
+  _nin: [numeric!]
 }
 """
 column ordering options
@@ -11189,6 +11880,72 @@ type query_root {
   Returns system logs for a given application
   """
   systemLogs(appID: String!, action: String!, from: Timestamp, to: Timestamp): [Log!]!
+  """
+  fetch data from the table: "ai.agent_messages"
+  """
+  aiAgentMessages(
+    """
+    distinct select on columns
+    """
+    distinct_on: [aiAgentMessages_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [aiAgentMessages_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: aiAgentMessages_bool_exp
+  ): [aiAgentMessages!]!
+  """
+  fetch data from the table: "ai.agent_messages" using primary key columns
+  """
+  aiAgentMessage(id: uuid!): aiAgentMessages
+  """
+  fetch data from the table: "ai.agent_sessions"
+  """
+  aiAgentSessions(
+    """
+    distinct select on columns
+    """
+    distinct_on: [aiAgentSessions_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [aiAgentSessions_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: aiAgentSessions_bool_exp
+  ): [aiAgentSessions!]!
+  """
+  fetch data from the table: "ai.agent_sessions" using primary key columns
+  """
+  aiAgentSession(id: uuid!): aiAgentSessions
   """
   fetch data from the table: "auth.refresh_tokens"
   """
@@ -13780,6 +14537,110 @@ input software_versions_stream_cursor_value_input {
   software: software_type_enum
 }
 type subscription_root {
+  """
+  fetch data from the table: "ai.agent_messages"
+  """
+  aiAgentMessages(
+    """
+    distinct select on columns
+    """
+    distinct_on: [aiAgentMessages_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [aiAgentMessages_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: aiAgentMessages_bool_exp
+  ): [aiAgentMessages!]!
+  """
+  fetch data from the table: "ai.agent_messages" using primary key columns
+  """
+  aiAgentMessage(id: uuid!): aiAgentMessages
+  """
+  fetch data from the table in a streaming manner: "ai.agent_messages"
+  """
+  aiAgentMessageStream(
+    """
+    maximum number of rows returned in a single batch
+    """
+    batch_size: Int!
+
+    """
+    cursor to stream the results returned by the query
+    """
+    cursor: [aiAgentMessages_stream_cursor_input]!
+
+    """
+    filter the rows returned
+    """
+    where: aiAgentMessages_bool_exp
+  ): [aiAgentMessages!]!
+  """
+  fetch data from the table: "ai.agent_sessions"
+  """
+  aiAgentSessions(
+    """
+    distinct select on columns
+    """
+    distinct_on: [aiAgentSessions_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [aiAgentSessions_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: aiAgentSessions_bool_exp
+  ): [aiAgentSessions!]!
+  """
+  fetch data from the table: "ai.agent_sessions" using primary key columns
+  """
+  aiAgentSession(id: uuid!): aiAgentSessions
+  """
+  fetch data from the table in a streaming manner: "ai.agent_sessions"
+  """
+  aiAgentSessionStream(
+    """
+    maximum number of rows returned in a single batch
+    """
+    batch_size: Int!
+
+    """
+    cursor to stream the results returned by the query
+    """
+    cursor: [aiAgentSessions_stream_cursor_input]!
+
+    """
+    filter the rows returned
+    """
+    where: aiAgentSessions_bool_exp
+  ): [aiAgentSessions!]!
   """
   fetch data from the table: "auth.refresh_tokens"
   """
