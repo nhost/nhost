@@ -24,10 +24,18 @@ it('uses membership and stable IDs, never the saved route', () => {
   expect(chatDestination({}, orgs)?.href).toBe('/account');
 });
 
+it('follows a project that moved to another organization', () => {
+  const scope = { organizationId: 'former', projectId: 'project' };
+  const former = { id: 'former', slug: 'former', apps: [] };
+  expect(chatDestination(scope, [former, ...orgs])).toMatchObject({
+    href: '/orgs/renamed/projects/new-name',
+    orgSlug: 'renamed',
+  });
+});
+
 it('does not navigate on missing context, removed membership or an inaccessible project', () => {
   expect(chatDestination(undefined, orgs)).toBeUndefined();
   expect(chatDestination({ organizationId: 'removed' }, orgs)).toBeUndefined();
-  expect(chatDestination({ projectId: 'project' }, orgs)).toBeUndefined();
   expect(
     chatDestination({ organizationId: 'org', projectId: 'removed' }, orgs),
   ).toBeUndefined();

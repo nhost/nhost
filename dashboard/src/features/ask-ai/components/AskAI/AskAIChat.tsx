@@ -111,16 +111,14 @@ function Conversation({
     defaultValues: { message: '' },
     resolver: zodResolver(messageSchema),
   });
-  const locked = !!chat.activity || !!chat.calls.length;
+  // A failed decision may never succeed. The service keeps the batch and history
+  // restores it, so leaving the chat loses nothing.
+  const locked = !!chat.activity || (!!chat.calls.length && !chat.error);
 
   function switchChat(saved?: SavedChat) {
     chat.switchChat(saved);
-    if (!saved && chat.unsent) {
-      form.reset(
-        { message: form.getValues('message') || chat.unsent },
-        { keepDefaultValues: true },
-      );
-    } else {
+    // A refused question is back in the composer. Let New chat send it.
+    if (saved || !chat.blocked) {
       form.reset();
     }
     setHistory(false);
@@ -132,12 +130,6 @@ function Conversation({
       history={history}
       onHistory={locked ? undefined : () => setHistory(!history)}
       onNewChat={locked ? undefined : () => switchChat()}
-      onOpenAutoFocus={(event) => {
-        if (!chat.calls.length && !chat.blocked && !history) {
-          event.preventDefault();
-          form.setFocus('message');
-        }
-      }}
     >
       {history ? (
         <ChatHistory
@@ -151,7 +143,13 @@ function Conversation({
       ) : (
         <>
           <ContextNote scope={options.scope} />
-          <Transcript chat={chat} />
+          <Transcript
+            chat={chat}
+            onDecide={(approved) => {
+              chat.decide(approved);
+              form.setFocus('message');
+            }}
+          />
           <ChatComposer form={form} chat={chat} />
         </>
       )}

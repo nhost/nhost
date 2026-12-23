@@ -14,7 +14,8 @@ export interface ChatDestination {
 }
 
 // Resolve current names from membership. The URL and slugs in a message
-// are untrusted snapshots and may also predate a rename.
+// are untrusted snapshots and may also predate a rename. Look a project up by
+// its own ID, since it may have moved to another organization.
 export function chatDestination(
   scope: DashboardScope | undefined,
   orgs: Organization[],
@@ -22,20 +23,22 @@ export function chatDestination(
   if (!scope) {
     return undefined;
   }
-  if (!scope.organizationId) {
-    return scope.projectId ? undefined : { href: '/account', scope };
+  const { organizationId, projectId } = scope;
+  if (!organizationId && !projectId) {
+    return { href: '/account', scope };
   }
-  const org = orgs.find(({ id }) => id === scope.organizationId);
+  const org = orgs.find(({ id, apps }) =>
+    projectId
+      ? apps.some((project) => project.id === projectId)
+      : id === organizationId,
+  );
   if (!org) {
     return undefined;
   }
   const href = `/orgs/${encodeURIComponent(org.slug)}/projects`;
-  if (!scope.projectId) {
-    return { href, orgSlug: org.slug, scope };
-  }
-  const app = org.apps.find(({ id }) => id === scope.projectId);
+  const app = org.apps.find(({ id }) => id === projectId);
   if (!app) {
-    return undefined;
+    return { href, orgSlug: org.slug, scope };
   }
   return {
     href: `${href}/${encodeURIComponent(app.subdomain)}`,

@@ -19,12 +19,7 @@ export function AskAIMenuItem() {
 
   return (
     <PopoverClose asChild>
-      <Button
-        variant="ghost"
-        className="h-9 w-full justify-start gap-2 px-2"
-        onClick={open}
-        aria-haspopup="dialog"
-      >
+      <Button variant="menu" onClick={open} aria-haspopup="dialog">
         <Sparkles className="text-primary" /> Ask AI
       </Button>
     </PopoverClose>

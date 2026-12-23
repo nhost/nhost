@@ -28,7 +28,8 @@ type AppLayoutProps = Omit<BaseLayoutProps, 'className'>;
  * header across the top, app sidebar down the left, the page in what remains.
  * It owns the geometry of those regions and knows nothing about what a page
  * renders into `<main>`. `<main>` does not scroll:
- * the scope or layout inside it decides which region does.
+ * the scope or layout inside it decides which region does. It isolates the
+ * page's `z-index` values, so sticky toolbars stay below the floating chat.
  *
  * It must be the root element every org- and project-scoped page returns from
  * `getLayout`; React keeps the shell mounted across navigation only while the
@@ -52,7 +53,7 @@ export default function AppLayout({ children, ...props }: AppLayoutProps) {
           </DashboardSidebar>
         )}
 
-        <main className="relative flex min-w-0 flex-1 flex-col bg-background">
+        <main className="relative isolate flex min-w-0 flex-1 flex-col bg-background">
           <RetryableErrorBoundary
             errorMessageProps={{ className: 'flex flex-col items-center' }}
             resetKeys={[router.asPath]}

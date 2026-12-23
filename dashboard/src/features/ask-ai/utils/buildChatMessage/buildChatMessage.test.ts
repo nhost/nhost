@@ -29,6 +29,9 @@ it('preserves the absolute navigation URL and delimits the user question', () =>
   expect(sameScope(page, {})).toBe(false);
   expect(sameScope(page, { ...page, projectId: 'another' })).toBe(false);
   expect(sameScope(page, { ...page, organizationSlug: 'renamed' })).toBe(true);
+  const project = { ...page, projectId: 'project' };
+  expect(sameScope(project, { ...project, organizationId: 'new' })).toBe(true);
+  expect(sameScope(page, { ...page, organizationId: 'new' })).toBe(false);
   expect(sameScope({}, {})).toBe(true);
   expect(sameScope(readChatMessage('Old question').context, {})).toBe(false);
   expect(readChatMessage(message.replace('{', '!'))).toEqual({

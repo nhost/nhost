@@ -8,6 +8,7 @@ import Question from './TurnDetails';
 
 interface TranscriptProps {
   chat: ReturnType<typeof useAskAI>;
+  onDecide: (approved: boolean) => void;
 }
 
 interface ReplyProps {
@@ -49,7 +50,7 @@ export function Messages({ messages }: Pick<SavedChat, 'messages'>) {
   );
 }
 
-function Approval({ chat: { calls, decide, activity } }: TranscriptProps) {
+function Approval({ chat: { calls, activity }, onDecide }: TranscriptProps) {
   return (
     <div className="space-y-3 rounded-lg border p-4">
       <h3 className="font-semibold">Review proposed changes</h3>
@@ -69,7 +70,7 @@ function Approval({ chat: { calls, decide, activity } }: TranscriptProps) {
         <Button
           variant="outline"
           disabled={!!activity}
-          onClick={() => decide(false)}
+          onClick={() => onDecide(false)}
         >
           Deny all
         </Button>
@@ -77,7 +78,7 @@ function Approval({ chat: { calls, decide, activity } }: TranscriptProps) {
           disabled={
             !!activity || calls.some((call) => !call.rawArguments?.trim())
           }
-          onClick={() => decide(true)}
+          onClick={() => onDecide(true)}
         >
           Approve all
         </Button>
@@ -130,7 +131,7 @@ function useFollowReplies() {
   return { container, follow };
 }
 
-export default function Transcript({ chat }: TranscriptProps) {
+export default function Transcript({ chat, onDecide }: TranscriptProps) {
   const { messages, calls, activity, error } = chat;
   const { container, follow } = useFollowReplies();
   return (
@@ -160,7 +161,7 @@ export default function Transcript({ chat }: TranscriptProps) {
           {error}
         </p>
       )}
-      {calls.length > 0 && <Approval chat={chat} />}
+      {calls.length > 0 && <Approval chat={chat} onDecide={onDecide} />}
     </div>
   );
 }

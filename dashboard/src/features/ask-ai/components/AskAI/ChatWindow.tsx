@@ -93,14 +93,9 @@ function WindowButtons({ maximized, onToggleSize }: WindowControls) {
 
 interface ChatWindowProps extends ChatHeaderProps {
   children: ReactNode;
-  onOpenAutoFocus?: (event: Event) => void;
 }
 
-export default function ChatWindow({
-  children,
-  onOpenAutoFocus,
-  ...controls
-}: ChatWindowProps) {
+export default function ChatWindow({ children, ...controls }: ChatWindowProps) {
   const windowRef = useRef<HTMLDivElement>(null);
 
   // Switching Radix's modal prop remounts the entire chat. Keep its focus
@@ -115,7 +110,6 @@ export default function ChatWindow({
     <Content
       ref={windowRef}
       aria-modal={controls.maximized}
-      onOpenAutoFocus={onOpenAutoFocus}
       onInteractOutside={(event) => event.preventDefault()}
       onFocusOutside={(event) => {
         if (
@@ -127,7 +121,10 @@ export default function ChatWindow({
         }
       }}
       onEscapeKeyDown={(event) => {
-        if (!windowRef.current?.contains(document.activeElement)) {
+        if (
+          !controls.maximized &&
+          !windowRef.current?.contains(document.activeElement)
+        ) {
           event.preventDefault();
         }
       }}

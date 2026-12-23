@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
@@ -27,6 +28,7 @@ import {
   screen,
   TestUserEvent,
   waitFor,
+  within,
 } from '@/tests/testUtils';
 import AskAI from './AskAI';
 
@@ -134,8 +136,11 @@ it('floats over the dashboard and preserves a draft across maximize, restore and
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Ask AI' })).toHaveFocus(),
   );
-  expect(await openChat(user)).toHaveValue('Unsent question');
+  const reopened = await openChat(user);
+  expect(reopened).toHaveValue('Unsent question');
   await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
+  await user.click(reopened);
+  act(() => reopened.blur());
   await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Ask AI' })).toHaveFocus(),
@@ -273,6 +278,7 @@ it('loads chat history on demand, checks its scope and continues the saved sessi
   expect(screen.queryByText(/Dashboard context/)).not.toBeInTheDocument();
   await user.click(previous);
   expect(await screen.findByText('Saved answer')).toBeVisible();
+  expect(screen.getByRole('textbox')).toHaveFocus();
   await user.click(screen.getByRole('button', { name: 'Page context' }));
   expect(screen.getByText(mockOrganization.id)).toBeVisible();
   expect(read.mock.calls[0][1]).toMatchObject({
@@ -448,14 +454,14 @@ it('restores pending changes for review without running them on open', async () 
     await screen.findByRole('button', { name: /Past question/ }),
   );
   await screen.findByText(/updateProject/);
-  expect(screen.getByRole('textbox')).toBeDisabled();
+  expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
   expect(decisions).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Deny all' }));
   await screen.findByText('Denied change');
   expect(decisions).toHaveBeenCalledWith({
     decisions: [{ tool_call_id: 'approval', approved: false }],
   });
-  expect(screen.getByRole('textbox')).toBeEnabled();
+  expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
 });
 
 it('keeps history readable on an older text-only schema', async () => {
@@ -515,7 +521,7 @@ it('keeps a rejected follow-up for a new chat when a saved approval is unavailab
     /Message not sent.*tool approval.*New chat/,
   );
   expect(screen.queryByText('Follow up')).not.toBeInTheDocument();
-  expect(screen.getByRole('textbox')).toBeDisabled();
+  expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
   expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'New chat' }));
   expect(screen.getByRole('textbox')).toHaveValue('Follow up');
@@ -527,60 +533,87 @@ it('keeps a rejected follow-up for a new chat when a saved approval is unavailab
   expect(screen.getByRole('textbox')).toHaveValue('');
 });
 
-it.each([true, false])(
-  'opens the project overview and restores the verified chat (navigation succeeds: %s)',
-  async (success) => {
-    const user = new TestUserEvent();
-    const first = buildChatMessage('Past question', {
-      ...currentPage({
-        organizationId: mockOrganization.id,
-        projectId: mockApplication.id,
-      }),
-      organizationSlug: 'old-name',
-      projectSubdomain: 'old-project',
-      url: 'https://example.com/do-not-follow',
-    });
-    server.use(...savedChatHandlers(first, vi.fn()));
-    vi.mocked(mockRouter.push).mockResolvedValueOnce(success);
-    const view = render(<AskAI key="account" />);
-    await openChat(user);
-    await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
-    await user.click(screen.getByRole('button', { name: 'Chat history' }));
-    const target = await screen.findByRole('button', { name: /Past question/ });
-    expect(
-      target.querySelector('[aria-label="Switch context"]'),
-    ).not.toBeNull();
-    await user.click(target);
-    await waitFor(() =>
-      expect(mockRouter.push).toHaveBeenCalledWith(
-        '/orgs/xyz/projects/test-project',
-      ),
-    );
-    if (!success) {
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Couldn’t open',
-      );
-      expect(target).toBeEnabled();
-    }
-    view.rerender(<AskAI key="project" {...scope} />);
-    if (!success) {
-      expect(await openChat(user)).toHaveValue('');
-      expect(screen.queryByText('Saved answer')).not.toBeInTheDocument();
-      return;
-    }
-    expect(await screen.findByText('Saved answer')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Restore chat' })).toBeVisible();
-    expect(requests).toHaveLength(0);
-    await user.type(screen.getByRole('textbox'), 'Follow up{Enter}');
-    await screen.findByText('Answer 1');
-    expect(requests[0].url).toBe(`${AI_URL}/agents/sessions/chat-1/messages`);
-    expect(messages[0]).toContain('"projectSubdomain":"test-project"');
-    expect(created).not.toHaveBeenCalled();
-    view.rerender(<AskAI key="another-instance" {...scope} />);
-    expect(await openChat(user)).toHaveValue('');
-    expect(screen.queryByText('Saved answer')).not.toBeInTheDocument();
-  },
-);
+it('resumes the chats of a project that moved from another organization', async () => {
+  const user = new TestUserEvent();
+  const first = buildChatMessage(
+    'Past question',
+    currentPage({ organizationId: 'former', projectId: mockApplication.id }),
+  );
+  server.use(...savedChatHandlers(first, vi.fn()));
+  render(<AskAI {...scope} />);
+  await openChat(user);
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Past question/ }),
+  );
+  expect(await screen.findByText('Saved answer')).toBeVisible();
+  await user.type(screen.getByRole('textbox'), 'Follow up{Enter}');
+  await screen.findByText('Answer 1');
+  expect(requests[0].url).toBe(`${AI_URL}/agents/sessions/chat-1/messages`);
+  expect(messages[0]).toContain(`"organizationId":"${mockOrganization.id}"`);
+});
+
+// Selects a saved project chat from the account page, which navigates first.
+async function selectProjectChat(user: TestUserEvent, navigated: boolean) {
+  const first = buildChatMessage('Past question', {
+    ...currentPage({
+      organizationId: mockOrganization.id,
+      projectId: mockApplication.id,
+    }),
+    organizationSlug: 'old-name',
+    projectSubdomain: 'old-project',
+    url: 'https://example.com/do-not-follow',
+  });
+  server.use(...savedChatHandlers(first, vi.fn()));
+  vi.mocked(mockRouter.push).mockResolvedValueOnce(navigated);
+  const view = render(<AskAI key="account" />);
+  await openChat(user);
+  await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  const target = await screen.findByRole('button', { name: /Past question/ });
+  expect(within(target).getByLabelText('Switch context')).toBeVisible();
+  await user.click(target);
+  await waitFor(() =>
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      '/orgs/xyz/projects/test-project',
+    ),
+  );
+  return { target, view };
+}
+
+it('opens the project overview and restores the verified chat once', async () => {
+  const user = new TestUserEvent();
+  const { view } = await selectProjectChat(user, true);
+  view.rerender(<AskAI key="project" {...scope} />);
+  expect(await screen.findByText('Saved answer')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Restore chat' })).toBeVisible();
+  expect(requests).toHaveLength(0);
+  await user.type(screen.getByRole('textbox'), 'Follow up{Enter}');
+  await screen.findByText('Answer 1');
+  expect(requests[0].url).toBe(`${AI_URL}/agents/sessions/chat-1/messages`);
+  expect(messages[0]).toContain('"projectSubdomain":"test-project"');
+  expect(created).not.toHaveBeenCalled();
+  view.rerender(<AskAI key="another-instance" {...scope} />);
+  expect(await openChat(user)).toHaveValue('');
+  expect(screen.queryByText('Saved answer')).not.toBeInTheDocument();
+});
+
+it('stays in history and drops the chat when the navigation is cancelled', async () => {
+  const user = new TestUserEvent();
+  const { target, view } = await selectProjectChat(user, false);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t open');
+  await act(async () => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+    // Leave time for a reload, which would navigate again without a click.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  expect(mockRouter.push).toHaveBeenCalledOnce();
+  expect(target).toBeEnabled();
+  view.rerender(<AskAI key="project" {...scope} />);
+  expect(await openChat(user)).toHaveValue('');
+  expect(screen.queryByText('Saved answer')).not.toBeInTheDocument();
+});
 
 it('switches to an organization chat under the same header', async () => {
   const user = new TestUserEvent();
@@ -683,9 +716,12 @@ it('finds this project on the next page while keeping all other sessions visible
   expect(screen.queryByText('Load older chats')).not.toBeInTheDocument();
 });
 
-it.each(['scope', 'user'])(
-  'rejects mismatched %s in a saved chat without replacing the draft',
-  async (mismatch) => {
+it.each([
+  { mismatch: 'scope', projectId: 'other', userId: mockSession.user?.id },
+  { mismatch: 'user', projectId: mockApplication.id, userId: 'other' },
+])(
+  'rejects mismatched $mismatch in a saved chat without replacing the draft',
+  async ({ projectId, userId }) => {
     const user = new TestUserEvent();
     render(<AskAI {...scope} />);
     const input = await openChat(user);
@@ -697,10 +733,8 @@ it.each(['scope', 'user'])(
       ...savedChatHandlers(
         messages[0],
         vi.fn(),
-        mismatch === 'scope'
-          ? messages[0].replace('"projectId":"1"', '"projectId":"other"')
-          : messages[0],
-        mismatch === 'user' ? 'other' : undefined,
+        messages[0].replace('"projectId":"1"', `"projectId":"${projectId}"`),
+        userId,
       ),
     );
     await user.click(screen.getByRole('button', { name: 'Chat history' }));
@@ -822,9 +856,22 @@ it('shows context usage, reasoning counts and tool details without executing ret
   expect(screen.getByRole('button', { name: /graphql_query/ })).toBeVisible();
 });
 
-it.each([true, false])(
-  'waits for a decision on the whole tool batch (approved: %s)',
-  async (approved) => {
+it.each([
+  {
+    button: 'Approve all',
+    approved: true,
+    event: 'tool_result',
+    status: 'Result received',
+  },
+  {
+    button: 'Deny all',
+    approved: false,
+    event: 'tool_denied',
+    status: 'Denied',
+  },
+])(
+  'waits for a decision on the whole tool batch ($button)',
+  async ({ button, approved, event, status }) => {
     const user = new TestUserEvent();
     const decisions = vi.fn();
     const calls = [
@@ -852,11 +899,11 @@ it.each([true, false])(
         decisions(await request.json(), request.headers);
         return stream(
           [
-            approved ? 'tool_result' : 'tool_denied',
+            event,
             JSON.stringify({
               tool_call_id: 'one',
               tool_name: 'graphql_mutation',
-              content: approved ? 'Updated' : 'Skipped',
+              content: 'Outcome',
             }),
           ],
           ['content_delta', 'Finished'],
@@ -867,33 +914,26 @@ it.each([true, false])(
     render(<AskAI />);
     await user.type(await openChat(user), 'Change my project{Enter}');
     await screen.findByText(/updateProject/);
-    expect(screen.getByRole('textbox')).toBeDisabled();
+    expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
     expect(decisions).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Chat history' })).toBeDisabled();
     expect(
       screen.getByRole('button', { name: /Activity · 2 tool calls/ }),
     ).toBeVisible();
-    await user.click(
-      screen.getByRole('button', {
-        name: approved ? 'Approve all' : 'Deny all',
-      }),
-    );
+    await user.click(screen.getByRole('button', { name: button }));
     await screen.findByText('Finished');
+    expect(screen.getByRole('textbox')).toHaveFocus();
     expect(decisions).toHaveBeenCalledTimes(1);
     expect(decisions.mock.calls[0][0]).toEqual({
       decisions: calls.map(({ id }) => ({ tool_call_id: id, approved })),
     });
     expectUserAuth(decisions.mock.calls[0][1]);
-    expect(screen.getByRole('textbox')).toBeEnabled();
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
     await user.click(
       screen.getByRole('button', { name: /Activity · 2 tool calls/ }),
     );
     expect(
-      screen.getByRole('button', {
-        name: approved
-          ? /graphql_mutation · Result received/
-          : /graphql_mutation · Denied/,
-      }),
+      screen.getByRole('button', { name: `graphql_mutation · ${status}` }),
     ).toBeVisible();
   },
 );
@@ -918,48 +958,79 @@ async function requestApproval(user: TestUserEvent) {
   return screen.findByRole('button', { name: 'Approve all' });
 }
 
-it.each(['accepted', 'already resolved'])(
-  'keeps failed tool decisions for manual retry until %s',
-  async (outcome) => {
-    const user = new TestUserEvent();
-    const decisions = vi.fn();
-    server.use(
-      http.post(`${SESSION_URL}/approve-tools`, async ({ request }) => {
+// The first decision gets no answer from the service. The retry gets `reply`.
+async function retryFailedDecision(user: TestUserEvent, reply: () => Response) {
+  const decisions = vi.fn();
+  const url = `${SESSION_URL}/approve-tools`;
+  server.use(
+    http.post(
+      url,
+      async ({ request }) => {
         decisions(await request.json());
-        if (decisions.mock.calls.length === 1) {
-          return new HttpResponse(null, { status: 502 });
-        }
-        return outcome === 'accepted'
-          ? stream(['content_delta', 'Finished'], ['done', ''])
-          : HttpResponse.json(
-              { error: 'no pending tool approvals' },
-              { status: 400 },
-            );
-      }),
-    );
-    await user.click(await requestApproval(user));
-    expect(await screen.findByRole('alert')).toHaveTextContent('may have run');
-    expect(decisions).toHaveBeenCalledOnce();
-    expect(screen.getByRole('textbox')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Deny all' })).toBeEnabled();
-    await user.click(screen.getByRole('button', { name: 'Approve all' }));
-    if (outcome === 'accepted') {
-      expect(await screen.findByText('Finished')).toBeVisible();
-    } else {
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'already resolved',
-      );
-    }
-    expect(decisions.mock.calls).toEqual([
-      [{ decisions: [{ tool_call_id: 'one', approved: true }] }],
-      [{ decisions: [{ tool_call_id: 'one', approved: true }] }],
-    ]);
+        return new HttpResponse(null, { status: 502 });
+      },
+      { once: true },
+    ),
+    http.post(url, async ({ request }) => {
+      decisions(await request.json());
+      return reply();
+    }),
+  );
+  await user.click(await requestApproval(user));
+  expect(await screen.findByRole('alert')).toHaveTextContent('may have run');
+  expect(decisions).toHaveBeenCalledOnce();
+  expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
+  expect(screen.getByRole('button', { name: 'Deny all' })).toBeEnabled();
+  await user.click(screen.getByRole('button', { name: 'Approve all' }));
+  await waitFor(() =>
     expect(
       screen.queryByRole('button', { name: 'Approve all' }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toBeEnabled();
-  },
-);
+    ).not.toBeInTheDocument(),
+  );
+  expect(decisions.mock.calls).toEqual([
+    [{ decisions: [{ tool_call_id: 'one', approved: true }] }],
+    [{ decisions: [{ tool_call_id: 'one', approved: true }] }],
+  ]);
+  expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
+}
+
+it('keeps a failed tool decision for a manual retry', async () => {
+  await retryFailedDecision(new TestUserEvent(), () =>
+    stream(['content_delta', 'Finished'], ['done', '']),
+  );
+  expect(await screen.findByText('Finished')).toBeVisible();
+});
+
+it('clears the approval when the retried decision was already resolved', async () => {
+  await retryFailedDecision(new TestUserEvent(), () =>
+    HttpResponse.json({ error: 'no pending tool approvals' }, { status: 400 }),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'already resolved',
+  );
+});
+
+it('lets the user leave a chat whose tool decision keeps failing', async () => {
+  const user = new TestUserEvent();
+  server.use(
+    http.post(`${SESSION_URL}/approve-tools`, () =>
+      HttpResponse.json(
+        { error: 'decision references unknown tool call: one' },
+        { status: 400 },
+      ),
+    ),
+  );
+  await user.click(await requestApproval(user));
+  expect(await screen.findByRole('alert')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Approve all' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Chat history' })).toBeEnabled();
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
+  expect(
+    screen.queryByRole('button', { name: 'Approve all' }),
+  ).not.toBeInTheDocument();
+  await user.type(screen.getByRole('textbox'), 'Another question');
+  expect(screen.getByRole('textbox')).toHaveValue('Another question');
+});
 
 it('keeps the batch if a decision is stopped before the first event', async () => {
   const user = new TestUserEvent();
@@ -984,7 +1055,7 @@ it('keeps the batch if a decision is stopped before the first event', async () =
   await user.click(screen.getByRole('button', { name: 'Stop reply' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Reply stopped');
   expect(screen.getByRole('button', { name: 'Deny all' })).toBeEnabled();
-  expect(screen.getByRole('textbox')).toBeDisabled();
+  expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
 });
 
 it('does not offer to repeat accepted decisions after a mid-reply disconnect', async () => {
@@ -1000,14 +1071,16 @@ it('does not offer to repeat accepted decisions after a mid-reply disconnect', a
   expect(
     screen.queryByRole('button', { name: 'Approve all' }),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole('textbox')).toBeEnabled();
+  expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
 });
 
 it('shows partial text, prevents concurrent sends and lets the user stop a reply', async () => {
   const user = new TestUserEvent();
   const aborted = vi.fn();
+  const attempts = vi.fn();
   server.use(
     http.post(`${SESSION_URL}/messages`, ({ request }) => {
+      attempts();
       const body = new ReadableStream({
         start(controller) {
           controller.enqueue(
@@ -1038,39 +1111,93 @@ it('shows partial text, prevents concurrent sends and lets the user stop a reply
   expect(await openChat(user)).toHaveValue('Follow up');
   expect(screen.getByText('First words')).toBeVisible();
   expect(aborted).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Stop reply' }));
+  const stop = screen.getByRole('button', { name: 'Stop reply' });
+  await user.click(stop);
   expect(await screen.findByRole('alert')).toHaveTextContent('Reply stopped');
   expect(aborted).toHaveBeenCalledOnce();
+  expect(attempts).toHaveBeenCalledOnce();
+  expect(screen.getByRole('textbox')).toHaveValue('Follow up');
+  expect(screen.getByRole('textbox')).toHaveFocus();
+  // If Send reused this element, browsers would submit the draft on Stop.
+  expect(stop).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
 });
 
-it.each(['error', 'disconnect', 'http', 'busy'])(
-  'reports %s failures without replaying the message',
-  async (failure) => {
+it('puts a message back in the composer when the session is still busy', async () => {
+  const user = new TestUserEvent();
+  server.use(
+    http.post(
+      `${SESSION_URL}/messages`,
+      () => HttpResponse.json({ error: 'session is busy' }, { status: 409 }),
+      { once: true },
+    ),
+  );
+  render(<AskAI />);
+  const input = await openChat(user);
+  await user.type(input, 'Help{Enter}');
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Not sent. The previous reply is still finishing.',
+  );
+  await waitFor(() => expect(input).toHaveValue('Help'));
+  expect(screen.queryByText('Help')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Send message' }));
+  expect(await screen.findByText('Answer 1')).toBeVisible();
+  expect(screen.getByText('Help')).toBeVisible();
+  expect(input).toHaveValue('');
+  expect(created).toHaveBeenCalledOnce();
+});
+
+it.each([
+  {
+    failure: 'a service error',
+    respond: () => stream(['error', 'internal details'], ['done', '']),
+    alert: 'Could not finish',
+  },
+  {
+    failure: 'a disconnect',
+    respond: () => stream(['content_delta', 'Partial']),
+    alert: 'Could not finish',
+  },
+  {
+    failure: 'a rejected request',
+    respond: () => new HttpResponse(null, { status: 403 }),
+    alert: 'Could not finish',
+  },
+  {
+    failure: 'a truncated reply',
+    respond: () =>
+      stream(
+        ['content_delta', 'Partial'],
+        ['stop_reason', '{"reason":"max_tokens"}'],
+        ['done', ''],
+      ),
+    alert: 'reached its length limit',
+  },
+  {
+    failure: 'a refusal',
+    respond: () =>
+      stream(['stop_reason', '{"reason":"refusal"}'], ['done', '']),
+    alert: 'declined to answer',
+  },
+  {
+    failure: 'a message over the context limit',
+    respond: () => stream(['error', 'context budget exceeded']),
+    alert: 'Your message is too long',
+  },
+])(
+  'reports $failure without replaying the message',
+  async ({ respond, alert }) => {
     const user = new TestUserEvent();
     const attempts = vi.fn();
     server.use(
       http.post(`${SESSION_URL}/messages`, () => {
         attempts();
-        if (failure === 'busy') {
-          return HttpResponse.json(
-            { error: 'session is busy' },
-            { status: 409 },
-          );
-        }
-        if (failure === 'http') {
-          return new HttpResponse(null, { status: 403 });
-        }
-        return failure === 'error'
-          ? stream(['error', 'internal details'], ['done', ''])
-          : stream(['content_delta', 'Partial']);
+        return respond();
       }),
     );
     render(<AskAI />);
     await user.type(await openChat(user), 'Help{Enter}');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not finish',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(alert);
     expect(attempts).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('internal details')).not.toBeInTheDocument();
     await user.type(screen.getByRole('textbox'), 'Next question');

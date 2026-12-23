@@ -124,11 +124,7 @@ async function fetchChat(
   try {
     return await request(true);
   } catch (error: unknown) {
-    if (
-      !(error instanceof FetchError) ||
-      error.status === 401 ||
-      error.status === 403
-    ) {
+    if (!(error instanceof FetchError)) {
       throw error;
     }
     const body: GraphQLResponse = error.body;
@@ -155,12 +151,7 @@ export async function loadChat(
   const options = await userOptions(nhost, userId, signal);
   const { body } = await fetchChat(nhost, sessionID, options);
   const row = body.data?.aiAgentSession;
-  if (
-    !row ||
-    row.id !== sessionID ||
-    row.agentID !== AGENT_ID ||
-    row.userID !== userId
-  ) {
+  if (!row || row.agentID !== AGENT_ID || row.userID !== userId) {
     throw new Error('Chat unavailable.');
   }
 

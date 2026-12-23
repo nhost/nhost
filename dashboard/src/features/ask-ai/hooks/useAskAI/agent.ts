@@ -85,9 +85,9 @@ export async function startTurn({
   return { agent, stream };
 }
 
-// The service also uses 409 for a busy session and 400 for invalid decisions.
-// Only the specific approval responses change which actions are available.
-export function approvalError(error: unknown) {
+// Refusals the service sends before it saves a message or runs a tool. Other
+// 400 responses, such as an invalid decision, don't say which state it is in.
+export function refusal(error: unknown) {
   if (!(error instanceof FetchError)) {
     return undefined;
   }
@@ -101,11 +101,26 @@ export function approvalError(error: unknown) {
   ) {
     return 'pending';
   }
+  if (error.status === 409 && body.error === 'session is busy') {
+    return 'busy';
+  }
   if (error.status === 400 && body.error === 'no pending tool approvals') {
     return 'resolved';
   }
   return undefined;
 }
+
+// Its message is written for the user. Other errors may hold internal details.
+export class StoppedReplyError extends Error {}
+
+// Keyed by the text of the service's stop_reason and error events.
+const STOP_MESSAGES: Record<string, string> = {
+  max_tokens:
+    'The reply reached its length limit. Ask me to continue in this chat.',
+  refusal: 'The assistant declined to answer this request.',
+  'context budget exceeded':
+    'Your message is too long for the assistant. Send a shorter one in this chat.',
+};
 
 function reportDetail(
   event: DetailEvent,
@@ -152,6 +167,7 @@ export async function readReply(
   let calls: PendingCalls = [];
   let done = false;
   let failed = false;
+  let stopped = '';
 
   for await (const event of stream) {
     notifyStarted?.();
@@ -176,8 +192,11 @@ export async function readReply(
         onDetail(event);
         break;
       case 'error':
-      case 'stop_reason':
         failed = true;
+        stopped = event.error;
+        break;
+      case 'stop_reason':
+        stopped = event.reason;
         break;
       case 'done':
         done = true;
@@ -188,6 +207,10 @@ export async function readReply(
         }
         reportDetail(event, onActivity, onDetail);
     }
+  }
+  const message = STOP_MESSAGES[stopped];
+  if (message) {
+    throw new StoppedReplyError(message);
   }
   if (failed || (!done && calls.length === 0)) {
     throw new Error('Incomplete reply.');

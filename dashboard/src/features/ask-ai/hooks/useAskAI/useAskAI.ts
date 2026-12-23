@@ -12,11 +12,12 @@ import {
 } from '@/features/ask-ai/utils/turnActivity';
 import { useNhostClient } from '@/providers/nhost';
 import {
-  approvalError,
   type ChatAction,
   type ChatMessage,
   type PendingCalls,
   readReply,
+  refusal,
+  StoppedReplyError,
   startTurn,
 } from './agent';
 import type { SavedChat } from './history';
@@ -29,7 +30,7 @@ export interface ChatOptions {
 
 interface TurnFailure {
   message: string;
-  approval?: 'pending' | 'resolved';
+  reason?: ReturnType<typeof refusal>;
 }
 
 function turnFailure(
@@ -37,17 +38,24 @@ function turnFailure(
   action: ChatAction,
   aborted: boolean,
 ): TurnFailure {
-  const approval = approvalError(cause);
-  if ('message' in action && approval === 'pending') {
+  const reason = refusal(cause);
+  if (reason === 'busy') {
     return {
-      approval,
+      reason,
+      message:
+        'Not sent. The previous reply is still finishing. Try again in a moment.',
+    };
+  }
+  if ('message' in action && reason === 'pending') {
+    return {
+      reason,
       message:
         'Message not sent. This chat is waiting for a tool approval that isn’t available here. Choose New chat to continue.',
     };
   }
-  if ('calls' in action && approval === 'resolved') {
+  if ('calls' in action && reason === 'resolved') {
     return {
-      approval,
+      reason,
       message:
         'This decision was already resolved. Check the result before requesting another change.',
     };
@@ -57,6 +65,9 @@ function turnFailure(
       message:
         'The changes may have run. Check the result before trying again.',
     };
+  }
+  if (cause instanceof StoppedReplyError) {
+    return { message: cause.message };
   }
   return {
     message: aborted
@@ -108,10 +119,11 @@ function useAgent(
       setCalls(pending);
     } catch (cause: unknown) {
       const problem = turnFailure(cause, action, signal.aborted);
-      if (problem.approval === 'resolved') {
+      if (problem.reason === 'resolved') {
         setCalls([]);
       }
       setFailure(problem);
+      return problem.reason;
     } finally {
       request.current = null;
       setActivity('');
@@ -156,7 +168,11 @@ function useTranscript(initial?: SavedChat) {
     });
   }
 
-  return { append, record, messages, replace };
+  function retract() {
+    setMessages((items) => items.slice(0, -1));
+  }
+
+  return { append, record, retract, messages, replace };
 }
 
 // Tool results can be sensitive. Never persist them to browser storage;
@@ -197,42 +213,40 @@ function useSessionActivity(
 }
 
 export function useAskAI(options: ChatOptions, initial?: SavedChat) {
-  const { append, record, messages, replace } = useTranscript(initial);
+  const { append, record, retract, messages, replace } = useTranscript(initial);
   const { run, request, reset, failure, ...chat } = useAgent(
     options,
     append,
     record,
     initial,
   );
-  const blocked = failure?.approval === 'pending';
 
-  function send(content: string) {
-    if (request.current || blocked || chat.calls.length || !content.trim()) {
-      return;
+  /** Resolves to `false` if the service refused the message without saving it. */
+  async function send(content: string) {
+    if (request.current) {
+      return false;
     }
     const context = currentPage(options.scope);
     const message = buildChatMessage(content, context);
     append({ id: uuidv4(), role: 'user', content, context });
-    void run({ message });
+    const refused = await run({ message });
+    if (refused) {
+      retract();
+    }
+    return !refused;
   }
 
   function decide(approved: boolean) {
-    if (!request.current && chat.calls.length) {
+    if (!request.current) {
       void run({ calls: chat.calls, approved });
     }
   }
 
-  // A pending-approval conflict rejects the question before the stream starts.
-  // Keep the text for New chat, not as a sent message in the transcript.
-  const last = messages.at(-1);
-  const unsent = blocked && last?.role === 'user' ? last.content : undefined;
-
   return {
     ...chat,
     error: failure?.message,
-    blocked,
-    unsent,
-    messages: unsent ? messages.slice(0, -1) : messages,
+    blocked: failure?.reason === 'pending',
+    messages,
     switchChat(saved?: SavedChat) {
       reset(saved);
       replace(chat.sessionId, saved);

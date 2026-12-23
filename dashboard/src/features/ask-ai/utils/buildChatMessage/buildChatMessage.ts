@@ -70,13 +70,17 @@ export function buildChatMessage(message: string, context: PageContext) {
   return `${PREFIX}${JSON.stringify(page)}${QUESTION}${message}`;
 }
 
-// Match stable IDs, not slugs. A legacy message without a snapshot is
-// distinct from a known dashboard page outside any organization.
+// Match stable IDs, not slugs. A project keeps its ID when it moves to another
+// organization, so the organization only identifies pages outside a project. A
+// legacy message without a snapshot is distinct from a page with neither ID.
 export function sameScope(a?: DashboardScope, b?: DashboardScope) {
   if (!a || !b) {
     return a === b;
   }
-  return a.organizationId === b.organizationId && a.projectId === b.projectId;
+  if (a.projectId || b.projectId) {
+    return a.projectId === b.projectId;
+  }
+  return a.organizationId === b.organizationId;
 }
 
 export function readChatMessage(raw: string) {

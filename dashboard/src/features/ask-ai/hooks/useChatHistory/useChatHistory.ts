@@ -15,7 +15,13 @@ import { chatDestination } from '@/features/ask-ai/utils/chatDestination';
 import type { Org } from '@/features/orgs/projects/hooks/useOrgs';
 import { useNhostClient } from '@/providers/nhost';
 
-const common = { cacheTime: 0, retry: false, refetchOnWindowFocus: false };
+// Loading a chat opens it or navigates to it, so only a click may trigger it.
+const common = {
+  cacheTime: 0,
+  retry: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+};
 
 function useSessions(options: ChatOptions) {
   const nhost = useNhostClient();

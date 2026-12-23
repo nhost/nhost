@@ -115,8 +115,8 @@ Each environment needs the dashboard agent `e412de63-afb8-45bc-80dd-bdbc30189d5d
 Grant the `user` role access only to the signed-in user's sessions for this agent:
 
 - `aiAgentSessions`: allow inserts for this agent and set the owner from the
-  user session. Allow reads of `id`, `agentID`, `userID`, `updatedAt` and the
-  `agentMessages` relationship.
+  user session. Allow reads of `id`, `agentID`, `userID`, `createdAt`,
+  `updatedAt` and the `agentMessages` relationship.
 - `aiAgentMessages`: allow reads of `id`, `role`, `content`, `createdAt` and
   `seq` for those sessions. To restore tool calls, approvals and usage, also
   allow reads of the columns in `activityFields` in

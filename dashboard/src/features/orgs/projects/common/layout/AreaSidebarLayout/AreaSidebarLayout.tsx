@@ -17,7 +17,8 @@ interface AreaSidebarLayoutProps {
  * navigation stays in view.
  *
  * On mobile the navigation sits above the content and stays in view; only the
- * content scrolls.
+ * content scrolls. The space at its end keeps the last buttons clear of the
+ * floating Ask AI button.
  */
 export default function AreaSidebarLayout({
   sidebar,
@@ -30,7 +31,7 @@ export default function AreaSidebarLayout({
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-y-auto md:col-span-2 md:pt-8">
-        <div className="max-w-[58rem] pb-8">{children}</div>
+        <div className="max-w-[58rem] pb-24">{children}</div>
       </div>
     </div>
   );
