@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"sync"
@@ -61,7 +62,6 @@ type MessageHandler interface {
 // interface lets the state machine be unit-tested with an inline fake while
 // confining gorilla types to the upgrade site in NewConnection.
 type wsConn interface {
-	ReadMessage() (int, []byte, error)
 	NextReader() (int, io.Reader, error)
 	WriteMessage(messageType int, data []byte) error
 	SetReadDeadline(t time.Time) error
@@ -88,6 +88,8 @@ type Connection struct {
 	// White-box tests that drive readPump without writePump leave it nil.
 	connectionAckWriteCh chan error
 
+	maxMessageBytes int64
+
 	initialized bool
 	expiresAt   time.Time
 }
@@ -97,11 +99,14 @@ type Connection struct {
 // handler (for subscription data). The caller should create the channel and
 // pass it to both NewConnection() and the MessageHandler.
 // Call connection.Loop() to start processing messages (this will block).
+// maxMessageBytes must be positive: a message larger than it, on the wire or
+// once decompressed, closes the connection with code 1009.
 func NewConnection(
 	w http.ResponseWriter,
 	r *http.Request,
 	handler MessageHandler,
 	sendCh chan *Message,
+	maxMessageBytes int64,
 ) (*Connection, error) {
 	upgrader := websocket.Upgrader{
 		ReadBufferSize:    defaultReadBufferSize,
@@ -119,11 +124,16 @@ func NewConnection(
 		return nil, fmt.Errorf("websocket upgrade failed: %w", err)
 	}
 
+	// This limit counts compressed bytes; readAndHandleMessage caps the
+	// decompressed size.
+	conn.SetReadLimit(maxMessageBytes)
+
 	return &Connection{
 		conn:                 conn,
 		handler:              handler,
 		sendCh:               sendCh,
 		connectionAckWriteCh: make(chan error, 1),
+		maxMessageBytes:      maxMessageBytes,
 		initialized:          false,
 		expiresAt:            time.Time{},
 	}, nil
@@ -235,7 +245,7 @@ func (c *Connection) readPump(ctx context.Context, logger *slog.Logger) error {
 		return fmt.Errorf("setting initial read deadline: %w", err)
 	}
 
-	// Gorilla invokes pong handlers from the read side while ReadMessage runs,
+	// Gorilla invokes pong handlers from the read side while a message is read,
 	// so this closure observes initialized state on the readPump goroutine.
 	c.conn.SetPongHandler(func(string) error {
 		if !c.initialized {
@@ -258,10 +268,10 @@ func (c *Connection) readPump(ctx context.Context, logger *slog.Logger) error {
 				return errConnectionInitTimeout
 			}
 		default:
-			// `default` is used so each loop iteration reaches ReadMessage even when
+			// `default` is used so each loop iteration reaches the next read even when
 			// ctx is not yet done and the init timer has not yet fired. Cancellation
 			// and the init timeout are observed by the next iteration's select once
-			// ReadMessage returns via a read deadline, close frame, or conn.Close.
+			// that read returns via a read deadline, close frame, or conn.Close.
 			status, err := c.readAndHandleMessage(ctx, logger)
 			if err != nil {
 				return err
@@ -290,9 +300,30 @@ func (c *Connection) readPump(ctx context.Context, logger *slog.Logger) error {
 func (c *Connection) readAndHandleMessage(
 	ctx context.Context, logger *slog.Logger,
 ) (readMessageStatus, error) {
-	_, message, err := c.conn.ReadMessage()
+	_, reader, err := c.conn.NextReader()
 	if err != nil {
 		return c.handleReadMessageError(ctx, err)
+	}
+
+	// Read one byte past the limit to spot an oversized message without
+	// buffering the rest of it.
+	limited := io.LimitReader(reader, min(c.maxMessageBytes, math.MaxInt64-1)+1)
+
+	message, err := io.ReadAll(limited)
+	if err != nil {
+		return c.handleReadMessageError(ctx, err)
+	}
+
+	if int64(len(message)) > c.maxMessageBytes {
+		if err := c.closeWithCode(
+			websocket.CloseMessageTooBig,
+			"",
+			time.Now().Add(writeWait),
+		); err != nil {
+			return readMessageStatusContinue, fmt.Errorf("%w: %w", errMessageTooLarge, err)
+		}
+
+		return readMessageStatusContinue, errMessageTooLarge
 	}
 
 	if contextDone(ctx) {

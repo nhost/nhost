@@ -131,7 +131,7 @@ func serverFlags() []cli.Flag { //nolint:funlen // long flag list; splitting har
 		&cli.Int64Flag{ //nolint:exhaustruct
 			Name: flagGraphQLRequestBodyLimitBytes,
 			Usage: "maximum JSON request body size accepted by POST /v1/graphql " +
-				"and POST /v1, in bytes",
+				"and POST /v1, and maximum GraphQL WebSocket message size, in bytes",
 			Value:    controller.DefaultMaxGraphQLRequestBodyBytes,
 			Category: "server",
 			Sources:  cli.EnvVars("CONSTELLATION_GRAPHQL_REQUEST_BODY_LIMIT_BYTES"),
