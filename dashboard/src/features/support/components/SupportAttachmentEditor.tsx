@@ -4,6 +4,7 @@ import CodeMirror, {
   type DecorationSet,
   EditorView,
   keymap,
+  Prec,
   type Range,
   type ReactCodeMirrorRef,
   StateField,
@@ -382,8 +383,8 @@ function SupportAttachmentEditor({
       attributes['aria-placeholder'] = placeholder;
     }
     return [
+      Prec.highest(editorTheme),
       codeMirrorAppBackground,
-      editorTheme,
       EditorView.lineWrapping,
       EditorView.contentAttributes.of(attributes),
       shortcuts,

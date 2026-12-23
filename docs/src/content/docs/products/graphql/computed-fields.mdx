@@ -145,17 +145,17 @@ $$;
 
    In the dashboard, go to **Database**, pick the table in the sidebar, open its `⋯` menu, and choose **Edit GraphQL**. Scroll to the **Computed Fields** section.
 
-   ![Computed Fields section](/images/graphql/computed-fields-section.png)
+   ![Computed Fields section](/images/graphql/computed-fields-section.webp)
 
 2. **Open the form**
 
    Click **New field** to open the form.
 
-   ![New computed field form](/images/graphql/computed-fields-new.png)
+   ![New computed field form](/images/graphql/computed-fields-new.webp)
 
 3. **Fill in the form**
 
-   ![Inline function editor](/images/graphql/computed-fields-function-preview.png)
+   ![Inline function editor](/images/graphql/computed-fields-function-preview.webp)
 
    - **3.1 Computed Field Name** — how the field appears in the GraphQL schema. Must start with a letter or underscore, followed by letters, digits, or underscores.
    - **3.2 Comment** — optional. Surfaces as the field's description in GraphQL introspection.
@@ -185,7 +185,7 @@ Each computed field row has two actions:
 - **Edit** (<Pencil size={16} style="display: inline; vertical-align: middle; margin: 0;" />) — expands the row inline with the same form. Change any field and click **Save**, or **Cancel** to revert.
 - **Delete** (<Trash2 size={16} color="var(--sl-color-red)" style="display: inline; vertical-align: middle; margin: 0;" />) — opens a confirmation dialog and removes the field. The underlying Postgres function is not dropped.
 
-![Edit and delete actions](/images/graphql/computed-fields-row-actions.png)
+![Edit and delete actions](/images/graphql/computed-fields-row-actions.webp)
 
 :::caution
 If a role's select permission on the table explicitly includes a computed field, editing or deleting the field removes it from those permissions. The editor lists the affected roles next to the **Save** button before you confirm.

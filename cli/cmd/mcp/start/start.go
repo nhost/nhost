@@ -8,6 +8,7 @@ import (
 
 	"github.com/mark3labs/mcp-go/server"
 	"github.com/nhost/nhost/cli/clienv"
+	cloudcmd "github.com/nhost/nhost/cli/cmd/cloud"
 	"github.com/nhost/nhost/cli/mcp/config"
 	"github.com/nhost/nhost/cli/mcp/resources"
 	"github.com/nhost/nhost/cli/mcp/tools/cloud"
@@ -102,7 +103,7 @@ func BuildServer(ctx context.Context, cmd *cli.Command) (*server.MCPServer, erro
 		}
 	}
 
-	schemasTool := schemas.NewTool(cfg)
+	schemasTool := schemas.NewTool(cfg, cloudcmd.LoadSnapshot)
 	schemasTool.Register(mcpServer)
 
 	docs.NewTool().Register(mcpServer)

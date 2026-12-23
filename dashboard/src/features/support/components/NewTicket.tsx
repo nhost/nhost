@@ -43,9 +43,8 @@ import { useSupportAttachmentDraft } from '@/features/support/hooks/useSupportAt
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   attachmentValidationError,
-  SUPPORT_ATTACHMENT_TOKEN_PATTERN,
-  supportAttachmentId,
   supportAttachmentIds,
+  withoutSupportAttachments,
 } from '@/features/support/utils/attachments';
 import { SERVICE_ICONS } from '@/features/support/utils/service-icons';
 import {
@@ -69,7 +68,9 @@ import { showErrorToast } from '@/utils/toast';
 import DraftAttachments from './DraftAttachments';
 import SeverityPlanHelp from './SeverityPlanHelp';
 import { SupportBreadcrumb, SupportError } from './SupportArea';
-import SupportMarkdownEditor from './SupportMarkdownEditor';
+import SupportMarkdownEditor, {
+  type SupportMarkdownEditorHandle,
+} from './SupportMarkdownEditor';
 import { TicketSeverity } from './TicketBadges';
 
 const severityHints = {
@@ -117,6 +118,7 @@ function NewTicketForm() {
   const organizationID = form.watch('organizationID');
   const [upgradeOrgSlug, setUpgradeOrgSlug] = useState<string>();
   const organizationTrigger = useRef<HTMLButtonElement>(null);
+  const descriptionEditor = useRef<SupportMarkdownEditorHandle>(null);
   const [pendingOrganization, setPendingOrganization] = useState<string>();
   const [changingOrganization, setChangingOrganization] = useState(false);
   const draft = useSupportAttachmentDraft(organizationID);
@@ -193,14 +195,13 @@ function NewTicketForm() {
       if (result === null) {
         return;
       }
-      const description = form.getValues('description');
-      const withoutAttachments = description.replace(
-        SUPPORT_ATTACHMENT_TOKEN_PATTERN,
-        (token: string, _image: string, _label: string, id: string) =>
-          supportAttachmentId(`attachment:${id}`) ? '' : token,
-      );
-      if (withoutAttachments !== description) {
-        form.setValue('description', withoutAttachments, { shouldDirty: true });
+      // A failed organizations refetch can unmount the editor during discard.
+      if (!descriptionEditor.current?.removeAllAttachments()) {
+        const description = form.getValues('description');
+        const cleaned = withoutSupportAttachments(description);
+        if (cleaned !== description) {
+          form.setValue('description', cleaned, { shouldDirty: true });
+        }
       }
       changeOrganization(pendingOrganization);
     } finally {
@@ -730,6 +731,7 @@ function NewTicketForm() {
                         }
                       />
                       <SupportMarkdownEditor
+                        ref={descriptionEditor}
                         control={form.control}
                         name="description"
                         label="Description"

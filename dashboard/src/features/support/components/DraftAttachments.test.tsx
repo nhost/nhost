@@ -1179,7 +1179,7 @@ describe('new ticket attachment drafts', () => {
     const user = new TestUserEvent();
     render(<NewTicket />);
     await fillForm(user);
-    await uploadFiles(user);
+    await uploadFiles(user, ['logs.txt', 'trace.txt']);
     await uploaded();
     await selectOrganization(user, 'Other org');
     const dialog = await screen.findByRole('alertdialog', {
@@ -1206,17 +1206,80 @@ describe('new ticket attachment drafts', () => {
         variables: { id: records[0].id, at: expect.any(String) },
       },
     );
-    expect(records[0].discarded).toBe(true);
+    expect(records.map((item) => item.discarded)).toEqual([true, true]);
     expect(draft?.id).toBe(draftID);
-    await waitFor(() =>
-      expectInputValue(
-        screen.getByRole('textbox', { name: 'Description' }),
-        '**Diagnostic details**\n\n',
-      ),
-    );
+    const description = screen.getByRole('textbox', { name: 'Description' });
+    const text = '**Diagnostic details**\n\n\n';
+    expectInputValue(description, text);
     expect(
       screen.getByRole('combobox', { name: 'Organization' }),
     ).toHaveTextContent('Other org');
+
+    selectEditorText(description, text.length);
+    await user.paste('Still failing');
+    await user.click(screen.getByRole('button', { name: 'Create ticket' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(
+      requests.find((item) => item.operation === 'ticket')?.variables,
+    ).toMatchObject({
+      input: {
+        organizationID: otherOrganizationID,
+        description: `${text}Still failing`,
+      },
+    });
+  });
+
+  it('clears discarded links when an organization refetch unmounts the editor', async () => {
+    const user = new TestUserEvent();
+    render(<NewTicket />);
+    await fillForm(user);
+    await uploadFiles(user);
+    await uploaded();
+    await selectOrganization(user, 'Other org');
+
+    const discard = Promise.withResolvers<void>();
+    server.use(
+      nhostGraphQLLink.mutation(
+        'dashboardDiscardSupportDraftAttachment',
+        async () => {
+          await discard.promise;
+        },
+      ),
+      nhostGraphQLLink.query(
+        'dashboardSupportOrganizations',
+        () => HttpResponse.json({ errors: [{ message: 'Unavailable' }] }),
+        { once: true },
+      ),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove files and change' }),
+    );
+    try {
+      await act(async () => {
+        await queryClient.invalidateQueries({
+          queryKey: ['support', mockSession.user!.id, 'user', 'organizations'],
+        });
+      });
+      await screen.findByText(
+        'Unable to load your organizations. Please try again.',
+      );
+    } finally {
+      await act(async () => discard.resolve());
+    }
+    await screen.findByText('Draft attachments discarded');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    const description = await screen.findByRole('textbox', {
+      name: 'Description',
+    });
+    const text = '**Diagnostic details**\n\n';
+    expectInputValue(description, text);
+    await user.click(screen.getByRole('button', { name: 'Create ticket' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(
+      requests.find((item) => item.operation === 'ticket')?.variables,
+    ).toMatchObject({
+      input: { organizationID: otherOrganizationID, description: text.trim() },
+    });
   });
 
   it('does not expire immutable drafts based on their creation time', async () => {

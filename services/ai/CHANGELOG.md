@@ -1,3 +1,24 @@
+## [ai@0.2.0] - 2026-12-22
+
+### 🚀 Features
+
+- *(ai)* Select auto-embeddings provider and dimensions (#5486)
+- *(ai)* Add gemini embeddings (#5487)
+- *(ai)* Add openai-compatible embeddings (#5491)
+- *(ai)* Record model usage and tool results per agent turn (#5576)
+- *(ai)* Budget model input per agent (#5577)
+- *(ai)* Let agents recall messages from the current session (#5581)
+- *(ai)* Compact earlier turns and stream context estimates (#5582)
+- *(ai)* Cache compacted history and page session messages (#5583)
+- *(ai)* Persist context estimates per model request (#5591)
+- *(ai)* Let agents inspect selected GraphQL operations and types (#5606)
+- *(ai)* Search GraphQL schemas by name and description (#5627)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [ai@0.1.0] - 2026-12-09
 
 ### 🚀 Features

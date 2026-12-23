@@ -235,18 +235,29 @@ func TestConvertTable(t *testing.T) {
 		Table:  hasura.TableSource{Name: "posts", Schema: "public"},
 		IsEnum: true,
 		Configuration: hasura.TableConfiguration{
+			Comment:    "Blog posts",
 			CustomName: "blogPosts",
 			ColumnConfig: map[string]hasura.ColumnConfig{
-				"created_at": {CustomName: "createdAt"},
+				"created_at": {CustomName: "createdAt", Comment: "Creation time"},
 			},
 			CustomRootFields: hasura.CustomRootFields{
-				Select: "blogPosts",
-				Insert: "insertBlogPosts",
+				Select:          hasura.RootField{Name: "blogPosts", Comment: "List posts"},
+				SelectByPk:      hasura.RootField{Comment: "Find a post"},
+				SelectAggregate: hasura.RootField{Comment: "Summarize posts"},
+				SelectStream:    hasura.RootField{Comment: "Stream posts"},
+				Insert:          hasura.RootField{Name: "insertBlogPosts", Comment: "Add posts"},
+				InsertOne:       hasura.RootField{Comment: "Add a post"},
+				Update:          hasura.RootField{Comment: "Edit posts"},
+				UpdateByPk:      hasura.RootField{Comment: "Edit a post"},
+				UpdateMany:      hasura.RootField{Comment: "Batch edit posts"},
+				Delete:          hasura.RootField{Comment: "Remove posts"},
+				DeleteByPk:      hasura.RootField{Comment: "Remove a post"},
 			},
 		},
 		ObjectRelationships: []hasura.ObjectRelationship{
 			{
-				Name: "author",
+				Name:    "author",
+				Comment: "Post author",
 				Using: hasura.RelationshipUsing{
 					ForeignKeyColumns: []string{"author_id"},
 				},
@@ -254,7 +265,8 @@ func TestConvertTable(t *testing.T) {
 		},
 		ArrayRelationships: []hasura.ArrayRelationship{
 			{
-				Name: "comments",
+				Name:    "comments",
+				Comment: "Reader feedback",
 				Using: hasura.RelationshipUsing{
 					ForeignKeyConstraint: &hasura.ForeignKeyConstraint{
 						Columns: []string{"post_id"},
@@ -306,9 +318,23 @@ func TestConvertTable(t *testing.T) {
 		Table:  TableSource{Name: "posts", Schema: "public"},
 		IsEnum: true,
 		Configuration: TableConfiguration{
+			Comment:    "Blog posts",
 			CustomName: "blogPosts",
 			ColumnConfig: map[string]ColumnConfig{
-				"created_at": {CustomName: "createdAt"},
+				"created_at": {CustomName: "createdAt", Comment: "Creation time"},
+			},
+			RootComments: CustomRootFields{
+				Select:          "List posts",
+				SelectByPk:      "Find a post",
+				SelectAggregate: "Summarize posts",
+				SelectStream:    "Stream posts",
+				Insert:          "Add posts",
+				InsertOne:       "Add a post",
+				Update:          "Edit posts",
+				UpdateByPk:      "Edit a post",
+				UpdateMany:      "Batch edit posts",
+				Delete:          "Remove posts",
+				DeleteByPk:      "Remove a post",
 			},
 			CustomRootFields: CustomRootFields{
 				Select: "blogPosts",
@@ -317,7 +343,8 @@ func TestConvertTable(t *testing.T) {
 		},
 		ObjectRelationships: []ObjectRelationship{
 			{
-				Name: "author",
+				Name:    "author",
+				Comment: "Post author",
 				Using: RelationshipUsing{
 					ForeignKeyColumns: []string{"author_id"},
 				},
@@ -325,7 +352,8 @@ func TestConvertTable(t *testing.T) {
 		},
 		ArrayRelationships: []ArrayRelationship{
 			{
-				Name: "comments",
+				Name:    "comments",
+				Comment: "Reader feedback",
 				Using: RelationshipUsing{
 					ForeignKeyConstraint: &ForeignKeyConstraint{
 						Columns: []string{"post_id"},
