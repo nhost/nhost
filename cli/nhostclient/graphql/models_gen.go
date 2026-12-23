@@ -2500,6 +2500,429 @@ type UsageSummary struct {
 	TotalRequests        string `json:"TotalRequests"`
 }
 
+// columns and relationships of "ai.agent_messages"
+type AiAgentMessages struct {
+	ID                   string         `json:"id"`
+	CreatedAt            time.Time      `json:"createdAt"`
+	SessionID            string         `json:"sessionID"`
+	Role                 string         `json:"role"`
+	Content              string         `json:"content"`
+	ToolCalls            map[string]any `json:"toolCalls,omitempty"`
+	ToolCallID           *string        `json:"toolCallID,omitempty"`
+	ToolName             *string        `json:"toolName,omitempty"`
+	Seq                  int64          `json:"seq"`
+	TurnID               *string        `json:"turnID,omitempty"`
+	InputTokens          *int64         `json:"inputTokens,omitempty"`
+	OutputTokens         *int64         `json:"outputTokens,omitempty"`
+	TotalTokens          *int64         `json:"totalTokens,omitempty"`
+	CacheReadTokens      *int64         `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *int64         `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *int64         `json:"reasoningTokens,omitempty"`
+	CostUsd              *string        `json:"costUSD,omitempty"`
+	Status               *string        `json:"status,omitempty"`
+	DurationMs           *int64         `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *int64         `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *int64         `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *int64         `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *int64         `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *int64         `json:"availableTokens,omitempty"`
+	ContextCompaction    map[string]any `json:"contextCompaction,omitempty"`
+	// An object relationship
+	AgentSession *AiAgentSessions `json:"agentSession"`
+}
+
+// order by aggregate values of table "ai.agent_messages"
+type AiAgentMessagesAggregateOrderBy struct {
+	Count      *OrderBy                          `json:"count,omitempty"`
+	Max        *AiAgentMessagesMaxOrderBy        `json:"max,omitempty"`
+	Min        *AiAgentMessagesMinOrderBy        `json:"min,omitempty"`
+	Avg        *AiAgentMessagesAvgOrderBy        `json:"avg,omitempty"`
+	Stddev     *AiAgentMessagesStddevOrderBy     `json:"stddev,omitempty"`
+	StddevPop  *AiAgentMessagesStddevPopOrderBy  `json:"stddev_pop,omitempty"`
+	StddevSamp *AiAgentMessagesStddevSampOrderBy `json:"stddev_samp,omitempty"`
+	Sum        *AiAgentMessagesSumOrderBy        `json:"sum,omitempty"`
+	VarPop     *AiAgentMessagesVarPopOrderBy     `json:"var_pop,omitempty"`
+	VarSamp    *AiAgentMessagesVarSampOrderBy    `json:"var_samp,omitempty"`
+	Variance   *AiAgentMessagesVarianceOrderBy   `json:"variance,omitempty"`
+}
+
+// order by avg() on columns of table "ai.agent_messages"
+type AiAgentMessagesAvgOrderBy struct {
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+}
+
+// Boolean expression to filter rows from the table "ai.agent_messages". All fields are combined with a logical 'AND'.
+type AiAgentMessagesBoolExp struct {
+	And                  []*AiAgentMessagesBoolExp `json:"_and,omitempty"`
+	Not                  *AiAgentMessagesBoolExp   `json:"_not,omitempty"`
+	Or                   []*AiAgentMessagesBoolExp `json:"_or,omitempty"`
+	ID                   *UUIDComparisonExp        `json:"id,omitempty"`
+	CreatedAt            *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	SessionID            *UUIDComparisonExp        `json:"sessionID,omitempty"`
+	Role                 *StringComparisonExp      `json:"role,omitempty"`
+	Content              *StringComparisonExp      `json:"content,omitempty"`
+	ToolCalls            *JsonbComparisonExp       `json:"toolCalls,omitempty"`
+	ToolCallID           *StringComparisonExp      `json:"toolCallID,omitempty"`
+	ToolName             *StringComparisonExp      `json:"toolName,omitempty"`
+	Seq                  *BigintComparisonExp      `json:"seq,omitempty"`
+	TurnID               *UUIDComparisonExp        `json:"turnID,omitempty"`
+	InputTokens          *BigintComparisonExp      `json:"inputTokens,omitempty"`
+	OutputTokens         *BigintComparisonExp      `json:"outputTokens,omitempty"`
+	TotalTokens          *BigintComparisonExp      `json:"totalTokens,omitempty"`
+	CacheReadTokens      *BigintComparisonExp      `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *BigintComparisonExp      `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *BigintComparisonExp      `json:"reasoningTokens,omitempty"`
+	CostUsd              *NumericComparisonExp     `json:"costUSD,omitempty"`
+	Status               *StringComparisonExp      `json:"status,omitempty"`
+	DurationMs           *BigintComparisonExp      `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *BigintComparisonExp      `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *IntComparisonExp         `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *IntComparisonExp         `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *IntComparisonExp         `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *IntComparisonExp         `json:"availableTokens,omitempty"`
+	ContextCompaction    *JsonbComparisonExp       `json:"contextCompaction,omitempty"`
+	AgentSession         *AiAgentSessionsBoolExp   `json:"agentSession,omitempty"`
+}
+
+// order by max() on columns of table "ai.agent_messages"
+type AiAgentMessagesMaxOrderBy struct {
+	ID                   *OrderBy `json:"id,omitempty"`
+	CreatedAt            *OrderBy `json:"createdAt,omitempty"`
+	SessionID            *OrderBy `json:"sessionID,omitempty"`
+	Role                 *OrderBy `json:"role,omitempty"`
+	Content              *OrderBy `json:"content,omitempty"`
+	ToolCalls            *OrderBy `json:"toolCalls,omitempty"`
+	ToolCallID           *OrderBy `json:"toolCallID,omitempty"`
+	ToolName             *OrderBy `json:"toolName,omitempty"`
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	TurnID               *OrderBy `json:"turnID,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	Status               *OrderBy `json:"status,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+	ContextCompaction    *OrderBy `json:"contextCompaction,omitempty"`
+}
+
+// order by min() on columns of table "ai.agent_messages"
+type AiAgentMessagesMinOrderBy struct {
+	ID                   *OrderBy `json:"id,omitempty"`
+	CreatedAt            *OrderBy `json:"createdAt,omitempty"`
+	SessionID            *OrderBy `json:"sessionID,omitempty"`
+	Role                 *OrderBy `json:"role,omitempty"`
+	Content              *OrderBy `json:"content,omitempty"`
+	ToolCalls            *OrderBy `json:"toolCalls,omitempty"`
+	ToolCallID           *OrderBy `json:"toolCallID,omitempty"`
+	ToolName             *OrderBy `json:"toolName,omitempty"`
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	TurnID               *OrderBy `json:"turnID,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	Status               *OrderBy `json:"status,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+	ContextCompaction    *OrderBy `json:"contextCompaction,omitempty"`
+}
+
+// Ordering options when selecting data from "ai.agent_messages".
+type AiAgentMessagesOrderBy struct {
+	ID                   *OrderBy                `json:"id,omitempty"`
+	CreatedAt            *OrderBy                `json:"createdAt,omitempty"`
+	SessionID            *OrderBy                `json:"sessionID,omitempty"`
+	Role                 *OrderBy                `json:"role,omitempty"`
+	Content              *OrderBy                `json:"content,omitempty"`
+	ToolCalls            *OrderBy                `json:"toolCalls,omitempty"`
+	ToolCallID           *OrderBy                `json:"toolCallID,omitempty"`
+	ToolName             *OrderBy                `json:"toolName,omitempty"`
+	Seq                  *OrderBy                `json:"seq,omitempty"`
+	TurnID               *OrderBy                `json:"turnID,omitempty"`
+	InputTokens          *OrderBy                `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy                `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy                `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy                `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy                `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy                `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy                `json:"costUSD,omitempty"`
+	Status               *OrderBy                `json:"status,omitempty"`
+	DurationMs           *OrderBy                `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy                `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy                `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy                `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy                `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy                `json:"availableTokens,omitempty"`
+	ContextCompaction    *OrderBy                `json:"contextCompaction,omitempty"`
+	AgentSession         *AiAgentSessionsOrderBy `json:"agentSession,omitempty"`
+}
+
+// order by stddev() on columns of table "ai.agent_messages"
+type AiAgentMessagesStddevOrderBy struct {
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+}
+
+// order by stddev_pop() on columns of table "ai.agent_messages"
+type AiAgentMessagesStddevPopOrderBy struct {
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+}
+
+// order by stddev_samp() on columns of table "ai.agent_messages"
+type AiAgentMessagesStddevSampOrderBy struct {
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+}
+
+// Streaming cursor of the table "aiAgentMessages"
+type AiAgentMessagesStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *AiAgentMessagesStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type AiAgentMessagesStreamCursorValueInput struct {
+	ID                   *string        `json:"id,omitempty"`
+	CreatedAt            *time.Time     `json:"createdAt,omitempty"`
+	SessionID            *string        `json:"sessionID,omitempty"`
+	Role                 *string        `json:"role,omitempty"`
+	Content              *string        `json:"content,omitempty"`
+	ToolCalls            map[string]any `json:"toolCalls,omitempty"`
+	ToolCallID           *string        `json:"toolCallID,omitempty"`
+	ToolName             *string        `json:"toolName,omitempty"`
+	Seq                  *int64         `json:"seq,omitempty"`
+	TurnID               *string        `json:"turnID,omitempty"`
+	InputTokens          *int64         `json:"inputTokens,omitempty"`
+	OutputTokens         *int64         `json:"outputTokens,omitempty"`
+	TotalTokens          *int64         `json:"totalTokens,omitempty"`
+	CacheReadTokens      *int64         `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *int64         `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *int64         `json:"reasoningTokens,omitempty"`
+	CostUsd              *string        `json:"costUSD,omitempty"`
+	Status               *string        `json:"status,omitempty"`
+	DurationMs           *int64         `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *int64         `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *int64         `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *int64         `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *int64         `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *int64         `json:"availableTokens,omitempty"`
+	ContextCompaction    map[string]any `json:"contextCompaction,omitempty"`
+}
+
+// order by sum() on columns of table "ai.agent_messages"
+type AiAgentMessagesSumOrderBy struct {
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+}
+
+// order by var_pop() on columns of table "ai.agent_messages"
+type AiAgentMessagesVarPopOrderBy struct {
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+}
+
+// order by var_samp() on columns of table "ai.agent_messages"
+type AiAgentMessagesVarSampOrderBy struct {
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+}
+
+// order by variance() on columns of table "ai.agent_messages"
+type AiAgentMessagesVarianceOrderBy struct {
+	Seq                  *OrderBy `json:"seq,omitempty"`
+	InputTokens          *OrderBy `json:"inputTokens,omitempty"`
+	OutputTokens         *OrderBy `json:"outputTokens,omitempty"`
+	TotalTokens          *OrderBy `json:"totalTokens,omitempty"`
+	CacheReadTokens      *OrderBy `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens     *OrderBy `json:"cacheWriteTokens,omitempty"`
+	ReasoningTokens      *OrderBy `json:"reasoningTokens,omitempty"`
+	CostUsd              *OrderBy `json:"costUSD,omitempty"`
+	DurationMs           *OrderBy `json:"durationMs,omitempty"`
+	TimeToFirstTokenMs   *OrderBy `json:"timeToFirstTokenMs,omitempty"`
+	ContextWindow        *OrderBy `json:"contextWindow,omitempty"`
+	EstimatedInputTokens *OrderBy `json:"estimatedInputTokens,omitempty"`
+	ReservedOutputTokens *OrderBy `json:"reservedOutputTokens,omitempty"`
+	AvailableTokens      *OrderBy `json:"availableTokens,omitempty"`
+}
+
+// columns and relationships of "ai.agent_sessions"
+type AiAgentSessions struct {
+	ID        string    `json:"id"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	AgentID   string    `json:"agentID"`
+	UserID    *string   `json:"userID,omitempty"`
+	// An object relationship
+	User *Users `json:"user,omitempty"`
+	// An array relationship
+	AgentMessages []*AiAgentMessages `json:"agentMessages"`
+}
+
+// Boolean expression to filter rows from the table "ai.agent_sessions". All fields are combined with a logical 'AND'.
+type AiAgentSessionsBoolExp struct {
+	And           []*AiAgentSessionsBoolExp `json:"_and,omitempty"`
+	Not           *AiAgentSessionsBoolExp   `json:"_not,omitempty"`
+	Or            []*AiAgentSessionsBoolExp `json:"_or,omitempty"`
+	ID            *UUIDComparisonExp        `json:"id,omitempty"`
+	CreatedAt     *TimestamptzComparisonExp `json:"createdAt,omitempty"`
+	UpdatedAt     *TimestamptzComparisonExp `json:"updatedAt,omitempty"`
+	AgentID       *UUIDComparisonExp        `json:"agentID,omitempty"`
+	UserID        *UUIDComparisonExp        `json:"userID,omitempty"`
+	User          *UsersBoolExp             `json:"user,omitempty"`
+	AgentMessages *AiAgentMessagesBoolExp   `json:"agentMessages,omitempty"`
+}
+
+// input type for inserting data into table "ai.agent_sessions"
+type AiAgentSessionsInsertInput struct {
+	AgentID *string `json:"agentID,omitempty"`
+}
+
+// response of any mutation on the table "ai.agent_sessions"
+type AiAgentSessionsMutationResponse struct {
+	// number of rows affected by the mutation
+	AffectedRows int64 `json:"affected_rows"`
+	// data from the rows affected by the mutation
+	Returning []*AiAgentSessions `json:"returning"`
+}
+
+// on_conflict condition type for table "ai.agent_sessions"
+type AiAgentSessionsOnConflict struct {
+	Constraint    AiAgentSessionsConstraint     `json:"constraint"`
+	UpdateColumns []AiAgentSessionsUpdateColumn `json:"update_columns"`
+	Where         *AiAgentSessionsBoolExp       `json:"where,omitempty"`
+}
+
+// Ordering options when selecting data from "ai.agent_sessions".
+type AiAgentSessionsOrderBy struct {
+	ID                     *OrderBy                         `json:"id,omitempty"`
+	CreatedAt              *OrderBy                         `json:"createdAt,omitempty"`
+	UpdatedAt              *OrderBy                         `json:"updatedAt,omitempty"`
+	AgentID                *OrderBy                         `json:"agentID,omitempty"`
+	UserID                 *OrderBy                         `json:"userID,omitempty"`
+	User                   *UsersOrderBy                    `json:"user,omitempty"`
+	AgentMessagesAggregate *AiAgentMessagesAggregateOrderBy `json:"agentMessages_aggregate,omitempty"`
+}
+
+// Streaming cursor of the table "aiAgentSessions"
+type AiAgentSessionsStreamCursorInput struct {
+	// Stream column input with initial value
+	InitialValue *AiAgentSessionsStreamCursorValueInput `json:"initial_value"`
+	// cursor ordering
+	Ordering *CursorOrdering `json:"ordering,omitempty"`
+}
+
+// Initial value of the column from where the streaming should start
+type AiAgentSessionsStreamCursorValueInput struct {
+	ID        *string    `json:"id,omitempty"`
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+	AgentID   *string    `json:"agentID,omitempty"`
+	UserID    *string    `json:"userID,omitempty"`
+}
+
 // Platform notices. Check expiration and the current user’s read receipts when displaying them.
 type Announcements struct {
 	ID        string     `json:"id"`
@@ -5105,6 +5528,19 @@ type JsonbComparisonExp struct {
 
 // mutation root
 type MutationRoot struct {
+}
+
+// Boolean expression to compare columns of type "numeric". All fields are combined with logical 'AND'.
+type NumericComparisonExp struct {
+	Eq     *string  `json:"_eq,omitempty"`
+	Gt     *string  `json:"_gt,omitempty"`
+	Gte    *string  `json:"_gte,omitempty"`
+	In     []string `json:"_in,omitempty"`
+	IsNull *bool    `json:"_is_null,omitempty"`
+	Lt     *string  `json:"_lt,omitempty"`
+	Lte    *string  `json:"_lte,omitempty"`
+	Neq    *string  `json:"_neq,omitempty"`
+	Nin    []string `json:"_nin,omitempty"`
 }
 
 type OrganizationMemberInviteAcceptArgs struct {
@@ -8188,6 +8624,310 @@ func (e *ServiceState) UnmarshalJSON(b []byte) error {
 }
 
 func (e ServiceState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "ai.agent_messages"
+type AiAgentMessagesSelectColumn string
+
+const (
+	// column name
+	AiAgentMessagesSelectColumnID AiAgentMessagesSelectColumn = "id"
+	// column name
+	AiAgentMessagesSelectColumnCreatedAt AiAgentMessagesSelectColumn = "createdAt"
+	// column name
+	AiAgentMessagesSelectColumnSessionID AiAgentMessagesSelectColumn = "sessionID"
+	// column name
+	AiAgentMessagesSelectColumnRole AiAgentMessagesSelectColumn = "role"
+	// column name
+	AiAgentMessagesSelectColumnContent AiAgentMessagesSelectColumn = "content"
+	// column name
+	AiAgentMessagesSelectColumnToolCalls AiAgentMessagesSelectColumn = "toolCalls"
+	// column name
+	AiAgentMessagesSelectColumnToolCallID AiAgentMessagesSelectColumn = "toolCallID"
+	// column name
+	AiAgentMessagesSelectColumnToolName AiAgentMessagesSelectColumn = "toolName"
+	// column name
+	AiAgentMessagesSelectColumnSeq AiAgentMessagesSelectColumn = "seq"
+	// column name
+	AiAgentMessagesSelectColumnTurnID AiAgentMessagesSelectColumn = "turnID"
+	// column name
+	AiAgentMessagesSelectColumnInputTokens AiAgentMessagesSelectColumn = "inputTokens"
+	// column name
+	AiAgentMessagesSelectColumnOutputTokens AiAgentMessagesSelectColumn = "outputTokens"
+	// column name
+	AiAgentMessagesSelectColumnTotalTokens AiAgentMessagesSelectColumn = "totalTokens"
+	// column name
+	AiAgentMessagesSelectColumnCacheReadTokens AiAgentMessagesSelectColumn = "cacheReadTokens"
+	// column name
+	AiAgentMessagesSelectColumnCacheWriteTokens AiAgentMessagesSelectColumn = "cacheWriteTokens"
+	// column name
+	AiAgentMessagesSelectColumnReasoningTokens AiAgentMessagesSelectColumn = "reasoningTokens"
+	// column name
+	AiAgentMessagesSelectColumnCostUsd AiAgentMessagesSelectColumn = "costUSD"
+	// column name
+	AiAgentMessagesSelectColumnStatus AiAgentMessagesSelectColumn = "status"
+	// column name
+	AiAgentMessagesSelectColumnDurationMs AiAgentMessagesSelectColumn = "durationMs"
+	// column name
+	AiAgentMessagesSelectColumnTimeToFirstTokenMs AiAgentMessagesSelectColumn = "timeToFirstTokenMs"
+	// column name
+	AiAgentMessagesSelectColumnContextWindow AiAgentMessagesSelectColumn = "contextWindow"
+	// column name
+	AiAgentMessagesSelectColumnEstimatedInputTokens AiAgentMessagesSelectColumn = "estimatedInputTokens"
+	// column name
+	AiAgentMessagesSelectColumnReservedOutputTokens AiAgentMessagesSelectColumn = "reservedOutputTokens"
+	// column name
+	AiAgentMessagesSelectColumnAvailableTokens AiAgentMessagesSelectColumn = "availableTokens"
+	// column name
+	AiAgentMessagesSelectColumnContextCompaction AiAgentMessagesSelectColumn = "contextCompaction"
+)
+
+var AllAiAgentMessagesSelectColumn = []AiAgentMessagesSelectColumn{
+	AiAgentMessagesSelectColumnID,
+	AiAgentMessagesSelectColumnCreatedAt,
+	AiAgentMessagesSelectColumnSessionID,
+	AiAgentMessagesSelectColumnRole,
+	AiAgentMessagesSelectColumnContent,
+	AiAgentMessagesSelectColumnToolCalls,
+	AiAgentMessagesSelectColumnToolCallID,
+	AiAgentMessagesSelectColumnToolName,
+	AiAgentMessagesSelectColumnSeq,
+	AiAgentMessagesSelectColumnTurnID,
+	AiAgentMessagesSelectColumnInputTokens,
+	AiAgentMessagesSelectColumnOutputTokens,
+	AiAgentMessagesSelectColumnTotalTokens,
+	AiAgentMessagesSelectColumnCacheReadTokens,
+	AiAgentMessagesSelectColumnCacheWriteTokens,
+	AiAgentMessagesSelectColumnReasoningTokens,
+	AiAgentMessagesSelectColumnCostUsd,
+	AiAgentMessagesSelectColumnStatus,
+	AiAgentMessagesSelectColumnDurationMs,
+	AiAgentMessagesSelectColumnTimeToFirstTokenMs,
+	AiAgentMessagesSelectColumnContextWindow,
+	AiAgentMessagesSelectColumnEstimatedInputTokens,
+	AiAgentMessagesSelectColumnReservedOutputTokens,
+	AiAgentMessagesSelectColumnAvailableTokens,
+	AiAgentMessagesSelectColumnContextCompaction,
+}
+
+func (e AiAgentMessagesSelectColumn) IsValid() bool {
+	switch e {
+	case AiAgentMessagesSelectColumnID, AiAgentMessagesSelectColumnCreatedAt, AiAgentMessagesSelectColumnSessionID, AiAgentMessagesSelectColumnRole, AiAgentMessagesSelectColumnContent, AiAgentMessagesSelectColumnToolCalls, AiAgentMessagesSelectColumnToolCallID, AiAgentMessagesSelectColumnToolName, AiAgentMessagesSelectColumnSeq, AiAgentMessagesSelectColumnTurnID, AiAgentMessagesSelectColumnInputTokens, AiAgentMessagesSelectColumnOutputTokens, AiAgentMessagesSelectColumnTotalTokens, AiAgentMessagesSelectColumnCacheReadTokens, AiAgentMessagesSelectColumnCacheWriteTokens, AiAgentMessagesSelectColumnReasoningTokens, AiAgentMessagesSelectColumnCostUsd, AiAgentMessagesSelectColumnStatus, AiAgentMessagesSelectColumnDurationMs, AiAgentMessagesSelectColumnTimeToFirstTokenMs, AiAgentMessagesSelectColumnContextWindow, AiAgentMessagesSelectColumnEstimatedInputTokens, AiAgentMessagesSelectColumnReservedOutputTokens, AiAgentMessagesSelectColumnAvailableTokens, AiAgentMessagesSelectColumnContextCompaction:
+		return true
+	}
+	return false
+}
+
+func (e AiAgentMessagesSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *AiAgentMessagesSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiAgentMessagesSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiAgentMessages_select_column", str)
+	}
+	return nil
+}
+
+func (e AiAgentMessagesSelectColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiAgentMessagesSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiAgentMessagesSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// unique or primary key constraints on table "ai.agent_sessions"
+type AiAgentSessionsConstraint string
+
+const (
+	// unique or primary key constraint on columns "id"
+	AiAgentSessionsConstraintAgentSessionsPkey AiAgentSessionsConstraint = "agent_sessions_pkey"
+)
+
+var AllAiAgentSessionsConstraint = []AiAgentSessionsConstraint{
+	AiAgentSessionsConstraintAgentSessionsPkey,
+}
+
+func (e AiAgentSessionsConstraint) IsValid() bool {
+	switch e {
+	case AiAgentSessionsConstraintAgentSessionsPkey:
+		return true
+	}
+	return false
+}
+
+func (e AiAgentSessionsConstraint) String() string {
+	return string(e)
+}
+
+func (e *AiAgentSessionsConstraint) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiAgentSessionsConstraint(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiAgentSessions_constraint", str)
+	}
+	return nil
+}
+
+func (e AiAgentSessionsConstraint) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiAgentSessionsConstraint) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiAgentSessionsConstraint) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// select columns of table "ai.agent_sessions"
+type AiAgentSessionsSelectColumn string
+
+const (
+	// column name
+	AiAgentSessionsSelectColumnID AiAgentSessionsSelectColumn = "id"
+	// column name
+	AiAgentSessionsSelectColumnCreatedAt AiAgentSessionsSelectColumn = "createdAt"
+	// column name
+	AiAgentSessionsSelectColumnUpdatedAt AiAgentSessionsSelectColumn = "updatedAt"
+	// column name
+	AiAgentSessionsSelectColumnAgentID AiAgentSessionsSelectColumn = "agentID"
+	// column name
+	AiAgentSessionsSelectColumnUserID AiAgentSessionsSelectColumn = "userID"
+)
+
+var AllAiAgentSessionsSelectColumn = []AiAgentSessionsSelectColumn{
+	AiAgentSessionsSelectColumnID,
+	AiAgentSessionsSelectColumnCreatedAt,
+	AiAgentSessionsSelectColumnUpdatedAt,
+	AiAgentSessionsSelectColumnAgentID,
+	AiAgentSessionsSelectColumnUserID,
+}
+
+func (e AiAgentSessionsSelectColumn) IsValid() bool {
+	switch e {
+	case AiAgentSessionsSelectColumnID, AiAgentSessionsSelectColumnCreatedAt, AiAgentSessionsSelectColumnUpdatedAt, AiAgentSessionsSelectColumnAgentID, AiAgentSessionsSelectColumnUserID:
+		return true
+	}
+	return false
+}
+
+func (e AiAgentSessionsSelectColumn) String() string {
+	return string(e)
+}
+
+func (e *AiAgentSessionsSelectColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiAgentSessionsSelectColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiAgentSessions_select_column", str)
+	}
+	return nil
+}
+
+func (e AiAgentSessionsSelectColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiAgentSessionsSelectColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiAgentSessionsSelectColumn) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// placeholder for update columns of table "ai.agent_sessions" (current role has no relevant permissions)
+type AiAgentSessionsUpdateColumn string
+
+const (
+	// placeholder (do not use)
+	AiAgentSessionsUpdateColumnPlaceholder AiAgentSessionsUpdateColumn = "_PLACEHOLDER"
+)
+
+var AllAiAgentSessionsUpdateColumn = []AiAgentSessionsUpdateColumn{
+	AiAgentSessionsUpdateColumnPlaceholder,
+}
+
+func (e AiAgentSessionsUpdateColumn) IsValid() bool {
+	switch e {
+	case AiAgentSessionsUpdateColumnPlaceholder:
+		return true
+	}
+	return false
+}
+
+func (e AiAgentSessionsUpdateColumn) String() string {
+	return string(e)
+}
+
+func (e *AiAgentSessionsUpdateColumn) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AiAgentSessionsUpdateColumn(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid aiAgentSessions_update_column", str)
+	}
+	return nil
+}
+
+func (e AiAgentSessionsUpdateColumn) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *AiAgentSessionsUpdateColumn) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e AiAgentSessionsUpdateColumn) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
