@@ -7,12 +7,12 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/v3/button';
 import { DialogDescription } from '@/components/ui/v3/dialog';
-import {
-  type ChatOptions,
-  type ChatSummary,
-  type SavedChat,
-  useChatHistory,
+import type {
+  ChatOptions,
+  ChatSummary,
+  SavedChat,
 } from '@/features/ask-ai/hooks/useAskAI';
+import { useChatHistory } from '@/features/ask-ai/hooks/useChatHistory';
 import {
   type DashboardScope,
   sameScope,

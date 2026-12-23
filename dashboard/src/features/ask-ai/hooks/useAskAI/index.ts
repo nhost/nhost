@@ -1,3 +1,8 @@
-export type { ChatSummary, SavedChat } from './history';
+export { AGENT_ID } from './agent';
+export {
+  type ChatSummary,
+  listChats,
+  loadChat,
+  type SavedChat,
+} from './history';
 export * from './useAskAI';
-export * from './useChatHistory';

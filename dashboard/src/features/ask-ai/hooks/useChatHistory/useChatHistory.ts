@@ -1,19 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
+import {
+  AGENT_ID,
+  type ChatOptions,
+  type ChatSummary,
+  listChats,
+  loadChat,
+  type SavedChat,
+} from '@/features/ask-ai/hooks/useAskAI';
 import { navigateToChat } from '@/features/ask-ai/hooks/useChatNavigation';
 import { sameScope } from '@/features/ask-ai/utils/buildChatMessage';
 import { chatDestination } from '@/features/ask-ai/utils/chatDestination';
 import type { Org } from '@/features/orgs/projects/hooks/useOrgs';
 import { useNhostClient } from '@/providers/nhost';
-import { AGENT_ID } from './agent';
-import {
-  type ChatSummary,
-  listChats,
-  loadChat,
-  type SavedChat,
-} from './history';
-import type { ChatOptions } from './useAskAI';
 
 const common = { cacheTime: 0, retry: false, refetchOnWindowFocus: false };
 
