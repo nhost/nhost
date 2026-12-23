@@ -89,6 +89,9 @@ type Service struct {
 	User        *string                   `yaml:"user,omitempty"`
 	Volumes     []Volume                  `yaml:"volumes,omitempty"`
 	WorkingDir  *string                   `yaml:"working_dir,omitempty"`
+
+	StopGracePeriod string `exhaustruct:"optional" yaml:"stop_grace_period,omitempty"`
+	PullPolicy      string `exhaustruct:"optional" yaml:"pull_policy,omitempty"`
 }
 
 type DependsOn struct {
@@ -391,7 +394,7 @@ func dashboard( //nolint:funlen // single env-var config map, not decomposable
 	// instead of hitting hasura directly. Console UI and migrations API stay on
 	// the hasura-cli helper containers and are not affected.
 	hasuraAPISubdomain := "hasura"
-	if cfg.GetExperimental().GetConstellation() != nil {
+	if constellationServesGraphQL(cfg) {
 		hasuraAPISubdomain = "graphql"
 	}
 
@@ -640,7 +643,7 @@ func IsJWTSecretCompatibleWithHasuraAuth(
 	return false
 }
 
-func getServices( //nolint: funlen,cyclop
+func getServices( //nolint:funlen
 	cfg *model.ConfigConfig,
 	dockerURL *url.URL,
 	subdomain string,
@@ -661,13 +664,25 @@ func getServices( //nolint: funlen,cyclop
 	hostUser string,
 	runServices ...*RunService,
 ) (map[string]*Service, error) {
-	minioVolumeName := "minio_" + sanitizeBranch(branch)
-	minio := minio(minioVolumeName)
+	if err := ValidateEngine(cfg, ports); err != nil {
+		return nil, err
+	}
 
-	storage, err := storage(cfg, subdomain, useTLS, httpPort, ports.Storage)
+	services, err := applicationServices(
+		cfg,
+		subdomain,
+		httpPort,
+		useTLS,
+		nhostFolder,
+		ports,
+		hostUser,
+	)
 	if err != nil {
 		return nil, err
 	}
+
+	minioVolumeName := "minio_" + sanitizeBranch(branch)
+	minio := minio(minioVolumeName)
 
 	pgVolumeName := "pgdata_" + sanitizeBranch(branch)
 	dataFolder := filepath.Join(dotNhostFolder, "data")
@@ -722,17 +737,14 @@ func getServices( //nolint: funlen,cyclop
 		runServices...,
 	)
 
-	services := map[string]*Service{
-		"console":      console,
-		"dashboard":    dashboard(cfg, subdomain, dashboardVersion, httpPort, useTLS, appID),
-		"graphql":      graphql,
-		"minio":        minio,
-		"postgres":     postgres,
-		"storage":      storage,
-		"mailhog":      mailhog,
-		"traefik":      traefik,
-		"configserver": cs,
-	}
+	services["console"] = console
+	services["dashboard"] = dashboard(cfg, subdomain, dashboardVersion, httpPort, useTLS, appID)
+	services["graphql"] = graphql
+	services["minio"] = minio
+	services["postgres"] = postgres
+	services["mailhog"] = mailhog
+	services["traefik"] = traefik
+	services["configserver"] = cs
 
 	if startFunctions {
 		services["functions"], err = functions(
@@ -751,6 +763,48 @@ func getServices( //nolint: funlen,cyclop
 		}
 	}
 
+	for _, runService := range runServices {
+		svc := run(runService.Config, branch, runService.HealthCheckCommand)
+
+		if len(runService.BindMounts) > 0 {
+			svc.Volumes = append(svc.Volumes, runService.BindMounts...)
+		}
+
+		services["run-"+runService.Config.Name] = svc
+	}
+
+	return services, nil
+}
+
+func applicationServices(
+	cfg *model.ConfigConfig,
+	subdomain string,
+	httpPort uint,
+	useTLS bool,
+	nhostFolder string,
+	ports ExposePorts,
+	hostUser string,
+) (map[string]*Service, error) {
+	if cfg.GetExperimental().GetEngine() != nil {
+		svc, err := engine(cfg, subdomain, httpPort, useTLS, nhostFolder, hostUser)
+		if err != nil {
+			return nil, err
+		}
+
+		services := map[string]*Service{"engine": svc}
+		if cfg.Ai != nil {
+			services["ai"] = ai(cfg, "http://engine:8000/storage/v1", "engine")
+		}
+
+		return services, nil
+	}
+
+	storage, err := storage(cfg, subdomain, useTLS, httpPort, ports.Storage)
+	if err != nil {
+		return nil, err
+	}
+
+	services := map[string]*Service{"storage": storage}
 	if cfg.GetExperimental().GetConstellation() != nil {
 		c, err := constellation(
 			cfg,
@@ -768,9 +822,7 @@ func getServices( //nolint: funlen,cyclop
 		services["constellation"] = c
 	}
 
-	if len(cfg.GetHasura().GetJwtSecrets()) > 0 &&
-		IsJWTSecretCompatibleWithHasuraAuth(cfg.GetHasura().GetJwtSecrets()[0]) &&
-		cfg.GetHasura().GetAuthHook() == nil {
+	if hasAuthJWT(cfg) && cfg.GetHasura().GetAuthHook() == nil {
 		auth, err := auth(cfg, subdomain, httpPort, useTLS, nhostFolder, ports.Auth)
 		if err != nil {
 			return nil, err
@@ -779,18 +831,8 @@ func getServices( //nolint: funlen,cyclop
 		services["auth"] = auth
 
 		if cfg.Ai != nil {
-			services["ai"] = ai(cfg)
+			services["ai"] = ai(cfg, "http://storage:5000/v1", "auth")
 		}
-	}
-
-	for _, runService := range runServices {
-		svc := run(runService.Config, branch, runService.HealthCheckCommand)
-
-		if len(runService.BindMounts) > 0 {
-			svc.Volumes = append(svc.Volumes, runService.BindMounts...)
-		}
-
-		services["run-"+runService.Config.Name] = svc
 	}
 
 	return services, nil
@@ -820,12 +862,11 @@ func mountCACertificates(
 // osLinux is runtime.GOOS on Linux hosts.
 const osLinux = "linux"
 
-// hostUserSpec returns the `user: <uid>:<gid>` value that makes a
-// container write host-visible files (migrations, metadata, generated
-// config) as the caller instead of root, or nil when host-user mapping
-// must not be applied. The mapping is resolved by ResolveHostUser.
+// hostUserSpec returns the `user: <uid>:<gid>` value resolved by
+// ResolveHostUser, or nil to keep the image's default user. Console and
+// Constellation write bind-mounted files as the caller. Engine needs the
+// caller's identity to read owner-only email templates created by nhost init.
 //
-// Only services that write into user-owned bind mounts should use this.
 // The `functions` service must not: its Nix-built image ships a
 // read-only /tmp (mode 0555) and relies on root's DAC_OVERRIDE to
 // create /tmp/corepack-shims. The `configserver` service must not

@@ -7,6 +7,12 @@ import (
 	"github.com/nhost/be/services/mimir/schema/appconfig"
 )
 
+const (
+	hasuraOrigin              = "http://graphql:8080"
+	authDatabaseURL           = "postgres://nhost_hasura@postgres:5432/local"
+	authMigrationsDatabaseURL = "postgres://nhost_auth_admin@postgres:5432/local"
+)
+
 func traefikHostMatch(name string) string {
 	return fmt.Sprintf(
 		"(HostRegexp(`^.+\\.%s\\.local\\.nhost\\.run$`) || Host(`local.%s.nhost.run`))", name, name,
@@ -41,10 +47,10 @@ func auth( //nolint:funlen
 
 	envars, err := appconfig.HasuraAuthEnv(
 		cfg,
-		"http://graphql:8080/v1/graphql",
+		hasuraOrigin+"/v1/graphql",
 		URL(subdomain, "auth", httpPort, useTLS && exposePort == 0)+"/v1",
-		"postgres://nhost_hasura@postgres:5432/local",
-		"postgres://nhost_auth_admin@postgres:5432/local",
+		authDatabaseURL,
+		authMigrationsDatabaseURL,
 		&model.ConfigSmtp{
 			User:     new("user"),
 			Password: new("password"),
