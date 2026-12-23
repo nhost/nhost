@@ -101,6 +101,27 @@ The dashboard supports build-time CSP configuration to enable self-hosted deploy
 | `NEXT_PUBLIC_GITHUB_APP_INSTALL_URL`    | URL of the GitHub application. This is only used if `NEXT_PUBLIC_NHOST_PLATFORM` is `true`. |
 | `NEXT_PUBLIC_ANALYTICS_WRITE_KEY`       | Analytics key. This is only used if `NEXT_PUBLIC_NHOST_PLATFORM` is `true`.                 |
 | `NEXT_PUBLIC_NHOST_BRAGI_WEBSOCKET`     | URL of the Bragi websocket. This is only used if `NEXT_PUBLIC_NHOST_PLATFORM` is `true`.    |
+| `NEXT_PUBLIC_NHOST_AI_URL`              | Platform AI service URL, including `/v1`. Leave empty to hide [Ask AI](#ask-ai).           |
+
+## Ask AI
+
+To enable Ask AI for signed-in users, set `NEXT_PUBLIC_NHOST_PLATFORM=true` and
+`NEXT_PUBLIC_NHOST_AI_URL` at build time. Use the AI service for the same
+console-next backend as Auth and GraphQL. The dashboard sends the user's access
+token to this URL. Never point production at staging or a customer project.
+Allow the service origin in the dashboard's CSP `connect-src` directive.
+
+Each environment needs the dashboard agent `e412de63-afb8-45bc-80dd-bdbc30189d5d`.
+Grant the `user` role access only to the signed-in user's sessions for this agent:
+
+- `aiAgentSessions`: allow inserts for this agent and set the owner from the
+  user session. Allow reads of `id`, `agentID`, `userID`, `updatedAt` and the
+  `agentMessages` relationship.
+- `aiAgentMessages`: allow reads of `id`, `role`, `content`, `createdAt` and
+  `seq` for those sessions. To restore tool calls, approvals and usage, also
+  allow reads of the columns in `activityFields` in
+  [the chat history query](src/features/ask-ai/gql/history.ts). If the schema
+  lacks these fields, the dashboard requests text-only history instead.
 
 ## Native support
 
