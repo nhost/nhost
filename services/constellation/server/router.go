@@ -200,8 +200,10 @@ func registerGraphQLRoutes(router *gin.Engine, ctrl *controller.Controller, cfg 
 	}
 
 	post := ctrl.HandlerPostWithMaxBodyBytes(cfg.GraphQLRequestBodyLimitBytes)
+	get := ctrl.HandlerGetWithMaxMessageBytes(cfg.GraphQLRequestBodyLimitBytes)
+
 	router.POST(endpoint, post)
-	router.GET(endpoint, ctrl.HandlerGet)
+	router.GET(endpoint, get)
 	router.POST("/v1", post)
-	router.GET("/v1", ctrl.HandlerGet)
+	router.GET("/v1", get)
 }

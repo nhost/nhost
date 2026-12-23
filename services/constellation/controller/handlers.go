@@ -17,8 +17,9 @@ import (
 const bytesPerMiB int64 = 1024 * 1024
 
 // DefaultMaxGraphQLRequestBodyBytes is the default JSON body cap for POST
-// GraphQL requests. Operators can override it on the serve command; direct
-// HandlerPost users get this safe default.
+// GraphQL requests and for each GraphQL WebSocket message. Operators can
+// override it on the serve command; direct HandlerPost and HandlerGet users
+// get this safe default.
 const DefaultMaxGraphQLRequestBodyBytes int64 = 10 * bytesPerMiB
 
 // defaultSendBufferSize bounds the per-connection WebSocket outbound queue.
@@ -128,6 +129,19 @@ func requestBodyExceedsLimit(err error) bool {
 // connection snapshots the current controller state for its lifetime so a
 // concurrent metadata reload cannot disturb in-flight subscriptions.
 func (c *Controller) HandlerGet(g *gin.Context) {
+	c.handleGet(g, DefaultMaxGraphQLRequestBodyBytes)
+}
+
+// HandlerGetWithMaxMessageBytes returns a Gin handler for GET /graphql that
+// closes a WebSocket with code 1009 when a message exceeds maxMessageBytes.
+// Non-positive values use DefaultMaxGraphQLRequestBodyBytes.
+func (c *Controller) HandlerGetWithMaxMessageBytes(maxMessageBytes int64) gin.HandlerFunc {
+	return func(g *gin.Context) {
+		c.handleGet(g, maxMessageBytes)
+	}
+}
+
+func (c *Controller) handleGet(g *gin.Context, maxMessageBytes int64) {
 	logger := oapimw.LoggerFromContext(g.Request.Context())
 
 	if g.GetHeader("Upgrade") == "websocket" {
@@ -150,7 +164,13 @@ func (c *Controller) HandlerGet(g *gin.Context) {
 			logger,
 		)
 
-		conn, err := websocket.NewConnection(g.Writer, g.Request, wsHandler, sendCh)
+		conn, err := websocket.NewConnection(
+			g.Writer,
+			g.Request,
+			wsHandler,
+			sendCh,
+			normalizeMaxGraphQLRequestBodyBytes(maxMessageBytes),
+		)
 		if err != nil {
 			return
 		}
