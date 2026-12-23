@@ -65,8 +65,9 @@ export default function ChatComposer({ form, chat }: ChatComposerProps) {
     if (pending || busy) {
       return;
     }
-    form.reset();
+    // Focus first: reset() forgets the field until the next render.
     setFocus('message');
+    form.reset();
     const accepted = await chat.send(message);
     if (!accepted) {
       const typed = form.getValues('message');

@@ -215,6 +215,7 @@ it('shares the current page on each turn and keeps its details collapsed', async
   await user.type(await openChat(user), 'What about here?');
   await user.click(screen.getByRole('button', { name: 'Send message' }));
   expect(await screen.findByText('Answer 2')).toBeInTheDocument();
+  expect(screen.getByRole('textbox')).toHaveFocus();
   expect(created).toHaveBeenCalledTimes(1);
   expect(messages[1]).toContain(window.location.href);
   expect(messages[1]).toContain('"title":"Metrics"');
