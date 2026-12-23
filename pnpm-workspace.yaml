@@ -113,7 +113,8 @@ overrides:
   "fflate@>=0.7.0 <0.7.5": ">=0.7.5 <0.8.0"
   "brace-expansion@>=4.0.0 <5.0.12": ">=5.0.12"
   "seroval@<=1.6.2": "1.6.3"
-  "postcss-selector-parser@<7.1.6": "7.1.6"
+  "postcss-selector-parser@<6.1.6": ">=6.1.6 <7.0.0"
+  "postcss-selector-parser@>=7.0.0 <7.1.8": ">=7.1.8 <8.0.0"
   "source-map-js@<1.2.2": "1.2.2"
   "@graphql-tools/utils@<=12.0.1": "12.0.2"
   "katex@>=0.11.0 <0.18.2": ">=0.18.2 <0.19.0"
@@ -126,6 +127,15 @@ overrides:
   "@ardatan/relay-compiler@12.0.0": "12.0.3"
   "css-what@>=3.0.0 <8.1.0": ">=8.1.0"
   "dompurify@<3.5.0": ">=3.5.0 <4.0.0"
+  # domutils 3 has no patched release (GHSA-42h4-gpjh-8xhf and others), and
+  # domutils 4 breaks css-select 5/6 and htmlparser2 10. Move these callers to
+  # the majors built on domutils 4 instead of overriding domutils itself.
+  "svgo>css-select": "^7.0.0"
+  "linkinator>htmlparser2": "^12.0.0"
+  # GHSA-rwwr-mcmf-whxp: Expo's xcode reads plists through simple-plist, which
+  # only calls plist's parse and build. plist 5 has no default export, so keep
+  # the override to this caller.
+  "simple-plist>plist": "^5.0.1"
 
 minimumReleaseAgeExclude:
   - minimatch@11.0.4
