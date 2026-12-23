@@ -510,7 +510,91 @@ For a function returning a table type:
 - `<function>_aggregate` — aggregate over the result set.
 - `<function>_by_pk` — when the returned type has a primary key (composite-type return).
 
-Function arguments become GraphQL arguments. Arguments with `pronargdefaults` (default values) become optional. The `session_argument` is omitted from the public schema.
+Function arguments become fields of the `args` input. Arguments with SQL defaults are optional. The `session_argument` is omitted from the public schema.
+
+#### Function argument scalar names
+
+Use the scalar name in the function's `args` input type when you declare a variable. For example, a required `text[]` argument takes `$labels: _text!`, not `$labels: [String!]!`. The array is a single scalar even when you pass a list such as `["a", "b"]`.
+
+Constellation keeps existing mappings to valid GraphQL scalar names. For example, `real` stays `real` and `char(3)` maps to `String`. If the resulting scalar name is not a valid GraphQL name, Constellation applies these rules:
+
+| PostgreSQL type | GraphQL scalar | Rule |
+| --- | --- | --- |
+| `timestamp with time zone`, `double precision` | `timestamptz`, `float8` | Use the PostgreSQL catalog name. |
+| `"UserRole"` | `UserRole` | Remove the surrounding quotes. |
+| `text[]`, `uuid[]`, `integer[]` | `_text`, `_uuid`, `_int4` | Prefix the element's catalog name with `_`. |
+| `"my-int"`, `stätus`, `__p` | `pg_my_int`, `pg_st_tus`, `pg___p` | If the result is still invalid or starts with `__`, add `pg_` and replace each character outside `[A-Za-z0-9_]` with `_`. |
+
+Different SQL types can share a scalar. For example, `"my-int"` and `"my int"` both become `pg_my_int`. Each function still accepts the values of its own SQL type. If a scalar already has the resulting name, it keeps its declaration and description.
+
+The same rules apply to invalid scalar names on columns and computed field arguments. They do not fix invalid `*_comparison_exp` input names for columns with unusual type names. Those names can still cause code generation to fail.
+
+#### Name clashes and unavailable sources
+
+Constellation chooses one replacement per SQL spelling across all roles, databases, and remote schemas. If a non-scalar type, a built-in scalar, or an operation root takes the name, Constellation adds `pg_` until the name is free. For example, a table named `_text` makes `text[]` become `pg__text` even for roles that cannot see the table.
+
+If a table or enum uses the **original** spelling, such as `double precision`, Constellation leaves that spelling alone in that role.
+
+Names can change when a conflicting type appears or disappears. An outage alone does not change the schema. If Constellation rebuilds it while the source of the `_text` table is unreachable, the scalar can revert to `_text`. It becomes `pg__text` again on a rebuild with the source available. Queries that declare the wrong name fail, but inline values still work.
+
+To avoid the clash, rename the table or enum type on every source that defines it. If several databases define the table, including the remote's own, use the same new name in each:
+
+- **Database:** set `configuration.custom_name` on the table or enum table. This renames all of that table's generated types and its default root fields. To keep the root field names, set them in `configuration.custom_root_fields`.
+- **Remote schema:** set a type prefix such as `other_` in `definition.customization.type_names.prefix`. See [remote schemas](./hasura-metadata-support.md#remote-schemas). The prefix renames every type from that remote, including custom scalars.
+
+Update clients that reference any renamed types.
+
+**Do not use a database type prefix to avoid a name clash.** `customization.type_names.prefix` on a database keeps the names of `*_comparison_exp` inputs but renames other types that those inputs use. If another source that the role can see also has `jsonb`, `geometry`, or `geography` columns, or an enum table with the same GraphQL name, the inputs conflict and the role loses its entire schema.
+
+If the remote hides the clashing table from the role, renaming types on the consumer does not help. Set a prefix on the remote schema, or map its `<function>_args` input as described below.
+
+**Check relationships before adding a remote type prefix.** Database relationships that target renamed remote objects disappear without an inconsistency. For relationships from the remote to a database, update `remote_relationships[].type_name` to the prefixed name or those fields disappear too.
+
+To keep relationships into the remote, use `definition.customization.type_names.mapping` instead of a prefix. If only the remote scalar clashes, map just that name, for example `_text: shared__text`. If both sides also define the same `<function>_args` input for that argument, map the remote input too, for example `search_args: shared_search_args`. Otherwise the two inputs disagree on the argument type, even if the root fields have different names.
+
+#### Shared computed fields
+
+This conflict is not a name clash, and the workarounds for a single type or scalar do not resolve it. It can occur when Constellation imports another Constellation as a remote schema and a role sees the same computed field on the same table on both sides. If an argument needs a replacement name, such as `pg_my_int` for `"my-int"`, upgrading the remote makes the two table definitions differ, even if the consumer is already upgraded. The role then loses its entire schema.
+
+Choose the workaround by whether database relationships target the remote:
+
+- **No database relationships target it:** set a type prefix on the remote schema, as described for [name clashes](#name-clashes-and-unavailable-sources). Update `remote_relationships[].type_name` for relationships from the remote to a database.
+- **Database relationships target it:** set `customization.type_names.prefix` on the local database, for example `local_`. In the same metadata change, map the comparison inputs that a database prefix leaves alone.
+
+Without that mapping, a database prefix can cost the role its schema as soon as the metadata loads. Set the mapping on the remote schema:
+
+```yaml
+definition:
+  customization:
+    type_names:
+      mapping:
+        jsonb_comparison_exp: shared_jsonb_comparison_exp
+        # Map both spatial inputs, even if you use only one of them.
+        geometry_comparison_exp: shared_geometry_comparison_exp
+        geography_comparison_exp: shared_geography_comparison_exp
+        # Repeat for each enum table that both sides define, using its GraphQL name, here `roles`.
+        roles_enum_comparison_exp: shared_roles_enum_comparison_exp
+```
+
+Constellation ignores entries for types that the remote does not have. If the consumer has other sources, treat them as follows:
+
+- **Databases:** set the same prefix.
+- **Remote schemas without a type prefix or suffix:** add the same mapping.
+- **Remote schemas with a type prefix or suffix:** do not add the mapping, because it makes their inputs conflict again. Also choose mapped names that these schemas do not use. For example, `other_jsonb_comparison_exp` conflicts with a remote schema that has the `other_` prefix.
+
+Update clients that reference any renamed types.
+
+#### Upgrading to these scalar names
+
+No database migration is required. Upgrade every replica before releasing clients that declare the replacement names. Rolling back breaks queries that use those names.
+
+If one Constellation imports another as a remote schema, the importing instance is the **consumer**. To roll back, downgrade the remote before the consumer. To upgrade:
+
+1. **Upgrade the consumer first.** An older consumer can lose a role's schema if the remote changes the argument type name of a function they both track.
+2. **Check for name clashes.** Look for a table or enum with the same name as a replacement scalar, such as `_text`. Check every database and other remote schema on the consumer, plus any types the remote hides from the consumer's role. If the consumer can see the remote's `_text` table, both instances use `pg__text` for `text[]`, even if the consumer also tracks a `_text` table. You do not need to rename it.
+3. **Check for shared computed fields.** Look for a computed field that a role sees on the same table on both sides, with an argument that needs a replacement name.
+4. **Resolve conflicts before upgrading the remote.** [Name clashes](#name-clashes-and-unavailable-sources) and [shared computed fields](#shared-computed-fields) need different workarounds. If you miss a conflict, the consumer can lose the role's entire schema the next time it rebuilds after the remote upgrade.
+5. **Upgrade the remote, then restart the consumer.** The consumer reads the remote schema only when it builds its own. Check the consumer's logs for [inconsistencies](./inconsistencies.md) and verify the relationship fields and scalar names before clients use them. With the `other_` prefix, for example, the remote scalar `_text` becomes `other__text`.
 
 ## Remote schemas
 
