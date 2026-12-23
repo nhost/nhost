@@ -35,7 +35,6 @@ import {
   errorMessageIncludes,
   getViolatedConstraint,
 } from '@/utils/databaseErrors';
-import { discordAnnounce } from '@/utils/discordAnnounce';
 
 const sendInviteFormSchema = z.object({
   email: z.string().email(),
@@ -115,11 +114,6 @@ export default function MembersHeader() {
           }
 
           return 'An error occurred while sending the invite. Please try again.';
-        },
-        onError: async (error) => {
-          await discordAnnounce(
-            `Error trying to invite to ${email} to Organization ${org?.name} ${error.message}`,
-          );
         },
       },
     );

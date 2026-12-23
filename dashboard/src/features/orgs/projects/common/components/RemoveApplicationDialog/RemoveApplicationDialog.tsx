@@ -26,7 +26,6 @@ import {
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { useUserData } from '@/hooks/useUserData';
 import { cn, isEmptyValue } from '@/lib/utils';
-import { discordAnnounce } from '@/utils/discordAnnounce';
 
 export interface RemoveApplicationDialogProps {
   /**
@@ -173,13 +172,6 @@ export default function RemoveApplicationDialog({
           loadingMessage: `Deleting ${appName}...`,
           successMessage: `${project?.name} deleted`,
           errorMessage: `An error occurred while trying to delete ${appName}`,
-          onError: () => {
-            discordAnnounce(`Error trying to delete project: ${appName}`).catch(
-              (announceError) => {
-                console.error(announceError);
-              },
-            );
-          },
         },
       );
 

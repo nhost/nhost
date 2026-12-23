@@ -7,7 +7,6 @@ import {
 } from '@/generated/graphql';
 import { useUserData } from '@/hooks/useUserData';
 import { ApplicationStatus } from '@/types/application';
-import { discordAnnounce } from '@/utils/discordAnnounce';
 
 interface ApplicationStateMetadata {
   state: ApplicationStatus;
@@ -20,7 +19,6 @@ interface ApplicationStateMetadata {
  * When receiving at least one application state from the history
  * it will update the entire cache with the application state.
  */
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useCheckProvisioning() {
   const { project } = useProject();
   const [currentApplicationState, setCurrentApplicationState] =
@@ -38,8 +36,6 @@ export default function useCheckProvisioning() {
   const memoizedUpdateCache = useCallback(async () => {
     await getOrgs({ variables: { userId: userData?.id } });
   }, [userData?.id, getOrgs]);
-
-  const currentApplicationId = project?.id;
 
   useEffect(() => {
     startPolling(2000);
@@ -82,19 +78,10 @@ export default function useCheckProvisioning() {
         state: ApplicationStatus.Errored,
         createdAt: data.app.appStates[0].createdAt,
       });
-      discordAnnounce(
-        `Application ${currentApplicationId} errored after provisioning: ${data.app.appStates[0].message}`,
-      );
       stopPolling();
       memoizedUpdateCache();
     }
-  }, [
-    data,
-    stopPolling,
-    memoizedUpdateCache,
-    currentApplicationId,
-    currentApplicationState.state,
-  ]);
+  }, [data, stopPolling, memoizedUpdateCache, currentApplicationState.state]);
 
   return currentApplicationState;
 }
