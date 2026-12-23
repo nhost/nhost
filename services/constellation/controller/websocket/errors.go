@@ -11,4 +11,5 @@ var (
 	errSubscribeBeforeInit       = errors.New("subscribe received before connection_init")
 	errCouldNotReadMessage       = errors.New("could not read message")
 	errInvalidMessageFormat      = errors.New("invalid message format")
+	errMessageTooLarge           = errors.New("message too large")
 )
