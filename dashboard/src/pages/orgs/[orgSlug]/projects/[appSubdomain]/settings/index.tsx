@@ -120,7 +120,7 @@ SettingsGeneralPage.getLayout = function getLayout(page: ReactElement) {
           <SettingsGuard>
             <div className="flex h-full min-h-0 flex-col md:flex-row">
               <ProjectSettingsSidebar />
-              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+              <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
                 <SettingsArea>{page}</SettingsArea>
               </div>
             </div>
