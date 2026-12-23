@@ -2481,6 +2481,19 @@ type authOauth2AuthRequests {
   ): authOauth2RefreshTokens_aggregate!
 }
 """
+response of any mutation on the table "auth.oauth2_auth_requests"
+"""
+type authOauth2AuthRequests_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authOauth2AuthRequests!]!
+}
+"""
 aggregated selection of "auth.oauth2_auth_requests"
 """
 type authOauth2AuthRequests_aggregate {
@@ -2534,19 +2547,6 @@ type authOauth2AuthRequests_aggregate_fields {
   min: authOauth2AuthRequests_min_fields
 }
 """
-response of any mutation on the table "auth.oauth2_auth_requests"
-"""
-type authOauth2AuthRequests_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authOauth2AuthRequests!]!
-}
-"""
 columns and relationships of "auth.oauth2_authorization_codes"
 """
 type authOauth2AuthorizationCodes {
@@ -2559,6 +2559,19 @@ type authOauth2AuthorizationCodes {
   An object relationship
   """
   authRequest: authOauth2AuthRequests!
+}
+"""
+response of any mutation on the table "auth.oauth2_authorization_codes"
+"""
+type authOauth2AuthorizationCodes_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authOauth2AuthorizationCodes!]!
 }
 """
 aggregated selection of "auth.oauth2_authorization_codes"
@@ -2594,19 +2607,6 @@ type authOauth2AuthorizationCodes_aggregate_fields {
   count(columns: [authOauth2AuthorizationCodes_select_column!], distinct: Boolean): Int!
   max: authOauth2AuthorizationCodes_max_fields
   min: authOauth2AuthorizationCodes_min_fields
-}
-"""
-response of any mutation on the table "auth.oauth2_authorization_codes"
-"""
-type authOauth2AuthorizationCodes_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authOauth2AuthorizationCodes!]!
 }
 """
 columns and relationships of "auth.oauth2_clients"
@@ -2749,6 +2749,19 @@ type authOauth2Clients {
   ): authOauth2RefreshTokens_aggregate!
 }
 """
+response of any mutation on the table "auth.oauth2_clients"
+"""
+type authOauth2Clients_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authOauth2Clients!]!
+}
+"""
 aggregated selection of "auth.oauth2_clients"
 """
 type authOauth2Clients_aggregate {
@@ -2790,19 +2803,6 @@ type authOauth2Clients_aggregate_fields {
   min: authOauth2Clients_min_fields
 }
 """
-response of any mutation on the table "auth.oauth2_clients"
-"""
-type authOauth2Clients_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authOauth2Clients!]!
-}
-"""
 columns and relationships of "auth.oauth2_refresh_tokens"
 """
 type authOauth2RefreshTokens {
@@ -2826,6 +2826,19 @@ type authOauth2RefreshTokens {
   An object relationship
   """
   user: users!
+}
+"""
+response of any mutation on the table "auth.oauth2_refresh_tokens"
+"""
+type authOauth2RefreshTokens_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authOauth2RefreshTokens!]!
 }
 """
 aggregated selection of "auth.oauth2_refresh_tokens"
@@ -2867,19 +2880,6 @@ type authOauth2RefreshTokens_aggregate_fields {
   min: authOauth2RefreshTokens_min_fields
 }
 """
-response of any mutation on the table "auth.oauth2_refresh_tokens"
-"""
-type authOauth2RefreshTokens_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authOauth2RefreshTokens!]!
-}
-"""
 Oauth requests, inserted before redirecting to the provider's site. Don't modify its structure as Hasura Auth relies on it to function properly.
 """
 type authProviderRequests {
@@ -2890,6 +2890,19 @@ type authProviderRequests {
     """
     path: String
   ): jsonb
+}
+"""
+response of any mutation on the table "auth.provider_requests"
+"""
+type authProviderRequests_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authProviderRequests!]!
 }
 """
 aggregated selection of "auth.provider_requests"
@@ -2919,19 +2932,6 @@ type authProviderRequests_aggregate_fields {
   count(columns: [authProviderRequests_select_column!], distinct: Boolean): Int!
   max: authProviderRequests_max_fields
   min: authProviderRequests_min_fields
-}
-"""
-response of any mutation on the table "auth.provider_requests"
-"""
-type authProviderRequests_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authProviderRequests!]!
 }
 """
 List of available Oauth providers. Don't modify its structure as Hasura Auth relies on it to function properly.
@@ -2998,6 +2998,19 @@ type authProviders {
   ): authUserProviders_aggregate!
 }
 """
+response of any mutation on the table "auth.providers"
+"""
+type authProviders_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authProviders!]!
+}
+"""
 aggregated selection of "auth.providers"
 """
 type authProviders_aggregate {
@@ -3023,19 +3036,6 @@ type authProviders_aggregate_fields {
   count(columns: [authProviders_select_column!], distinct: Boolean): Int!
   max: authProviders_max_fields
   min: authProviders_min_fields
-}
-"""
-response of any mutation on the table "auth.providers"
-"""
-type authProviders_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authProviders!]!
 }
 """
 columns and relationships of "auth.refresh_token_types"
@@ -3103,6 +3103,19 @@ type authRefreshTokenTypes {
   ): authRefreshTokens_aggregate!
 }
 """
+response of any mutation on the table "auth.refresh_token_types"
+"""
+type authRefreshTokenTypes_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authRefreshTokenTypes!]!
+}
+"""
 aggregated selection of "auth.refresh_token_types"
 """
 type authRefreshTokenTypes_aggregate {
@@ -3132,19 +3145,6 @@ type authRefreshTokenTypes_aggregate_fields {
   min: authRefreshTokenTypes_min_fields
 }
 """
-response of any mutation on the table "auth.refresh_token_types"
-"""
-type authRefreshTokenTypes_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authRefreshTokenTypes!]!
-}
-"""
 User refresh tokens. Hasura auth uses them to rotate new access tokens as long as the refresh token is not expired. Don't modify its structure as Hasura Auth relies on it to function properly.
 """
 type authRefreshTokens {
@@ -3164,6 +3164,19 @@ type authRefreshTokens {
   An object relationship
   """
   user: users!
+}
+"""
+response of any mutation on the table "auth.refresh_tokens"
+"""
+type authRefreshTokens_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authRefreshTokens!]!
 }
 """
 aggregated selection of "auth.refresh_tokens"
@@ -3201,19 +3214,6 @@ type authRefreshTokens_aggregate_fields {
   count(columns: [authRefreshTokens_select_column!], distinct: Boolean): Int!
   max: authRefreshTokens_max_fields
   min: authRefreshTokens_min_fields
-}
-"""
-response of any mutation on the table "auth.refresh_tokens"
-"""
-type authRefreshTokens_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authRefreshTokens!]!
 }
 """
 Persistent Hasura roles for users. Don't modify its structure as Hasura Auth relies on it to function properly.
@@ -3338,6 +3338,19 @@ type authRoles {
   ): users_aggregate!
 }
 """
+response of any mutation on the table "auth.roles"
+"""
+type authRoles_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authRoles!]!
+}
+"""
 aggregated selection of "auth.roles"
 """
 type authRoles_aggregate {
@@ -3365,19 +3378,6 @@ type authRoles_aggregate_fields {
   min: authRoles_min_fields
 }
 """
-response of any mutation on the table "auth.roles"
-"""
-type authRoles_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authRoles!]!
-}
-"""
 Active providers for a given user. Don't modify its structure as Hasura Auth relies on it to function properly.
 """
 type authUserProviders {
@@ -3397,6 +3397,19 @@ type authUserProviders {
   An object relationship
   """
   user: users!
+}
+"""
+response of any mutation on the table "auth.user_providers"
+"""
+type authUserProviders_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authUserProviders!]!
 }
 """
 aggregated selection of "auth.user_providers"
@@ -3440,19 +3453,6 @@ type authUserProviders_aggregate_fields {
   min: authUserProviders_min_fields
 }
 """
-response of any mutation on the table "auth.user_providers"
-"""
-type authUserProviders_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authUserProviders!]!
-}
-"""
 Roles of users. Don't modify its structure as Hasura Auth relies on it to function properly.
 """
 type authUserRoles {
@@ -3468,6 +3468,19 @@ type authUserRoles {
   An object relationship
   """
   user: users!
+}
+"""
+response of any mutation on the table "auth.user_roles"
+"""
+type authUserRoles_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authUserRoles!]!
 }
 """
 aggregated selection of "auth.user_roles"
@@ -3503,19 +3516,6 @@ type authUserRoles_aggregate_fields {
   min: authUserRoles_min_fields
 }
 """
-response of any mutation on the table "auth.user_roles"
-"""
-type authUserRoles_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authUserRoles!]!
-}
-"""
 User webauthn security keys. Don't modify its structure as Hasura Auth relies on it to function properly.
 """
 type authUserSecurityKeys {
@@ -3530,6 +3530,19 @@ type authUserSecurityKeys {
   An object relationship
   """
   user: users!
+}
+"""
+response of any mutation on the table "auth.user_security_keys"
+"""
+type authUserSecurityKeys_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [authUserSecurityKeys!]!
 }
 """
 aggregated selection of "auth.user_security_keys"
@@ -3625,19 +3638,6 @@ type authUserSecurityKeys_aggregate_fields {
   var_pop: authUserSecurityKeys_var_pop_fields
   var_samp: authUserSecurityKeys_var_samp_fields
   variance: authUserSecurityKeys_variance_fields
-}
-"""
-response of any mutation on the table "auth.user_security_keys"
-"""
-type authUserSecurityKeys_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [authUserSecurityKeys!]!
 }
 """
 User account information. Don't modify its structure as Hasura Auth relies on it to function properly.
@@ -4143,6 +4143,19 @@ type users {
   ): authUserProviders_aggregate!
 }
 """
+response of any mutation on the table "auth.users"
+"""
+type users_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [users!]!
+}
+"""
 aggregated selection of "auth.users"
 """
 type users_aggregate {
@@ -4218,9 +4231,17 @@ type users_aggregate_fields {
   min: users_min_fields
 }
 """
-response of any mutation on the table "auth.users"
+columns and relationships of "identity.artists"
 """
-type users_mutation_response {
+type identity_artists {
+  id: uuid!
+  stage_name: String!
+  created_by: uuid!
+}
+"""
+response of any mutation on the table "identity.artists"
+"""
+type identity_artists_mutation_response {
   """
   number of rows affected by the mutation
   """
@@ -4228,15 +4249,7 @@ type users_mutation_response {
   """
   data from the rows affected by the mutation
   """
-  returning: [users!]!
-}
-"""
-columns and relationships of "identity.artists"
-"""
-type identity_artists {
-  id: uuid!
-  stage_name: String!
-  created_by: uuid!
+  returning: [identity_artists!]!
 }
 """
 aggregated selection of "identity.artists"
@@ -4268,19 +4281,6 @@ type identity_artists_aggregate_fields {
   count(columns: [identity_artists_select_column!], distinct: Boolean): Int!
   max: identity_artists_max_fields
   min: identity_artists_min_fields
-}
-"""
-response of any mutation on the table "identity.artists"
-"""
-type identity_artists_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [identity_artists!]!
 }
 """
 columns and relationships of "content_feed"
@@ -4345,6 +4345,19 @@ type department_files {
   file: files!
 }
 """
+response of any mutation on the table "department_files"
+"""
+type department_files_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [department_files!]!
+}
+"""
 aggregated selection of "department_files"
 """
 type department_files_aggregate {
@@ -4378,9 +4391,16 @@ type department_files_aggregate_fields {
   min: department_files_min_fields
 }
 """
-response of any mutation on the table "department_files"
+columns and relationships of "department_roles"
 """
-type department_files_mutation_response {
+type department_roles {
+  value: String!
+  comment: String
+}
+"""
+response of any mutation on the table "department_roles"
+"""
+type department_roles_mutation_response {
   """
   number of rows affected by the mutation
   """
@@ -4388,14 +4408,7 @@ type department_files_mutation_response {
   """
   data from the rows affected by the mutation
   """
-  returning: [department_files!]!
-}
-"""
-columns and relationships of "department_roles"
-"""
-type department_roles {
-  value: String!
-  comment: String
+  returning: [department_roles!]!
 }
 """
 aggregated selection of "department_roles"
@@ -4425,19 +4438,6 @@ type department_roles_aggregate_fields {
   count(columns: [department_roles_select_column!], distinct: Boolean): Int!
   max: department_roles_max_fields
   min: department_roles_min_fields
-}
-"""
-response of any mutation on the table "department_roles"
-"""
-type department_roles_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [department_roles!]!
 }
 """
 columns and relationships of "departments"
@@ -4567,7 +4567,7 @@ type departments {
     where: department_files_bool_exp
   ): department_files_aggregate!
   """
-  An array relationship
+  KB entries available to this department
   """
   kb_entry_departments(
     """
@@ -4624,6 +4624,19 @@ type departments {
     """
     where: kb_entry_departments_bool_exp
   ): kb_entry_departments_aggregate!
+}
+"""
+response of any mutation on the table "departments"
+"""
+type departments_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [departments!]!
 }
 """
 aggregated selection of "departments"
@@ -4721,19 +4734,6 @@ type departments_aggregate_fields {
   variance: departments_variance_fields
 }
 """
-response of any mutation on the table "departments"
-"""
-type departments_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [departments!]!
-}
-"""
 columns and relationships of "exercise_log_sets"
 """
 type exercise_log_sets {
@@ -4745,6 +4745,19 @@ type exercise_log_sets {
   An object relationship
   """
   parent: exercise_logs!
+}
+"""
+response of any mutation on the table "exercise_log_sets"
+"""
+type exercise_log_sets_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [exercise_log_sets!]!
 }
 """
 aggregated selection of "exercise_log_sets"
@@ -4836,19 +4849,6 @@ type exercise_log_sets_aggregate_fields {
   variance: exercise_log_sets_variance_fields
 }
 """
-response of any mutation on the table "exercise_log_sets"
-"""
-type exercise_log_sets_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [exercise_log_sets!]!
-}
-"""
 columns and relationships of "exercise_logs"
 """
 type exercise_logs {
@@ -4915,6 +4915,19 @@ type exercise_logs {
   ): exercise_log_sets_aggregate!
 }
 """
+response of any mutation on the table "exercise_logs"
+"""
+type exercise_logs_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [exercise_logs!]!
+}
+"""
 aggregated selection of "exercise_logs"
 """
 type exercise_logs_aggregate {
@@ -4946,9 +4959,17 @@ type exercise_logs_aggregate_fields {
   min: exercise_logs_min_fields
 }
 """
-response of any mutation on the table "exercise_logs"
+columns and relationships of "identity_check_logs"
 """
-type exercise_logs_mutation_response {
+type identity_check_logs {
+  id: bigint!
+  owner_id: uuid!
+  note: String
+}
+"""
+response of any mutation on the table "identity_check_logs"
+"""
+type identity_check_logs_mutation_response {
   """
   number of rows affected by the mutation
   """
@@ -4956,15 +4977,7 @@ type exercise_logs_mutation_response {
   """
   data from the rows affected by the mutation
   """
-  returning: [exercise_logs!]!
-}
-"""
-columns and relationships of "identity_check_logs"
-"""
-type identity_check_logs {
-  id: bigint!
-  owner_id: uuid!
-  note: String
+  returning: [identity_check_logs!]!
 }
 """
 aggregated selection of "identity_check_logs"
@@ -5054,19 +5067,6 @@ type identity_check_logs_aggregate_fields {
   variance: identity_check_logs_variance_fields
 }
 """
-response of any mutation on the table "identity_check_logs"
-"""
-type identity_check_logs_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [identity_check_logs!]!
-}
-"""
 columns and relationships of "kb_entries"
 """
 type kb_entries {
@@ -5079,11 +5079,11 @@ type kb_entries {
   updated_at: timestamptz!
   embeddings_outdated: Boolean!
   """
-  An object relationship
+  Relationship to the user who uploaded the KB entry
   """
   uploader: users!
   """
-  An array relationship
+  Departments that have access to this KB entry
   """
   kb_entry_departments(
     """
@@ -5142,6 +5142,19 @@ type kb_entries {
   ): kb_entry_departments_aggregate!
 }
 """
+response of any mutation on the table "kb_entries"
+"""
+type kb_entries_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [kb_entries!]!
+}
+"""
 aggregated selection of "kb_entries"
 """
 type kb_entries_aggregate {
@@ -5183,19 +5196,6 @@ type kb_entries_aggregate_fields {
   min: kb_entries_min_fields
 }
 """
-response of any mutation on the table "kb_entries"
-"""
-type kb_entries_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [kb_entries!]!
-}
-"""
 columns and relationships of "kb_entry_departments"
 """
 type kb_entry_departments {
@@ -5203,13 +5203,26 @@ type kb_entry_departments {
   kb_entry_id: uuid!
   department_id: uuid!
   """
-  An object relationship
+  The department this junction references
   """
   department: departments!
   """
-  An object relationship
+  The KB entry this junction references
   """
   kb_entry: kb_entries!
+}
+"""
+response of any mutation on the table "kb_entry_departments"
+"""
+type kb_entry_departments_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [kb_entry_departments!]!
 }
 """
 aggregated selection of "kb_entry_departments"
@@ -5243,19 +5256,6 @@ type kb_entry_departments_aggregate_fields {
   min: kb_entry_departments_min_fields
 }
 """
-response of any mutation on the table "kb_entry_departments"
-"""
-type kb_entry_departments_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [kb_entry_departments!]!
-}
-"""
 columns and relationships of "news"
 """
 type news {
@@ -5275,6 +5275,19 @@ type news {
   An object relationship
   """
   department: departments!
+}
+"""
+response of any mutation on the table "news"
+"""
+type news_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [news!]!
 }
 """
 aggregated selection of "news"
@@ -5318,19 +5331,6 @@ type news_aggregate_fields {
   min: news_min_fields
 }
 """
-response of any mutation on the table "news"
-"""
-type news_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [news!]!
-}
-"""
 columns and relationships of "note_replies"
 """
 type note_replies {
@@ -5342,6 +5342,19 @@ type note_replies {
   An object relationship
   """
   note: notes!
+}
+"""
+response of any mutation on the table "note_replies"
+"""
+type note_replies_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [note_replies!]!
 }
 """
 aggregated selection of "note_replies"
@@ -5375,19 +5388,6 @@ type note_replies_aggregate_fields {
   count(columns: [note_replies_select_column!], distinct: Boolean): Int!
   max: note_replies_max_fields
   min: note_replies_min_fields
-}
-"""
-response of any mutation on the table "note_replies"
-"""
-type note_replies_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [note_replies!]!
 }
 """
 columns and relationships of "notes"
@@ -5456,6 +5456,19 @@ type notes {
   ): note_replies_aggregate!
 }
 """
+response of any mutation on the table "notes"
+"""
+type notes_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [notes!]!
+}
+"""
 aggregated selection of "notes"
 """
 type notes_aggregate {
@@ -5487,19 +5500,6 @@ type notes_aggregate_fields {
   min: notes_min_fields
 }
 """
-response of any mutation on the table "notes"
-"""
-type notes_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [notes!]!
-}
-"""
 columns and relationships of "postgis_locations"
 """
 type postgis_locations {
@@ -5509,6 +5509,19 @@ type postgis_locations {
   geog: geography!
   area: geometry!
   nullable_geom: geometry
+}
+"""
+response of any mutation on the table "postgis_locations"
+"""
+type postgis_locations_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [postgis_locations!]!
 }
 """
 aggregated selection of "postgis_locations"
@@ -5540,19 +5553,6 @@ type postgis_locations_aggregate_fields {
   min: postgis_locations_min_fields
 }
 """
-response of any mutation on the table "postgis_locations"
-"""
-type postgis_locations_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [postgis_locations!]!
-}
-"""
 columns and relationships of "published_news"
 """
 type publishedNews {
@@ -5571,6 +5571,19 @@ type publishedNews {
   An object relationship
   """
   department: departments
+}
+"""
+response of any mutation on the table "published_news"
+"""
+type publishedNews_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [publishedNews!]!
 }
 """
 aggregated selection of "published_news"
@@ -5612,19 +5625,6 @@ type publishedNews_aggregate_fields {
   min: publishedNews_min_fields
 }
 """
-response of any mutation on the table "published_news"
-"""
-type publishedNews_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [publishedNews!]!
-}
-"""
 columns and relationships of "user_departments"
 """
 type user_departments {
@@ -5641,6 +5641,19 @@ type user_departments {
   An object relationship
   """
   user: users!
+}
+"""
+response of any mutation on the table "user_departments"
+"""
+type user_departments_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [user_departments!]!
 }
 """
 aggregated selection of "user_departments"
@@ -5674,19 +5687,6 @@ type user_departments_aggregate_fields {
   count(columns: [user_departments_select_column!], distinct: Boolean): Int!
   max: user_departments_max_fields
   min: user_departments_min_fields
-}
-"""
-response of any mutation on the table "user_departments"
-"""
-type user_departments_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [user_departments!]!
 }
 """
 columns and relationships of "storage.buckets"
@@ -5758,6 +5758,19 @@ type buckets {
     """
     where: files_bool_exp
   ): files_aggregate!
+}
+"""
+response of any mutation on the table "storage.buckets"
+"""
+type buckets_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [buckets!]!
 }
 """
 aggregated selection of "storage.buckets"
@@ -5873,19 +5886,6 @@ type buckets_aggregate_fields {
   variance: buckets_variance_fields
 }
 """
-response of any mutation on the table "storage.buckets"
-"""
-type buckets_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [buckets!]!
-}
-"""
 columns and relationships of "storage.files"
 """
 type files {
@@ -5913,6 +5913,19 @@ type files {
   An object relationship
   """
   department_file: department_files
+}
+"""
+response of any mutation on the table "storage.files"
+"""
+type files_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [files!]!
 }
 """
 aggregated selection of "storage.files"
@@ -6018,19 +6031,6 @@ type files_aggregate_fields {
   variance: files_variance_fields
 }
 """
-response of any mutation on the table "storage.files"
-"""
-type files_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [files!]!
-}
-"""
 columns and relationships of "storage.virus"
 """
 type virus {
@@ -6050,6 +6050,19 @@ type virus {
   An object relationship
   """
   file: files!
+}
+"""
+response of any mutation on the table "storage.virus"
+"""
+type virus_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [virus!]!
 }
 """
 aggregated selection of "storage.virus"
@@ -6089,19 +6102,6 @@ type virus_aggregate_fields {
   count(columns: [virus_select_column!], distinct: Boolean): Int!
   max: virus_max_fields
   min: virus_min_fields
-}
-"""
-response of any mutation on the table "storage.virus"
-"""
-type virus_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [virus!]!
 }
 type query_root {
   """

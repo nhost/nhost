@@ -27,8 +27,8 @@ vi.mock('next/router', () => ({
   useRouter: mocks.useRouter,
 }));
 
-vi.mock('@uiw/react-codemirror', () => ({
-  default: ({
+vi.mock('@/components/ui/v3/code-editor', () => ({
+  CodeEditor: ({
     value,
     onChange,
     readOnly,

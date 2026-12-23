@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -294,6 +296,53 @@ var (
 	errEventWriteFailed = errors.New("event write failed")
 	errExecForTest      = errors.New("exec failed")
 )
+
+func TestExecuteToolSchemaGuidance(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "private endpoint details", http.StatusBadGateway)
+	}))
+	t.Cleanup(srv.Close)
+
+	registry := tool.NewRegistry()
+	mustRegister(
+		t,
+		registry,
+		tool.NewGraphQLGetSchema(tool.GraphQLConfig{URL: srv.URL, Headers: nil}),
+	)
+
+	tests := []struct {
+		name string
+		args string
+		hint string
+	}{
+		{name: "wrapped type", args: `{"types":["[Item]!"]}`, hint: "bare names"},
+		{name: "bad depth", args: `{"types":["Item"],"depth":6}`, hint: "between 1 and 5"},
+		{
+			name: "too many names",
+			args: `{"types":[` + strings.Repeat(`"T",`, 16) + `"T"]}`,
+			hint: "at most 16 names",
+		},
+		{name: "endpoint error", args: `{"types":["Item"]}`, hint: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			call := provider.ToolCall{ID: "tc", Name: "graphql_get_schema", Arguments: tt.args}
+
+			got := executeTool(t.Context(), call, registry, slog.Default())
+			if tt.hint == "" {
+				if got.status != statusFailed || got.Content != toolExecutionFailMsg {
+					t.Errorf("expected masked failure, got %s: %q", got.status, got.Content)
+				}
+			} else if got.status != statusCompleted || !strings.Contains(got.Content, tt.hint) {
+				t.Errorf("expected hint %q, got %s: %q", tt.hint, got.status, got.Content)
+			}
+		})
+	}
+}
 
 func TestExecuteToolCalls(t *testing.T) {
 	t.Parallel()

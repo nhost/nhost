@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nhost/nhost/cli/clienv"
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 	"github.com/nhost/nhost/services/constellation/connector/remoteschema"
 	"github.com/urfave/cli/v3"
 	"github.com/vektah/gqlparser/v2"
@@ -153,7 +154,7 @@ func generate(ctx context.Context, url string, doer remoteschema.HTTPDoer) ([]by
 		return nil, fmt.Errorf("validating canonical SDL: %w", err)
 	}
 
-	return result.Bytes(), nil
+	return graphqlschema.CleanSDL(result.Bytes()), nil
 }
 
 func hasQueries(root *ast.Definition) bool {

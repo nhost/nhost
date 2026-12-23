@@ -20,6 +20,7 @@ let
       ../../vendor
       ../../.golangci.yaml
       ../../govulncheck.yaml
+      (fs.fileFilter (f: f.hasExt "go") ../../internal/lib/graphqlschema)
       (fs.fileFilter (f: f.hasExt "go") ./.)
       (fs.fileFilter (f: f.hasExt "go") ../../internal/lib/pgmigrate)
       ./gqlgenc.yml
