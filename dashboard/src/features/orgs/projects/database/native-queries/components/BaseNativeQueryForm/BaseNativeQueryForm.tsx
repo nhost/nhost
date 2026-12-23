@@ -1,12 +1,12 @@
 import { PostgreSQL, sql } from '@codemirror/lang-sql';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { githubDark, githubLight } from '@uiw/codemirror-theme-github';
-import CodeMirror from '@uiw/react-codemirror';
 import { ExpandIcon, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { DiscardChangesDialog } from '@/components/common/DiscardChangesDialog';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
+import { CodeEditor } from '@/components/ui/v3/code-editor';
 import { Combobox } from '@/components/ui/v3/combobox';
 import { CommandItem } from '@/components/ui/v3/command';
 import {
@@ -211,7 +211,7 @@ export default function BaseNativeQueryForm({
                 name="code"
                 render={({ field }) => (
                   <div className="relative">
-                    <CodeMirror
+                    <CodeEditor
                       aria-label="SQL"
                       value={field.value}
                       height="180px"
@@ -244,7 +244,7 @@ export default function BaseNativeQueryForm({
                           </DialogDescription>
                         </DialogHeader>
                         <div className="min-h-0 flex-1 overflow-hidden">
-                          <CodeMirror
+                          <CodeEditor
                             aria-label="Expanded SQL editor"
                             value={field.value}
                             height="100%"

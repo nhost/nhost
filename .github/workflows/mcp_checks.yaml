@@ -22,6 +22,9 @@ on:
       - "internal/lib/**"
       - "vendor/**"
 
+      # GraphQL client and operation validation imported by MCP
+      - "cli/mcp/graphql/**"
+
       # mcp
       - "services/mcp/**"
   merge_group:
@@ -49,6 +52,7 @@ jobs:
         go.sum
         internal/lib/**
         vendor/**
+        cli/mcp/graphql/**
         services/mcp/**
 
   check-permissions:

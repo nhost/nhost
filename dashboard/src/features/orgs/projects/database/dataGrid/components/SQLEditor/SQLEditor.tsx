@@ -2,13 +2,14 @@
 
 import { PostgreSQL, sql } from '@codemirror/lang-sql';
 import { githubDark, githubLight } from '@uiw/codemirror-theme-github';
-import CodeMirror, { keymap, Prec } from '@uiw/react-codemirror';
+import { keymap, Prec } from '@uiw/react-codemirror';
 import { InfoIcon, PlayIcon, XIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useResizable } from 'react-resizable-layout';
 import { Pagination } from '@/components/common/Pagination';
 import { Alert } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
+import { CodeEditor } from '@/components/ui/v3/code-editor';
 import { Input } from '@/components/ui/v3/input';
 import { Label } from '@/components/ui/v3/label';
 import {
@@ -217,7 +218,8 @@ export default function SQLEditor({
         </div>
       </div>
 
-      <CodeMirror
+      <CodeEditor
+        aria-label="SQL editor"
         value={sqlCode}
         height="100%"
         className="min-h-[100px] flex-1 overflow-y-auto"

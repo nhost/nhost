@@ -20,6 +20,7 @@ let
       ../vendor
       ../.golangci.yaml
       ../govulncheck.yaml
+      (fs.fileFilter (f: f.hasExt "go") ../internal/lib/graphqlschema)
       (fs.fileFilter (f: f.hasExt "go") ./.)
       ./get_access_token.sh
       ./cert.sh
@@ -47,7 +48,6 @@ let
       ./mcp/resources/cloud_schema-with-mutations.graphql
       ./mcp/resources/nhost_toml_schema.cue
       ./cmd/mcp/testdata
-      ./mcp/graphql/testdata
 
       # constellation (used by `nhost schema` for SDL dump/diff)
       (fs.fileFilter (f: f.hasExt "go") ../services/constellation)

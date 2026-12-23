@@ -11,6 +11,8 @@ let
     fileset = pkgs.lib.fileset.unions [
       ../.github
       ../build/makefiles
+      ../dashboard/e2e/docs-screenshots/capture.sh
+      ../dashboard/e2e/docs-screenshots/screenshots.py
       ../nixops/lib/go/go.nix
       ../services/mcp/Makefile
       ../services/functions/Makefile
@@ -32,12 +34,16 @@ pkgs.runCommand "check-ci"
       actionlint
       bash
       coreutils
+      diffutils
       findutils
       gnugrep
       gnumake
       gnused
       jq
-      (python3.withPackages (p: [ p.pyyaml ]))
+      (python3.withPackages (p: [
+        p.pillow
+        p.pyyaml
+      ]))
       shellcheck
       zip
     ];
@@ -56,7 +62,7 @@ pkgs.runCommand "check-ci"
       .github/workflows/wf_deploy_vercel.yaml \
       .github/workflows/dashboard_wf_e2e_staging.yaml \
       .github/workflows/*checks.yaml
-    shellcheck .github/actions/cache-nix/cache.sh
+    shellcheck .github/actions/cache-nix/cache.sh dashboard/e2e/docs-screenshots/*.sh
     python3 .github/actions/cache-nix/test_cache.py
     python3 -m unittest discover -s ci/tests -p 'test_*.py'
 

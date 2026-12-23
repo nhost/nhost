@@ -125,6 +125,7 @@ export default function JsonRuleEditor({ name }: JsonRuleEditorProps) {
     <div className="relative mb-2">
       <Textarea
         ref={textareaRef}
+        aria-label="Permission rule JSON"
         rows={1}
         spellCheck={false}
         value={displayed}

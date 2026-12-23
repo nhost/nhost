@@ -14,8 +14,8 @@ import { BaseNativeQueryForm, createNativeQueryFormSchema } from './index';
 
 Element.prototype.scrollIntoView = vi.fn();
 
-vi.mock('@uiw/react-codemirror', () => ({
-  default: ({ value }: { value?: string }) =>
+vi.mock('@/components/ui/v3/code-editor', () => ({
+  CodeEditor: ({ value }: { value?: string }) =>
     createElement('div', {
       'data-testid': 'sql-editor',
       'data-value': value,

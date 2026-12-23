@@ -25,6 +25,7 @@ Hybrid Go + TypeScript monorepo containing Nhost's open-source services, SDK, CL
 
 - `internal/lib/oapi` - shared OpenAPI middleware and utilities
 - `internal/lib/serve` - runs standalone and combined services on one HTTP server. On shutdown, services drain independently under a shared budget. Each service waits for its handlers, stops its worker, and closes its resources.
+- `internal/lib/graphqlschema` - GraphQL introspection, description search, and depth-limited SDL for the CLI, MCP, and AI agents
 - `internal/lib/clidocs` - CLI documentation generation
 - `internal/lib/clienv` - loads typed engine and service settings from CLI flag definitions and reports which environment variables supplied them
 - `internal/lib/pgmigrate` - target-oriented PostgreSQL migrations with immutable database-backed SQL catalogs

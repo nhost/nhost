@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -182,7 +183,7 @@ func TestSubset(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			output := formatDocument(doc)
+			output := graphqlschema.Format(doc)
 			checkSubsetGolden(t, tt.golden, output)
 
 			if tt.validate {
@@ -230,7 +231,7 @@ func TestSubsetDoesNotMutate(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		output := formatDocument(doc)
+		output := graphqlschema.Format(doc)
 		if previous != nil && !bytes.Equal(previous, output) {
 			t.Fatal("repeated subset selection changed output")
 		}
@@ -247,7 +248,7 @@ func TestSubsetDoesNotMutate(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !bytes.Equal(previous, formatDocument(reordered)) {
+	if !bytes.Equal(previous, graphqlschema.Format(reordered)) {
 		t.Fatal("name order or duplicates changed output")
 	}
 
