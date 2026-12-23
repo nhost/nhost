@@ -12,6 +12,7 @@
 package schemamerge
 
 import (
+	"cmp"
 	"fmt"
 	"reflect"
 	"slices"
@@ -100,6 +101,7 @@ func MergeConnectorSchema(
 	connectorName string,
 	fieldToConnector map[string]string,
 	typeToConnectors map[string][]string,
+	scalarNames map[string]string,
 ) error {
 	roots := defaultRoots(schema, combinedSchema)
 
@@ -109,12 +111,13 @@ func MergeConnectorSchema(
 		combinedSchema,
 		connectorName,
 		typeToConnectors,
+		scalarNames,
 	)
 	if err != nil {
 		return err
 	}
 
-	if err := mergeSchemaElements(combinedSchema, schema); err != nil {
+	if err := mergeSchemaElements(combinedSchema, schema, scalarNames); err != nil {
 		return err
 	}
 
@@ -148,6 +151,7 @@ func separateRootTypes(
 	combinedSchema *graph.Schema,
 	connectorName string,
 	typeToConnectors map[string][]string,
+	scalarNames map[string]string,
 ) ([]*graph.ObjectType, error) {
 	rootTypeNames := make(map[string]int, len(roots))
 	for i, r := range roots {
@@ -188,7 +192,7 @@ func separateRootTypes(
 
 		existing, ok := seen[typ.Name]
 		if ok {
-			if !objectsEqual(existing, typ) {
+			if !objectsEqual(existing, typ, scalarNames) {
 				return nil, fmt.Errorf("%w: %q", ErrConflictingObject, typ.Name)
 			}
 
@@ -223,7 +227,10 @@ func addTypeOwner(typeToConnectors map[string][]string, typeName, connectorName 
 // the other named elements deduplicate only when structurally identical.
 // MergeConnectorSchema returns conflict errors unchanged; the composer layer adds
 // incoming-connector context when recording role inconsistencies.
-func mergeSchemaElements(combinedSchema, schema *graph.Schema) error {
+func mergeSchemaElements(
+	combinedSchema, schema *graph.Schema,
+	scalarNames map[string]string,
+) error {
 	combinedSchema.Scalars = mergeScalars(combinedSchema.Scalars, schema.Scalars)
 
 	var err error
@@ -233,7 +240,7 @@ func mergeSchemaElements(combinedSchema, schema *graph.Schema) error {
 		return err
 	}
 
-	combinedSchema.Inputs, err = mergeInputs(combinedSchema.Inputs, schema.Inputs)
+	combinedSchema.Inputs, err = mergeInputs(combinedSchema.Inputs, schema.Inputs, scalarNames)
 	if err != nil {
 		return err
 	}
@@ -241,6 +248,7 @@ func mergeSchemaElements(combinedSchema, schema *graph.Schema) error {
 	combinedSchema.Interfaces, err = mergeInterfaces(
 		combinedSchema.Interfaces,
 		schema.Interfaces,
+		scalarNames,
 	)
 	if err != nil {
 		return err
@@ -254,6 +262,7 @@ func mergeSchemaElements(combinedSchema, schema *graph.Schema) error {
 	combinedSchema.Directives, err = mergeDirectives(
 		combinedSchema.Directives,
 		schema.Directives,
+		scalarNames,
 	)
 	if err != nil {
 		return err
@@ -479,6 +488,7 @@ func enumsEqual(a, b *graph.EnumType) bool {
 // unchanged, and callers that surface it directly should add connector context.
 func mergeInputs(
 	existing, other []*graph.InputObjectType,
+	scalarNames map[string]string,
 ) ([]*graph.InputObjectType, error) {
 	seen := make(map[string]*graph.InputObjectType)
 	for _, i := range existing {
@@ -487,7 +497,7 @@ func mergeInputs(
 
 	for _, i := range other {
 		if existingInput, ok := seen[i.Name]; ok {
-			if !inputsEqual(existingInput, i) {
+			if !inputsEqual(existingInput, i, scalarNames) {
 				return nil, fmt.Errorf(
 					"%w: %q",
 					ErrConflictingInput, i.Name,
@@ -507,7 +517,7 @@ func mergeInputs(
 // inputsEqual checks if two inputs have the same fields (by name and type).
 // Order-independent: fields are compared via a name->type map, so reordered
 // fields compare equal.
-func inputsEqual(a, b *graph.InputObjectType) bool {
+func inputsEqual(a, b *graph.InputObjectType, scalarNames map[string]string) bool {
 	if len(a.Fields) != len(b.Fields) {
 		return false
 	}
@@ -518,13 +528,13 @@ func inputsEqual(a, b *graph.InputObjectType) bool {
 		return false
 	}
 
-	fieldsA := make(map[string]string)
+	fieldsA := make(map[string]*graph.Type)
 	for _, f := range a.Fields {
-		fieldsA[f.Name] = typeToString(f.Type)
+		fieldsA[f.Name] = f.Type
 	}
 
 	for _, f := range b.Fields {
-		if typeStr, ok := fieldsA[f.Name]; !ok || typeStr != typeToString(f.Type) {
+		if typ, ok := fieldsA[f.Name]; !ok || !sameType(typ, f.Type, scalarNames) {
 			return false
 		}
 	}
@@ -537,6 +547,7 @@ func inputsEqual(a, b *graph.InputObjectType) bool {
 // lower-context redeclaration failure.
 func mergeInterfaces(
 	existing, other []*graph.InterfaceType,
+	scalarNames map[string]string,
 ) ([]*graph.InterfaceType, error) {
 	seen := make(map[string]*graph.InterfaceType)
 	for _, iface := range existing {
@@ -546,7 +557,7 @@ func mergeInterfaces(
 	for _, iface := range other {
 		existingInterface, ok := seen[iface.Name]
 		if ok {
-			if !interfacesEqual(existingInterface, iface) {
+			if !interfacesEqual(existingInterface, iface, scalarNames) {
 				return nil, fmt.Errorf("%w: %q", ErrConflictingInterface, iface.Name)
 			}
 
@@ -591,6 +602,7 @@ func mergeUnions(existing, other []*graph.UnionType) ([]*graph.UnionType, error)
 // a lower-context redeclaration failure.
 func mergeDirectives(
 	existing, other []*graph.DirectiveDefinition,
+	scalarNames map[string]string,
 ) ([]*graph.DirectiveDefinition, error) {
 	seen := make(map[string]*graph.DirectiveDefinition)
 	for _, directive := range existing {
@@ -600,7 +612,7 @@ func mergeDirectives(
 	for _, directive := range other {
 		existingDirective, ok := seen[directive.Name]
 		if ok {
-			if !directivesEqual(existingDirective, directive) {
+			if !directivesEqual(existingDirective, directive, scalarNames) {
 				return nil, fmt.Errorf("%w: %q", ErrConflictingDirective, directive.Name)
 			}
 
@@ -617,8 +629,8 @@ func mergeDirectives(
 // objectsEqual checks if two object types have the same fields, implemented
 // interfaces, and applied directives. Field and interface order does not
 // matter.
-func objectsEqual(a, b *graph.ObjectType) bool {
-	return fieldsEqual(a.Fields, b.Fields) &&
+func objectsEqual(a, b *graph.ObjectType, scalarNames map[string]string) bool {
+	return fieldsEqual(a.Fields, b.Fields, scalarNames) &&
 		stringSetsEqual(a.Interfaces, b.Interfaces) &&
 		appliedDirectivesEqual(a.Directives, b.Directives)
 }
@@ -626,8 +638,8 @@ func objectsEqual(a, b *graph.ObjectType) bool {
 // interfacesEqual checks if two interfaces have the same fields, implemented
 // interfaces, and applied directives. Field and interface order does not
 // matter.
-func interfacesEqual(a, b *graph.InterfaceType) bool {
-	return fieldsEqual(a.Fields, b.Fields) &&
+func interfacesEqual(a, b *graph.InterfaceType, scalarNames map[string]string) bool {
+	return fieldsEqual(a.Fields, b.Fields, scalarNames) &&
 		stringSetsEqual(a.Interfaces, b.Interfaces) &&
 		appliedDirectivesEqual(a.Directives, b.Directives)
 }
@@ -641,13 +653,13 @@ func unionsEqual(a, b *graph.UnionType) bool {
 // directivesEqual checks if two directive definitions have the same
 // repeatability, allowed locations, and argument signatures. Location and
 // argument order does not matter.
-func directivesEqual(a, b *graph.DirectiveDefinition) bool {
+func directivesEqual(a, b *graph.DirectiveDefinition, scalarNames map[string]string) bool {
 	return a.Repeatable == b.Repeatable &&
 		directiveLocationSetsEqual(a.Locations, b.Locations) &&
-		argumentsEqual(a.Arguments, b.Arguments)
+		argumentsEqual(a.Arguments, b.Arguments, scalarNames)
 }
 
-func fieldsEqual(a, b []*graph.Field) bool {
+func fieldsEqual(a, b []*graph.Field, scalarNames map[string]string) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -659,8 +671,8 @@ func fieldsEqual(a, b []*graph.Field) bool {
 
 	for _, fieldB := range b {
 		fieldA, ok := fieldsA[fieldB.Name]
-		if !ok || typeToString(fieldA.Type) != typeToString(fieldB.Type) ||
-			!argumentsEqual(fieldA.Arguments, fieldB.Arguments) ||
+		if !ok || !sameType(fieldA.Type, fieldB.Type, scalarNames) ||
+			!argumentsEqual(fieldA.Arguments, fieldB.Arguments, scalarNames) ||
 			!appliedDirectivesEqual(fieldA.Directives, fieldB.Directives) {
 			return false
 		}
@@ -669,7 +681,7 @@ func fieldsEqual(a, b []*graph.Field) bool {
 	return true
 }
 
-func argumentsEqual(a, b []*graph.Argument) bool {
+func argumentsEqual(a, b []*graph.Argument, scalarNames map[string]string) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -681,7 +693,7 @@ func argumentsEqual(a, b []*graph.Argument) bool {
 
 	for _, argB := range b {
 		argA, ok := argsA[argB.Name]
-		if !ok || typeToString(argA.Type) != typeToString(argB.Type) ||
+		if !ok || !sameType(argA.Type, argB.Type, scalarNames) ||
 			!stringPointersEqual(argA.DefaultValue, argB.DefaultValue) ||
 			!appliedDirectivesEqual(argA.Directives, argB.Directives) {
 			return false
@@ -786,6 +798,26 @@ func stringPointersEqual(a, b *string) bool {
 	}
 
 	return *a == *b
+}
+
+// sameType reports whether two types are equal, or become equal once illegal
+// scalar names are published: an upgraded remote Constellation already sends
+// "_text" where a local source has "text[]".
+func sameType(a, b *graph.Type, scalarNames map[string]string) bool {
+	if typeToString(a) == typeToString(b) {
+		return true
+	}
+
+	for a != nil && b != nil && a.NonNull == b.NonNull {
+		if a.Elem == nil && b.Elem == nil {
+			return cmp.Or(scalarNames[a.NamedType], a.NamedType) ==
+				cmp.Or(scalarNames[b.NamedType], b.NamedType)
+		}
+
+		a, b = a.Elem, b.Elem
+	}
+
+	return false
 }
 
 // typeToString converts a graph.Type to a string representation for comparison.

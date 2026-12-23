@@ -193,7 +193,7 @@ func validateRootFieldsTestSchema(t *testing.T, generated *graph.Schema, role st
 
 	var combined graph.Schema
 	if err := schemamerge.MergeConnectorSchema(
-		generated, &combined, "default", make(map[string]string), nil,
+		generated, &combined, "default", make(map[string]string), nil, nil,
 	); err != nil {
 		t.Fatalf("merging schema: %v", err)
 	}

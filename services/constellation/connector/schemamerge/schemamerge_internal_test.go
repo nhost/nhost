@@ -140,7 +140,7 @@ func TestInputsEqual(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := inputsEqual(tc.a, tc.b); got != tc.want {
+			if got := inputsEqual(tc.a, tc.b, nil); got != tc.want {
 				t.Errorf("inputsEqual = %v, want %v", got, tc.want)
 			}
 		})
@@ -174,7 +174,7 @@ func TestNamedElementStructuralEquality(t *testing.T) {
 					Name:       "User",
 					Fields:     []*graph.Field{field("name", "String"), field("id", "ID")},
 					Interfaces: []string{"Named", "Node"},
-				},
+				}, nil,
 			),
 			want: true,
 		},
@@ -184,7 +184,7 @@ func TestNamedElementStructuralEquality(t *testing.T) {
 				&graph.ObjectType{Fields: []*graph.Field{field("find", "User", arg("id", "ID"))}},
 				&graph.ObjectType{
 					Fields: []*graph.Field{field("find", "User", arg("id", "String"))},
-				},
+				}, nil,
 			),
 			want: false,
 		},
@@ -195,7 +195,7 @@ func TestNamedElementStructuralEquality(t *testing.T) {
 					Fields:     []*graph.Field{field("id", "ID")},
 					Interfaces: []string{"Node"},
 				},
-				&graph.InterfaceType{Fields: []*graph.Field{field("id", "ID")}},
+				&graph.InterfaceType{Fields: []*graph.Field{field("id", "ID")}}, nil,
 			),
 			want: false,
 		},
@@ -225,7 +225,7 @@ func TestNamedElementStructuralEquality(t *testing.T) {
 						graph.LocationFieldDefinition,
 					},
 					Repeatable: true,
-				},
+				}, nil,
 			),
 			want: true,
 		},
@@ -233,7 +233,7 @@ func TestNamedElementStructuralEquality(t *testing.T) {
 			name: "directives differ on repeatable",
 			got: directivesEqual(
 				&graph.DirectiveDefinition{Repeatable: true},
-				&graph.DirectiveDefinition{Repeatable: false},
+				&graph.DirectiveDefinition{Repeatable: false}, nil,
 			),
 			want: false,
 		},
@@ -399,7 +399,7 @@ func TestMergeInputs(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := mergeInputs(tc.existing, tc.other)
+			got, err := mergeInputs(tc.existing, tc.other, nil)
 			if tc.wantErr != "" {
 				if err == nil {
 					t.Fatalf("expected error containing %q, got nil", tc.wantErr)
@@ -721,7 +721,7 @@ func TestSeparateRootTypes(t *testing.T) {
 				roots,
 				combinedSchema,
 				"db",
-				typeToConnectors,
+				typeToConnectors, nil,
 			)
 			if err != nil {
 				t.Fatalf("separateRootTypes returned error: %v", err)
@@ -758,7 +758,7 @@ func TestSeparateRootTypes_ObjectDedupOrConflict(t *testing.T) {
 		defaultRoots(identical, combined),
 		combined,
 		"db2",
-		typeToConnectors,
+		typeToConnectors, nil,
 	)
 	if err != nil {
 		t.Fatalf("identical object should deduplicate: %v", err)
@@ -788,7 +788,7 @@ func TestSeparateRootTypes_ObjectDedupOrConflict(t *testing.T) {
 		defaultRoots(conflicting, combined),
 		combined,
 		"db2",
-		typeToConnectors,
+		typeToConnectors, nil,
 	)
 	if !errors.Is(err, ErrConflictingObject) {
 		t.Fatalf("expected ErrConflictingObject, got %v", err)
@@ -955,7 +955,7 @@ func TestMergeSchemaElements(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := mergeSchemaElements(tc.combined, tc.other)
+			err := mergeSchemaElements(tc.combined, tc.other, nil)
 			if tc.wantErr != "" {
 				if err == nil {
 					t.Fatalf("expected error containing %q, got nil", tc.wantErr)
