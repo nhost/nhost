@@ -69,6 +69,7 @@ describe('/api/discord-announce', () => {
     server.resetHandlers();
     discordMessages.length = 0;
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -121,12 +122,21 @@ describe('/api/discord-announce', () => {
     expect(discordMessages).toHaveLength(6);
   });
 
-  it('does nothing when no webhook is configured', async () => {
-    vi.stubEnv('DISCORD_LOGGING_WEBHOOK_URL', '');
+  it.each([
+    ['warns on the Nhost platform', 'true', 1],
+    ['stays silent outside the Nhost platform', 'false', 0],
+  ])(
+    'sends nothing and %s when no webhook is configured',
+    async (_, platform, expectedWarnings) => {
+      const consoleWarn = vi.spyOn(console, 'warn').mockReturnValue();
+      vi.stubEnv('NEXT_PUBLIC_NHOST_PLATFORM', platform);
+      vi.stubEnv('DISCORD_LOGGING_WEBHOOK_URL', '');
 
-    expect(await callApi({ token: 'user-5' })).toBe(204);
-    expect(discordMessages).toHaveLength(0);
-  });
+      expect(await callApi({ token: 'user-5' })).toBe(204);
+      expect(discordMessages).toHaveLength(0);
+      expect(consoleWarn).toHaveBeenCalledTimes(expectedWarnings);
+    },
+  );
 
   it('reports a Discord failure without logging the webhook URL', async () => {
     const consoleError = vi.spyOn(console, 'error').mockReturnValue();
@@ -135,6 +145,23 @@ describe('/api/discord-announce', () => {
     );
 
     expect(await callApi({ token: 'user-6' })).toBe(502);
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
+      'secret-token',
+    );
+  });
+
+  it('redacts a malformed webhook URL from the logged error', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    vi.stubEnv('DISCORD_LOGGING_WEBHOOK_URL', `"${WEBHOOK_URL}"`);
+    // MSW resolves unparseable URLs against jsdom's location, which the server
+    // does not have.
+    vi.stubGlobal('location', undefined);
+
+    expect(await callApi({ token: 'user-8' })).toBe(502);
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      'Failed to announce on Discord:',
+      expect.stringContaining('<redacted>'),
+    );
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
       'secret-token',
     );
