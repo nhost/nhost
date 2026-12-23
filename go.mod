@@ -41,7 +41,7 @@ require (
 	github.com/lmittmann/tint v1.1.2
 	github.com/mark3labs/mcp-go v1.5.1-0.20261109144041-2f5b9637ea84
 	github.com/mattn/go-sqlite3 v1.14.22
-	github.com/nhost/be v0.0.0-20261219215459-c8be5ccec69f
+	github.com/nhost/be v0.0.0-20261223094641-ef3345341c33
 	github.com/oapi-codegen/runtime v1.10.0
 	github.com/openai/openai-go v1.12.0
 	github.com/pb33f/libopenapi v0.21.12

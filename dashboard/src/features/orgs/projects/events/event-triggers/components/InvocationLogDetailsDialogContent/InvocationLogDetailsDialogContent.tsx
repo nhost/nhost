@@ -48,7 +48,10 @@ export default function InvocationLogDetailsDialogContent({
                 <span className="font-medium text-muted-foreground text-sm">
                   ID:
                 </span>
-                <span className="font-mono text-foreground text-sm">
+                <span
+                  data-testid="invocation-id"
+                  className="font-mono text-foreground text-sm"
+                >
                   {log?.id}
                 </span>
               </div>
@@ -56,7 +59,10 @@ export default function InvocationLogDetailsDialogContent({
                 <span className="font-medium text-muted-foreground text-sm">
                   Event ID:
                 </span>
-                <span className="font-mono text-foreground text-sm">
+                <span
+                  data-testid="invocation-event-id"
+                  className="font-mono text-foreground text-sm"
+                >
                   {log?.event_id}
                 </span>
               </div>
@@ -72,7 +78,10 @@ export default function InvocationLogDetailsDialogContent({
                 <span className="font-medium text-muted-foreground text-sm">
                   Created:
                 </span>
-                <span className="font-mono text-foreground text-sm">
+                <span
+                  data-testid="invocation-created-at"
+                  className="font-mono text-foreground text-sm"
+                >
                   {log?.created_at}
                 </span>
               </div>

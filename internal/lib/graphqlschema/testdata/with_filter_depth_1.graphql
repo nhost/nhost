@@ -1,0 +1,998 @@
+schema {
+  query: query_root
+  mutation: mutation_root
+}
+type query_root {
+  """
+  fetch data from the table: "apps" using primary key columns
+  """
+  app(id: uuid!): apps
+  """
+  An array relationship
+  """
+  apps(
+    """
+    distinct select on columns
+    """
+    distinct_on: [apps_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [apps_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: apps_bool_exp
+  ): [apps!]!
+}
+"""
+mutation root
+"""
+type mutation_root {
+  """
+  update single row of the table: "apps"
+  """
+  updateApp(
+    """
+    append existing jsonb value of filtered columns with new jsonb value
+    """
+    _append: apps_append_input
+
+    """
+    delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+    """
+    _delete_at_path: apps_delete_at_path_input
+
+    """
+    delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+    """
+    _delete_elem: apps_delete_elem_input
+
+    """
+    delete key/value pair or string element. key/value pairs are matched based on their key value
+    """
+    _delete_key: apps_delete_key_input
+
+    """
+    increments the numeric columns with given value of the filtered values
+    """
+    _inc: apps_inc_input
+
+    """
+    prepend existing jsonb value of filtered columns with new jsonb value
+    """
+    _prepend: apps_prepend_input
+
+    """
+    sets the columns of the filtered rows to the given values
+    """
+    _set: apps_set_input
+  pk_columns: apps_pk_columns_input!): apps
+  updateConfig(appID: uuid!, config: ConfigConfigUpdateInput!): ConfigConfig!
+}
+scalar Boolean
+"""
+main entrypoint to the configuration
+"""
+type ConfigConfig {
+  """
+  Configuration for graphite service
+  """
+  ai: ConfigAI
+  """
+  Configuration for auth service
+  """
+  auth: ConfigAuth
+  """
+  Configuration for functions service
+  """
+  functions: ConfigFunctions
+  """
+  Global configuration that applies to all services
+  """
+  global: ConfigGlobal
+  """
+  Advanced configuration for GraphQL
+  """
+  graphql: ConfigGraphql
+  """
+  Configuration for hasura
+  """
+  hasura: ConfigHasura!
+  """
+  Configuration for observability service
+  """
+  observability: ConfigObservability!
+  """
+  Configuration for postgres service
+  """
+  postgres: ConfigPostgres!
+  """
+  Configuration for third party providers like SMTP, SMS, etc.
+  """
+  provider: ConfigProvider
+  """
+  Configuration for storage service
+  """
+  storage: ConfigStorage
+}
+input ConfigConfigUpdateInput {
+  ai: ConfigAIUpdateInput
+  auth: ConfigAuthUpdateInput
+  functions: ConfigFunctionsUpdateInput
+  global: ConfigGlobalUpdateInput
+  graphql: ConfigGraphqlUpdateInput
+  hasura: ConfigHasuraUpdateInput
+  observability: ConfigObservabilityUpdateInput
+  postgres: ConfigPostgresUpdateInput
+  provider: ConfigProviderUpdateInput
+  storage: ConfigStorageUpdateInput
+}
+scalar Int
+scalar String
+"""
+select columns of table "app_state_history"
+"""
+enum appStateHistory_select_column {
+  """
+  column name
+  """
+  appId
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  message
+  """
+  column name
+  """
+  stateId
+}
+"""
+These are your projects
+"""
+type apps {
+  appSecrets: [ConfigEnvironmentVariable!]!
+  """
+  An array relationship
+  """
+  appStates(
+    """
+    distinct select on columns
+    """
+    distinct_on: [appStateHistory_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [appStateHistory_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: appStateHistory_bool_exp
+  ): [appStateHistory!]!
+  """
+  An aggregate relationship
+  """
+  appStates_aggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [appStateHistory_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [appStateHistory_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: appStateHistory_bool_exp
+  ): appStateHistory_aggregate!
+  automaticDeploys: Boolean!
+  """
+  An array relationship
+  """
+  backups(
+    """
+    distinct select on columns
+    """
+    distinct_on: [backups_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [backups_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: backups_bool_exp
+  ): [backups!]!
+  """
+  An aggregate relationship
+  """
+  backups_aggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [backups_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [backups_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: backups_bool_exp
+  ): backups_aggregate!
+  """
+  An object relationship
+  """
+  billingDedicatedCompute: billing_dedicated_compute
+  """
+  An object relationship
+  """
+  billingSubscriptions: billing_subscriptions
+  config(resolve: Boolean!): ConfigConfig
+  createdAt: timestamptz!
+  """
+  An object relationship
+  """
+  creator: users
+  creatorUserId: uuid
+  currentState: Int
+  """
+  An array relationship
+  """
+  deployments(
+    """
+    distinct select on columns
+    """
+    distinct_on: [deployments_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [deployments_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: deployments_bool_exp
+  ): [deployments!]!
+  """
+  An aggregate relationship
+  """
+  deployments_aggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [deployments_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [deployments_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: deployments_bool_exp
+  ): deployments_aggregate!
+  """
+  An object relationship
+  """
+  desiredAppState: appStates!
+  desiredState: Int!
+  """
+  An array relationship
+  """
+  featureFlags(
+    """
+    distinct select on columns
+    """
+    distinct_on: [featureFlags_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [featureFlags_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: featureFlags_bool_exp
+  ): [featureFlags!]!
+  """
+  An aggregate relationship
+  """
+  featureFlags_aggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [featureFlags_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [featureFlags_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: featureFlags_bool_exp
+  ): featureFlags_aggregate!
+  """
+  An object relationship
+  """
+  githubRepository: githubRepositories
+  githubRepositoryId: uuid
+  id: uuid!
+  isLocked: Boolean
+  isLockedReason: String
+  """
+  An object relationship
+  """
+  legacyPlan: plans
+  legacyPlanID: uuid
+  legacyStripeSubscriptionId: String
+  metadataFunctions(
+    """
+    JSON select path
+    """
+    path: String
+  ): jsonb!
+  mimirConfigEnc: String
+  mimirSecretsEnc: String
+  mimirSystemConfigEnc: String
+  name: String!
+  nhostBaseFolder: String!
+  """
+  An object relationship
+  """
+  organization: organizations
+  organizationID: uuid
+  """
+  An object relationship
+  """
+  region: regions!
+  regionId: uuid!
+  repositoryProductionBranch: String!
+  """
+  An array relationship
+  """
+  runServices(
+    """
+    distinct select on columns
+    """
+    distinct_on: [run_service_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [run_service_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: run_service_bool_exp
+  ): [run_service!]!
+  """
+  An aggregate relationship
+  """
+  runServices_aggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [run_service_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [run_service_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: run_service_bool_exp
+  ): run_service_aggregate!
+  slug: String!
+  stateMatch: Boolean
+  subdomain: String!
+  systemConfig: ConfigSystemConfig
+  updatedAt: timestamptz!
+  """
+  An object relationship
+  """
+  workspace: workspaces
+  workspaceId: uuid
+}
+"""
+append existing jsonb value of filtered columns with new jsonb value
+"""
+input apps_append_input {
+  metadataFunctions: jsonb
+}
+"""
+Boolean expression to filter rows from the table "apps". All fields are combined with a logical 'AND'.
+"""
+input apps_bool_exp {
+  _and: [apps_bool_exp!]
+  _not: apps_bool_exp
+  _or: [apps_bool_exp!]
+  appStates: appStateHistory_bool_exp
+  appStates_aggregate: appStateHistory_aggregate_bool_exp
+  automaticDeploys: Boolean_comparison_exp
+  backups: backups_bool_exp
+  backups_aggregate: backups_aggregate_bool_exp
+  billingDedicatedCompute: billing_dedicated_compute_bool_exp
+  billingSubscriptions: billing_subscriptions_bool_exp
+  createdAt: timestamptz_comparison_exp
+  creator: users_bool_exp
+  creatorUserId: uuid_comparison_exp
+  currentState: Int_comparison_exp
+  deployments: deployments_bool_exp
+  deployments_aggregate: deployments_aggregate_bool_exp
+  desiredAppState: appStates_bool_exp
+  desiredState: Int_comparison_exp
+  featureFlags: featureFlags_bool_exp
+  featureFlags_aggregate: featureFlags_aggregate_bool_exp
+  githubRepository: githubRepositories_bool_exp
+  githubRepositoryId: uuid_comparison_exp
+  id: uuid_comparison_exp
+  isLocked: Boolean_comparison_exp
+  isLockedReason: String_comparison_exp
+  legacyPlan: plans_bool_exp
+  legacyPlanID: uuid_comparison_exp
+  legacyStripeSubscriptionId: String_comparison_exp
+  metadataFunctions: jsonb_comparison_exp
+  mimirConfigEnc: String_comparison_exp
+  mimirSecretsEnc: String_comparison_exp
+  mimirSystemConfigEnc: String_comparison_exp
+  name: String_comparison_exp
+  nhostBaseFolder: String_comparison_exp
+  organization: organizations_bool_exp
+  organizationID: uuid_comparison_exp
+  region: regions_bool_exp
+  regionId: uuid_comparison_exp
+  repositoryProductionBranch: String_comparison_exp
+  runServices: run_service_bool_exp
+  runServices_aggregate: run_service_aggregate_bool_exp
+  slug: String_comparison_exp
+  stateMatch: Boolean_comparison_exp
+  subdomain: String_comparison_exp
+  updatedAt: timestamptz_comparison_exp
+  workspace: workspaces_bool_exp
+  workspaceId: uuid_comparison_exp
+}
+"""
+delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+"""
+input apps_delete_at_path_input {
+  metadataFunctions: [String!]
+}
+"""
+delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+"""
+input apps_delete_elem_input {
+  metadataFunctions: Int
+}
+"""
+delete key/value pair or string element. key/value pairs are matched based on their key value
+"""
+input apps_delete_key_input {
+  metadataFunctions: String
+}
+"""
+input type for incrementing numeric columns in table "apps"
+"""
+input apps_inc_input {
+  currentState: Int
+  desiredState: Int
+}
+"""
+Ordering options when selecting data from "apps".
+"""
+input apps_order_by {
+  appStates_aggregate: appStateHistory_aggregate_order_by
+  automaticDeploys: order_by
+  backups_aggregate: backups_aggregate_order_by
+  billingDedicatedCompute: billing_dedicated_compute_order_by
+  billingSubscriptions: billing_subscriptions_order_by
+  createdAt: order_by
+  creator: users_order_by
+  creatorUserId: order_by
+  currentState: order_by
+  deployments_aggregate: deployments_aggregate_order_by
+  desiredAppState: appStates_order_by
+  desiredState: order_by
+  featureFlags_aggregate: featureFlags_aggregate_order_by
+  githubRepository: githubRepositories_order_by
+  githubRepositoryId: order_by
+  id: order_by
+  isLocked: order_by
+  isLockedReason: order_by
+  legacyPlan: plans_order_by
+  legacyPlanID: order_by
+  legacyStripeSubscriptionId: order_by
+  metadataFunctions: order_by
+  mimirConfigEnc: order_by
+  mimirSecretsEnc: order_by
+  mimirSystemConfigEnc: order_by
+  name: order_by
+  nhostBaseFolder: order_by
+  organization: organizations_order_by
+  organizationID: order_by
+  region: regions_order_by
+  regionId: order_by
+  repositoryProductionBranch: order_by
+  runServices_aggregate: run_service_aggregate_order_by
+  slug: order_by
+  stateMatch: order_by
+  subdomain: order_by
+  updatedAt: order_by
+  workspace: workspaces_order_by
+  workspaceId: order_by
+}
+"""
+primary key columns input for table: apps
+"""
+input apps_pk_columns_input {
+  id: uuid!
+}
+"""
+prepend existing jsonb value of filtered columns with new jsonb value
+"""
+input apps_prepend_input {
+  metadataFunctions: jsonb
+}
+"""
+select columns of table "apps"
+"""
+enum apps_select_column {
+  """
+  column name
+  """
+  automaticDeploys
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  creatorUserId
+  """
+  column name
+  """
+  currentState
+  """
+  column name
+  """
+  desiredState
+  """
+  column name
+  """
+  githubRepositoryId
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  isLocked
+  """
+  column name
+  """
+  isLockedReason
+  """
+  column name
+  """
+  legacyPlanID
+  """
+  column name
+  """
+  legacyStripeSubscriptionId
+  """
+  column name
+  """
+  metadataFunctions
+  """
+  column name
+  """
+  mimirConfigEnc
+  """
+  column name
+  """
+  mimirSecretsEnc
+  """
+  column name
+  """
+  mimirSystemConfigEnc
+  """
+  column name
+  """
+  name
+  """
+  column name
+  """
+  nhostBaseFolder
+  """
+  column name
+  """
+  organizationID
+  """
+  column name
+  """
+  regionId
+  """
+  column name
+  """
+  repositoryProductionBranch
+  """
+  column name
+  """
+  slug
+  """
+  column name
+  """
+  stateMatch
+  """
+  column name
+  """
+  subdomain
+  """
+  column name
+  """
+  updatedAt
+  """
+  column name
+  """
+  workspaceId
+}
+"""
+input type for updating data in table "apps"
+"""
+input apps_set_input {
+  automaticDeploys: Boolean
+  createdAt: timestamptz
+  creatorUserId: uuid
+  currentState: Int
+  desiredState: Int
+  githubRepositoryId: uuid
+  id: uuid
+  isLocked: Boolean
+  isLockedReason: String
+  legacyPlanID: uuid
+  legacyStripeSubscriptionId: String
+  metadataFunctions: jsonb
+  mimirConfigEnc: String
+  mimirSecretsEnc: String
+  mimirSystemConfigEnc: String
+  name: String
+  nhostBaseFolder: String
+  organizationID: uuid
+  regionId: uuid
+  repositoryProductionBranch: String
+  slug: String
+  subdomain: String
+  updatedAt: timestamptz
+  workspaceId: uuid
+}
+"""
+select columns of table "backups"
+"""
+enum backups_select_column {
+  """
+  column name
+  """
+  appId
+  """
+  column name
+  """
+  completedAt
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  expiresAt
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  size
+}
+"""
+select columns of table "deployments"
+"""
+enum deployments_select_column {
+  """
+  column name
+  """
+  appId
+  """
+  column name
+  """
+  commitMessage
+  """
+  column name
+  """
+  commitSHA
+  """
+  column name
+  """
+  commitUserAvatarUrl
+  """
+  column name
+  """
+  commitUserName
+  """
+  column name
+  """
+  deploymentEndedAt
+  """
+  column name
+  """
+  deploymentStartedAt
+  """
+  column name
+  """
+  deploymentStatus
+  """
+  column name
+  """
+  functionsEndedAt
+  """
+  column name
+  """
+  functionsStartedAt
+  """
+  column name
+  """
+  functionsStatus
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  metadataEndedAt
+  """
+  column name
+  """
+  metadataStartedAt
+  """
+  column name
+  """
+  metadataStatus
+  """
+  column name
+  """
+  migrationsEndedAt
+  """
+  column name
+  """
+  migrationsStartedAt
+  """
+  column name
+  """
+  migrationsStatus
+}
+"""
+select columns of table "feature_flags"
+"""
+enum featureFlags_select_column {
+  """
+  column name
+  """
+  appId
+  """
+  column name
+  """
+  description
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  name
+  """
+  column name
+  """
+  value
+}
+scalar jsonb
+"""
+column ordering options
+"""
+enum order_by {
+  """
+  in ascending order, nulls last
+  """
+  asc
+  """
+  in ascending order, nulls first
+  """
+  asc_nulls_first
+  """
+  in ascending order, nulls last
+  """
+  asc_nulls_last
+  """
+  in descending order, nulls first
+  """
+  desc
+  """
+  in descending order, nulls first
+  """
+  desc_nulls_first
+  """
+  in descending order, nulls last
+  """
+  desc_nulls_last
+}
+"""
+select columns of table "run_service"
+"""
+enum run_service_select_column {
+  """
+  column name
+  """
+  appID
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  mimirConfigEnc
+  """
+  column name
+  """
+  subdomain
+  """
+  column name
+  """
+  updatedAt
+}
+scalar timestamptz
+scalar uuid

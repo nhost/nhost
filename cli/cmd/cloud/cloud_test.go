@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -417,6 +418,21 @@ func TestSchemaSelections(t *testing.T) {
 		rootOnly bool
 		wantErr  string
 	}{
+		{
+			name:    "search with selection",
+			args:    []string{"--search", "pause", "app"},
+			wantErr: "--search cannot be combined",
+		},
+		{
+			name:    "search with depth",
+			args:    []string{"--search", "pause", "--depth", "1"},
+			wantErr: "--search cannot be combined",
+		},
+		{
+			name:    "blank search",
+			args:    []string{"--search", " "},
+			wantErr: "failed to search schema: invalid schema selection: supply search terms",
+		},
 		{name: "field", args: []string{"app"}},
 		{name: "depth after the name", args: []string{"app", "--depth", "0"}, rootOnly: true},
 		{name: "depth before the name", args: []string{"--depth", "0", "app"}, rootOnly: true},
@@ -489,5 +505,52 @@ func checkSelection(t *testing.T, output, field string, rootOnly bool) {
 		if def != root && !def.IsLeafType() {
 			t.Errorf("--depth 0 defined %s %s", def.Kind, def.Name)
 		}
+	}
+}
+
+func TestSchemaSearch(t *testing.T) {
+	isolateEnv(t)
+
+	type match struct{ Name, Description string }
+
+	tests := []struct {
+		search  string
+		want    string
+		first   bool
+		details []string
+	}{
+		{
+			search: "PAUSE project", want: "apps.desiredState", first: true,
+			details: []string{"desiredState: 6", "desiredState: 5"},
+		},
+		{search: "update config", want: "mutation.updateConfig", first: true},
+		{search: "update app", want: "mutation.updateApp", first: true},
+		{search: "run service", want: "mutation.updateRunServiceConfig"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.search, func(t *testing.T) {
+			t.Setenv("XDG_STATE_HOME", t.TempDir())
+
+			got := runCloudCommand(t, []string{"cloud", "graphql", "schema", "--search", tt.search})
+			if got.err != nil {
+				t.Fatal(got.err)
+			}
+
+			var matches []match
+			if err := json.Unmarshal([]byte(got.stdout), &matches); err != nil {
+				t.Fatal(err)
+			}
+
+			i := slices.IndexFunc(matches, func(m match) bool { return m.Name == tt.want })
+			if i < 0 || (tt.first && i != 0) {
+				t.Fatalf("unexpected rank for %s (index %d): %.500s", tt.want, i, got.stdout)
+			}
+
+			for _, detail := range tt.details {
+				if !strings.Contains(matches[i].Description, detail) {
+					t.Errorf("missing %q in %s", detail, matches[i].Description)
+				}
+			}
+		})
 	}
 }

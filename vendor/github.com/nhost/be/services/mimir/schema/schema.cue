@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// main entrypoint to the configuration
+// Project service settings. Read unresolved values before changing configuration.
 #Config: {
 	// Global configuration that applies to all services
 	global: #Global
@@ -34,7 +34,7 @@ import (
 	// Configuration for storage service
 	storage: #Storage
 
-	// Configuration for graphite service
+	// AI service settings for agents and automatic embeddings.
 	ai?: #AI
 
 	// Configuration for observability service
@@ -453,7 +453,7 @@ import (
 	// Releases:
 	//
 	// https://github.com/nhost/hasura-auth/releases
-	version: string | *"0.54.0"
+	version: string | *"0.55.0"
 
 	// Resources for the service
 	resources?: #Resources
