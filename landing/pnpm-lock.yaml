@@ -85,7 +85,8 @@ overrides:
   fflate@>=0.7.0 <0.7.5: '>=0.7.5 <0.8.0'
   brace-expansion@>=4.0.0 <5.0.12: '>=5.0.12'
   seroval@<=1.6.2: 1.6.3
-  postcss-selector-parser@<7.1.6: 7.1.6
+  postcss-selector-parser@<6.1.6: '>=6.1.6 <7.0.0'
+  postcss-selector-parser@>=7.0.0 <7.1.8: '>=7.1.8 <8.0.0'
   source-map-js@<1.2.2: 1.2.2
   '@graphql-tools/utils@<=12.0.1': 12.0.2
   katex@>=0.11.0 <0.18.2: '>=0.18.2 <0.19.0'
@@ -96,6 +97,9 @@ overrides:
   '@ardatan/relay-compiler@12.0.0': 12.0.3
   css-what@>=3.0.0 <8.1.0: '>=8.1.0'
   dompurify@<3.5.0: '>=3.5.0 <4.0.0'
+  svgo>css-select: ^7.0.0
+  linkinator>htmlparser2: ^12.0.0
+  simple-plist>plist: ^5.0.1
 
 packageExtensionsChecksum: sha256-gRFeykwiwMfEE6etcYx6N48XwVeKzxbqNveL7KTQgSQ=
 
@@ -1401,11 +1405,6 @@ packages:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
-  cssesc@3.0.0:
-    resolution: {integrity: sha512-/Tb/JcjK111nNScGob5MNtsntNM1aCNUDipB/TkwZFhyDrrE47SOx/18wF2bbjgc3ZzCSKW1T5nt5EbFoAz/Vg==}
-    engines: {node: '>=4'}
-    hasBin: true
-
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
@@ -2627,8 +2626,8 @@ packages:
     peerDependencies:
       postcss: '>=8.5.10'
 
-  postcss-selector-parser@7.1.6:
-    resolution: {integrity: sha512-7qASPzhKF2l2KLboRZux8CCTRMdGiV08vWmyKzPz22qZ7ZjQBOeY7rNzNoCLSUiftJ7HUq0GERHmxw/t0dCdMw==}
+  postcss-selector-parser@6.1.6:
+    resolution: {integrity: sha512-BK87/Qgti3DIcgS2PaCVoteFIkjIFvCJBizZDIVSjdlFNg4Jv+SRqbN2JONb/qQUH4ZFqfXYF+izg15W2HVRvA==}
     engines: {node: '>=4'}
 
   postcss-value-parser@4.2.0:
@@ -3912,7 +3911,7 @@ snapshots:
 
   '@tailwindcss/typography@0.5.20(tailwindcss@3.4.19)':
     dependencies:
-      postcss-selector-parser: 7.1.6
+      postcss-selector-parser: 6.1.6
       tailwindcss: 3.4.19
 
   '@tanstack/react-virtual@3.15.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
@@ -4427,8 +4426,6 @@ snapshots:
       path-key: 3.1.1
       shebang-command: 2.0.0
       which: 2.0.2
-
-  cssesc@3.0.0: {}
 
   csstype@3.2.4: {}
 
@@ -6090,11 +6087,10 @@ snapshots:
   postcss-nested@6.2.0(postcss@8.5.35):
     dependencies:
       postcss: 8.5.35
-      postcss-selector-parser: 7.1.6
+      postcss-selector-parser: 6.1.6
 
-  postcss-selector-parser@7.1.6:
+  postcss-selector-parser@6.1.6:
     dependencies:
-      cssesc: 3.0.0
       util-deprecate: 1.0.2
 
   postcss-value-parser@4.2.0: {}
@@ -6596,7 +6592,7 @@ snapshots:
       postcss-js: 4.1.0(postcss@8.5.35)
       postcss-load-config: 6.0.1(jiti@1.21.7)(postcss@8.5.35)
       postcss-nested: 6.2.0(postcss@8.5.35)
-      postcss-selector-parser: 7.1.6
+      postcss-selector-parser: 6.1.6
       resolve: 1.22.14
       sucrase: 3.35.1
     transitivePeerDependencies:
