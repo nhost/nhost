@@ -1,6 +1,10 @@
 #!/bin/sh
-# This script generates the GraphQL schema for Nhost and saves it to a file.
-# This is only needed if the filter in cmd/gen/gen.go is changed.
-
-go run main.go mcp gen > tools/cloud/schema.graphql
-go run main.go mcp gen --with-mutations > tools/cloud/schema-with-mutations.graphql
+# Refresh both MCP resources from the same user snapshot as `nhost cloud`.
+set -eu
+cd "$(dirname "$0")"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+go build -o "$tmp/nhost" .
+"$tmp/nhost" mcp gen --bundled --with-mutations=false > "$tmp/cloud_schema.graphql"
+"$tmp/nhost" mcp gen --bundled --with-mutations > "$tmp/cloud_schema-with-mutations.graphql"
+cp "$tmp"/*.graphql mcp/resources/

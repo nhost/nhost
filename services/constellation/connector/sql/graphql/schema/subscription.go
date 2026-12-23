@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
@@ -48,9 +49,12 @@ func generateStreamField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: streamName,
-		Description: fmt.Sprintf(
-			"fetch data from the table in a streaming manner: \"%s\"",
-			qualifiedName,
+		Description: cmp.Or(
+			tableMeta.Configuration.RootComments.SelectStream,
+			fmt.Sprintf(
+				"fetch data from the table in a streaming manner: \"%s\"",
+				qualifiedName,
+			),
 		),
 		Type: graph.NewNonNullListType(graph.NewNonNullType(customTableName)),
 		Arguments: []*graph.Argument{

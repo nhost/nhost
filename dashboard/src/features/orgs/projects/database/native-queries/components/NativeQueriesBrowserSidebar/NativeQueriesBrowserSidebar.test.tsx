@@ -55,16 +55,18 @@ vi.mock('@/generated/graphql', async (importOriginal) => {
     }),
   };
 });
-vi.mock('@uiw/react-codemirror', () => ({
-  default: ({
+vi.mock('@/components/ui/v3/code-editor', () => ({
+  CodeEditor: ({
     value,
     onChange,
+    'aria-label': ariaLabel,
   }: {
     value: string;
     onChange?: (value: string) => void;
+    'aria-label'?: string;
   }) => (
     <textarea
-      aria-label="SQL editor"
+      aria-label={ariaLabel}
       value={value}
       onChange={(event) => onChange?.(event.target.value)}
     />
@@ -599,7 +601,7 @@ describe('NativeQueriesBrowserSidebar', () => {
     expect(mutationBodies).toHaveLength(0);
 
     await user.type(
-      screen.getByLabelText('SQL editor'),
+      screen.getByRole('textbox', { name: 'SQL' }),
       'SELECT * FROM authors',
     );
     await user.click(screen.getByRole('button', { name: 'Create' }));

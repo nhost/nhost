@@ -1696,7 +1696,8 @@
                     "schema": "public"
                   }
                 }
-              }
+              },
+              "comment": "KB entries available to this department"
             }
           ],
           "remote_relationships": [
@@ -1869,7 +1870,8 @@
                 "foreign_key_columns": [
                   "uploader_id"
                 ]
-              }
+              },
+              "comment": "Relationship to the user who uploaded the KB entry"
             }
           ],
           "array_relationships": [
@@ -1885,7 +1887,8 @@
                     "schema": "public"
                   }
                 }
-              }
+              },
+              "comment": "Departments that have access to this KB entry"
             }
           ],
           "select_permissions": [
@@ -1996,7 +1999,8 @@
                 "foreign_key_columns": [
                   "department_id"
                 ]
-              }
+              },
+              "comment": "The department this junction references"
             },
             {
               "name": "kb_entry",
@@ -2004,7 +2008,8 @@
                 "foreign_key_columns": [
                   "kb_entry_id"
                 ]
-              }
+              },
+              "comment": "The KB entry this junction references"
             }
           ],
           "select_permissions": [

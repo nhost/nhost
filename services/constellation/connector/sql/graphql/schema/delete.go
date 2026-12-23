@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
@@ -50,10 +51,10 @@ func generateDeleteByPkField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: deleteName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.DeleteByPk, fmt.Sprintf(
 			`delete single row from the table: "%s"`,
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNamedType(customTableName),
 		Arguments: pkArgs,
 	}
@@ -72,10 +73,10 @@ func generateDeleteManyField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: deleteName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.Delete, fmt.Sprintf(
 			`delete data from the table: "%s"`,
 			qualifiedName,
-		),
+		)),
 		Type: graph.NewNamedType(customTableName + "_mutation_response"),
 		Arguments: []*graph.Argument{
 			{

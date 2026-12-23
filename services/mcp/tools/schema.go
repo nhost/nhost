@@ -6,19 +6,16 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/server"
 	"github.com/nhost/nhost/cli/mcp/graphql"
+	"github.com/nhost/nhost/internal/lib/graphqlschema"
 )
 
 const (
 	ToolGetSchemaName = "get-schema"
 	//nolint:lll
-	DefaultSchemaInstructions = `Get the GraphQL schema for the configured endpoint. Returns either a summary (list of available queries/mutations) or the full SDL schema. Use the summary to discover available operations, then fetch the full schema for specific queries/mutations you need.`
+	DefaultSchemaInstructions = `Get the GraphQL schema for the configured endpoint. List operations by default. Search by intent or select queries and mutations for SDL. Set summary to false without filters for full SDL.`
 )
 
-type GetSchemaRequest struct {
-	Summary   *bool    `json:"summary,omitempty"`
-	Queries   []string `json:"queries,omitempty"`
-	Mutations []string `json:"mutations,omitempty"`
-}
+type GetSchemaRequest = graphqlschema.Options
 
 func (t *Tool) RegisterSchema(mcpServer *mcpserver.MCPServer) {
 	description := t.schemaInstructions
@@ -38,9 +35,25 @@ func (t *Tool) RegisterSchema(mcpServer *mcpserver.MCPServer) {
 				OpenWorldHint:   new(true),
 			},
 		),
+		mcp.WithString(
+			"search",
+			mcp.Description(
+				"Match all words in names and descriptions. Do not combine with queries, mutations or depth.",
+			),
+		),
+		mcp.WithInteger(
+			"depth",
+			mcp.Min(0),
+			mcp.Description(
+				"Reference levels: 0 for signatures, 1 for direct types (default for selected operations). "+
+					"Deeper types are named but not defined. Increase depth to include them.",
+			),
+		),
 		mcp.WithBoolean(
 			"summary",
-			mcp.Description("only return a summary of the schema"),
+			mcp.Description(
+				"List operation names (true) or return full SDL (false). Ignored with search, queries, mutations or depth.",
+			),
 			mcp.DefaultBool(true),
 		),
 		mcp.WithArray(
@@ -60,11 +73,20 @@ func (t *Tool) RegisterSchema(mcpServer *mcpserver.MCPServer) {
 func (t *Tool) handleGetSchema(
 	ctx context.Context, _ mcp.CallToolRequest, args GetSchemaRequest,
 ) (*mcp.CallToolResult, error) {
-	var introspection graphql.ResponseIntrospection
+	// MCP clients may send [] for unused filters. The renderer distinguishes nil from [].
+	if len(args.Queries) == 0 {
+		args.Queries = nil
+	}
+
+	if len(args.Mutations) == 0 {
+		args.Mutations = nil
+	}
+
+	var introspection graphqlschema.ResponseIntrospection
 	if err := graphql.Query(
 		ctx,
 		t.graphqlEndpoint,
-		graphql.IntrospectionQuery,
+		args.Query(),
 		nil,
 		&introspection,
 		[]string{"*"},
@@ -74,34 +96,10 @@ func (t *Tool) handleGetSchema(
 		return mcp.NewToolResultErrorFromErr("failed to query GraphQL schema", err), nil
 	}
 
-	var schema string
-	if args.Summary == nil || *args.Summary {
-		schema = graphql.SummarizeSchema(introspection)
-	} else {
-		schema = graphql.ParseSchema(
-			introspection,
-			graphql.Filter{
-				AllowQueries:   toQueries(args.Queries),
-				AllowMutations: toQueries(args.Mutations),
-			},
-		)
+	schema, err := args.Render(introspection)
+	if err != nil {
+		return mcp.NewToolResultErrorFromErr("failed to inspect schema", err), nil
 	}
 
 	return mcp.NewToolResultText(schema), nil
-}
-
-func toQueries(q []string) []graphql.Queries {
-	if q == nil {
-		return nil
-	}
-
-	queries := make([]graphql.Queries, len(q))
-	for i, v := range q {
-		queries[i] = graphql.Queries{
-			Name:           v,
-			DisableNesting: false,
-		}
-	}
-
-	return queries
 }

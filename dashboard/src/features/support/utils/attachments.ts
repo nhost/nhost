@@ -36,6 +36,14 @@ export function supportAttachmentIds(markdown: string): Set<string> {
   return ids;
 }
 
+export function withoutSupportAttachments(markdown: string): string {
+  return markdown.replace(
+    SUPPORT_ATTACHMENT_TOKEN_PATTERN,
+    (token: string, _image: string, _label: string, id: string) =>
+      supportAttachmentId(`attachment:${id}`) ? '' : token,
+  );
+}
+
 export function supportAttachmentMarkdown(file: SupportAttachmentFile): string {
   const label = (file.name || 'attachment')
     .replace(/[\r\n]/g, ' ')

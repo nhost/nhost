@@ -46,6 +46,14 @@ body {
   --font-family-mono: "Roboto Mono", ui-monospace, monospace;
 }
 
+/* Monaco sets system fonts on widgets and the shadow host for its context menu. */
+.graphiql-themed
+  .graphiql-container
+  :is(.monaco-editor, .monaco-component, .shadow-root-host) {
+  font-family: var(--font-family);
+  --monaco-monospace-font: var(--font-family-mono);
+}
+
 /* GraphiQL's parts (response bar, search, breadcrumb, editor surfaces…) in
    the dashboard's colors. GraphiQL reads OKLCH triplets, so each value is the
    named dashboard token converted from HSL: update them together.
