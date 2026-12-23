@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gorilla/websocket"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/nhost/nhost/services/constellation/server"
 )
@@ -73,6 +74,86 @@ func TestDefinitionFileSQLiteGraphQLAfterWorkerStops(t *testing.T) {
 	want := `{"data":{"items":[{"id":1,"name":"Alice"}]}}`
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
 		t.Fatalf("GraphQL response = %d %s; want 200 %s", rec.Code, rec.Body.String(), want)
+	}
+}
+
+func TestDefinitionLimitsWebSocketMessages(t *testing.T) {
+	t.Parallel()
+
+	const connectionInit = `{"type":"connection_init"}`
+
+	for _, basePath := range []string{"", "/graphql"} {
+		listener := webSocketLimitListener(t, basePath, int64(len(connectionInit)))
+
+		for _, endpoint := range []string{basePath + "/v1/graphql", basePath + "/v1"} {
+			t.Run(endpoint, func(t *testing.T) {
+				t.Parallel()
+
+				assertWebSocketLimit(t, listener+endpoint, connectionInit)
+			})
+		}
+	}
+}
+
+func webSocketLimitListener(t *testing.T, basePath string, limit int64) string {
+	t.Helper()
+
+	service, err := server.Definition(server.Config{
+		BasePath:     basePath,
+		MetadataPath: sqliteMetadata(t), AdminSecret: "test-admin-secret",
+		JWTSecret:                    `{"type":"HS256","key":"test-jwt-secret-32-bytes-long-1234"}`,
+		GraphQLRequestBodyLimitBytes: limit,
+		SubscriptionPollInterval:     time.Second,
+	}).Build(t.Context(), slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	t.Cleanup(func() {
+		if err := service.Close(context.Background()); err != nil {
+			t.Errorf("Close: %v", err)
+		}
+	})
+
+	listener := httptest.NewServer(service.Handler)
+	t.Cleanup(listener.Close)
+
+	return "ws" + strings.TrimPrefix(listener.URL, "http")
+}
+
+func assertWebSocketLimit(t *testing.T, url, connectionInit string) {
+	t.Helper()
+
+	dialer := websocket.Dialer{Subprotocols: []string{"graphql-transport-ws"}}
+
+	client, resp, err := dialer.Dial(url, nil)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer client.Close()
+
+	resp.Body.Close()
+
+	if err := client.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+
+	// The first message is exactly at the limit, the second one byte over.
+	for _, message := range []string{connectionInit, connectionInit + " "} {
+		if err := client.WriteMessage(websocket.TextMessage, []byte(message)); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+	}
+
+	if _, data, err := client.ReadMessage(); err != nil ||
+		!strings.Contains(string(data), `"connection_ack"`) {
+		t.Fatalf("message at the limit: got %s, %v; want connection_ack", data, err)
+	}
+
+	if _, _, err := client.ReadMessage(); !websocket.IsCloseError(
+		err, websocket.CloseMessageTooBig,
+	) {
+		t.Fatalf("message over the limit: %v; want close code 1009", err)
 	}
 }
 

@@ -109,7 +109,7 @@ func newLimitedTestRouter(
 	router := gin.New()
 	router.Use(middleware.Session(testAdminSecret, middleware.NewNoOpJWTAuthenticator()))
 	router.POST("/graphql", ctrl.HandlerPostWithMaxBodyBytes(maxBodyBytes))
-	router.GET("/graphql", ctrl.HandlerGet)
+	router.GET("/graphql", ctrl.HandlerGetWithMaxMessageBytes(maxBodyBytes))
 
 	return router
 }
@@ -581,6 +581,72 @@ func TestHandlerGet_UpgradesWebSocketAndClosesCleanly(t *testing.T) {
 	}
 
 	client.Close()
+}
+
+func TestHandlerGetWithMaxMessageBytes(t *testing.T) {
+	t.Parallel()
+
+	const connectionInit = `{"type":"connection_init"}`
+
+	tests := []struct {
+		name            string
+		maxMessageBytes int64
+		wantAck         bool
+	}{
+		{
+			name:            "message over the limit closes with 1009",
+			maxMessageBytes: int64(len(connectionInit) - 1),
+			wantAck:         false,
+		},
+		{
+			name:            "non-positive limit falls back to the default",
+			maxMessageBytes: 0,
+			wantAck:         true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			router := newLimitedTestRouter(t, newTestController(t), tt.maxMessageBytes)
+
+			server := httptest.NewServer(router)
+			t.Cleanup(server.Close)
+
+			wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/graphql"
+			dialer := gorillaWS.Dialer{Subprotocols: []string{"graphql-transport-ws"}}
+
+			client, resp, err := dialer.Dial(wsURL, nil)
+			if err != nil {
+				t.Fatalf("dial failed: %v", err)
+			}
+
+			if resp != nil && resp.Body != nil {
+				resp.Body.Close()
+			}
+
+			defer client.Close()
+
+			if err := client.WriteMessage(
+				gorillaWS.TextMessage,
+				[]byte(connectionInit),
+			); err != nil {
+				t.Fatalf("write connection_init: %v", err)
+			}
+
+			_ = client.SetReadDeadline(time.Now().Add(2 * time.Second))
+
+			_, data, err := client.ReadMessage()
+			if tt.wantAck {
+				if err != nil || !strings.Contains(string(data), `"connection_ack"`) {
+					t.Fatalf("expected connection_ack, got %q (%v)", data, err)
+				}
+			} else if !gorillaWS.IsCloseError(err, gorillaWS.CloseMessageTooBig) {
+				t.Fatalf("expected close code %d, got %v", gorillaWS.CloseMessageTooBig, err)
+			}
+		})
+	}
 }
 
 // --- New constructor + Run lifecycle --------------------------------------

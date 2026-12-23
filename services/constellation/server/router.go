@@ -204,10 +204,12 @@ func registerGraphQLRoutes(router *gin.Engine, ctrl *controller.Controller, cfg 
 	}
 
 	post := ctrl.HandlerPostWithMaxBodyBytes(cfg.GraphQLRequestBodyLimitBytes)
+	get := ctrl.HandlerGetWithMaxMessageBytes(cfg.GraphQLRequestBodyLimitBytes)
+
 	router.POST(endpoint, post)
-	router.GET(endpoint, ctrl.HandlerGet)
+	router.GET(endpoint, get)
 	router.POST(cfg.BasePath+"/v1", post)
-	router.GET(cfg.BasePath+"/v1", ctrl.HandlerGet)
+	router.GET(cfg.BasePath+"/v1", get)
 }
 
 func playgroundPage(endpoint string, omitBasePath func(*http.Request) bool) gin.HandlerFunc {
