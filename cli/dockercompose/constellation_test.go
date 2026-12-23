@@ -167,7 +167,7 @@ func servicesForConfig(
 		tmp,
 		ExposePorts{},
 		"main",
-		"nhost/dashboard:3.15.0",
+		"nhost/dashboard:3.16.0",
 		"2.1.0",
 		"nhost/cli:dev",
 		"00000000-0000-0000-0000-000000000000",

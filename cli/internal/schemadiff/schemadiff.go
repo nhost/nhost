@@ -8,7 +8,8 @@
 //
 //  1. Load each schema from disk.
 //  2. Normalise: NormalizeAggregateTypes, then StripNoopUpdateMutations,
-//     StripBuiltinDirectives, and NormalizeFuncArgNullability. These mutate the
+//     StripBuiltinDirectives, NormalizeFuncArgNullability, and
+//     StripArgumentDescriptions. These mutate the
 //     schema graph and must run before sorting, since they add and remove
 //     fields and types.
 //  3. SortFields, to make SDL output deterministic regardless of source order.
@@ -348,6 +349,24 @@ func StripBuiltinDirectives(schema *ast.Schema) {
 	for name := range schema.Directives {
 		if _, ok := builtins[name]; ok {
 			delete(schema.Directives, name)
+		}
+	}
+}
+
+// StripArgumentDescriptions prevents false structural differences. Even with
+// WithoutDescription, gqlparser omits commas after documented arguments.
+func StripArgumentDescriptions(schema *ast.Schema) {
+	for _, def := range schema.Types {
+		for _, field := range def.Fields {
+			for _, arg := range field.Arguments {
+				arg.Description = ""
+			}
+		}
+	}
+
+	for _, d := range schema.Directives {
+		for _, arg := range d.Arguments {
+			arg.Description = ""
 		}
 	}
 }

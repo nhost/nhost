@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// Platform notices. Check expiration and the current user’s read receipts when displaying them.
 type Announcement struct {
 	ID        uuid.UUID
 	Href      string
@@ -18,6 +19,7 @@ type Announcement struct {
 	ExpiresAt pgtype.Timestamptz
 }
 
+// Read receipt for an announcement. Insert to mark as read and delete the receipt to mark as unread.
 type AnnouncementsRead struct {
 	ID             uuid.UUID
 	CreatedAt      pgtype.Timestamptz
@@ -25,7 +27,7 @@ type AnnouncementsRead struct {
 	UserID         uuid.UUID
 }
 
-// Organization-scoped API keys; stores only the SHA-256 of the secret
+// Organization API key records. Create with createAPIKey and store the returned plaintext immediately; it cannot be read back. Rotate by creating a replacement, switching consumers, then calling revokeAPIKey with the old ID.
 type ApiKey struct {
 	ID                   uuid.UUID
 	OrganizationID       uuid.UUID
@@ -38,7 +40,9 @@ type ApiKey struct {
 	Metadata   []byte
 	SecretHash []byte
 	CreatedAt  pgtype.Timestamptz
-	ExpiresAt  pgtype.Timestamptz
+	// Expiration instant. Check revocation as well as expiry before relying on a key.
+	ExpiresAt pgtype.Timestamptz
+	// When the key was revoked. A revoked key cannot be reactivated.
 	RevokedAt  pgtype.Timestamptz
 	LastUsedAt pgtype.Timestamptz
 }
@@ -48,52 +52,78 @@ type ApiKeyScope struct {
 	ID           uuid.UUID
 	ApiKeyID     uuid.UUID
 	ScopeOptions []byte
-	Scope        string
+	// One granted capability. To change permissions, create a replacement key with the required scopes.
+	Scope string
 }
 
+// Capabilities that can be granted to organization API keys. Grant only the scopes required by the consumer.
 type ApiKeyScopeType struct {
 	Value   string
 	Comment string
 }
 
+// An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+// Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+// To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
 type App struct {
-	ID                         uuid.UUID
-	CreatedAt                  pgtype.Timestamptz
-	UpdatedAt                  pgtype.Timestamptz
-	Name                       string
-	Slug                       string
-	RegionID                   uuid.UUID
-	GithubRepositoryID         pgtype.UUID
-	Subdomain                  string
+	// Project UUID, used as appID by configuration, logs, backups and billing operations.
+	ID        uuid.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	// Display name of the project (1–32 characters). Renaming does not change the subdomain.
+	Name string
+	// Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+	Slug string
+	// Deployment region. Choose an available region ID when creating the project.
+	RegionID uuid.UUID
+	// Linked GitHub repository record. Use connectGithubRepo to link a repository.
+	GithubRepositoryID pgtype.UUID
+	// Unique project identifier in service URLs. This is not the project UUID, name or slug.
+	Subdomain string
+	// Git branch to deploy from the linked repository. Defaults to main.
 	RepositoryProductionBranch string
 	MetadataFunctions          []byte
-	DesiredState               int32
-	CreatorUserID              pgtype.UUID
-	NhostBaseFolder            string
-	MimirConfigEnc             pgtype.Text
-	MimirSystemConfigEnc       pgtype.Text
-	MimirSecretsEnc            pgtype.Text
-	CurrentState               pgtype.Int4
-	StateMatch                 pgtype.Bool
-	IsLocked                   pgtype.Bool
-	IsLockedReason             pgtype.Text
-	OrganizationID             uuid.UUID
-	AutomaticDeploys           bool
-	ParentAppID                pgtype.UUID
-	BranchSourceType           pgtype.Text
-	BranchSourceID             pgtype.Text
-	TriggerUpdateCounter       int32
+	// Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+	DesiredState  int32
+	CreatorUserID pgtype.UUID
+	// Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+	NhostBaseFolder      string
+	MimirConfigEnc       pgtype.Text
+	MimirSystemConfigEnc pgtype.Text
+	MimirSecretsEnc      pgtype.Text
+	// Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead.
+	CurrentState pgtype.Int4
+	// Whether observed and desired states agree. Null before an observation; not a health check.
+	StateMatch pgtype.Bool
+	// Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+	IsLocked pgtype.Bool
+	// Explanation of a project restriction. A reason alone does not establish that the project is locked.
+	IsLockedReason pgtype.Text
+	// Owning organization. Use billingTransferApp for a transfer, not a row update.
+	OrganizationID uuid.UUID
+	// Whether pushes to the configured branch automatically trigger deployments.
+	AutomaticDeploys bool
+	// Parent project for a branch project. Null for a standalone project.
+	ParentAppID      pgtype.UUID
+	BranchSourceType pgtype.Text
+	// Identifier of the branch source, interpreted according to branchSourceType.
+	BranchSourceID       pgtype.Text
+	TriggerUpdateCounter int32
 }
 
+// Lifecycle state catalog. Only 5 (live) and 6 (paused) are normal requested states.
 type AppState struct {
 	ID   int32
 	Name string
 }
 
+// Observed project transitions. Read the newest event first (order_by: {createdAt: desc}, limit: 1) and compare stateId to the requested desiredState. No events means no observation yet.
 type AppStateHistory struct {
-	ID        uuid.UUID
-	AppID     uuid.UUID
-	StateID   int32
+	ID    uuid.UUID
+	AppID uuid.UUID
+	// Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+	StateID int32
+	// Optional transition details or failure reason. Check this when stateId is 8.
 	Message   pgtype.Text
 	CreatedAt pgtype.Timestamptz
 }
@@ -150,6 +180,7 @@ type AuthOauth2RefreshToken struct {
 	Scopes        []string
 	CreatedAt     pgtype.Timestamptz
 	ExpiresAt     pgtype.Timestamptz
+	Metadata      []byte
 }
 
 type AuthPkceAuthorizationCode struct {
@@ -278,42 +309,58 @@ type AuthUserSecurityKey struct {
 	Nickname            pgtype.Text
 }
 
+// Per-user attempt throttles. resets_at is when the user has the full budget for key back. Don't modify its structure as Hasura Auth relies on it to function properly.
+type AuthUserThrottle struct {
+	UserID   uuid.UUID
+	Key      string
+	ResetsAt pgtype.Timestamptz
+}
+
+// Logical database backups. Select a completed backup of the source project, then use getBackupPresignedURL to download or restoreApplicationDatabase to restore. For physical recovery use getPiTRBaseBackups instead.
 type Backup struct {
-	ID              uuid.UUID
-	AppID           uuid.UUID
-	Size            int64
-	CreatedAt       pgtype.Timestamptz
-	CompletedAt     pgtype.Timestamptz
-	ExpiresAt       pgtype.Timestamptz
+	// Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+	ID    uuid.UUID
+	AppID uuid.UUID
+	// Backup size in bytes.
+	Size        int64
+	CreatedAt   pgtype.Timestamptz
+	CompletedAt pgtype.Timestamptz
+	ExpiresAt   pgtype.Timestamptz
+	// Check for successful completion before restoring. Inspect failureReason on failure.
 	Status          pgtype.Text
 	FailureReason   pgtype.Text
 	ExpireCondition pgtype.Text
 }
 
+// Usage reported for a project and billing interval. Interpret quantities by report type; use billingGetNextInvoice for estimated charges.
 type BillingReport struct {
-	ID                   uuid.UUID
-	CreatedAt            pgtype.Timestamptz
-	UpdatedAt            pgtype.Timestamptz
-	AppID                uuid.UUID
-	ReportStarts         pgtype.Timestamptz
-	ReportEnds           pgtype.Timestamptz
-	Value                int32
+	ID           uuid.UUID
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	AppID        uuid.UUID
+	ReportStarts pgtype.Timestamptz
+	ReportEnds   pgtype.Timestamptz
+	Value        int32
+	// True while usage is awaiting submission to the billing provider.
 	Pending              bool
 	Type                 string
 	OrganizationID       pgtype.UUID
 	StripeSubscriptionID string
 }
 
+// Resource categories for organization usage reports.
 type BillingReportResourceType struct {
 	Value   string
 	Comment string
 }
 
+// Usage categories for project billing reports.
 type BillingReportType struct {
 	Value   string
 	Comment pgtype.Text
 }
 
+// Organization-level resource usage for a reporting period, including the contributing project IDs.
 type BillingReportsResource struct {
 	ID                   uuid.UUID
 	CreatedAt            pgtype.Timestamptz
@@ -328,6 +375,7 @@ type BillingReportsResource struct {
 	StripeSubscriptionID string
 }
 
+// Project resource allocations for billing. Use configuration operations to change resources, not billing records.
 type BillingResource struct {
 	ID               uuid.UUID
 	CreatedAt        pgtype.Timestamptz
@@ -340,6 +388,7 @@ type BillingResource struct {
 	Pitr             int32
 }
 
+// Billing provider subscription item identifiers for each resource category.
 type BillingSubscriptionItem struct {
 	ID                    uuid.UUID
 	CreatedAt             pgtype.Timestamptz
@@ -354,6 +403,7 @@ type BillingSubscriptionItem struct {
 	Pitr                  string
 }
 
+// Current billable allocations by project and product. Not historical consumption or a quoted price.
 type BillingTimeBasedUsage struct {
 	ID        uuid.UUID
 	CreatedAt pgtype.Timestamptz
@@ -365,16 +415,19 @@ type BillingTimeBasedUsage struct {
 	ProductType    string
 }
 
+// Products billed by allocation over time. Units depend on the product.
 type BillingTimeBasedUsageProductType struct {
 	Value   string
 	Comment pgtype.Text
 }
 
+// Kinds of source events that identify a temporary branch project under a parent project.
 type BranchSourceType struct {
 	Value   string
 	Comment pgtype.Text
 }
 
+// CLI authorization records for the signed-in user. Treat tokens as credentials, not project identifiers.
 type CliToken struct {
 	ID        uuid.UUID
 	CreatedAt pgtype.Timestamptz
@@ -383,6 +436,7 @@ type CliToken struct {
 	Token     uuid.UUID
 }
 
+// Geographic grouping for countries in the region catalog.
 type Continent struct {
 	// Continent code
 	Code string
@@ -390,6 +444,7 @@ type Continent struct {
 	Name pgtype.Text
 }
 
+// Country codes and names for hosting locations. Join to regions by country code.
 type Country struct {
 	// Two-letter country code (ISO 3166-1 alpha-2)
 	Code string
@@ -405,7 +460,7 @@ type Country struct {
 	EmojiFlag     pgtype.Text
 }
 
-// Table that keeps track of deployments done by watchtower
+// Legacy Git deployment records with separate migration, metadata and function stages. See unifiedDeployments for history including pipeline runs.
 type Deployment struct {
 	ID                  uuid.UUID
 	CommitSha           string
@@ -428,6 +483,7 @@ type Deployment struct {
 	CreatedAt           pgtype.Timestamptz
 }
 
+// Log messages for legacy deployments. Filter by deployment ID and order by creation time to follow execution.
 type DeploymentLog struct {
 	ID           uuid.UUID
 	DeploymentID uuid.UUID
@@ -435,6 +491,7 @@ type DeploymentLog struct {
 	CreatedAt    pgtype.Timestamptz
 }
 
+// Project-specific feature switches. Check each description before enabling a feature.
 type FeatureFlag struct {
 	ID          uuid.UUID
 	Name        string
@@ -443,6 +500,7 @@ type FeatureFlag struct {
 	Description string
 }
 
+// GitHub App installations linked to an account. Install the GitHub App and grant repository access before connecting a project.
 type GithubAppInstallation struct {
 	ID                              uuid.UUID
 	CreatedAt                       pgtype.Timestamptz
@@ -456,14 +514,16 @@ type GithubAppInstallation struct {
 	AccountAvatarUrl                pgtype.Text
 }
 
+// Repositories accessible via the GitHub App. Match fullName (owner/repository). For connectGithubRepo, pass the GitHub repository node ID (REST node_id or GraphQL Repository.id from GitHub) as githubNodeID, not the local UUID.
 type GithubRepository struct {
-	ID                             uuid.UUID
-	CreatedAt                      pgtype.Timestamptz
-	UpdatedAt                      pgtype.Timestamptz
-	Name                           string
-	FullName                       string
-	Private                        bool
-	GithubAppInstallationID        uuid.UUID
+	ID                      uuid.UUID
+	CreatedAt               pgtype.Timestamptz
+	UpdatedAt               pgtype.Timestamptz
+	Name                    string
+	FullName                string
+	Private                 bool
+	GithubAppInstallationID uuid.UUID
+	// GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier.
 	ExternalGithubRepositoryNodeID string
 }
 
@@ -585,35 +645,42 @@ type HdbCatalogHdbVersion struct {
 	EeClientSecret pgtype.Text
 }
 
+// Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest.
 type Organization struct {
-	ID                   uuid.UUID
-	CreatedAt            pgtype.Timestamptz
-	UpdatedAt            pgtype.Timestamptz
-	Name                 string
-	Slug                 string
+	ID        uuid.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	Name      string
+	Slug      string
+	// Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
 	PlanID               uuid.UUID
 	StripeSubscriptionID pgtype.Text
 	StripeCustomerID     pgtype.Text
-	Status               string
-	StatusComment        pgtype.Text
-	Threshold            int32
-	CurrentThreshold     string
+	// Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+	Status           string
+	StatusComment    pgtype.Text
+	Threshold        int32
+	CurrentThreshold string
 }
 
+// Cost notification thresholds, not a hard cap on charges.
 type OrganizationCostsThreshold struct {
 	Value   string
 	Comment pgtype.Text
 }
 
+// Current organization memberships. Where available, use updateOrganizationMember to change a role or deleteOrganizationMember to remove a member. Paid organizations must keep an administrator. Removing the last member of a Starter organization deletes the organization and its projects.
 type OrganizationMember struct {
-	ID             uuid.UUID
-	CreatedAt      pgtype.Timestamptz
-	UpdatedAt      pgtype.Timestamptz
+	ID        uuid.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	// Organization UUID. The GraphQL field is spelled organizatonID on membership records.
 	OrganizationID uuid.UUID
 	UserID         uuid.UUID
 	Role           string
 }
 
+// Pending invitations do not grant access. A paid organization admin uses insertOrganizationMemberInvite with organizationID, email and role. The recipient accepts with organizationMemberInviteAccept(args: {id: $inviteID}) using the invited email. Delete the invitation to decline or cancel.
 type OrganizationMemberInvite struct {
 	ID             uuid.UUID
 	CreatedAt      pgtype.Timestamptz
@@ -623,11 +690,13 @@ type OrganizationMemberInvite struct {
 	Role           string
 }
 
+// Organization membership role, distinct from the GraphQL role used to make requests.
 type OrganizationMembersRole struct {
 	Value   string
 	Comment string
 }
 
+// Pending checkout for organization creation or upgrade. Pass the session ID to billingPostOrganizationRequest to check progress.
 type OrganizationNewRequest struct {
 	ID        uuid.UUID
 	CreatedAt pgtype.Timestamptz
@@ -638,11 +707,13 @@ type OrganizationNewRequest struct {
 	Slug      string
 }
 
+// Organization restrictions affect all its projects; this is not project lifecycle status.
 type OrganizationStatus struct {
 	Value   string
 	Comment string
 }
 
+// Deployment and branch automation jobs. Order by createdAt descending for recent runs. Follow status and fetch getPipelineRunLogs with the project and run IDs. Where available, use insertPipelineRun for a backend build.
 type PipelineRun struct {
 	ID        uuid.UUID
 	CreatedAt pgtype.Timestamptz
@@ -651,22 +722,27 @@ type PipelineRun struct {
 	StartedAt pgtype.Timestamptz
 	EndedAt   pgtype.Timestamptz
 	Status    string
-	Input     []byte
+	// Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
+	Input []byte
+	// Progress details within the current pipeline status.
 	Substatus []byte
 	Metadata  []byte
 	AppID     pgtype.UUID
 }
 
+// Execution state of a pipeline run, not the lifecycle state of its project.
 type PipelineRunStatus struct {
 	Value   string
 	Comment pgtype.Text
 }
 
+// Organization subscription plans and project entitlements. Pick a current public plan ID for checkout. A deprecated plan can still apply to existing organizations.
 type Plan struct {
-	ID                                 uuid.UUID
-	CreatedAt                          pgtype.Timestamptz
-	UpdatedAt                          pgtype.Timestamptz
-	Name                               string
+	ID        uuid.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	Name      string
+	// Free organizations can request at most one live project at a time.
 	IsFree                             bool
 	StripePriceID                      string
 	FeatureBackupEnabled               bool
@@ -681,7 +757,7 @@ type Plan struct {
 	FeatureFunctionExecutionTimeout int32
 	// Max number of functions to deploy per git deployment
 	FeatureMaxNumberOfFunctionsPerDeployment int32
-	// Weather or not to deploy email templates for git deployments
+	// Whether deployments can publish custom email templates.
 	FeatureDeployEmailTemplates        bool
 	IsPublic                           bool
 	FeatureCustomResources             bool
@@ -696,9 +772,11 @@ type Plan struct {
 	FeatureBackupRetentionDays         int32
 	StripePriceIDPitr                  string
 	SlaLevel                           string
-	SupportAllowedSeverities           []string
+	// Ticket severities available to this organization. Match values to supportSeverities before submitting.
+	SupportAllowedSeverities []string
 }
 
+// Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name.
 type Region struct {
 	ID              uuid.UUID
 	CreatedAt       pgtype.Timestamptz
@@ -707,18 +785,22 @@ type Region struct {
 	CountryCode     string
 	IsGdprCompliant bool
 	AwsName         string
-	Active          bool
-	Type            string
-	Description     pgtype.Text
-	Domain          string
-	Name            string
+	// Whether the region is open for provisioning new projects.
+	Active      bool
+	Type        string
+	Description pgtype.Text
+	// Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+	Domain string
+	Name   string
 }
 
+// Whether a region is public or requires an organization-specific grant.
 type RegionType struct {
 	Type    string
 	Comment string
 }
 
+// Grants an organization access to a private hosting region.
 type RegionsAllowedOrganization struct {
 	ID             uuid.UUID
 	CreatedAt      pgtype.Timestamptz
@@ -728,7 +810,9 @@ type RegionsAllowedOrganization struct {
 	OrganizationID uuid.UUID
 }
 
+// A Run service belongs to one project. Read its settings with runServiceConfig. Where available, create with insertRunServiceConfig or patch with updateRunServiceConfig. Review the service and its data before deleting.
 type RunService struct {
+	// Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
 	ID             uuid.UUID
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
@@ -737,6 +821,7 @@ type RunService struct {
 	Subdomain      string
 }
 
+// Support service level attached to the organization plan.
 type SlaLevel struct {
 	Value   string
 	Comment pgtype.Text
@@ -748,6 +833,7 @@ type SoftwareType struct {
 	Comment string
 }
 
+// Available version tags by software component. Use a supported version, not the row ID, when configuring a service.
 type SoftwareVersion struct {
 	ID       uuid.UUID
 	Version  string
@@ -814,6 +900,7 @@ type StorageVirus struct {
 	UserSession []byte
 }
 
+// Before creating a ticket, use insertSupportAttachmentDraft for the organization. Reserve uploads against its ID. Unsubmitted drafts expire after 48 hours.
 type SupportAttachmentDraft struct {
 	ID              uuid.UUID
 	OrganizationID  uuid.UUID
@@ -822,6 +909,7 @@ type SupportAttachmentDraft struct {
 	CreatedAt       pgtype.Timestamptz
 }
 
+// Reserve a file with insertSupportAttachmentUpload using exactly one of draftID or ticketID. Upload through Storage to support_tickets_attachments with the reservation ID as the file ID and the same role. Complete or discard every draft upload before submitting.
 type SupportAttachmentUpload struct {
 	ID               uuid.UUID
 	TicketID         pgtype.UUID
@@ -831,9 +919,11 @@ type SupportAttachmentUpload struct {
 	CreatedAt        pgtype.Timestamptz
 	ClaimedAt        pgtype.Timestamptz
 	DraftID          pgtype.UUID
-	DiscardedAt      pgtype.Timestamptz
+	// Discarded reservations are excluded from submission. Use a new reservation to replace a file.
+	DiscardedAt pgtype.Timestamptz
 }
 
+// Public ticket conversation. Reply with insertSupportComment using ticketID and body. A customer reply returns an active ticket to support. Do not include credentials.
 type SupportComment struct {
 	ID         uuid.UUID
 	TicketID   uuid.UUID
@@ -844,6 +934,7 @@ type SupportComment struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+// Internal queue of customer reminders while support waits for a response.
 type SupportCustomerReminder struct {
 	ID           uuid.UUID
 	TicketID     uuid.UUID
@@ -861,37 +952,44 @@ type SupportEmailDelivery struct {
 	CustomerReminderID pgtype.UUID
 }
 
+// Impact levels for support requests. The organization plan determines which levels are available.
 type SupportSeverity struct {
 	Value       string
 	Description string
 }
 
+// Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final.
 type SupportTicket struct {
-	ID                uuid.UUID
-	Number            int64
-	OrganizationID    uuid.UUID
-	OrganizationName  string
-	ProjectID         pgtype.UUID
-	ProjectName       pgtype.Text
-	RequesterID       uuid.UUID
-	RequesterName     string
-	AssigneeID        pgtype.UUID
-	AssigneeName      pgtype.Text
-	UpdatedByID       uuid.UUID
-	UpdatedByRole     string
-	Title             string
-	Description       string
-	Severity          string
-	Services          []string
-	Status            string
-	Version           int32
-	CreatedAt         pgtype.Timestamptz
-	UpdatedAt         pgtype.Timestamptz
-	ResolvedAt        pgtype.Timestamptz
-	ClosedAt          pgtype.Timestamptz
+	ID uuid.UUID
+	// Human-readable reference for correspondence. Use the UUID for GraphQL operations.
+	Number           int64
+	OrganizationID   uuid.UUID
+	OrganizationName string
+	ProjectID        pgtype.UUID
+	ProjectName      pgtype.Text
+	RequesterID      uuid.UUID
+	RequesterName    string
+	AssigneeID       pgtype.UUID
+	AssigneeName     pgtype.Text
+	UpdatedByID      uuid.UUID
+	UpdatedByRole    string
+	Title            string
+	Description      string
+	Severity         string
+	Services         []string
+	// Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution.
+	Status string
+	// Revision for optimistic concurrency. Re-read the ticket after a conflicting update.
+	Version    int32
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+	ResolvedAt pgtype.Timestamptz
+	ClosedAt   pgtype.Timestamptz
+	// Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying.
 	AttachmentDraftID pgtype.UUID
 }
 
+// Ticket activity history. Order by creation time to follow status, assignment and other changes.
 type SupportTicketEvent struct {
 	ID        uuid.UUID
 	TicketID  uuid.UUID
@@ -903,25 +1001,30 @@ type SupportTicketEvent struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+// Kinds of changes visible in ticket activity.
 type SupportTicketEventKind struct {
 	Value       string
 	Description string
 }
 
+// Workflow states of a support ticket. See supportTicketTransitions for allowed changes.
 type SupportTicketStatus struct {
 	Value       string
 	Description string
 }
 
+// Allowed ticket status changes. For customers, customerAllowed transitions happen automatically on a reply with insertSupportComment. Only support staff can set the status directly.
 type SupportTicketTransition struct {
 	FromStatus      string
 	ToStatus        string
 	CustomerAllowed bool
 }
 
+// Read-only history combining deployments and pipeline builds. Filter by appId and order by createdAt descending. Use source to choose the log API.
 type UnifiedDeployment struct {
-	ID                  uuid.UUID
-	AppID               uuid.UUID
+	ID    uuid.UUID
+	AppID uuid.UUID
+	// For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it.
 	Source              string
 	CommitSha           string
 	CommitUserName      pgtype.Text

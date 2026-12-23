@@ -12389,7 +12389,7 @@ func (exp *ConfigComputeResourcesComparisonExp) Matches(o *ConfigComputeResource
 	return true
 }
 
-// main entrypoint to the configuration
+// Project service settings. Read unresolved values before changing configuration.
 type ConfigConfig struct {
 	// Global configuration that applies to all services
 	Global *ConfigGlobal `json:"global,omitempty" toml:"global,omitempty"`
@@ -12407,7 +12407,7 @@ type ConfigConfig struct {
 	Provider *ConfigProvider `json:"provider,omitempty" toml:"provider,omitempty"`
 	// Configuration for storage service
 	Storage *ConfigStorage `json:"storage,omitempty" toml:"storage,omitempty"`
-	// Configuration for graphite service
+	// AI service settings for agents and automatic embeddings.
 	Ai *ConfigAI `json:"ai,omitempty" toml:"ai,omitempty"`
 	// Configuration for observability service
 	Observability *ConfigObservability `json:"observability,omitempty" toml:"observability,omitempty"`

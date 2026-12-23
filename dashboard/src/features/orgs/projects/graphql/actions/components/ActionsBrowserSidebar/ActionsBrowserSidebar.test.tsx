@@ -23,8 +23,8 @@ vi.mock('next/router', () => ({
   useRouter: mocks.useRouter,
 }));
 
-vi.mock('@uiw/react-codemirror', () => ({
-  default: ({ value }: { value?: string }) => (
+vi.mock('@/components/ui/v3/code-editor', () => ({
+  CodeEditor: ({ value }: { value?: string }) => (
     <textarea value={value} readOnly />
   ),
 }));
