@@ -1,4 +1,5 @@
 import { Content } from '@radix-ui/react-dialog';
+import { suppressOthers } from 'aria-hidden';
 import {
   ArrowLeft,
   History,
@@ -8,7 +9,7 @@ import {
   Plus,
   Sparkles,
 } from 'lucide-react';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/v3/button';
 import { DialogClose, DialogTitle } from '@/components/ui/v3/dialog';
 import { cn } from '@/lib/utils';
@@ -102,12 +103,29 @@ export default function ChatWindow({
 }: ChatWindowProps) {
   const windowRef = useRef<HTMLDivElement>(null);
 
+  // Switching Radix's modal prop remounts the entire chat. Keep its focus
+  // loop mounted and make the rest of the page inert only while maximized.
+  useLayoutEffect(() => {
+    if (controls.maximized && windowRef.current) {
+      return suppressOthers(windowRef.current);
+    }
+  }, [controls.maximized]);
+
   return (
     <Content
       ref={windowRef}
       aria-modal={controls.maximized}
       onOpenAutoFocus={onOpenAutoFocus}
       onInteractOutside={(event) => event.preventDefault()}
+      onFocusOutside={(event) => {
+        if (
+          controls.maximized &&
+          event.target instanceof Element &&
+          event.target.closest('[aria-hidden="true"]')
+        ) {
+          windowRef.current?.focus({ preventScroll: true });
+        }
+      }}
       onEscapeKeyDown={(event) => {
         if (!windowRef.current?.contains(document.activeElement)) {
           event.preventDefault();

@@ -20,7 +20,14 @@ import {
   stream,
 } from '@/tests/msw/mocks/rest/askAI';
 import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
-import { act, render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  TestUserEvent,
+  waitFor,
+} from '@/tests/testUtils';
 import AskAI from './AskAI';
 
 const server = setupServer(tokenQuery);
@@ -96,7 +103,8 @@ it('floats over the dashboard and preserves a draft across maximize, restore and
     screen.queryByRole('button', { name: 'Ask AI' }),
   ).not.toBeInTheDocument();
   await user.type(input, 'Unsent question');
-  await user.click(screen.getByRole('button', { name: 'Dashboard action' }));
+  const outside = screen.getByRole('button', { name: 'Dashboard action' });
+  await user.click(outside);
   expect(onClick).toHaveBeenCalledOnce();
   await user.keyboard('{Escape}');
   expect(screen.getByRole('dialog')).toBeVisible();
@@ -104,7 +112,19 @@ it('floats over the dashboard and preserves a draft across maximize, restore and
   await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
   expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
   expect(screen.getByRole('textbox')).toHaveValue('Unsent question');
+  expect(
+    screen.queryByRole('button', { name: 'Dashboard action' }),
+  ).not.toBeInTheDocument();
+  await user.keyboard('{Tab}');
+  expect(screen.getByRole('textbox')).toHaveFocus();
+  outside.focus();
+  expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(
+    true,
+  );
   await user.click(screen.getByRole('button', { name: 'Restore chat' }));
+  expect(
+    screen.getByRole('button', { name: 'Dashboard action' }),
+  ).toBeVisible();
   expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'false');
   await user.click(screen.getByRole('textbox'));
   await user.keyboard('{Escape}');
@@ -115,7 +135,35 @@ it('floats over the dashboard and preserves a draft across maximize, restore and
     expect(screen.getByRole('button', { name: 'Ask AI' })).toHaveFocus(),
   );
   expect(await openChat(user)).toHaveValue('Unsent question');
+  await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
+  await user.keyboard('{Escape}');
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Ask AI' })).toHaveFocus(),
+  );
+  expect(
+    screen.getByRole('button', { name: 'Dashboard action' }),
+  ).toBeVisible();
   expect(created).not.toHaveBeenCalled();
+});
+
+it('keeps expanded activity and the transcript position when resizing the chat', async () => {
+  const user = new TestUserEvent();
+  render(<AskAI />);
+  await user.type(await openChat(user), 'Question{Enter}');
+  await screen.findByText('Answer 1');
+  await user.click(screen.getByRole('button', { name: 'Activity' }));
+  const transcript = screen.getByRole('log', { name: 'Conversation' });
+  Object.defineProperty(transcript, 'scrollHeight', { value: 1000 });
+  transcript.scrollTop = 120;
+  fireEvent.scroll(transcript);
+
+  for (const name of ['Maximize chat', 'Restore chat']) {
+    await user.click(screen.getByRole('button', { name }));
+    expect(screen.getByText('First response')).toBeVisible();
+    expect(screen.getByRole('log', { name: 'Conversation' }).scrollTop).toBe(
+      120,
+    );
+  }
 });
 
 it('sends and displays replies on HTTP previews without crypto.randomUUID', async () => {
@@ -565,13 +613,28 @@ it('previews another project without replacing the active chat or draft', async 
   await user.type(input, 'Past question{Enter}');
   await screen.findByText('Answer 1');
   await user.type(input, 'Keep me');
-  server.use(...savedChatHandlers(messages[0], vi.fn()));
-  await user.click(screen.getByRole('button', { name: 'Chat history' }));
-  await user.click(
-    await screen.findByRole('button', { name: /Other project/ }),
+  const read = vi.fn();
+  const response = Promise.withResolvers<void>();
+  server.use(...savedChatHandlers(messages[0], read));
+  server.use(
+    nhostGraphQLLink.query('DashboardChat', async () => {
+      await response.promise;
+      return undefined;
+    }),
   );
+  await user.click(screen.getByRole('button', { name: 'Chat history' }));
+  const other = await screen.findByRole('button', { name: /Other project/ });
+  await user.click(other);
+  await waitFor(() => expect(other).toBeDisabled());
+  await user.click(screen.getByRole('button', { name: 'Maximize chat' }));
+  response.resolve();
   expect(await screen.findByText('Saved answer')).toBeVisible();
-  expect(screen.getByText(/Read-only.*older-project/)).toBeVisible();
+  for (const name of ['Restore chat', 'Maximize chat']) {
+    await user.click(screen.getByRole('button', { name }));
+    expect(screen.getByText(/Read-only.*older-project/)).toBeVisible();
+    expect(screen.getByText('Saved answer')).toBeVisible();
+  }
+  expect(read).toHaveBeenCalledTimes(2);
   expect(mockRouter.push).not.toHaveBeenCalled();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Back to history' }));

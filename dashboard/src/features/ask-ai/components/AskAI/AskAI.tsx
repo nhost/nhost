@@ -66,7 +66,7 @@ export default function AskAI({ children, ...scope }: AskAIProps) {
       </OpenChat>
       {enabled && (
         <Dialog
-          modal={maximized}
+          modal={false}
           open={open}
           onOpenChange={(visible) =>
             setMode(visible ? 'floating' : 'minimized')
