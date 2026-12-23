@@ -128,6 +128,7 @@ it('sends and displays replies on HTTP previews without crypto.randomUUID', asyn
   await user.type(input, 'Question{Enter}');
   expect(await screen.findByText('Answer 1')).toBeVisible();
   expect(screen.getByText('Question')).toBeVisible();
+  expect(screen.queryByText(/context used/)).not.toBeInTheDocument();
 });
 
 it('shares the current page on each turn and keeps its details collapsed', async () => {
@@ -331,7 +332,7 @@ it('restores full activity without a previous live stream or a pending-approval 
   ).not.toBeInTheDocument();
   await user.click(
     screen.getByRole('button', {
-      name: /Activity · 2 tool calls · 6 reasoning tokens/,
+      name: 'Activity · 2 tool calls · 6 reasoning tokens · 15% context used',
     }),
   );
   for (const value of ['81', '14', '0.7 s', '12', '0.0123', '400', '7']) {
@@ -704,6 +705,15 @@ it('shows context usage, reasoning counts and tool details without executing ret
               content: '<img src="https://example.com/hidden">',
             }),
           ],
+          [
+            'context_usage',
+            JSON.stringify({
+              context_window: 200,
+              estimated_input_tokens: 87,
+              reserved_output_tokens: 40,
+              available_tokens: 73,
+            }),
+          ],
           ['content_delta', 'Everything looks good.'],
           [
             'usage',
@@ -723,9 +733,11 @@ it('shows context usage, reasoning counts and tool details without executing ret
   await screen.findByText('Everything looks good.');
   expect(screen.getByText('I will check.')).toBeVisible();
   expect(screen.queryByText(/hidden/)).not.toBeInTheDocument();
-  const activity = { name: /Activity · 1 tool call · 6 reasoning tokens/ };
+  const activity = {
+    name: 'Activity · 1 tool call · 6 reasoning tokens · 43.5% context used',
+  };
   await user.click(screen.getByRole('button', activity));
-  expect(screen.getByText('105')).toBeVisible();
+  expect(screen.getByText('73')).toBeVisible();
   expect(screen.getByText('Messages compacted')).toBeVisible();
   expect(screen.getByText('142')).toBeVisible();
   expect(screen.getByText('24')).toBeVisible();

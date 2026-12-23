@@ -174,6 +174,11 @@ function UsageDetails({
   );
 }
 
+const contextPercent = new Intl.NumberFormat(undefined, {
+  style: 'percent',
+  maximumFractionDigits: 1,
+});
+
 function ActivityDetails({ tools, context, ...details }: TurnActivity) {
   const { usage } = details;
   const label = [
@@ -182,6 +187,9 @@ function ActivityDetails({ tools, context, ...details }: TurnActivity) {
       `${tools.length} tool ${tools.length === 1 ? 'call' : 'calls'}`,
     usage?.reasoningTokens !== undefined &&
       `${usage.reasoningTokens.toLocaleString()} reasoning tokens`,
+    context &&
+      context.contextWindow > 0 &&
+      `${contextPercent.format(context.estimatedInputTokens / context.contextWindow)} context used`,
   ]
     .filter(Boolean)
     .join(' · ');
