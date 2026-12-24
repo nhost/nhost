@@ -15,7 +15,6 @@ import RemoveApplicationDialog from './RemoveApplicationDialog';
 
 const mocks = vi.hoisted(() => ({
   deleteApplication: vi.fn(),
-  discordAnnounce: vi.fn(),
   push: vi.fn(),
   track: vi.fn(),
   useBillingDeleteAppMutation: vi.fn(),
@@ -60,10 +59,6 @@ vi.mock('@/hooks/useTrackEvent', () => ({
 
 vi.mock('@/hooks/useUserData', () => ({
   useUserData: mocks.useUserData,
-}));
-
-vi.mock('@/utils/discordAnnounce', () => ({
-  discordAnnounce: mocks.discordAnnounce,
 }));
 
 // The deletion toasts read `prefers-reduced-motion`.
@@ -149,7 +144,6 @@ describe('RemoveApplicationDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.deleteApplication.mockResolvedValue({});
-    mocks.discordAnnounce.mockResolvedValue(undefined);
     mocks.push.mockResolvedValue(true);
     mocks.useBillingDeleteAppMutation.mockReturnValue([
       mocks.deleteApplication,
@@ -245,9 +239,8 @@ describe('RemoveApplicationDialog', () => {
     ).toBeInTheDocument();
   });
 
-  it('releases the pending state when the deletion and the webhook both fail', async () => {
+  it('releases the pending state when deletion fails', async () => {
     mocks.deleteApplication.mockRejectedValue(new Error('network error'));
-    mocks.discordAnnounce.mockRejectedValue(new Error('webhook unreachable'));
 
     await renderDialog();
     const user = new TestUserEvent();
