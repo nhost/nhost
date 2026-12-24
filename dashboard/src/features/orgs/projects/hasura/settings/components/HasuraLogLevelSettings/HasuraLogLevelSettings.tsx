@@ -134,10 +134,10 @@ export default function HasuraLogLevelSettings() {
             }}
           />
 
-          <SettingsCardContent className="gap-x-4 gap-y-2 lg:grid-cols-5">
+          <SettingsCardContent>
             <FormSelect
               name="logLevel"
-              className="lg:col-span-2"
+              containerClassName="min-w-0 max-w-xs"
               control={form.control}
               placeholder="Select Log Level"
             >

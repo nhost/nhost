@@ -66,7 +66,11 @@ export default function AuthenticationSettings() {
       {ROWS.map((row) => (
         <div
           key={row[0].id}
-          className={cn('grid gap-6', row.length > 1 && 'lg:grid-cols-2')}
+          className={cn(
+            'grid gap-6',
+            row.length > 1 &&
+              'grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))]',
+          )}
         >
           {row.map((section) => (
             <AuthenticationSectionBlock key={section.id} {...section} />

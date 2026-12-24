@@ -146,10 +146,10 @@ export default function HasuraServiceVersionSettings() {
             }}
           />
 
-          <SettingsCardContent className="gap-x-4 gap-y-2 lg:grid-cols-5">
+          <SettingsCardContent>
             <FormFreeCombobox
               name="version"
-              className="lg:col-span-3"
+              containerClassName="min-w-0 max-w-sm"
               options={availableVersions}
               control={form.control}
               placeholder="Select Hasura Version"

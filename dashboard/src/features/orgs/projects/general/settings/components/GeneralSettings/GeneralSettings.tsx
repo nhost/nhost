@@ -198,7 +198,7 @@ export default function GeneralSettings() {
                 control={form.control}
                 name="name"
                 aria-label="Project name"
-                containerClassName="w-full sm:w-96"
+                containerClassName="w-full max-w-sm"
               />
             </SettingsCardHeader>
           </SettingsCard>

@@ -97,17 +97,17 @@ export default function LogsHeader({
   };
 
   return (
-    <div className="sticky top-0 z-10 grid w-full grid-flow-row gap-x-6 gap-y-2 border-b px-4 py-2.5 lg:grid-flow-col">
+    <div className="sticky top-0 z-10 w-full border-b px-4 py-2.5 [container-type:inline-size]">
       <FormProvider {...form}>
         <Form
           onSubmit={handleSubmit}
-          className="grid w-full grid-flow-row items-center gap-2 md:w-[initial] md:grid-flow-col md:gap-3 lg:justify-end"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center justify-end gap-3 [@container(min-width:53rem)]:grid-cols-[25.5rem_minmax(0,20rem)_auto]"
         >
-          <div className="flex flex-row gap-2">
-            <div className="w-60 shrink-0">
+          <div className="col-span-full flex flex-wrap gap-2 [@container(min-width:53rem)]:col-span-1">
+            <div className="min-w-0 flex-[1_1_15rem]">
               <LogsServiceFilter control={control} name="service" />
             </div>
-            <div className="min-w-40 flex-1">
+            <div className="flex-[1_1_10rem]">
               <LogsRangeSelector onSubmitFilterValues={onSubmitFilterValues} />
             </div>
           </div>
