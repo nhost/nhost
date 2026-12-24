@@ -1,3 +1,9 @@
+## [@nhost/dashboard@3.17.1] - 2026-12-24
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Remove client-side Discord error reporting (#5636)
+
 ## [@nhost/dashboard@3.17.0] - 2026-12-24
 
 ### 🚀 Features
