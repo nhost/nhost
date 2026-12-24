@@ -3,7 +3,7 @@
 import { useRouter } from 'next/router';
 import { useCallback, useEffect } from 'react';
 import { BaseLayout } from '@/components/layout/BaseLayout';
-import { DashboardFrame } from '@/components/layout/Header';
+import { DashboardFrame } from '@/components/layout/DashboardFrame';
 import { FinishOrganizationProcess } from '@/features/orgs/components/common/FinishOrganizationProcess';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import type { PostOrganizationRequestMutation } from '@/generated/graphql';

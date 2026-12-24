@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import DataBrowserSidebar from './DataBrowserSidebar';
+import { DataBrowserSidebar } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserSidebar';
 
 interface DataBrowserLayoutProps {
   children: ReactNode;

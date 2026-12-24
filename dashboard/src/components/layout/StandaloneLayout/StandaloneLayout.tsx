@@ -3,7 +3,7 @@ import {
   BaseLayout,
   type BaseLayoutProps,
 } from '@/components/layout/BaseLayout';
-import { DashboardFrame } from '@/components/layout/Header';
+import { DashboardFrame } from '@/components/layout/DashboardFrame';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 
 export type StandaloneLayoutProps = Omit<BaseLayoutProps, 'className'> & {

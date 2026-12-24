@@ -4,7 +4,7 @@ import { LoadingScreen } from '@/components/presentational/LoadingScreen';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { DataBrowserLayout } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserSidebar';
+import { DataBrowserLayout } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserLayout';
 import { FunctionDefinitionView } from '@/features/orgs/projects/database/dataGrid/components/FunctionDefinitionView';
 import { DatabaseArea } from '@/features/orgs/projects/database/layout';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';

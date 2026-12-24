@@ -5,8 +5,8 @@ import {
   BaseLayout,
   type BaseLayoutProps,
 } from '@/components/layout/BaseLayout';
+import { DashboardFrame } from '@/components/layout/DashboardFrame';
 import { DashboardNavigation } from '@/components/layout/DashboardNavigation';
-import { DashboardFrame } from '@/components/layout/Header';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { OrgStatusStrip } from '@/features/orgs/components/OrgStatus';
 

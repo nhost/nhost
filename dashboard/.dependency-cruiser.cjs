@@ -15,7 +15,7 @@ const ORG = 'src/features/orgs';
 // Target role of code that has not moved yet.
 const TRANSITIONAL = {
   pageLayout: [
-    'src/components/layout/(AppLayout|StandaloneLayout|AuthFlowLayout|BaseLayout|DashboardNavigation)/',
+    'src/components/layout/(AppLayout|StandaloneLayout|AuthFlowLayout|BaseLayout|DashboardFrame|DashboardNavigation)/',
     // UserAvatar and its constant move to components/common.
     'src/components/layout/AccountMenu/(?!(?:UserAvatar|constants)\\.)',
     // OrganizationPlanBadge moves to features/orgs/components.

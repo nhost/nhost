@@ -9,7 +9,7 @@ import { DashboardNavigationSheet } from '@/components/layout/DashboardNavigatio
 import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
 import { Logo } from '@/components/presentational/Logo';
 import { Button } from '@/components/ui/v3/button';
-import { AskAI, AskAITrigger } from '@/features/ask-ai/components/AskAI';
+import { AskAITrigger } from '@/features/ask-ai/components/AskAI';
 import {
   CommandPalette,
   CommandPaletteIconTrigger,
@@ -111,30 +111,7 @@ function HeaderActions({ isDesktop, hasUnread }: HeaderActionsProps) {
   );
 }
 
-interface DashboardFrameProps extends HeaderProps {
-  hasNavigation?: boolean;
-}
-
-export default function DashboardFrame({
-  hasNavigation,
-  children,
-  ...props
-}: DashboardFrameProps) {
-  const { orgSlug, appSubdomain } = useCurrentRoute();
-
-  return (
-    <AskAI
-      orgSlug={orgSlug}
-      appSubdomain={appSubdomain}
-      hasNavigation={hasNavigation}
-      header={<HeaderBar {...props} />}
-    >
-      {children}
-    </AskAI>
-  );
-}
-
-function HeaderBar({
+export default function Header({
   className,
   hideNavigation = false,
   ...props

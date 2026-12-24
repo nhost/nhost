@@ -1,5 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import { vi } from 'vitest';
+import { DashboardFrame } from '@/components/layout/DashboardFrame';
 import { openCreateOrgDialog } from '@/features/orgs/components/CreateOrgFormDialog/createOrgDialogStore';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
@@ -203,7 +204,7 @@ describe('Header', () => {
         'https://companion.example.com/v1',
       );
       mockViewport(viewport);
-      renderHeader();
+      render(<DashboardFrame />);
       const toggle = await screen.findByRole('button', { name: 'Ask AI' });
       expect(toggle).toBeVisible();
       expect(toggle).toHaveTextContent('Ask AI');
@@ -214,7 +215,7 @@ describe('Header', () => {
   it('opens the same chat from Help and the header toggle', async () => {
     vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', 'https://companion.example.com/v1');
     const user = new TestUserEvent();
-    renderHeader();
+    render(<DashboardFrame />);
 
     await user.click(screen.getByRole('button', { name: 'Help and support' }));
     const help = await screen.findByRole('dialog');
@@ -234,7 +235,7 @@ describe('Header', () => {
 
   it('hides Ask AI without a configured service', () => {
     vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', '');
-    renderHeader();
+    render(<DashboardFrame />);
     expect(
       screen.queryByRole('button', { name: 'Ask AI' }),
     ).not.toBeInTheDocument();
@@ -285,7 +286,7 @@ describe('Header', () => {
     vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', 'https://companion.example.com/v1');
     useIsPlatformMock.mockReturnValue(false);
 
-    renderHeader();
+    render(<DashboardFrame />);
     expect(
       screen.queryByRole('button', { name: 'Ask AI' }),
     ).not.toBeInTheDocument();
