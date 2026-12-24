@@ -497,13 +497,11 @@ async function uploadFiles(user: TestUserEvent, names = ['logs.txt']) {
   );
 }
 async function uploaded() {
-  await waitFor(
-    () =>
-      expect(
-        screen.getByRole('button', { name: 'Create ticket' }),
-      ).toBeEnabled(),
-    { timeout: 5_000 },
-  );
+  const submit = screen.getByRole('button', { name: 'Create ticket' });
+  await waitFor(() => expect(submit).toBeEnabled(), {
+    container: submit,
+    timeout: 5_000,
+  });
 }
 
 describe('new ticket attachment drafts', () => {
@@ -1375,6 +1373,7 @@ describe('new ticket attachment drafts', () => {
     const user = new TestUserEvent();
     render(<NewTicket />);
     await fillForm(user);
+    const description = screen.getByRole('textbox', { name: 'Description' });
     const seen: string[] = [];
     const observer = new MutationObserver(() => {
       const text = document.body.textContent ?? '';
@@ -1392,14 +1391,23 @@ describe('new ticket attachment drafts', () => {
       subtree: true,
       characterData: true,
     });
-    await uploadFiles(user, ['one.txt', 'two.txt']);
-    await uploaded();
-    await waitFor(() =>
-      expect(
-        editorValue(screen.getByRole('textbox', { name: 'Description' })),
-      ).toContain(`attachment:${records[1].id}`),
-    );
-    observer.disconnect();
+    try {
+      await uploadFiles(user, ['one.txt', 'two.txt']);
+      // The form is also enabled before the upload starts. Wait for the
+      // editor to replace both temporary markers with confirmed links.
+      await waitFor(
+        () => {
+          expect(records).toHaveLength(2);
+          const text = editorValue(description);
+          expect(text).toContain(`[one.txt](attachment:${records[0].id})`);
+          expect(text).toContain(`[two.txt](attachment:${records[1].id})`);
+        },
+        { timeout: 10_000 },
+      );
+      await uploaded();
+    } finally {
+      observer.disconnect();
+    }
     expect(seen).toEqual([]);
   });
 
