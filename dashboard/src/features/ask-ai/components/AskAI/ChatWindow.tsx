@@ -16,6 +16,7 @@ import {
   PanelResizeHandle,
   type PanelWidth,
 } from '@/components/layout/PanelResizeHandle';
+import { Badge } from '@/components/ui/v3/badge';
 import { Button } from '@/components/ui/v3/button';
 import { DialogClose, DialogTitle } from '@/components/ui/v3/dialog';
 import { cn } from '@/lib/utils';
@@ -68,9 +69,15 @@ function ChatHeader({
 }: ChatHeaderProps) {
   return (
     <div className="flex h-14 shrink-0 items-center border-b pr-2 pl-4 md:h-[65px]">
-      <DialogTitle className="mr-auto flex items-center gap-2 text-base">
+      <DialogTitle className="flex shrink-0 items-center gap-2 text-base">
         <Sparkles className="size-4 text-primary" /> Ask AI
       </DialogTitle>
+      <Badge
+        variant="outline"
+        className="mr-auto ml-2 h-5 shrink-0 border-foreground/10 bg-foreground/[0.04] px-1.5 font-medium text-2xs text-muted-foreground"
+      >
+        Beta
+      </Badge>
       <ChatTool
         label={history ? 'Back to chat' : 'Chat history'}
         action={onHistory}
