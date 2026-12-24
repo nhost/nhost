@@ -12,7 +12,7 @@ The Nhost CLI uses this service to run serverless functions locally during devel
 - Watches for file changes and automatically rebuilds affected functions
 - Watches `package.json` and lock files for dependency changes and reinstalls automatically
 - Files and directories starting with `_` are ignored (e.g., `_utils/`)
-- Supports pnpm, npm, and yarn — detected via lock files and corepack
+- Supports pnpm, npm, yarn, and bun — detected via lock files (corepack for pnpm, npm, and yarn)
 
 ## Endpoints
 
@@ -46,7 +46,7 @@ NODE_VERSION=26 make build-docker-image    # Build Docker image (Node 26)
 
 ### Testing locally with examples
 
-There are four example projects. `example-pnpm/`, `example-npm/`, and `example-yarn/` test different package manager configurations; `example-pnpm-strict/` verifies pnpm 11 installs projects with unapproved dependency build scripts.
+There are five example projects. `example-pnpm/`, `example-npm/`, `example-yarn/`, and `example-bun/` test different package manager configurations; `example-pnpm-strict/` verifies pnpm 11 installs projects with unapproved dependency build scripts.
 
 ```sh
 # Build all Docker image variants and run all examples
@@ -58,6 +58,7 @@ make dev-env-up
 #   http://localhost:3003 (Node 24, npm)
 #   http://localhost:3004 (Node 24, yarn)
 #   http://localhost:3006 (Node 24, pnpm 11 with unapproved dependency build scripts)
+#   http://localhost:3007 (Node 24, bun)
 
 # Or test a single example manually:
 make build-docker-image
@@ -76,7 +77,7 @@ pnpm test:integration  # Run jest integration tests against all variants
 make dev-env-down      # Tear down containers
 ```
 
-Tests verify routing, metadata, 404 handling, utility imports (`_utils/`), npm dependency usage, and correct runtime detection across all six container variants.
+Tests verify routing, metadata, 404 handling, utility imports (`_utils/`), npm dependency usage, and correct runtime detection across all seven container variants.
 
 ## Release
 

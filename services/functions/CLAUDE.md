@@ -23,13 +23,14 @@ services/functions/
 ├── jest.config.cjs        # Jest test configuration
 ├── CHANGELOG.md           # Auto-generated changelog via git-cliff
 ├── build/dev/docker/
-│   └── docker-compose.yaml  # Dev environment: 6 containers (node22, node24, node26, npm, yarn, pnpm-strict)
+│   └── docker-compose.yaml  # Dev environment: 7 containers (node22, node24, node26, npm, yarn, pnpm-strict, bun)
 ├── example-pnpm/          # Example project using pnpm
 ├── example-pnpm-strict/   # pnpm 11 fixture with unapproved dependency build scripts
 ├── example-npm/           # Example project using npm
 ├── example-yarn/          # Example project using yarn
+├── example-bun/           # Example project using bun
 └── test/
-    └── integration.test.js  # Integration tests against all 6 container variants
+    └── integration.test.js  # Integration tests against all 7 container variants
 ```
 
 ## Key Concepts
@@ -38,7 +39,7 @@ services/functions/
 - **local-wrapper.js**: Template that wraps each user function in an Express mini-app with JSON/URL-encoded body parsing (6MB limit), raw body preservation, invocation ID tracking, and error handling. The placeholder `%FUNCTION_PATH%` is replaced at build time.
 - **start.sh**: Docker entrypoint that detects whether `package.json` is at `./functions/` or `./`, validates a lock file exists, copies default `tsconfig.json`, installs dependencies with the lockfile-selected package manager, and starts the server.
 - **Routing**: `functions/hello.ts` -> `/hello`, `functions/sub/index.ts` -> `/sub/`, `functions/_utils/` -> ignored. Route lookup is flexible: tries exact match, then without trailing slash, then with trailing slash.
-- **Docker images**: Built with nix2container. Three variants: Node 22 (default), Node 24, and Node 26. Runtime versions use `pkgs.nhost.nodejs_22`, `pkgs.nhost.nodejs_24`, and `pkgs.nhost.nodejs_26`, pinned in `nixops/overlays/js.nix`; development tooling uses `pkgs.nhost.nodejs` (Node 24). Images include Node.js, pnpm, git, python3, make, and g++ for native dependency compilation.
+- **Docker images**: Built with nix2container. Three variants: Node 22 (default), Node 24, and Node 26. Runtime versions use `pkgs.nhost.nodejs_22`, `pkgs.nhost.nodejs_24`, and `pkgs.nhost.nodejs_26`, pinned in `nixops/overlays/js.nix`; development tooling uses `pkgs.nhost.nodejs` (Node 24). Images include Node.js, pnpm, bun, git, python3, make, and g++ for native dependency compilation.
 
 ## Development
 
