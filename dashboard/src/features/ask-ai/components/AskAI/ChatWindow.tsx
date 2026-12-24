@@ -177,7 +177,7 @@ export default function ChatWindow({ children, ...controls }: ChatWindowProps) {
           ? 'fixed inset-0 z-[45] h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
           : docked
             ? 'relative border-l'
-            : 'absolute inset-y-0 right-0 z-40 border-l shadow-overlay motion-safe:animate-in motion-safe:slide-in-from-right-4',
+            : 'absolute inset-y-0 right-0 z-40 border-l shadow-overlay motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-right-4',
       )}
     >
       {!maximized && (
