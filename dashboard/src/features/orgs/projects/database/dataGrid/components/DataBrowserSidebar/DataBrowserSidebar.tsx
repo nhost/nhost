@@ -1,7 +1,8 @@
 import { Lock, Plus, Search } from 'lucide-react';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { FeatureSidebar } from '@/components/layout/FeatureSidebar';
+import { WorkspaceContext } from '@/components/layout/Workspace';
 import { Button } from '@/components/ui/v3/button';
 import { Input } from '@/components/ui/v3/input';
 import {
@@ -23,7 +24,9 @@ import type {
 import { isSchemaLocked } from '@/features/orgs/projects/database/dataGrid/utils/schemaHelpers';
 import { sortDatabaseObjects } from '@/features/orgs/projects/database/dataGrid/utils/sortDatabaseObjects';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import { usePanelWidth } from '@/hooks/usePanelWidth';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
+import DataBrowserPicker from './DataBrowserPicker';
 import DatabaseObjectListItem from './DatabaseObjectListItem';
 import DatabaseObjectTypeFilterBar from './DatabaseObjectTypeFilterBar';
 
@@ -281,11 +284,38 @@ export default function DataBrowserSidebar() {
     return null;
   }
 
+  return <ObjectBrowser />;
+}
+
+function ObjectBrowser() {
+  const { compactSidebar, setSidebarWidth, maxSidebarWidth } =
+    useContext(WorkspaceContext);
+  const panel = usePanelWidth({
+    storageKey: 'data-browser-sidebar-width',
+    defaultWidth: 240,
+    min: 200,
+    max: 480,
+  });
+  useLayoutEffect(() => {
+    setSidebarWidth?.(panel.width);
+    return () => setSidebarWidth?.(0);
+  }, [setSidebarWidth, panel.width]);
+
+  if (compactSidebar) {
+    return (
+      <DataBrowserPicker>
+        {(close) => <DataBrowserSidebarContent onSidebarItemClick={close} />}
+      </DataBrowserPicker>
+    );
+  }
   return (
     <FeatureSidebar
       toggleOffset="left-8"
       className="box"
-      resizeStorageKey="data-browser-sidebar-width"
+      panel={{
+        ...panel,
+        max: Math.min(panel.max, maxSidebarWidth ?? panel.max),
+      }}
     >
       {(collapse) => (
         <DataBrowserSidebarContent onSidebarItemClick={collapse} />

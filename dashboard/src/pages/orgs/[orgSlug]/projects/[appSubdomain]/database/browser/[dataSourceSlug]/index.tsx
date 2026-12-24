@@ -7,7 +7,7 @@ import { RetryableErrorBoundary } from '@/components/presentational/RetryableErr
 import { InlineCode } from '@/components/ui/v3/inline-code';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
-import { DataBrowserSidebar } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserSidebar';
+import { DataBrowserLayout } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserSidebar';
 import { useDatabaseQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useDatabaseQuery';
 import { DatabaseArea } from '@/features/orgs/projects/database/layout';
 
@@ -70,12 +70,7 @@ DataBrowserDatabaseDetailsPage.getLayout = function getLayout(
     <AppLayout>
       <ProjectScope>
         <DatabaseArea>
-          <div className="flex h-full">
-            <DataBrowserSidebar />
-            <div className="box flex w-full flex-auto flex-col overflow-x-hidden">
-              {page}
-            </div>
-          </div>
+          <DataBrowserLayout>{page}</DataBrowserLayout>
         </DatabaseArea>
       </ProjectScope>
     </AppLayout>

@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { WorkspaceContext } from '@/components/layout/Workspace';
 import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
 import DataBrowserSidebar from './DataBrowserSidebar';
 
@@ -362,6 +363,40 @@ describe('DataBrowserSidebar', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('moves the searchable object list into a picker when the grid needs space', async () => {
+    const user = new TestUserEvent();
+    mocks.useRouter.mockReturnValue({
+      ...mockRouterValue,
+      query: { ...mockRouterValue.query, tableSlug: 'users' },
+    });
+    const layout = (compactSidebar: boolean) => (
+      <WorkspaceContext value={{ compactSidebar, compactNavigation: true }}>
+        <DataBrowserSidebar />
+      </WorkspaceContext>
+    );
+    const view = render(layout(true));
+    expect(
+      screen.queryByRole('navigation', { name: 'Database navigation' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'public.users' }));
+    await user.type(
+      await screen.findByPlaceholderText('Search objects...'),
+      'posts',
+    );
+    expect(getVisibleObjectNames()).toEqual(['posts']);
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    view.rerender(layout(false));
+    expect(
+      screen.queryByRole('button', { name: 'public.users' }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('navigation', { name: 'Database navigation' }),
+    ).toBeVisible();
   });
 
   it('should filter objects by type when a filter button is clicked', async () => {

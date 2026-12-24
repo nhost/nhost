@@ -8,8 +8,7 @@ import { cn } from '@/lib/utils';
  * title on top and the GitHub sync reminder below it while a repository is
  * connected. A page
  * that throws is replaced within this column, so the organization status and
- * the guards above stay mounted. The space at the bottom lets the last card's
- * buttons scroll clear of the floating Ask AI button.
+ * the guards above stay mounted.
  */
 interface SettingsAreaProps {
   children: ReactNode;
@@ -25,7 +24,7 @@ export default function SettingsArea({
   const router = useRouter();
 
   return (
-    <div className={cn('mx-auto w-full max-w-5xl px-5 pt-8 pb-24', className)}>
+    <div className={cn('mx-auto w-full max-w-5xl px-5 py-8', className)}>
       <RetryableErrorBoundary resetKeys={[router.asPath]}>
         {children}
       </RetryableErrorBoundary>

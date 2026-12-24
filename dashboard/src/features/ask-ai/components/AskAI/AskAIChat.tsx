@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Box, Info } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -78,17 +79,39 @@ interface ConversationProps extends ChatOptions {
 
 const messageSchema = z.object({ message: z.string().trim().min(1) });
 
-function ContextNote({
+function ChatScope({
   scope: { organizationSlug, projectSubdomain },
 }: Pick<ChatOptions, 'scope'>) {
+  if (!organizationSlug) {
+    return null;
+  }
   return (
-    <DialogDescription className="px-5 pt-4 text-xs">
-      Chats are saved. Each message shares the current page URL and title
-      {organizationSlug ? ' and the IDs for ' : ''}
-      <strong className="break-all">
-        {[organizationSlug, projectSubdomain].filter(Boolean).join(' / ')}
-      </strong>
-      . Don’t share secrets.
+    <div className="mx-4 flex items-center gap-1.5 text-muted-foreground text-sm">
+      <Box className="size-3.5 shrink-0 text-primary" />
+      <span className="truncate">{organizationSlug}</span>
+      {projectSubdomain && (
+        <>
+          <span className="text-disabled">/</span>
+          <span className="truncate">{projectSubdomain}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ContextNote({ scope }: Pick<ChatOptions, 'scope'>) {
+  const ids = scope.projectId
+    ? ', plus the project and organization IDs'
+    : scope.organizationId
+      ? ', plus the organization ID'
+      : '';
+  return (
+    <DialogDescription className="mx-4 mb-3 flex gap-1.5 text-xs">
+      <Info className="mt-0.5 size-3 shrink-0" />
+      <span>
+        Chats are saved. Each message includes the page URL and title{ids}.
+        Don’t share secrets.
+      </span>
     </DialogDescription>
   );
 }
@@ -142,7 +165,6 @@ function Conversation({
         />
       ) : (
         <>
-          <ContextNote scope={options.scope} />
           <Transcript
             chat={chat}
             onDecide={(approved) => {
@@ -150,7 +172,9 @@ function Conversation({
               form.setFocus('message');
             }}
           />
+          <ChatScope scope={options.scope} />
           <ChatComposer form={form} chat={chat} />
+          <ContextNote scope={options.scope} />
         </>
       )}
     </ChatWindow>

@@ -1,6 +1,11 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import {
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+  useContext,
+} from 'react';
 import { NavigationListContext } from '@/components/layout/NavigationList';
+import { WorkspaceContext } from '@/components/layout/Workspace';
 import { Button } from '@/components/ui/v3/button';
 import { useSSRLocalStorage } from '@/hooks/useSSRLocalStorage';
 import { cn } from '@/lib/utils';
@@ -24,7 +29,18 @@ export default function DashboardSidebar({
   className,
   ...props
 }: DashboardSidebarProps) {
-  const [collapsed, setCollapsed] = useSSRLocalStorage(storageKey, false);
+  const [saved, setCollapsed] = useSSRLocalStorage(storageKey, false);
+  const { compactNavigation, expandNavigation } = useContext(WorkspaceContext);
+  const collapsed = compactNavigation || saved;
+
+  function toggle() {
+    if (compactNavigation) {
+      expandNavigation?.();
+    }
+    if (!compactNavigation || saved) {
+      setCollapsed(!collapsed);
+    }
+  }
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
 
   return (
@@ -53,7 +69,7 @@ export default function DashboardSidebar({
             aria-label={toggleLabel}
             aria-pressed={collapsed}
             className="h-7 w-7"
-            onClick={() => setCollapsed(!collapsed)}
+            onClick={toggle}
           >
             {collapsed ? <ChevronRight /> : <ChevronLeft />}
           </Button>

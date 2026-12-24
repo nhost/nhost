@@ -4,7 +4,7 @@ import { LoadingScreen } from '@/components/presentational/LoadingScreen';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { DataBrowserSidebar } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserSidebar';
+import { DataBrowserLayout } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserSidebar';
 import { FunctionDefinitionView } from '@/features/orgs/projects/database/dataGrid/components/FunctionDefinitionView';
 import { DatabaseArea } from '@/features/orgs/projects/database/layout';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
@@ -31,12 +31,7 @@ DataBrowserFunctionDetailsPage.getLayout = function getLayout(
     <AppLayout>
       <ProjectScope>
         <DatabaseArea>
-          <div className="flex h-full">
-            <DataBrowserSidebar />
-            <div className="box flex w-full flex-auto flex-col overflow-x-hidden">
-              {page}
-            </div>
-          </div>
+          <DataBrowserLayout>{page}</DataBrowserLayout>
         </DatabaseArea>
       </ProjectScope>
     </AppLayout>

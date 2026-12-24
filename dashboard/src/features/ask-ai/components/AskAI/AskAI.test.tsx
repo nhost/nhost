@@ -2,6 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
+import { DashboardSidebar } from '@/components/layout/DashboardSidebar';
 import {
   buildChatMessage,
   currentPage,
@@ -67,6 +68,8 @@ afterEach(() => {
   server.resetHandlers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  window.localStorage.removeItem('ask-ai-overlay');
+  window.localStorage.removeItem('ask-ai-width');
   window.history.replaceState(null, '', '/');
   document.title = '';
 });
@@ -85,8 +88,9 @@ function expectUserAuth(headers: Headers) {
   expect(headers.has('x-hasura-admin-secret')).toBe(false);
 }
 
-it('floats over the dashboard and preserves a draft across maximize, restore and minimize', async () => {
+it('docks beside the dashboard and preserves a draft across maximize, restore and minimize', async () => {
   const user = new TestUserEvent();
+  vi.stubGlobal('innerWidth', 1440);
   const onClick = vi.fn();
   render(
     <>
@@ -101,9 +105,10 @@ it('floats over the dashboard and preserves a draft across maximize, restore and
     'aria-modal',
     'false',
   );
-  expect(
-    screen.queryByRole('button', { name: 'Ask AI' }),
-  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Ask AI' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
   await user.type(input, 'Unsent question');
   const outside = screen.getByRole('button', { name: 'Dashboard action' });
   await user.click(outside);
@@ -117,6 +122,8 @@ it('floats over the dashboard and preserves a draft across maximize, restore and
   expect(
     screen.queryByRole('button', { name: 'Dashboard action' }),
   ).not.toBeInTheDocument();
+  await user.keyboard('{Tab}');
+  expect(screen.getByRole('button', { name: 'Close chat' })).toHaveFocus();
   await user.keyboard('{Tab}');
   expect(screen.getByRole('textbox')).toHaveFocus();
   outside.focus();
@@ -149,6 +156,94 @@ it('floats over the dashboard and preserves a draft across maximize, restore and
     screen.getByRole('button', { name: 'Dashboard action' }),
   ).toBeVisible();
   expect(created).not.toHaveBeenCalled();
+});
+
+it('keeps a draft while switching layouts and restores the preferred width and placement', async () => {
+  const user = new TestUserEvent();
+  vi.stubGlobal('innerWidth', 1280);
+  const view = render(<AskAI hasNavigation />);
+  const input = await openChat(user);
+  await user.type(input, 'Draft');
+  const handle = screen.getByRole('separator', { name: 'Resize chat' });
+  expect(handle).toHaveAttribute('aria-valuenow', '384');
+  handle.focus();
+  await user.keyboard('{ArrowLeft}');
+  expect(handle).toHaveAttribute('aria-valuenow', '400');
+  await user.click(screen.getByRole('button', { name: 'Overlay chat' }));
+  expect(screen.getByRole('button', { name: 'Dock chat' })).toBeVisible();
+
+  for (const width of [390, 1100, 1280]) {
+    vi.stubGlobal('innerWidth', width);
+    fireEvent(window, new Event('resize'));
+    expect(screen.getByRole('dialog')).toHaveAttribute(
+      'aria-modal',
+      String(width === 390),
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('Draft');
+  }
+  await user.click(screen.getByRole('button', { name: 'Ask AI' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Ask AI' })).toBeVisible();
+  expect(await openChat(user)).toHaveValue('Draft');
+  view.unmount();
+
+  render(<AskAI hasNavigation />);
+  await openChat(user);
+  expect(
+    screen.getByRole('separator', { name: 'Resize chat' }),
+  ).toHaveAttribute('aria-valuenow', '400');
+  await user.click(screen.getByRole('button', { name: 'Dock chat' }));
+  fireEvent.doubleClick(screen.getByRole('separator', { name: 'Resize chat' }));
+  expect(
+    screen.getByRole('separator', { name: 'Resize chat' }),
+  ).toHaveAttribute('aria-valuenow', '384');
+});
+
+it('temporarily makes room for navigation without overriding saved preferences', async () => {
+  vi.stubGlobal('innerWidth', 1280);
+  const user = new TestUserEvent();
+  render(
+    <AskAI hasNavigation>
+      <DashboardSidebar>Navigation</DashboardSidebar>
+    </AskAI>,
+  );
+  const nav = screen.getByRole('complementary');
+  expect(nav).toHaveClass('w-[200px]');
+  await openChat(user);
+  expect(nav).toHaveClass('w-[72px]');
+  await user.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+  expect(nav).toHaveClass('w-[200px]');
+  expect(screen.getByRole('button', { name: 'Dock chat' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Close chat' }));
+  await openChat(user);
+  expect(nav).toHaveClass('w-[72px]');
+  await user.click(screen.getByRole('button', { name: 'Close chat' }));
+  expect(nav).toHaveClass('w-[200px]');
+  expect(window.localStorage.getItem('dashboard-sidebar-collapsed')).toBeNull();
+  expect(window.localStorage.getItem('ask-ai-overlay')).toBeNull();
+});
+
+it('dismisses the overlay on a narrow screen without swallowing the dashboard action', async () => {
+  vi.stubGlobal('innerWidth', 1100);
+  const user = new TestUserEvent();
+  const action = vi.fn();
+  render(
+    <AskAI hasNavigation>
+      <button type="button" onClick={action}>
+        Inspect
+      </button>
+    </AskAI>,
+  );
+  await openChat(user);
+  expect(
+    screen.queryByRole('button', { name: 'Dock chat' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Inspect' }));
+  expect(action).toHaveBeenCalledOnce();
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole('button', { name: 'Inspect' })).toHaveFocus();
 });
 
 it('keeps expanded activity and the transcript position when resizing the chat', async () => {
@@ -205,7 +300,7 @@ it('shares the current page on each turn and keeps its details collapsed', async
   expect(messages[0]).toContain(window.location.href);
   expect(messages[0]).toContain('"title":"Logs"');
 
-  await user.click(screen.getByRole('button', { name: 'Minimize chat' }));
+  await user.click(screen.getByRole('button', { name: 'Close chat' }));
   window.history.replaceState(
     null,
     '',
@@ -1152,7 +1247,7 @@ it('shows partial text, prevents concurrent sends and lets the user stop a reply
   expect(screen.getByRole('button', { name: 'Chat history' })).toBeDisabled();
   await user.type(input, 'Follow up{Enter}');
   expect(input).toHaveValue('Follow up');
-  await user.click(screen.getByRole('button', { name: 'Minimize chat' }));
+  await user.click(screen.getByRole('button', { name: 'Close chat' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(await openChat(user)).toHaveValue('Follow up');
   expect(screen.getByText('First words')).toBeVisible();

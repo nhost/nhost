@@ -196,7 +196,7 @@ describe('Header', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it.each(['desktop', 'mobile'] as const)(
-    'shows the configured Ask AI bubble outside the header on %s',
+    'shows the configured Ask AI toggle inside the header on %s',
     async (viewport) => {
       vi.stubEnv(
         'NEXT_PUBLIC_NHOST_AI_URL',
@@ -204,14 +204,14 @@ describe('Header', () => {
       );
       mockViewport(viewport);
       renderHeader();
-      const bubble = await screen.findByRole('button', { name: 'Ask AI' });
-      expect(bubble).toBeVisible();
-      expect(bubble).toHaveTextContent('Ask AI');
-      expect(screen.getByRole('banner')).not.toContainElement(bubble);
+      const toggle = await screen.findByRole('button', { name: 'Ask AI' });
+      expect(toggle).toBeVisible();
+      expect(toggle).toHaveTextContent('Ask AI');
+      expect(screen.getByRole('banner')).toContainElement(toggle);
     },
   );
 
-  it('opens the same chat from Help and the floating button', async () => {
+  it('opens the same chat from Help and the header toggle', async () => {
     vi.stubEnv('NEXT_PUBLIC_NHOST_AI_URL', 'https://companion.example.com/v1');
     const user = new TestUserEvent();
     renderHeader();
@@ -225,7 +225,7 @@ describe('Header', () => {
       screen.queryByText('Resources to keep you shipping.'),
     ).not.toBeInTheDocument();
     await user.type(input, 'Draft from Help');
-    await user.click(screen.getByRole('button', { name: 'Minimize chat' }));
+    await user.click(screen.getByRole('button', { name: 'Close chat' }));
     await user.click(screen.getByRole('button', { name: 'Ask AI' }));
     expect(await screen.findByRole('textbox', { name: 'Message' })).toHaveValue(
       'Draft from Help',

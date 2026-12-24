@@ -1,22 +1,44 @@
 import { Sparkles } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { createContext, type ReactNode, useContext, useState } from 'react';
+import { WorkspaceContext } from '@/components/layout/Workspace';
 import { Button } from '@/components/ui/v3/button';
 import { Dialog, DialogTrigger } from '@/components/ui/v3/dialog';
 import { PopoverClose } from '@/components/ui/v3/popover';
+import { useChatLayout } from '@/features/ask-ai/hooks/useChatLayout';
 import { useChatNavigation } from '@/features/ask-ai/hooks/useChatNavigation';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useAuth } from '@/providers/Auth';
 
 const AskAIChat = dynamic(() => import('./AskAIChat'), { ssr: false });
 const OpenChat = createContext<VoidFunction | null>(null);
+const Enabled = createContext(false);
+
+export function AskAITrigger() {
+  const enabled = useContext(Enabled);
+  if (!enabled) {
+    return null;
+  }
+  return (
+    <DialogTrigger asChild>
+      <Button
+        variant="outline"
+        size="xs"
+        title="Ask AI"
+        className="gap-1.5 px-2.5 data-[state=open]:border-primary/30 data-[state=open]:bg-primary/10 data-[state=open]:text-primary max-[440px]:size-8 max-[440px]:p-0"
+      >
+        <Sparkles className="text-primary" />
+        <span className="max-[440px]:sr-only">Ask AI</span>
+      </Button>
+    </DialogTrigger>
+  );
+}
 
 export function AskAIMenuItem() {
   const open = useContext(OpenChat);
   if (!open) {
     return null;
   }
-
   return (
     <PopoverClose asChild>
       <Button variant="menu" onClick={open} aria-haspopup="dialog">
@@ -29,12 +51,19 @@ export function AskAIMenuItem() {
 interface AskAIProps {
   orgSlug?: string;
   appSubdomain?: string;
+  hasNavigation?: boolean;
+  header?: ReactNode;
   children?: ReactNode;
 }
 
-type WindowMode = 'initial' | 'minimized' | 'floating' | 'maximized';
+type WindowMode = 'initial' | 'minimized' | 'panel' | 'maximized';
 
-export default function AskAI({ children, ...scope }: AskAIProps) {
+export default function AskAI({
+  header,
+  children,
+  hasNavigation = false,
+  ...scope
+}: AskAIProps) {
   const { user, isAuthenticated, isSigningOut } = useAuth();
   const isPlatform = useIsPlatform();
   const aiUrl = process.env.NEXT_PUBLIC_NHOST_AI_URL?.trim().replace(
@@ -47,49 +76,39 @@ export default function AskAI({ children, ...scope }: AskAIProps) {
     scope.appSubdomain,
   );
   const [mode, setMode] = useState<WindowMode>(() =>
-    transfer ? (transfer.maximized ? 'maximized' : 'floating') : 'initial',
+    transfer ? (transfer.maximized ? 'maximized' : 'panel') : 'initial',
   );
-  const maximized = mode === 'maximized';
-  const open = maximized || mode === 'floating';
   const enabled =
     isPlatform && aiUrl && user && isAuthenticated && !isSigningOut;
+  const maximized = mode === 'maximized';
+  const open = !!enabled && (maximized || mode === 'panel');
+  const { workspace, controls } = useChatLayout(open, maximized, hasNavigation);
 
   return (
-    <>
-      <OpenChat value={enabled && !open ? () => setMode('floating') : null}>
-        {children}
-      </OpenChat>
-      {enabled && (
-        <Dialog
-          modal={false}
-          open={open}
-          onOpenChange={(visible) =>
-            setMode(visible ? 'floating' : 'minimized')
-          }
-        >
-          <div
-            hidden={open}
-            className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 rounded-full shadow-lg sm:right-6 sm:bottom-6"
-          >
-            <DialogTrigger asChild>
-              <Button size="lg" className="h-12 gap-2 rounded-full px-5">
-                <Sparkles aria-hidden="true" /> Ask AI
-              </Button>
-            </DialogTrigger>
-          </div>
-          {mode !== 'initial' && (
-            <AskAIChat
-              key={user.id}
-              {...scope}
-              transfer={transfer}
-              aiUrl={aiUrl}
-              userId={user.id}
-              maximized={maximized}
-              onToggleSize={() => setMode(maximized ? 'floating' : 'maximized')}
-            />
-          )}
-        </Dialog>
-      )}
-    </>
+    <Dialog
+      modal={false}
+      open={open}
+      onOpenChange={(visible) => setMode(visible ? 'panel' : 'minimized')}
+    >
+      <Enabled value={!!enabled}>
+        <OpenChat value={enabled && !open ? () => setMode('panel') : null}>
+          {header ?? <AskAITrigger />}
+        </OpenChat>
+      </Enabled>
+      <div className="relative flex min-h-0 flex-1">
+        <WorkspaceContext value={workspace}>{children}</WorkspaceContext>
+        {enabled && mode !== 'initial' && (
+          <AskAIChat
+            key={user.id}
+            {...scope}
+            transfer={transfer}
+            aiUrl={aiUrl}
+            userId={user.id}
+            {...controls}
+            onToggleSize={() => setMode(maximized ? 'panel' : 'maximized')}
+          />
+        )}
+      </div>
+    </Dialog>
   );
 }

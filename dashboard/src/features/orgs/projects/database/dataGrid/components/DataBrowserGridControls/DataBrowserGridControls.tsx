@@ -150,8 +150,11 @@ export default function DataBrowserGridControls({
   }
 
   return (
-    <div className="box sticky top-0 z-40 border-b-1 p-2">
-      <div className="mx-auto flex min-h-10 items-center gap-3">
+    <div
+      data-browser-controls=""
+      className="box sticky top-0 z-40 border-b-1 p-2 group-has-[[data-object-picker]]/browser:pl-48"
+    >
+      <div className="mx-auto flex min-h-10 flex-wrap items-center gap-3">
         {numberOfSelectedRows > 0 && (
           <div className="flex items-center gap-2">
             <Badge
