@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/gobwas/glob"
 )
@@ -58,6 +59,10 @@ func ValidateRedirectTo(
 	}
 
 	return func(redirectTo string) bool {
+		if strings.ContainsFunc(redirectTo, unicode.IsControl) {
+			return false
+		}
+
 		if len(matches) == 0 {
 			return true
 		}
