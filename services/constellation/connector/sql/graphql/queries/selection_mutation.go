@@ -101,7 +101,9 @@ func (s mutationSelection) WriteSQLWithCTE(
 		b.WriteString(")")
 	}
 
-	if len(s.typenames) > 0 && !s.referencesMutationResult() {
+	// Empty and __typename-only selections must still read the mutation result
+	// so PostgreSQL evaluates the permission checks.
+	if !s.referencesMutationResult() {
 		s.writeMutationResultForceRef(b, cteName)
 	}
 
@@ -116,9 +118,8 @@ func (s mutationSelection) referencesMutationResult() bool {
 	return s.affectedRows != nil || s.hasReturningSelection()
 }
 
-// writeMutationResultForceRef keeps typename-only mutation selections tied to
-// the final mutation CTE. COUNT(*) is a logical no-op, but it forces PostgreSQL
-// to evaluate permission-gating SELECT CTEs that feed mutation_result.
+// writeMutationResultForceRef reads the final CTE without changing the response.
+// COUNT(*) consumes all rows and is never NULL, even when no rows were written.
 func (s mutationSelection) writeMutationResultForceRef(b *strings.Builder, cteName string) {
 	b.WriteString(" WHERE (SELECT COUNT(*) FROM ")
 	b.WriteString(cteName)
