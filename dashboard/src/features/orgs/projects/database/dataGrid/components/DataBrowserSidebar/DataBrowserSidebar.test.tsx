@@ -425,6 +425,28 @@ describe('DataBrowserSidebar', () => {
     expect(getVisibleObjectNames()).toEqual(['posts']);
   });
 
+  it.each([
+    ['picker', true],
+    ['sidebar menu', false],
+  ] as const)(
+    'returns focus to the %s after closing a database drawer',
+    async (_, compact) => {
+      const user = new TestUserEvent();
+      render(layout(compact));
+      const menu = 'table-management-menu-users';
+      const opener = compact
+        ? screen.getByRole('button', { name: 'Browse objects' })
+        : await screen.findByTestId(menu);
+      if (compact) {
+        await user.click(opener);
+      }
+
+      await openGraphQLSettingsDrawer(user, menu, 'users');
+      await user.click(screen.getByRole('button', { name: 'Back' }));
+      await waitFor(() => expect(opener).toHaveFocus());
+    },
+  );
+
   it('should filter objects by type when a filter button is clicked', async () => {
     const user = new TestUserEvent();
     render(<DataBrowserSidebar />);

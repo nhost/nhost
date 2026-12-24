@@ -1,6 +1,6 @@
 import { ChevronsUpDown, Table2 } from 'lucide-react';
 import { useRouter } from 'next/router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { Button } from '@/components/ui/v3/button';
 import {
@@ -15,6 +15,7 @@ interface PickerProps {
 
 export default function DataBrowserPicker({ children }: PickerProps) {
   const [open, setOpen] = useState(false);
+  const triggerId = useId();
   const {
     query: { schemaSlug, tableSlug },
   } = useRouter();
@@ -24,6 +25,7 @@ export default function DataBrowserPicker({ children }: PickerProps) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={triggerId}
           data-object-picker=""
           variant="outline"
           title={label}
@@ -37,6 +39,7 @@ export default function DataBrowserPicker({ children }: PickerProps) {
       <PopoverContent
         align="start"
         aria-label="Database objects"
+        data-focus-fallback={triggerId}
         className="h-[min(32rem,var(--radix-popover-content-available-height))] w-72 overflow-hidden px-0 py-2"
         onOpenAutoFocus={(event) => {
           const input = (event.currentTarget as HTMLElement).querySelector(
