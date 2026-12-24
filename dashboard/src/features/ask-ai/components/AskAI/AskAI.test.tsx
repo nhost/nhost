@@ -36,6 +36,8 @@ import AskAI from './AskAI';
 const server = setupServer(tokenQuery);
 const created = vi.fn();
 const messages: string[] = [];
+// Keep streaming requests alive until Stop. Undici holds a weak reference to
+// the request's abort controller, so the signal listener alone isn't enough.
 const requests: Request[] = [];
 const scope = { orgSlug: 'xyz', appSubdomain: 'test-project' };
 
@@ -1198,13 +1200,12 @@ it('lets the user leave a chat whose tool decision keeps failing', async () => {
 
 it('keeps the batch if a decision is stopped before the first event', async () => {
   const user = new TestUserEvent();
-  const started = vi.fn();
   server.use(
     http.post(`${SESSION_URL}/approve-tools`, ({ request }) => {
       const body = new ReadableStream({
         start(controller) {
           request.signal.addEventListener('abort', () => controller.close());
-          started();
+          requests.push(request);
         },
       });
       return new HttpResponse(body, {
@@ -1214,10 +1215,11 @@ it('keeps the batch if a decision is stopped before the first event', async () =
   );
   await requestApproval(user);
   await user.click(screen.getByRole('button', { name: 'Deny all' }));
-  await waitFor(() => expect(started).toHaveBeenCalledOnce());
+  await waitFor(() => expect(requests).toHaveLength(1));
   expect(screen.getByRole('button', { name: 'Approve all' })).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'Stop reply' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Reply stopped');
+  expect(requests[0].signal.aborted).toBe(true);
   expect(screen.getByRole('button', { name: 'Deny all' })).toBeEnabled();
   expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
 });
@@ -1275,10 +1277,9 @@ it('keeps focus on Stop during a reply and moves it to the message box after', a
 it('shows partial text, prevents concurrent sends and lets the user stop a reply', async () => {
   const user = new TestUserEvent();
   const aborted = vi.fn();
-  const attempts = vi.fn();
   server.use(
     http.post(`${SESSION_URL}/messages`, ({ request }) => {
-      attempts();
+      requests.push(request);
       const body = new ReadableStream({
         start(controller) {
           controller.enqueue(
@@ -1313,7 +1314,7 @@ it('shows partial text, prevents concurrent sends and lets the user stop a reply
   await user.click(stop);
   expect(await screen.findByRole('alert')).toHaveTextContent('Reply stopped');
   expect(aborted).toHaveBeenCalledOnce();
-  expect(attempts).toHaveBeenCalledOnce();
+  expect(requests).toHaveLength(1);
   expect(screen.getByRole('textbox')).toHaveValue('Follow up');
   expect(screen.getByRole('textbox')).toHaveFocus();
   // If Send reused this element, browsers would submit the draft on Stop.
