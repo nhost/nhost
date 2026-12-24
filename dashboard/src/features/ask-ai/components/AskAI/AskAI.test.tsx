@@ -158,6 +158,36 @@ it('docks beside the dashboard and preserves a draft across maximize, restore an
   expect(created).not.toHaveBeenCalled();
 });
 
+it.each([
+  ['docked', 1440],
+  ['overlay', 1100],
+] as const)(
+  'lets Tab and Shift+Tab leave the %s chat without closing it',
+  async (_, width) => {
+    const user = new TestUserEvent();
+    vi.stubGlobal('innerWidth', width);
+    render(
+      <>
+        <AskAI hasNavigation>
+          <button type="button">Workspace action</button>
+        </AskAI>
+        <button type="button">After chat</button>
+      </>,
+    );
+    const input = await openChat(user);
+    expect(input).toHaveFocus();
+    await user.keyboard('{Tab}');
+    expect(screen.getByRole('button', { name: 'After chat' })).toHaveFocus();
+
+    screen.getByRole('separator', { name: 'Resize chat' }).focus();
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(
+      screen.getByRole('button', { name: 'Workspace action' }),
+    ).toHaveFocus();
+    expect(screen.getByRole('dialog', { name: 'Ask AI' })).toBeVisible();
+  },
+);
+
 it('keeps a draft while switching layouts and restores the preferred width and placement', async () => {
   const user = new TestUserEvent();
   vi.stubGlobal('innerWidth', 1280);

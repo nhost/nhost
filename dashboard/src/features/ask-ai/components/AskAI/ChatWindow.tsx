@@ -125,8 +125,8 @@ interface ChatWindowProps extends ChatHeaderProps {
 export default function ChatWindow({ children, ...controls }: ChatWindowProps) {
   const windowRef = useRef<HTMLDivElement>(null);
   const { maximized, docked, panel } = controls;
-  // Switching Radix's modal prop remounts the entire chat. Keep its focus
-  // loop mounted and make the rest of the page inert only while maximized.
+  // Switching Radix's modal prop remounts the chat. Keep the same content
+  // and make the rest of the page inert only while maximized.
   useLayoutEffect(() => {
     if (maximized && windowRef.current) {
       return suppressOthers(windowRef.current);
@@ -137,6 +137,13 @@ export default function ChatWindow({ children, ...controls }: ChatWindowProps) {
     <Content
       ref={windowRef}
       aria-modal={maximized}
+      onKeyDownCapture={(event) => {
+        // Radix loops Tab even in non-modal dialogs. Let the browser move
+        // focus between chat and the workspace while both are interactive.
+        if (!maximized && event.key === 'Tab') {
+          event.stopPropagation();
+        }
+      }}
       onInteractOutside={(event) => {
         if (
           docked ||
