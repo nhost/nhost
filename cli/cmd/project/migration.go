@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/nhost/nhost/cli/internal/psqlrestrict"
 )
 
 func filterInitMigrationPsqlRestrictions(
@@ -48,7 +50,7 @@ func filterInitMigrationPsqlRestrictions(
 			return fmt.Errorf("read initial migration %q: %w", migrationPath, err)
 		}
 
-		filtered := stripPsqlRestrictionCommands(contents)
+		filtered := psqlrestrict.Strip(contents)
 		if bytes.Equal(contents, filtered) {
 			continue
 		}
@@ -73,27 +75,5 @@ func filterInitMigrationPsqlRestrictions(
 }
 
 func stripPsqlRestrictionCommands(contents []byte) []byte {
-	filtered := make([]byte, 0, len(contents))
-	for len(contents) > 0 {
-		lineEnd := bytes.IndexByte(contents, '\n')
-
-		var line []byte
-		if lineEnd == -1 {
-			line, contents = contents, nil
-		} else {
-			line, contents = contents[:lineEnd+1], contents[lineEnd+1:]
-		}
-
-		command := bytes.TrimSuffix(line, []byte("\n"))
-
-		command = bytes.TrimSuffix(command, []byte("\r"))
-		if bytes.HasPrefix(command, []byte(`\restrict `)) ||
-			bytes.HasPrefix(command, []byte(`\unrestrict `)) {
-			continue
-		}
-
-		filtered = append(filtered, line...)
-	}
-
-	return filtered
+	return psqlrestrict.Strip(contents)
 }

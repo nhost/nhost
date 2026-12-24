@@ -20,6 +20,7 @@ import (
 	"github.com/nhost/nhost/cli/cmd/run"
 	"github.com/nhost/nhost/cli/cmd/software"
 	"github.com/nhost/nhost/cli/dockercompose"
+	"github.com/nhost/nhost/cli/internal/psqlrestrict"
 	"github.com/nhost/nhost/cli/project/env"
 	"github.com/urfave/cli/v3"
 	"golang.org/x/term"
@@ -268,7 +269,12 @@ func migrations(
 	}
 
 	if applySeeds {
-		if clienv.PathExists(filepath.Join(ce.Path.NhostFolder(), "seeds", "default")) {
+		seedsDir := filepath.Join(ce.Path.NhostFolder(), "seeds", "default")
+		if clienv.PathExists(seedsDir) {
+			if err := psqlrestrict.FilterSQLFiles(seedsDir); err != nil {
+				return fmt.Errorf("failed to prepare seeds: %w", err)
+			}
+
 			ce.Infoln("Applying seeds...")
 
 			if err := dc.ApplySeeds(ctx, endpoint); err != nil {
