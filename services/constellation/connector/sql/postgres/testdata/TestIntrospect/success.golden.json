@@ -2688,11 +2688,13 @@
         {
           "Name": "",
           "Type": "text",
+          "CatalogType": "text",
           "HasDefault": false
         },
         {
           "Name": "",
           "Type": "integer",
+          "CatalogType": "int4",
           "HasDefault": true
         }
       ],
@@ -2709,6 +2711,7 @@
         {
           "Name": "search",
           "Type": "text",
+          "CatalogType": "text",
           "HasDefault": false
         }
       ],
@@ -2725,11 +2728,13 @@
         {
           "Name": "search",
           "Type": "text",
+          "CatalogType": "text",
           "HasDefault": false
         },
         {
           "Name": "max_len",
           "Type": "integer",
+          "CatalogType": "int4",
           "HasDefault": true
         }
       ],
@@ -2746,16 +2751,19 @@
         {
           "Name": "p_user_id",
           "Type": "uuid",
+          "CatalogType": "uuid",
           "HasDefault": false
         },
         {
           "Name": "p_department_id",
           "Type": "uuid",
+          "CatalogType": "uuid",
           "HasDefault": false
         },
         {
           "Name": "session",
           "Type": "json",
+          "CatalogType": "json",
           "HasDefault": false
         }
       ],
@@ -2772,11 +2780,13 @@
         {
           "Name": "p_department_id",
           "Type": "uuid",
+          "CatalogType": "uuid",
           "HasDefault": false
         },
         {
           "Name": "session",
           "Type": "json",
+          "CatalogType": "json",
           "HasDefault": false
         }
       ],
@@ -2793,6 +2803,7 @@
         {
           "Name": "department_id",
           "Type": "uuid",
+          "CatalogType": "uuid",
           "HasDefault": false
         }
       ],
@@ -2809,6 +2820,7 @@
         {
           "Name": "search",
           "Type": "text",
+          "CatalogType": "text",
           "HasDefault": false
         }
       ],
@@ -2825,6 +2837,7 @@
         {
           "Name": "search",
           "Type": "text",
+          "CatalogType": "text",
           "HasDefault": false
         }
       ],
