@@ -1,3 +1,15 @@
+## [storage@0.18.0] - 2026-12-24
+
+### 🚀 Features
+
+- *(dashboard)* Automate documentation screenshot checks (#5516)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(storage)* Fix clamd image build (#5439)
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [storage@0.17.0] - 2026-11-23
 
 ### 🚀 Features
