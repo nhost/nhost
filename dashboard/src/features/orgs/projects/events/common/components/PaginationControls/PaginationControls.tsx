@@ -33,17 +33,17 @@ export default function PaginationControls({
   return (
     <div
       className={cn(
-        'flex w-full items-center justify-end gap-4 py-4 pr-6 pl-6',
+        'flex w-full flex-wrap items-center justify-end gap-2 whitespace-nowrap px-6 py-4',
         className,
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <span className="text-muted-foreground text-sm">Rows per page:</span>
         <Select
           defaultValue={String(limit)}
           onValueChange={(value) => onChangeLimit(parseInt(value, 10))}
         >
-          <SelectTrigger className="w-[80px]">
+          <SelectTrigger aria-label="Rows per page" className="w-20">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -56,27 +56,27 @@ export default function PaginationControls({
           </SelectContent>
         </Select>
       </div>
-      <div className="grid h-9 grid-flow-col items-center justify-around rounded-md border-1 px-1">
+      <div className="flex h-11 shrink-0 items-center rounded-md border-1 px-0.5 md:h-9">
         <Button
           variant="outline"
-          size="icon"
+          size="icon-sm"
           disabled={hasNoPreviousPage}
           onClick={onPrev}
           aria-label="Previous page"
-          className="h-max w-max border-none bg-transparent shadow-none dark:hover:bg-accent"
+          className="h-full border-none bg-transparent shadow-none dark:hover:bg-accent"
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <span className="mx-1 inline-block font-display font-medium text-muted-foreground text-sm+">
+        <span className="px-0.5 text-center font-display font-medium text-muted-foreground text-sm tabular-nums md:min-w-20">
           {offset} - {offset + limit}
         </span>
         <Button
           variant="outline"
-          size="icon"
+          size="icon-sm"
           disabled={hasNoNextPage}
           onClick={onNext}
           aria-label="Next page"
-          className="h-max w-max border-none bg-transparent shadow-none dark:hover:bg-accent"
+          className="h-full border-none bg-transparent shadow-none dark:hover:bg-accent"
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
