@@ -240,7 +240,7 @@ export default function AssistantForm({
         onSubmit={handleSubmit}
         className="flex h-full flex-col overflow-hidden border-t"
       >
-        <div className="flex flex-1 flex-col space-y-4 overflow-auto p-4">
+        <div className="relative flex flex-1 flex-col space-y-4 overflow-auto p-4">
           <FormInput
             control={form.control}
             name="name"

@@ -189,7 +189,7 @@ export default function BaseRemoteSchemaForm({
       onKeyDown={handleKeyDown}
       className="flex flex-auto flex-col content-between overflow-hidden border-t-1"
     >
-      <div className="flex-auto overflow-y-auto pb-4">
+      <div className="relative flex-auto overflow-y-auto pb-4">
         <section className="flex flex-col gap-3 px-6 py-6 md:grid md:grid-cols-8">
           <div className="col-span-6">
             <RemoteSchemaNameInput disabled={nameInputDisabled} />
