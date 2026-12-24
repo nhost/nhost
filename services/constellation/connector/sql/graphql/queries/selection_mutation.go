@@ -101,15 +101,8 @@ func (s mutationSelection) WriteSQLWithCTE(
 		b.WriteString(")")
 	}
 
-	// Force the outer query to read the mutation result whenever the selection
-	// does not already reference it. For an update, an upsert, or an insert that
-	// leaves a checked column to its default, the row is written by a data CTE
-	// and the permission `check` runs in a separate SELECT CTE. PostgreSQL only
-	// evaluates that SELECT CTE as far as the outer query reads its output, so a
-	// selection pruned empty by @skip/@include (e.g. `{ affected_rows
-	// @include(if: false) }`) would otherwise commit the forbidden row without
-	// ever running the check (GHSA-vpcc-3fv3-7hv5). Previously this was gated on
-	// `len(s.typenames) > 0`, which let a result-less selection escape the check.
+	// Empty and __typename-only selections must still read the mutation result
+	// so PostgreSQL evaluates the permission checks.
 	if !s.referencesMutationResult() {
 		s.writeMutationResultForceRef(b, cteName)
 	}
@@ -125,9 +118,8 @@ func (s mutationSelection) referencesMutationResult() bool {
 	return s.affectedRows != nil || s.hasReturningSelection()
 }
 
-// writeMutationResultForceRef keeps typename-only mutation selections tied to
-// the final mutation CTE. COUNT(*) is a logical no-op, but it forces PostgreSQL
-// to evaluate permission-gating SELECT CTEs that feed mutation_result.
+// writeMutationResultForceRef reads the final CTE without changing the response.
+// COUNT(*) consumes all rows and is never NULL, even when no rows were written.
 func (s mutationSelection) writeMutationResultForceRef(b *strings.Builder, cteName string) {
 	b.WriteString(" WHERE (SELECT COUNT(*) FROM ")
 	b.WriteString(cteName)
