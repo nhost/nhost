@@ -61,6 +61,9 @@ const formatMemory = (value: number) =>
     : `${(value / RESOURCE_MEMORY_MULTIPLIER).toFixed(2)} GiB`;
 const formatInteger = (value: number) => value.toString();
 
+const controlsGrid =
+  'grid grid-cols-1 items-center gap-x-6 gap-y-3 [@container(min-width:24rem)]:grid-cols-[1fr_auto] [@container(min-width:41rem)]:grid-cols-[auto_1fr_auto_1fr]';
+
 export interface ServiceRowProps {
   title: string;
   description: string;
@@ -179,13 +182,13 @@ export default function ServiceRow({
   const maxReplicasErrorMessage = serviceError?.maxReplicas?.message;
 
   return (
-    <div className="flex flex-col gap-4 px-4 py-5">
+    <div className="flex flex-col gap-4 px-4 py-5 [container-type:inline-size]">
       <div className="flex flex-row items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h3 className="font-semibold text-base">{title}</h3>
           <p className="text-muted-foreground text-sm">{description}</p>
         </div>
-        <div className="text-right text-sm">
+        <div className="text-right text-sm [@container(min-width:24rem)]:shrink-0">
           <div className="font-medium">${monthlyCost.toFixed(2)}/mo</div>
           <div className="text-muted-foreground text-xs">
             {disableReplicas
@@ -196,7 +199,7 @@ export default function ServiceRow({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr_auto_1fr] sm:items-center">
+      <div className={controlsGrid}>
         <label
           htmlFor={`${serviceKey}-vcpu`}
           className="font-medium text-muted-foreground text-sm sm:text-foreground"
@@ -287,7 +290,7 @@ export default function ServiceRow({
       {!disableReplicas && (
         <>
           <Separator />
-          <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr_auto_1fr] sm:items-center">
+          <div className={controlsGrid}>
             <label
               htmlFor={`${serviceKey}-replicas`}
               className="font-medium text-muted-foreground text-sm sm:text-foreground"
@@ -296,6 +299,7 @@ export default function ServiceRow({
             </label>
             <ComputeStepper
               name={`${serviceKey}.replicas`}
+              className="[@container(min-width:24rem)]:justify-self-end [@container(min-width:41rem)]:justify-self-start"
               min={MIN_SERVICE_REPLICAS}
               max={MAX_SERVICE_REPLICAS}
               step={1}
@@ -329,7 +333,7 @@ export default function ServiceRow({
               </label>
             </div>
 
-            {autoscale ? (
+            {autoscale && (
               <div className="flex items-center gap-3">
                 <span className="font-medium text-muted-foreground text-sm sm:text-foreground">
                   Max
@@ -345,8 +349,6 @@ export default function ServiceRow({
                   maxHint={`Up to ${MAX_AUTOSCALER_MAX_REPLICAS}`}
                 />
               </div>
-            ) : (
-              <span aria-hidden className="hidden sm:block" />
             )}
           </div>
           {(replicasErrorMessage || maxReplicasErrorMessage) && (

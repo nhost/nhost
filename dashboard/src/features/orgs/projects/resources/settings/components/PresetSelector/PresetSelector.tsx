@@ -56,7 +56,7 @@ export default function PresetSelector() {
   return (
     <div className="flex flex-col gap-2">
       <span className="font-medium text-sm">Preset</span>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="flex flex-wrap gap-2">
         {PRESETS.map((preset) => {
           const isActive = activePreset === preset.id;
           return (
@@ -65,10 +65,10 @@ export default function PresetSelector() {
                 <Button
                   type="button"
                   variant={isActive ? 'default' : 'outline'}
-                  size="sm"
+                  size="inline"
                   onClick={() => applyPreset(preset.id)}
                   className={cn(
-                    'flex h-auto min-h-[5.25rem] w-full flex-col items-start justify-start gap-0.5 whitespace-normal break-words px-3 py-2 text-left leading-snug',
+                    'min-h-[5.25rem] flex-[1_1_10rem] flex-col items-start justify-start gap-0.5 whitespace-normal px-3 py-2 text-left leading-snug',
                     isActive && 'border-primary',
                   )}
                   aria-pressed={isActive}
@@ -101,7 +101,7 @@ export default function PresetSelector() {
         <div
           role="status"
           className={cn(
-            'flex min-h-[5.25rem] flex-col items-start justify-start gap-0.5 rounded-md border px-3 py-2 text-sm leading-snug',
+            'flex flex-[1_1_10rem] flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-sm leading-snug',
             activePreset === 'custom'
               ? 'border-primary text-foreground'
               : 'border-dashed text-muted-foreground',
