@@ -242,7 +242,7 @@ export default function EditUserForm({
         className="flex flex-col overflow-hidden border-t-1 lg:flex-auto lg:content-between"
         onSubmit={onSubmit}
       >
-        <div className="flex-auto divide-y overflow-y-auto">
+        <div className="relative flex-auto divide-y overflow-y-auto">
           <section className="grid grid-flow-col p-6 lg:grid-cols-7">
             <div className="col-span-6 grid grid-flow-col place-content-start items-center gap-4">
               <Avatar

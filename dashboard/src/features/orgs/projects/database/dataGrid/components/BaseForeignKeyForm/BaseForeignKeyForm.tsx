@@ -123,7 +123,7 @@ export default function BaseForeignKeyForm({
       }
       className="flex flex-auto flex-col content-between overflow-hidden pb-12"
     >
-      <div className="grid flex-auto grid-flow-row gap-4 overflow-y-auto border-t-1 py-4">
+      <div className="relative grid flex-auto grid-flow-row gap-4 overflow-y-auto border-t-1 py-4">
         <section className="grid grid-flow-row gap-4 px-12">
           <h3 className="font-semibold text-foreground text-lg leading-6">
             References
