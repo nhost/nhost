@@ -1,3 +1,21 @@
+## [@nhost/dashboard@3.17.0] - 2026-12-24
+
+### 🚀 Features
+
+- *(dashboard)* Automate documentation screenshot checks (#5516)
+- *(dashboard)* Add floating Ask AI chat with session history (#5608)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Prevent duplicate toast stylesheets in tests (#5619)
+- *(dashboard)* Remove double scrollbars (#5637)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5600)
+
 ## [@nhost/dashboard@3.16.0] - 2026-12-21
 
 ### 🚀 Features
