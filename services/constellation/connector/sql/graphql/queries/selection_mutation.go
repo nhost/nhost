@@ -101,7 +101,16 @@ func (s mutationSelection) WriteSQLWithCTE(
 		b.WriteString(")")
 	}
 
-	if len(s.typenames) > 0 && !s.referencesMutationResult() {
+	// Force the outer query to read the mutation result whenever the selection
+	// does not already reference it. For an update, an upsert, or an insert that
+	// leaves a checked column to its default, the row is written by a data CTE
+	// and the permission `check` runs in a separate SELECT CTE. PostgreSQL only
+	// evaluates that SELECT CTE as far as the outer query reads its output, so a
+	// selection pruned empty by @skip/@include (e.g. `{ affected_rows
+	// @include(if: false) }`) would otherwise commit the forbidden row without
+	// ever running the check (GHSA-vpcc-3fv3-7hv5). Previously this was gated on
+	// `len(s.typenames) > 0`, which let a result-less selection escape the check.
+	if !s.referencesMutationResult() {
 		s.writeMutationResultForceRef(b, cteName)
 	}
 
