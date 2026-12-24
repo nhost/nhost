@@ -30,12 +30,30 @@ import DataBrowserPicker from './DataBrowserPicker';
 import DatabaseObjectListItem from './DatabaseObjectListItem';
 import DatabaseObjectTypeFilterBar from './DatabaseObjectTypeFilterBar';
 
+function useObjectFilters() {
+  const [selectedSchema, setSelectedSchema] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilters, setActiveFilters] = useState(
+    () => new Set<DataBrowserSidebarFilterType>(),
+  );
+  return {
+    selectedSchema,
+    setSelectedSchema,
+    searchQuery,
+    setSearchQuery,
+    activeFilters,
+    setActiveFilters,
+  };
+}
+
 export interface DataBrowserSidebarContentProps {
+  filters: ReturnType<typeof useObjectFilters>;
   onSidebarItemClick?: (tablePath?: string) => void;
 }
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function DataBrowserSidebarContent({
+  filters,
   onSidebarItemClick,
 }: DataBrowserSidebarContentProps) {
   const router = useRouter();
@@ -59,11 +77,14 @@ function DataBrowserSidebarContent({
     schemas: [],
   };
 
-  const [selectedSchema, setSelectedSchema] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilters, setActiveFilters] = useState<
-    Set<DataBrowserSidebarFilterType>
-  >(new Set());
+  const {
+    selectedSchema,
+    setSelectedSchema,
+    searchQuery,
+    setSearchQuery,
+    activeFilters,
+    setActiveFilters,
+  } = filters;
   const isSelectedSchemaLocked = isSchemaLocked(selectedSchema);
 
   useEffect(() => {
@@ -83,7 +104,7 @@ function DataBrowserSidebarContent({
       const index = Math.max(0, publicSchemaIndex);
       setSelectedSchema(schemas[index].schema_name);
     }
-  }, [schemaSlug, schemas, selectedSchema]);
+  }, [schemaSlug, schemas, selectedSchema, setSelectedSchema]);
 
   const allObjectsInSelectedSchema: DatabaseObjectViewModel[] =
     sortDatabaseObjects([
@@ -288,6 +309,8 @@ export default function DataBrowserSidebar() {
 }
 
 function ObjectBrowser() {
+  // The sidebar and picker remount their content when the layout changes.
+  const filters = useObjectFilters();
   const { compactSidebar, setSidebarWidth, maxSidebarWidth } =
     useContext(WorkspaceContext);
   const panel = usePanelWidth({
@@ -304,7 +327,12 @@ function ObjectBrowser() {
   if (compactSidebar) {
     return (
       <DataBrowserPicker>
-        {(close) => <DataBrowserSidebarContent onSidebarItemClick={close} />}
+        {(close) => (
+          <DataBrowserSidebarContent
+            filters={filters}
+            onSidebarItemClick={close}
+          />
+        )}
       </DataBrowserPicker>
     );
   }
@@ -318,7 +346,10 @@ function ObjectBrowser() {
       }}
     >
       {(collapse) => (
-        <DataBrowserSidebarContent onSidebarItemClick={collapse} />
+        <DataBrowserSidebarContent
+          filters={filters}
+          onSidebarItemClick={collapse}
+        />
       )}
     </FeatureSidebar>
   );

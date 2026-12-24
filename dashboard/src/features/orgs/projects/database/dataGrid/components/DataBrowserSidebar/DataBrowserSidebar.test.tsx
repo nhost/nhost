@@ -357,6 +357,12 @@ function getVisibleObjectNames(): string[] {
 }
 
 describe('DataBrowserSidebar', () => {
+  const layout = (compactSidebar: boolean) => (
+    <WorkspaceContext value={{ compactSidebar, compactNavigation: true }}>
+      <DataBrowserSidebar />
+    </WorkspaceContext>
+  );
+
   beforeEach(() => {
     setupMocks();
   });
@@ -371,11 +377,6 @@ describe('DataBrowserSidebar', () => {
       ...mockRouterValue,
       query: { ...mockRouterValue.query, tableSlug: 'users' },
     });
-    const layout = (compactSidebar: boolean) => (
-      <WorkspaceContext value={{ compactSidebar, compactNavigation: true }}>
-        <DataBrowserSidebar />
-      </WorkspaceContext>
-    );
     const view = render(layout(true));
     expect(
       screen.queryByRole('navigation', { name: 'Database navigation' }),
@@ -397,6 +398,31 @@ describe('DataBrowserSidebar', () => {
     expect(
       await screen.findByRole('navigation', { name: 'Database navigation' }),
     ).toBeVisible();
+  });
+
+  it('keeps the search and type filters when switching between sidebar and picker', async () => {
+    const user = new TestUserEvent();
+    const view = render(layout(false));
+    const search = () => screen.getByPlaceholderText('Search objects...');
+    await user.type(search(), 'user');
+    await user.click(
+      screen.getByRole('button', { name: 'Toggle filter by Table' }),
+    );
+    expect(getVisibleObjectNames()).toEqual(['users']);
+
+    view.rerender(layout(true));
+    await user.click(screen.getByRole('button', { name: 'Browse objects' }));
+    expect(search()).toHaveValue('user');
+    expect(getVisibleObjectNames()).toEqual(['users']);
+    await user.clear(search());
+    await user.type(search(), 'post');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Browse objects' }));
+    expect(search()).toHaveValue('post');
+
+    view.rerender(layout(false));
+    expect(search()).toHaveValue('post');
+    expect(getVisibleObjectNames()).toEqual(['posts']);
   });
 
   it('should filter objects by type when a filter button is clicked', async () => {
