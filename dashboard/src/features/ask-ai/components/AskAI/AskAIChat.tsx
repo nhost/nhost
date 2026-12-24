@@ -1,9 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Box, Info } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DialogDescription } from '@/components/ui/v3/dialog';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/v3/tooltip';
 import {
   type ChatOptions,
   type SavedChat,
@@ -60,6 +65,7 @@ export default function AskAIChat({
       transfer={transfer}
       aiUrl={aiUrl}
       userId={userId}
+      scopeLabel={org && <ChatScope org={org} project={project} />}
       scope={{
         organizationId: org?.id,
         organizationSlug: org?.slug,
@@ -74,28 +80,48 @@ export default function AskAIChat({
 interface ConversationProps extends ChatOptions {
   controls: WindowControls;
   orgs: Org[];
+  scopeLabel: ReactNode;
   transfer?: ChatTransfer;
 }
 
 const messageSchema = z.object({ message: z.string().trim().min(1) });
 
-function ChatScope({
-  scope: { organizationSlug, projectSubdomain },
-}: Pick<ChatOptions, 'scope'>) {
-  if (!organizationSlug) {
-    return null;
-  }
+interface ChatScopeProps {
+  org: Org;
+  project?: Org['apps'][number];
+}
+
+function ChatScope({ org, project }: ChatScopeProps) {
   return (
-    <div className="mx-4 flex items-center gap-1.5 text-muted-foreground text-sm">
-      <Box className="size-3.5 shrink-0 text-primary" />
-      <span className="truncate">{organizationSlug}</span>
-      {projectSubdomain && (
-        <>
-          <span className="text-disabled">/</span>
-          <span className="truncate">{projectSubdomain}</span>
-        </>
-      )}
-    </div>
+    <Tooltip>
+      <TooltipTrigger className="mx-4 flex cursor-help items-center gap-1.5 rounded-sm text-muted-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Box className="size-3.5 shrink-0 text-primary" />
+        <span className="truncate">{org.name}</span>
+        {project && (
+          <>
+            <span className="text-disabled">/</span>
+            <span className="max-w-[70%] shrink-0 truncate">
+              {project.name}
+            </span>
+          </>
+        )}
+      </TooltipTrigger>
+      <TooltipContent
+        align="start"
+        sideOffset={6}
+        className="max-w-72 space-y-1 [overflow-wrap:anywhere]"
+      >
+        <div>
+          {org.name} <span className="text-muted-foreground">({org.slug})</span>
+        </div>
+        {project && (
+          <div>
+            {project.name}{' '}
+            <span className="text-muted-foreground">({project.subdomain})</span>
+          </div>
+        )}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -120,6 +146,7 @@ function ContextNote({ scope }: Pick<ChatOptions, 'scope'>) {
 function Conversation({
   controls,
   orgs,
+  scopeLabel,
   transfer,
   ...options
 }: ConversationProps) {
@@ -172,7 +199,7 @@ function Conversation({
               form.setFocus('message');
             }}
           />
-          <ChatScope scope={options.scope} />
+          {scopeLabel}
           <ChatComposer form={form} chat={chat} />
           <ContextNote scope={options.scope} />
         </>

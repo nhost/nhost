@@ -329,6 +329,33 @@ it('shares the current page on each turn and keeps its details collapsed', async
   }
 });
 
+it('shows display names above the composer and keeps the identifiers in the tooltip', async () => {
+  const user = new TestUserEvent();
+  const view = render(<AskAI {...scope} />);
+  await openChat(user);
+  const label = screen.getByRole('button', {
+    name: /^Test organization\s*\/\s*Test Project$/,
+  });
+  expect(label).not.toHaveTextContent(scope.orgSlug);
+  expect(label).not.toHaveTextContent(scope.appSubdomain);
+  await user.keyboard('{Shift>}{Tab}{/Shift}');
+  expect(label).toHaveFocus();
+  const tooltip = await screen.findByRole('tooltip');
+  expect(tooltip).toHaveTextContent('Test organization (xyz)');
+  expect(tooltip).toHaveTextContent('Test Project (test-project)');
+
+  view.rerender(<AskAI orgSlug={scope.orgSlug} />);
+  const orgLabel = await screen.findByRole('button', {
+    name: 'Test organization',
+  });
+  expect(orgLabel).toHaveTextContent(/^Test organization$/);
+  expect(screen.queryByText('Test Project')).not.toBeInTheDocument();
+
+  view.rerender(<AskAI />);
+  await screen.findByRole('textbox', { name: 'Message' });
+  expect(screen.queryByText('Test organization')).not.toBeInTheDocument();
+});
+
 it('resets the conversation and scope when leaving a project or starting a new chat', async () => {
   const user = new TestUserEvent();
   const view = render(<AskAI {...scope} />);
