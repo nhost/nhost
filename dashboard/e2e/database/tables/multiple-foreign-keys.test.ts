@@ -133,9 +133,10 @@ test('should create table with multiple foreign keys, then edit by removing one 
     page.getByTestId('foreignKeyFormSubmitButton'),
   ).not.toBeVisible();
 
-  await expect(
-    page.getByText(`public.${secondRefTableName}.id`, { exact: true }),
-  ).toBeVisible();
+  const publisherReference = page.getByText(`public.${secondRefTableName}.id`, {
+    exact: true,
+  });
+  await expect(publisherReference).toBeVisible();
 
   // Create the table
   await page.getByRole('button', { name: /create/i }).click();
@@ -157,22 +158,18 @@ test('should create table with multiple foreign keys, then edit by removing one 
   await page.getByText('Edit Table').click();
   await expect(page.locator('h2:has-text("Edit Table")')).toBeVisible();
 
-  // Verify both foreign keys are present
   await expect(
     page.getByText(`public.${firstRefTableName}.id`, { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText(`public.${secondRefTableName}.id`, { exact: true }),
-  ).toBeVisible();
+  await expect(publisherReference).toBeVisible();
 
-  await page
-    .getByRole('button', { name: /add foreign key/i })
-    .scrollIntoViewIfNeeded();
-
-  await page.getByText('Delete', { exact: true }).nth(1).click();
-  await expect(
-    page.getByText(`public.${secondRefTableName}.id`, { exact: true }),
-  ).not.toBeVisible();
+  // PostgreSQL can return the foreign keys in either order.
+  const publisherRow = page
+    .getByRole('region', { name: 'Foreign Keys' })
+    .locator('section > div')
+    .filter({ has: publisherReference });
+  await publisherRow.getByRole('button', { name: 'Delete' }).click();
+  await expect(publisherReference).not.toBeVisible();
 
   await page.getByRole('button', { name: /add foreign key/i }).click();
 
@@ -197,18 +194,12 @@ test('should create table with multiple foreign keys, then edit by removing one 
   ).not.toBeVisible();
 
   await expect(
-    page.getByText(`public.${thirdRefTableName}.id`, { exact: true }),
-  ).toBeVisible();
-
-  await expect(
     page.getByText(`public.${firstRefTableName}.id`, { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText(`public.${thirdRefTableName}.id`, { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText(`public.${secondRefTableName}.id`, { exact: true }),
-  ).not.toBeVisible();
+  await expect(publisherReference).not.toBeVisible();
 
   await page.getByRole('button', { name: /save/i }).click();
 

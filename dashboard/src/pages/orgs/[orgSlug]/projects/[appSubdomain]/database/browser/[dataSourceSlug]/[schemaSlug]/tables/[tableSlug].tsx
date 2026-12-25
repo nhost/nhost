@@ -5,7 +5,7 @@ import { RetryableErrorBoundary } from '@/components/presentational/RetryableErr
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { DataBrowserGridContainer } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserGrid';
-import { DataBrowserSidebar } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserSidebar';
+import { DataBrowserLayout } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserLayout';
 import { DatabaseArea } from '@/features/orgs/projects/database/layout';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 
@@ -29,12 +29,7 @@ DataBrowserTableDetailsPage.getLayout = function getLayout(page: ReactElement) {
     <AppLayout>
       <ProjectScope>
         <DatabaseArea>
-          <div className="flex h-full">
-            <DataBrowserSidebar />
-            <div className="box flex w-full flex-auto flex-col overflow-x-hidden">
-              {page}
-            </div>
-          </div>
+          <DataBrowserLayout>{page}</DataBrowserLayout>
         </DatabaseArea>
       </ProjectScope>
     </AppLayout>

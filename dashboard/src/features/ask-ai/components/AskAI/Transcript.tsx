@@ -106,7 +106,7 @@ function ElapsedTime() {
 
 function Welcome() {
   return (
-    <div className="mx-auto flex max-w-xs flex-col items-center gap-3 py-12 text-center">
+    <div className="mx-auto flex min-h-full max-w-xs flex-col items-center justify-center gap-3 py-6 text-center">
       <Sparkles className="size-7 text-primary" />
       <h2 className="font-semibold text-lg">How can I help?</h2>
       <p className="text-muted-foreground">

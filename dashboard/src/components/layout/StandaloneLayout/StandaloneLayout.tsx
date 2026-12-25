@@ -3,7 +3,7 @@ import {
   BaseLayout,
   type BaseLayoutProps,
 } from '@/components/layout/BaseLayout';
-import { Header } from '@/components/layout/Header';
+import { DashboardFrame } from '@/components/layout/DashboardFrame';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 
 export type StandaloneLayoutProps = Omit<BaseLayoutProps, 'className'> & {
@@ -23,16 +23,19 @@ export default function StandaloneLayout({
 
   return (
     <BaseLayout className="flex h-full flex-col" {...props}>
-      <Header className="shrink-0 py-1" hideNavigation={hideHeaderNavigation} />
-
-      <main className="relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
-        <RetryableErrorBoundary
-          errorMessageProps={{ className: 'flex flex-col items-center' }}
-          resetKeys={[router.asPath]}
-        >
-          {children}
-        </RetryableErrorBoundary>
-      </main>
+      <DashboardFrame
+        className="shrink-0 py-1"
+        hideNavigation={hideHeaderNavigation}
+      >
+        <main className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background">
+          <RetryableErrorBoundary
+            errorMessageProps={{ className: 'flex flex-col items-center' }}
+            resetKeys={[router.asPath]}
+          >
+            {children}
+          </RetryableErrorBoundary>
+        </main>
+      </DashboardFrame>
     </BaseLayout>
   );
 }

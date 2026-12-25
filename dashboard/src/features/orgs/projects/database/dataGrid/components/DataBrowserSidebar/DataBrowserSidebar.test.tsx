@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { WorkspaceContext } from '@/components/layout/Workspace';
 import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
 import DataBrowserSidebar from './DataBrowserSidebar';
 
@@ -356,6 +357,12 @@ function getVisibleObjectNames(): string[] {
 }
 
 describe('DataBrowserSidebar', () => {
+  const layout = (compactSidebar: boolean) => (
+    <WorkspaceContext value={{ compactSidebar, compactNavigation: true }}>
+      <DataBrowserSidebar />
+    </WorkspaceContext>
+  );
+
   beforeEach(() => {
     setupMocks();
   });
@@ -363,6 +370,82 @@ describe('DataBrowserSidebar', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
+
+  it('moves the searchable object list into a picker when the grid needs space', async () => {
+    const user = new TestUserEvent();
+    mocks.useRouter.mockReturnValue({
+      ...mockRouterValue,
+      query: { ...mockRouterValue.query, tableSlug: 'users' },
+    });
+    const view = render(layout(true));
+    expect(
+      screen.queryByRole('navigation', { name: 'Database navigation' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'public.users' }));
+    await user.type(
+      await screen.findByPlaceholderText('Search objects...'),
+      'posts',
+    );
+    expect(getVisibleObjectNames()).toEqual(['posts']);
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    view.rerender(layout(false));
+    expect(
+      screen.queryByRole('button', { name: 'public.users' }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('navigation', { name: 'Database navigation' }),
+    ).toBeVisible();
+  });
+
+  it('keeps the search and type filters when switching between sidebar and picker', async () => {
+    const user = new TestUserEvent();
+    const view = render(layout(false));
+    const search = () => screen.getByPlaceholderText('Search objects...');
+    await user.type(search(), 'user');
+    await user.click(
+      screen.getByRole('button', { name: 'Toggle filter by Table' }),
+    );
+    expect(getVisibleObjectNames()).toEqual(['users']);
+
+    view.rerender(layout(true));
+    await user.click(screen.getByRole('button', { name: 'Browse objects' }));
+    expect(search()).toHaveValue('user');
+    expect(getVisibleObjectNames()).toEqual(['users']);
+    await user.clear(search());
+    await user.type(search(), 'post');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Browse objects' }));
+    expect(search()).toHaveValue('post');
+
+    view.rerender(layout(false));
+    expect(search()).toHaveValue('post');
+    expect(getVisibleObjectNames()).toEqual(['posts']);
+  });
+
+  it.each([
+    ['picker', true],
+    ['sidebar menu', false],
+  ] as const)(
+    'returns focus to the %s after closing a database drawer',
+    async (_, compact) => {
+      const user = new TestUserEvent();
+      render(layout(compact));
+      const menu = 'table-management-menu-users';
+      const opener = compact
+        ? screen.getByRole('button', { name: 'Browse objects' })
+        : await screen.findByTestId(menu);
+      if (compact) {
+        await user.click(opener);
+      }
+
+      await openGraphQLSettingsDrawer(user, menu, 'users');
+      await user.click(screen.getByRole('button', { name: 'Back' }));
+      await waitFor(() => expect(opener).toHaveFocus());
+    },
+  );
 
   it('should filter objects by type when a filter button is clicked', async () => {
     const user = new TestUserEvent();

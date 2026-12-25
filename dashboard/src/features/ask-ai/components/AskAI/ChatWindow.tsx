@@ -5,17 +5,28 @@ import {
   History,
   Maximize2,
   Minimize2,
-  Minus,
+  PanelRightClose,
+  PanelRightOpen,
   Plus,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import {
+  PanelResizeHandle,
+  type PanelWidth,
+} from '@/components/layout/PanelResizeHandle';
+import { Badge } from '@/components/ui/v3/badge';
 import { Button } from '@/components/ui/v3/button';
 import { DialogClose, DialogTitle } from '@/components/ui/v3/dialog';
 import { cn } from '@/lib/utils';
 
 export interface WindowControls {
   maximized: boolean;
+  mobile: boolean;
+  docked: boolean;
+  panel: PanelWidth;
+  onToggleDock?: VoidFunction;
   onToggleSize: VoidFunction;
 }
 
@@ -25,69 +36,85 @@ interface ChatHeaderProps extends WindowControls {
   history?: boolean;
 }
 
+interface ToolProps {
+  label: string;
+  action?: VoidFunction;
+  children: ReactNode;
+}
+
+function ChatTool({ label, action, children }: ToolProps) {
+  return (
+    <Button
+      variant="subtle"
+      size="icon-sm"
+      aria-label={label}
+      title={label}
+      onClick={action}
+      disabled={!action}
+    >
+      {children}
+    </Button>
+  );
+}
+
 function ChatHeader({
   maximized,
+  docked,
+  mobile,
+  onToggleDock,
   onToggleSize,
   onNewChat,
   onHistory,
   history,
 }: ChatHeaderProps) {
-  const historyLabel = history ? 'Back to chat' : 'Chat history';
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b py-2.5 pr-2 pl-4">
-      <DialogTitle className="mr-auto flex items-center gap-2 text-base">
+    <div className="flex h-14 shrink-0 items-center border-b pr-2 pl-4 md:h-[65px]">
+      <DialogTitle className="flex shrink-0 items-center gap-2 text-base">
         <Sparkles className="size-4 text-primary" /> Ask AI
       </DialogTitle>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={historyLabel}
-        title={historyLabel}
-        onClick={onHistory}
-        disabled={!onHistory}
+      <Badge
+        variant="outline"
+        className="mr-auto ml-2 h-5 shrink-0 border-foreground/10 bg-foreground/[0.04] px-1.5 font-medium text-2xs text-muted-foreground"
+      >
+        Beta
+      </Badge>
+      <ChatTool
+        label={history ? 'Back to chat' : 'Chat history'}
+        action={onHistory}
       >
         {history ? <ArrowLeft /> : <History />}
-      </Button>
-      <Button
-        size="xs"
-        variant="ghost"
-        className="gap-1"
-        aria-label="New chat"
-        title="New chat"
-        onClick={onNewChat}
-        disabled={!onNewChat}
-      >
-        <Plus /> <span className="hidden min-[380px]:inline">New chat</span>
-      </Button>
-      <WindowButtons maximized={maximized} onToggleSize={onToggleSize} />
-    </div>
-  );
-}
-
-function WindowButtons({ maximized, onToggleSize }: WindowControls) {
-  const sizeLabel = maximized ? 'Restore chat' : 'Maximize chat';
-  return (
-    <>
+      </ChatTool>
+      <ChatTool label="New chat" action={onNewChat}>
+        <Plus />
+      </ChatTool>
+      <div className="mx-1 h-4 border-l" />
+      {onToggleDock && (
+        <ChatTool
+          label={docked ? 'Overlay chat' : 'Dock chat'}
+          action={onToggleDock}
+        >
+          {docked ? <PanelRightClose /> : <PanelRightOpen />}
+        </ChatTool>
+      )}
+      {!mobile && (
+        <ChatTool
+          label={maximized ? 'Restore chat' : 'Maximize chat'}
+          action={onToggleSize}
+        >
+          {maximized ? <Minimize2 /> : <Maximize2 />}
+        </ChatTool>
+      )}
       <DialogClose asChild>
         <Button
-          variant="ghost"
+          variant="subtle"
           size="icon-sm"
-          aria-label="Minimize chat"
-          title="Minimize chat"
+          aria-label="Close chat"
+          title="Close chat (Esc)"
         >
-          <Minus />
+          <X />
         </Button>
       </DialogClose>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={sizeLabel}
-        title={sizeLabel}
-        onClick={onToggleSize}
-      >
-        {maximized ? <Minimize2 /> : <Maximize2 />}
-      </Button>
-    </>
+    </div>
   );
 }
 
@@ -97,23 +124,38 @@ interface ChatWindowProps extends ChatHeaderProps {
 
 export default function ChatWindow({ children, ...controls }: ChatWindowProps) {
   const windowRef = useRef<HTMLDivElement>(null);
-
-  // Switching Radix's modal prop remounts the entire chat. Keep its focus
-  // loop mounted and make the rest of the page inert only while maximized.
+  const { maximized, docked, panel } = controls;
+  // Switching Radix's modal prop remounts the chat. Keep the same content
+  // and make the rest of the page inert only while maximized.
   useLayoutEffect(() => {
-    if (controls.maximized && windowRef.current) {
+    if (maximized && windowRef.current) {
       return suppressOthers(windowRef.current);
     }
-  }, [controls.maximized]);
+  }, [maximized]);
 
   return (
     <Content
       ref={windowRef}
-      aria-modal={controls.maximized}
-      onInteractOutside={(event) => event.preventDefault()}
+      aria-modal={maximized}
+      onKeyDownCapture={(event) => {
+        // Radix loops Tab even in non-modal dialogs. Let the browser move
+        // focus between chat and the workspace while both are interactive.
+        if (!maximized && event.key === 'Tab') {
+          event.stopPropagation();
+        }
+      }}
+      onInteractOutside={(event) => {
+        if (
+          docked ||
+          maximized ||
+          event.detail.originalEvent.type === 'focusin'
+        ) {
+          event.preventDefault();
+        }
+      }}
       onFocusOutside={(event) => {
         if (
-          controls.maximized &&
+          maximized &&
           event.target instanceof Element &&
           event.target.closest('[aria-hidden="true"]')
         ) {
@@ -122,21 +164,34 @@ export default function ChatWindow({ children, ...controls }: ChatWindowProps) {
       }}
       onEscapeKeyDown={(event) => {
         if (
-          !controls.maximized &&
+          !maximized &&
           !windowRef.current?.contains(document.activeElement)
         ) {
           event.preventDefault();
         }
       }}
+      style={maximized ? undefined : { width: panel.width }}
       className={cn(
-        'fixed flex flex-col overflow-hidden bg-background text-foreground shadow-overlay outline-none',
-        controls.maximized
-          ? 'inset-0 z-[45] h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
-          : 'right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 h-[min(48rem,calc(100dvh-2rem-env(safe-area-inset-bottom)))] w-[min(max(36rem,30vw),calc(100vw-2rem))] origin-bottom-right rounded-2xl border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-3rem)]',
+        'flex min-h-0 shrink-0 flex-col overflow-hidden bg-background text-foreground outline-none',
+        maximized
+          ? 'fixed inset-0 z-[45] h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+          : docked
+            ? 'relative border-l'
+            : 'absolute inset-y-0 right-0 z-40 border-l shadow-overlay motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-right-4',
       )}
     >
+      {!maximized && (
+        <PanelResizeHandle
+          panel={panel}
+          edge="left"
+          label="Resize chat"
+          className="before:absolute before:top-1/2 before:-left-0.5 before:h-9 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-muted-foreground/30 hover:before:bg-primary"
+        />
+      )}
       <ChatHeader {...controls} />
-      <div className="flex min-h-0 w-full flex-1 flex-col">{children}</div>
+      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+        {children}
+      </div>
     </Content>
   );
 }

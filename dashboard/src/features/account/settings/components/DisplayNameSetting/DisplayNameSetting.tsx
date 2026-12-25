@@ -87,7 +87,7 @@ export default function DisplayNameSetting() {
               control={form.control}
               name="displayName"
               aria-label="Display name"
-              containerClassName="w-full sm:w-96"
+              containerClassName="w-full max-w-sm"
             />
           </SettingsCardHeader>
         </form>

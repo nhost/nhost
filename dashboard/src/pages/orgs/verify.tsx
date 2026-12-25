@@ -3,7 +3,7 @@
 import { useRouter } from 'next/router';
 import { useCallback, useEffect } from 'react';
 import { BaseLayout } from '@/components/layout/BaseLayout';
-import { Header } from '@/components/layout/Header';
+import { DashboardFrame } from '@/components/layout/DashboardFrame';
 import { FinishOrganizationProcess } from '@/features/orgs/components/common/FinishOrganizationProcess';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import type { PostOrganizationRequestMutation } from '@/generated/graphql';
@@ -69,16 +69,17 @@ export default function PostCheckout() {
 
   return (
     <BaseLayout className="flex h-screen flex-col">
-      <Header className="flex py-1" />
-      <div className="flex h-screen w-full flex-col">
-        <FinishOrganizationProcess
-          onCompleted={onCompleted}
-          loadingMessage="Processing new organization request"
-          successMessage="Organization created successfully. Redirecting..."
-          pendingMessage="Organization creation is pending..."
-          errorMessage="Error occurred while creating the organization. Please try again."
-        />
-      </div>
+      <DashboardFrame className="shrink-0 py-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <FinishOrganizationProcess
+            onCompleted={onCompleted}
+            loadingMessage="Processing new organization request"
+            successMessage="Organization created successfully. Redirecting..."
+            pendingMessage="Organization creation is pending..."
+            errorMessage="Error occurred while creating the organization. Please try again."
+          />
+        </div>
+      </DashboardFrame>
     </BaseLayout>
   );
 }

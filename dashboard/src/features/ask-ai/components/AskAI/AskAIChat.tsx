@@ -1,8 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { Box, Info } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DialogDescription } from '@/components/ui/v3/dialog';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/v3/tooltip';
 import {
   type ChatOptions,
   type SavedChat,
@@ -59,6 +65,7 @@ export default function AskAIChat({
       transfer={transfer}
       aiUrl={aiUrl}
       userId={userId}
+      scopeLabel={org && <ChatScope org={org} project={project} />}
       scope={{
         organizationId: org?.id,
         organizationSlug: org?.slug,
@@ -73,22 +80,64 @@ export default function AskAIChat({
 interface ConversationProps extends ChatOptions {
   controls: WindowControls;
   orgs: Org[];
+  scopeLabel: ReactNode;
   transfer?: ChatTransfer;
 }
 
 const messageSchema = z.object({ message: z.string().trim().min(1) });
 
-function ContextNote({
-  scope: { organizationSlug, projectSubdomain },
-}: Pick<ChatOptions, 'scope'>) {
+interface ChatScopeProps {
+  org: Org;
+  project?: Org['apps'][number];
+}
+
+function ChatScope({ org, project }: ChatScopeProps) {
   return (
-    <DialogDescription className="px-5 pt-4 text-xs">
-      Chats are saved. Each message shares the current page URL and title
-      {organizationSlug ? ' and the IDs for ' : ''}
-      <strong className="break-all">
-        {[organizationSlug, projectSubdomain].filter(Boolean).join(' / ')}
-      </strong>
-      . Don’t share secrets.
+    <Tooltip>
+      <TooltipTrigger className="mx-4 flex cursor-help items-center gap-1.5 rounded-sm text-muted-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Box className="size-3.5 shrink-0 text-primary" />
+        <span className="truncate">{org.name}</span>
+        {project && (
+          <>
+            <span className="text-disabled">/</span>
+            <span className="max-w-[70%] shrink-0 truncate">
+              {project.name}
+            </span>
+          </>
+        )}
+      </TooltipTrigger>
+      <TooltipContent
+        align="start"
+        sideOffset={6}
+        className="max-w-72 space-y-1 [overflow-wrap:anywhere]"
+      >
+        <div>
+          {org.name} <span className="text-muted-foreground">({org.slug})</span>
+        </div>
+        {project && (
+          <div>
+            {project.name}{' '}
+            <span className="text-muted-foreground">({project.subdomain})</span>
+          </div>
+        )}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function ContextNote({ scope }: Pick<ChatOptions, 'scope'>) {
+  const ids = scope.projectId
+    ? ', plus the project and organization IDs'
+    : scope.organizationId
+      ? ', plus the organization ID'
+      : '';
+  return (
+    <DialogDescription className="mx-4 mb-3 flex gap-1.5 text-xs">
+      <Info className="mt-0.5 size-3 shrink-0" />
+      <span>
+        Chats are saved. Each message includes the page URL and title{ids}.
+        Don’t share secrets.
+      </span>
     </DialogDescription>
   );
 }
@@ -97,6 +146,7 @@ function ContextNote({
 function Conversation({
   controls,
   orgs,
+  scopeLabel,
   transfer,
   ...options
 }: ConversationProps) {
@@ -142,7 +192,6 @@ function Conversation({
         />
       ) : (
         <>
-          <ContextNote scope={options.scope} />
           <Transcript
             chat={chat}
             onDecide={(approved) => {
@@ -150,7 +199,9 @@ function Conversation({
               form.setFocus('message');
             }}
           />
+          {scopeLabel}
           <ChatComposer form={form} chat={chat} />
+          <ContextNote scope={options.scope} />
         </>
       )}
     </ChatWindow>

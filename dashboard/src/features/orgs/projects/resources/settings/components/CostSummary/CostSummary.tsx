@@ -51,7 +51,7 @@ export default function CostSummary({ initialCost }: CostSummaryProps) {
   const isDirty = Object.keys(formState.dirtyFields).length > 0;
 
   return (
-    <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
       <div className="flex flex-col gap-0.5 text-sm">
         <div>
           <span className="text-muted-foreground">Total: </span>
@@ -80,7 +80,7 @@ export default function CostSummary({ initialCost }: CostSummaryProps) {
       </div>
 
       {isPlatform && (
-        <div className="flex items-center gap-2 text-sm tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
           {isDirty && initialCost !== newCost ? (
             <>
               <span className="text-muted-foreground line-through">

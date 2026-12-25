@@ -526,17 +526,20 @@ function ResourcesFormBody({ initialPrice }: { initialPrice: number }) {
 
       <TabsContent
         value="overview"
-        className="mt-0 flex flex-col gap-4 px-6 py-4"
+        className="mt-0 flex-col gap-4 px-6 py-4 [container-type:inline-size] data-[state=active]:flex"
       >
         <PresetSelector />
-        <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,18rem)]">
+        <div className="grid grid-cols-1 gap-4 [@container(min-width:38rem)]:grid-cols-[1fr_18rem]">
           <ResourceBreakdownChart />
           <CostEstimate />
         </div>
         <RatioBanner />
       </TabsContent>
 
-      <TabsContent value="advanced" className="mt-0 flex flex-col">
+      <TabsContent
+        value="advanced"
+        className="mt-0 flex-col data-[state=active]:flex"
+      >
         <div className="px-6 py-4">
           <RatioBanner />
         </div>

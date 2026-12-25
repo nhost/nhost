@@ -5,8 +5,8 @@ import {
   BaseLayout,
   type BaseLayoutProps,
 } from '@/components/layout/BaseLayout';
+import { DashboardFrame } from '@/components/layout/DashboardFrame';
 import { DashboardNavigation } from '@/components/layout/DashboardNavigation';
-import { Header } from '@/components/layout/Header';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { OrgStatusStrip } from '@/features/orgs/components/OrgStatus';
 
@@ -29,7 +29,7 @@ type AppLayoutProps = Omit<BaseLayoutProps, 'className'>;
  * It owns the geometry of those regions and knows nothing about what a page
  * renders into `<main>`. `<main>` does not scroll:
  * the scope or layout inside it decides which region does. It isolates the
- * page's `z-index` values, so sticky toolbars stay below the floating chat.
+ * page's `z-index` values, so sticky toolbars stay below chat overlays.
  *
  * It must be the root element every org- and project-scoped page returns from
  * `getLayout`; React keeps the shell mounted across navigation only while the
@@ -44,9 +44,7 @@ export default function AppLayout({ children, ...props }: AppLayoutProps) {
   return (
     <BaseLayout className="flex h-full flex-col" {...props}>
       <OrgStatusStrip />
-      <Header className="shrink-0 py-1" />
-
-      <div className="flex min-h-0 flex-1">
+      <DashboardFrame className="shrink-0 py-1" hasNavigation>
         {isDesktop && (
           <DashboardSidebar>
             <DashboardNavigation />
@@ -61,7 +59,7 @@ export default function AppLayout({ children, ...props }: AppLayoutProps) {
             {children}
           </RetryableErrorBoundary>
         </main>
-      </div>
+      </DashboardFrame>
     </BaseLayout>
   );
 }
