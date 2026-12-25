@@ -16,6 +16,7 @@ import (
 	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/controller/planner/transform"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
@@ -406,6 +407,12 @@ func (c *Controller) resolveData(
 		}
 
 		return results, allErrors, nil
+	}
+
+	// Relationship reads made for a mutation must see its writes, which a
+	// read replica may not have replayed yet.
+	if operation.Operation == ast.Mutation {
+		ctx = requestcontext.PrimaryReadsToContext(ctx)
 	}
 
 	if resp := c.resolveRemoteRelationships(
