@@ -121,8 +121,11 @@ func (c *Composer) Compose(
 	// connector named by composeRole's wrapper.
 	slices.Sort(connectorNames)
 
+	// Resolved before merging, which renames root types in the source schemas.
+	scalarNames := publishedScalarNames(roleSchemas)
+
 	for role := range allRoles {
-		c.composeRole(ctx, logger, role, connectorNames, roleSchemas, &result)
+		c.composeRole(ctx, logger, role, connectorNames, roleSchemas, scalarNames, &result)
 	}
 
 	return result
@@ -140,6 +143,7 @@ func (c *Composer) composeRole(
 	role string,
 	connectorNames []string,
 	roleSchemas map[string]map[string]*graph.Schema,
+	scalarNames map[string]string,
 	result *Result,
 ) {
 	var (
@@ -157,7 +161,7 @@ func (c *Composer) composeRole(
 		}
 
 		if err := schemamerge.MergeConnectorSchema(
-			schema, &combinedSchema, connName, fieldToConnector, typeToConnectors,
+			schema, &combinedSchema, connName, fieldToConnector, typeToConnectors, scalarNames,
 		); err != nil {
 			c.inconsistencies.RecordRole(
 				ctx, logger,
@@ -179,7 +183,7 @@ func (c *Composer) composeRole(
 	}
 
 	schemaDoc, validatedSchema, emptyQueryRoot, err := schemamerge.BuildComposedSchema(
-		&combinedSchema, role,
+		&combinedSchema, role, scalarNames,
 	)
 	if err != nil {
 		c.inconsistencies.RecordRole(
@@ -192,7 +196,6 @@ func (c *Composer) composeRole(
 	}
 
 	result.SchemaDocs[role] = schemaDoc
-
 	result.ValidatedSchemas[role] = validatedSchema
 	result.EmptyQueryRoots[role] = emptyQueryRoot
 
