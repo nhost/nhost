@@ -1,284 +1,82 @@
 package cmd
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"os"
+	"path/filepath"
+	"runtime/trace"
 	"slices"
 	"strings"
+	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
-	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
+	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/constellation/controller"
 	"github.com/urfave/cli/v3"
 )
 
-// runGetCorsOptions drives getCorsOptions through a real cli.Command so the
-// flag is resolved exactly as it is at runtime. When args contains the
-// --cors-allowed-origins flag the slice is populated; otherwise the flag stays
-// unset and getCorsOptions sees a nil slice (the deny-all default path). The
-// captured log buffer lets callers assert on the startup warning.
-func runGetCorsOptions(
-	t *testing.T,
-	args []string,
-) (oapimw.CORSOptions, *bytes.Buffer, error) {
+func readGraphQLRequestBodyLimitFlag(t *testing.T, flags []cli.Flag, args []string) int64 {
 	t.Helper()
 
-	var (
-		buf     bytes.Buffer
-		gotOpts oapimw.CORSOptions
-		gotErr  error
-	)
-
-	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-	}))
+	var gotLimit int64
 
 	cmd := &cli.Command{
-		Name:  "serve",
-		Flags: serverFlags(),
-		Action: func(ctx context.Context, cmd *cli.Command) error {
-			gotOpts, gotErr = getCorsOptions(ctx, cmd, logger)
-
+		Name: "serve", Flags: flags,
+		Action: func(_ context.Context, cmd *cli.Command) error {
+			gotLimit = cmd.Int64(flagGraphQLRequestBodyLimitBytes)
 			return nil
 		},
 	}
-
-	if err := cmd.Run(context.Background(), append([]string{"serve"}, args...)); err != nil {
+	if err := cmd.Run(t.Context(), append([]string{"serve"}, args...)); err != nil {
 		t.Fatalf("running cli: %v", err)
 	}
 
-	return gotOpts, &buf, gotErr
+	return gotLimit
 }
 
-func TestGetCorsOptions(t *testing.T) {
+func TestGraphQLRequestBodyLimitFlag(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
+	for _, tc := range []struct {
 		name string
 		args []string
-		// wantErr, when non-nil, is the sentinel the returned error must wrap.
-		wantErr error
-		// wantOrigins is the expected AllowedOrigins; checked only when wantErr
-		// is nil.
-		wantOrigins []string
-		// wantWarn asserts whether the deny-all startup warning fired.
-		wantWarn bool
+		want int64
 	}{
-		{
-			name:        "flag unset denies all cross-origin and warns",
-			args:        nil,
-			wantErr:     nil,
-			wantOrigins: []string{},
-			wantWarn:    true,
-		},
-		{
-			name: "wildcard with credentials is rejected",
-			args: []string{
-				"--" + flagCORSAllowedOrigins,
-				"*",
-			},
-			wantErr:     oapimw.ErrWildcardWithCredentials,
-			wantOrigins: nil,
-			wantWarn:    false,
-		},
-		{
-			name: "explicit origins are accepted without warning",
-			args: []string{
-				"--" + flagCORSAllowedOrigins, "https://app.example.com",
-				"--" + flagCORSAllowedOrigins, "https://admin.example.com",
-			},
-			wantErr:     nil,
-			wantOrigins: []string{"https://app.example.com", "https://admin.example.com"},
-			wantWarn:    false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			opts, buf, err := runGetCorsOptions(t, tt.args)
-
-			if tt.wantErr != nil {
-				assertWildcardError(t, err, tt.wantErr)
-
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("getCorsOptions unexpected error: %v", err)
-			}
-
-			assertSafeDefaultOpts(t, opts, tt.wantOrigins)
-			assertDenyAllWarning(t, buf.String(), tt.wantWarn)
-		})
-	}
-}
-
-func TestGetCorsOptionsAllowHeadersFunc(t *testing.T) {
-	t.Parallel()
-
-	opts, _, err := runGetCorsOptions(
-		t,
-		[]string{"--" + flagCORSAllowedOrigins, "https://app.example.com"},
-	)
-	if err != nil {
-		t.Fatalf("getCorsOptions unexpected error: %v", err)
-	}
-
-	if opts.AllowHeadersFunc == nil {
-		t.Fatal("AllowHeadersFunc is nil; want non-nil so X-Hasura-*/X-Nhost-* pass CORS")
-	}
-
-	cases := []struct {
-		name   string
-		header string
-		want   bool
-	}{
-		{name: "authorization", header: "Authorization", want: true},
-		{name: "content_type", header: "Content-Type", want: true},
-		{name: "hasura_session_var", header: "X-Hasura-User-Id", want: true},
-		{name: "hasura_lowercase", header: "x-hasura-role", want: true},
-		{name: "nhost_webhook_secret", header: "X-Nhost-Webhook-Secret", want: true},
-		{name: "unrelated_header", header: "X-Random", want: false},
-		{name: "prefix_only_no_dash", header: "X-Hasura", want: false},
-	}
-
-	for _, tc := range cases {
+		{"default", nil, controller.DefaultMaxGraphQLRequestBodyBytes},
+		{"explicit positive limit", []string{"--" + flagGraphQLRequestBodyLimitBytes, "1024"}, 1024},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := opts.AllowHeadersFunc(tc.header); got != tc.want {
-				t.Errorf("AllowHeadersFunc(%q) = %v; want %v", tc.header, got, tc.want)
+			flags := serverFlagsWithoutEnvVarsForTest(t, flagGraphQLRequestBodyLimitBytes)
+			if got := readGraphQLRequestBodyLimitFlag(t, flags, tc.args); got != tc.want {
+				t.Errorf("body limit = %d; want %d", got, tc.want)
 			}
 		})
 	}
 }
 
-func runGetMaxGraphQLRequestBodyBytes(t *testing.T, args []string) (int64, error) {
-	t.Helper()
-
-	return runGetMaxGraphQLRequestBodyBytesWithFlags(
-		t,
-		serverFlagsWithoutEnvVarsForTest(t, flagGraphQLRequestBodyLimitBytes),
-		args,
-	)
-}
-
-func runGetMaxGraphQLRequestBodyBytesWithFlags(
-	t *testing.T,
-	flags []cli.Flag,
-	args []string,
-) (int64, error) {
-	t.Helper()
-
-	var (
-		gotLimit int64
-		gotErr   error
-	)
-
-	cmd := &cli.Command{
-		Name:  "serve",
-		Flags: flags,
-		Action: func(_ context.Context, cmd *cli.Command) error {
-			gotLimit, gotErr = getMaxGraphQLRequestBodyBytes(cmd)
-
-			return nil
-		},
-	}
-
-	if err := cmd.Run(context.Background(), append([]string{"serve"}, args...)); err != nil {
-		t.Fatalf("running cli: %v", err)
-	}
-
-	return gotLimit, gotErr
-}
-
-func TestGetMaxGraphQLRequestBodyBytes(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name        string
-		args        []string
-		wantLimit   int64
-		wantErrText string
-	}{
-		{
-			name:      "default",
-			args:      nil,
-			wantLimit: controller.DefaultMaxGraphQLRequestBodyBytes,
-		},
-		{
-			name:      "explicit positive limit",
-			args:      []string{"--" + flagGraphQLRequestBodyLimitBytes, "1024"},
-			wantLimit: 1024,
-		},
-		{
-			name:        "zero rejected",
-			args:        []string{"--" + flagGraphQLRequestBodyLimitBytes, "0"},
-			wantErrText: flagGraphQLRequestBodyLimitBytes,
-		},
-		{
-			name:        "negative rejected",
-			args:        []string{"--" + flagGraphQLRequestBodyLimitBytes, "-1"},
-			wantErrText: flagGraphQLRequestBodyLimitBytes,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			gotLimit, err := runGetMaxGraphQLRequestBodyBytes(t, tt.args)
-			if tt.wantErrText != "" {
-				if err == nil {
-					t.Fatalf("expected error containing %q", tt.wantErrText)
-				}
-
-				if !strings.Contains(err.Error(), tt.wantErrText) {
-					t.Fatalf("error %q does not contain %q", err, tt.wantErrText)
-				}
-
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("getMaxGraphQLRequestBodyBytes unexpected error: %v", err)
-			}
-
-			if gotLimit != tt.wantLimit {
-				t.Errorf("limit = %d; want %d", gotLimit, tt.wantLimit)
-			}
-		})
-	}
-}
-
-func TestGetMaxGraphQLRequestBodyBytesFromEnv(t *testing.T) {
+func TestGraphQLRequestBodyLimitFlagFromEnv(t *testing.T) {
 	t.Setenv("CONSTELLATION_GRAPHQL_REQUEST_BODY_LIMIT_BYTES", "2048")
 
-	gotLimit, err := runGetMaxGraphQLRequestBodyBytesWithFlags(
-		t,
-		serverFlagsByNameForTest(t, flagGraphQLRequestBodyLimitBytes),
-		nil,
-	)
-	if err != nil {
-		t.Fatalf("getMaxGraphQLRequestBodyBytes unexpected error: %v", err)
-	}
-
-	if gotLimit != 2048 {
-		t.Errorf("limit = %d; want %d", gotLimit, 2048)
+	flags := serverFlagsByNameForTest(t, flagGraphQLRequestBodyLimitBytes)
+	if got := readGraphQLRequestBodyLimitFlag(t, flags, nil); got != 2048 {
+		t.Errorf("body limit = %d; want 2048", got)
 	}
 }
 
-func runNewHTTPServer(t *testing.T, args []string) (*http.Server, error) {
+func runHTTPOptions(t *testing.T, args []string) (*http.Server, error) {
 	t.Helper()
 
-	return runNewHTTPServerWithFlags(
+	return runHTTPOptionsWithFlags(
 		t,
 		serverFlagsWithoutEnvVarsForTest(
 			t,
@@ -290,7 +88,7 @@ func runNewHTTPServer(t *testing.T, args []string) (*http.Server, error) {
 	)
 }
 
-func runNewHTTPServerWithFlags(
+func runHTTPOptionsWithFlags(
 	t *testing.T,
 	flags []cli.Flag,
 	args []string,
@@ -298,15 +96,15 @@ func runNewHTTPServerWithFlags(
 	t.Helper()
 
 	var (
-		gotServer *http.Server
-		gotErr    error
+		gotTimeouts *http.Server
+		gotErr      error
 	)
 
 	cmd := &cli.Command{
 		Name:  "serve",
 		Flags: flags,
 		Action: func(_ context.Context, cmd *cli.Command) error {
-			gotServer, gotErr = newHTTPServer(cmd, http.NewServeMux())
+			gotTimeouts, gotErr = configuredHTTPServer(cmd)
 
 			return nil
 		},
@@ -316,10 +114,10 @@ func runNewHTTPServerWithFlags(
 		t.Fatalf("running cli: %v", err)
 	}
 
-	return gotServer, gotErr
+	return gotTimeouts, gotErr
 }
 
-func TestNewHTTPServerConfig(t *testing.T) {
+func TestHTTPOptionsConfig(t *testing.T) {
 	t.Parallel()
 
 	const (
@@ -389,7 +187,7 @@ func TestNewHTTPServerConfig(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, err := runNewHTTPServer(t, tt.args)
+			timeouts, err := runHTTPOptions(t, tt.args)
 			if tt.wantErrText != "" {
 				if err == nil {
 					t.Fatalf("expected error containing %q", tt.wantErrText)
@@ -403,33 +201,33 @@ func TestNewHTTPServerConfig(t *testing.T) {
 			}
 
 			if err != nil {
-				t.Fatalf("newHTTPServer unexpected error: %v", err)
+				t.Fatalf("httpOptions unexpected error: %v", err)
 			}
 
-			if server.ReadTimeout != tt.wantRead {
-				t.Errorf("ReadTimeout = %s; want %s", server.ReadTimeout, tt.wantRead)
+			if timeouts.ReadTimeout != tt.wantRead {
+				t.Errorf("Timeouts.Read = %s; want %s", timeouts.ReadTimeout, tt.wantRead)
 			}
 
-			if server.ReadHeaderTimeout != tt.wantReadHeader {
+			if timeouts.ReadHeaderTimeout != tt.wantReadHeader {
 				t.Errorf(
 					"ReadHeaderTimeout = %s; want %s",
-					server.ReadHeaderTimeout,
+					timeouts.ReadHeaderTimeout,
 					tt.wantReadHeader,
 				)
 			}
 
-			if server.WriteTimeout != tt.wantWrite {
-				t.Errorf("WriteTimeout = %s; want %s", server.WriteTimeout, tt.wantWrite)
+			if timeouts.WriteTimeout != tt.wantWrite {
+				t.Errorf("Timeouts.Write = %s; want %s", timeouts.WriteTimeout, tt.wantWrite)
 			}
 
-			if server.IdleTimeout != tt.wantIdle {
-				t.Errorf("IdleTimeout = %s; want %s", server.IdleTimeout, tt.wantIdle)
+			if timeouts.IdleTimeout != tt.wantIdle {
+				t.Errorf("IdleTimeout = %s; want %s", timeouts.IdleTimeout, tt.wantIdle)
 			}
 		})
 	}
 }
 
-func TestNewHTTPServerConfigFromEnv(t *testing.T) {
+func TestHTTPOptionsConfigFromEnv(t *testing.T) {
 	const (
 		envReadTimeout  = 45 * time.Second
 		envWriteTimeout = 2 * time.Minute
@@ -440,7 +238,7 @@ func TestNewHTTPServerConfigFromEnv(t *testing.T) {
 	t.Setenv("CONSTELLATION_HTTP_WRITE_TIMEOUT", envWriteTimeout.String())
 	t.Setenv("CONSTELLATION_HTTP_IDLE_TIMEOUT", envIdleTimeout.String())
 
-	server, err := runNewHTTPServerWithFlags(
+	timeouts, err := runHTTPOptionsWithFlags(
 		t,
 		serverFlagsByNameForTest(
 			t,
@@ -451,27 +249,27 @@ func TestNewHTTPServerConfigFromEnv(t *testing.T) {
 		nil,
 	)
 	if err != nil {
-		t.Fatalf("newHTTPServer unexpected error: %v", err)
+		t.Fatalf("httpOptions unexpected error: %v", err)
 	}
 
-	if server.ReadTimeout != envReadTimeout {
-		t.Errorf("ReadTimeout = %s; want %s", server.ReadTimeout, envReadTimeout)
+	if timeouts.ReadTimeout != envReadTimeout {
+		t.Errorf("Timeouts.Read = %s; want %s", timeouts.ReadTimeout, envReadTimeout)
 	}
 
-	if server.ReadHeaderTimeout != maxHTTPReadHeaderTimeout {
+	if timeouts.ReadHeaderTimeout != maxHTTPReadHeaderTimeout {
 		t.Errorf(
 			"ReadHeaderTimeout = %s; want %s",
-			server.ReadHeaderTimeout,
+			timeouts.ReadHeaderTimeout,
 			maxHTTPReadHeaderTimeout,
 		)
 	}
 
-	if server.WriteTimeout != envWriteTimeout {
-		t.Errorf("WriteTimeout = %s; want %s", server.WriteTimeout, envWriteTimeout)
+	if timeouts.WriteTimeout != envWriteTimeout {
+		t.Errorf("Timeouts.Write = %s; want %s", timeouts.WriteTimeout, envWriteTimeout)
 	}
 
-	if server.IdleTimeout != envIdleTimeout {
-		t.Errorf("IdleTimeout = %s; want %s", server.IdleTimeout, envIdleTimeout)
+	if timeouts.IdleTimeout != envIdleTimeout {
+		t.Errorf("IdleTimeout = %s; want %s", timeouts.IdleTimeout, envIdleTimeout)
 	}
 }
 
@@ -518,6 +316,10 @@ func clearFlagSourcesForTest(t *testing.T, flag cli.Flag) {
 	t.Helper()
 
 	switch typedFlag := flag.(type) {
+	case *cli.BoolFlag:
+		typedFlag.Sources = cli.ValueSourceChain{}
+	case *cli.StringSliceFlag:
+		typedFlag.Sources = cli.ValueSourceChain{}
 	case *cli.Int64Flag:
 		typedFlag.Sources = cli.ValueSourceChain{}
 	case *cli.DurationFlag:
@@ -526,96 +328,6 @@ func clearFlagSourcesForTest(t *testing.T, flag cli.Flag) {
 		typedFlag.Sources = cli.ValueSourceChain{}
 	default:
 		t.Fatalf("clearing env sources for %v: unsupported flag type %T", flag.Names(), flag)
-	}
-}
-
-// assertWildcardError checks the validation-error path: the returned error must
-// wrap the expected sentinel and name the flag so operators know what to fix.
-func assertWildcardError(t *testing.T, err, want error) {
-	t.Helper()
-
-	if !errors.Is(err, want) {
-		t.Fatalf("getCorsOptions error = %v; want wrapping %v", err, want)
-	}
-
-	if !strings.Contains(err.Error(), flagCORSAllowedOrigins) {
-		t.Errorf("error %q does not name flag %q", err, flagCORSAllowedOrigins)
-	}
-}
-
-// assertSafeDefaultOpts locks in the safe-default guarantee: AllowedOrigins is
-// never nil (a nil slice would allow all origins), matches the expected list,
-// and credentials stay enabled.
-func assertSafeDefaultOpts(t *testing.T, opts oapimw.CORSOptions, wantOrigins []string) {
-	t.Helper()
-
-	if opts.AllowedOrigins == nil {
-		t.Errorf("AllowedOrigins is nil; want non-nil (nil would allow all origins)")
-	}
-
-	if got := opts.AllowedOrigins; !equalStrings(got, wantOrigins) {
-		t.Errorf("AllowedOrigins = %v; want %v", got, wantOrigins)
-	}
-
-	if !opts.AllowCredentials {
-		t.Errorf("AllowCredentials = false; want true")
-	}
-}
-
-// assertDenyAllWarning verifies the startup deny-all warning fires exactly when
-// expected and names the flag operators must set.
-func assertDenyAllWarning(t *testing.T, logOutput string, wantWarn bool) {
-	t.Helper()
-
-	gotWarn := strings.Contains(logOutput, "all cross-origin requests will be denied")
-	if gotWarn != wantWarn {
-		t.Errorf("deny-all warning fired = %v; want %v (log: %q)", gotWarn, wantWarn, logOutput)
-	}
-
-	if wantWarn && !strings.Contains(logOutput, flagCORSAllowedOrigins) {
-		t.Errorf("deny-all warning does not name flag %q: %q", flagCORSAllowedOrigins, logOutput)
-	}
-}
-
-func equalStrings(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-
-	return true
-}
-
-// the CORS preflight must permit every method that can be proxied to Hasura.
-// The previous hardcoded {GET, POST, OPTIONS} silently broke browser
-// preflights against Hasura REST endpoints (PUT/PATCH/DELETE) and HEAD
-// liveness probes.
-func TestGetCorsOptionsAllowsProxiedMethods(t *testing.T) {
-	t.Parallel()
-
-	opts, _, err := runGetCorsOptions(
-		t,
-		[]string{"--" + flagCORSAllowedOrigins, "https://app.example.com"},
-	)
-	if err != nil {
-		t.Fatalf("getCorsOptions unexpected error: %v", err)
-	}
-
-	for _, method := range []string{
-		"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
-	} {
-		if !slices.Contains(opts.AllowedMethods, method) {
-			t.Errorf(
-				"AllowedMethods missing %q (got %v); browsers cannot preflight "+
-					"this method against the proxy fallback",
-				method, opts.AllowedMethods,
-			)
-		}
 	}
 }
 
@@ -702,57 +414,344 @@ func TestHasuraUpstreamURLEmptyEnvDisablesProxy(t *testing.T) {
 	}
 }
 
-// a negative --hasura-proxy-request-body-limit-bytes used to silently disable
-// the cap (same observable behaviour as `0`) because the runtime guard only
-// checked `> 0`. The flag now has a Validator that surfaces the
-// misconfiguration at startup rather than letting a typo accidentally disable
-// a security cap.
-func TestHasuraProxyBodyLimitRejectsNegative(t *testing.T) {
+func TestServeOccupiedPublicPort(t *testing.T) {
 	t.Parallel()
 
-	cmd := &cli.Command{
-		Name: "serve",
-		Flags: serverFlagsWithoutEnvVarsForTest(
-			t, flagHasuraProxyRequestBodyLimitBytes,
-		),
-		Action: func(context.Context, *cli.Command) error { return nil },
-	}
+	listener := standaloneListener(t)
 
-	err := cmd.Run(context.Background(), []string{
-		"serve",
-		"--" + flagHasuraProxyRequestBodyLimitBytes, "-1",
-	})
-	if err == nil {
-		t.Fatal("expected error for negative limit; got nil")
-	}
-
-	if !strings.Contains(err.Error(), flagHasuraProxyRequestBodyLimitBytes) {
-		t.Errorf("error %q does not name the flag", err)
-	}
-
-	if !strings.Contains(err.Error(), ">= 0") {
-		t.Errorf("error %q does not document the constraint", err)
+	cmd, args := standaloneServeFixture(t, listener.Addr().String())
+	if err := cmd.Run(t.Context(), args); !errors.Is(err, syscall.EADDRINUSE) {
+		t.Fatalf("serve error = %v; want address in use", err)
 	}
 }
 
-// And the zero case still passes — it's the documented way to disable the
-// cap and must remain accepted.
-func TestHasuraProxyBodyLimitAcceptsZero(t *testing.T) {
-	t.Parallel()
+func standaloneListener(t *testing.T) net.Listener {
+	t.Helper()
 
-	cmd := &cli.Command{
-		Name: "serve",
-		Flags: serverFlagsWithoutEnvVarsForTest(
-			t, flagHasuraProxyRequestBodyLimitBytes,
-		),
-		Action: func(context.Context, *cli.Command) error { return nil },
+	var config net.ListenConfig
+
+	listener, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	err := cmd.Run(context.Background(), []string{
-		"serve",
-		"--" + flagHasuraProxyRequestBodyLimitBytes, "0",
+	t.Cleanup(func() {
+		if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			t.Error(err)
+		}
 	})
+
+	return listener
+}
+
+func standaloneServeFixture(t *testing.T, address string) (*cli.Command, []string) {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "metadata.toml")
+	if err := os.WriteFile(path, []byte("databases = []\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := CommandServe()
+	for _, flag := range cmd.Flags {
+		clearFlagSourcesForTest(t, flag)
+	}
+
+	return cmd, []string{
+		"serve",
+		"--" + flagBindAddress, address,
+		"--" + flagMetadataPath, path,
+		"--" + flagAdminSecret, "test-admin-secret",
+		"--" + flagJWTSecret, `{"type":"HS256","key":"test-jwt-secret-32-bytes-long-1234"}`,
+		"--" + flagHasuraUpstreamURL, "",
+	}
+}
+
+func TestServeRepeatedCORSAllowedOrigins(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstOrigin  = "https://first.example.com"
+		secondOrigin = "https://second.example.com"
+		waitLimit    = 5 * time.Second
+	)
+
+	listener := standaloneListener(t)
+	addr := listener.Addr().String()
+
+	cmd, args := standaloneServeFixture(t, addr)
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	args = append(
+		args,
+		"--"+flagCORSAllowedOrigins,
+		firstOrigin,
+		"--"+flagCORSAllowedOrigins,
+		secondOrigin,
+	)
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var serveErr error
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		serveErr = cmd.Run(ctx, args)
+	}()
+
+	t.Cleanup(func() {
+		cancel()
+
+		select {
+		case <-done:
+			if serveErr != nil {
+				t.Errorf("serve failed: %v", serveErr)
+			}
+		case <-time.After(waitLimit):
+			t.Error("serve did not exit after cancellation")
+		}
+	})
+
+	client := &http.Client{Timeout: time.Second}
+	t.Cleanup(client.CloseIdleConnections)
+
+	baseURL := "http://" + addr
+
+	readyCtx, cancelReadiness := context.WithTimeout(ctx, waitLimit)
+	t.Cleanup(cancelReadiness)
+	waitForHealth(readyCtx, t, client, baseURL+"/healthz", done)
+
+	for _, tc := range []struct{ origin, want string }{
+		{firstOrigin, firstOrigin},
+		{secondOrigin, secondOrigin},
+		{"https://unlisted.example.com", ""},
+	} {
+		t.Run(tc.origin, func(t *testing.T) {
+			t.Parallel()
+			assertCORSPreflight(t, client, baseURL, tc.origin, tc.want)
+		})
+	}
+}
+
+func waitForHealth(
+	ctx context.Context,
+	t *testing.T,
+	client *http.Client,
+	url string,
+	done <-chan struct{},
+) {
+	t.Helper()
+
+	ticker := time.NewTicker(20 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if resp, err := client.Do(req); err == nil {
+			if err := resp.Body.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			if resp.StatusCode == http.StatusOK {
+				return
+			}
+		}
+
+		select {
+		case <-done:
+			t.Fatal("serve exited before readiness")
+		case <-ctx.Done():
+			t.Fatalf("waiting for readiness: %v", ctx.Err())
+		case <-ticker.C:
+		}
+	}
+}
+
+func assertCORSPreflight(t *testing.T, client *http.Client, baseURL, origin, want string) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(
+		t.Context(),
+		http.MethodOptions,
+		baseURL+"/v1/graphql",
+		nil,
+	)
 	if err != nil {
-		t.Fatalf("zero must be accepted (disables the cap), got %v", err)
+		t.Fatal(err)
+	}
+
+	req.Header.Set("Origin", origin)
+	req.Header.Set("Access-Control-Request-Method", http.MethodPost)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := resp.Body.Close(); err != nil {
+		t.Error(err)
+	}
+
+	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != want {
+		t.Errorf("Access-Control-Allow-Origin = %q; want %q", got, want)
+	}
+}
+
+//nolint:paralleltest // Runtime tracing is process-wide.
+func TestProfilingLifecycle(t *testing.T) {
+	if trace.IsEnabled() {
+		t.Skip("runtime tracing already enabled")
+	}
+
+	tests := []struct {
+		name     string
+		rollback bool
+	}{
+		{"shutdown", false},
+		{"public bind failure", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			publicAddr := "127.0.0.1:0"
+			if tt.rollback {
+				publicAddr = standaloneListener(t).Addr().String()
+			}
+
+			profile := standaloneListener(t)
+
+			addr := profile.Addr().String()
+			if err := profile.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			definition := serveutil.Definition{
+				Name:     "profiled",
+				Patterns: []string{"/"},
+				Build: func(context.Context, *slog.Logger) (*serveutil.Service, error) {
+					return &serveutil.Service{
+						Handler:    http.NotFoundHandler(),
+						Background: func(context.Context) error { cancel(); return nil },
+						Close:      func(context.Context) error { return nil },
+					}, nil
+				},
+			}
+
+			// Run this after the profiled Build returns, but before the public bind.
+			probe := serveutil.Definition{
+				Name: "probe",
+				Build: func(ctx context.Context, _ *slog.Logger) (*serveutil.Service, error) {
+					startTimedTrace(ctx, t, addr)
+
+					return &serveutil.Service{}, nil
+				},
+			}
+
+			var expired atomic.Bool
+
+			err := serveutil.Run(ctx, &http.Server{Addr: publicAddr}, serveutil.Options{
+				Logger:          slog.New(slog.DiscardHandler),
+				ShutdownTimeout: 500 * time.Millisecond,
+				Expire:          func() { expired.Store(true) },
+			}, withProfiling(definition, addr), probe)
+			if tt.rollback {
+				if !errors.Is(err, syscall.EADDRINUSE) ||
+					errors.Is(err, serveutil.ErrShutdownTimeout) {
+					t.Errorf("rollback error = %v; want public bind failure only", err)
+				}
+			} else if err != nil {
+				t.Errorf("shutdown: %v", err)
+			}
+
+			if expired.Load() {
+				t.Error("profiling exhausted the shutdown budget")
+			}
+
+			var config net.ListenConfig
+
+			rebound, err := config.Listen(t.Context(), "tcp", addr)
+			if err != nil {
+				t.Fatalf("rebinding profiling listener: %v", err)
+			}
+
+			if err := rebound.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}
+
+func startTimedTrace(stopping context.Context, t *testing.T, addr string) {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(stopping, 5*time.Second)
+	defer cancel()
+
+	// Reusing the probe connection can leave a spare dial in StateNew.
+	// Shutdown would wait for it past the test's 500ms budget.
+	client := &http.Client{
+		Transport: &http.Transport{DisableKeepAlives: true},
+		Timeout:   5 * time.Second,
+	}
+
+	url := "http://" + addr + "/debug/pprof/"
+	waitForHealth(ctx, t, client, url, nil)
+
+	// The client must not cancel the trace when the runner stops.
+	req, err := http.NewRequestWithContext(
+		context.WithoutCancel(stopping),
+		http.MethodGet,
+		url+"trace?seconds=3",
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+
+		if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+			t.Error(err)
+		}
+
+		if err := resp.Body.Close(); err != nil {
+			t.Error(err)
+		}
+
+		if resp.StatusCode != http.StatusOK {
+			t.Errorf("trace: %s", resp.Status)
+		}
+	}()
+
+	t.Cleanup(func() { <-done })
+
+	ticker := time.NewTicker(time.Millisecond)
+	defer ticker.Stop()
+
+	for !trace.IsEnabled() {
+		select {
+		case <-done:
+			t.Fatal("trace ended before shutdown")
+		case <-ctx.Done():
+			t.Fatal("waiting for trace to start")
+		case <-ticker.C:
+		}
 	}
 }

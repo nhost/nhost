@@ -22,7 +22,7 @@ type FileMetadataSource struct {
 	path       string
 	loader     metadataLoader
 	hasuraJSON atomic.Pointer[[]byte]
-	ch         chan metadata.Update
+	done       chan struct{}
 	closeOnce  sync.Once
 }
 
@@ -39,7 +39,7 @@ func newFileMetadataSource(path string, loader metadataLoader) *FileMetadataSour
 		path:       path,
 		loader:     loader,
 		hasuraJSON: atomic.Pointer[[]byte]{},
-		ch:         make(chan metadata.Update),
+		done:       make(chan struct{}),
 		closeOnce:  sync.Once{},
 	}
 }
@@ -60,9 +60,27 @@ func (s *FileMetadataSource) InitialLoad(
 	return meta, nil
 }
 
-// Watch returns the channel since file-based metadata has no reloads.
-func (s *FileMetadataSource) Watch(_ context.Context) <-chan metadata.Update {
-	return s.ch
+// Watch returns a channel that closes on cancellation or Close without sending updates.
+func (s *FileMetadataSource) Watch(ctx context.Context) <-chan metadata.Update {
+	updates := make(chan metadata.Update)
+
+	select {
+	case <-ctx.Done():
+		close(updates)
+	case <-s.done:
+		close(updates)
+	default:
+		go func() {
+			select {
+			case <-ctx.Done():
+			case <-s.done:
+			}
+
+			close(updates)
+		}()
+	}
+
+	return updates
 }
 
 // HasuraSnapshotJSON returns the pre-conversion Hasura wire form retained
@@ -88,7 +106,7 @@ func (s *FileMetadataSource) HasuraSnapshotJSON() ([]byte, int64) {
 	return nil, 0
 }
 
-// Close closes the update channel. Safe to call multiple times.
+// Close ends every watch. Safe to call multiple times.
 func (s *FileMetadataSource) Close() {
-	s.closeOnce.Do(func() { close(s.ch) })
+	s.closeOnce.Do(func() { close(s.done) })
 }

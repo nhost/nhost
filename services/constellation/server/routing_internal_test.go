@@ -1,16 +1,14 @@
-package cmd
+package server
 
 import (
-	"context"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"github.com/nhost/nhost/services/constellation/api"
 	"github.com/nhost/nhost/services/constellation/internal/hasuraproxy"
 )
 
@@ -30,74 +28,6 @@ func supportedServeRoutes() []struct{ Method, Path string } {
 	}
 }
 
-// buildServeRouter mirrors the route registration in getRouter so the routing
-// behavior (which paths are handled natively vs. fall through to the Hasura
-// proxy) can be tested without standing up a full controller / cli.Command.
-//
-// IMPORTANT: this is a HAND-MAINTAINED MIRROR of getRouter. Drift is not
-// detected automatically. If you add a new native route in getRouter, mirror
-// it here AND extend supportedServeRoutes. The self-consistency test
-// (TestServeRouter_HarnessSelfConsistent) only checks the mirror against the
-// table — it does not compare the mirror against getRouter.
-// routingTestStub satisfies api.StrictServerInterface for routing-only tests.
-// The tests in this file exercise which paths are served natively vs.
-// proxied; handler bodies don't matter. All operations return 200/empty.
-type routingTestStub struct{}
-
-func (routingTestStub) HealthzGet(
-	context.Context, api.HealthzGetRequestObject,
-) (api.HealthzGetResponseObject, error) {
-	return api.HealthzGet200TextResponse("ok"), nil
-}
-
-func (routingTestStub) HealthzHead(
-	context.Context, api.HealthzHeadRequestObject,
-) (api.HealthzHeadResponseObject, error) {
-	return api.HealthzHead200Response{}, nil
-}
-
-func (routingTestStub) GetVersion(
-	context.Context, api.GetVersionRequestObject,
-) (api.GetVersionResponseObject, error) {
-	return api.GetVersion200JSONResponse{Version: "test"}, nil
-}
-
-func (routingTestStub) MetadataRequest(
-	context.Context, api.MetadataRequestRequestObject,
-) (api.MetadataRequestResponseObject, error) {
-	return api.MetadataRequest200JSONResponse{}, nil
-}
-
-func buildServeRouter(t *testing.T, proxy http.Handler) *gin.Engine {
-	t.Helper()
-	gin.SetMode(gin.TestMode)
-
-	router := gin.New()
-	router.ContextWithFallback = true
-
-	handled := func(c *gin.Context) { c.Status(http.StatusOK) }
-
-	handler := api.NewStrictHandler(&routingTestStub{}, nil)
-	api.RegisterHandlersWithOptions(router, handler, api.GinServerOptions{
-		BaseURL:      "",
-		Middlewares:  nil,
-		ErrorHandler: nil,
-	})
-
-	router.POST("/v1/graphql", handled)
-	router.GET("/v1/graphql", handled)
-	router.POST("/v1", handled)
-	router.GET("/v1", handled)
-
-	if proxy != nil {
-		router.NoRoute(func(c *gin.Context) {
-			proxy.ServeHTTP(c.Writer, c.Request)
-		})
-	}
-
-	return router
-}
-
 // Subtests are run sequentially on purpose: they share a single upstream
 // httptest.Server and inspect a closure-captured proxyCalled flag. Making
 // the subtests parallel would race on that flag and tear the server down
@@ -105,11 +35,11 @@ func buildServeRouter(t *testing.T, proxy http.Handler) *gin.Engine {
 //
 //nolint:paralleltest
 func TestServeRouter_SupportedRoutesDoNotHitProxy(t *testing.T) {
-	var proxyCalled bool
+	var proxyCalled atomic.Bool
 
 	upstream := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, _ *http.Request) {
-			proxyCalled = true
+			proxyCalled.Store(true)
 
 			w.WriteHeader(http.StatusOK)
 		},
@@ -121,17 +51,17 @@ func TestServeRouter_SupportedRoutesDoNotHitProxy(t *testing.T) {
 		t.Fatalf("hasuraproxy.New: %v", err)
 	}
 
-	router := buildServeRouter(t, proxy)
+	router := buildRealServeRouter(t, proxy)
 
 	front := httptest.NewServer(router)
 	defer front.Close()
 
 	for _, tc := range supportedServeRoutes() {
 		t.Run(tc.Method+" "+tc.Path, func(t *testing.T) {
-			proxyCalled = false
+			proxyCalled.Store(false)
 
 			req, err := http.NewRequestWithContext(
-				context.Background(), tc.Method, front.URL+tc.Path,
+				t.Context(), tc.Method, front.URL+tc.Path,
 				strings.NewReader(`{}`),
 			)
 			if err != nil {
@@ -145,13 +75,22 @@ func TestServeRouter_SupportedRoutesDoNotHitProxy(t *testing.T) {
 				t.Fatalf("request: %v", err)
 			}
 
-			_ = resp.Body.Close()
+			if err := resp.Body.Close(); err != nil {
+				t.Errorf("closing response: %v", err)
+			}
 
-			if proxyCalled {
+			if proxyCalled.Load() {
 				t.Errorf("proxy was called for supported route %s %s", tc.Method, tc.Path)
 			}
 		})
 	}
+}
+
+type proxyRequest struct {
+	method, path string
+	host         string
+	body         string
+	header       string
 }
 
 // Subtests are sequential for the same reason as
@@ -160,23 +99,20 @@ func TestServeRouter_SupportedRoutesDoNotHitProxy(t *testing.T) {
 //
 //nolint:paralleltest
 func TestServeRouter_UnsupportedRoutesProxiedToHasura(t *testing.T) {
-	type recorded struct {
-		method, path string
-		host         string
-		body         []byte
-		header       string
-	}
-
-	hits := make(chan recorded, 16)
+	hits := make(chan proxyRequest, 16)
 
 	upstream := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
-			body, _ := io.ReadAll(r.Body)
-			hits <- recorded{
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Errorf("reading upstream request: %v", err)
+			}
+
+			hits <- proxyRequest{
 				method: r.Method,
 				path:   r.URL.Path,
 				host:   r.Host,
-				body:   body,
+				body:   string(body),
 				header: r.Header.Get("X-Hasura-Admin-Secret"),
 			}
 
@@ -191,7 +127,7 @@ func TestServeRouter_UnsupportedRoutesProxiedToHasura(t *testing.T) {
 	}
 
 	upstreamHost := strings.TrimPrefix(upstream.URL, "http://")
-	router := buildServeRouter(t, proxy)
+	router := buildRealServeRouter(t, proxy)
 
 	front := httptest.NewServer(router)
 	defer front.Close()
@@ -213,7 +149,7 @@ func TestServeRouter_UnsupportedRoutesProxiedToHasura(t *testing.T) {
 	for _, tc := range unsupported {
 		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
 			req, err := http.NewRequestWithContext(
-				context.Background(), tc.method, front.URL+tc.path,
+				t.Context(), tc.method, front.URL+tc.path,
 				strings.NewReader(tc.body),
 			)
 			if err != nil {
@@ -227,26 +163,21 @@ func TestServeRouter_UnsupportedRoutesProxiedToHasura(t *testing.T) {
 				t.Fatalf("request: %v", err)
 			}
 
-			_ = resp.Body.Close()
+			if err := resp.Body.Close(); err != nil {
+				t.Errorf("closing response: %v", err)
+			}
 
 			select {
 			case got := <-hits:
-				if got.method != tc.method || got.path != tc.path {
-					t.Errorf("upstream got %s %s; want %s %s",
-						got.method, got.path, tc.method, tc.path)
+				want := proxyRequest{
+					method: tc.method,
+					path:   tc.path,
+					host:   upstreamHost,
+					body:   tc.body,
+					header: "the-secret",
 				}
-
-				if got.host != upstreamHost {
-					t.Errorf("upstream Host = %q; want %q", got.host, upstreamHost)
-				}
-
-				if string(got.body) != tc.body {
-					t.Errorf("upstream body = %q; want %q", got.body, tc.body)
-				}
-
-				if got.header != "the-secret" {
-					t.Errorf("upstream X-Hasura-Admin-Secret = %q; want %q",
-						got.header, "the-secret")
+				if got != want {
+					t.Errorf("forwarded request = %+v; want %+v", got, want)
 				}
 			default:
 				t.Errorf("upstream not called for %s %s", tc.method, tc.path)
@@ -258,13 +189,13 @@ func TestServeRouter_UnsupportedRoutesProxiedToHasura(t *testing.T) {
 func TestServeRouter_NoProxyConfigured_UnsupportedReturns404(t *testing.T) {
 	t.Parallel()
 
-	router := buildServeRouter(t, nil)
+	router := buildRealServeRouter(t, nil)
 
 	front := httptest.NewServer(router)
 	t.Cleanup(front.Close)
 
 	req, err := http.NewRequestWithContext(
-		context.Background(), http.MethodGet, front.URL+"/totally/unknown", nil,
+		t.Context(), http.MethodGet, front.URL+"/totally/unknown", nil,
 	)
 	if err != nil {
 		t.Fatalf("building request: %v", err)
@@ -281,18 +212,12 @@ func TestServeRouter_NoProxyConfigured_UnsupportedReturns404(t *testing.T) {
 	}
 }
 
-// TestServeRouter_HarnessSelfConsistent asserts that every (method, path)
-// gin registers in buildServeRouter is present in supportedServeRoutes — so
-// adding a route to the harness without updating the table fails loudly.
-//
-// This test does NOT compare against the production getRouter. Drift between
-// getRouter and buildServeRouter (e.g. a new native route added to getRouter
-// but not mirrored into the harness) is not detected here and must be caught
-// by code review.
-func TestServeRouter_HarnessSelfConsistent(t *testing.T) {
+// TestServeRouter_RoutesListed checks that routing cases cover every production
+// route registered with the playground disabled.
+func TestServeRouter_RoutesListed(t *testing.T) {
 	t.Parallel()
 
-	router := buildServeRouter(t, nil)
+	router := buildRealServeRouter(t, nil)
 
 	declared := make(map[string]bool)
 	for _, r := range supportedServeRoutes() {
@@ -305,5 +230,95 @@ func TestServeRouter_HarnessSelfConsistent(t *testing.T) {
 			t.Errorf("router has route %s but supportedServeRoutes does not list it; "+
 				"add it there so the routing tests cover it", key)
 		}
+	}
+}
+
+func TestDefinition_ProxyAndRequestLimits(t *testing.T) {
+	t.Parallel()
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Only echo complete bodies. The capped fallback may abort the upstream read.
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			return
+		}
+
+		w.WriteHeader(http.StatusAccepted)
+
+		if _, err := w.Write(body); err != nil {
+			t.Errorf("echoing upstream request body: %v", err)
+		}
+	}))
+	t.Cleanup(upstream.Close)
+	cfg := testConfig(t)
+	cfg.AdminSecret = routerTestAdminSecret
+	cfg.HasuraUpstreamURL = upstream.URL
+	cfg.GraphQLRequestBodyLimitBytes = 64
+	logger := slog.New(slog.DiscardHandler)
+
+	const capBytes = 64
+
+	handlers := make(map[int64]http.Handler)
+	for _, limit := range []int64{capBytes, 0} {
+		cfg.HasuraProxyRequestBodyLimitBytes = limit
+
+		service, err := Definition(cfg).Build(t.Context(), logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		t.Cleanup(func() {
+			if err := service.Close(t.Context()); err != nil {
+				t.Error(err)
+			}
+		})
+
+		handlers[limit] = service.Handler
+	}
+
+	const metadata = `{"type":"run_sql","args":{}}`
+
+	large := metadata + strings.Repeat(" ", capBytes)
+	for _, tc := range []struct {
+		name, path, body, secret string
+		proxyCap                 int64
+		status                   int
+	}{
+		{"native metadata fallback", "/v1/metadata", metadata, cfg.AdminSecret, capBytes, http.StatusAccepted},
+		{"NoRoute fallback", "/v2/query", `{}`, "", capBytes, http.StatusAccepted},
+		{"metadata gates before cap", "/v1/metadata", large, "", capBytes, http.StatusUnauthorized},
+		{"metadata cap", "/v1/metadata", large, cfg.AdminSecret, capBytes, http.StatusRequestEntityTooLarge},
+		{"NoRoute cap", "/v2/query", large, "", capBytes, http.StatusRequestEntityTooLarge},
+		{"GraphQL cap", "/v1/graphql", large, cfg.AdminSecret, capBytes, http.StatusRequestEntityTooLarge},
+		{"metadata without proxy cap", "/v1/metadata", large, cfg.AdminSecret, 0, http.StatusAccepted},
+		{"NoRoute without proxy cap", "/v2/query", large, "", 0, http.StatusAccepted},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := httptest.NewRequestWithContext(
+				t.Context(),
+				http.MethodPost,
+				tc.path,
+				strings.NewReader(tc.body),
+			)
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("X-Hasura-Admin-Secret", tc.secret)
+
+			rec := httptest.NewRecorder()
+			handlers[tc.proxyCap].ServeHTTP(rec, req)
+
+			if rec.Code != tc.status {
+				t.Fatalf("status = %d %s; want %d", rec.Code, rec.Body.String(), tc.status)
+			}
+
+			if tc.status == http.StatusAccepted && rec.Body.String() != tc.body {
+				t.Errorf(
+					"upstream echoed %q; want the full request body %q",
+					rec.Body.String(),
+					tc.body,
+				)
+			}
+		})
 	}
 }

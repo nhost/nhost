@@ -171,6 +171,7 @@ type Handler interface {
 	// cancelling it does not influence cleanup, which always runs to completion.
 	Stop(ctx context.Context, subscriptionID string)
 
-	// Shutdown gracefully stops all subscriptions.
+	// Shutdown stops admission and signals all subscriptions to stop. It
+	// waits for any work still using the connector, even after cancellation.
 	Shutdown(ctx context.Context)
 }
