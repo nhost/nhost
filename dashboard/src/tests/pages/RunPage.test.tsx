@@ -283,15 +283,15 @@ describe('Run services', () => {
 
   it.each([
     {
-      name: 'Redis',
-      image: 'redis:7.4.12-alpine',
+      name: 'Valkey',
+      image: 'valkey/valkey:9.2.2-alpine',
       port: 6379,
       type: 'tcp',
       cpu: 250,
       memory: 512,
       storage: { name: 'data', path: '/data', capacity: 1 },
-      secrets: ['REDIS_PASSWORD'],
-      example: 'redis://default:<password>@run-redis:6379',
+      secrets: ['VALKEY_PASSWORD'],
+      example: 'valkey://default:<password>@run-valkey:6379',
     },
     {
       name: 'Meilisearch',
@@ -368,11 +368,11 @@ describe('Run services', () => {
           ...(storage && { storage: [storage] }),
         },
       });
-      if (name === 'Redis') {
+      if (name === 'Valkey') {
         expect(config.command).toEqual([
-          'redis-server',
+          'valkey-server',
           '--requirepass',
-          '{{ secrets.REDIS_PASSWORD }}',
+          '{{ secrets.VALKEY_PASSWORD }}',
           '--appendonly',
           'yes',
           '--maxmemory',
@@ -399,7 +399,14 @@ describe('Run services', () => {
       );
       expect(form.getByDisplayValue(image)).toBeInTheDocument();
       expect(form.getByPlaceholderText('Port')).toHaveValue(port);
-      expect(form.getByRole('switch', { name: 'Publish' })).not.toBeChecked();
+      const publish = form.getByRole('switch', { name: 'Publish' });
+      expect(publish).not.toBeChecked();
+      if (type === 'tcp') {
+        expect(publish).toBeDisabled();
+        expect(form.getByDisplayValue('valkey-server')).toBeInTheDocument();
+      } else {
+        expect(publish).toBeEnabled();
+      }
       expect(form.getByLabelText('Compute resources')).toHaveValue(
         String(memory),
       );
@@ -544,13 +551,13 @@ describe('Run services', () => {
     const gallery = within(
       await screen.findByRole('dialog', { name: 'Service templates' }),
     );
-    await user.click(gallery.getByRole('button', { name: /Redis/ }));
+    await user.click(gallery.getByRole('button', { name: /Valkey/ }));
     const preview = within(
-      await screen.findByRole('dialog', { name: 'Redis' }),
+      await screen.findByRole('dialog', { name: 'Valkey' }),
     );
     await user.click(preview.getByRole('button', { name: 'Use template' }));
     expect(await screen.findByPlaceholderText('Service name')).toHaveValue(
-      'redis',
+      'valkey',
     );
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.queryByLabelText('Run templates')).not.toBeInTheDocument();
@@ -673,9 +680,9 @@ describe('Run services', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Add service')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Templates' }));
-    await user.click(await screen.findByRole('button', { name: /Redis/ }));
+    await user.click(await screen.findByRole('button', { name: /Valkey/ }));
     expect(
-      await screen.findByText('nhost up --run-service redis.toml'),
+      await screen.findByText('nhost up --run-service valkey.toml'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Use template')).not.toBeInTheDocument();
   });

@@ -1,5 +1,6 @@
-import { ArrowRight, ChevronDown, Search } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, Search } from 'lucide-react';
 import { type Ref, useRef, useState } from 'react';
+import { badgeVariants } from '@/components/ui/v3/badge';
 import { Button } from '@/components/ui/v3/button';
 import {
   Dialog,
@@ -11,6 +12,7 @@ import {
 import { Input } from '@/components/ui/v3/input';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/v3/toggle-group';
+import { isPublishablePortType } from '@/features/orgs/projects/services/components/ServiceForm/components/PortsFormSection/PortsFormSectionTypes';
 import type { ServiceFormInitialData } from '@/features/orgs/projects/services/components/ServiceForm/ServiceFormTypes';
 import { useTemplateDialog } from '@/features/orgs/projects/services/hooks/useTemplateDialog';
 import { cn } from '@/lib/utils';
@@ -35,6 +37,8 @@ function TemplateCard({ template, onCreate }: TemplateCardProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const Icon = template.icon;
   const Setup = template.setup;
+  const privateOnly =
+    template.port && !isPublishablePortType(template.port.type);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -48,6 +52,17 @@ function TemplateCard({ template, onCreate }: TemplateCardProps) {
               aria-hidden
               className={cn('size-6', template.iconClassName)}
             />
+            {privateOnly && (
+              <span
+                className={cn(
+                  badgeVariants({ variant: 'outline' }),
+                  'mr-auto gap-1 whitespace-nowrap bg-muted/50 px-2 font-medium text-muted-foreground',
+                )}
+              >
+                <Lock aria-hidden className="size-3" />
+                Private only
+              </span>
+            )}
             <ArrowRight
               aria-hidden
               className="size-4 text-muted-foreground group-hover:text-primary"
@@ -80,6 +95,8 @@ function TemplateCard({ template, onCreate }: TemplateCardProps) {
         </DialogTitle>
         <DialogDescription className="-mt-2">
           {template.description}
+          {privateOnly &&
+            ' Only services on this project’s private network can connect.'}
           {!onCreate && (
             <>
               {' '}

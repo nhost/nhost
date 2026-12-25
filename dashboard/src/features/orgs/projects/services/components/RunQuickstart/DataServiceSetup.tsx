@@ -8,31 +8,31 @@ import {
   type TemplateSetupProps,
 } from './TemplateSetup';
 
-export function RedisSetup({ canDeploy }: TemplateSetupProps) {
+export function ValkeySetup({ canDeploy }: TemplateSetupProps) {
   return (
     <SetupSteps
-      service="Redis"
+      service="Valkey"
       localNote={
         canDeploy && (
           <>
-            For local testing, add <code>REDIS_PASSWORD</code> to{' '}
+            For local testing, add <code>VALKEY_PASSWORD</code> to{' '}
             <code>.secrets</code>.
           </>
         )
       }
     >
       <SetupStep number={1}>
-        Add <code>REDIS_PASSWORD</code> in{' '}
+        Add <code>VALKEY_PASSWORD</code> in{' '}
         <SecretsLocation canDeploy={canDeploy} />.
         <p className="mt-1 text-muted-foreground text-sm- leading-5">
-          Use a long, random password for the default Redis user.
+          Use a long, random password for the default Valkey user.
         </p>
       </SetupStep>
       <SetupStep number={2}>
         Connect from another service in this project using the same password.
         <SetupExample
-          title="example Redis URL"
-          value="redis://default:<password>@run-redis:6379"
+          title="example Valkey URL"
+          value="valkey://default:<password>@run-valkey:6379"
         />
       </SetupStep>
     </SetupSteps>

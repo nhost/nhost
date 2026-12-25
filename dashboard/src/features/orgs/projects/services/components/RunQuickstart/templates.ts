@@ -1,11 +1,9 @@
 import * as TOML from '@iarna/toml';
 import {
   SiMeilisearch,
-  SiMetabase,
   SiNginx,
   SiNodedotjs,
   SiPostgresql,
-  SiRedis,
 } from '@icons-pack/react-simple-icons';
 import { Database } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -14,9 +12,10 @@ import { defaultServiceFormValues } from '@/features/orgs/projects/services/comp
 import {
   MeilisearchSetup,
   MetabaseSetup,
-  RedisSetup,
+  ValkeySetup,
 } from './DataServiceSetup';
 import PgHeroSetup from './PgHeroSetup';
+import { MetabaseLogo, ValkeyLogo } from './TemplateLogos';
 import type { TemplateSetupProps } from './TemplateSetup';
 
 export interface ServiceTemplate {
@@ -60,28 +59,28 @@ export const ServiceTemplates: ServiceTemplate[] = [
       'Open the service URL and sign in as pghero to review query performance.',
   },
   {
-    slug: 'redis',
-    name: 'Redis',
+    slug: 'valkey',
+    name: 'Valkey',
     category: 'Caching',
-    icon: SiRedis,
-    iconClassName: 'text-[#DC382D] dark:text-red-400',
+    icon: ValkeyLogo,
+    iconClassName: 'object-contain dark:brightness-0 dark:invert',
     description: 'Cache sessions and track counters.',
-    runtime: 'Redis',
-    image: 'redis:7.4.12-alpine',
+    runtime: 'Valkey',
+    image: 'valkey/valkey:9.2.2-alpine',
     compute: { cpu: 250, memory: 512 },
     storage: [{ name: 'data', path: '/data', capacity: 1 }],
     port: { port: 6379, type: PortTypes.TCP, publish: false },
     command: [
-      'redis-server',
+      'valkey-server',
       '--requirepass',
-      '{{ secrets.REDIS_PASSWORD }}',
+      '{{ secrets.VALKEY_PASSWORD }}',
       '--appendonly',
       'yes',
       '--maxmemory',
       '256mb',
     ],
-    setup: RedisSetup,
-    verify: 'Send PING from your Redis client and check for a PONG response.',
+    setup: ValkeySetup,
+    verify: 'Send PING from your Valkey client and check for a PONG response.',
   },
   {
     slug: 'meilisearch',
@@ -108,8 +107,8 @@ export const ServiceTemplates: ServiceTemplate[] = [
     slug: 'metabase',
     name: 'Metabase',
     category: 'Data tools',
-    icon: SiMetabase,
-    iconClassName: 'text-[#3182CE] dark:text-sky-400',
+    icon: MetabaseLogo,
+    iconClassName: 'object-contain',
     description: 'Build charts and dashboards from your data.',
     runtime: 'Metabase',
     image: 'metabase/metabase:v0.66.3.3',
@@ -150,7 +149,7 @@ export const ServiceTemplates: ServiceTemplate[] = [
     name: 'Memcached',
     icon: Database,
     iconClassName: 'text-teal-600 dark:text-teal-400',
-    description: 'Cache data on your private network.',
+    description: 'Cache frequent database queries in memory.',
     runtime: 'Memcached',
     image: 'memcached:1.6-alpine',
     port: { port: 11211, type: PortTypes.TCP, publish: false },

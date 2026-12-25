@@ -30,7 +30,7 @@ const UseCases = [
     icon: Network,
     title: 'Private services',
     description:
-      'Keep Redis or a search engine on your project’s internal network.',
+      'Keep Valkey or a search engine on your project’s internal network.',
   },
   {
     icon: Workflow,

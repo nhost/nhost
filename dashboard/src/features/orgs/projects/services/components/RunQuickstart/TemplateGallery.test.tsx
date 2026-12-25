@@ -36,13 +36,36 @@ afterEach(() => {
 });
 
 describe('Run template gallery', () => {
+  it('distinguishes private-only ports from services that can be published later', async () => {
+    const user = new TestUserEvent();
+    render(<TemplateGallery templates={ServiceTemplates} />);
+    expect(screen.getAllByText('Private only')).toHaveLength(2);
+    for (const name of ['Valkey', 'Memcached']) {
+      const card = screen.getByRole('button', { name: new RegExp(name) });
+      expect(card).toHaveTextContent('Private only');
+      await user.click(card);
+      expect(
+        await screen.findByRole('dialog', { name }),
+      ).toHaveAccessibleDescription(
+        /Only services on this project’s private network can connect/,
+      );
+      await user.keyboard('{Escape}');
+    }
+    await user.click(screen.getByRole('button', { name: /Meilisearch/ }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Meilisearch' }),
+    ).not.toHaveAccessibleDescription(
+      /Only services on this project’s private network can connect/,
+    );
+  });
+
   it('combines category filters and search, updating counts across the catalog', async () => {
     const user = new TestUserEvent();
     render(<TemplateGallery templates={ServiceTemplates} />);
     const caching = screen.getByLabelText('Caching');
     expect(caching).toHaveTextContent(/Caching\s*2/);
     await user.click(caching);
-    expect(screen.getByRole('button', { name: /Redis/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Valkey/ })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Memcached/ }),
     ).toBeInTheDocument();
@@ -60,7 +83,7 @@ describe('Run template gallery', () => {
       screen.getByRole('button', { name: /Metabase/ }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Redis/ }),
+      screen.queryByRole('button', { name: /Valkey/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /NGINX web server/ }),

@@ -59,19 +59,19 @@ describe('Logs service links', () => {
     setRoute(undefined, false);
     const { rerender } = render(<LogsPage />);
     expect(queriedServices).toEqual([]);
-    setRoute('run-redis');
+    setRoute('run-valkey');
     rerender(<LogsPage />);
     expect(
       await screen.findByText('There are no logs for the selected period.'),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('ServicePicker')).toHaveTextContent('run-redis');
-    expect(queriedServices).toEqual(['run-redis']);
+    expect(screen.getByTestId('ServicePicker')).toHaveTextContent('run-valkey');
+    expect(queriedServices).toEqual(['run-valkey']);
 
     setRoute('run-api');
     rerender(<LogsPage />);
     await waitFor(() => {
       expect(screen.getByTestId('ServicePicker')).toHaveTextContent('run-api');
-      expect(queriedServices).toEqual(['run-redis', 'run-api']);
+      expect(queriedServices).toEqual(['run-valkey', 'run-api']);
     });
   });
 
