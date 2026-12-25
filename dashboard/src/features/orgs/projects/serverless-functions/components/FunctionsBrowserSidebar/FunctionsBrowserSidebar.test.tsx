@@ -85,6 +85,21 @@ describe('FunctionsBrowserSidebar', () => {
     ).toBeInTheDocument();
   });
 
+  it('hides the empty list and mobile toggle when there are no functions', () => {
+    mocks.useGetNhostFunctions.mockReturnValue({
+      data: [],
+      loading: false,
+      error: null,
+    });
+
+    render(<FunctionsBrowserSidebar />);
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Toggle sidebar' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('renders functions sorted alphabetically by path', () => {
     mocks.useGetNhostFunctions.mockReturnValue({
       data: mockFunctions,

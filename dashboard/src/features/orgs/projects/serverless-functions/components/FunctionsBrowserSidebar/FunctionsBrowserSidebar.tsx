@@ -4,9 +4,11 @@ import { Spinner } from '@/components/ui/v3/spinner';
 import { useGetNhostFunctions } from '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions';
 import FunctionListItem from './FunctionListItem';
 
-function FunctionsBrowserSidebarContent() {
-  const { data: functions, loading, error } = useGetNhostFunctions();
-
+function FunctionsBrowserSidebarContent({
+  data: functions,
+  loading,
+  error,
+}: ReturnType<typeof useGetNhostFunctions>) {
   const sortedFunctions = useMemo(
     () => [...functions].sort((a, b) => a.path.localeCompare(b.path)),
     [functions],
@@ -44,9 +46,15 @@ function FunctionsBrowserSidebarContent() {
 }
 
 export default function FunctionsBrowserSidebar() {
+  const query = useGetNhostFunctions();
+
+  if (!query.loading && !query.error && query.data.length === 0) {
+    return null;
+  }
+
   return (
     <FeatureSidebar className="bg-background">
-      <FunctionsBrowserSidebarContent />
+      <FunctionsBrowserSidebarContent {...query} />
     </FeatureSidebar>
   );
 }
