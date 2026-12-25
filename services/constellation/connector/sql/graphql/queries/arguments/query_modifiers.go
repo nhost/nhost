@@ -1,6 +1,7 @@
 package arguments
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -113,6 +114,40 @@ func (l *Limit) WriteSQL(
 	b.WriteString(strconv.Itoa(l.Value))
 
 	return params, paramIndex, nil
+}
+
+// CapLimit returns a copy of modifiers with every LIMIT lowered to at most
+// limit. A missing LIMIT is added before any OFFSET, which SQLite requires.
+func CapLimit(modifiers []QueryModifier, limit int) []QueryModifier {
+	hasLimit := slices.ContainsFunc(modifiers, func(m QueryModifier) bool {
+		_, ok := m.(*Limit)
+		return ok
+	})
+
+	out := make([]QueryModifier, 0, len(modifiers)+1)
+	added := hasLimit
+
+	for _, m := range modifiers {
+		switch mod := m.(type) {
+		case *Limit:
+			if mod.Value > limit {
+				m = &Limit{Value: limit}
+			}
+		case *Offset:
+			if !added {
+				out = append(out, &Limit{Value: limit})
+				added = true
+			}
+		}
+
+		out = append(out, m)
+	}
+
+	if !added {
+		out = append(out, &Limit{Value: limit})
+	}
+
+	return out
 }
 
 // Offset represents an OFFSET clause.

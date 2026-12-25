@@ -99,7 +99,7 @@ unaffected.
 
 `computed_field` is recorded when a table's computed-field definition cannot be served. The entry may be malformed; the function may be missing, ambiguous (overloaded), `VOLATILE` or without a row argument; its return type may be unsupported (only non-array base types, the `SETOF` scalar types listed in [PostgreSQL features](./postgres-features.md#computed-fields-on-tracked-tables), and tracked tables are accepted); or its field, input or argument names may collide with another field or type or not be valid GraphQL names. Only that field is removed. A collision with a generated name (`<relationship>_aggregate`, `<field>_aggregate` order keys, `_args` inputs, argument types) also removes the field's grant alone. For other invalid definitions, a select permission that grants the field is removed too.
 
-`select_permission`, `insert_permission`, `update_permission` or `delete_permission` is recorded when a permission cannot be enforced: an invalid computed-field grant (including any grant of a table-valued field), an invalid or argument-bearing computed field in its `filter`/`check`, or a malformed `_exists` predicate. The **whole permission** is removed, never just its filter or check; other roles and permissions keep serving. `_exists._table` without a schema refers to `public`.
+`select_permission`, `insert_permission`, `update_permission` or `delete_permission` is recorded when a permission cannot be enforced: a negative select `limit` (on any SQL source), an invalid computed-field grant (including any grant of a table-valued field), an invalid or argument-bearing computed field in its `filter`/`check`, or a malformed `_exists` predicate. The **whole permission** is removed, never just its filter or check; other roles and permissions keep serving. `_exists._table` without a schema refers to `public`.
 
 A filter key counts as a computed field only if the table defines or grants it. Any other unknown key, such as a misspelled computed field, keeps the existing behavior: the whole source fails to build. Hasura marks only that permission inconsistent (see [known differences](../../KNOWN_DIFFERENCES.md#computed-fields)).
 
@@ -235,6 +235,7 @@ produce.
 | `function` | ✅ | — | — |
 | `computed_field` | ✅ | — | — |
 | `select_permission` (invalid root allowlists) | ✅ | ✅ | — |
+| `select_permission` (negative `limit`) | ✅ | ✅ | — |
 | `select_permission` / `insert_permission` / `update_permission` / `delete_permission` (computed references or invalid PostgreSQL `_exists`) | ✅ | — | — |
 | `relationship` | ✅ | ✅ | — |
 | `enum_values` | ✅ | ✅ | — |
