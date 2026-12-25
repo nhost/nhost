@@ -366,6 +366,10 @@ type ComplexityRoot struct {
 		SubscriptionPollInterval func(childComplexity int) int
 	}
 
+	ConfigEngine struct {
+		Version func(childComplexity int) int
+	}
+
 	ConfigEnvironmentVariable struct {
 		Name  func(childComplexity int) int
 		Value func(childComplexity int) int
@@ -373,6 +377,7 @@ type ComplexityRoot struct {
 
 	ConfigExperimental struct {
 		Constellation func(childComplexity int) int
+		Engine        func(childComplexity int) int
 	}
 
 	ConfigFunctions struct {
@@ -1960,6 +1965,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.ConfigConstellationSettings.SubscriptionPollInterval(childComplexity), true
 
+	case "ConfigEngine.version":
+		if e.ComplexityRoot.ConfigEngine.Version == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConfigEngine.Version(childComplexity), true
+
 	case "ConfigEnvironmentVariable.name":
 		if e.ComplexityRoot.ConfigEnvironmentVariable.Name == nil {
 			break
@@ -1979,6 +1991,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ConfigExperimental.Constellation(childComplexity), true
+	case "ConfigExperimental.engine":
+		if e.ComplexityRoot.ConfigExperimental.Engine == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConfigExperimental.Engine(childComplexity), true
 
 	case "ConfigFunctions.node":
 		if e.ComplexityRoot.ConfigFunctions.Node == nil {
@@ -3916,6 +3934,8 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("ConfigConstellationSettingsComparisonExp", ec.unmarshalInputConfigConstellationSettingsComparisonExp),
 			graphql.NewInputUnmarshaler("ConfigConstellationSettingsInsertInput", ec.unmarshalInputConfigConstellationSettingsInsertInput),
 			graphql.NewInputUnmarshaler("ConfigEmailComparisonExp", ec.unmarshalInputConfigEmailComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigEngineComparisonExp", ec.unmarshalInputConfigEngineComparisonExp),
+			graphql.NewInputUnmarshaler("ConfigEngineInsertInput", ec.unmarshalInputConfigEngineInsertInput),
 			graphql.NewInputUnmarshaler("ConfigEnvironmentVariableComparisonExp", ec.unmarshalInputConfigEnvironmentVariableComparisonExp),
 			graphql.NewInputUnmarshaler("ConfigEnvironmentVariableInsertInput", ec.unmarshalInputConfigEnvironmentVariableInsertInput),
 			graphql.NewInputUnmarshaler("ConfigExperimentalComparisonExp", ec.unmarshalInputConfigExperimentalComparisonExp),
@@ -4171,54 +4191,126 @@ type ConfigRunServiceConfigWithID {
     config: ConfigRunServiceConfig!
 }
 
+"""
+Created Run service and validated settings. The serviceID identifies it within the project.
+"""
 type InsertRunServiceConfigResponse {
     serviceID: uuid!
     config: ConfigRunServiceConfig!
 }
 
 type Query {
+    """
+    Read the project configuration as a JSON string. Use resolve: false to preserve secret
+    references before editing. Prefer config for selected fields.
+    """
     configRawJSON(
         appID: uuid! @hasAppVisibility,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ):String!
 
+    """
+    Read project settings. Start with resolve: false to keep secret placeholders. Resolving can
+    expose credentials. Use updateConfig to patch selected settings.
+    """
     config(
         appID: uuid! @hasAppVisibility,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ):ConfigConfig
+    """
+    Find stored project configurations matching the filter. Resolved values can include secrets.
+    """
     configs(
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
         where: ConfigConfigComparisonExp
     ): [ConfigAppConfig!]! @hasRole(role: ["admin"]),
 
+    """
+    Read project secrets. Select names only unless values are required. Do not print secret values
+    or include them in logs.
+    """
     appSecrets(
         appID: uuid! @hasAppVisibility,
     ): [ConfigEnvironmentVariable!]!
 
+    """
+    Read secrets grouped by project. Sensitive: avoid collecting values when only names are needed.
+    """
     appsSecrets: [ConfigAppSecrets!]
 
+    """
+    Read platform-managed settings for a project. For user-configurable service settings use config
+    instead.
+    """
     systemConfig(
         appID: uuid! @hasAppVisibility,
     ):ConfigSystemConfig
+    """
+    Filter platform-managed settings across projects.
+    """
     systemConfigs(
         where: ConfigSystemConfigComparisonExp
     ): [ConfigAppSystemConfig!]! @hasRole(role: ["admin", "sa:factorio", "sa:bragi"])
 
+    """
+    Read one Run service configuration as a JSON string. Use resolve: false when editing to retain
+    secret placeholders.
+    """
     runServiceConfigRawJSON(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ):String!
+    """
+    Read a Run service by project UUID and service UUID. Use resolve: false to keep secret
+    references. Discover service IDs with runServiceConfigs.
+    """
     runServiceConfig(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ): ConfigRunServiceConfig
+    """
+    List a project’s Run service IDs and settings. Use resolve: false to avoid exposing secret
+    values.
+    """
     runServiceConfigs(
         appID: uuid! @hasAppVisibility,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ): [ConfigRunServiceConfigWithID!]!
+    """
+    List Run service configurations across all projects. Resolved configurations can contain
+    credentials.
+    """
     runServiceConfigsAll(
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
         where: ConfigRunServiceConfigComparisonExp,
     ): [ConfigRunServiceConfigWithID!]! @hasRole(role: ["admin"]),
@@ -4226,65 +4318,132 @@ type Query {
 
 
 type Mutation {
+    """
+    Read config with resolve: false before patching. Nested objects merge and omitted fields
+    keep their values. Each supplied list replaces the whole list: include every item to keep.
+    Explicit null clears an optional setting so its default can apply. The result must validate.
+    Changes can redeploy services and incur charges.
+    """
     updateConfig(
         appID: uuid! @hasAppVisibility,
         config: ConfigConfigUpdateInput!,
     ): ConfigConfig!
+    """
+    Replace the entire project configuration. Omitted settings can reset to defaults. Use
+    updateConfig for partial edits.
+    """
     replaceConfig(
         appID: uuid! @hasAppVisibility,
         config: ConfigConfigInsertInput!,
     ): ConfigConfig!
+    """
+    Replace the entire project configuration from a JSON string, not a patch. Read configRawJSON
+    with resolve: false first to preserve secret references. Omitted settings can reset to defaults.
+    """
     replaceConfigRawJSON(
         appID: uuid! @hasAppVisibility,
         rawJSON: String!,
     ):String!
+    """
+    Initialize settings, platform configuration and secrets for a new project.
+    """
     insertConfig(
         appID: uuid! @hasAppVisibility,
         config: ConfigConfigInsertInput!,
         systemConfig: ConfigSystemConfigInsertInput!,
         secrets: [ConfigEnvironmentVariableInsertInput!],
     ): ConfigInsertConfigResponse!
+    """
+    Remove the stored configuration of a project. This is not a request to pause the project.
+    """
     deleteConfig(
         appID: uuid! @hasAppVisibility,
     ): ConfigConfig
+    """
+    Use this instead of updateConfig for a PostgreSQL major upgrade on a live project. Back up
+    first and plan for downtime. Other services stop while the database is backed up, upgraded
+    and restored. Monitor appStates for live or errored. There is no automatic rollback.
+    """
     changeDatabaseVersion(
         appID: uuid! @hasAppVisibility,
+        """
+        Full supported PostgreSQL image tag in the format of config.postgres.version
+        (for example 18.7-20261118-1), with a higher major version.
+        """
         version: String!,
+        """
+        Skips version and live-state checks. Do not retry failed checks with force:
+        a downgrade can leave the project errored.
+        """
         force: Boolean,
     ): Boolean!
 
+    """
+    Add a named project secret. Reference it as {{ secrets.NAME }} in configuration. Pass sensitive
+    values as variables; do not log the response.
+    """
     insertSecret(
         appID: uuid! @hasAppVisibility,
         secret: ConfigEnvironmentVariableInsertInput!,
     ): ConfigEnvironmentVariable!
+    """
+    Rotate an existing secret by name. Project and Run service settings must still validate after
+    substitution. Do not log the returned value.
+    """
     updateSecret(
         appID: uuid! @hasAppVisibility,
         secret: ConfigEnvironmentVariableInsertInput!,
     ): ConfigEnvironmentVariable!
+    """
+    Remove a secret by key. Remove references in project and Run service configurations first or
+    validation can reject the deletion.
+    """
     deleteSecret(
         appID: uuid! @hasAppVisibility,
         key: String!,
     ): ConfigEnvironmentVariable
 
+    """
+    Patch platform-managed settings. User service settings belong in updateConfig.
+    """
     updateSystemConfig(
         appID: uuid! @hasAppVisibility,
         systemConfig: ConfigSystemConfigUpdateInput!,
     ): ConfigSystemConfig! @hasRole(role: ["admin", "sa:factorio", "sa:cd"])
 
+    """
+    Create a Run service on a live project. Choose a unique service name and provide its
+    container image. Save serviceID for configuration changes. For logs, pass the service name
+    from getServiceLabelValues to the service filter of logs.
+    """
     insertRunServiceConfig(
         appID: uuid! @hasAppVisibility,
         config: ConfigRunServiceConfigInsertInput!,
     ): InsertRunServiceConfigResponse!
+    """
+    Read runServiceConfig with resolve: false before patching. Nested objects merge and omitted
+    fields keep their values. Each supplied list replaces the whole list: include every item to
+    keep. Explicit null clears an optional setting so its default can apply. Removing a
+    resources.storage entry can delete the volume and its data. Changes can restart the service.
+    """
     updateRunServiceConfig(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
         config: ConfigRunServiceConfigUpdateInput!,
     ): ConfigRunServiceConfig!
+    """
+    Replace all settings for a Run service. Omitting a resources.storage entry can delete the
+    volume and its data. Use updateRunServiceConfig to keep unspecified fields.
+    """
     replaceRunServiceConfig(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
         config: ConfigRunServiceConfigInsertInput!,
     ): ConfigRunServiceConfig!
+    """
+    Remove the configuration of one Run service by project and service UUID. This is destructive.
+    Check the service ID before deleting.
+    """
     deleteRunServiceConfig(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
@@ -4429,18 +4588,48 @@ type ConfigAI {
 }
 
 input ConfigAIUpdateInput {
+    """
+    Version of the service image to deploy.
+    """
     version: String
+    """
+    Compute resources and scaling for the service.
+    """
     resources: ConfigAIResourcesUpdateInput
+    """
+    OpenAI API configuration.
+    """
     openai: ConfigAIOpenaiUpdateInput
+    """
+    Automatic embeddings generation settings.
+    """
     autoEmbeddings: ConfigAIAutoEmbeddingsUpdateInput
+    """
+    Secret used to authenticate webhook calls.
+    """
     webhookSecret: String
 }
 
 input ConfigAIInsertInput {
+    """
+    Version of the service image to deploy.
+    """
     version: String
+    """
+    Compute resources and scaling for the service.
+    """
     resources: ConfigAIResourcesInsertInput!
+    """
+    OpenAI API configuration.
+    """
     openai: ConfigAIOpenaiInsertInput!
+    """
+    Automatic embeddings generation settings.
+    """
     autoEmbeddings: ConfigAIAutoEmbeddingsInsertInput
+    """
+    Secret used to authenticate webhook calls.
+    """
     webhookSecret: String!
 }
 
@@ -4466,10 +4655,16 @@ type ConfigAIAutoEmbeddings {
 }
 
 input ConfigAIAutoEmbeddingsUpdateInput {
+    """
+    How often, in minutes, embeddings are synchronized.
+    """
     synchPeriodMinutes: ConfigUint32
 }
 
 input ConfigAIAutoEmbeddingsInsertInput {
+    """
+    How often, in minutes, embeddings are synchronized.
+    """
     synchPeriodMinutes: ConfigUint32
 }
 
@@ -4495,12 +4690,24 @@ type ConfigAIOpenai {
 }
 
 input ConfigAIOpenaiUpdateInput {
+    """
+    Organization identifier for the provider.
+    """
     organization: String
+    """
+    API key used to authenticate with the service.
+    """
     apiKey: String
 }
 
 input ConfigAIOpenaiInsertInput {
+    """
+    Organization identifier for the provider.
+    """
     organization: String
+    """
+    API key used to authenticate with the service.
+    """
     apiKey: String!
 }
 
@@ -4523,10 +4730,16 @@ type ConfigAIResources {
 }
 
 input ConfigAIResourcesUpdateInput {
+    """
+    CPU and memory allocation.
+    """
     compute: ConfigComputeResourcesUpdateInput
 }
 
 input ConfigAIResourcesInsertInput {
+    """
+    CPU and memory allocation.
+    """
     compute: ConfigComputeResourcesInsertInput!
 }
 
@@ -4546,9 +4759,9 @@ type ConfigAuth {
     """
     Version of auth, you can see available versions in the URL below:
     https://hub.docker.com/r/nhost/hasura-auth/tags
-    
+
     Releases:
-    
+
     https://github.com/nhost/hasura-auth/releases
     """
     version: String
@@ -4607,34 +4820,130 @@ type ConfigAuth {
 }
 
 input ConfigAuthUpdateInput {
+    """
+    Version of auth, you can see available versions in the URL below:
+    https://hub.docker.com/r/nhost/hasura-auth/tags
+
+    Releases:
+
+    https://github.com/nhost/hasura-auth/releases
+    """
     version: String
+    """
+    Resources for the service
+    """
     resources: ConfigResourcesUpdateInput
+    """
+    Audience (` + "`" + `aud` + "`" + `) that Auth issues in session tokens, OAuth2 access tokens
+    and provider-state tokens, and requires when validating them.
+    When unset, Nhost Cloud uses ` + "`" + `https://<subdomain>.nhost.run` + "`" + ` and the CLI
+    ` + "`" + `https://local.nhost.run` + "`" + `, unless a Hasura JWT secret sets ` + "`" + `audience` + "`" + `.
+    Keep it equal to the ` + "`" + `audience` + "`" + ` of any Hasura JWT secret.
+    """
     audience: String
+    """
+    Settings for elevated-privilege operations.
+    """
     elevatedPrivileges: ConfigAuthElevatedPrivilegesUpdateInput
+    """
+    Allowed post-authentication redirect URLs.
+    """
     redirections: ConfigAuthRedirectionsUpdateInput
+    """
+    User sign-up settings.
+    """
     signUp: ConfigAuthSignUpUpdateInput
+    """
+    Default settings applied to users.
+    """
     user: ConfigAuthUserUpdateInput
+    """
+    Access and refresh token settings.
+    """
     session: ConfigAuthSessionUpdateInput
+    """
+    Available authentication methods.
+    """
     method: ConfigAuthMethodUpdateInput
+    """
+    Time-based one-time password (TOTP) authentication.
+    """
     totp: ConfigAuthTotpUpdateInput
+    """
+    Settings for acting as an OAuth 2.0 provider.
+    """
     oauth2Provider: ConfigAuthOauth2ProviderUpdateInput
+    """
+    Miscellaneous authentication settings.
+    """
     misc: ConfigAuthMiscUpdateInput
+    """
+    Rate limiting applied to the service.
+    """
     rateLimit: ConfigAuthRateLimitUpdateInput
 }
 
 input ConfigAuthInsertInput {
+    """
+    Version of auth, you can see available versions in the URL below:
+    https://hub.docker.com/r/nhost/hasura-auth/tags
+
+    Releases:
+
+    https://github.com/nhost/hasura-auth/releases
+    """
     version: String
+    """
+    Resources for the service
+    """
     resources: ConfigResourcesInsertInput
+    """
+    Audience (` + "`" + `aud` + "`" + `) that Auth issues in session tokens, OAuth2 access tokens
+    and provider-state tokens, and requires when validating them.
+    When unset, Nhost Cloud uses ` + "`" + `https://<subdomain>.nhost.run` + "`" + ` and the CLI
+    ` + "`" + `https://local.nhost.run` + "`" + `, unless a Hasura JWT secret sets ` + "`" + `audience` + "`" + `.
+    Keep it equal to the ` + "`" + `audience` + "`" + ` of any Hasura JWT secret.
+    """
     audience: String
+    """
+    Settings for elevated-privilege operations.
+    """
     elevatedPrivileges: ConfigAuthElevatedPrivilegesInsertInput
+    """
+    Allowed post-authentication redirect URLs.
+    """
     redirections: ConfigAuthRedirectionsInsertInput
+    """
+    User sign-up settings.
+    """
     signUp: ConfigAuthSignUpInsertInput
+    """
+    Default settings applied to users.
+    """
     user: ConfigAuthUserInsertInput
+    """
+    Access and refresh token settings.
+    """
     session: ConfigAuthSessionInsertInput
+    """
+    Available authentication methods.
+    """
     method: ConfigAuthMethodInsertInput
+    """
+    Time-based one-time password (TOTP) authentication.
+    """
     totp: ConfigAuthTotpInsertInput
+    """
+    Settings for acting as an OAuth 2.0 provider.
+    """
     oauth2Provider: ConfigAuthOauth2ProviderInsertInput
+    """
+    Miscellaneous authentication settings.
+    """
     misc: ConfigAuthMiscInsertInput
+    """
+    Rate limiting applied to the service.
+    """
     rateLimit: ConfigAuthRateLimitInsertInput
 }
 
@@ -4668,10 +4977,16 @@ type ConfigAuthElevatedPrivileges {
 }
 
 input ConfigAuthElevatedPrivilegesUpdateInput {
+    """
+    How elevated privileges are granted.
+    """
     mode: String
 }
 
 input ConfigAuthElevatedPrivilegesInsertInput {
+    """
+    How elevated privileges are granted.
+    """
     mode: String
 }
 
@@ -4724,24 +5039,78 @@ type ConfigAuthMethod {
 }
 
 input ConfigAuthMethodUpdateInput {
+    """
+    Anonymous (guest) sign-in.
+    """
     anonymous: ConfigAuthMethodAnonymousUpdateInput
+    """
+    Passwordless sign-in via email magic link.
+    """
     emailPasswordless: ConfigAuthMethodEmailPasswordlessUpdateInput
+    """
+    One-time password (OTP) sign-in.
+    """
     otp: ConfigAuthMethodOtpUpdateInput
+    """
+    Email and password sign-in.
+    """
     emailPassword: ConfigAuthMethodEmailPasswordUpdateInput
+    """
+    Passwordless sign-in via SMS.
+    Deprecated: use otp.sms instead. The two flags remain independent in
+    config; their values are OR-ed only when generating hasura-auth environment
+    variables.
+    """
     smsPasswordless: ConfigAuthMethodSmsPasswordlessUpdateInput
+    """
+    OAuth social sign-in providers.
+    """
     oauth: ConfigAuthMethodOauthUpdateInput
+    """
+    Custom OpenID Connect sign-in providers.
+    """
         oidc: [ConfigOIDCProviderUpdateInput!]
+    """
+    WebAuthn / passkey sign-in.
+    """
     webauthn: ConfigAuthMethodWebauthnUpdateInput
 }
 
 input ConfigAuthMethodInsertInput {
+    """
+    Anonymous (guest) sign-in.
+    """
     anonymous: ConfigAuthMethodAnonymousInsertInput
+    """
+    Passwordless sign-in via email magic link.
+    """
     emailPasswordless: ConfigAuthMethodEmailPasswordlessInsertInput
+    """
+    One-time password (OTP) sign-in.
+    """
     otp: ConfigAuthMethodOtpInsertInput
+    """
+    Email and password sign-in.
+    """
     emailPassword: ConfigAuthMethodEmailPasswordInsertInput
+    """
+    Passwordless sign-in via SMS.
+    Deprecated: use otp.sms instead. The two flags remain independent in
+    config; their values are OR-ed only when generating hasura-auth environment
+    variables.
+    """
     smsPasswordless: ConfigAuthMethodSmsPasswordlessInsertInput
+    """
+    OAuth social sign-in providers.
+    """
     oauth: ConfigAuthMethodOauthInsertInput
+    """
+    Custom OpenID Connect sign-in providers.
+    """
         oidc: [ConfigOIDCProviderInsertInput!]
+    """
+    WebAuthn / passkey sign-in.
+    """
     webauthn: ConfigAuthMethodWebauthnInsertInput
 }
 
@@ -4770,10 +5139,16 @@ type ConfigAuthMethodAnonymous {
 }
 
 input ConfigAuthMethodAnonymousUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
 input ConfigAuthMethodAnonymousInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
@@ -4803,14 +5178,32 @@ type ConfigAuthMethodEmailPassword {
 }
 
 input ConfigAuthMethodEmailPasswordUpdateInput {
+    """
+    Reject passwords found in known data breaches (Have I Been Pwned).
+    """
     hibpEnabled: Boolean
+    """
+    Require users to verify their email before signing in.
+    """
     emailVerificationRequired: Boolean
+    """
+    Minimum allowed password length.
+    """
     passwordMinLength: ConfigUint8
 }
 
 input ConfigAuthMethodEmailPasswordInsertInput {
+    """
+    Reject passwords found in known data breaches (Have I Been Pwned).
+    """
     hibpEnabled: Boolean
+    """
+    Require users to verify their email before signing in.
+    """
     emailVerificationRequired: Boolean
+    """
+    Minimum allowed password length.
+    """
     passwordMinLength: ConfigUint8
 }
 
@@ -4834,10 +5227,16 @@ type ConfigAuthMethodEmailPasswordless {
 }
 
 input ConfigAuthMethodEmailPasswordlessUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
 input ConfigAuthMethodEmailPasswordlessInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
@@ -4919,40 +5318,136 @@ type ConfigAuthMethodOauth {
 }
 
 input ConfigAuthMethodOauthUpdateInput {
+    """
+    Apple OAuth provider.
+    """
     apple: ConfigAuthMethodOauthAppleUpdateInput
+    """
+    Azure AD OAuth provider.
+    """
     azuread: ConfigAuthMethodOauthAzureadUpdateInput
+    """
+    Bitbucket OAuth provider.
+    """
     bitbucket: ConfigStandardOauthProviderUpdateInput
+    """
+    Discord OAuth provider.
+    """
     discord: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    Microsoft Entra ID OAuth provider.
+    """
     entraid: ConfigAuthMethodOauthEntraidUpdateInput
+    """
+    Facebook OAuth provider.
+    """
     facebook: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    GitHub OAuth provider.
+    """
     github: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    GitLab OAuth provider.
+    """
     gitlab: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    Google OAuth provider.
+    """
     google: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    LinkedIn OAuth provider.
+    """
     linkedin: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    Spotify OAuth provider.
+    """
     spotify: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    Strava OAuth provider.
+    """
     strava: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    Twitch OAuth provider.
+    """
     twitch: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    Twitter (X) OAuth provider.
+    """
     twitter: ConfigAuthMethodOauthTwitterUpdateInput
+    """
+    Microsoft account (Windows Live) OAuth provider.
+    """
     windowslive: ConfigStandardOauthProviderWithScopeUpdateInput
+    """
+    WorkOS OAuth provider.
+    """
     workos: ConfigAuthMethodOauthWorkosUpdateInput
 }
 
 input ConfigAuthMethodOauthInsertInput {
+    """
+    Apple OAuth provider.
+    """
     apple: ConfigAuthMethodOauthAppleInsertInput
+    """
+    Azure AD OAuth provider.
+    """
     azuread: ConfigAuthMethodOauthAzureadInsertInput
+    """
+    Bitbucket OAuth provider.
+    """
     bitbucket: ConfigStandardOauthProviderInsertInput
+    """
+    Discord OAuth provider.
+    """
     discord: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    Microsoft Entra ID OAuth provider.
+    """
     entraid: ConfigAuthMethodOauthEntraidInsertInput
+    """
+    Facebook OAuth provider.
+    """
     facebook: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    GitHub OAuth provider.
+    """
     github: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    GitLab OAuth provider.
+    """
     gitlab: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    Google OAuth provider.
+    """
     google: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    LinkedIn OAuth provider.
+    """
     linkedin: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    Spotify OAuth provider.
+    """
     spotify: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    Strava OAuth provider.
+    """
     strava: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    Twitch OAuth provider.
+    """
     twitch: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    Twitter (X) OAuth provider.
+    """
     twitter: ConfigAuthMethodOauthTwitterInsertInput
+    """
+    Microsoft account (Windows Live) OAuth provider.
+    """
     windowslive: ConfigStandardOauthProviderWithScopeInsertInput
+    """
+    WorkOS OAuth provider.
+    """
     workos: ConfigAuthMethodOauthWorkosInsertInput
 }
 
@@ -5013,22 +5508,64 @@ type ConfigAuthMethodOauthApple {
 }
 
 input ConfigAuthMethodOauthAppleUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    Expected audience claim for the provider's tokens.
+    """
     audience: String
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    Apple key ID.
+    """
     keyId: String
+    """
+    Apple team ID.
+    """
     teamId: String
+    """
+    OAuth scopes requested from the provider.
+    """
         scope: [String!]
+    """
+    Apple private key.
+    """
     privateKey: String
 }
 
 input ConfigAuthMethodOauthAppleInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    Expected audience claim for the provider's tokens.
+    """
     audience: String
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    Apple key ID.
+    """
     keyId: String
+    """
+    Apple team ID.
+    """
     teamId: String
+    """
+    OAuth scopes requested from the provider.
+    """
         scope: [String!]
+    """
+    Apple private key.
+    """
     privateKey: String
 }
 
@@ -5068,16 +5605,40 @@ type ConfigAuthMethodOauthAzuread {
 }
 
 input ConfigAuthMethodOauthAzureadUpdateInput {
+    """
+    Directory (tenant) ID for the provider.
+    """
     tenant: String
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
 input ConfigAuthMethodOauthAzureadInsertInput {
+    """
+    Directory (tenant) ID for the provider.
+    """
     tenant: String
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
@@ -5114,16 +5675,40 @@ type ConfigAuthMethodOauthEntraid {
 }
 
 input ConfigAuthMethodOauthEntraidUpdateInput {
+    """
+    Directory (tenant) ID for the provider.
+    """
     tenant: String
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
 input ConfigAuthMethodOauthEntraidInsertInput {
+    """
+    Directory (tenant) ID for the provider.
+    """
     tenant: String
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
@@ -5156,14 +5741,32 @@ type ConfigAuthMethodOauthTwitter {
 }
 
 input ConfigAuthMethodOauthTwitterUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    Twitter (X) consumer key.
+    """
     consumerKey: String
+    """
+    Twitter (X) consumer secret.
+    """
     consumerSecret: String
 }
 
 input ConfigAuthMethodOauthTwitterInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    Twitter (X) consumer key.
+    """
     consumerKey: String
+    """
+    Twitter (X) consumer secret.
+    """
     consumerSecret: String
 }
 
@@ -5203,18 +5806,48 @@ type ConfigAuthMethodOauthWorkos {
 }
 
 input ConfigAuthMethodOauthWorkosUpdateInput {
+    """
+    Specific connection to use for the provider.
+    """
     connection: String
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    Organization identifier for the provider.
+    """
     organization: String
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
 input ConfigAuthMethodOauthWorkosInsertInput {
+    """
+    Specific connection to use for the provider.
+    """
     connection: String
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    Organization identifier for the provider.
+    """
     organization: String
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
@@ -5245,12 +5878,26 @@ type ConfigAuthMethodOtp {
 }
 
 input ConfigAuthMethodOtpUpdateInput {
+    """
+    Enable one-time-password sign-in over email.
+    """
     email: ConfigAuthMethodOtpEmailUpdateInput
+    """
+    Enable one-time-password over SMS, for passwordless sign-in and
+    session elevation.
+    """
     sms: ConfigAuthMethodOtpSmsUpdateInput
 }
 
 input ConfigAuthMethodOtpInsertInput {
+    """
+    Enable one-time-password sign-in over email.
+    """
     email: ConfigAuthMethodOtpEmailInsertInput
+    """
+    Enable one-time-password over SMS, for passwordless sign-in and
+    session elevation.
+    """
     sms: ConfigAuthMethodOtpSmsInsertInput
 }
 
@@ -5273,10 +5920,16 @@ type ConfigAuthMethodOtpEmail {
 }
 
 input ConfigAuthMethodOtpEmailUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
 input ConfigAuthMethodOtpEmailInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
@@ -5299,10 +5952,16 @@ type ConfigAuthMethodOtpSms {
 }
 
 input ConfigAuthMethodOtpSmsUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
 input ConfigAuthMethodOtpSmsInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
@@ -5327,10 +5986,16 @@ type ConfigAuthMethodSmsPasswordless {
 }
 
 input ConfigAuthMethodSmsPasswordlessUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
 input ConfigAuthMethodSmsPasswordlessInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
@@ -5360,14 +6025,32 @@ type ConfigAuthMethodWebauthn {
 }
 
 input ConfigAuthMethodWebauthnUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    WebAuthn relying party settings.
+    """
     relyingParty: ConfigAuthMethodWebauthnRelyingPartyUpdateInput
+    """
+    WebAuthn attestation conveyance settings.
+    """
     attestation: ConfigAuthMethodWebauthnAttestationUpdateInput
 }
 
 input ConfigAuthMethodWebauthnInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    WebAuthn relying party settings.
+    """
     relyingParty: ConfigAuthMethodWebauthnRelyingPartyInsertInput
+    """
+    WebAuthn attestation conveyance settings.
+    """
     attestation: ConfigAuthMethodWebauthnAttestationInsertInput
 }
 
@@ -5391,10 +6074,16 @@ type ConfigAuthMethodWebauthnAttestation {
 }
 
 input ConfigAuthMethodWebauthnAttestationUpdateInput {
+    """
+    Timeout, in milliseconds, for WebAuthn ceremonies.
+    """
     timeout: ConfigUint32
 }
 
 input ConfigAuthMethodWebauthnAttestationInsertInput {
+    """
+    Timeout, in milliseconds, for WebAuthn ceremonies.
+    """
     timeout: ConfigUint32
 }
 
@@ -5424,14 +6113,32 @@ type ConfigAuthMethodWebauthnRelyingParty {
 }
 
 input ConfigAuthMethodWebauthnRelyingPartyUpdateInput {
+    """
+    Relying party identifier (typically your domain).
+    """
     id: String
+    """
+    Human-readable relying party name.
+    """
     name: String
+    """
+    Allowed origins for WebAuthn ceremonies.
+    """
         origins: [ConfigUrl!]
 }
 
 input ConfigAuthMethodWebauthnRelyingPartyInsertInput {
+    """
+    Relying party identifier (typically your domain).
+    """
     id: String
+    """
+    Human-readable relying party name.
+    """
     name: String
+    """
+    Allowed origins for WebAuthn ceremonies.
+    """
         origins: [ConfigUrl!]
 }
 
@@ -5455,10 +6162,16 @@ type ConfigAuthMisc {
 }
 
 input ConfigAuthMiscUpdateInput {
+    """
+    Hide detailed error messages from API responses.
+    """
     concealErrors: Boolean
 }
 
 input ConfigAuthMiscInsertInput {
+    """
+    Hide detailed error messages from API responses.
+    """
     concealErrors: Boolean
 }
 
@@ -5496,18 +6209,48 @@ type ConfigAuthOauth2Provider {
 }
 
 input ConfigAuthOauth2ProviderUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    Access token settings.
+    """
     accessToken: ConfigAuthOauth2ProviderAccessTokenUpdateInput
+    """
+    Refresh token settings.
+    """
     refreshToken: ConfigAuthOauth2ProviderRefreshTokenUpdateInput
+    """
+    URL of your login page for the OAuth 2.0 authorization flow.
+    """
     loginURL: String
+    """
+    Client ID metadata document settings.
+    """
     clientIdMetadataDocument: ConfigAuthOauth2ProviderClientIdMetadataDocumentUpdateInput
 }
 
 input ConfigAuthOauth2ProviderInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    Access token settings.
+    """
     accessToken: ConfigAuthOauth2ProviderAccessTokenInsertInput
+    """
+    Refresh token settings.
+    """
     refreshToken: ConfigAuthOauth2ProviderRefreshTokenInsertInput
+    """
+    URL of your login page for the OAuth 2.0 authorization flow.
+    """
     loginURL: String
+    """
+    Client ID metadata document settings.
+    """
     clientIdMetadataDocument: ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput
 }
 
@@ -5533,10 +6276,16 @@ type ConfigAuthOauth2ProviderAccessToken {
 }
 
 input ConfigAuthOauth2ProviderAccessTokenUpdateInput {
+    """
+    Token lifetime, in seconds.
+    """
     expiresIn: ConfigUint32
 }
 
 input ConfigAuthOauth2ProviderAccessTokenInsertInput {
+    """
+    Token lifetime, in seconds.
+    """
     expiresIn: ConfigUint32
 }
 
@@ -5558,10 +6307,16 @@ type ConfigAuthOauth2ProviderClientIdMetadataDocument {
 }
 
 input ConfigAuthOauth2ProviderClientIdMetadataDocumentUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
 input ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
@@ -5583,10 +6338,16 @@ type ConfigAuthOauth2ProviderRefreshToken {
 }
 
 input ConfigAuthOauth2ProviderRefreshTokenUpdateInput {
+    """
+    Token lifetime, in seconds.
+    """
     expiresIn: ConfigUint32
 }
 
 input ConfigAuthOauth2ProviderRefreshTokenInsertInput {
+    """
+    Token lifetime, in seconds.
+    """
     expiresIn: ConfigUint32
 }
 
@@ -5628,20 +6389,56 @@ type ConfigAuthRateLimit {
 }
 
 input ConfigAuthRateLimitUpdateInput {
+    """
+    Rate limit for outgoing emails.
+    """
     emails: ConfigRateLimitUpdateInput
+    """
+    Rate limit for outgoing SMS messages.
+    """
     sms: ConfigRateLimitUpdateInput
+    """
+    Rate limit to mitigate brute-force attacks.
+    """
     bruteForce: ConfigRateLimitUpdateInput
+    """
+    Rate limit for new sign-ups.
+    """
     signups: ConfigRateLimitUpdateInput
+    """
+    Global rate limit applied across all auth endpoints.
+    """
     global: ConfigRateLimitUpdateInput
+    """
+    Rate limit for OAuth 2.0 server endpoints.
+    """
     oauth2Server: ConfigRateLimitUpdateInput
 }
 
 input ConfigAuthRateLimitInsertInput {
+    """
+    Rate limit for outgoing emails.
+    """
     emails: ConfigRateLimitInsertInput
+    """
+    Rate limit for outgoing SMS messages.
+    """
     sms: ConfigRateLimitInsertInput
+    """
+    Rate limit to mitigate brute-force attacks.
+    """
     bruteForce: ConfigRateLimitInsertInput
+    """
+    Rate limit for new sign-ups.
+    """
     signups: ConfigRateLimitInsertInput
+    """
+    Global rate limit applied across all auth endpoints.
+    """
     global: ConfigRateLimitInsertInput
+    """
+    Rate limit for OAuth 2.0 server endpoints.
+    """
     oauth2Server: ConfigRateLimitInsertInput
 }
 
@@ -5672,12 +6469,24 @@ type ConfigAuthRedirections {
 }
 
 input ConfigAuthRedirectionsUpdateInput {
+    """
+    URL of your frontend application, used for post-authentication redirects.
+    """
     clientUrl: ConfigUrl
+    """
+    Additional URLs permitted as post-authentication redirect targets.
+    """
         allowedUrls: [String!]
 }
 
 input ConfigAuthRedirectionsInsertInput {
+    """
+    URL of your frontend application, used for post-authentication redirects.
+    """
     clientUrl: ConfigUrl
+    """
+    Additional URLs permitted as post-authentication redirect targets.
+    """
         allowedUrls: [String!]
 }
 
@@ -5704,12 +6513,24 @@ type ConfigAuthSession {
 }
 
 input ConfigAuthSessionUpdateInput {
+    """
+    Access token settings.
+    """
     accessToken: ConfigAuthSessionAccessTokenUpdateInput
+    """
+    Refresh token settings.
+    """
     refreshToken: ConfigAuthSessionRefreshTokenUpdateInput
 }
 
 input ConfigAuthSessionInsertInput {
+    """
+    Access token settings.
+    """
     accessToken: ConfigAuthSessionAccessTokenInsertInput
+    """
+    Refresh token settings.
+    """
     refreshToken: ConfigAuthSessionRefreshTokenInsertInput
 }
 
@@ -5736,12 +6557,24 @@ type ConfigAuthSessionAccessToken {
 }
 
 input ConfigAuthSessionAccessTokenUpdateInput {
+    """
+    Lifetime of an access token, in seconds.
+    """
     expiresIn: ConfigUint32
+    """
+    Custom claims added to the JWT, mapped from the session and database.
+    """
         customClaims: [ConfigAuthsessionaccessTokenCustomClaimsUpdateInput!]
 }
 
 input ConfigAuthSessionAccessTokenInsertInput {
+    """
+    Lifetime of an access token, in seconds.
+    """
     expiresIn: ConfigUint32
+    """
+    Custom claims added to the JWT, mapped from the session and database.
+    """
         customClaims: [ConfigAuthsessionaccessTokenCustomClaimsInsertInput!]
 }
 
@@ -5764,10 +6597,16 @@ type ConfigAuthSessionRefreshToken {
 }
 
 input ConfigAuthSessionRefreshTokenUpdateInput {
+    """
+    Lifetime of a refresh token, in seconds.
+    """
     expiresIn: ConfigUint32
 }
 
 input ConfigAuthSessionRefreshTokenInsertInput {
+    """
+    Lifetime of a refresh token, in seconds.
+    """
     expiresIn: ConfigUint32
 }
 
@@ -5801,16 +6640,40 @@ type ConfigAuthSignUp {
 }
 
 input ConfigAuthSignUpUpdateInput {
+    """
+    Allow new users to sign up.
+    """
     enabled: Boolean
+    """
+    Block newly registered users from signing in until activated.
+    """
     disableNewUsers: Boolean
+    """
+    Require explicit account creation instead of signing users up on first login.
+    """
     disableAutoSignup: Boolean
+    """
+    Cloudflare Turnstile bot-protection settings.
+    """
     turnstile: ConfigAuthSignUpTurnstileUpdateInput
 }
 
 input ConfigAuthSignUpInsertInput {
+    """
+    Allow new users to sign up.
+    """
     enabled: Boolean
+    """
+    Block newly registered users from signing in until activated.
+    """
     disableNewUsers: Boolean
+    """
+    Require explicit account creation instead of signing users up on first login.
+    """
     disableAutoSignup: Boolean
+    """
+    Cloudflare Turnstile bot-protection settings.
+    """
     turnstile: ConfigAuthSignUpTurnstileInsertInput
 }
 
@@ -5835,10 +6698,16 @@ type ConfigAuthSignUpTurnstile {
 }
 
 input ConfigAuthSignUpTurnstileUpdateInput {
+    """
+    Secret key used to verify Turnstile tokens.
+    """
     secretKey: String
 }
 
 input ConfigAuthSignUpTurnstileInsertInput {
+    """
+    Secret key used to verify Turnstile tokens.
+    """
     secretKey: String!
 }
 
@@ -5864,12 +6733,24 @@ type ConfigAuthTotp {
 }
 
 input ConfigAuthTotpUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    TOTP issuer name shown in authenticator apps.
+    """
     issuer: String
 }
 
 input ConfigAuthTotpInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    TOTP issuer name shown in authenticator apps.
+    """
     issuer: String
 }
 
@@ -5908,18 +6789,48 @@ type ConfigAuthUser {
 }
 
 input ConfigAuthUserUpdateInput {
+    """
+    Default and allowed roles for users.
+    """
     roles: ConfigAuthUserRolesUpdateInput
+    """
+    Default and allowed locales for users.
+    """
     locale: ConfigAuthUserLocaleUpdateInput
+    """
+    Gravatar avatar settings.
+    """
     gravatar: ConfigAuthUserGravatarUpdateInput
+    """
+    Restrictions on which email addresses may sign up.
+    """
     email: ConfigAuthUserEmailUpdateInput
+    """
+    Allowed and blocked email domains for sign-up.
+    """
     emailDomains: ConfigAuthUserEmailDomainsUpdateInput
 }
 
 input ConfigAuthUserInsertInput {
+    """
+    Default and allowed roles for users.
+    """
     roles: ConfigAuthUserRolesInsertInput
+    """
+    Default and allowed locales for users.
+    """
     locale: ConfigAuthUserLocaleInsertInput
+    """
+    Gravatar avatar settings.
+    """
     gravatar: ConfigAuthUserGravatarInsertInput
+    """
+    Restrictions on which email addresses may sign up.
+    """
     email: ConfigAuthUserEmailInsertInput
+    """
+    Allowed and blocked email domains for sign-up.
+    """
     emailDomains: ConfigAuthUserEmailDomainsInsertInput
 }
 
@@ -5949,12 +6860,24 @@ type ConfigAuthUserEmail {
 }
 
 input ConfigAuthUserEmailUpdateInput {
+    """
+    Email addresses permitted to sign up.
+    """
         allowed: [ConfigEmail!]
+    """
+    Email addresses blocked from signing up.
+    """
         blocked: [ConfigEmail!]
 }
 
 input ConfigAuthUserEmailInsertInput {
+    """
+    Email addresses permitted to sign up.
+    """
         allowed: [ConfigEmail!]
+    """
+    Email addresses blocked from signing up.
+    """
         blocked: [ConfigEmail!]
 }
 
@@ -5981,12 +6904,24 @@ type ConfigAuthUserEmailDomains {
 }
 
 input ConfigAuthUserEmailDomainsUpdateInput {
+    """
+    Email domains permitted to sign up.
+    """
         allowed: [String!]
+    """
+    Email domains blocked from signing up.
+    """
         blocked: [String!]
 }
 
 input ConfigAuthUserEmailDomainsInsertInput {
+    """
+    Email domains permitted to sign up.
+    """
         allowed: [String!]
+    """
+    Email domains blocked from signing up.
+    """
         blocked: [String!]
 }
 
@@ -6017,14 +6952,32 @@ type ConfigAuthUserGravatar {
 }
 
 input ConfigAuthUserGravatarUpdateInput {
+    """
+    Use Gravatar to provide default user avatars.
+    """
     enabled: Boolean
+    """
+    Fallback Gravatar image used when a user has none.
+    """
     default: String
+    """
+    Maximum Gravatar content rating to allow.
+    """
     rating: String
 }
 
 input ConfigAuthUserGravatarInsertInput {
+    """
+    Use Gravatar to provide default user avatars.
+    """
     enabled: Boolean
+    """
+    Fallback Gravatar image used when a user has none.
+    """
     default: String
+    """
+    Maximum Gravatar content rating to allow.
+    """
     rating: String
 }
 
@@ -6052,12 +7005,24 @@ type ConfigAuthUserLocale {
 }
 
 input ConfigAuthUserLocaleUpdateInput {
+    """
+    Default locale used for emails and messages.
+    """
     default: ConfigLocale
+    """
+    Locales users are allowed to select.
+    """
         allowed: [ConfigLocale!]
 }
 
 input ConfigAuthUserLocaleInsertInput {
+    """
+    Default locale used for emails and messages.
+    """
     default: ConfigLocale
+    """
+    Locales users are allowed to select.
+    """
         allowed: [ConfigLocale!]
 }
 
@@ -6084,12 +7049,24 @@ type ConfigAuthUserRoles {
 }
 
 input ConfigAuthUserRolesUpdateInput {
+    """
+    Default role assigned to new users.
+    """
     default: ConfigUserRole
+    """
+    Roles a user is allowed to assume.
+    """
         allowed: [ConfigUserRole!]
 }
 
 input ConfigAuthUserRolesInsertInput {
+    """
+    Default role assigned to new users.
+    """
     default: ConfigUserRole
+    """
+    Roles a user is allowed to assume.
+    """
         allowed: [ConfigUserRole!]
 }
 
@@ -6151,10 +7128,16 @@ type ConfigAutoscaler {
 }
 
 input ConfigAutoscalerUpdateInput {
+    """
+    Maximum number of replicas the autoscaler may create.
+    """
     maxReplicas: ConfigUint8
 }
 
 input ConfigAutoscalerInsertInput {
+    """
+    Maximum number of replicas the autoscaler may create.
+    """
     maxReplicas: ConfigUint8!
 }
 
@@ -6185,12 +7168,34 @@ type ConfigBranching {
 }
 
 input ConfigBranchingUpdateInput {
+    """
+    Enable creating ephemeral branch projects for pull requests opened against
+    the connected repository. Disabling stops new branch creation but does not
+    affect existing branch projects.
+    """
     enabled: Boolean
+    """
+    How a newly created branch project's database is initialized. Changing
+    this only affects branch projects created afterwards; it does not
+    reinitialize existing ones. "parentBackup" initializes the branch from
+    the parent project's latest eligible backup.
+    """
     initialData: String
 }
 
 input ConfigBranchingInsertInput {
+    """
+    Enable creating ephemeral branch projects for pull requests opened against
+    the connected repository. Disabling stops new branch creation but does not
+    affect existing branch projects.
+    """
     enabled: Boolean
+    """
+    How a newly created branch project's database is initialized. Changing
+    this only affects branch projects created afterwards; it does not
+    reinitialize existing ones. "parentBackup" initializes the branch from
+    the parent project's latest eligible backup.
+    """
     initialData: String
 }
 
@@ -6263,12 +7268,24 @@ type ConfigComputeResources {
 }
 
 input ConfigComputeResourcesUpdateInput {
+    """
+    milicpus, 1000 milicpus = 1 cpu
+    """
     cpu: ConfigUint32
+    """
+    MiB: 128MiB to 30GiB
+    """
     memory: ConfigUint32
 }
 
 input ConfigComputeResourcesInsertInput {
+    """
+    milicpus, 1000 milicpus = 1 cpu
+    """
     cpu: ConfigUint32!
+    """
+    MiB: 128MiB to 30GiB
+    """
     memory: ConfigUint32!
 }
 
@@ -6281,7 +7298,7 @@ input ConfigComputeResourcesComparisonExp {
 }
 
 """
-main entrypoint to the configuration
+Project service settings. Read unresolved values before changing configuration.
 """
 type ConfigConfig {
     """
@@ -6317,7 +7334,7 @@ type ConfigConfig {
     """
     storage: ConfigStorage
     """
-    Configuration for graphite service
+    AI service settings for agents and automatic embeddings.
     """
     ai: ConfigAI
     """
@@ -6335,32 +7352,104 @@ type ConfigConfig {
 }
 
 input ConfigConfigUpdateInput {
+    """
+    Global configuration that applies to all services
+    """
     global: ConfigGlobalUpdateInput
+    """
+    Configuration for hasura
+    """
     hasura: ConfigHasuraUpdateInput
+    """
+    Advanced configuration for GraphQL
+    """
     graphql: ConfigGraphqlUpdateInput
+    """
+    Configuration for functions service
+    """
     functions: ConfigFunctionsUpdateInput
+    """
+    Configuration for auth service
+    """
     auth: ConfigAuthUpdateInput
+    """
+    Configuration for postgres service
+    """
     postgres: ConfigPostgresUpdateInput
+    """
+    Configuration for third party providers like SMTP, SMS, etc.
+    """
     provider: ConfigProviderUpdateInput
+    """
+    Configuration for storage service
+    """
     storage: ConfigStorageUpdateInput
+    """
+    AI service settings for agents and automatic embeddings.
+    """
     ai: ConfigAIUpdateInput
+    """
+    Configuration for observability service
+    """
     observability: ConfigObservabilityUpdateInput
+    """
+    Experimental configuration for unreleased services. Subject to breaking changes.
+    """
     experimental: ConfigExperimentalUpdateInput
+    """
+    Configuration for ephemeral branch projects created for pull requests.
+    """
     branching: ConfigBranchingUpdateInput
 }
 
 input ConfigConfigInsertInput {
+    """
+    Global configuration that applies to all services
+    """
     global: ConfigGlobalInsertInput
+    """
+    Configuration for hasura
+    """
     hasura: ConfigHasuraInsertInput!
+    """
+    Advanced configuration for GraphQL
+    """
     graphql: ConfigGraphqlInsertInput
+    """
+    Configuration for functions service
+    """
     functions: ConfigFunctionsInsertInput
+    """
+    Configuration for auth service
+    """
     auth: ConfigAuthInsertInput
+    """
+    Configuration for postgres service
+    """
     postgres: ConfigPostgresInsertInput!
+    """
+    Configuration for third party providers like SMTP, SMS, etc.
+    """
     provider: ConfigProviderInsertInput
+    """
+    Configuration for storage service
+    """
     storage: ConfigStorageInsertInput
+    """
+    AI service settings for agents and automatic embeddings.
+    """
     ai: ConfigAIInsertInput
+    """
+    Configuration for observability service
+    """
     observability: ConfigObservabilityInsertInput!
+    """
+    Experimental configuration for unreleased services. Subject to breaking changes.
+    """
     experimental: ConfigExperimentalInsertInput
+    """
+    Configuration for ephemeral branch projects created for pull requests.
+    """
     branching: ConfigBranchingInsertInput
 }
 
@@ -6398,12 +7487,26 @@ type ConfigConstellation {
 }
 
 input ConfigConstellationUpdateInput {
+    """
+    Version of constellation, you can see available versions in the URL below:
+    https://hub.docker.com/r/nhost/constellation/tags
+    """
     version: String
+    """
+    Advanced configuration settings for the service.
+    """
     settings: ConfigConstellationSettingsUpdateInput
 }
 
 input ConfigConstellationInsertInput {
+    """
+    Version of constellation, you can see available versions in the URL below:
+    https://hub.docker.com/r/nhost/constellation/tags
+    """
     version: String
+    """
+    Advanced configuration settings for the service.
+    """
     settings: ConfigConstellationSettingsInsertInput
 }
 
@@ -6442,16 +7545,48 @@ type ConfigConstellationSettings {
 }
 
 input ConfigConstellationSettingsUpdateInput {
+    """
+    CORS allowed origins. If set, these are used as-is.
+    If unset, origins are derived from auth.redirections.clientUrl and
+    auth.redirections.allowedUrls (paths/queries/fragments stripped).
+    """
         corsAllowedOrigins: [String!]
+    """
+    Enable debug logging.
+    """
     debug: Boolean
+    """
+    Return raw connector/database error detail to clients instead of
+    the sanitized generic message. For development only — never enable
+    in production, as it leaks internal schema and data values.
+    """
     devMode: Boolean
+    """
+    Polling interval for GraphQL subscriptions.
+    """
     subscriptionPollInterval: String
 }
 
 input ConfigConstellationSettingsInsertInput {
+    """
+    CORS allowed origins. If set, these are used as-is.
+    If unset, origins are derived from auth.redirections.clientUrl and
+    auth.redirections.allowedUrls (paths/queries/fragments stripped).
+    """
         corsAllowedOrigins: [String!]
+    """
+    Enable debug logging.
+    """
     debug: Boolean
+    """
+    Return raw connector/database error detail to clients instead of
+    the sanitized generic message. For development only — never enable
+    in production, as it leaks internal schema and data values.
+    """
     devMode: Boolean
+    """
+    Polling interval for GraphQL subscriptions.
+    """
     subscriptionPollInterval: String
 }
 
@@ -6475,6 +7610,41 @@ input ConfigEmailComparisonExp {
 }
 
 """
+The experimental engine includes Auth, Storage, and Constellation in one binary.
+Mutually exclusive with experimental.constellation.
+"""
+type ConfigEngine {
+    """
+    Required engine image tag: 1-128 ASCII letters, digits, ` + "`" + `_` + "`" + `, ` + "`" + `.` + "`" + ` or ` + "`" + `-` + "`" + `,
+    not starting with ` + "`" + `.` + "`" + ` or ` + "`" + `-` + "`" + `. No default is provided.
+    """
+    version: String
+}
+
+input ConfigEngineUpdateInput {
+    """
+    Required engine image tag: 1-128 ASCII letters, digits, ` + "`" + `_` + "`" + `, ` + "`" + `.` + "`" + ` or ` + "`" + `-` + "`" + `,
+    not starting with ` + "`" + `.` + "`" + ` or ` + "`" + `-` + "`" + `. No default is provided.
+    """
+    version: String
+}
+
+input ConfigEngineInsertInput {
+    """
+    Required engine image tag: 1-128 ASCII letters, digits, ` + "`" + `_` + "`" + `, ` + "`" + `.` + "`" + ` or ` + "`" + `-` + "`" + `,
+    not starting with ` + "`" + `.` + "`" + ` or ` + "`" + `-` + "`" + `. No default is provided.
+    """
+    version: String
+}
+
+input ConfigEngineComparisonExp {
+    _and: [ConfigEngineComparisonExp!]
+    _not: ConfigEngineComparisonExp
+    _or: [ConfigEngineComparisonExp!]
+    version: ConfigStringComparisonExp
+}
+
+"""
 
 """
 type ConfigEnvironmentVariable {
@@ -6489,12 +7659,24 @@ type ConfigEnvironmentVariable {
 }
 
 input ConfigEnvironmentVariableUpdateInput {
+    """
+    Name of the environment variable
+    """
     name: String
+    """
+    Value of the environment variable
+    """
     value: String
 }
 
 input ConfigEnvironmentVariableInsertInput {
+    """
+    Name of the environment variable
+    """
     name: String!
+    """
+    Value of the environment variable
+    """
     value: String!
 }
 
@@ -6514,14 +7696,35 @@ type ConfigExperimental {
     Constellation GraphQL engine settings.
     """
     constellation: ConfigConstellation
+    """
+    Opt in to the experimental engine, which includes Constellation.
+    Requires an explicit version and is mutually exclusive with experimental.constellation.
+    """
+    engine: ConfigEngine
 }
 
 input ConfigExperimentalUpdateInput {
+    """
+    Constellation GraphQL engine settings.
+    """
     constellation: ConfigConstellationUpdateInput
+    """
+    Opt in to the experimental engine, which includes Constellation.
+    Requires an explicit version and is mutually exclusive with experimental.constellation.
+    """
+    engine: ConfigEngineUpdateInput
 }
 
 input ConfigExperimentalInsertInput {
+    """
+    Constellation GraphQL engine settings.
+    """
     constellation: ConfigConstellationInsertInput
+    """
+    Opt in to the experimental engine, which includes Constellation.
+    Requires an explicit version and is mutually exclusive with experimental.constellation.
+    """
+    engine: ConfigEngineInsertInput
 }
 
 input ConfigExperimentalComparisonExp {
@@ -6529,6 +7732,7 @@ input ConfigExperimentalComparisonExp {
     _not: ConfigExperimentalComparisonExp
     _or: [ConfigExperimentalComparisonExp!]
     constellation: ConfigConstellationComparisonExp
+    engine: ConfigEngineComparisonExp
 }
 
 """
@@ -6550,14 +7754,32 @@ type ConfigFunctions {
 }
 
 input ConfigFunctionsUpdateInput {
+    """
+    Node.js runtime configuration for functions.
+    """
     node: ConfigFunctionsNodeUpdateInput
+    """
+    Networking configuration for the functions service.
+    """
     resources: ConfigFunctionsResourcesUpdateInput
+    """
+    Rate limiting applied to the service.
+    """
     rateLimit: ConfigRateLimitUpdateInput
 }
 
 input ConfigFunctionsInsertInput {
+    """
+    Node.js runtime configuration for functions.
+    """
     node: ConfigFunctionsNodeInsertInput
+    """
+    Networking configuration for the functions service.
+    """
     resources: ConfigFunctionsResourcesInsertInput
+    """
+    Rate limiting applied to the service.
+    """
     rateLimit: ConfigRateLimitInsertInput
 }
 
@@ -6581,10 +7803,16 @@ type ConfigFunctionsNode {
 }
 
 input ConfigFunctionsNodeUpdateInput {
+    """
+    Node.js major version used to run functions.
+    """
     version: Int
 }
 
 input ConfigFunctionsNodeInsertInput {
+    """
+    Node.js major version used to run functions.
+    """
     version: Int
 }
 
@@ -6606,10 +7834,16 @@ type ConfigFunctionsResources {
 }
 
 input ConfigFunctionsResourcesUpdateInput {
+    """
+    Network exposure and ingress configuration.
+    """
     networking: ConfigNetworkingUpdateInput
 }
 
 input ConfigFunctionsResourcesInsertInput {
+    """
+    Network exposure and ingress configuration.
+    """
     networking: ConfigNetworkingInsertInput
 }
 
@@ -6631,10 +7865,16 @@ type ConfigGlobal {
 }
 
 input ConfigGlobalUpdateInput {
+    """
+    User-defined environment variables that are spread over all services
+    """
         environment: [ConfigGlobalEnvironmentVariableUpdateInput!]
 }
 
 input ConfigGlobalInsertInput {
+    """
+    User-defined environment variables that are spread over all services
+    """
         environment: [ConfigGlobalEnvironmentVariableInsertInput!]
 }
 
@@ -6660,12 +7900,24 @@ type ConfigGlobalEnvironmentVariable {
 }
 
 input ConfigGlobalEnvironmentVariableUpdateInput {
+    """
+    Name of the environment variable
+    """
     name: String
+    """
+    Value of the environment variable
+    """
     value: String
 }
 
 input ConfigGlobalEnvironmentVariableInsertInput {
+    """
+    Name of the environment variable
+    """
     name: String!
+    """
+    Value of the environment variable
+    """
     value: String!
 }
 
@@ -6700,16 +7952,40 @@ type ConfigGrafana {
 }
 
 input ConfigGrafanaUpdateInput {
+    """
+    Admin password for Grafana.
+    """
     adminPassword: String
+    """
+    SMTP server used to send emails.
+    """
     smtp: ConfigGrafanaSmtpUpdateInput
+    """
+    Grafana alerting configuration.
+    """
     alerting: ConfigGrafanaAlertingUpdateInput
+    """
+    Contact points for Grafana alerts.
+    """
     contacts: ConfigGrafanaContactsUpdateInput
 }
 
 input ConfigGrafanaInsertInput {
+    """
+    Admin password for Grafana.
+    """
     adminPassword: String!
+    """
+    SMTP server used to send emails.
+    """
     smtp: ConfigGrafanaSmtpInsertInput
+    """
+    Grafana alerting configuration.
+    """
     alerting: ConfigGrafanaAlertingInsertInput
+    """
+    Contact points for Grafana alerts.
+    """
     contacts: ConfigGrafanaContactsInsertInput
 }
 
@@ -6734,10 +8010,16 @@ type ConfigGrafanaAlerting {
 }
 
 input ConfigGrafanaAlertingUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
 input ConfigGrafanaAlertingInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
 }
 
@@ -6775,18 +8057,48 @@ type ConfigGrafanaContacts {
 }
 
 input ConfigGrafanaContactsUpdateInput {
+    """
+    Email addresses to send alerts to.
+    """
         emails: [String!]
+    """
+    PagerDuty alert contact.
+    """
         pagerduty: [ConfigGrafanacontactsPagerdutyUpdateInput!]
+    """
+    Discord alert contact.
+    """
         discord: [ConfigGrafanacontactsDiscordUpdateInput!]
+    """
+    Slack alert contact.
+    """
         slack: [ConfigGrafanacontactsSlackUpdateInput!]
+    """
+    Webhook alert contact.
+    """
         webhook: [ConfigGrafanacontactsWebhookUpdateInput!]
 }
 
 input ConfigGrafanaContactsInsertInput {
+    """
+    Email addresses to send alerts to.
+    """
         emails: [String!]
+    """
+    PagerDuty alert contact.
+    """
         pagerduty: [ConfigGrafanacontactsPagerdutyInsertInput!]
+    """
+    Discord alert contact.
+    """
         discord: [ConfigGrafanacontactsDiscordInsertInput!]
+    """
+    Slack alert contact.
+    """
         slack: [ConfigGrafanacontactsSlackInsertInput!]
+    """
+    Webhook alert contact.
+    """
         webhook: [ConfigGrafanacontactsWebhookInsertInput!]
 }
 
@@ -6828,18 +8140,48 @@ type ConfigGrafanaSmtp {
 }
 
 input ConfigGrafanaSmtpUpdateInput {
+    """
+    SMTP server hostname.
+    """
     host: String
+    """
+    SMTP server port.
+    """
     port: ConfigPort
+    """
+    From address for outgoing emails.
+    """
     sender: String
+    """
+    Username for SMTP authentication.
+    """
     user: String
+    """
+    Password for SMTP authentication.
+    """
     password: String
 }
 
 input ConfigGrafanaSmtpInsertInput {
+    """
+    SMTP server hostname.
+    """
     host: String!
+    """
+    SMTP server port.
+    """
     port: ConfigPort!
+    """
+    From address for outgoing emails.
+    """
     sender: String!
+    """
+    Username for SMTP authentication.
+    """
     user: String!
+    """
+    Password for SMTP authentication.
+    """
     password: String!
 }
 
@@ -7105,10 +8447,16 @@ type ConfigGraphql {
 }
 
 input ConfigGraphqlUpdateInput {
+    """
+    Security controls for the GraphQL API.
+    """
     security: ConfigGraphqlSecurityUpdateInput
 }
 
 input ConfigGraphqlInsertInput {
+    """
+    Security controls for the GraphQL API.
+    """
     security: ConfigGraphqlSecurityInsertInput
 }
 
@@ -7134,12 +8482,24 @@ type ConfigGraphqlSecurity {
 }
 
 input ConfigGraphqlSecurityUpdateInput {
+    """
+    Reject requests authenticated with the admin secret.
+    """
     forbidAminSecret: Boolean
+    """
+    Maximum allowed depth of a GraphQL query.
+    """
     maxDepthQueries: ConfigUint
 }
 
 input ConfigGraphqlSecurityInsertInput {
+    """
+    Reject requests authenticated with the admin secret.
+    """
     forbidAminSecret: Boolean
+    """
+    Maximum allowed depth of a GraphQL query.
+    """
     maxDepthQueries: ConfigUint
 }
 
@@ -7200,28 +8560,92 @@ type ConfigHasura {
 }
 
 input ConfigHasuraUpdateInput {
+    """
+    Version of hasura, you can see available versions in the URL below:
+    https://hub.docker.com/r/hasura/graphql-engine/tags
+    """
     version: String
+    """
+    JWT Secrets configuration
+    """
         jwtSecrets: [ConfigJWTSecretUpdateInput!]
+    """
+    Admin secret
+    """
     adminSecret: String
+    """
+    Webhook secret
+    """
     webhookSecret: String
+    """
+    Configuration for hasura services
+    Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+    """
     settings: ConfigHasuraSettingsUpdateInput
+    """
+    Webhook used to authenticate GraphQL requests.
+    """
     authHook: ConfigHasuraAuthHookUpdateInput
+    """
+    Logging configuration for the service.
+    """
     logs: ConfigHasuraLogsUpdateInput
+    """
+    Event delivery configuration.
+    """
     events: ConfigHasuraEventsUpdateInput
+    """
+    Resources for the service
+    """
     resources: ConfigResourcesUpdateInput
+    """
+    Rate limiting applied to the service.
+    """
     rateLimit: ConfigRateLimitUpdateInput
 }
 
 input ConfigHasuraInsertInput {
+    """
+    Version of hasura, you can see available versions in the URL below:
+    https://hub.docker.com/r/hasura/graphql-engine/tags
+    """
     version: String
+    """
+    JWT Secrets configuration
+    """
         jwtSecrets: [ConfigJWTSecretInsertInput!]
+    """
+    Admin secret
+    """
     adminSecret: String!
+    """
+    Webhook secret
+    """
     webhookSecret: String!
+    """
+    Configuration for hasura services
+    Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+    """
     settings: ConfigHasuraSettingsInsertInput
+    """
+    Webhook used to authenticate GraphQL requests.
+    """
     authHook: ConfigHasuraAuthHookInsertInput
+    """
+    Logging configuration for the service.
+    """
     logs: ConfigHasuraLogsInsertInput
+    """
+    Event delivery configuration.
+    """
     events: ConfigHasuraEventsInsertInput
+    """
+    Resources for the service
+    """
     resources: ConfigResourcesInsertInput
+    """
+    Rate limiting applied to the service.
+    """
     rateLimit: ConfigRateLimitInsertInput
 }
 
@@ -7269,14 +8693,32 @@ type ConfigHasuraAuthHook {
 }
 
 input ConfigHasuraAuthHookUpdateInput {
+    """
+    URL of the webhook used to authenticate requests.
+    """
     url: String
+    """
+    HTTP method used to call the auth webhook (GET or POST).
+    """
     mode: String
+    """
+    Forward the request body to the auth webhook.
+    """
     sendRequestBody: Boolean
 }
 
 input ConfigHasuraAuthHookInsertInput {
+    """
+    URL of the webhook used to authenticate requests.
+    """
     url: String!
+    """
+    HTTP method used to call the auth webhook (GET or POST).
+    """
     mode: String
+    """
+    Forward the request body to the auth webhook.
+    """
     sendRequestBody: Boolean
 }
 
@@ -7300,10 +8742,16 @@ type ConfigHasuraEvents {
 }
 
 input ConfigHasuraEventsUpdateInput {
+    """
+    Maximum number of concurrent HTTP connections used to deliver events.
+    """
     httpPoolSize: ConfigUint32
 }
 
 input ConfigHasuraEventsInsertInput {
+    """
+    Maximum number of concurrent HTTP connections used to deliver events.
+    """
     httpPoolSize: ConfigUint32
 }
 
@@ -7325,10 +8773,16 @@ type ConfigHasuraLogs {
 }
 
 input ConfigHasuraLogsUpdateInput {
+    """
+    Minimum severity of log messages to emit.
+    """
     level: String
 }
 
 input ConfigHasuraLogsInsertInput {
+    """
+    Minimum severity of log messages to emit.
+    """
     level: String
 }
 
@@ -7383,26 +8837,80 @@ type ConfigHasuraSettings {
 }
 
 input ConfigHasuraSettingsUpdateInput {
+    """
+    Comma-separated list of domains allowed to make cross-origin requests.
+    """
         corsDomain: [ConfigUrl!]
+    """
+    Include detailed error messages in API responses (development only).
+    """
     devMode: Boolean
+    """
+    Restrict execution to queries in the allowlist.
+    """
     enableAllowList: Boolean
+    """
+    Serve the web console for managing the GraphQL API.
+    """
     enableConsole: Boolean
+    """
+    Enforce role-based permissions on remote schemas.
+    """
     enableRemoteSchemaPermissions: Boolean
+    """
+    Comma-separated list of APIs to expose (e.g. metadata, graphql).
+    """
         enabledAPIs: [ConfigHasuraAPIs!]
+    """
+    Automatically infer permissions for custom SQL functions.
+    """
     inferFunctionPermissions: Boolean
+    """
+    How often, in milliseconds, live queries are refetched.
+    """
     liveQueriesMultiplexedRefetchInterval: ConfigUint32
+    """
+    Return numeric and bigint values as strings to avoid precision loss.
+    """
     stringifyNumericTypes: Boolean
 }
 
 input ConfigHasuraSettingsInsertInput {
+    """
+    Comma-separated list of domains allowed to make cross-origin requests.
+    """
         corsDomain: [ConfigUrl!]
+    """
+    Include detailed error messages in API responses (development only).
+    """
     devMode: Boolean
+    """
+    Restrict execution to queries in the allowlist.
+    """
     enableAllowList: Boolean
+    """
+    Serve the web console for managing the GraphQL API.
+    """
     enableConsole: Boolean
+    """
+    Enforce role-based permissions on remote schemas.
+    """
     enableRemoteSchemaPermissions: Boolean
+    """
+    Comma-separated list of APIs to expose (e.g. metadata, graphql).
+    """
         enabledAPIs: [ConfigHasuraAPIs!]
+    """
+    Automatically infer permissions for custom SQL functions.
+    """
     inferFunctionPermissions: Boolean
+    """
+    How often, in milliseconds, live queries are refetched.
+    """
     liveQueriesMultiplexedRefetchInterval: ConfigUint32
+    """
+    Return numeric and bigint values as strings to avoid precision loss.
+    """
     stringifyNumericTypes: Boolean
 }
 
@@ -7475,12 +8983,24 @@ type ConfigIngress {
 }
 
 input ConfigIngressUpdateInput {
+    """
+    Fully-qualified domain names for the ingress.
+    """
         fqdn: [String!]
+    """
+    TLS configuration for the ingress.
+    """
     tls: ConfigIngressTlsUpdateInput
 }
 
 input ConfigIngressInsertInput {
+    """
+    Fully-qualified domain names for the ingress.
+    """
         fqdn: [String!]
+    """
+    TLS configuration for the ingress.
+    """
     tls: ConfigIngressTlsInsertInput
 }
 
@@ -7503,10 +9023,16 @@ type ConfigIngressTls {
 }
 
 input ConfigIngressTlsUpdateInput {
+    """
+    Client certificate authority for mutual TLS.
+    """
     clientCA: String
 }
 
 input ConfigIngressTlsInsertInput {
+    """
+    Client certificate authority for mutual TLS.
+    """
     clientCA: String
 }
 
@@ -7647,10 +9173,16 @@ type ConfigNetworking {
 }
 
 input ConfigNetworkingUpdateInput {
+    """
+    Ingress rules exposing the service.
+    """
         ingresses: [ConfigIngressUpdateInput!]
 }
 
 input ConfigNetworkingInsertInput {
+    """
+    Ingress rules exposing the service.
+    """
         ingresses: [ConfigIngressInsertInput!]
 }
 
@@ -7706,24 +9238,80 @@ type ConfigOIDCProvider {
 }
 
 input ConfigOIDCProviderUpdateInput {
+    """
+    Unique provider identifier used in the Auth callback URL.
+    """
     slug: String
+    """
+    HTTPS issuer URL configured in the identity provider. User info, query strings,
+    and fragments are disallowed.
+    """
     issuer: String
+    """
+    HTTPS discovery endpoint without user info or a fragment. Omit this field or
+    set it to an empty string to derive the discovery endpoint from the issuer.
+    """
     discoveryUrl: String
+    """
+    OAuth client ID registered with the identity provider.
+    """
     clientId: String
+    """
+    OAuth client secret. The value must be non-blank and can come from a project secret.
+    """
     clientSecret: String
+    """
+    Requested OAuth scopes. A non-empty list must include ` + "`" + `openid` + "`" + `. Auth defaults
+    to ` + "`" + `openid` + "`" + `, ` + "`" + `email` + "`" + `, and ` + "`" + `profile` + "`" + ` when the list is omitted or empty.
+    """
         scopes: [String!]
+    """
+    Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+    the client ID automatically. Browser flows require the client ID.
+    """
         audiences: [String!]
+    """
+    Skip ID-token nonce verification for this provider.
+    """
     disableNonce: Boolean
 }
 
 input ConfigOIDCProviderInsertInput {
+    """
+    Unique provider identifier used in the Auth callback URL.
+    """
     slug: String!
+    """
+    HTTPS issuer URL configured in the identity provider. User info, query strings,
+    and fragments are disallowed.
+    """
     issuer: String!
+    """
+    HTTPS discovery endpoint without user info or a fragment. Omit this field or
+    set it to an empty string to derive the discovery endpoint from the issuer.
+    """
     discoveryUrl: String
+    """
+    OAuth client ID registered with the identity provider.
+    """
     clientId: String!
+    """
+    OAuth client secret. The value must be non-blank and can come from a project secret.
+    """
     clientSecret: String!
+    """
+    Requested OAuth scopes. A non-empty list must include ` + "`" + `openid` + "`" + `. Auth defaults
+    to ` + "`" + `openid` + "`" + `, ` + "`" + `email` + "`" + `, and ` + "`" + `profile` + "`" + ` when the list is omitted or empty.
+    """
         scopes: [String!]
+    """
+    Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+    the client ID automatically. Browser flows require the client ID.
+    """
         audiences: [String!]
+    """
+    Skip ID-token nonce verification for this provider.
+    """
     disableNonce: Boolean
 }
 
@@ -7752,10 +9340,16 @@ type ConfigObservability {
 }
 
 input ConfigObservabilityUpdateInput {
+    """
+    Grafana dashboards and alerting configuration.
+    """
     grafana: ConfigGrafanaUpdateInput
 }
 
 input ConfigObservabilityInsertInput {
+    """
+    Grafana dashboards and alerting configuration.
+    """
     grafana: ConfigGrafanaInsertInput!
 }
 
@@ -7799,16 +9393,42 @@ type ConfigPostgres {
 }
 
 input ConfigPostgresUpdateInput {
+    """
+    Version of postgres, you can see available versions in the URL below:
+    https://hub.docker.com/r/nhost/postgres/tags
+    """
     version: String
+    """
+    Resources for the service
+    """
     resources: ConfigPostgresResourcesUpdateInput
+    """
+    Advanced configuration settings for the service.
+    """
     settings: ConfigPostgresSettingsUpdateInput
+    """
+    Point-in-time recovery settings.
+    """
     pitr: ConfigPostgresPitrUpdateInput
 }
 
 input ConfigPostgresInsertInput {
+    """
+    Version of postgres, you can see available versions in the URL below:
+    https://hub.docker.com/r/nhost/postgres/tags
+    """
     version: String
+    """
+    Resources for the service
+    """
     resources: ConfigPostgresResourcesInsertInput!
+    """
+    Advanced configuration settings for the service.
+    """
     settings: ConfigPostgresSettingsInsertInput
+    """
+    Point-in-time recovery settings.
+    """
     pitr: ConfigPostgresPitrInsertInput
 }
 
@@ -7833,10 +9453,16 @@ type ConfigPostgresPitr {
 }
 
 input ConfigPostgresPitrUpdateInput {
+    """
+    Number of days to retain backups.
+    """
     retention: ConfigUint8
 }
 
 input ConfigPostgresPitrInsertInput {
+    """
+    Number of days to retain backups.
+    """
     retention: ConfigUint8
 }
 
@@ -7886,18 +9512,54 @@ type ConfigPostgresResources {
 }
 
 input ConfigPostgresResourcesUpdateInput {
+    """
+    CPU and memory allocation.
+    """
     compute: ConfigResourcesComputeUpdateInput
+    """
+    Persistent disk storage.
+    """
     storage: ConfigPostgresResourcesStorageUpdateInput
+    """
+    Number of service replicas to run.
+    """
     replicas: Int
+    """
+    Expose the database on a public endpoint.
+    """
     enablePublicAccess: Boolean
+    """
+    CIDR prefixes for IP-based access control.
+    When set, only connections from these CIDRs are allowed.
+    When unset, all IPs are allowed.
+    Only effective when enablePublicAccess is true.
+    """
         allowedCIDRs: [String!]
 }
 
 input ConfigPostgresResourcesInsertInput {
+    """
+    CPU and memory allocation.
+    """
     compute: ConfigResourcesComputeInsertInput
+    """
+    Persistent disk storage.
+    """
     storage: ConfigPostgresResourcesStorageInsertInput!
+    """
+    Number of service replicas to run.
+    """
     replicas: Int
+    """
+    Expose the database on a public endpoint.
+    """
     enablePublicAccess: Boolean
+    """
+    CIDR prefixes for IP-based access control.
+    When set, only connections from these CIDRs are allowed.
+    When unset, all IPs are allowed.
+    Only effective when enablePublicAccess is true.
+    """
         allowedCIDRs: [String!]
 }
 
@@ -7923,10 +9585,16 @@ type ConfigPostgresResourcesStorage {
 }
 
 input ConfigPostgresResourcesStorageUpdateInput {
+    """
+    Storage capacity, in gigabytes.
+    """
     capacity: ConfigUint32
 }
 
 input ConfigPostgresResourcesStorageInsertInput {
+    """
+    Storage capacity, in gigabytes.
+    """
     capacity: ConfigUint32!
 }
 
@@ -8068,70 +9736,256 @@ type ConfigPostgresSettings {
 }
 
 input ConfigPostgresSettingsUpdateInput {
+    """
+    Enable just-in-time compilation of queries.
+    """
     jit: String
+    """
+    Maximum number of concurrent database connections.
+    """
     maxConnections: ConfigInt32
+    """
+    Memory dedicated to the shared buffer cache.
+    """
     sharedBuffers: String
+    """
+    Planner estimate of memory available for disk caching.
+    """
     effectiveCacheSize: String
+    """
+    Memory used for maintenance operations such as VACUUM.
+    """
     maintenanceWorkMem: String
+    """
+    Target fraction of the checkpoint interval over which to spread writes.
+    """
     checkpointCompletionTarget: Float
+    """
+    Maximum time between automatic checkpoints (PostgreSQL accepts time units).
+    """
     checkpointTimeout: String
+    """
+    Memory used for write-ahead log buffers.
+    """
     walBuffers: String
+    """
+    Compress full-page images in the write-ahead log.
+    """
     walCompression: String
+    """
+    Default sample size for table statistics.
+    """
     defaultStatisticsTarget: ConfigInt32
+    """
+    Planner's estimated cost of a non-sequential disk page fetch.
+    """
     randomPageCost: Float
+    """
+    Number of concurrent disk I/O operations the planner expects.
+    """
     effectiveIOConcurrency: ConfigInt32
+    """
+    Memory used per query operation before spilling to disk.
+    """
     workMem: String
+    """
+    Whether to use huge memory pages.
+    """
     hugePages: String
+    """
+    Minimum size to shrink the write-ahead log to.
+    """
     minWalSize: String
+    """
+    Maximum write-ahead log size before a checkpoint is triggered.
+    """
     maxWalSize: String
+    """
+    Maximum number of background worker processes.
+    """
     maxWorkerProcesses: ConfigInt32
+    """
+    Maximum parallel workers per Gather node.
+    """
     maxParallelWorkersPerGather: ConfigInt32
+    """
+    Maximum parallel workers across the system.
+    """
     maxParallelWorkers: ConfigInt32
+    """
+    Maximum parallel workers for maintenance operations.
+    """
     maxParallelMaintenanceWorkers: ConfigInt32
+    """
+    Amount of information written to the write-ahead log.
+    """
     walLevel: String
+    """
+    Maximum number of concurrent WAL sender processes.
+    """
     maxWalSenders: ConfigInt32
+    """
+    Maximum number of replication slots.
+    """
     maxReplicationSlots: ConfigInt32
+    """
+    Maximum WAL retained by replication slots; -1 disables the limit.
+    """
     maxSlotWalKeepSize: String
+    """
+    Force a WAL segment switch after this many seconds.
+    """
     archiveTimeout: ConfigInt32
+    """
+    Collect timing statistics for disk I/O.
+    """
     trackIoTiming: String
+    """
+    Minimum statement duration to log; -1 disables logging.
+    """
     logMinDurationStatement: String
+    """
+    Minimum autovacuum duration to log; -1 disables logging.
+    """
     logAutovacuumMinDuration: String
+    """
+    Minimum temporary file size to log; -1 disables logging.
+    """
     logTempFiles: String
+    """
+    Libraries to load, in order, when PostgreSQL starts.
+    """
         sharedPreloadLibraries: [ConfigPostgresPreloadLibrary!]
+    """
+    Settings for PostgreSQL extensions.
+    """
     extensions: ConfigPostgresSettingsExtensionsUpdateInput
 }
 
 input ConfigPostgresSettingsInsertInput {
+    """
+    Enable just-in-time compilation of queries.
+    """
     jit: String
+    """
+    Maximum number of concurrent database connections.
+    """
     maxConnections: ConfigInt32
+    """
+    Memory dedicated to the shared buffer cache.
+    """
     sharedBuffers: String
+    """
+    Planner estimate of memory available for disk caching.
+    """
     effectiveCacheSize: String
+    """
+    Memory used for maintenance operations such as VACUUM.
+    """
     maintenanceWorkMem: String
+    """
+    Target fraction of the checkpoint interval over which to spread writes.
+    """
     checkpointCompletionTarget: Float
+    """
+    Maximum time between automatic checkpoints (PostgreSQL accepts time units).
+    """
     checkpointTimeout: String
+    """
+    Memory used for write-ahead log buffers.
+    """
     walBuffers: String
+    """
+    Compress full-page images in the write-ahead log.
+    """
     walCompression: String
+    """
+    Default sample size for table statistics.
+    """
     defaultStatisticsTarget: ConfigInt32
+    """
+    Planner's estimated cost of a non-sequential disk page fetch.
+    """
     randomPageCost: Float
+    """
+    Number of concurrent disk I/O operations the planner expects.
+    """
     effectiveIOConcurrency: ConfigInt32
+    """
+    Memory used per query operation before spilling to disk.
+    """
     workMem: String
+    """
+    Whether to use huge memory pages.
+    """
     hugePages: String
+    """
+    Minimum size to shrink the write-ahead log to.
+    """
     minWalSize: String
+    """
+    Maximum write-ahead log size before a checkpoint is triggered.
+    """
     maxWalSize: String
+    """
+    Maximum number of background worker processes.
+    """
     maxWorkerProcesses: ConfigInt32
+    """
+    Maximum parallel workers per Gather node.
+    """
     maxParallelWorkersPerGather: ConfigInt32
+    """
+    Maximum parallel workers across the system.
+    """
     maxParallelWorkers: ConfigInt32
+    """
+    Maximum parallel workers for maintenance operations.
+    """
     maxParallelMaintenanceWorkers: ConfigInt32
+    """
+    Amount of information written to the write-ahead log.
+    """
     walLevel: String
+    """
+    Maximum number of concurrent WAL sender processes.
+    """
     maxWalSenders: ConfigInt32
+    """
+    Maximum number of replication slots.
+    """
     maxReplicationSlots: ConfigInt32
+    """
+    Maximum WAL retained by replication slots; -1 disables the limit.
+    """
     maxSlotWalKeepSize: String
+    """
+    Force a WAL segment switch after this many seconds.
+    """
     archiveTimeout: ConfigInt32
+    """
+    Collect timing statistics for disk I/O.
+    """
     trackIoTiming: String
+    """
+    Minimum statement duration to log; -1 disables logging.
+    """
     logMinDurationStatement: String
+    """
+    Minimum autovacuum duration to log; -1 disables logging.
+    """
     logAutovacuumMinDuration: String
+    """
+    Minimum temporary file size to log; -1 disables logging.
+    """
     logTempFiles: String
+    """
+    Libraries to load, in order, when PostgreSQL starts.
+    """
         sharedPreloadLibraries: [ConfigPostgresPreloadLibrary!]
+    """
+    Settings for PostgreSQL extensions.
+    """
     extensions: ConfigPostgresSettingsExtensionsInsertInput
 }
 
@@ -8237,14 +10091,32 @@ type ConfigPostgresSettingsExtensionsCron {
 }
 
 input ConfigPostgresSettingsExtensionsCronUpdateInput {
+    """
+    Time zone used for job schedules.
+    """
     timezone: String
+    """
+    Maximum concurrent jobs.
+    """
     maxRunningJobs: ConfigInt32
+    """
+    Record job runs.
+    """
     logRun: String
 }
 
 input ConfigPostgresSettingsExtensionsCronInsertInput {
+    """
+    Time zone used for job schedules.
+    """
     timezone: String
+    """
+    Maximum concurrent jobs.
+    """
     maxRunningJobs: ConfigInt32
+    """
+    Record job runs.
+    """
     logRun: String
 }
 
@@ -8284,18 +10156,48 @@ type ConfigPostgresSettingsExtensionsPgDurable {
 }
 
 input ConfigPostgresSettingsExtensionsPgDurableUpdateInput {
+    """
+    Maximum concurrent workflow SQL connections.
+    """
     maxUserConnections: ConfigInt32
+    """
+    Days to retain completed workflow instances.
+    """
     retentionDays: ConfigInt32
+    """
+    Log substituted workflow SQL, which may contain secrets.
+    """
     logWorkflowSql: String
+    """
+    HTTP egress policy. Unrestricted permits private-network destinations.
+    """
     httpSecurity: String
+    """
+    Allowed HTTP host patterns. An empty list denies all hosts in restricted mode.
+    """
         httpAllowedDomains: [String!]
 }
 
 input ConfigPostgresSettingsExtensionsPgDurableInsertInput {
+    """
+    Maximum concurrent workflow SQL connections.
+    """
     maxUserConnections: ConfigInt32
+    """
+    Days to retain completed workflow instances.
+    """
     retentionDays: ConfigInt32
+    """
+    Log substituted workflow SQL, which may contain secrets.
+    """
     logWorkflowSql: String
+    """
+    HTTP egress policy. Unrestricted permits private-network destinations.
+    """
     httpSecurity: String
+    """
+    Allowed HTTP host patterns. An empty list denies all hosts in restricted mode.
+    """
         httpAllowedDomains: [String!]
 }
 
@@ -8329,14 +10231,32 @@ type ConfigPostgresSettingsExtensionsPgStatStatements {
 }
 
 input ConfigPostgresSettingsExtensionsPgStatStatementsUpdateInput {
+    """
+    Maximum distinct statements tracked.
+    """
     max: ConfigInt32
+    """
+    Which statements to track.
+    """
     track: String
+    """
+    Track planning time.
+    """
     trackPlanning: String
 }
 
 input ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput {
+    """
+    Maximum distinct statements tracked.
+    """
     max: ConfigInt32
+    """
+    Which statements to track.
+    """
     track: String
+    """
+    Track planning time.
+    """
     trackPlanning: String
 }
 
@@ -8360,10 +10280,16 @@ type ConfigPostgresSettingsExtensionsTimescaledb {
 }
 
 input ConfigPostgresSettingsExtensionsTimescaledbUpdateInput {
+    """
+    Maximum number of background workers.
+    """
     maxBackgroundWorkers: ConfigInt32
 }
 
 input ConfigPostgresSettingsExtensionsTimescaledbInsertInput {
+    """
+    Maximum number of background workers.
+    """
     maxBackgroundWorkers: ConfigInt32
 }
 
@@ -8389,12 +10315,24 @@ type ConfigProvider {
 }
 
 input ConfigProviderUpdateInput {
+    """
+    SMTP server used to send emails.
+    """
     smtp: ConfigSmtpUpdateInput
+    """
+    SMS provider configuration.
+    """
     sms: ConfigSmsUpdateInput
 }
 
 input ConfigProviderInsertInput {
+    """
+    SMTP server used to send emails.
+    """
     smtp: ConfigSmtpInsertInput
+    """
+    SMS provider configuration.
+    """
     sms: ConfigSmsInsertInput
 }
 
@@ -8421,12 +10359,24 @@ type ConfigRateLimit {
 }
 
 input ConfigRateLimitUpdateInput {
+    """
+    Maximum number of requests allowed per interval.
+    """
     limit: ConfigUint32
+    """
+    Length of the rate-limit window.
+    """
     interval: String
 }
 
 input ConfigRateLimitInsertInput {
+    """
+    Maximum number of requests allowed per interval.
+    """
     limit: ConfigUint32!
+    """
+    Length of the rate-limit window.
+    """
     interval: String!
 }
 
@@ -8461,16 +10411,40 @@ type ConfigResources {
 }
 
 input ConfigResourcesUpdateInput {
+    """
+    CPU and memory allocation.
+    """
     compute: ConfigResourcesComputeUpdateInput
+    """
+    Number of replicas for a service
+    """
     replicas: ConfigUint8
+    """
+    Automatic replica scaling settings.
+    """
     autoscaler: ConfigAutoscalerUpdateInput
+    """
+    Network exposure and ingress configuration.
+    """
     networking: ConfigNetworkingUpdateInput
 }
 
 input ConfigResourcesInsertInput {
+    """
+    CPU and memory allocation.
+    """
     compute: ConfigResourcesComputeInsertInput
+    """
+    Number of replicas for a service
+    """
     replicas: ConfigUint8
+    """
+    Automatic replica scaling settings.
+    """
     autoscaler: ConfigAutoscalerInsertInput
+    """
+    Network exposure and ingress configuration.
+    """
     networking: ConfigNetworkingInsertInput
 }
 
@@ -8499,12 +10473,24 @@ type ConfigResourcesCompute {
 }
 
 input ConfigResourcesComputeUpdateInput {
+    """
+    milicpus, 1000 milicpus = 1 cpu
+    """
     cpu: ConfigUint32
+    """
+    MiB: 128MiB to 30GiB
+    """
     memory: ConfigUint32
 }
 
 input ConfigResourcesComputeInsertInput {
+    """
+    milicpus, 1000 milicpus = 1 cpu
+    """
     cpu: ConfigUint32!
+    """
+    MiB: 128MiB to 30GiB
+    """
     memory: ConfigUint32!
 }
 
@@ -8599,11 +10585,17 @@ type ConfigRunServiceImage {
 
 input ConfigRunServiceImageUpdateInput {
     image: String
+    """
+    content of "auths", i.e., { "auths": $THIS }
+    """
     pullCredentials: String
 }
 
 input ConfigRunServiceImageInsertInput {
     image: String!
+    """
+    content of "auths", i.e., { "auths": $THIS }
+    """
     pullCredentials: String
 }
 
@@ -8702,6 +10694,9 @@ type ConfigRunServiceResources {
 input ConfigRunServiceResourcesUpdateInput {
     compute: ConfigComputeResourcesUpdateInput
         storage: [ConfigRunServiceResourcesStorageUpdateInput!]
+    """
+    Number of replicas for a service
+    """
     replicas: ConfigUint8
     autoscaler: ConfigAutoscalerUpdateInput
 }
@@ -8709,6 +10704,9 @@ input ConfigRunServiceResourcesUpdateInput {
 input ConfigRunServiceResourcesInsertInput {
     compute: ConfigComputeResourcesInsertInput!
         storage: [ConfigRunServiceResourcesStorageInsertInput!]
+    """
+    Number of replicas for a service
+    """
     replicas: ConfigUint8!
     autoscaler: ConfigAutoscalerInsertInput
 }
@@ -8742,13 +10740,25 @@ type ConfigRunServiceResourcesStorage {
 }
 
 input ConfigRunServiceResourcesStorageUpdateInput {
+    """
+    name of the volume, changing it will cause data loss
+    """
     name: ConfigRunServiceName
+    """
+    GiB
+    """
     capacity: ConfigUint32
     path: String
 }
 
 input ConfigRunServiceResourcesStorageInsertInput {
+    """
+    name of the volume, changing it will cause data loss
+    """
     name: ConfigRunServiceName!
+    """
+    GiB
+    """
     capacity: ConfigUint32!
     path: String!
 }
@@ -8785,16 +10795,40 @@ type ConfigSms {
 }
 
 input ConfigSmsUpdateInput {
+    """
+    SMS provider to use.
+    """
     provider: String
+    """
+    Provider account SID.
+    """
     accountSid: String
+    """
+    Provider auth token.
+    """
     authToken: String
+    """
+    Provider messaging service ID.
+    """
     messagingServiceId: String
 }
 
 input ConfigSmsInsertInput {
+    """
+    SMS provider to use.
+    """
     provider: String
+    """
+    Provider account SID.
+    """
     accountSid: String!
+    """
+    Provider auth token.
+    """
     authToken: String!
+    """
+    Provider messaging service ID.
+    """
     messagingServiceId: String!
 }
 
@@ -8846,6 +10880,9 @@ input ConfigSmtpUpdateInput {
     host: String
     password: String
     sender: String
+    """
+    these are needed for backwards compatibility, they're actually ignored
+    """
     user: String
     port: ConfigPort
     secure: Boolean
@@ -8856,6 +10893,9 @@ input ConfigSmtpInsertInput {
     host: String
     password: String
     sender: String
+    """
+    these are needed for backwards compatibility, they're actually ignored
+    """
     user: String
     port: ConfigPort
     secure: Boolean
@@ -8894,14 +10934,32 @@ type ConfigStandardOauthProvider {
 }
 
 input ConfigStandardOauthProviderUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
 input ConfigStandardOauthProviderInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
@@ -8941,18 +10999,48 @@ type ConfigStandardOauthProviderWithScope {
 }
 
 input ConfigStandardOauthProviderWithScopeUpdateInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    Expected audience claim for the provider's tokens.
+    """
     audience: String
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    OAuth scopes requested from the provider.
+    """
         scope: [String!]
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
 input ConfigStandardOauthProviderWithScopeInsertInput {
+    """
+    Enable this feature.
+    """
     enabled: Boolean
+    """
+    Expected audience claim for the provider's tokens.
+    """
     audience: String
+    """
+    OAuth client ID.
+    """
     clientId: String
+    """
+    OAuth scopes requested from the provider.
+    """
         scope: [String!]
+    """
+    OAuth client secret.
+    """
     clientSecret: String
 }
 
@@ -8974,9 +11062,9 @@ type ConfigStorage {
     """
     Version of storage service, you can see available versions in the URL below:
     https://hub.docker.com/r/nhost/hasura-storage/tags
-    
+
     Releases:
-    
+
     https://github.com/nhost/hasura-storage/releases
     """
     version: String
@@ -9002,18 +11090,64 @@ type ConfigStorage {
 }
 
 input ConfigStorageUpdateInput {
+    """
+    Version of storage service, you can see available versions in the URL below:
+    https://hub.docker.com/r/nhost/hasura-storage/tags
+
+    Releases:
+
+    https://github.com/nhost/hasura-storage/releases
+    """
     version: String
+    """
+    Networking (custom domains at the moment) are not allowed as we need to do further
+    configurations in the CDN. We will enable it again in the future.
+    """
     resources: ConfigResourcesUpdateInput
+    """
+    Antivirus scanning for uploaded files.
+    """
     antivirus: ConfigStorageAntivirusUpdateInput
+    """
+    Bounds applied to on-the-fly image transformations to keep a single
+    request from exhausting the service's memory/CPU. Omit to use the
+    storage service's built-in defaults.
+    """
     imageTransformer: ConfigStorageImageTransformerUpdateInput
+    """
+    Rate limiting applied to the service.
+    """
     rateLimit: ConfigRateLimitUpdateInput
 }
 
 input ConfigStorageInsertInput {
+    """
+    Version of storage service, you can see available versions in the URL below:
+    https://hub.docker.com/r/nhost/hasura-storage/tags
+
+    Releases:
+
+    https://github.com/nhost/hasura-storage/releases
+    """
     version: String
+    """
+    Networking (custom domains at the moment) are not allowed as we need to do further
+    configurations in the CDN. We will enable it again in the future.
+    """
     resources: ConfigResourcesInsertInput
+    """
+    Antivirus scanning for uploaded files.
+    """
     antivirus: ConfigStorageAntivirusInsertInput
+    """
+    Bounds applied to on-the-fly image transformations to keep a single
+    request from exhausting the service's memory/CPU. Omit to use the
+    storage service's built-in defaults.
+    """
     imageTransformer: ConfigStorageImageTransformerInsertInput
+    """
+    Rate limiting applied to the service.
+    """
     rateLimit: ConfigRateLimitInsertInput
 }
 
@@ -9039,10 +11173,16 @@ type ConfigStorageAntivirus {
 }
 
 input ConfigStorageAntivirusUpdateInput {
+    """
+    Address of the antivirus (ClamAV) server.
+    """
     server: String
 }
 
 input ConfigStorageAntivirusInsertInput {
+    """
+    Address of the antivirus (ClamAV) server.
+    """
     server: String
 }
 
@@ -9070,12 +11210,24 @@ type ConfigStorageImageTransformer {
 }
 
 input ConfigStorageImageTransformerUpdateInput {
+    """
+    Maximum width or height, in pixels, an image may be resized to.
+    """
     maxImageOutputDimension: ConfigUint32
+    """
+    Maximum Gaussian blur sigma that may be applied to an image.
+    """
     maxBlurSigma: ConfigUint32
 }
 
 input ConfigStorageImageTransformerInsertInput {
+    """
+    Maximum width or height, in pixels, an image may be resized to.
+    """
     maxImageOutputDimension: ConfigUint32
+    """
+    Maximum Gaussian blur sigma that may be applied to an image.
+    """
     maxBlurSigma: ConfigUint32
 }
 
@@ -9118,6 +11270,9 @@ input ConfigSystemConfigUpdateInput {
     graphql: ConfigSystemConfigGraphqlUpdateInput
     postgres: ConfigSystemConfigPostgresUpdateInput
     persistentVolumesEncrypted: Boolean
+    """
+    serve the app's default domains through Envoy Gateway in regions that run it
+    """
     envoy: Boolean
 }
 
@@ -9126,6 +11281,9 @@ input ConfigSystemConfigInsertInput {
     graphql: ConfigSystemConfigGraphqlInsertInput
     postgres: ConfigSystemConfigPostgresInsertInput!
     persistentVolumesEncrypted: Boolean
+    """
+    serve the app's default domains through Envoy Gateway in regions that run it
+    """
     envoy: Boolean
 }
 
@@ -9227,10 +11385,18 @@ type ConfigSystemConfigGraphql {
 }
 
 input ConfigSystemConfigGraphqlUpdateInput {
+    """
+    manually enable graphi on a per-service basis
+    by default it follows the plan
+    """
     featureAdvancedGraphql: Boolean
 }
 
 input ConfigSystemConfigGraphqlInsertInput {
+    """
+    manually enable graphi on a per-service basis
+    by default it follows the plan
+    """
     featureAdvancedGraphql: Boolean
 }
 
@@ -10064,6 +12230,14 @@ func (ec *executionContext) childFields_ConfigConstellationSettings(ctx context.
 	return nil, fmt.Errorf("no field named %q was found under type ConfigConstellationSettings", field.Name)
 }
 
+func (ec *executionContext) childFields_ConfigEngine(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "version":
+		return ec.fieldContext_ConfigEngine_version(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ConfigEngine", field.Name)
+}
+
 func (ec *executionContext) childFields_ConfigEnvironmentVariable(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
@@ -10078,6 +12252,8 @@ func (ec *executionContext) childFields_ConfigExperimental(ctx context.Context, 
 	switch field.Name {
 	case "constellation":
 		return ec.fieldContext_ConfigExperimental_constellation(ctx, field)
+	case "engine":
+		return ec.fieldContext_ConfigExperimental_engine(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ConfigExperimental", field.Name)
 }
@@ -17087,6 +19263,29 @@ func (ec *executionContext) fieldContext_ConfigConstellationSettings_subscriptio
 	return graphql.NewScalarFieldContext("ConfigConstellationSettings", field, false, false, "String")
 }
 
+func (ec *executionContext) _ConfigEngine_version(ctx context.Context, field graphql.CollectedField, obj *model.ConfigEngine) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConfigEngine_version(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Version, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ConfigEngine_version(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ConfigEngine", field, false, false, "String")
+}
+
 func (ec *executionContext) _ConfigEnvironmentVariable_name(ctx context.Context, field graphql.CollectedField, obj *model.ConfigEnvironmentVariable) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -17160,6 +19359,38 @@ func (ec *executionContext) fieldContext_ConfigExperimental_constellation(_ cont
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ConfigConstellation(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ConfigExperimental_engine(ctx context.Context, field graphql.CollectedField, obj *model.ConfigExperimental) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConfigExperimental_engine(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Engine, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.ConfigEngine) graphql.Marshaler {
+			return ec.marshalOConfigEngine2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngine(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ConfigExperimental_engine(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ConfigExperimental",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ConfigEngine(ctx, field)
 		},
 	}
 	return fc, nil
@@ -32707,6 +34938,111 @@ func UnmarshalConfigEmailComparisonExp(ctx context.Context, raw any) (model.Conf
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputConfigEngineComparisonExp(ctx context.Context, obj any) (model.ConfigEngineComparisonExp, error) {
+	var it model.ConfigEngineComparisonExp
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"_and", "_not", "_or", "version"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "_and":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("_and"))
+			data, err := ec.unmarshalOConfigEngineComparisonExp2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExpᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.And = data
+		case "_not":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("_not"))
+			data, err := ec.unmarshalOConfigEngineComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExp(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Not = data
+		case "_or":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("_or"))
+			data, err := ec.unmarshalOConfigEngineComparisonExp2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExpᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Or = data
+		case "version":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("version"))
+			data, err := ec.unmarshalOConfigStringComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐGenericComparisonExp(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Version = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalConfigEngineComparisonExp unmarshals raw into the ConfigEngineComparisonExp input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigEngineComparisonExp(ctx context.Context, raw any) (model.ConfigEngineComparisonExp, error) {
+	var out model.ConfigEngineComparisonExp
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigEngineComparisonExp", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputConfigEngineInsertInput(ctx context.Context, obj any) (model.ConfigEngineInsertInput, error) {
+	var it model.ConfigEngineInsertInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"version"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "version":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("version"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Version = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalConfigEngineInsertInput unmarshals raw into the ConfigEngineInsertInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConfigEngineInsertInput(ctx context.Context, raw any) (model.ConfigEngineInsertInput, error) {
+	var out model.ConfigEngineInsertInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConfigEngineInsertInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputConfigEnvironmentVariableComparisonExp(ctx context.Context, obj any) (model.ConfigEnvironmentVariableComparisonExp, error) {
 	var it model.ConfigEnvironmentVariableComparisonExp
 	if obj == nil {
@@ -32837,7 +35173,7 @@ func (ec *executionContext) unmarshalInputConfigExperimentalComparisonExp(ctx co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"_and", "_not", "_or", "constellation"}
+	fieldsInOrder := [...]string{"_and", "_not", "_or", "constellation", "engine"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -32872,6 +35208,13 @@ func (ec *executionContext) unmarshalInputConfigExperimentalComparisonExp(ctx co
 				return it, err
 			}
 			it.Constellation = data
+		case "engine":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("engine"))
+			data, err := ec.unmarshalOConfigEngineComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExp(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Engine = data
 		}
 	}
 	return it, nil
@@ -32900,7 +35243,7 @@ func (ec *executionContext) unmarshalInputConfigExperimentalInsertInput(ctx cont
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"constellation"}
+	fieldsInOrder := [...]string{"constellation", "engine"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -32914,6 +35257,13 @@ func (ec *executionContext) unmarshalInputConfigExperimentalInsertInput(ctx cont
 				return it, err
 			}
 			it.Constellation = data
+		case "engine":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("engine"))
+			data, err := ec.unmarshalOConfigEngineInsertInput2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineInsertInput(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Engine = data
 		}
 	}
 	return it, nil
@@ -45385,6 +47735,39 @@ func (ec *executionContext) _ConfigConstellationSettings(ctx context.Context, se
 	return out
 }
 
+var configEngineImplementors = []string{"ConfigEngine"}
+
+func (ec *executionContext) _ConfigEngine(ctx context.Context, sel ast.SelectionSet, obj *model.ConfigEngine) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, configEngineImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ConfigEngine")
+		case "version":
+			out.Values[i] = ec._ConfigEngine_version(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var configEnvironmentVariableImplementors = []string{"ConfigEnvironmentVariable"}
 
 func (ec *executionContext) _ConfigEnvironmentVariable(ctx context.Context, sel ast.SelectionSet, obj *model.ConfigEnvironmentVariable) graphql.Marshaler {
@@ -45436,6 +47819,11 @@ func (ec *executionContext) _ConfigExperimental(ctx context.Context, sel ast.Sel
 			out.Values[i] = graphql.MarshalString("ConfigExperimental")
 		case "constellation":
 			out.Values[i] = ec._ConfigExperimental_constellation(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "engine":
+			out.Values[i] = ec._ConfigExperimental_engine(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
@@ -49530,6 +51918,11 @@ func (ec *executionContext) marshalNConfigEmail2string(ctx context.Context, sel 
 	return res
 }
 
+func (ec *executionContext) unmarshalNConfigEngineComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExp(ctx context.Context, v any) (*model.ConfigEngineComparisonExp, error) {
+	res, err := ec.unmarshalInputConfigEngineComparisonExp(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) marshalNConfigEnvironmentVariable2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEnvironmentVariableᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ConfigEnvironmentVariable) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -53331,6 +55724,55 @@ func (ec *executionContext) unmarshalOConfigEmailComparisonExp2ᚖgithubᚗcom�
 	}
 	res, err := ec.unmarshalInputConfigEmailComparisonExp(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOConfigEngine2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngine(ctx context.Context, sel ast.SelectionSet, v *model.ConfigEngine) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._ConfigEngine(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOConfigEngineComparisonExp2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExpᚄ(ctx context.Context, v any) ([]*model.ConfigEngineComparisonExp, error) {
+	if v == nil {
+		return nil, nil
+	}
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*model.ConfigEngineComparisonExp, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNConfigEngineComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExp(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) unmarshalOConfigEngineComparisonExp2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineComparisonExp(ctx context.Context, v any) (*model.ConfigEngineComparisonExp, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputConfigEngineComparisonExp(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalOConfigEngineInsertInput2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineInsertInput(ctx context.Context, v any) (*model.ConfigEngineInsertInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputConfigEngineInsertInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalOConfigEngineUpdateInput2ᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEngineUpdateInput(ctx context.Context, v any) (*model.ConfigEngineUpdateInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.ConfigEngineUpdateInput)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalOConfigEnvironmentVariable2ᚕᚖgithubᚗcomᚋnhostᚋbeᚋservicesᚋmimirᚋmodelᚐConfigEnvironmentVariableᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ConfigEnvironmentVariable) graphql.Marshaler {

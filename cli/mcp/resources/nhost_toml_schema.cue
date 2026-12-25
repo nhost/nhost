@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// main entrypoint to the configuration
+// Project service settings. Read unresolved values before changing configuration.
 #Config: {
 	// Global configuration that applies to all services
 	global: #Global
@@ -34,7 +34,7 @@ import (
 	// Configuration for storage service
 	storage: #Storage
 
-	// Configuration for graphite service
+	// AI service settings for agents and automatic embeddings.
 	ai?: #AI
 
 	// Configuration for observability service
@@ -1007,6 +1007,25 @@ import (
 #Experimental: {
 	// Constellation GraphQL engine settings.
 	constellation?: #Constellation
+
+	// Opt in to the experimental engine, which includes Constellation.
+	// Requires an explicit version and is mutually exclusive with experimental.constellation.
+	engine?: #Engine
+
+	_validateEngineAndConstellationAreMutuallyExclusive: (engine == _|_ | constellation == _|_) & true @cuegraph(skip)
+
+	// Enforce version presence without making the generated read field non-nullable.
+	if engine != _|_ {
+		_validateEngineVersionIsRequired: (engine.version != _|_) & true @cuegraph(skip)
+	}
+}
+
+// The experimental engine includes Auth, Storage, and Constellation in one binary.
+// Mutually exclusive with experimental.constellation.
+#Engine: {
+	// Required engine image tag: 1-128 ASCII letters, digits, `_`, `.` or `-`,
+	// not starting with `.` or `-`. No default is provided.
+	version?: string & =~"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"
 }
 
 #Constellation: {

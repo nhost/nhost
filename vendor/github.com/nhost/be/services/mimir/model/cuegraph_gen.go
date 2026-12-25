@@ -12389,7 +12389,7 @@ func (exp *ConfigComputeResourcesComparisonExp) Matches(o *ConfigComputeResource
 	return true
 }
 
-// main entrypoint to the configuration
+// Project service settings. Read unresolved values before changing configuration.
 type ConfigConfig struct {
 	// Global configuration that applies to all services
 	Global *ConfigGlobal `json:"global,omitempty" toml:"global,omitempty"`
@@ -12407,7 +12407,7 @@ type ConfigConfig struct {
 	Provider *ConfigProvider `json:"provider,omitempty" toml:"provider,omitempty"`
 	// Configuration for storage service
 	Storage *ConfigStorage `json:"storage,omitempty" toml:"storage,omitempty"`
-	// Configuration for graphite service
+	// AI service settings for agents and automatic embeddings.
 	Ai *ConfigAI `json:"ai,omitempty" toml:"ai,omitempty"`
 	// Configuration for observability service
 	Observability *ConfigObservability `json:"observability,omitempty" toml:"observability,omitempty"`
@@ -13755,6 +13755,142 @@ func (exp *ConfigEmailComparisonExp) Matches(o string) bool {
 	return true
 }
 
+// The experimental engine includes Auth, Storage, and Constellation in one binary.
+// Mutually exclusive with experimental.constellation.
+type ConfigEngine struct {
+	// Required engine image tag: 1-128 ASCII letters, digits, `_`, `.` or `-`,
+	// not starting with `.` or `-`. No default is provided.
+	Version *string `json:"version" toml:"version"`
+}
+
+func (o *ConfigEngine) MarshalJSON() ([]byte, error) {
+	m := make(map[string]any)
+	if o.Version != nil {
+		m["version"] = o.Version
+	}
+	return json.Marshal(m)
+}
+
+func (o *ConfigEngine) GetVersion() *string {
+	if o == nil {
+		o = &ConfigEngine{}
+	}
+	return o.Version
+}
+
+type ConfigEngineUpdateInput struct {
+	Version      *string `json:"version,omitempty" toml:"version,omitempty"`
+	IsSetVersion bool    `json:"-"`
+}
+
+func (o *ConfigEngineUpdateInput) UnmarshalGQL(v interface{}) error {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return fmt.Errorf("must be map[string]interface{}, got %T", v)
+	}
+	if v, ok := m["version"]; ok {
+		if v == nil {
+			o.Version = nil
+		} else {
+			// clearly a not very efficient shortcut
+			b, err := json.Marshal(v)
+			if err != nil {
+				return err
+			}
+			var x string
+			if err := json.Unmarshal(b, &x); err != nil {
+				return err
+			}
+			o.Version = &x
+		}
+		o.IsSetVersion = true
+	}
+
+	return nil
+}
+
+func (o *ConfigEngineUpdateInput) MarshalGQL(w io.Writer) {
+	enc := json.NewEncoder(w)
+	if err := enc.Encode(o); err != nil {
+		panic(err)
+	}
+}
+
+func (o *ConfigEngineUpdateInput) GetVersion() *string {
+	if o == nil {
+		o = &ConfigEngineUpdateInput{}
+	}
+	return o.Version
+}
+
+func (s *ConfigEngine) Update(v *ConfigEngineUpdateInput) {
+	if v == nil {
+		return
+	}
+	if v.IsSetVersion || v.Version != nil {
+		s.Version = v.Version
+	}
+}
+
+type ConfigEngineInsertInput struct {
+	Version *string `json:"version,omitempty" toml:"version,omitempty"`
+}
+
+func (o *ConfigEngineInsertInput) GetVersion() *string {
+	if o == nil {
+		o = &ConfigEngineInsertInput{}
+	}
+	return o.Version
+}
+
+func (s *ConfigEngine) Insert(v *ConfigEngineInsertInput) {
+	s.Version = v.Version
+}
+
+func (s *ConfigEngine) Clone() *ConfigEngine {
+	if s == nil {
+		return nil
+	}
+
+	v := &ConfigEngine{}
+	v.Version = s.Version
+	return v
+}
+
+type ConfigEngineComparisonExp struct {
+	And     []*ConfigEngineComparisonExp `json:"_and,omitempty"`
+	Not     *ConfigEngineComparisonExp   `json:"_not,omitempty"`
+	Or      []*ConfigEngineComparisonExp `json:"_or,omitempty"`
+	Version *ConfigStringComparisonExp   `json:"version,omitempty"`
+}
+
+func (exp *ConfigEngineComparisonExp) Matches(o *ConfigEngine) bool {
+	if exp == nil {
+		return true
+	}
+
+	if o == nil {
+		o = &ConfigEngine{}
+	}
+	if o.Version != nil && !exp.Version.Matches(*o.Version) {
+		return false
+	}
+
+	if exp.And != nil && !all(exp.And, o) {
+		return false
+	}
+
+	if exp.Or != nil && !or(exp.Or, o) {
+		return false
+	}
+
+	if exp.Not != nil && exp.Not.Matches(o) {
+		return false
+	}
+
+	return true
+}
+
 type ConfigEnvironmentVariable struct {
 	// Name of the environment variable
 	Name string `json:"name" toml:"name"`
@@ -13946,12 +14082,18 @@ func (exp *ConfigEnvironmentVariableComparisonExp) Matches(o *ConfigEnvironmentV
 type ConfigExperimental struct {
 	// Constellation GraphQL engine settings.
 	Constellation *ConfigConstellation `json:"constellation,omitempty" toml:"constellation,omitempty"`
+	// Opt in to the experimental engine, which includes Constellation.
+	// Requires an explicit version and is mutually exclusive with experimental.constellation.
+	Engine *ConfigEngine `json:"engine,omitempty" toml:"engine,omitempty"`
 }
 
 func (o *ConfigExperimental) MarshalJSON() ([]byte, error) {
 	m := make(map[string]any)
 	if o.Constellation != nil {
 		m["constellation"] = o.Constellation
+	}
+	if o.Engine != nil {
+		m["engine"] = o.Engine
 	}
 	return json.Marshal(m)
 }
@@ -13963,9 +14105,18 @@ func (o *ConfigExperimental) GetConstellation() *ConfigConstellation {
 	return o.Constellation
 }
 
+func (o *ConfigExperimental) GetEngine() *ConfigEngine {
+	if o == nil {
+		return nil
+	}
+	return o.Engine
+}
+
 type ConfigExperimentalUpdateInput struct {
 	Constellation      *ConfigConstellationUpdateInput `json:"constellation,omitempty" toml:"constellation,omitempty"`
 	IsSetConstellation bool                            `json:"-"`
+	Engine             *ConfigEngineUpdateInput        `json:"engine,omitempty" toml:"engine,omitempty"`
+	IsSetEngine        bool                            `json:"-"`
 }
 
 func (o *ConfigExperimentalUpdateInput) UnmarshalGQL(v interface{}) error {
@@ -13982,6 +14133,16 @@ func (o *ConfigExperimentalUpdateInput) UnmarshalGQL(v interface{}) error {
 			o.Constellation = t
 		}
 		o.IsSetConstellation = true
+	}
+	if x, ok := m["engine"]; ok {
+		if x != nil {
+			t := &ConfigEngineUpdateInput{}
+			if err := t.UnmarshalGQL(x); err != nil {
+				return err
+			}
+			o.Engine = t
+		}
+		o.IsSetEngine = true
 	}
 
 	return nil
@@ -14001,6 +14162,13 @@ func (o *ConfigExperimentalUpdateInput) GetConstellation() *ConfigConstellationU
 	return o.Constellation
 }
 
+func (o *ConfigExperimentalUpdateInput) GetEngine() *ConfigEngineUpdateInput {
+	if o == nil {
+		return nil
+	}
+	return o.Engine
+}
+
 func (s *ConfigExperimental) Update(v *ConfigExperimentalUpdateInput) {
 	if v == nil {
 		return
@@ -14015,10 +14183,21 @@ func (s *ConfigExperimental) Update(v *ConfigExperimentalUpdateInput) {
 			s.Constellation.Update(v.Constellation)
 		}
 	}
+	if v.IsSetEngine || v.Engine != nil {
+		if v.Engine == nil {
+			s.Engine = nil
+		} else {
+			if s.Engine == nil {
+				s.Engine = &ConfigEngine{}
+			}
+			s.Engine.Update(v.Engine)
+		}
+	}
 }
 
 type ConfigExperimentalInsertInput struct {
 	Constellation *ConfigConstellationInsertInput `json:"constellation,omitempty" toml:"constellation,omitempty"`
+	Engine        *ConfigEngineInsertInput        `json:"engine,omitempty" toml:"engine,omitempty"`
 }
 
 func (o *ConfigExperimentalInsertInput) GetConstellation() *ConfigConstellationInsertInput {
@@ -14028,12 +14207,25 @@ func (o *ConfigExperimentalInsertInput) GetConstellation() *ConfigConstellationI
 	return o.Constellation
 }
 
+func (o *ConfigExperimentalInsertInput) GetEngine() *ConfigEngineInsertInput {
+	if o == nil {
+		return nil
+	}
+	return o.Engine
+}
+
 func (s *ConfigExperimental) Insert(v *ConfigExperimentalInsertInput) {
 	if v.Constellation != nil {
 		if s.Constellation == nil {
 			s.Constellation = &ConfigConstellation{}
 		}
 		s.Constellation.Insert(v.Constellation)
+	}
+	if v.Engine != nil {
+		if s.Engine == nil {
+			s.Engine = &ConfigEngine{}
+		}
+		s.Engine.Insert(v.Engine)
 	}
 }
 
@@ -14044,6 +14236,7 @@ func (s *ConfigExperimental) Clone() *ConfigExperimental {
 
 	v := &ConfigExperimental{}
 	v.Constellation = s.Constellation.Clone()
+	v.Engine = s.Engine.Clone()
 	return v
 }
 
@@ -14052,6 +14245,7 @@ type ConfigExperimentalComparisonExp struct {
 	Not           *ConfigExperimentalComparisonExp   `json:"_not,omitempty"`
 	Or            []*ConfigExperimentalComparisonExp `json:"_or,omitempty"`
 	Constellation *ConfigConstellationComparisonExp  `json:"constellation,omitempty"`
+	Engine        *ConfigEngineComparisonExp         `json:"engine,omitempty"`
 }
 
 func (exp *ConfigExperimentalComparisonExp) Matches(o *ConfigExperimental) bool {
@@ -14062,9 +14256,13 @@ func (exp *ConfigExperimentalComparisonExp) Matches(o *ConfigExperimental) bool 
 	if o == nil {
 		o = &ConfigExperimental{
 			Constellation: &ConfigConstellation{},
+			Engine:        &ConfigEngine{},
 		}
 	}
 	if !exp.Constellation.Matches(o.Constellation) {
+		return false
+	}
+	if !exp.Engine.Matches(o.Engine) {
 		return false
 	}
 

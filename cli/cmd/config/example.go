@@ -592,6 +592,7 @@ func commandExample(_ context.Context, cmd *cli.Command) error { //nolint:funlen
 			},
 		},
 		Experimental: &model.ConfigExperimental{
+			Engine: nil, // Engine and standalone Constellation are mutually exclusive.
 			Constellation: &model.ConfigConstellation{
 				Version: new("0.1.0"),
 				Settings: &model.ConfigConstellationSettings{

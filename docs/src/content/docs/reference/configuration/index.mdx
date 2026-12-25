@@ -50,7 +50,7 @@ The root of `nhost.toml` is made up of the following sections.
 | [`postgres`](#postgres) | Configuration for postgres service |
 | [`provider`](#provider) | Configuration for third party providers like SMTP, SMS, etc. |
 | [`storage`](#storage) | Configuration for storage service |
-| [`ai`](#ai) | Configuration for graphite service |
+| [`ai`](#ai) | AI service settings for agents and automatic embeddings. |
 | [`observability`](#observability) | Configuration for observability service |
 | [`experimental`](#experimental) | Experimental configuration for unreleased services. Subject to breaking changes. |
 | [`branching`](#branching) | Configuration for ephemeral branch projects created for pull requests. |
@@ -607,7 +607,7 @@ Configuration for storage service
 
 ## ai
 
-*Optional.* Configuration for graphite service
+*Optional.* AI service settings for agents and automatic embeddings.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -651,6 +651,7 @@ Configuration for observability service
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `constellation?` | [`Constellation`](#constellation) |  | Constellation GraphQL engine settings. |
+| `engine?` | [`Engine`](#engine) |  | Opt in to the experimental engine, which includes Constellation. Requires an explicit version and is mutually exclusive with experimental.constellation. |
 
 ## branching
 
@@ -925,6 +926,15 @@ Resource configuration for a service
 | `debug` | `bool` | `false` | Enable debug logging. |
 | `devMode` | `bool` | `false` | Return raw connector/database error detail to clients instead of the sanitized generic message. For development only — never enable in production, as it leaks internal schema and data values. |
 | `subscriptionPollInterval` | `string & time.Duration` | `"1s"` | Polling interval for GraphQL subscriptions. |
+
+### Engine
+
+The experimental engine includes Auth, Storage, and Constellation in one binary.
+Mutually exclusive with experimental.constellation.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `version` | `string & =~"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"` |  | Required engine image tag: 1-128 ASCII letters, digits, `_`, `.` or `-`, not starting with `.` or `-`. No default is provided. |
 
 ### Autoscaler
 
