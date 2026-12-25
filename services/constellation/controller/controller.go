@@ -5,14 +5,11 @@
 // relationships.
 //
 // The package's single source of truth is the atomic.Pointer[controllerState]
-// on Controller. HTTP Resolve calls acquireState and defers release for its
-// entire execution; acquisition registers on inflight and rechecks the pointer.
-// WebSockets load the pointer directly and cancel when state.done closes.
-// Reloads build a fresh state and swap the pointer, retiring the old state in
-// the background. Subscription shutdown remains cancellable; connector closure
-// follows an HTTP-registration drain bounded by shutdownTimeout independently
-// of controller cancellation. Holding a state pointer alone does not keep
-// connector resources open, and work outliving the drain can see closed connectors.
+// on Controller. HTTP connector execution and WebSocket connections acquire a
+// snapshot for their full lifetime. Reloads publish a new snapshot and retire
+// the old one in the background. Teardown seals acquisition, signals sockets
+// and subscription pollers, and joins them and any other holders before closing
+// connectors.
 //
 // Subpackages: planner (compile-time analysis), resolver (run-time stitching),
 // middleware (auth and session extraction), introspection (__schema/__type),
@@ -25,6 +22,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -39,10 +37,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-const (
-	shutdownTimeout  = 30 * time.Second
-	idlePollInterval = 10 * time.Millisecond
-)
+const retirementWarningAfter = 30 * time.Second
 
 // subscriptionCapableConnector is the optional interface a connector satisfies
 // when it can serve GraphQL subscriptions. buildState probes each connector
@@ -57,9 +52,7 @@ type subscriptionCapableConnector interface {
 }
 
 // controllerState holds all mutable state that is rebuilt on metadata changes.
-// HTTP requests take a snapshot via acquireState and WebSocket connections via
-// c.state.Load(), so each sees a consistent view even while a reload is in
-// progress.
+// HTTP requests and WebSocket connections take a snapshot via acquireState.
 type controllerState struct {
 	validatedSchemas           map[string]*ast.Schema
 	connectors                 map[string]connector.Connector
@@ -77,9 +70,10 @@ type controllerState struct {
 	// done is closed when this state is shut down (metadata reload or server stop).
 	// WebSocket connections select on this to close when the state becomes stale.
 	done chan struct{}
-	// inflight counts HTTP requests registered through acquireState. A
-	// reload closes this state's connectors only once it drops to zero.
-	inflight atomic.Int64
+	// The lock serializes admission and sealing so Wait cannot race a new Add.
+	admission sync.Mutex
+	sealed    bool
+	holders   sync.WaitGroup
 }
 
 // newControllerState assembles a controllerState with the always-zero
@@ -106,38 +100,30 @@ func newControllerState(
 		queryCache:                 newQueryCache(),
 		inconsistencies:            inconsistencies,
 		done:                       make(chan struct{}),
-		inflight:                   atomic.Int64{},
+		admission:                  sync.Mutex{},
+		sealed:                     false,
+		holders:                    sync.WaitGroup{},
 	}
 }
 
-// shutdown gracefully stops all subscription handlers and signals
-// WebSocket connections using this state to close.
+// shutdown seals admission and wakes WebSockets before joining pollers and
+// holders and closing their connectors.
 func (s *controllerState) shutdown(ctx context.Context) {
+	s.admission.Lock()
+	s.sealed = true
+	s.admission.Unlock()
 	close(s.done)
 
+	var subscriptions sync.WaitGroup
 	for _, handler := range s.subHandlers {
 		if handler != nil {
-			handler.Shutdown(ctx)
+			subscriptions.Go(func() { handler.Shutdown(ctx) })
 		}
 	}
-}
 
-// waitIdle blocks until no request holds this state or ctx is done.
-func (s *controllerState) waitIdle(ctx context.Context) {
-	ticker := time.NewTicker(idlePollInterval)
-	defer ticker.Stop()
+	subscriptions.Wait()
+	s.holders.Wait()
 
-	for s.inflight.Load() > 0 {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-	}
-}
-
-// closeConnectors closes all connectors, releasing their resources.
-func (s *controllerState) closeConnectors() {
 	for _, conn := range s.connectors {
 		conn.Close()
 	}
@@ -148,6 +134,8 @@ func (s *controllerState) closeConnectors() {
 // is behind an atomic pointer.
 type Controller struct {
 	state           atomic.Pointer[controllerState]
+	retired         sync.WaitGroup
+	closeOnce       sync.Once
 	adminSecret     string
 	jwtAuth         middleware.JWTAuthenticator
 	pollingInterval time.Duration
@@ -170,8 +158,8 @@ type Controller struct {
 }
 
 // New constructs a Controller, performing the initial metadata load and
-// state build synchronously. Callers must invoke Run on a goroutine to
-// apply subsequent metadata updates.
+// state build synchronously. Use Run or WatchMetadata to apply subsequent
+// metadata updates.
 func New(
 	ctx context.Context,
 	subscriptionPollInterval time.Duration,
@@ -197,6 +185,8 @@ func New(
 
 	ctrl := &Controller{
 		state:           atomic.Pointer[controllerState]{},
+		retired:         sync.WaitGroup{},
+		closeOnce:       sync.Once{},
 		adminSecret:     adminSecret,
 		jwtAuth:         jwtAuth,
 		pollingInterval: subscriptionPollInterval,
@@ -295,18 +285,31 @@ func buildState(
 	), nil
 }
 
-// Run consumes metadata updates and reloads state until the source's watch
-// channel closes. Before returning, it shuts down the current state's
-// subscriptions with ctx, drains HTTP calls registered through acquireState,
-// then closes the current connectors. The drain is bounded by shutdownTimeout
-// (30 seconds) independently of ctx cancellation; this bounds only the HTTP
-// wait, not the entire teardown. Run does not join background cleanup of states
-// replaced by reloads, stop HTTP admission, or wait for every HTTP-server handler.
-func (c *Controller) Run(
-	ctx context.Context,
-	logger *slog.Logger,
-) {
-	defer c.shutdownState(ctx, logger)
+// Run watches for metadata updates until the watch channel closes, waits for
+// retired states, then closes the current state. Cancel ctx to stop the watch.
+// Run passes a context without cancellation or a deadline to Close; that
+// context does not bound the wait for snapshot holders or subscription pollers.
+// Run is a no-op for controllers built with NewFromConnectors.
+func (c *Controller) Run(ctx context.Context, logger *slog.Logger) {
+	if c.source == nil {
+		return
+	}
+
+	defer c.Close(context.WithoutCancel(ctx))
+
+	c.WatchMetadata(ctx, logger)
+}
+
+// WatchMetadata applies updates until the watch channel closes and waits for
+// retired states, but leaves the current state open. Callers own teardown:
+// cancel ctx to stop the watch and wait for WatchMetadata to return before
+// calling Close. Do not run multiple watches on the same controller.
+func (c *Controller) WatchMetadata(ctx context.Context, logger *slog.Logger) {
+	if c.source == nil {
+		return
+	}
+
+	defer c.retired.Wait()
 
 	for update := range c.source.Watch(ctx) {
 		if update.Err != nil {
@@ -338,48 +341,53 @@ func (c *Controller) swapState(
 
 	logger.Info("metadata reloaded successfully")
 
-	go func() {
-		shutdownCtx, cancel := context.WithTimeout(ctx, shutdownTimeout)
-		defer cancel()
+	c.retired.Go(func() {
+		warning := time.AfterFunc(retirementWarningAfter, func() {
+			logger.Warn("retired controller snapshot is still shutting down",
+				slog.String("snapshot", fmt.Sprintf("%p", oldState)),
+			)
+		})
+		defer warning.Stop()
 
-		// Controller cancellation must not cut short the drain of HTTP requests.
-		drainCtx, drainCancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-		defer drainCancel()
-
-		oldState.shutdown(shutdownCtx)
-		oldState.waitIdle(drainCtx)
-		oldState.closeConnectors()
-	}()
+		oldState.shutdown(ctx)
+	})
 }
 
-// acquireState returns the current state registered as in use until release
-// is called. Re-checking the pointer after registering ensures swapState
-// cannot observe zero in-flight requests and close a state a request is
-// about to use.
+// acquireState registers a holder of the current state until release is called.
+// A nil state means admission was sealed by Close. After locking, recheck the
+// pointer so a caller that raced a swap retries on the new state.
 func (c *Controller) acquireState() (*controllerState, func()) {
 	for {
 		state := c.state.Load()
-		state.inflight.Add(1)
+		state.admission.Lock()
 
-		if c.state.Load() == state {
-			return state, func() { state.inflight.Add(-1) }
+		if c.state.Load() != state {
+			state.admission.Unlock()
+			continue
 		}
 
-		state.inflight.Add(-1)
+		if state.sealed {
+			state.admission.Unlock()
+			return nil, nil
+		}
+
+		state.holders.Add(1)
+		state.admission.Unlock()
+
+		return state, state.holders.Done
 	}
 }
 
-// shutdownState tears down the current state on controller exit.
-func (c *Controller) shutdownState(ctx context.Context, logger *slog.Logger) {
-	logger.InfoContext(ctx, "shutting down controller")
+// Close seals and releases the current state. It is terminal and idempotent.
+// If Run or WatchMetadata is active, cancel its context and wait for it to
+// return before calling Close. Close joins holders and subscription pollers
+// even if ctx is canceled.
+func (c *Controller) Close(ctx context.Context) {
+	c.closeOnce.Do(func() {
+		c.logger.InfoContext(ctx, "shutting down controller")
 
-	drainCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-	defer cancel()
-
-	state := c.state.Load()
-	state.shutdown(ctx)
-	state.waitIdle(drainCtx)
-	state.closeConnectors()
+		c.state.Load().shutdown(ctx)
+	})
 }
 
 // NewFromConnectors builds a Controller around an already-constructed set of
@@ -431,6 +439,8 @@ func NewFromConnectors(
 		hasuraProxy:     nil,
 		version:         "",
 		state:           atomic.Pointer[controllerState]{},
+		retired:         sync.WaitGroup{},
+		closeOnce:       sync.Once{},
 	}
 	ctrl.state.Store(state)
 

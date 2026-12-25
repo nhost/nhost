@@ -105,7 +105,7 @@ class RunnerSizingTests(unittest.TestCase):
 
     def test_project_builds_keep_both_native_linux_architectures(self):
         for project in [
-            "ai", "auth", "cli", "constellation", "storage", "functions", "nhost-js",
+            "ai", "auth", "cli", "constellation", "engine", "storage", "functions", "nhost-js",
             "mcp", "codegen", "configdocs", "ghactivity", "govulncheck-wrapper",
             "stripe-graphql-js",
         ]:
@@ -116,7 +116,7 @@ class RunnerSizingTests(unittest.TestCase):
 
     def test_release_builds_keep_both_native_linux_architectures(self):
         for project in [
-            "ai", "auth", "cli", "constellation", "mcp", "storage", "functions",
+            "ai", "auth", "cli", "constellation", "engine", "mcp", "storage", "functions",
             "dashboard", "nixops", "postgres",
         ]:
             with self.subTest(project=project):

@@ -57,7 +57,7 @@ func buildMetadataRouterWithJWTAuth(
 	api.RegisterHandlersWithOptions(router, handler, api.GinServerOptions{
 		BaseURL: "",
 		Middlewares: []api.MiddlewareFunc{
-			api.MiddlewareFunc(NewCaptureRawBody(testMetadataBodyCap)),
+			api.MiddlewareFunc(NewCaptureRawBody("/v1/metadata", testMetadataBodyCap)),
 			api.MiddlewareFunc(validatorMW),
 		},
 		ErrorHandler: nil,
@@ -190,7 +190,7 @@ func TestMetadataAcceptsBulkArrayArgs(t *testing.T) {
 	))
 	defer upstream.Close()
 
-	proxy, err := hasuraproxy.New(upstream.URL, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream.URL, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("hasuraproxy.New: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestMetadataExportProxiesWhenUpstreamConfigured(t *testing.T) {
 	))
 	defer upstream.Close()
 
-	proxy, err := hasuraproxy.New(upstream.URL, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream.URL, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("hasuraproxy.New: %v", err)
 	}

@@ -816,7 +816,7 @@ func (j *JWTGetter) bearerToken(
 
 	purpose, ok := schemePurpose(input.SecuritySchemeName)
 	if !ok {
-		slog.ErrorContext(
+		oapimw.LoggerFromContext(ctx).ErrorContext(
 			ctx, "security scheme accepts no token purpose",
 			slog.String("scheme", input.SecuritySchemeName),
 		)
@@ -830,7 +830,9 @@ func (j *JWTGetter) bearerToken(
 
 	jwtToken, err := j.Validate(parts[1], purpose)
 	if err != nil {
-		slog.WarnContext(ctx, "error validating JWT", slog.String("error", err.Error()))
+		oapimw.LoggerFromContext(ctx).WarnContext(
+			ctx, "error validating JWT", slog.String("error", err.Error()),
+		)
 
 		return nil, &oapi.AuthenticatorError{
 			Scheme:  input.SecuritySchemeName,
@@ -866,7 +868,7 @@ func (j *JWTGetter) MiddlewareFunc(
 
 		found, err := j.verifyElevatedClaim(ctx, jwtToken, routePath)
 		if err != nil {
-			slog.WarnContext(
+			oapimw.LoggerFromContext(ctx).WarnContext(
 				ctx, "error verifying elevated claim", slog.String("error", err.Error()),
 			)
 

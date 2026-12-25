@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -22,6 +23,32 @@ type MultiplexedResult = core.MultiplexedResult
 // ErrOperationNotProvided reports that a subscription request was missing the
 // pre-parsed GraphQL operation that downstream stream detection requires.
 var ErrOperationNotProvided = errors.New("operation not provided in request")
+
+var errShuttingDown = errors.New("subscription handler is shutting down")
+
+// pollGroup tracks launched polls independently of cohort membership. Each
+// manager serializes launch and cancellation under its lock, then joins outside
+// that lock so pollers can finish their bookkeeping.
+type pollGroup struct {
+	ctx    context.Context //nolint:containedctx // This is the manager-owned lifetime, not a request context.
+	cancel context.CancelFunc
+	active sync.WaitGroup
+}
+
+func newPollGroup() *pollGroup {
+	// No subscriber owns the poll context: other cohort members still need
+	// updates after the first subscriber disconnects.
+	ctx, cancel := context.WithCancel(context.Background())
+	return &pollGroup{ctx: ctx, cancel: cancel, active: sync.WaitGroup{}}
+}
+
+func (p *pollGroup) launch(poll func(context.Context)) {
+	p.active.Go(func() {
+		if p.ctx.Err() == nil {
+			poll(p.ctx)
+		}
+	})
+}
 
 // QueryExecutor defines the interface for executing multiplexed subscription queries.
 //
@@ -134,10 +161,12 @@ func (h *Handler) Stop(ctx context.Context, subscriptionID string) {
 	h.streamCohortMgr.removeSubscription(ctx, subscriptionID)
 }
 
-// Shutdown gracefully stops all subscriptions.
+// Shutdown stops subscription admission and waits for all pollers to exit.
 func (h *Handler) Shutdown(ctx context.Context) {
-	h.cohortMgr.shutdown(ctx)
-	h.streamCohortMgr.shutdown(ctx)
+	h.cohortMgr.stopPolling(ctx)
+	h.streamCohortMgr.stopPolling(ctx)
+	h.cohortMgr.polls.active.Wait()
+	h.streamCohortMgr.polls.active.Wait()
 }
 
 // detectStreamSubscription uses the pre-parsed operation to determine if it's a stream subscription.

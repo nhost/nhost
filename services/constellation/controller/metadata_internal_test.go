@@ -25,7 +25,7 @@ import (
 func testReverseProxy(t *testing.T, upstream string) http.Handler {
 	t.Helper()
 
-	proxy, err := hasuraproxy.New(upstream, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("creating test proxy: %v", err)
 	}
@@ -111,7 +111,7 @@ func buildMetadataRouterWithSource(
 	api.RegisterHandlersWithOptions(router, handler, api.GinServerOptions{
 		BaseURL: "",
 		Middlewares: []api.MiddlewareFunc{
-			api.MiddlewareFunc(NewCaptureRawBody(testMetadataBodyCap)),
+			api.MiddlewareFunc(NewCaptureRawBody("/v1/metadata", testMetadataBodyCap)),
 			api.MiddlewareFunc(validatorMW),
 		},
 		ErrorHandler: nil,

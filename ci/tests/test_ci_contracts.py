@@ -129,6 +129,180 @@ class ContractsTests(unittest.TestCase):
                         self.assertTrue(job["with"]["BUILD"])
                         self.assertFalse(job["with"]["CHECKS"])
 
+    def test_engine_filters_and_approved_checkouts(self):
+        checks = load(WORKFLOWS / "engine_checks.yaml")
+        integration = load(WORKFLOWS / "engine_integration.yaml")
+        self.assertEqual(set(triggers(checks)), {"pull_request_target", "merge_group"})
+        self.assertEqual(set(triggers(integration)), {"pull_request_target"})
+        jobs = checks["jobs"]
+        paths = triggers(checks)["pull_request_target"]["paths"]
+        self.assertEqual(paths, triggers(integration)["pull_request_target"]["paths"])
+        self.assertEqual(paths, jobs["detect-changes"]["with"]["patterns"].splitlines())
+        self.assertTrue(
+            {
+                "services/engine/**",
+                "services/auth/**",
+                "services/storage/**",
+                "services/constellation/**",
+                "internal/lib/**",
+                "go.mod",
+                "go.sum",
+                "vendor/**",
+                "flake.nix",
+                "flake.lock",
+                "nixops/**",
+                "build/**",
+                ".github/workflows/engine_checks.yaml",
+                ".github/workflows/engine_integration.yaml",
+                ".github/workflows/wf_check.yaml",
+                ".github/workflows/wf_detect_changes.yaml",
+            }.issubset(paths)
+        )
+        self.assertFalse(any(p.startswith(("examples", "pnpm")) for p in paths))
+
+        head = "${{ github.event.pull_request.head.sha }}"
+        ref = (
+            "${{ github.event_name == 'pull_request_target' && "
+            "github.event.pull_request.head.sha || github.sha }}"
+        )
+        for workflow in [checks, integration]:
+            gate = workflow["jobs"]["check-permissions"]["steps"]
+            self.assertNotIn("ref", gate[0].get("with", {}))
+            self.assertEqual(gate[1]["uses"], "./.github/actions/check-permissions")
+            for name, job in workflow["jobs"].items():
+                if name in {"check-permissions", "detect-changes"}:
+                    continue
+                with self.subTest(job=name):
+                    self.assertIn("check-permissions", job["needs"])
+                    if name == "tests":
+                        self.assertEqual(job["with"]["GIT_REF"], ref)
+                        self.assertFalse(job["with"]["PERSIST_CREDENTIALS"])
+                        continue
+                    checkout, setup = job["steps"][:2]
+                    self.assertTrue(checkout["uses"].startswith("actions/checkout@"))
+                    settings = checkout["with"]
+                    self.assertEqual(
+                        settings["ref"], head if workflow is integration else ref
+                    )
+                    self.assertTrue(settings["allow-unsafe-pr-checkout"])
+                    self.assertFalse(settings["persist-credentials"])
+                    self.assertEqual(setup["uses"], "./.github/actions/setup-nix")
+        shared = load(WORKFLOWS / "wf_check.yaml")["jobs"]["tests"]
+        checkout = next(
+            step["with"]
+            for step in shared["steps"]
+            if step.get("uses", "").startswith("actions/checkout@")
+        )
+        self.assertEqual(checkout["ref"], "${{ inputs.GIT_REF }}")
+        self.assertEqual(
+            checkout["persist-credentials"], "${{ inputs.PERSIST_CREDENTIALS }}"
+        )
+
+    def test_engine_native_image_consumers(self):
+        jobs = load(WORKFLOWS / "engine_checks.yaml")["jobs"]
+        tests = jobs["tests"]
+        self.assertEqual(tests["uses"], "./.github/workflows/wf_check.yaml")
+        settings = tests["with"]
+        self.assertEqual(settings["NAME"], "engine")
+        self.assertEqual(settings["PROJECT"], "services/engine")
+        self.assertEqual(settings["VERSION"], "0.0.0-dev")
+        self.assertTrue(settings.get("CHECKS", True))
+        self.assertTrue(settings["BUILD"])
+        self.assertTrue(settings["DOCKER"])
+        for arch in ["x86_64", "aarch64"]:
+            job = jobs[f"codec-smoke-{arch}"]
+            self.assertIn("tests", job["needs"])
+            self.assertEqual(job["runs-on"], f"nhost-{arch}-4c8g")
+            download, smoke = job["steps"][-2:]
+            self.assertTrue(download["uses"].startswith("actions/download-artifact@"))
+            self.assertEqual(
+                download["with"]["name"], f"engine-docker-image-linux-{arch}-0.0.0-dev"
+            )
+            self.assertIn("nix develop .#skopeo -c skopeo copy", smoke["run"])
+            self.assertIn(
+                f"dir:{download['with']['path']} docker-daemon:nhost/engine:0.0.0-dev",
+                smoke["run"],
+            )
+            self.assertIn(
+                "services/engine/test/codec-smoke.sh nhost/engine:0.0.0-dev",
+                smoke["run"],
+            )
+        for path in WORKFLOWS.glob("engine_*.yaml"):
+            self.assertNotRegex(
+                path.read_text(),
+                r"(?i)dockerfile|buildx|docker\s+build|\bapk\b|continue-on-error",
+            )
+
+    def test_only_live_engine_contracts_are_advisory(self):
+        job = load(WORKFLOWS / "engine_integration.yaml")["jobs"]["integration"]
+        self.assertEqual(job["runs-on"], "nhost-x86_64-8c16g")
+        self.assertGreater(job["timeout-minutes"], 0)
+        scripts = "\n".join(step.get("run", "") for step in job["steps"])
+        self.assertIn("make -C services/engine build-docker-image", scripts)
+        self.assertIn("nix build .#nhost-js", scripts)
+        suite = job["steps"][-1]
+        self.assertIn("make -C services/engine integration", suite["run"])
+        self.assertEqual(suite["env"]["ENGINE_INTEGRATION_ROUNDTRIP_REQUIRED"], "1")
+        self.assertEqual(suite["env"]["ENGINE_INTEGRATION_SDK_REQUIRED"], "1")
+        self.assertIn("result-sdk/dist", suite["env"]["NHOST_JS_DIST"])
+
+        final = load(WORKFLOWS / "ci_final_status_check.yaml")["jobs"]["final-status"]
+        script = final["steps"][-1]["with"]["script"]
+        self.assertIn(
+            "const SAFE_TO_TEST = '.github/workflows/ci_safe_to_test.yaml'", script
+        )
+        self.assertRegex(
+            script,
+            r"const ADVISORY = new Set\(\[\s*SAFE_TO_TEST,\s*"
+            r"'\.github/workflows/engine_integration\.yaml',?\s*\]\)",
+        )
+        self.assertIn("ADVISORY.has(r.path.split('@')[0])", script)
+        self.assertIn("advisorySuites.add(r.check_suite_id)", script)
+        self.assertIn("!advisorySuites.has(r.check_suite?.id)", script)
+
+    def test_engine_release_and_changelog(self):
+        dispatch = load(WORKFLOWS / "ci_release.yaml")["jobs"]
+        engine = dispatch["engine"]
+        self.assertEqual(engine["if"], "needs.extract-project.outputs.project == 'engine'")
+        self.assertEqual(engine["uses"], "./.github/workflows/engine_wf_release.yaml")
+        for key in ["needs", "with", "secrets"]:
+            self.assertEqual(engine[key], dispatch["constellation"][key])
+        jobs = load(WORKFLOWS / "engine_wf_release.yaml")["jobs"]
+        build = jobs["build_artifacts"]
+        self.assertEqual(build["uses"], "./.github/workflows/wf_check.yaml")
+        self.assertTrue(build["with"]["BUILD"])
+        self.assertFalse(build["with"]["CHECKS"])
+        self.assertTrue(build["with"]["DOCKER"])
+        self.assertEqual(build["with"]["PROJECT"], "services/engine")
+        self.assertEqual(build["with"]["NAME"], "engine")
+        self.assertEqual(build["with"]["GIT_REF"], "${{ inputs.GIT_REF }}")
+        self.assertEqual(build["with"]["VERSION"], "${{ inputs.VERSION }}")
+        for registry, suffix in [("hub", ""), ("ecr", "_ecr")]:
+            publisher = jobs[f"push-docker-{registry}"]
+            self.assertEqual(
+                publisher["uses"], f"./.github/workflows/wf_docker_push_image{suffix}.yaml"
+            )
+            self.assertEqual(publisher["needs"], ["build_artifacts"])
+            self.assertEqual(publisher["with"]["NAME"], "engine")
+            self.assertEqual(publisher["with"]["PATH"], "services/engine")
+            self.assertEqual(publisher["with"]["VERSION"], "${{ inputs.VERSION }}")
+        changelog = load(WORKFLOWS / "ci_update_changelog.yaml")["jobs"]["update-changelog"]
+        self.assertIn("services/engine", changelog["strategy"]["matrix"]["project"])
+
+    def test_engine_title_scope_and_help(self):
+        final = load(WORKFLOWS / "ci_final_status_check.yaml")["jobs"]["final-status"]
+        script = final["steps"][0]["run"]
+        for scope, expected in [("engine", 0), ("not-engine", 1)]:
+            result = subprocess.run(
+                ["bash", "-c", "PR_TITLE=$1\n" + script, "bash", f"feat({scope}): test"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+            if expected:
+                self.assertIn("docs, engine, examples", result.stdout)
+
     def test_go_vulnerability_scan_policies(self):
         go_checks = (REPO / "nixops/lib/go/go.nix").read_text()
         self.assertIn(

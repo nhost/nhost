@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
 	sub "github.com/nhost/nhost/services/constellation/subscription"
 )
@@ -19,6 +18,7 @@ import (
 // 2. Rebuilds the cohort map after each poll (to reflect cursor advancement)
 // 3. Handles new subscribers arriving during a poll specially (separate cohort for initial data).
 type streamCohortManager struct {
+	polls           *pollGroup
 	executor        QueryExecutor
 	roots           QueryBuilder
 	cohorts         map[string]*streamCohort
@@ -45,6 +45,7 @@ func newStreamCohortManager(
 	}
 
 	return &streamCohortManager{
+		polls:             newPollGroup(),
 		executor:          executor,
 		roots:             roots,
 		cohorts:           make(map[string]*streamCohort),
@@ -72,15 +73,15 @@ func (m *streamCohortManager) addSubscription(
 	}
 
 	key := newStreamCohortKey(
-		req.QueryString,
-		req.Role,
-		req.OperationName,
-		variablesHash,
-		cursorValues,
+		req.QueryString, req.Role, req.OperationName, variablesHash, cursorValues,
 	)
 	keyStr := key.String()
 
 	m.mu.Lock()
+	if m.polls.ctx.Err() != nil {
+		m.mu.Unlock()
+		return nil, errShuttingDown
+	}
 
 	c, exists := m.cohorts[keyStr]
 	if !exists {
@@ -105,12 +106,7 @@ func (m *streamCohortManager) addSubscription(
 	m.subscriptionIndex[req.ID] = keyStr
 
 	if !exists {
-		// Polling outlives any single subscriber; termination flows through
-		// c.stopChannel() instead of context cancellation. Detaching from the
-		// caller's ctx prevents the first subscriber's disconnect from failing
-		// in-flight polls and broadcasting "context canceled" to remaining
-		// cohort members.
-		go m.pollCohort(context.Background(), c) //nolint:contextcheck,gosec // G118
+		m.polls.launch(func(ctx context.Context) { m.pollCohort(ctx, c) })
 
 		logger.DebugContext(
 			ctx, "created new stream cohort",
@@ -133,7 +129,7 @@ func (m *streamCohortManager) addSubscription(
 
 // removeSubscription removes a subscription from its cohort.
 func (m *streamCohortManager) removeSubscription(ctx context.Context, subID string) {
-	logger := oapimw.LoggerFromContext(ctx)
+	logger := subscriptionLogger(ctx, m.logger)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -199,11 +195,10 @@ func (m *streamCohortManager) pollCohort(ctx context.Context, c *streamCohort) {
 	// Execute immediately on start
 	m.executeAndRebuild(ctx, c, logger)
 
-	// Polling runs under context.Background() (see findOrCreateCohort), so
-	// ctx.Done() can never fire here — termination always comes through
-	// c.stopChannel() (Handler.Shutdown or the empty-cohort cleanup below).
 	for {
 		select {
+		case <-ctx.Done():
+			return
 		case <-c.stopChannel():
 			logger.DebugContext(
 				ctx, "stream cohort polling stopped",
@@ -216,6 +211,11 @@ func (m *streamCohortManager) pollCohort(ctx context.Context, c *streamCohort) {
 			// Check emptiness under the manager lock to prevent TOCTOU
 			// races where a subscription is added between isEmpty() and delete().
 			m.mu.Lock()
+			if m.cohorts[c.key.String()] != c {
+				m.mu.Unlock()
+				return
+			}
+
 			if c.isEmpty() {
 				delete(m.cohorts, c.key.String())
 				m.mu.Unlock()
@@ -280,6 +280,10 @@ func (m *streamCohortManager) executeAndRebuild(
 		logger,
 	)
 	if err != nil {
+		if ctx.Err() != nil {
+			return
+		}
+
 		wrapped := fmt.Errorf("executing stream subscription poll: %w", err)
 
 		logger.ErrorContext(
@@ -681,6 +685,9 @@ func (m *streamCohortManager) rebuildCohortMap(
 	defer m.mu.Unlock()
 
 	oldKeyStr := c.key.String()
+	if m.cohorts[oldKeyStr] != c {
+		return
+	}
 
 	// Variables hash stays the same — only the cursor changes.
 	newKey := streamCohortKey{
@@ -803,6 +810,10 @@ func (m *streamCohortManager) processNewSubscribers(
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	if m.polls.ctx.Err() != nil {
+		return
+	}
+
 	newSubs := c.extractNewSubscribers()
 	if len(newSubs) == 0 {
 		return
@@ -902,9 +913,7 @@ func (m *streamCohortManager) attachOrCreateCohortForCursor(
 
 	m.cohorts[keyStr] = nc
 
-	// Detach polling from the caller's ctx — see addSubscription for the
-	// rationale.
-	go m.pollCohort(context.Background(), nc) //nolint:contextcheck,gosec // G118: see comment above
+	m.polls.launch(func(ctx context.Context) { m.pollCohort(ctx, nc) })
 
 	logger.DebugContext(
 		ctx, "created new stream cohort for new subscribers",
@@ -914,21 +923,22 @@ func (m *streamCohortManager) attachOrCreateCohortForCursor(
 	)
 }
 
-// shutdown gracefully shuts down all stream cohorts.
-func (m *streamCohortManager) shutdown(ctx context.Context) {
-	logger := oapimw.LoggerFromContext(ctx)
-
+// stopPolling seals subscription admission and signals pollers without joining.
+func (m *streamCohortManager) stopPolling(ctx context.Context) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	logger.InfoContext(
+	m.logger.InfoContext(
 		ctx, "shutting down stream cohort manager",
 		slog.Int("cohorts", len(m.cohorts)),
 	)
 
+	// Close subscriber channels before cancellation can wake in-flight polls.
 	for _, c := range m.cohorts {
 		c.stop()
 	}
+
+	m.polls.cancel()
 
 	m.cohorts = make(map[string]*streamCohort)
 	m.subscriptionIndex = make(map[string]string)

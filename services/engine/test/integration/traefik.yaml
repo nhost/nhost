@@ -1,0 +1,30 @@
+http:
+  routers:
+    auth:
+      rule: Host(`auth.localhost`)
+      middlewares: [auth-prefix, engine-ingress]
+      service: engine
+    storage:
+      rule: Host(`storage.localhost`) && PathPrefix(`/v1`)
+      middlewares: [storage-prefix, engine-ingress]
+      service: engine
+    graphql:
+      rule: Host(`graphql.localhost`)
+      middlewares: [graphql-prefix, engine-ingress]
+      service: engine
+  middlewares:
+    auth-prefix:
+      addPrefix: {prefix: /auth}
+    storage-prefix:
+      addPrefix: {prefix: /storage}
+    graphql-prefix:
+      addPrefix: {prefix: /graphql}
+    engine-ingress:
+      headers:
+        customRequestHeaders:
+          X-Nhost-Engine-Ingress: '1'
+  services:
+    engine:
+      loadBalancer:
+        servers:
+          - url: http://engine:8000

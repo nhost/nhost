@@ -22,6 +22,7 @@ const defaultPollingInterval = 1 * time.Second
 // This manager handles non-stream (live query) subscriptions.
 // For stream subscriptions, use streamCohortManager instead.
 type cohortManager struct {
+	polls             *pollGroup
 	executor          QueryExecutor
 	roots             QueryBuilder
 	cohorts           map[string]*cohort
@@ -47,6 +48,7 @@ func newCohortManager(
 	}
 
 	return &cohortManager{
+		polls:             newPollGroup(),
 		executor:          executor,
 		roots:             roots,
 		cohorts:           make(map[string]*cohort),
@@ -76,8 +78,12 @@ func (m *cohortManager) addSubscription(
 	baseKey := newCohortKey(req.QueryString, req.Role, req.OperationName, variablesHash)
 
 	m.mu.Lock()
+	if m.polls.ctx.Err() != nil {
+		m.mu.Unlock()
+		return nil, errShuttingDown
+	}
 
-	c := m.findOrCreateCohort(ctx, baseKey, req, logger)
+	c, created := m.findOrCreateCohort(ctx, baseKey, req, logger)
 
 	// Create and add subscription while still holding the manager lock
 	// to prevent races with removeSubscription and pollCohort cleanup.
@@ -88,7 +94,11 @@ func (m *cohortManager) addSubscription(
 	)
 
 	c.addSubscription(cohortSub)
+
 	m.subscriptionIndex[req.ID] = c.key.String()
+	if created {
+		m.polls.launch(func(ctx context.Context) { m.pollCohort(ctx, c) })
+	}
 
 	m.mu.Unlock()
 
@@ -111,7 +121,7 @@ func (m *cohortManager) findOrCreateCohort(
 	baseKey cohortKey,
 	req sub.Request,
 	logger *slog.Logger,
-) *cohort {
+) (*cohort, bool) {
 	for suffix := 0; ; suffix++ {
 		key := baseKey
 		if suffix > 0 {
@@ -125,9 +135,6 @@ func (m *cohortManager) findOrCreateCohort(
 			c = newCohort(key, req.Operation, req.Fragments, req.OperationName)
 			m.cohorts[keyStr] = c
 
-			// Use background context so polling continues even when the first subscriber disconnects.
-			go m.pollCohort(context.Background(), c) //nolint:contextcheck,gosec // G118
-
 			if suffix == 0 {
 				logger.DebugContext(
 					ctx, "created new cohort",
@@ -140,18 +147,18 @@ func (m *cohortManager) findOrCreateCohort(
 				)
 			}
 
-			return c
+			return c, true
 		}
 
 		if c.size() < maxCohortSize {
-			return c
+			return c, false
 		}
 	}
 }
 
 // removeSubscription removes a subscription from its cohort.
 func (m *cohortManager) removeSubscription(ctx context.Context, subID string) {
-	logger := oapimw.LoggerFromContext(ctx)
+	logger := subscriptionLogger(ctx, m.logger)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -213,11 +220,10 @@ func (m *cohortManager) pollCohort(ctx context.Context, c *cohort) {
 	// Execute immediately on start
 	m.executeAndNotifyCohort(ctx, c, logger)
 
-	// Polling runs under context.Background() (see findOrCreateCohort), so
-	// ctx.Done() can never fire here — termination always comes through
-	// c.stopChannel() (Handler.Shutdown or the empty-cohort cleanup below).
 	for {
 		select {
+		case <-ctx.Done():
+			return
 		case <-c.stopChannel():
 			logger.DebugContext(
 				ctx, "cohort polling stopped",
@@ -229,6 +235,11 @@ func (m *cohortManager) pollCohort(ctx context.Context, c *cohort) {
 			// Check emptiness under the manager lock to prevent TOCTOU
 			// races where a subscription is added between isEmpty() and delete().
 			m.mu.Lock()
+			if m.cohorts[c.key.String()] != c {
+				m.mu.Unlock()
+				return
+			}
+
 			if c.isEmpty() {
 				delete(m.cohorts, c.key.String())
 				m.mu.Unlock()
@@ -273,6 +284,10 @@ func (m *cohortManager) executeAndNotifyCohort(
 
 	results, err := m.executor.ExecuteMultiplexedQuery(ctx, op, subIDs, sessionVarArrays, logger)
 	if err != nil {
+		if ctx.Err() != nil {
+			return
+		}
+
 		wrapped := fmt.Errorf("executing subscription poll: %w", err)
 
 		logger.ErrorContext(
@@ -415,21 +430,22 @@ func (m *cohortManager) getOrBuildSQL(
 	return op, nil
 }
 
-// shutdown gracefully shuts down all cohorts.
-func (m *cohortManager) shutdown(ctx context.Context) {
-	logger := oapimw.LoggerFromContext(ctx)
-
+// stopPolling seals subscription admission and signals pollers without joining.
+func (m *cohortManager) stopPolling(ctx context.Context) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	logger.InfoContext(
+	m.logger.InfoContext(
 		ctx, "shutting down cohort manager",
 		slog.Int("cohorts", len(m.cohorts)),
 	)
 
+	// Close subscriber channels before cancellation can wake in-flight polls.
 	for _, c := range m.cohorts {
 		c.stop()
 	}
+
+	m.polls.cancel()
 
 	m.cohorts = make(map[string]*cohort)
 	m.subscriptionIndex = make(map[string]string)
@@ -438,4 +454,14 @@ func (m *cohortManager) shutdown(ctx context.Context) {
 // computeDataHash computes an xxhash of the data for change detection.
 func computeDataHash(data []byte) string {
 	return strconv.FormatUint(xxhash.Sum64(data), 16)
+}
+
+func subscriptionLogger(ctx context.Context, manager *slog.Logger) *slog.Logger {
+	// LoggerFromContext returns the process default when no request logger is present.
+	logger := oapimw.LoggerFromContext(ctx)
+	if logger == slog.Default() || logger == nil {
+		return manager
+	}
+
+	return logger
 }

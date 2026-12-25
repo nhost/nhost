@@ -1,0 +1,289 @@
+{
+  "Version": "fixture-auth-version",
+  "APIPrefix": "",
+  "EncryptionKey": "fixture-encryption-key",
+  "Postgres": {
+    "URL": "postgres://postgres:postgres@localhost:5432/local?sslmode=disable",
+    "MigrationsURL": ""
+  },
+  "Hasura": {
+    "GraphQLURL": "",
+    "AdminSecret": "",
+    "JWTSecret": ""
+  },
+  "ServerURL": "",
+  "ClientURL": "",
+  "AllowRedirectURLs": [],
+  "Users": {
+    "ConcealErrors": false,
+    "DisableSignup": false,
+    "DisableNewUsers": false,
+    "DefaultAllowedRoles": [
+      "me"
+    ],
+    "DefaultRole": "user",
+    "DefaultLocale": "en",
+    "AllowedLocales": [
+      "en"
+    ],
+    "GravatarEnabled": true,
+    "GravatarDefault": "blank",
+    "GravatarRating": "g",
+    "PasswordMinLength": 3,
+    "PasswordHIBPEnabled": false,
+    "RequireEmailVerification": true,
+    "EmailPasswordlessEnabled": false,
+    "AllowedEmailDomains": [],
+    "BlockedEmailDomains": [],
+    "AllowedEmails": [],
+    "BlockedEmails": [],
+    "AnonymousUsersEnabled": false
+  },
+  "JWT": {
+    "AccessTokenExpiresIn": 900,
+    "RefreshTokenExpiresIn": 2592000,
+    "Audience": "",
+    "CustomClaims": "",
+    "CustomClaimsDefaults": "",
+    "RequireElevatedClaim": "disabled"
+  },
+  "SMTP": {
+    "Host": "",
+    "Port": 587,
+    "Secure": false,
+    "User": "",
+    "Password": "",
+    "Sender": "",
+    "APIHeader": "",
+    "AuthMethod": "PLAIN",
+    "TemplatesPath": "/app/email-templates"
+  },
+  "SMS": {
+    "Provider": "twilio",
+    "DevOutputDir": "",
+    "Twilio": {
+      "AccountSID": "",
+      "AuthToken": "",
+      "MessagingServiceID": ""
+    },
+    "Modica": {
+      "Username": "",
+      "Password": ""
+    },
+    "Generic": {
+      "URL": "",
+      "ContentType": "application/json",
+      "Headers": "{}",
+      "BodyTemplate": "",
+      "Timeout": 10000000000
+    }
+  },
+  "OTP": {
+    "EmailEnabled": false,
+    "SMSEnabled": false
+  },
+  "WebAuthn": {
+    "Enabled": false,
+    "RPID": "",
+    "RPName": "",
+    "RPOrigins": [],
+    "AttestationTimeout": 0
+  },
+  "TOTP": {
+    "Enabled": false,
+    "Issuer": "auth"
+  },
+  "IDToken": {
+    "AppleAudience": [],
+    "GoogleAudience": []
+  },
+  "OAuth": {
+    "DisableAutoSignup": false,
+    "Google": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "openid",
+        "email",
+        "profile"
+      ]
+    },
+    "GitHub": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "user:email"
+      ],
+      "AuthorizationURL": "https://github.com/login/oauth/authorize",
+      "TokenURL": "https://github.com/login/oauth/access_token",
+      "UserProfileURL": "https://api.github.com/user"
+    },
+    "Apple": {
+      "Enabled": false,
+      "ClientID": "",
+      "Scope": [
+        "name",
+        "email"
+      ],
+      "TeamID": "",
+      "KeyID": "",
+      "PrivateKey": ""
+    },
+    "LinkedIn": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "openid",
+        "profile",
+        "email"
+      ]
+    },
+    "Discord": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "identify",
+        "email"
+      ]
+    },
+    "Spotify": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "user-read-email",
+        "user-read-private"
+      ]
+    },
+    "Twitch": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "user:read:email"
+      ]
+    },
+    "GitLab": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "read_user"
+      ]
+    },
+    "Bitbucket": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "account"
+      ]
+    },
+    "WorkOS": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "DefaultOrganization": "",
+      "DefaultConnection": "",
+      "DefaultDomain": ""
+    },
+    "AzureAD": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "email",
+        "profile",
+        "openid",
+        "offline_access"
+      ],
+      "Tenant": "common"
+    },
+    "EntraID": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "email",
+        "profile",
+        "openid",
+        "offline_access"
+      ],
+      "Tenant": "common"
+    },
+    "Facebook": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "email"
+      ]
+    },
+    "WindowsLive": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "wl.basic",
+        "wl.emails"
+      ]
+    },
+    "Strava": {
+      "Enabled": false,
+      "ClientID": "",
+      "ClientSecret": "",
+      "Scope": [
+        "profile:read_all"
+      ]
+    },
+    "Twitter": {
+      "Enabled": false,
+      "ConsumerKey": "",
+      "ConsumerSecret": ""
+    }
+  },
+  "OAuth2Provider": {
+    "Enabled": false,
+    "LoginURL": "",
+    "AccessTokenTTL": 900,
+    "RefreshTokenTTL": 2592000,
+    "CIMDEnabled": false,
+    "CIMDAllowInsecureTransport": false
+  },
+  "RateLimit": {
+    "Enabled": false,
+    "EmailIsGlobal": false,
+    "MemcacheServer": "",
+    "MemcachePrefix": "",
+    "Global": {
+      "Burst": 100,
+      "Interval": 60000000000
+    },
+    "Email": {
+      "Burst": 10,
+      "Interval": 3600000000000
+    },
+    "SMS": {
+      "Burst": 10,
+      "Interval": 3600000000000
+    },
+    "BruteForce": {
+      "Burst": 10,
+      "Interval": 300000000000
+    },
+    "Signups": {
+      "Burst": 10,
+      "Interval": 300000000000
+    },
+    "OAuth2Server": {
+      "Burst": 100,
+      "Interval": 300000000000
+    }
+  },
+  "TurnstileSecret": "",
+  "EnableChangeEnv": false
+}

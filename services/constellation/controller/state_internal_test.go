@@ -1,12 +1,15 @@
 package controller
 
 import (
+	"bytes"
 	"context"
 	"log/slog"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/nhost/nhost/services/constellation/connector"
@@ -78,9 +81,10 @@ func TestControllerState_CloseConnectors(t *testing.T) {
 			"db1": conn1,
 			"db2": conn2,
 		},
+		done: make(chan struct{}),
 	}
 
-	state.closeConnectors()
+	state.shutdown(t.Context())
 }
 
 // --- swapState tests ------------------------------------------------------
@@ -175,6 +179,65 @@ func TestSwapState_WaitsForInflightRequestBeforeClosingConnectors(t *testing.T) 
 	}
 }
 
+func TestSwapState_RetirementTimeoutWarnsWithoutClosingConnectors(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		const warning = "retired controller snapshot is still shutting down"
+
+		var logs bytes.Buffer
+
+		logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn}))
+		ctrl := gomock.NewController(t)
+
+		closed := make(chan struct{})
+		conn := connectormock.NewMockConnector(ctrl)
+		conn.EXPECT().Close().Do(func() { close(closed) }).Times(1)
+
+		c := &Controller{logger: logger}
+		c.state.Store(&controllerState{
+			connectors: map[string]connector.Connector{"db": conn},
+			done:       make(chan struct{}),
+		})
+
+		_, release := c.acquireState()
+
+		release = sync.OnceFunc(release)
+		defer release()
+
+		c.swapState(t.Context(), &controllerState{done: make(chan struct{})}, logger)
+
+		time.Sleep(retirementWarningAfter + time.Second)
+		synctest.Wait()
+
+		if got := strings.Count(logs.String(), warning); got != 1 {
+			t.Errorf("warnings after retirement timeout = %d, want 1; logs: %q", got, logs.String())
+		}
+
+		time.Sleep(retirementWarningAfter)
+		synctest.Wait()
+
+		if got := strings.Count(logs.String(), warning); got != 1 {
+			t.Errorf("warnings after another timeout = %d, want 1; logs: %q", got, logs.String())
+		}
+
+		select {
+		case <-closed:
+			t.Fatal("retired connector closed while a request still held the state")
+		default:
+		}
+
+		release()
+		synctest.Wait()
+
+		select {
+		case <-closed:
+		default:
+			t.Fatal("retired connector did not close after the request released the state")
+		}
+	})
+}
+
 func TestSwapState_ParentCancellationDoesNotInterruptDrain(t *testing.T) {
 	t.Parallel()
 
@@ -266,7 +329,7 @@ func TestSwapState_ParentCancellationDoesNotInterruptDrain(t *testing.T) {
 	}
 }
 
-func TestShutdownState_WaitsForInflightRequestBeforeClosingConnectors(t *testing.T) {
+func TestClose_SealsBeforeWaitingForHolders(t *testing.T) {
 	t.Parallel()
 
 	ctrl := gomock.NewController(t)
@@ -285,10 +348,24 @@ func TestShutdownState_WaitsForInflightRequestBeforeClosingConnectors(t *testing
 
 	_, release := c.acquireState()
 
+	release = sync.OnceFunc(release)
+	defer release()
+
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	go c.shutdownState(ctx, slog.Default())
+	go c.Close(ctx)
+
+	select {
+	case <-state.done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Close did not signal current state")
+	}
+
+	if acquired, releaseNew := c.acquireState(); acquired != nil {
+		releaseNew()
+		t.Error("Close admitted a new holder while waiting for the original holder")
+	}
 
 	select {
 	case <-closed:
@@ -302,65 +379,6 @@ func TestShutdownState_WaitsForInflightRequestBeforeClosingConnectors(t *testing
 	case <-closed:
 	case <-time.After(2 * time.Second):
 		t.Fatal("connectors were not closed on shutdown after the request released the state")
-	}
-}
-
-func TestControllerState_WaitIdle(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name     string
-		inflight int64
-		timeout  time.Duration
-		release  bool
-	}{
-		{
-			name:     "returns immediately when no request holds the state",
-			inflight: 0,
-			timeout:  time.Minute,
-			release:  false,
-		},
-		{
-			name:     "returns once the last request releases the state",
-			inflight: 1,
-			timeout:  time.Minute,
-			release:  true,
-		},
-		{
-			name:     "returns when the context ends with requests still in flight",
-			inflight: 1,
-			timeout:  50 * time.Millisecond,
-			release:  false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			state := &controllerState{}
-			state.inflight.Store(tt.inflight)
-
-			ctx, cancel := context.WithTimeout(t.Context(), tt.timeout)
-			defer cancel()
-
-			if tt.release {
-				time.AfterFunc(20*time.Millisecond, func() { state.inflight.Add(-1) })
-			}
-
-			returned := make(chan struct{})
-
-			go func() {
-				state.waitIdle(ctx)
-				close(returned)
-			}()
-
-			select {
-			case <-returned:
-			case <-time.After(2 * time.Second):
-				t.Fatal("waitIdle did not return")
-			}
-		})
 	}
 }
 
@@ -445,16 +463,70 @@ func TestAcquireState_ConcurrentReloadsNeverExposeClosedConnectors(t *testing.T)
 
 // --- Run tests ------------------------------------------------------------
 
-func TestRun_FileSource_ShutdownOnCancel(t *testing.T) {
+func TestRun_ClosesCurrentStateAfterWatchExits(t *testing.T) {
 	t.Parallel()
 
-	ctrl := gomock.NewController(t)
+	tests := []struct {
+		name        string
+		cancelWatch bool
+	}{
+		{name: "context cancellation", cancelWatch: true},
+		{name: "watch channel closes", cancelWatch: false},
+	}
 
-	handler := subscriptionmock.NewMockHandler(ctrl)
-	handler.EXPECT().Shutdown(gomock.Any())
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	conn := connectormock.NewMockConnector(ctrl)
-	conn.EXPECT().Close()
+			synctest.Test(t, func(t *testing.T) {
+				testRunClosesCurrentState(t, tt.cancelWatch)
+			})
+		})
+	}
+}
+
+func TestRun_ClosesCurrentStateAfterWatchPanic(t *testing.T) {
+	t.Parallel()
+
+	mocks := gomock.NewController(t)
+	conn := connectormock.NewMockConnector(mocks)
+	conn.EXPECT().Close().Times(1)
+
+	panicValue := new(int)
+	source := metadatamock.NewMockSource(mocks)
+	source.EXPECT().
+		Watch(gomock.Any()).
+		DoAndReturn(func(context.Context) <-chan metadata.Update { panic(panicValue) })
+
+	logger := slog.New(slog.DiscardHandler)
+	ctrl := &Controller{source: source, logger: logger}
+	ctrl.state.Store(&controllerState{
+		connectors: map[string]connector.Connector{"db": conn},
+		done:       make(chan struct{}),
+	})
+
+	defer func() {
+		if got := recover(); got != panicValue {
+			t.Errorf("Run panic = %v, want %v", got, panicValue)
+		}
+	}()
+
+	ctrl.Run(t.Context(), logger)
+}
+
+func testRunClosesCurrentState(t *testing.T, cancelWatch bool) {
+	t.Helper()
+
+	mocks := gomock.NewController(t)
+	shutdown := make(chan context.Context, 1)
+	handler := subscriptionmock.NewMockHandler(mocks)
+	handler.EXPECT().Shutdown(gomock.Any()).Do(func(ctx context.Context) {
+		shutdown <- ctx
+	})
+
+	closed := make(chan struct{})
+	conn := connectormock.NewMockConnector(mocks)
+	conn.EXPECT().Close().Do(func() { close(closed) }).Times(1)
 
 	state := &controllerState{
 		subHandlers: map[string]subscription.Handler{"db": handler},
@@ -462,75 +534,80 @@ func TestRun_FileSource_ShutdownOnCancel(t *testing.T) {
 		done:        make(chan struct{}),
 	}
 
-	// Simulate a file source whose Watch channel is already closed.
-	source := metadatamock.NewMockSource(ctrl)
-	ch := make(chan metadata.Update)
-	close(ch)
-	source.EXPECT().Watch(gomock.Any()).Return(ch)
+	updates := make(chan metadata.Update)
+	source := metadatamock.NewMockSource(mocks)
+	source.EXPECT().
+		Watch(gomock.Any()).
+		DoAndReturn(func(ctx context.Context) <-chan metadata.Update {
+			if cancelWatch {
+				context.AfterFunc(ctx, func() { close(updates) })
+			}
 
-	c := &Controller{
-		source: source,
-		logger: slog.Default(),
-	}
+			return updates
+		})
 
-	// Pre-store state so shutdownState tears it down.
+	logger := slog.New(slog.DiscardHandler)
+	c := &Controller{source: source, logger: logger}
 	c.state.Store(state)
+	_, release := c.acquireState()
 
-	ctx, cancel := context.WithCancel(context.Background())
+	release = sync.OnceFunc(release)
+	defer release()
+
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
 
 	done := make(chan struct{})
 	go func() {
-		c.Run(ctx, slog.Default())
+		c.Run(ctx, logger)
 		close(done)
 	}()
 
-	cancel()
+	synctest.Wait()
+
+	if cancelWatch {
+		cancel()
+	} else {
+		close(updates)
+	}
+
+	synctest.Wait()
 
 	select {
 	case <-done:
-	case <-time.After(2 * time.Second):
-		t.Fatal("Run did not return after context cancellation")
-	}
-}
-
-func TestRun_WithSource_ShutdownOnClose(t *testing.T) {
-	t.Parallel()
-
-	ctrl := gomock.NewController(t)
-
-	handler := subscriptionmock.NewMockHandler(ctrl)
-	handler.EXPECT().Shutdown(gomock.Any())
-
-	state := &controllerState{
-		subHandlers: map[string]subscription.Handler{"db": handler},
-		connectors:  map[string]connector.Connector{},
-		done:        make(chan struct{}),
+		t.Fatal("Run returned while a request still held the current state")
+	case <-closed:
+		t.Fatal("Run closed the connector while a request still held the current state")
+	default:
 	}
 
-	ch := make(chan metadata.Update)
-	source := metadatamock.NewMockSource(ctrl)
-	source.EXPECT().Watch(gomock.Any()).Return(ch)
-
-	c := &Controller{
-		source: source,
-		logger: slog.Default(),
+	select {
+	case shutdownCtx := <-shutdown:
+		if _, ok := shutdownCtx.Deadline(); ok || shutdownCtx.Err() != nil {
+			t.Error(
+				"current state shutdown inherited the watch deadline or cancellation",
+			)
+		}
+	default:
+		t.Fatal("Run did not start current state shutdown after the watch exited")
 	}
-	c.state.Store(state)
 
-	done := make(chan struct{})
-	go func() {
-		c.Run(context.Background(), slog.Default())
-		close(done)
-	}()
-
-	// Close the source — Run should return.
-	close(ch)
+	release()
+	synctest.Wait()
 
 	select {
 	case <-done:
-	case <-time.After(2 * time.Second):
-		t.Fatal("Run did not return after source closed")
+	default:
+		t.Fatal("Run did not return after the request released the current state")
 	}
+
+	select {
+	case <-closed:
+	default:
+		t.Fatal("Run returned without closing the current connector")
+	}
+
+	c.Close(ctx) // The mocks expect shutdown and connector close only once.
 }
 
 // TestRun_SuccessfulReloadSwapsStateAndClosesOldConnectors exercises the
@@ -594,13 +671,6 @@ func TestRun_SuccessfulReloadSwapsStateAndClosesOldConnectors(t *testing.T) {
 	}
 	c.state.Store(oldState)
 
-	// Final state-shutdown of whatever state is current at Run exit. We don't
-	// know in advance whether it'll be the old state (no swap happened) or
-	// the new state (swap happened) — the test asserts on the swap below, so
-	// we set up the second state to allow either. Since the swap *should*
-	// occur, the post-swap state has nil subHandlers + nil connectors and
-	// requires no extra mocks for shutdownState.
-
 	ctx, cancel := context.WithCancel(context.Background())
 
 	done := make(chan struct{})
@@ -647,4 +717,87 @@ func TestRun_SuccessfulReloadSwapsStateAndClosesOldConnectors(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run did not return after context cancel")
 	}
+}
+
+func TestRun_WaitsForRetiredConnectors(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		mocks := gomock.NewController(t)
+		oldClosing := make(chan struct{})
+		releaseOld := make(chan struct{})
+
+		release := sync.OnceFunc(func() { close(releaseOld) })
+		defer release()
+
+		oldConn := connectormock.NewMockConnector(mocks)
+		oldConn.EXPECT().Close().Do(func() {
+			close(oldClosing)
+			<-releaseOld
+		})
+
+		currentClosed := make(chan struct{})
+		currentConn := connectormock.NewMockConnector(mocks)
+		currentConn.EXPECT().Close().Do(func() { close(currentClosed) })
+
+		updates := make(chan metadata.Update)
+		src := metadatamock.NewMockSource(mocks)
+		src.EXPECT().Watch(gomock.Any()).Return(updates)
+
+		logger := slog.New(slog.DiscardHandler)
+		c := &Controller{logger: logger, source: src}
+		c.state.Store(&controllerState{
+			connectors: map[string]connector.Connector{"old": oldConn}, done: make(chan struct{}),
+		})
+		c.swapState(t.Context(), &controllerState{
+			connectors: map[string]connector.Connector{
+				"current": currentConn,
+			},
+			done: make(chan struct{}),
+		}, logger)
+
+		done := make(chan struct{})
+		go func() {
+			c.Run(t.Context(), logger)
+			close(done)
+		}()
+
+		synctest.Wait()
+
+		select {
+		case <-oldClosing:
+		default:
+			t.Fatal("retired connector did not begin closing")
+		}
+
+		close(updates)
+		synctest.Wait()
+
+		select {
+		case <-currentClosed:
+			t.Fatal("Run closed the current connector during retirement")
+		default:
+		}
+
+		select {
+		case <-done:
+			t.Fatal("Run returned while the retired connector was closing")
+		default:
+		}
+
+		release()
+		synctest.Wait()
+
+		select {
+		case <-done:
+		default:
+			t.Fatal("Run did not return after the retired connector closed")
+		}
+
+		select {
+		case <-currentClosed:
+		default:
+			t.Fatal("Run returned without closing the current connector")
+		}
+	})
 }
