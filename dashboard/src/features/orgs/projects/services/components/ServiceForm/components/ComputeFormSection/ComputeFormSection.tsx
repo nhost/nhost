@@ -9,23 +9,21 @@ import {
   MIN_SERVICES_MEM,
 } from '@/features/orgs/projects/resources/settings/utils/resourceSettingsValidationSchema';
 import type { ServiceFormValues } from '@/features/orgs/projects/services/components/ServiceForm/ServiceFormTypes';
-import { isNotEmptyValue } from '@/lib/utils';
+import { RESOURCE_VCPU_MULTIPLIER } from '@/utils/constants/common';
+
+const MEMORY_STEP = 128;
 
 interface ComputeFormSectionProps {
   showTooltip?: boolean;
 }
 
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
-export default function ComputeFormSection({
-  showTooltip = false,
-}: ComputeFormSectionProps) {
-  const { setValue } = useFormContext<ServiceFormValues>();
+function useServiceCompute() {
+  const { setValue, control } = useFormContext<ServiceFormValues>();
+  const { memory, cpu } = useWatch({ control, name: 'compute' });
 
-  const formValues = useWatch<ServiceFormValues>();
-
-  const updateMemory = (memory: number) => {
+  function updateMemory(value: number) {
     const boundedMemory = Math.min(
-      Math.max(memory, MIN_SERVICES_MEM),
+      Math.max(value, MIN_SERVICES_MEM),
       MAX_SERVICES_MEM,
     );
 
@@ -35,40 +33,21 @@ export default function ComputeFormSection({
     setValue('compute.cpu', Math.floor(boundedMemory / MEM_CPU_RATIO), {
       shouldDirty: true,
     });
-  };
+  }
 
-  const handleSliderUpdate = (value: string) => {
-    const updatedMem = parseFloat(value);
+  return { memory, cpu, updateMemory };
+}
 
-    if (Number.isNaN(updatedMem) || updatedMem < MIN_SERVICES_MEM) {
-      return;
-    }
-
-    updateMemory(updatedMem);
-  };
-
-  const incrementCompute = () => {
-    const memory = formValues.compute?.memory;
-    if (isNotEmptyValue(memory)) {
-      updateMemory(memory + 128);
-    }
-  };
-
-  const decrementCompute = () => {
-    const memory = formValues.compute?.memory;
-    if (isNotEmptyValue(memory)) {
-      updateMemory(memory - 128);
-    }
-  };
-
-  const memoryValue = Number(formValues.compute?.memory ?? MIN_SERVICES_MEM);
+export default function ComputeFormSection({
+  showTooltip = false,
+}: ComputeFormSectionProps) {
+  const { memory, cpu, updateMemory } = useServiceCompute();
 
   return (
     <div className="space-y-4 rounded border-1 p-4">
       <div className="flex flex-row items-center space-x-2">
         <h4 className="font-semibold">
-          vCPUs: {(formValues.compute?.cpu ?? 0) / 1000} / Memory:{' '}
-          {formValues.compute?.memory ?? ''}
+          vCPUs: {cpu / RESOURCE_VCPU_MULTIPLIER} / Memory: {memory} MiB
         </h4>
 
         {showTooltip && (
@@ -88,37 +67,31 @@ export default function ComputeFormSection({
 
       <div className="flex flex-row items-center justify-between space-x-4">
         <Button
-          disabled={
-            isNotEmptyValue(formValues.compute?.memory) &&
-            formValues.compute.memory <= MIN_SERVICES_MEM
-          }
+          disabled={memory <= MIN_SERVICES_MEM}
           variant="outline"
           size="icon"
           aria-label="Decrease compute"
-          onClick={decrementCompute}
+          onClick={() => updateMemory(memory - MEMORY_STEP)}
         >
           <ArrowLeftIcon className="h-4 w-4" />
         </Button>
 
         <input
           type="range"
-          value={memoryValue}
-          onChange={(event) => handleSliderUpdate(event.target.value)}
+          value={memory}
+          onChange={(event) => updateMemory(event.currentTarget.valueAsNumber)}
           max={MAX_SERVICES_MEM}
           min={MIN_SERVICES_MEM}
-          step={256}
+          step={MEMORY_STEP}
           aria-label="Compute resources"
           className="h-2 w-full cursor-pointer accent-primary"
         />
         <Button
-          disabled={
-            isNotEmptyValue(formValues.compute?.memory) &&
-            formValues.compute.memory >= MAX_SERVICES_MEM
-          }
+          disabled={memory >= MAX_SERVICES_MEM}
           variant="outline"
           size="icon"
           aria-label="Increase compute"
-          onClick={incrementCompute}
+          onClick={() => updateMemory(memory + MEMORY_STEP)}
         >
           <ArrowRightIcon className="h-4 w-4" />
         </Button>

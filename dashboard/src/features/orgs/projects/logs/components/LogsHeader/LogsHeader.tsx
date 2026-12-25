@@ -1,7 +1,6 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { subMinutes } from 'date-fns';
 import { SearchIcon } from 'lucide-react';
-import { useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import * as Yup from 'yup';
 import { Form } from '@/components/form/Form';
@@ -9,8 +8,6 @@ import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { LogsRegexFilter } from '@/features/orgs/projects/common/components/LogsRegexFilter';
 import { LogsServiceFilter } from '@/features/orgs/projects/common/components/LogsServiceFilter';
 import { LogsRangeSelector } from '@/features/orgs/projects/logs/components/LogsRangeSelector';
-import { CoreLogService } from '@/features/orgs/projects/logs/utils/constants/services';
-import { DEFAULT_LOG_INTERVAL } from '@/utils/constants/common';
 
 export const validationSchema = Yup.object({
   from: Yup.string().required(),
@@ -23,6 +20,7 @@ export const validationSchema = Yup.object({
 export type LogsFilterFormValues = Yup.InferType<typeof validationSchema>;
 
 interface LogsHeaderProps {
+  filters: LogsFilterFormValues;
   /**
    * This is used to indicate that a query is currently inflight
    */
@@ -40,18 +38,13 @@ interface LogsHeaderProps {
 }
 
 export default function LogsHeader({
+  filters,
   loading,
   onSubmitFilterValues,
   onRefetch,
 }: LogsHeaderProps) {
   const form = useForm<LogsFilterFormValues>({
-    defaultValues: {
-      from: subMinutes(new Date(), DEFAULT_LOG_INTERVAL).toISOString(),
-      to: new Date().toISOString(),
-      regexFilter: '',
-      service: CoreLogService.ALL,
-      interval: DEFAULT_LOG_INTERVAL,
-    },
+    values: filters,
     resolver: yupResolver(validationSchema),
     reValidateMode: 'onSubmit',
   });
@@ -59,14 +52,7 @@ export default function LogsHeader({
 
   const isNotDirty = Object.keys(formState.dirtyFields).length === 0;
 
-  const { register, watch, getValues, setValue, control } = form;
-
-  const service = watch('service');
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: need to run this hook when service changes
-  useEffect(() => {
-    onSubmitFilterValues(getValues());
-  }, [service, getValues, onSubmitFilterValues]);
+  const { register, getValues, setValue, control } = form;
 
   const handleSubmit = (values: LogsFilterFormValues) => {
     // If there's an interval set, recalculate the dates
@@ -103,9 +89,13 @@ export default function LogsHeader({
           onSubmit={handleSubmit}
           className="grid w-full grid-flow-row items-center gap-2 md:w-[initial] md:grid-flow-col md:gap-3 lg:justify-end"
         >
-          <div className="flex flex-row gap-2">
-            <div className="w-60 shrink-0">
-              <LogsServiceFilter control={control} name="service" />
+          <div className="flex min-w-0 flex-col gap-2 xs+:flex-row">
+            <div className="min-w-0 xs+:w-60 xs+:shrink-0">
+              <LogsServiceFilter
+                control={control}
+                name="service"
+                onChange={() => onSubmitFilterValues(getValues())}
+              />
             </div>
             <div className="min-w-40 flex-1">
               <LogsRangeSelector onSubmitFilterValues={onSubmitFilterValues} />
