@@ -1,15 +1,6 @@
 import type { MetricSeries } from '@/features/orgs/projects/common/metrics/types';
 
-export interface NhostFunction {
-  path: string;
-  route: string;
-  runtime: string;
-  checksum?: string;
-  createdAt: string;
-  updatedAt: string;
-  functionName: string;
-  createdWithCommitSha?: string;
-}
+export type { NhostFunction } from '@/features/orgs/projects/common/types/nhostFunction';
 
 export const HTTP_METHODS = [
   'GET',

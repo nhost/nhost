@@ -123,10 +123,7 @@ export interface HasuraMetadata {
 /**
  * Represents an SQL query result.
  */
-export interface QueryResult<T> {
-  result: T;
-  result_type: string;
-}
+export type { QueryResult } from '@/features/orgs/projects/common/types/queryResponse';
 
 /**
  * Represents an SQL DELETE operation's result.
@@ -138,25 +135,7 @@ export interface AffectedRowsResult {
 /**
  * Represents an error returned by Hasura's schema API.
  */
-export interface QueryError {
-  code: string;
-  error: string;
-  path: string;
-  message?: string;
-  internal?: {
-    // biome-ignore lint/suspicious/noExplicitAny: TODO
-    arguments: any[];
-    prepared: boolean;
-    statement: string;
-    error: {
-      exec_status: string;
-      message: string;
-      status_code: string;
-      hint?: string;
-      description?: string;
-    };
-  };
-}
+export type { QueryError } from '@/features/orgs/projects/common/types/queryResponse';
 
 /**
  * Represents an error returned by Hasura's metadata API.
