@@ -79,6 +79,7 @@ Nhost Auth enforces several security measures when fetching client metadata:
 
 - The `client_id` URL must use **HTTPS** (HTTP is only allowed in development)
 - The URL must have a non-trivial path, no fragment, no credentials, and no dot segments
+- The `client_id` URL must return the metadata document with `200 OK`. Nhost Auth does not follow HTTP redirects.
 - **Private and loopback IP addresses are blocked** (SSRF protection)
 - DNS rebinding protection is enforced
 - Metadata is **cached for 1 hour** to avoid excessive fetching

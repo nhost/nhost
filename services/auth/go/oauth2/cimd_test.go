@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -535,6 +536,70 @@ func TestFetchCIMDMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 	})
 }
 
+func serveCIMDRedirect(t *testing.T, mux *http.ServeMux, status int, clientID string) {
+	t.Helper()
+
+	var targetRequests atomic.Int32
+
+	mux.Handle("/client.json", http.RedirectHandler("/target", status))
+	mux.HandleFunc("/target", func(w http.ResponseWriter, _ *http.Request) {
+		targetRequests.Add(1)
+		writeCIMDResponse(t, w, map[string]any{
+			"client_id":     clientID,
+			"redirect_uris": []string{"http://127.0.0.1/callback"},
+		})
+	})
+
+	t.Cleanup(func() {
+		if got := targetRequests.Load(); got != 0 {
+			t.Errorf("redirect target received %d requests, want 0", got)
+		}
+	})
+}
+
+func checkCIMDRedirectError(t *testing.T, got *oauth2.Error) {
+	t.Helper()
+
+	want := &oauth2.Error{
+		Err:         "invalid_client",
+		Description: "Client metadata document returned non-200 status",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("error mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestFetchCIMDMetadataRejectsRedirects(t *testing.T) {
+	t.Parallel()
+
+	for _, status := range []int{
+		http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther,
+		http.StatusTemporaryRedirect, http.StatusPermanentRedirect,
+	} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			t.Parallel()
+
+			mux := http.NewServeMux()
+
+			server := httptest.NewTLSServer(mux)
+			defer server.Close()
+
+			clientID := server.URL + "/client.json"
+			serveCIMDRedirect(t, mux, status, clientID)
+
+			client := server.Client()
+			_, gotErr := oauth2.FetchCIMDMetadata(
+				t.Context(), client, clientID, slog.Default(),
+			)
+			checkCIMDRedirectError(t, gotErr)
+
+			if client.CheckRedirect != nil {
+				t.Error("FetchCIMDMetadata changed the supplied client's CheckRedirect")
+			}
+		})
+	}
+}
+
 // rewriteTransport rewrites requests from a fake external HTTPS URL to a local
 // test server, allowing tests to use non-loopback client_id URLs that pass SSRF
 // validation while still hitting an httptest server.
@@ -841,6 +906,50 @@ func TestResolveCIMDClient(t *testing.T) { //nolint:maintidx
 			if tc.expectedErr == nil && got.ClientID != tc.clientID {
 				t.Errorf("expected client_id %q, got %q", tc.clientID, got.ClientID)
 			}
+		})
+	}
+}
+
+func TestResolveCIMDClientRejectsRedirects(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name          string
+		allowInsecure bool
+	}{
+		{name: "default", allowInsecure: false},
+		{name: "insecure transport", allowInsecure: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			mux := http.NewServeMux()
+
+			server := httptest.NewTLSServer(mux)
+			defer server.Close()
+
+			var client *http.Client
+
+			clientID := server.URL + "/client.json"
+			if !tc.allowInsecure {
+				clientID = "https://192.0.2.1/client.json"
+				client = newTestClientWithRewrite(server)
+			}
+
+			serveCIMDRedirect(t, mux, http.StatusFound, clientID)
+
+			db := mock.NewMockDBClient(gomock.NewController(t))
+			db.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), clientID).
+				Return(sql.AuthOauth2Client{}, pgx.ErrNoRows)
+
+			provider := oauth2.NewProvider(
+				db, nil, nil, nil,
+				oauth2.Config{CIMDEnabled: true, CIMDAllowInsecureTransport: tc.allowInsecure},
+				client,
+			)
+			_, gotErr := provider.ResolveCIMDClient(t.Context(), clientID, slog.Default())
+			checkCIMDRedirectError(t, gotErr)
 		})
 	}
 }

@@ -26,11 +26,7 @@ const (
 	schemeHTTPS         = "https"
 )
 
-var (
-	errPrivateIP   = errors.New("resolved IP is a private/loopback address")
-	errTooManyRdir = errors.New("too many redirects")
-	errNonHTTPS    = errors.New("redirect to non-HTTPS URL")
-)
+var errPrivateIP = errors.New("resolved IP is a private/loopback address")
 
 type CIMDMetadata struct {
 	ClientID                string   `json:"client_id"`
@@ -213,7 +209,13 @@ func FetchCIMDMetadata(
 
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := httpClient.Do(req)
+	// Section 4 of the CIMD specification forbids following redirects.
+	client := *httpClient
+	client.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
+
+	resp, err := client.Do(req)
 	if err != nil {
 		logger.WarnContext(
 			ctx, "error fetching CIMD metadata", slog.String("url", clientIDURL), logError(err),
@@ -257,12 +259,7 @@ func FetchCIMDMetadata(
 		}
 	}
 
-	metadata, oauthErr := parseCIMDMetadata(ctx, body, clientIDURL, logger)
-	if oauthErr != nil {
-		return nil, oauthErr
-	}
-
-	return metadata, nil
+	return parseCIMDMetadata(ctx, body, clientIDURL, logger)
 }
 
 // matchRedirectURI checks if redirectURI matches any of the registered URIs.
@@ -535,18 +532,6 @@ func newSafeHTTPClient() *http.Client {
 	return &http.Client{ //nolint:exhaustruct
 		Transport: transport,
 		Timeout:   CIMDFetchTimeout,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			const maxRedirects = 3
-			if len(via) >= maxRedirects {
-				return fmt.Errorf("%w (max %d)", errTooManyRdir, maxRedirects)
-			}
-
-			if req.URL.Scheme != schemeHTTPS {
-				return fmt.Errorf("%w: %s", errNonHTTPS, req.URL.String())
-			}
-
-			return nil
-		},
 	}
 }
 
