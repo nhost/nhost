@@ -64,6 +64,9 @@ func TestInterMediateRepresentationRender(t *testing.T) {
 		{
 			name: "deepobject-map.yaml",
 		},
+		{
+			name: "operation-flags.yaml",
+		},
 	}
 
 	for _, tc := range cases {
