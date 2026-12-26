@@ -111,7 +111,7 @@ export default function PATSettings() {
                 // while the dialog fades out.
                 onClick={() => setTokenCreated(false)}
               >
-                <PlusIcon className="mr-2 h-4 w-4" />
+                <PlusIcon className="h-4 w-4" />
                 Create personal access token
               </Button>
             </DialogTrigger>

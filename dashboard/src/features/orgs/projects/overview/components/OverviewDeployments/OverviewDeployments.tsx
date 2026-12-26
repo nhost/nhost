@@ -32,7 +32,7 @@ function OverviewDeploymentsTopBar() {
         underline="none"
       >
         View all
-        <ChevronRightIcon className="ml-1 inline-block h-4 w-4" />
+        <ChevronRightIcon className="inline-block h-4 w-4" />
       </NavLink>
     </div>
   );
@@ -168,7 +168,7 @@ export default function OverviewDeployments() {
           action={
             <div className="flex flex-row place-content-between rounded-lg lg:w-[230px]">
               <Button className="w-full" onClick={openGitHubModal}>
-                <GitHubIcon className="mr-1.5 h-4 w-4 self-center" />
+                <GitHubIcon className="h-4 w-4 self-center" />
                 Connect to GitHub
               </Button>
             </div>
