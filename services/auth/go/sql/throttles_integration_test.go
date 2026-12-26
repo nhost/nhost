@@ -13,14 +13,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nhost/nhost/services/auth/go/migrations"
 	"github.com/nhost/nhost/services/auth/go/sql"
 )
 
 const (
-	throttleTimeout = 30 * time.Second
+	databaseTimeout = 30 * time.Second
 	throttleKey     = "totp"
 	otherKey        = "other"
 	// throttleStep and throttleWindow allow throttleBurst attempts at once, then
@@ -33,9 +32,9 @@ const (
 	throttleSlack = 10
 )
 
-// openThrottleDatabase creates a migrated database for the test and returns a
+// openTestDatabase creates a migrated database for the test and returns a
 // pool connected to it, dropping the database when the test ends.
-func openThrottleDatabase(t *testing.T) *pgxpool.Pool {
+func openTestDatabase(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 
 	dsn := os.Getenv("AUTH_MIGRATION_TEST_DSN")
@@ -52,29 +51,29 @@ func openThrottleDatabase(t *testing.T) *pgxpool.Pool {
 		t.Fatal("invalid PostgreSQL test DSN")
 	}
 
-	server := openThrottlePool(t, config)
-	database := "auth_throttle_test_" + uuid.NewString()
+	server := openTestPool(t, config)
+	database := "auth_sql_test_" + uuid.NewString()
 	quotedDatabase := pgx.Identifier{database}.Sanitize()
 
-	execThrottleSQL(t, server, "CREATE DATABASE "+quotedDatabase)
+	execTestSQL(t, server, "CREATE DATABASE "+quotedDatabase)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(
-			context.WithoutCancel(t.Context()), throttleTimeout,
+			context.WithoutCancel(t.Context()), databaseTimeout,
 		)
 		defer cancel()
 
 		if _, err := server.Exec(
 			ctx, "DROP DATABASE "+quotedDatabase+" WITH (FORCE)",
 		); err != nil {
-			t.Errorf("dropping throttle test database: %v", err)
+			t.Errorf("dropping SQL test database: %v", err)
 		}
 	})
 
 	config = config.Copy()
 	config.ConnConfig.Database = database
 	config.MaxConns = 24
-	pool := openThrottlePool(t, config)
-	execThrottleSQL(t, pool, "CREATE SCHEMA auth")
+	pool := openTestPool(t, config)
+	execTestSQL(t, pool, "CREATE SCHEMA auth")
 
 	migrationURL, err := url.Parse(dsn)
 	if err != nil || (migrationURL.Scheme != "postgres" && migrationURL.Scheme != "postgresql") {
@@ -89,16 +88,16 @@ func openThrottleDatabase(t *testing.T) *pgxpool.Pool {
 		migrationURL.String(),
 		slog.New(slog.DiscardHandler),
 	); err != nil {
-		t.Fatalf("migrating throttle test database: %v", err)
+		t.Fatalf("migrating SQL test database: %v", err)
 	}
 
 	return pool
 }
 
-func openThrottlePool(t *testing.T, config *pgxpool.Config) *pgxpool.Pool {
+func openTestPool(t *testing.T, config *pgxpool.Config) *pgxpool.Pool {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(t.Context(), throttleTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), databaseTimeout)
 	defer cancel()
 
 	pool, err := pgxpool.NewWithConfig(ctx, config)
@@ -115,11 +114,31 @@ func openThrottlePool(t *testing.T, config *pgxpool.Config) *pgxpool.Pool {
 	return pool
 }
 
-func execThrottleSQL(t *testing.T, pool *pgxpool.Pool, statement string, args ...any) {
+func beginTestTx(t *testing.T, pool *pgxpool.Pool) pgx.Tx {
 	t.Helper()
 
-	if _, err := pool.Exec(t.Context(), statement, args...); err != nil {
-		t.Fatalf("executing throttle fixture SQL: %v", err)
+	tx, err := pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := tx.Rollback(
+			context.WithoutCancel(t.Context()),
+		); err != nil &&
+			!errors.Is(err, pgx.ErrTxClosed) {
+			t.Errorf("rolling back the open transaction: %v", err)
+		}
+	})
+
+	return tx
+}
+
+func execTestSQL(t *testing.T, db sql.DBTX, statement string, args ...any) {
+	t.Helper()
+
+	if _, err := db.Exec(t.Context(), statement, args...); err != nil {
+		t.Fatalf("executing fixture SQL: %v", err)
 	}
 }
 
@@ -127,7 +146,7 @@ func throttleUser(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 	t.Helper()
 
 	id := uuid.New()
-	execThrottleSQL(t, pool, "INSERT INTO auth.users (id, locale) VALUES ($1, 'en')", id)
+	execTestSQL(t, pool, "INSERT INTO auth.users (id, locale) VALUES ($1, 'en')", id)
 
 	return id
 }
@@ -204,7 +223,7 @@ func storedThrottle(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, key string
 func setSecondsAhead(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, seconds float64) {
 	t.Helper()
 
-	execThrottleSQL(
+	execTestSQL(
 		t,
 		pool,
 		`UPDATE auth.user_throttles
@@ -240,7 +259,7 @@ func assertSecondsAhead(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, want f
 func TestConsumeThrottle(t *testing.T) {
 	t.Parallel()
 
-	pool := openThrottleDatabase(t)
+	pool := openTestDatabase(t)
 	user := throttleUser(t, pool)
 	other := throttleUser(t, pool)
 
@@ -296,7 +315,7 @@ func TestConsumeThrottle(t *testing.T) {
 	}
 
 	// Deleting the user removes their throttles.
-	execThrottleSQL(t, pool, "DELETE FROM auth.users WHERE id = $1", user)
+	execTestSQL(t, pool, "DELETE FROM auth.users WHERE id = $1", user)
 
 	var left int
 	if err := pool.QueryRow(
@@ -315,7 +334,7 @@ func TestConsumeThrottleConcurrent(t *testing.T) {
 
 	const workers = 20
 
-	pool := openThrottleDatabase(t)
+	pool := openTestDatabase(t)
 	user := throttleUser(t, pool)
 
 	var (
@@ -354,14 +373,9 @@ func TestConsumeThrottleConcurrent(t *testing.T) {
 	assertSecondsAhead(t, pool, user, throttleWindow)
 }
 
-// throttleExecer is the part of a pool or a transaction that storeThrottle uses.
-type throttleExecer interface {
-	Exec(ctx context.Context, statement string, args ...any) (pgconn.CommandTag, error)
-}
-
 // storeThrottle stores, for throttleKey, a time the given number of seconds
 // after the database clock, or removes the row when secondsAhead is nil.
-func storeThrottle(t *testing.T, db throttleExecer, user uuid.UUID, secondsAhead *float64) {
+func storeThrottle(t *testing.T, db sql.DBTX, user uuid.UUID, secondsAhead *float64) {
 	t.Helper()
 
 	var err error
@@ -389,21 +403,38 @@ func storeThrottle(t *testing.T, db throttleExecer, user uuid.UUID, secondsAhead
 	}
 }
 
-type throttleAttempt struct {
-	wait int32
-	err  error
+type queuedResult[T any] struct {
+	value T
+	err   error
 }
 
-// awaitQueued returns once the backend with the given process ID waits for a
-// lock, and fails the test if its attempt returns before that.
-func awaitQueued(
-	t *testing.T, pool *pgxpool.Pool, pid uint32, attempt <-chan throttleAttempt,
-) {
+// awaitQueued starts an attempt on a dedicated backend, returning its result
+// channel only once PostgreSQL reports that the backend is waiting for a lock.
+func awaitQueued[T any](
+	t *testing.T, pool *pgxpool.Pool, run func(context.Context, sql.DBTX) queuedResult[T],
+) <-chan queuedResult[T] {
 	t.Helper()
 
 	const pollInterval = 10 * time.Millisecond
 
-	deadline := time.Now().Add(throttleTimeout)
+	conn, err := pool.Acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pid := conn.Conn().PgConn().PID()
+	attempt := make(chan queuedResult[T], 1)
+
+	go func() {
+		defer conn.Release()
+
+		ctx, cancel := context.WithTimeout(t.Context(), databaseTimeout)
+		defer cancel()
+
+		attempt <- run(ctx, conn)
+	}()
+
+	deadline := time.Now().Add(databaseTimeout)
 
 	for time.Now().Before(deadline) {
 		var queued bool
@@ -419,14 +450,13 @@ func awaitQueued(
 		}
 
 		if queued {
-			return
+			return attempt
 		}
 
 		select {
 		case got := <-attempt:
 			t.Fatalf(
-				"attempt = (%d, %v) without waiting for the open transaction",
-				got.wait,
+				"attempt finished without waiting for the open transaction (error: %v)",
 				got.err,
 			)
 		case <-time.After(pollInterval):
@@ -434,6 +464,8 @@ func awaitQueued(
 	}
 
 	t.Fatal("attempt never waited for the open transaction")
+
+	return nil
 }
 
 // TestConsumeThrottleQueued covers an attempt that waits for a transaction
@@ -481,7 +513,7 @@ func TestConsumeThrottleQueued(t *testing.T) {
 		},
 	}
 
-	pool := openThrottleDatabase(t)
+	pool := openTestDatabase(t)
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -490,38 +522,17 @@ func TestConsumeThrottleQueued(t *testing.T) {
 			user := throttleUser(t, pool)
 			storeThrottle(t, pool, user, tc.before)
 
-			conn, err := pool.Acquire(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			t.Cleanup(conn.Release)
-
-			open, err := pool.Begin(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			// Runs before the release above, so a failed test doesn't leave the
-			// attempt waiting on a connection that is being released.
-			t.Cleanup(func() {
-				if err := open.Rollback(
-					context.WithoutCancel(t.Context()),
-				); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
-					t.Errorf("rolling back the open transaction: %v", err)
-				}
-			})
-
+			open := beginTestTx(t, pool)
 			storeThrottle(t, open, user, tc.during)
 
-			attempt := make(chan throttleAttempt, 1)
-
-			go func() {
-				wait, err := consumeThrottle(t.Context(), conn, user, throttleKey)
-				attempt <- throttleAttempt{wait: wait, err: err}
-			}()
-
-			awaitQueued(t, pool, conn.Conn().PgConn().PID(), attempt)
+			attempt := awaitQueued(
+				t,
+				pool,
+				func(ctx context.Context, db sql.DBTX) queuedResult[int32] {
+					wait, err := consumeThrottle(ctx, db, user, throttleKey)
+					return queuedResult[int32]{value: wait, err: err}
+				},
+			)
 			// Start the delay only once the attempt has fixed its now() value.
 			// A full second makes the difference visible even after rounding up.
 			time.Sleep(tc.hold)
@@ -531,10 +542,10 @@ func TestConsumeThrottleQueued(t *testing.T) {
 			}
 
 			got := <-attempt
-			if got.err != nil || got.wait < tc.wantMin || got.wait > tc.wantMax {
+			if got.err != nil || got.value < tc.wantMin || got.value > tc.wantMax {
 				t.Fatalf(
 					"queued attempt = (%d, %v), want a wait from %d to %d",
-					got.wait, got.err, tc.wantMin, tc.wantMax,
+					got.value, got.err, tc.wantMin, tc.wantMax,
 				)
 			}
 		})

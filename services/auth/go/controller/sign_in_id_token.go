@@ -2,23 +2,21 @@ package controller
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
-	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/auth/go/api"
-	"github.com/nhost/nhost/services/auth/go/oidc"
 	"github.com/nhost/nhost/services/auth/go/sql"
 )
 
 func (ctrl *Controller) postSigninIdtokenCheckUserExists(
-	ctx context.Context, email, providerID, providerUserID string, logger *slog.Logger,
+	ctx context.Context, identity providerIdentity, logger *slog.Logger,
 ) (sql.AuthUser, bool, bool, *APIError) {
-	user, apiError := ctrl.wf.GetUserByProviderUserID(ctx, providerID, providerUserID, logger)
+	user, apiError := ctrl.wf.GetUserByProviderUserID(
+		ctx, identity.providerID, identity.profile.ProviderUserID, logger,
+	)
 	switch {
 	case errors.Is(apiError, ErrUserProviderNotFound):
 	case apiError != nil:
@@ -28,7 +26,7 @@ func (ctrl *Controller) postSigninIdtokenCheckUserExists(
 		return user, true, true, nil
 	}
 
-	user, apiError = ctrl.wf.GetUserByEmail(ctx, email, logger)
+	user, apiError = ctrl.wf.GetUserByEmail(ctx, identity.profile.Email, logger)
 	switch {
 	case errors.Is(apiError, ErrUserEmailNotFound):
 	case apiError != nil:
@@ -62,9 +60,13 @@ func (ctrl *Controller) SignInIdToken( //nolint:ireturn,revive
 		return ctrl.respondWithError(ErrInvalidEmailPassword), nil
 	}
 
-	session, apiErr := ctrl.providerSignInFlow(
-		ctx, profile, string(req.Body.Provider), req.Body.Options, logger,
-	)
+	identity := providerIdentity{
+		providerID:    string(req.Body.Provider),
+		profile:       profile,
+		resolveDomain: nil,
+	}
+
+	session, apiErr := ctrl.providerSignInFlow(ctx, identity, req.Body.Options, logger)
 	if apiErr != nil {
 		return ctrl.respondWithError(apiErr), nil
 	}
@@ -76,22 +78,19 @@ func (ctrl *Controller) SignInIdToken( //nolint:ireturn,revive
 
 func (ctrl *Controller) providerSignInFlow(
 	ctx context.Context,
-	profile oidc.Profile,
-	provider string,
+	identity providerIdentity,
 	options *api.SignUpOptions,
 	logger *slog.Logger,
 ) (*api.Session, *APIError) {
 	user, userFound, providerFound, apiError := ctrl.postSigninIdtokenCheckUserExists(
-		ctx, profile.Email, provider, profile.ProviderUserID, logger,
+		ctx, identity, logger,
 	)
 	if apiError != nil {
 		return nil, apiError
 	}
 
 	if userFound {
-		return ctrl.providerFlowSignIn(
-			ctx, user, providerFound, provider, profile, logger,
-		)
+		return ctrl.providerFlowSignIn(ctx, user, providerFound, identity, logger)
 	}
 
 	if ctrl.config.DisableAutoSignup {
@@ -100,64 +99,61 @@ func (ctrl *Controller) providerSignInFlow(
 		return nil, ErrInvalidEmailPassword
 	}
 
-	return ctrl.providerFlowSignUp(ctx, provider, profile, options, logger)
+	return ctrl.providerFlowSignUp(ctx, identity, options, logger)
 }
 
-// ensureProviderLinkAllowed rejects an attempt to link a new OAuth provider
-// identity to an existing Nhost account when the provider has not explicitly
-// attested that the caller owns the email address. EmailVerificationStatus
-// values of Unknown (no signal) and Unverified are both rejected; only the
-// explicit Verified status allows linking.
-//
-// Without this guard, an attacker could claim an unverified email on the
-// OAuth provider (e.g. by changing their email to the victim's address and
-// skipping confirmation) and take over the matching Nhost account.
-func (ctrl *Controller) ensureProviderLinkAllowed(
+// A known subject takes precedence over the current profile email. Only an
+// email match needs proof before we issue a session or authorization code.
+func (ctrl *Controller) resolveProviderLink(
 	ctx context.Context,
-	profile oidc.Profile,
-	provider string,
+	user sql.AuthUser,
+	providerFound bool,
+	identity providerIdentity,
 	logger *slog.Logger,
-) *APIError {
-	if profile.EmailVerified.IsVerified() {
-		return nil
+) (sql.AuthUser, *APIError) {
+	if providerFound {
+		return user, nil
 	}
 
-	logger.WarnContext(
-		ctx,
-		"refusing to link provider to existing account: email not verified by provider",
-		slog.String("provider", provider),
-	)
+	if identity.providerID == entraProviderID {
+		return ctrl.wf.autoLinkEntraID(ctx, user, identity, ctrl.AuditLogger)
+	}
 
-	return ErrUnverifiedUser
+	if !identity.profile.EmailVerified.IsVerified() {
+		logger.WarnContext(
+			ctx,
+			"refusing to link provider to existing account: email not verified by provider",
+			slog.String("provider", identity.providerID),
+		)
+
+		return sql.AuthUser{}, ErrUnverifiedUser
+	}
+
+	_, apiErr := ctrl.wf.InsertUserProvider(
+		ctx, user.ID, identity.providerID, identity.profile.ProviderUserID, logger,
+	)
+	if apiErr != nil {
+		return sql.AuthUser{}, apiErr
+	}
+
+	return user, nil
 }
 
 func (ctrl *Controller) providerFlowSignIn(
 	ctx context.Context,
 	user sql.AuthUser,
 	providerFound bool,
-	provider string,
-	profile oidc.Profile,
+	identity providerIdentity,
 	logger *slog.Logger,
 ) (*api.Session, *APIError) {
 	logger.InfoContext(ctx, "user found, signing in")
 
-	if !providerFound {
-		if apiErr := ctrl.ensureProviderLinkAllowed(ctx, profile, provider, logger); apiErr != nil {
-			return nil, apiErr
-		}
-
-		if _, apiErr := ctrl.wf.InsertUserProvider(
-			ctx,
-			user.ID,
-			provider,
-			profile.ProviderUserID,
-			logger,
-		); apiErr != nil {
-			return nil, apiErr
-		}
+	resolved, apiErr := ctrl.resolveProviderLink(ctx, user, providerFound, identity, logger)
+	if apiErr != nil {
+		return nil, apiErr
 	}
 
-	session, err := ctrl.wf.NewSession(ctx, user, nil, logger)
+	session, err := ctrl.wf.NewSession(ctx, resolved, nil, logger)
 	if err != nil {
 		logger.ErrorContext(ctx, "error getting new session", logError(err))
 		return nil, ErrInternalServerError
@@ -175,20 +171,19 @@ func (ctrl *Controller) providerFlowSignIn(
 // Returns uuid.Nil when the user cannot sign in yet (e.g. email verification required).
 func (ctrl *Controller) providerResolveUser(
 	ctx context.Context,
-	profile oidc.Profile,
-	provider string,
+	identity providerIdentity,
 	options *api.SignUpOptions,
 	signupIntent bool,
 	logger *slog.Logger,
 ) (uuid.UUID, *APIError) {
 	user, userFound, providerFound, apiError := ctrl.postSigninIdtokenCheckUserExists(
-		ctx, profile.Email, provider, profile.ProviderUserID, logger,
+		ctx, identity, logger,
 	)
 	if apiError != nil {
 		return uuid.Nil, apiError
 	}
 
-	if userFound { //nolint:nestif
+	if userFound {
 		if signupIntent {
 			logger.WarnContext(ctx, "user already exists")
 			return uuid.Nil, ErrUserAlreadyExists
@@ -196,25 +191,12 @@ func (ctrl *Controller) providerResolveUser(
 
 		logger.InfoContext(ctx, "user found, resolving for PKCE")
 
-		if !providerFound {
-			if apiErr := ctrl.ensureProviderLinkAllowed(
-				ctx, profile, provider, logger,
-			); apiErr != nil {
-				return uuid.Nil, apiErr
-			}
-
-			if _, apiErr := ctrl.wf.InsertUserProvider(
-				ctx,
-				user.ID,
-				provider,
-				profile.ProviderUserID,
-				logger,
-			); apiErr != nil {
-				return uuid.Nil, apiErr
-			}
+		resolved, apiErr := ctrl.resolveProviderLink(ctx, user, providerFound, identity, logger)
+		if apiErr != nil {
+			return uuid.Nil, apiErr
 		}
 
-		return user.ID, nil
+		return resolved.ID, nil
 	}
 
 	if !signupIntent && ctrl.config.DisableAutoSignup {
@@ -222,86 +204,37 @@ func (ctrl *Controller) providerResolveUser(
 		return uuid.Nil, ErrInvalidEmailPassword
 	}
 
-	return ctrl.providerSignUpResolveOnly(ctx, provider, profile, options, logger)
+	return ctrl.providerSignUpResolveOnly(ctx, identity, options, logger)
 }
 
 // providerSignUpResolveOnly creates a new user from an OAuth provider profile
 // without creating a session. Returns uuid.Nil when the user needs email
 // verification before they can sign in.
-func (ctrl *Controller) providerSignUpResolveOnly( //nolint:funlen
+func (ctrl *Controller) providerSignUpResolveOnly(
 	ctx context.Context,
-	provider string,
-	profile oidc.Profile,
+	identity providerIdentity,
 	options *api.SignUpOptions,
 	logger *slog.Logger,
 ) (uuid.UUID, *APIError) {
 	logger.InfoContext(ctx, "user doesn't exist, signing up (PKCE)")
 
-	options, apiError := ctrl.providerFlowSignUpValidateOptions(ctx, options, profile, logger)
-	if apiError != nil {
-		return uuid.Nil, apiError
+	signup, apiErr := ctrl.prepareProviderSignup(ctx, identity, options, logger)
+	if apiErr != nil {
+		return uuid.Nil, apiErr
 	}
 
-	sendConfirmationEmail := profile.Email != "" && !profile.EmailVerified.IsVerified()
+	// A PKCE signup never creates a session here. Only issue a ticket when
+	// the immediate-session flow would also defer sign-in.
+	sendConfirmationEmail := signup.needsConfirmation() &&
+		(ctrl.config.RequireEmailVerification || ctrl.config.DisableNewUsers)
 
-	// If email verification is needed or new users are disabled,
-	// use the existing sign-up-without-session flow and signal that
-	// PKCE cannot proceed yet by returning uuid.Nil.
-	if (sendConfirmationEmail && ctrl.config.RequireEmailVerification) ||
-		ctrl.config.DisableNewUsers {
-		apiErr := ctrl.wf.SignupUserWithouthSession(
-			ctx, profile.Email, options, sendConfirmationEmail,
-			ctrl.providerFlowSignupWithoutSession(ctx, profile, provider, options),
-			"",
-			logger,
-		)
-		if apiErr != nil {
-			return uuid.Nil, apiErr
-		}
-
-		return uuid.Nil, nil
+	apiErr = ctrl.wf.SignupUserWithouthSession(
+		ctx, signup.profile.Email, signup.options, sendConfirmationEmail,
+		ctrl.providerFlowSignupWithoutSession(ctx, signup), "", logger,
+	)
+	if apiErr != nil || sendConfirmationEmail {
+		return uuid.Nil, apiErr
 	}
 
-	// Create user with provider but without a session/refresh token.
-	metadata, err := json.Marshal(options.Metadata)
-	if err != nil {
-		logger.ErrorContext(ctx, "error marshaling metadata", logError(err))
-		return uuid.Nil, ErrInternalServerError
-	}
-
-	avatarURL := ctrl.wf.gravatarURL(profile.Email)
-	if profile.Picture != "" {
-		avatarURL = profile.Picture
-	}
-
-	var email pgtype.Text
-	if profile.Email != "" {
-		email = sql.Text(profile.Email)
-	}
-
-	userID := uuid.New()
-
-	if _, err := ctrl.wf.db.InsertUserWithUserProvider(
-		ctx,
-		sql.InsertUserWithUserProviderParams{
-			ID:              userID,
-			Disabled:        false,
-			DisplayName:     deptr(options.DisplayName),
-			AvatarUrl:       avatarURL,
-			Email:           email,
-			Ticket:          pgtype.Text{}, //nolint:exhaustruct
-			TicketExpiresAt: sql.TimestampTz(time.Now()),
-			EmailVerified:   profile.EmailVerified.IsVerified(),
-			Locale:          deptr(options.Locale),
-			DefaultRole:     deptr(options.DefaultRole),
-			Metadata:        metadata,
-			Roles:           deptr(options.AllowedRoles),
-			ProviderID:      provider,
-			ProviderUserID:  profile.ProviderUserID,
-		},
-	); err != nil {
-		return uuid.Nil, sqlErrIsDuplicatedEmail(ctx, err, logger)
-	}
-
-	return userID, nil
+	return signup.userID, nil
 }
