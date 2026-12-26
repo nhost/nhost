@@ -1,3 +1,27 @@
+## [cli@1.56.0] - 2026-12-24
+
+### 🚀 Features
+
+- *(mcp)* Search schemas and limit operation depth (#5628)
+- *(cli)* Search Cloud GraphQL names and descriptions offline (#5630)
+- *(cli)* Expose Cloud and project schema discovery through MCP (#5631)
+
+
+### 🐛 Bug Fixes
+
+- *(cli)* Document the MCP migrate body and reject malformed ones (#5580)
+- *(cli)* Ignore argument descriptions in structural schema diffs (#5625)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.55.0
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+- *(dashboard)* Bump references to 3.16.0
+- *(cli)* Update schema and versions (#5623)
+- *(cli)* Regenerate bindings (#5634)
+- *(dashboard)* Bump references to 3.17.0
+
 ## [cli@1.55.0] - 2026-12-15
 
 ### 🚀 Features
