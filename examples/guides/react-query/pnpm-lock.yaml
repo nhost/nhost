@@ -2688,7 +2688,7 @@ snapshots:
   '@graphql-tools/optimize@2.0.1(graphql@16.15.0)':
     dependencies:
       graphql: 16.15.0
-      tslib: 2.9.1
+      tslib: 2.6.3
 
   '@graphql-tools/prisma-loader@8.0.17(@types/node@22.20.7)(graphql@16.15.0)(supports-color@7.2.0)':
     dependencies:
@@ -2732,7 +2732,7 @@ snapshots:
       '@ardatan/relay-compiler': 13.0.4(graphql@16.15.0)
       '@graphql-tools/utils': 12.1.0(graphql@16.15.0)
       graphql: 16.15.0
-      tslib: 2.9.1
+      tslib: 2.6.3
 
   '@graphql-tools/schema@10.1.5(graphql@16.15.0)':
     dependencies:
@@ -3452,7 +3452,7 @@ snapshots:
   graphql-tag@2.12.7(graphql@16.15.0):
     dependencies:
       graphql: 16.15.0
-      tslib: 2.9.1
+      tslib: 2.6.3
 
   graphql-ws@6.4.3(graphql@16.15.0)(ws@8.23.1):
     dependencies:
