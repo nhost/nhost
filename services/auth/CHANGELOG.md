@@ -1,3 +1,9 @@
+## [auth@0.55.1] - 2026-12-24
+
+### ⚙️ Miscellaneous Tasks
+
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [auth@0.55.0] - 2026-12-17
 
 ### 🚀 Features
