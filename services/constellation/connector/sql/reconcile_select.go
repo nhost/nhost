@@ -10,11 +10,11 @@ import (
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
 
-// reconcileSelectRootAllowlists drops the entire select permission when an
-// explicitly allowed root lacks a prerequisite. Run it after column and
-// computed-field reconciliation: wildcard columns must be expanded, and
+// reconcileSelectPermissions drops select permissions with an invalid limit or
+// an explicitly allowed root that lacks a prerequisite. Run it after column
+// and computed-field reconciliation: wildcard columns must be expanded, and
 // the computed-field pass must index all grants before this pass removes any.
-func reconcileSelectRootAllowlists(
+func reconcileSelectPermissions(
 	ctx context.Context,
 	logger *slog.Logger,
 	inc *metadata.Inconsistencies,
@@ -29,7 +29,7 @@ func reconcileSelectRootAllowlists(
 				return false
 			}
 
-			reason := selectRootAllowlistProblem(p.Permission, primaryKeys)
+			reason := selectPermissionProblem(p.Permission, primaryKeys)
 			if reason == "" {
 				return false
 			}
@@ -50,7 +50,15 @@ func reconcileSelectRootAllowlists(
 	)
 }
 
-func selectRootAllowlistProblem(p metadata.SelectPermissionConfig, primaryKeys []string) string {
+func selectPermissionProblem(p metadata.SelectPermissionConfig, primaryKeys []string) string {
+	if p.InvalidLimit != "" {
+		return p.InvalidLimit
+	}
+
+	if p.Limit != nil && *p.Limit < 0 {
+		return "limit: unexpected negative value"
+	}
+
 	if explicitlyAllowsSelectRoot(p, selectroots.SelectByPK) {
 		const prefix = `"select_by_pk" cannot be included in query_root_fields or subscription_root_fields because `
 		if len(primaryKeys) == 0 {

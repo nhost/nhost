@@ -62,6 +62,7 @@ var (
 	)
 	errExpectedWhereMapInExistsOp = errors.New("expected _where map in _exists operator")
 	errTableNotFoundForExistsOp   = errors.New("table not found for _exists operator")
+	errNegativeSelectLimit        = errors.New("limit: unexpected negative value")
 	errInvalidSessionJSON         = errors.New("session variable is not valid serialized JSON")
 )
 
@@ -163,9 +164,12 @@ type Relationship interface {
 // supported extension point.
 type Store struct {
 	Select map[string]where.Clause
-	Insert map[string]where.Clause
-	Update map[string]where.Clause
-	Delete map[string]where.Clause
+	// selectLimits contains non-admin roles with a configured cap, including zero.
+	// Read it through SelectLimit; only Initialize writes it, after validation.
+	selectLimits map[string]int
+	Insert       map[string]where.Clause
+	Update       map[string]where.Clause
+	Delete       map[string]where.Clause
 
 	// UpdateCheck holds the post-update "check" predicate for each role. Unlike
 	// Update (the row filter selecting which rows are visible for update),
@@ -190,6 +194,7 @@ type Store struct {
 func NewStore() *Store {
 	return &Store{
 		Select:        make(map[string]where.Clause),
+		selectLimits:  make(map[string]int),
 		Insert:        make(map[string]where.Clause),
 		Update:        make(map[string]where.Clause),
 		Delete:        make(map[string]where.Clause),
@@ -218,13 +223,8 @@ func NewStore() *Store {
 // production caller (queries/permissions_adapter.go) calls Initialize against
 // a freshly-built Store and never reuses one after an error.
 func Initialize(t Table, s *Store, md metadata.TableMetadata) error {
-	for _, perm := range md.SelectPermissions {
-		clause, err := parsePermissionFilter(t, perm.Role, perm.Permission.Filter, "select")
-		if err != nil {
-			return err
-		}
-
-		s.Select[perm.Role] = clause
+	if err := s.initializeSelect(t, md.SelectPermissions); err != nil {
+		return err
 	}
 
 	for _, perm := range md.InsertPermissions {
@@ -267,6 +267,32 @@ func Initialize(t Table, s *Store, md metadata.TableMetadata) error {
 		}
 
 		s.Delete[perm.Role] = clause
+	}
+
+	return nil
+}
+
+func (s *Store) initializeSelect(t Table, perms []metadata.SelectPermission) error {
+	for _, perm := range perms {
+		if limit := perm.Permission.Limit; limit != nil && perm.Role != metadata.RoleAdmin {
+			if *limit < 0 {
+				return fmt.Errorf(
+					"select permission for role %s on %s: %w",
+					perm.Role,
+					t.Name(),
+					errNegativeSelectLimit,
+				)
+			}
+
+			s.selectLimits[perm.Role] = *limit
+		}
+
+		clause, err := parsePermissionFilter(t, perm.Role, perm.Permission.Filter, "select")
+		if err != nil {
+			return err
+		}
+
+		s.Select[perm.Role] = clause
 	}
 
 	return nil
@@ -927,6 +953,13 @@ func substituteSessionVariables(
 	}
 
 	return params, nil
+}
+
+// SelectLimit returns the role's collection cap, distinguishing zero from omission.
+func (s *Store) SelectLimit(role string) (int, bool) {
+	limit, found := s.selectLimits[role]
+
+	return limit, found
 }
 
 // HasRowLevel reports whether role has a non-empty row-level select filter.

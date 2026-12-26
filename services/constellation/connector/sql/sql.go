@@ -233,6 +233,27 @@ func (c *Connector) HasSelectableJoinColumn(identifier, role, name string) bool 
 	return false
 }
 
+// HasSelectRowLimit reports whether the role has a row limit on a reconciled
+// table. It uses native table identity, with an empty schema for SQLite.
+func (c *Connector) HasSelectRowLimit(tableSchema, tableName, role string) bool {
+	if role == metadata.RoleAdmin {
+		return false
+	}
+
+	for i := range c.dbMeta.Tables {
+		table := &c.dbMeta.Tables[i]
+		if table.Table.Schema != tableSchema || table.Table.Name != tableName {
+			continue
+		}
+
+		return slices.ContainsFunc(table.SelectPermissions, func(p metadata.SelectPermission) bool {
+			return p.Role == role && p.Permission.Limit != nil
+		})
+	}
+
+	return false
+}
+
 // NewSubscriptionHandler creates a subscription handler for this backend.
 // The returned subscription.Handler is non-nil; callers may dereference the
 // result without a nil check. The controller relies on this contract when

@@ -265,8 +265,13 @@ func (t *table) buildStreamQuerySQL( //nolint:cyclop,funlen,gocognit,gocyclo,mai
 		)
 	}
 
+	batchSize := streamArgs.BatchSize
+	if maxRows, found := t.permissions.SelectLimit(role); found {
+		batchSize = min(batchSize, maxRows)
+	}
+
 	b.WriteString(" LIMIT ")
-	b.WriteString(strconv.Itoa(streamArgs.BatchSize))
+	b.WriteString(strconv.Itoa(batchSize))
 
 	b.WriteString(") ")
 

@@ -151,6 +151,10 @@ type SelectPermissionConfig struct {
 	// AllowAggregations permits aggregates for this role. Root allowlists
 	// can further restrict top-level aggregate fields.
 	AllowAggregations bool `json:"allow_aggregations,omitzero" toml:"allow_aggregations,omitempty"`
+	// Limit is the role's optional row cap. A nil limit is distinct from zero.
+	Limit *int `json:"limit,omitempty" toml:"limit,omitempty"`
+	// InvalidLimit retains the diagnostic for a malformed Hasura limit until reconciliation.
+	InvalidLimit string `json:"-" toml:"-"`
 	// Root-field allowlists use Hasura operation names, not custom GraphQL
 	// names. Nil leaves the defaults in place; an empty list hides every root
 	// field for this table and operation kind. Neither affects nested selects.

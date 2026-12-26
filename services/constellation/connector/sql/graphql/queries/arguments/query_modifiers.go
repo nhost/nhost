@@ -1,6 +1,7 @@
 package arguments
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -98,6 +99,31 @@ func (item OrderByItem) ComputedExpression() core.ComputedExpression {
 	}
 
 	return nil
+}
+
+// CapLimit bounds a parsed query window without changing the input modifiers.
+func CapLimit(modifiers []QueryModifier, maxRows int) []QueryModifier {
+	for i, modifier := range modifiers {
+		switch m := modifier.(type) {
+		case *Limit:
+			if m.Value <= maxRows {
+				return modifiers
+			}
+
+			bounded := slices.Clone(modifiers)
+			bounded[i] = &Limit{Value: maxRows}
+
+			return bounded
+		case *Offset:
+			return slices.Concat(
+				modifiers[:i],
+				[]QueryModifier{&Limit{Value: maxRows}},
+				modifiers[i:],
+			)
+		}
+	}
+
+	return append(slices.Clone(modifiers), &Limit{Value: maxRows})
 }
 
 // Limit represents a LIMIT clause.

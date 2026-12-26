@@ -210,7 +210,9 @@ func (t *table) buildQueryCTE(
 	}
 
 	for _, qm := range queryModifiers {
-		whereClause, modifiers = qm(whereClause, modifiers)
+		if qm != nil {
+			whereClause, modifiers = qm(whereClause, modifiers)
+		}
 	}
 
 	b.WriteString(`WITH "`)

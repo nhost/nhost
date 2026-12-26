@@ -1,0 +1,38 @@
+[
+  {
+    "Name": "all",
+    "SQL": "WITH \"_root.base\" AS (SELECT * FROM \"limit_items\" ORDER BY \"score\" DESC, \"id\" ASC) SELECT json_object('aggregate', (SELECT json_object('count', COUNT(*), 'sum', json_object('score', SUM(\"score\"))) FROM \"_root.base\"), 'nodes', (SELECT coalesce(json_group_array(json(\"_root\")), '[]') FROM (SELECT json_object('id', \"_root.base\".\"id\") AS \"_root\" FROM \"_root.base\" LIMIT 2) AS \"_root\")) AS \"all\"",
+    "Parameters": [],
+    "StreamCursors": null
+  },
+  {
+    "Name": "below",
+    "SQL": "WITH \"_root.base\" AS (SELECT * FROM \"limit_items\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 1) SELECT json_object('aggregate', (SELECT json_object('count', COUNT(*), 'sum', json_object('score', SUM(\"score\"))) FROM \"_root.base\"), 'nodes', (SELECT coalesce(json_group_array(json(\"_root\")), '[]') FROM (SELECT json_object('id', \"_root.base\".\"id\") AS \"_root\" FROM \"_root.base\") AS \"_root\")) AS \"below\"",
+    "Parameters": [],
+    "StreamCursors": null
+  },
+  {
+    "Name": "at",
+    "SQL": "WITH \"_root.base\" AS (SELECT * FROM \"limit_items\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 2) SELECT json_object('aggregate', (SELECT json_object('count', COUNT(*), 'sum', json_object('score', SUM(\"score\"))) FROM \"_root.base\"), 'nodes', (SELECT coalesce(json_group_array(json(\"_root\")), '[]') FROM (SELECT json_object('id', \"_root.base\".\"id\") AS \"_root\" FROM \"_root.base\") AS \"_root\")) AS \"at\"",
+    "Parameters": [],
+    "StreamCursors": null
+  },
+  {
+    "Name": "above",
+    "SQL": "WITH \"_root.base\" AS (SELECT * FROM \"limit_items\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 5 OFFSET 2) SELECT json_object('aggregate', (SELECT json_object('count', COUNT(*), 'sum', json_object('score', SUM(\"score\"))) FROM \"_root.base\"), 'nodes', (SELECT coalesce(json_group_array(json(\"_root\")), '[]') FROM (SELECT json_object('id', \"_root.base\".\"id\") AS \"_root\" FROM \"_root.base\" LIMIT 2) AS \"_root\")) AS \"above\"",
+    "Parameters": [],
+    "StreamCursors": null
+  },
+  {
+    "Name": "empty",
+    "SQL": "WITH \"_root.base\" AS (SELECT * FROM \"limit_items\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 0) SELECT json_object('aggregate', (SELECT json_object('count', COUNT(*), 'sum', json_object('score', SUM(\"score\"))) FROM \"_root.base\"), 'nodes', (SELECT coalesce(json_group_array(json(\"_root\")), '[]') FROM (SELECT json_object('id', \"_root.base\".\"id\") AS \"_root\" FROM \"_root.base\") AS \"_root\")) AS \"empty\"",
+    "Parameters": [],
+    "StreamCursors": null
+  },
+  {
+    "Name": "only_values",
+    "SQL": "WITH \"_root.base\" AS (SELECT * FROM \"limit_items\") SELECT json_object('aggregate', (SELECT json_object('count', COUNT(*), 'sum', json_object('score', SUM(\"score\"))) FROM \"_root.base\")) AS \"only_values\"",
+    "Parameters": [],
+    "StreamCursors": null
+  }
+]

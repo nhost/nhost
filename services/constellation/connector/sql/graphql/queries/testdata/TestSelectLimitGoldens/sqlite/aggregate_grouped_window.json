@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "grouped",
+    "SQL": "WITH \"_root.base\" AS (SELECT \"limit_items\".*, \"__cs_grp_keys\".\"_join_key\" AS \"__cs_join_key\" FROM (SELECT ? AS \"_join_key\" UNION ALL SELECT ? UNION ALL SELECT ?) AS \"__cs_grp_keys\" LEFT JOIN \"limit_items\" ON \"limit_items\".\"owner\" = \"__cs_grp_keys\".\"_join_key\") , \"_root.windowed\" AS (SELECT \"_root.base\".*, row_number() OVER (PARTITION BY \"__cs_join_key\" ORDER BY \"_root.base\".\"score\" DESC, \"_root.base\".\"id\" ASC) AS \"__cs_rn\" FROM \"_root.base\") SELECT coalesce(json_group_array(json(\"per_group\")), json_array()) AS \"grouped\" FROM (SELECT json_object('_join_key', \"_root.keys\".\"__cs_join_key\", 'aggregate', json_object('count', COUNT(\"_root.windowed\".\"owner\"), 'sum', json_object('score', SUM(\"_root.windowed\".\"score\"))), 'nodes', coalesce(json_group_array(json_object('id', \"_root.windowed\".\"id\") ORDER BY \"_root.windowed\".\"score\" DESC, \"_root.windowed\".\"id\" ASC) FILTER (WHERE \"_root.windowed\".\"owner\" IS NOT NULL AND \"_root.windowed\".\"__cs_rn\" <= ?), json_array())) AS \"per_group\" FROM (SELECT DISTINCT \"__cs_join_key\" FROM \"_root.windowed\") AS \"_root.keys\" LEFT JOIN \"_root.windowed\" ON \"_root.keys\".\"__cs_join_key\" = \"_root.windowed\".\"__cs_join_key\" AND \"_root.windowed\".\"owner\" IS NOT NULL AND \"__cs_rn\" > ? AND \"__cs_rn\" <= ? GROUP BY \"_root.keys\".\"__cs_join_key\") AS \"_groups\"",
+    "Parameters": [
+      "a",
+      "b",
+      "missing",
+      3,
+      1,
+      4
+    ],
+    "StreamCursors": null
+  }
+]

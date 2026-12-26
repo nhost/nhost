@@ -258,3 +258,115 @@ func TestStoreHasNonEmptyInsertCheck(t *testing.T) {
 		})
 	}
 }
+
+func TestAdminSelectPermissionFilter(t *testing.T) {
+	t.Parallel()
+
+	table := permissionLikeTable{
+		d: dialect.NewSQLiteDialect(),
+		columns: map[string]*core.Column{
+			"name": {SQLName: "name", GraphqlName: "name", SQLType: "text"},
+		},
+	}
+
+	for _, tc := range []struct {
+		name     string
+		operator string
+		wantErr  string
+	}{
+		{"applies filter without a cap", "_eq", ""},
+		{"rejects invalid filter", "_unknown", "failed to parse select permission filter for role admin"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			store := permissions.NewStore()
+
+			err := permissions.Initialize(table, store, metadata.TableMetadata{
+				SelectPermissions: []metadata.SelectPermission{{
+					Role: metadata.RoleAdmin,
+					Permission: metadata.SelectPermissionConfig{
+						Limit:  new(0),
+						Filter: map[string]any{"name": map[string]any{tc.operator: "Alice"}},
+					},
+				}},
+			})
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("Initialize() error = %v, want %q", err, tc.wantErr)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if limit, found := store.SelectLimit(metadata.RoleAdmin); found {
+				t.Errorf("unexpected admin select limit %d", limit)
+			}
+
+			if !store.HasRowLevel(metadata.RoleAdmin) {
+				t.Error("missing admin row-level select filter")
+			}
+
+			var b strings.Builder
+
+			params, next, err := store.WriteRowLevel(&b, nil, 1, metadata.RoleAdmin, nil, `"t"`)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got, want := b.String(), `"t"."name" = ?`; got != want {
+				t.Errorf("WriteRowLevel() SQL = %q, want %q", got, want)
+			}
+
+			if len(params) != 1 || params[0] != "Alice" || next != 2 {
+				t.Errorf("WriteRowLevel() params = %v, next = %d, want [Alice], 2", params, next)
+			}
+		})
+	}
+}
+
+func TestSelectLimit(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		role    string
+		limit   *int
+		want    int
+		found   bool
+		wantErr string
+	}{
+		{"reader", new(2), 2, true, ""},
+		{"zero", new(0), 0, true, ""},
+		{"uncapped", nil, 0, false, ""},
+		{metadata.RoleAdmin, new(-1), 0, false, ""},
+		{"negative", new(-1), 0, false, "limit: unexpected negative value"},
+	} {
+		t.Run(tc.role, func(t *testing.T) {
+			t.Parallel()
+
+			store := permissions.NewStore()
+
+			err := permissions.Initialize(hasInsertCheckTable{}, store, metadata.TableMetadata{
+				SelectPermissions: []metadata.SelectPermission{{
+					Role:       tc.role,
+					Permission: metadata.SelectPermissionConfig{Limit: tc.limit},
+				}},
+			})
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("Initialize = %v, want %q", err, tc.wantErr)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+
+			if got, found := store.SelectLimit(tc.role); got != tc.want || found != tc.found {
+				t.Errorf("SelectLimit = (%d, %t), want (%d, %t)", got, found, tc.want, tc.found)
+			}
+		})
+	}
+}

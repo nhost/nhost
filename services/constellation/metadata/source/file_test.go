@@ -4,8 +4,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+	"github.com/nhost/nhost/services/constellation/metadata"
 	"github.com/nhost/nhost/services/constellation/metadata/source"
 )
 
@@ -22,6 +25,15 @@ kind = "postgres"
 
 [databases.configuration.connection_info]
 database_url = "postgres://localhost/db"
+
+[[databases.tables]]
+table = {name = "items", schema = "public"}
+select_permissions = [
+  {role = "uncapped", permission = {filter = {limit = {_eq = "10"}}}},
+  {role = "empty", permission = {LIMIT = 0}},
+  {role = "capped", permission = {limit = 10}},
+  {role = "negative", permission = {limit = -1}},
+]
 `
 
 	if err := os.WriteFile(tomlPath, []byte(body), 0o600); err != nil {
@@ -37,7 +49,22 @@ database_url = "postgres://localhost/db"
 	}
 
 	if len(meta.Databases) != 1 || meta.Databases[0].Name != "default" {
-		t.Errorf("unexpected metadata: %+v", meta)
+		t.Fatalf("unexpected metadata: %+v", meta)
+	}
+
+	limits := map[string]*int{}
+	for _, p := range meta.Databases[0].Tables[0].SelectPermissions {
+		limits[p.Role] = p.Permission.Limit
+	}
+
+	want := map[string]*int{
+		"uncapped": nil,
+		"empty":    new(0),
+		"capped":   new(10),
+		"negative": new(-1),
+	}
+	if diff := cmp.Diff(want, limits); diff != "" {
+		t.Errorf("limits before reconciliation (-want +got):\n%s", diff)
 	}
 }
 
@@ -170,4 +197,78 @@ func TestFileMetadataSource_Close_Idempotent(t *testing.T) {
 
 	src.Close()
 	src.Close() // must not panic
+}
+
+func TestFileMetadataSource_YAMLTrailingEmptyDocument(t *testing.T) {
+	t.Parallel()
+
+	const table = `table: {name: items, schema: public}
+select_permissions:
+  - role: reader
+    permission: {columns: [id], filter: {}, limit: 0}`
+
+	inline := "\n    - " + strings.ReplaceAll(table, "\n", "\n      ")
+
+	tests := []struct {
+		name, prefix, tables string
+		want                 int
+	}{
+		{"inline", "", inline, 0},
+		{"nested", "", ` "!include default/tables/tables.yaml"`, 0},
+		{
+			"version directive",
+			"%YAML 1.1\n---\n",
+			strings.Replace(inline, "limit: 0", `limit: !!int "010"`, 1),
+			8,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+
+			databases := filepath.Join(dir, "databases")
+			if err := os.MkdirAll(filepath.Join(databases, "default/tables"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+
+			for path, data := range map[string]string{
+				"databases.yaml":                   tt.prefix + "- name: default\n  kind: postgres\n  tables:" + tt.tables + "\n---\n",
+				"default/tables/tables.yaml":       `- "!include public_items.yaml"`,
+				"default/tables/public_items.yaml": table + "\n",
+			} {
+				if err := os.WriteFile(
+					filepath.Join(databases, path),
+					[]byte(data),
+					0o600,
+				); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			src := source.NewFileMetadataSource(filepath.Join(dir, "metadata.yaml"))
+			defer src.Close()
+
+			m, err := src.InitialLoad(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			snapshot, _ := src.HasuraSnapshotJSON()
+
+			reloaded, err := metadata.FromHasuraJSON(snapshot)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for _, doc := range []*metadata.Metadata{m, reloaded} {
+				p := doc.Databases[0].Tables[0].SelectPermissions[0]
+				if p.Role != "reader" || p.Permission.Limit == nil ||
+					*p.Permission.Limit != tt.want {
+					t.Errorf("expected a cap of %d on reader: %+v", tt.want, p)
+				}
+			}
+		})
+	}
 }

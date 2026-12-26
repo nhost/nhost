@@ -1,0 +1,14 @@
+[
+  {
+    "Name": "grouped",
+    "SQL": "WITH \"_root.base\" AS MATERIALIZED (SELECT \"public\".\"limit_items\".*, \"__cs_grp_keys\".\"_join_key\" AS \"__cs_join_key\" FROM unnest($1::text[]) AS \"__cs_grp_keys\"(\"_join_key\") LEFT JOIN \"public\".\"limit_items\" ON \"public\".\"limit_items\".\"owner\" = \"__cs_grp_keys\".\"_join_key\") SELECT coalesce(json_agg(\"per_group\"), '[]'::json) AS \"grouped\" FROM (SELECT json_build_object('_join_key', \"__cs_join_key\", 'aggregate', json_build_object('count', COUNT(\"_root.base\".\"owner\"))) AS \"per_group\" FROM \"_root.base\" GROUP BY \"__cs_join_key\") AS \"_groups\"",
+    "Parameters": [
+      [
+        "a",
+        "b",
+        "missing"
+      ]
+    ],
+    "StreamCursors": null
+  }
+]

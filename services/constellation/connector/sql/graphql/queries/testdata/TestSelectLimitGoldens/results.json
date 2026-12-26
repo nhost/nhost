@@ -1,0 +1,271 @@
+{
+  "admin": {"limit_items": [{"id": 7}, {"id": 6}, {"id": 1}, {"id": 2}, {"id": 5}, {"id": 3}, {"id": 4}]},
+  "aggregate_distinct": {
+    "limit_items_aggregate": {"aggregate": {"count": 3, "sum": {"score": 90}}, "nodes": [{"id": 6}, {"id": 7}]}
+  },
+  "aggregate_distinct_nodes": {
+    "limit_items": [{"id": 7}, {"id": 6}],
+    "limit_items_aggregate": {"nodes": [{"id": 6}, {"id": 7}]},
+    "permuted": {"nodes": [{"id": 1}, {"id": 6}]}
+  },
+  "aggregate_expanded": {
+    "limit_items_aggregate": {
+      "aggregate": {"count": 3, "sum": {"limit_bonus": 123, "limit_samples": 126, "score": 120}},
+      "nodes": [{"id": 7}, {"id": 7}]
+    }
+  },
+  "aggregate_function": {
+    "limit_list_aggregate": {"aggregate": {"count": 5, "sum": {"score": 80}}, "nodes": [{"id": 1}, {"id": 2}]}
+  },
+  "aggregate_function_live": {
+    "sub-a": {
+      "limit_list_aggregate": {
+        "aggregate": {"count": 7, "sum": {"score": 150}},
+        "nodes": [{"id": 7}, {"id": 6}]
+      }
+    },
+    "sub-b": {
+      "limit_list_aggregate": {
+        "aggregate": {"count": 7, "sum": {"score": 150}},
+        "nodes": [{"id": 7}, {"id": 6}]
+      }
+    }
+  },
+  "aggregate_grouped": {
+    "grouped": [
+      {"_join_key": "a", "aggregate": {"count": 3, "sum": {"score": 50}}, "nodes": [{"id": 1}, {"id": 2}]},
+      {"_join_key": "b", "aggregate": {"count": 3, "sum": {"score": 60}}, "nodes": [{"id": 6}, {"id": 5}]},
+      {"_join_key": "missing", "aggregate": {"count": 0, "sum": {"score": null}}, "nodes": []}
+    ]
+  },
+  "aggregate_grouped_below": {
+    "grouped": [
+      {"_join_key": "a", "aggregate": {"count": 1, "sum": {"score": 20}}, "nodes": [{"id": 2}]},
+      {"_join_key": "b", "aggregate": {"count": 1, "sum": {"score": 20}}, "nodes": [{"id": 5}]},
+      {"_join_key": "missing", "aggregate": {"count": 0, "sum": {"score": null}}, "nodes": []}
+    ]
+  },
+  "aggregate_grouped_expanded": {
+    "grouped": [
+      {
+        "_join_key": "a",
+        "aggregate": {"count": 9, "sum": {"limit_bonus": 159, "limit_samples": 168, "score": 150}},
+        "nodes": [{"id": 1}, {"id": 1}]
+      },
+      {
+        "_join_key": "b",
+        "aggregate": {"count": 9, "sum": {"limit_bonus": 189, "limit_samples": 198, "score": 180}},
+        "nodes": [{"id": 6}, {"id": 6}]
+      },
+      {
+        "_join_key": "missing",
+        "aggregate": {"count": 0, "sum": {"limit_bonus": null, "limit_samples": null, "score": null}},
+        "nodes": []
+      }
+    ]
+  },
+  "aggregate_grouped_expanded_below": {
+    "grouped": [
+      {
+        "_join_key": "a",
+        "aggregate": {"count": 3, "sum": {"limit_bonus": 63, "limit_samples": 66, "score": 60}},
+        "nodes": [{"id": 1}, {"id": 1}]
+      },
+      {
+        "_join_key": "b",
+        "aggregate": {"count": 3, "sum": {"limit_bonus": 93, "limit_samples": 96, "score": 90}},
+        "nodes": [{"id": 6}, {"id": 6}]
+      },
+      {
+        "_join_key": "missing",
+        "aggregate": {"count": 0, "sum": {"limit_bonus": null, "limit_samples": null, "score": null}},
+        "nodes": []
+      }
+    ]
+  },
+  "aggregate_grouped_expanded_window": {
+    "grouped": [
+      {
+        "_join_key": "a",
+        "aggregate": {"count": 6, "sum": {"limit_bonus": 96, "limit_samples": 102, "score": 90}},
+        "nodes": [{"id": 2}, {"id": 2}]
+      },
+      {
+        "_join_key": "b",
+        "aggregate": {"count": 6, "sum": {"limit_bonus": 96, "limit_samples": 102, "score": 90}},
+        "nodes": [{"id": 5}, {"id": 5}]
+      },
+      {
+        "_join_key": "missing",
+        "aggregate": {"count": 0, "sum": {"limit_bonus": null, "limit_samples": null, "score": null}},
+        "nodes": []
+      }
+    ]
+  },
+  "aggregate_grouped_values": {
+    "grouped": [
+      {"_join_key": "a", "aggregate": {"count": 3}},
+      {"_join_key": "b", "aggregate": {"count": 3}},
+      {"_join_key": "missing", "aggregate": {"count": 0}}
+    ]
+  },
+  "aggregate_grouped_wide_cap": {
+    "grouped": [
+      {"_join_key": "a", "aggregate": {"count": 2, "sum": {"score": 30}}, "nodes": [{"id": 2}, {"id": 3}]},
+      {"_join_key": "b", "aggregate": {"count": 2, "sum": {"score": 30}}, "nodes": [{"id": 5}, {"id": 4}]},
+      {"_join_key": "missing", "aggregate": {"count": 0, "sum": {"score": null}}, "nodes": []}
+    ]
+  },
+  "aggregate_grouped_window": {
+    "grouped": [
+      {"_join_key": "a", "aggregate": {"count": 2, "sum": {"score": 30}}, "nodes": [{"id": 2}, {"id": 3}]},
+      {"_join_key": "b", "aggregate": {"count": 2, "sum": {"score": 30}}, "nodes": [{"id": 5}, {"id": 4}]},
+      {"_join_key": "missing", "aggregate": {"count": 0, "sum": {"score": null}}, "nodes": []}
+    ]
+  },
+  "aggregate_grouped_zero": {
+    "grouped": [
+      {"_join_key": "a", "aggregate": {"count": 3, "sum": {"score": 50}}, "nodes": []},
+      {"_join_key": "b", "aggregate": {"count": 3, "sum": {"score": 60}}, "nodes": []},
+      {"_join_key": "missing", "aggregate": {"count": 0, "sum": {"score": null}}, "nodes": []}
+    ]
+  },
+  "aggregate_live": {
+    "sub-a": {
+      "limit_items_aggregate": {
+        "aggregate": {"count": 3, "sum": {"score": 50}},
+        "nodes": [{"id": 1}, {"id": 2}]
+      }
+    },
+    "sub-b": {
+      "limit_items_aggregate": {
+        "aggregate": {"count": 3, "sum": {"score": 60}},
+        "nodes": [{"id": 6}, {"id": 5}]
+      }
+    }
+  },
+  "aggregate_nested": {
+    "limit_groups": [
+      {
+        "id": 1,
+        "items_aggregate": {
+          "aggregate": {"count": 3, "sum": {"score": 50}},
+          "other": [{"id": 1}, {"id": 2}],
+          "sample": [{"id": 1, "score": 20}, {"id": 2, "score": 20}]
+        }
+      },
+      {
+        "id": 2,
+        "items_aggregate": {
+          "aggregate": {"count": 3, "sum": {"score": 60}},
+          "other": [{"id": 6}, {"id": 5}],
+          "sample": [{"id": 6, "score": 30}, {"id": 5, "score": 20}]
+        }
+      }
+    ]
+  },
+  "aggregate_root": {
+    "above": {"aggregate": {"count": 5, "sum": {"score": 80}}, "nodes": [{"id": 1}, {"id": 2}]},
+    "all": {"aggregate": {"count": 7, "sum": {"score": 150}}, "nodes": [{"id": 7}, {"id": 6}]},
+    "at": {"aggregate": {"count": 2, "sum": {"score": 70}}, "nodes": [{"id": 7}, {"id": 6}]},
+    "below": {"aggregate": {"count": 1, "sum": {"score": 40}}, "nodes": [{"id": 7}]},
+    "empty": {"aggregate": {"count": 0, "sum": {"score": null}}, "nodes": []},
+    "only_values": {"aggregate": {"count": 7, "sum": {"score": 150}}}
+  },
+  "aggregate_zero": {
+    "filtered": [{"id": 1}],
+    "limit_items_aggregate": {"aggregate": {"count": 7, "sum": {"score": 150}}, "nodes": []},
+    "ordered": [
+      {"id": 2, "items_aggregate": {"aggregate": {"count": 3, "sum": {"score": 60}}, "nodes": []}},
+      {"id": 1, "items_aggregate": {"aggregate": {"count": 3, "sum": {"score": 50}}, "nodes": []}}
+    ]
+  },
+  "arrays_in_aggregate_nodes": {
+    "limit_groups_aggregate": {
+      "nodes": [{"id": 1, "items": [{"id": 1}, {"id": 2}]}, {"id": 2, "items": [{"id": 6}, {"id": 5}]}]
+    }
+  },
+  "computed_table": {
+    "limit_groups": [
+      {"computed_items": [{"id": 1}, {"id": 2}], "id": 1},
+      {"computed_items": [{"id": 6}, {"id": 5}], "id": 2}
+    ]
+  },
+  "distinct": {"limit_items": [{"id": 1}, {"id": 6}]},
+  "function": {"limit_list": [{"id": 6}, {"id": 1}]},
+  "function_live": {
+    "sub-a": {"limit_list": [{"id": 7}, {"id": 6}]},
+    "sub-b": {"limit_list": [{"id": 7}, {"id": 6}]}
+  },
+  "function_mutation": {"limit_write": [{"id": 7}, {"id": 6}]},
+  "function_mutation_zero": {"limit_write": []},
+  "function_one": {"limit_item": null},
+  "function_one_capped": {"limit_item": {"id": 1}},
+  "grouped": {
+    "limit_items": [
+      {"_join_key": "a", "nodes": [{"id": 1}, {"id": 2}]},
+      {"_join_key": "b", "nodes": [{"id": 6}, {"id": 5}]}
+    ]
+  },
+  "grouped_projected": {
+    "limit_items": [
+      {"_join_key": "a", "nodes": [{"id": 1}, {"id": 2}]},
+      {"_join_key": "b", "nodes": [{"id": 6}, {"id": 5}]}
+    ]
+  },
+  "grouped_skip": {
+    "limit_items": [
+      {"_join_key": "a", "nodes": [{"id": 1}, {"id": 2}, {"id": 3}]},
+      {"_join_key": "b", "nodes": [{"id": 6}, {"id": 5}, {"id": 4}]}
+    ]
+  },
+  "live": {"sub-a": {"limit_items": [{"id": 1}, {"id": 2}]}, "sub-b": {"limit_items": [{"id": 6}, {"id": 5}]}},
+  "nested_arrays": {
+    "limit_groups": [{"id": 1, "items": [{"id": 1}, {"id": 2}]}, {"id": 2, "items": [{"id": 6}, {"id": 5}]}]
+  },
+  "returning": {
+    "insert_limit_groups": {
+      "affected_rows": 2,
+      "returning": [{"id": 11, "items": [{"id": 1}, {"id": 2}]}, {"id": 12, "items": [{"id": 6}, {"id": 5}]}]
+    }
+  },
+  "root_windows": {
+    "above": [{"id": 7}, {"id": 6}],
+    "at": [{"id": 7}, {"id": 6}],
+    "below": [{"id": 7}],
+    "offset_limit": [{"id": 1}, {"id": 2}],
+    "offset_only": [{"id": 1}, {"id": 2}],
+    "omitted": [{"id": 7}, {"id": 6}],
+    "user_zero": []
+  },
+  "stream_above": {
+    "sub-a": {"limit_items_stream": [{"id": 3}, {"id": 2}]},
+    "sub-b": {"limit_items_stream": [{"id": 6}, {"id": 5}]}
+  },
+  "stream_below": {"sub-a": {"limit_items_stream": [{"id": 3}]}, "sub-b": {"limit_items_stream": [{"id": 6}]}},
+  "stream_nested": {
+    "sub-a": {
+      "limit_groups_stream": [
+        {"id": 2, "items": [{"id": 6}, {"id": 5}]},
+        {"id": 1, "items": [{"id": 1}, {"id": 2}]}
+      ]
+    },
+    "sub-b": {
+      "limit_groups_stream": [
+        {"id": 2, "items": [{"id": 6}, {"id": 5}]},
+        {"id": 1, "items": [{"id": 1}, {"id": 2}]}
+      ]
+    }
+  },
+  "stream_zero": {"sub-a": {"limit_items_stream": []}, "sub-b": {"limit_items_stream": []}},
+  "zero": {
+    "limit_groups": [{"id": 1, "item": {"id": 1}, "items": []}, {"id": 2, "item": {"id": 2}, "items": []}],
+    "limit_items": [],
+    "limit_items_by_pk": {"id": 1}
+  },
+  "zero_exemptions": {
+    "filtered": [{"id": 1}],
+    "limit_items_aggregate": {"aggregate": {"count": 7}},
+    "ordered": [{"id": 2}, {"id": 1}]
+  }
+}

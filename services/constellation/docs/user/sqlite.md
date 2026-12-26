@@ -6,9 +6,10 @@ semantics. Some PostgreSQL features have no SQLite equivalent; this page records
 the customer-visible differences that follow from those limits.
 
 SQLite-target cross-source array relationships apply `limit` (with optional
-`offset`) per parent row. `offset` without `limit`, and `distinct_on` (which
-these relationship fields expose although SQLite root fields do not), fail at
-SQL execution.
+`offset`) per parent row. An `offset` without a query `limit` fails at SQL
+execution unless the role's select permission supplies a row limit.
+Unlike SQLite root fields, these relationships expose `distinct_on`, but it
+still fails at SQL execution.
 
 Cross-source joins into SQLite `JSON`/`JSONB` columns compare stored JSON text,
 not JSON values. A key matches only if it is stored compact, with sorted object

@@ -150,6 +150,10 @@ func normalizeOperation(op *core.SQLOperation) {
 		op.Parameters[j] = normalizeValue(op.Parameters[j])
 	}
 
+	for i := range op.StreamCursors {
+		op.StreamCursors[i].InitialValue = normalizeValue(op.StreamCursors[i].InitialValue)
+	}
+
 	for i := range op.Sequential {
 		normalizeOperation(&op.Sequential[i])
 	}
