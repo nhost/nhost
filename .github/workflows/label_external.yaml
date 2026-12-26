@@ -21,6 +21,7 @@ jobs:
       )
     runs-on: nhost-aarch64-1c1g
     permissions:
+      actions: write
       issues: write
       pull-requests: write
     steps:
@@ -57,4 +58,11 @@ jobs:
 
           printf '%s\n' '{"labels":["external"]}' |
             gh api --method POST --input - \
-              "repos/${REPO}/issues/${NUMBER}/labels"
+              "repos/${REPO}/issues/${NUMBER}/labels" >/dev/null
+
+          # Labels written with GITHUB_TOKEN don't trigger a labeled workflow.
+          # Dispatch on main, outside the PR's checks and their rerun cycle.
+          if [[ "$REPO" == nhost/nhost && "$AUTHOR" != *'[bot]' ]]; then
+            gh workflow run gen_nhost_triage.yaml --repo "$REPO" --ref main \
+              -f number="$NUMBER"
+          fi

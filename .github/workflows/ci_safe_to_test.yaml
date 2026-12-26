@@ -42,6 +42,7 @@ jobs:
       PR_USER: ${{ github.event.pull_request.user.login }}
       LABELER: ${{ github.event.sender.login }}
       APPROVED_SHA: ${{ github.event.pull_request.head.sha }}
+      TRIAGE: ${{ startsWith(github.event.pull_request.head.ref, 'nhost-triage/') }}
 
     steps:
       - name: Verify labeler has write access
@@ -86,6 +87,10 @@ jobs:
             exit 1
           fi
 
+          if [[ "$TRIAGE" == true ]]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           case "${PR_USER}" in
             "dependabot[bot]" | "nhost-helper-bot[bot]")
               echo "needed=false" >> "$GITHUB_OUTPUT"
