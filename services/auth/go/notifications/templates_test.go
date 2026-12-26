@@ -406,6 +406,83 @@ func TestRenderEmailFallback(t *testing.T) {
 	}
 }
 
+func TestRenderEscapesBodyOnly(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name            string
+		data            notifications.TemplateData
+		expectedBody    string
+		expectedSubject string
+	}{
+		{
+			name: "markup",
+			data: notifications.TemplateData{
+				Link:        "http://link",
+				DisplayName: "<b>Jane</b>",
+				Email:       "",
+				NewEmail:    "",
+				Ticket:      "",
+				RedirectTo:  "http://redirect-to/?<script>",
+				Locale:      "",
+				ServerURL:   "",
+				ClientURL:   "",
+			},
+			expectedBody: `<a href="http://link">&lt;b&gt;Jane&lt;/b&gt;</a> ` +
+				"http://redirect-to/?&lt;script&gt;",
+			expectedSubject: "<b>Jane</b> http://redirect-to/?<script>",
+		},
+		{
+			name: "quotes and ampersands",
+			data: notifications.TemplateData{
+				Link:        `http://link/?a=1&b="c"`,
+				DisplayName: "Jane O'Neil",
+				Email:       "",
+				NewEmail:    "",
+				Ticket:      "",
+				RedirectTo:  "http://redirect-to/?a=1&b=2",
+				Locale:      "",
+				ServerURL:   "",
+				ClientURL:   "",
+			},
+			expectedBody: `<a href="http://link/?a=1&amp;b=&#34;c&#34;">Jane O&#39;Neil</a> ` +
+				"http://redirect-to/?a=1&amp;b=2",
+			expectedSubject: "Jane O'Neil http://redirect-to/?a=1&b=2",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			path := writeTemplateFiles(t, map[string]string{
+				"en/signin-otp/body.html":   `<a href="${link}">${displayName}</a> ${redirectTo}`,
+				"en/signin-otp/subject.txt": "${displayName} ${redirectTo}",
+			})
+
+			templates, err := notifications.NewTemplatesFromFilesystem(path, "en", slog.Default())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			body, subject, err := templates.Render(
+				t.Context(), "en", notifications.TemplateNameSigninOTP, tc.data,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if diff := cmp.Diff(tc.expectedBody, body); diff != "" {
+				t.Errorf("unexpected body (-want +got):\n%s", diff)
+			}
+
+			if diff := cmp.Diff(tc.expectedSubject, subject); diff != "" {
+				t.Errorf("unexpected subject (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestRenderEmbeddedEmailTemplates(t *testing.T) {
 	t.Parallel()
 

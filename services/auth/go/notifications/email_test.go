@@ -1,10 +1,18 @@
 package notifications_test
 
 import (
+	"fmt"
+	"io"
 	"log/slog"
+	"net"
+	"net/mail"
 	"net/smtp"
+	"net/textproto"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/services/auth/go/notifications"
 )
 
@@ -207,5 +215,315 @@ func TestEmailSendEmailVerify(t *testing.T) {
 				t.Fatalf("error sending email: %v", err)
 			}
 		})
+	}
+}
+
+type smtpResult struct {
+	message string
+	err     error
+}
+
+// serveSMTP accepts one connection and returns the message sent over it.
+func serveSMTP(listener net.Listener) (string, error) {
+	conn, err := listener.Accept()
+	if err != nil {
+		return "", fmt.Errorf("accepting connection: %w", err)
+	}
+
+	text := textproto.NewConn(conn)
+	defer text.Close()
+
+	if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		return "", fmt.Errorf("setting deadline: %w", err)
+	}
+
+	if err := text.PrintfLine("220 localhost"); err != nil {
+		return "", fmt.Errorf("writing greeting: %w", err)
+	}
+
+	var message string
+
+	for {
+		line, err := text.ReadLine()
+		if err != nil {
+			return "", fmt.Errorf("reading command: %w", err)
+		}
+
+		reply := "250 OK"
+
+		command, _, _ := strings.Cut(line, " ")
+		switch command {
+		case "EHLO":
+			reply = "250 AUTH PLAIN"
+		case "AUTH":
+			reply = "235 OK"
+		case "DATA":
+			if err := text.PrintfLine("354 OK"); err != nil {
+				return "", fmt.Errorf("writing reply: %w", err)
+			}
+
+			b, err := io.ReadAll(text.DotReader())
+			if err != nil {
+				return "", fmt.Errorf("reading message: %w", err)
+			}
+
+			message = string(b)
+		case "QUIT":
+			reply = "221 OK"
+		}
+
+		if err := text.PrintfLine("%s", reply); err != nil {
+			return "", fmt.Errorf("writing reply: %w", err)
+		}
+
+		if command == "QUIT" {
+			return message, nil
+		}
+	}
+}
+
+// startSMTPServer starts a server that receives a single message. It returns
+// its port and a function that waits for the message and parses it.
+func startSMTPServer(t *testing.T) (uint16, func() (mail.Header, string)) {
+	t.Helper()
+
+	var config net.ListenConfig
+
+	listener, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("error starting SMTP server: %v", err)
+	}
+
+	addr, ok := listener.Addr().(*net.TCPAddr)
+	if !ok {
+		t.Fatalf("unexpected address type: %T", listener.Addr())
+	}
+
+	results := make(chan smtpResult, 1)
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		message, err := serveSMTP(listener)
+		results <- smtpResult{message: message, err: err}
+	}()
+
+	t.Cleanup(func() {
+		if err := listener.Close(); err != nil {
+			t.Errorf("error closing SMTP server: %v", err)
+		}
+
+		<-done
+	})
+
+	receive := func() (mail.Header, string) {
+		t.Helper()
+
+		result := <-results
+		if result.err != nil {
+			t.Fatalf("error receiving message: %v", result.err)
+		}
+
+		msg, err := mail.ReadMessage(strings.NewReader(result.message))
+		if err != nil {
+			t.Fatalf("error parsing message: %v", err)
+		}
+
+		body, err := io.ReadAll(msg.Body)
+		if err != nil {
+			t.Fatalf("error reading body: %v", err)
+		}
+
+		return msg.Header, string(body)
+	}
+
+	return addr.AddrPort().Port(), receive
+}
+
+// compareHeaders checks that got has exactly the expected headers and a date.
+func compareHeaders(t *testing.T, expected, got mail.Header) {
+	t.Helper()
+
+	if _, err := got.Date(); err != nil {
+		t.Errorf("unexpected date: %v", err)
+	}
+
+	delete(got, "Date")
+
+	if diff := cmp.Diff(expected, got); diff != "" {
+		t.Errorf("unexpected headers (-want +got):\n%s", diff)
+	}
+}
+
+func TestEmailSendHeaderInjection(t *testing.T) {
+	t.Parallel()
+
+	const injection = "\r\nBcc: evil@example.com\r\n\r\ninjected"
+
+	cases := []struct {
+		name            string
+		from            string
+		to              string
+		subject         string
+		extraHeaders    map[string]string
+		headers         map[string]string
+		expectedHeaders mail.Header
+	}{
+		{
+			name:         "header value",
+			from:         "admin@localhost",
+			to:           "user@localhost",
+			subject:      "test",
+			extraHeaders: nil,
+			headers:      map[string]string{"X-Custom": "a" + injection},
+			expectedHeaders: mail.Header{
+				"X-Custom":     {"aBcc: evil@example.cominjected"},
+				"From":         {"admin@localhost"},
+				"To":           {"user@localhost"},
+				"Subject":      {"test"},
+				"Content-Type": {"text/html; charset=UTF-8"},
+			},
+		},
+		{
+			name:         "header name",
+			from:         "admin@localhost",
+			to:           "user@localhost",
+			subject:      "test",
+			extraHeaders: nil,
+			headers:      map[string]string{"X-Custom: a\r\nBcc": "evil@example.com"},
+			expectedHeaders: mail.Header{
+				"X-Custom":     {"aBcc: evil@example.com"},
+				"From":         {"admin@localhost"},
+				"To":           {"user@localhost"},
+				"Subject":      {"test"},
+				"Content-Type": {"text/html; charset=UTF-8"},
+			},
+		},
+		{
+			name:         "extra header value",
+			from:         "admin@localhost",
+			to:           "user@localhost",
+			subject:      "test",
+			extraHeaders: map[string]string{"X-Extra": "a" + injection},
+			headers:      nil,
+			expectedHeaders: mail.Header{
+				"X-Extra":      {"aBcc: evil@example.cominjected"},
+				"From":         {"admin@localhost"},
+				"To":           {"user@localhost"},
+				"Subject":      {"test"},
+				"Content-Type": {"text/html; charset=UTF-8"},
+			},
+		},
+		{
+			name:         "from, to and subject",
+			from:         "Admin\r\nBcc: a <admin@localhost>",
+			to:           "User\r\nBcc: a <user@localhost>",
+			subject:      "test" + injection,
+			extraHeaders: nil,
+			headers:      nil,
+			expectedHeaders: mail.Header{
+				"From":         {"AdminBcc: a <admin@localhost>"},
+				"To":           {"UserBcc: a <user@localhost>"},
+				"Subject":      {"testBcc: evil@example.cominjected"},
+				"Content-Type": {"text/html; charset=UTF-8"},
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			port, receive := startSMTPServer(t)
+
+			mailer := notifications.NewEmail(
+				"127.0.0.1",
+				port,
+				false,
+				smtp.PlainAuth("", "user", "password", "127.0.0.1"),
+				tc.from,
+				tc.extraHeaders,
+				nil,
+			)
+
+			if err := mailer.Send(tc.to, tc.subject, "contents", tc.headers); err != nil {
+				t.Fatalf("error sending email: %v", err)
+			}
+
+			headers, body := receive()
+			compareHeaders(t, tc.expectedHeaders, headers)
+
+			if diff := cmp.Diff("contents\n", body); diff != "" {
+				t.Errorf("unexpected body (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestEmailSendEmailHeaderInjection(t *testing.T) {
+	t.Parallel()
+
+	const link = "http://link/?ticket=ticket&type=signin"
+
+	path := writeTemplateFiles(t, map[string]string{
+		"en/signin-otp/body.html":   "${ticket}",
+		"en/signin-otp/subject.txt": "Code for ${redirectTo}",
+	})
+
+	templates, err := notifications.NewTemplatesFromFilesystem(path, "en", slog.Default())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	port, receive := startSMTPServer(t)
+
+	mailer := notifications.NewEmail(
+		"127.0.0.1",
+		port,
+		false,
+		smtp.PlainAuth("", "user", "password", "127.0.0.1"),
+		"admin@localhost",
+		nil,
+		templates,
+	)
+
+	if err := mailer.SendEmail(
+		t.Context(),
+		"user@localhost",
+		"en",
+		notifications.TemplateNameSigninOTP,
+		notifications.TemplateData{
+			Link:        link,
+			DisplayName: "",
+			Email:       "user@localhost",
+			NewEmail:    "",
+			Ticket:      "ticket",
+			RedirectTo:  "http://redirect-to/?a\r\nBcc: evil@example.com\r\n\r\ninjected",
+			Locale:      "en",
+			ServerURL:   "",
+			ClientURL:   "",
+		},
+	); err != nil {
+		t.Fatalf("error sending email: %v", err)
+	}
+
+	const redirectTo = "http://redirect-to/?aBcc: evil@example.cominjected"
+
+	headers, body := receive()
+	compareHeaders(t, mail.Header{
+		"X-Ticket":         {"ticket"},
+		"X-Redirect-To":    {redirectTo},
+		"X-Email-Template": {"signin-otp"},
+		"X-Link":           {link},
+		"X-Entity-Ref-Id":  {"ticket"},
+		"From":             {"admin@localhost"},
+		"To":               {"user@localhost"},
+		"Subject":          {"Code for " + redirectTo},
+		"Content-Type":     {"text/html; charset=UTF-8"},
+	}, headers)
+
+	if diff := cmp.Diff("ticket\n", body); diff != "" {
+		t.Errorf("unexpected body (-want +got):\n%s", diff)
 	}
 }

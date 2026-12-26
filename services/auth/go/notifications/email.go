@@ -50,6 +50,12 @@ func sanitize(s string) string {
 	}, s)
 }
 
+// writeHeader writes a single message header. Every header must go through here
+// so that a CR or LF in a value can't start a new header or the body.
+func writeHeader(buf *bytes.Buffer, name, value string) {
+	fmt.Fprintf(buf, "%s: %s\r\n", sanitize(name), sanitize(value))
+}
+
 // ExtractEmail returns the email address from a string that may be formatted
 // as "Display Name <email@example.com>" or just "email@example.com".
 func ExtractEmail(address string) string {
@@ -65,18 +71,18 @@ func ExtractEmail(address string) string {
 func (sm *Email) Send(to, subject, contents string, headers map[string]string) error {
 	buf := new(bytes.Buffer)
 	for k, v := range sm.extraHeaders {
-		fmt.Fprintf(buf, "%s: %s\r\n", k, v)
+		writeHeader(buf, k, v)
 	}
 
 	for k, v := range headers {
-		fmt.Fprintf(buf, "%s: %s\r\n", k, v)
+		writeHeader(buf, k, v)
 	}
 
-	buf.WriteString("From: " + sm.from + "\r\n")
-	buf.WriteString("To: " + sanitize(to) + "\r\n")
-	buf.WriteString("Date: " + time.Now().Format(time.RFC1123Z) + "\r\n")
-	buf.WriteString("Subject: " + sanitize(subject) + "\r\n")
-	buf.WriteString("Content-Type: text/html; charset=UTF-8\r\n")
+	writeHeader(buf, "From", sm.from)
+	writeHeader(buf, "To", to)
+	writeHeader(buf, "Date", time.Now().Format(time.RFC1123Z))
+	writeHeader(buf, "Subject", subject)
+	writeHeader(buf, "Content-Type", "text/html; charset=UTF-8")
 	buf.WriteString("\r\n")
 	buf.WriteString(contents + "\r\n")
 
