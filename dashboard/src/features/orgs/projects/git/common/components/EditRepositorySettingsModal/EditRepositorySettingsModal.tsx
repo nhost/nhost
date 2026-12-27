@@ -14,7 +14,6 @@ import {
   useUpdateApplicationMutation,
 } from '@/generated/graphql';
 import { analytics } from '@/lib/segment';
-import { discordAnnounce } from '@/utils/discordAnnounce';
 
 export interface EditRepositorySettingsModalProps {
   selectedRepoId: string;
@@ -95,13 +94,6 @@ export default function EditRepositorySettingsModal({
         successMessage: 'GitHub repository settings successfully updated.',
         errorMessage:
           'An error occurred while updating the GitHub repository settings.',
-        onError: () => {
-          discordAnnounce(
-            `Error while trying to edit repository GitHub integration: ${project?.slug}.`,
-          ).catch((announceError) => {
-            console.error(announceError);
-          });
-        },
       },
     );
   };

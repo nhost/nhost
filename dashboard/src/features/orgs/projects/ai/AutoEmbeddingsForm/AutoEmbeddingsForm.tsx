@@ -148,7 +148,7 @@ export default function AutoEmbeddingsForm({
         onSubmit={handleSubmit}
         className="flex h-full flex-col gap-4 overflow-hidden"
       >
-        <div className="flex flex-1 flex-col space-y-6 overflow-auto px-6">
+        <div className="relative flex flex-1 flex-col space-y-6 overflow-auto px-6">
           <FormInput
             control={form.control}
             name="name"

@@ -249,7 +249,7 @@ export default function BaseActionForm({
         onSubmit={handleFormSubmit}
         className="box flex flex-auto flex-col content-between overflow-hidden border-t"
       >
-        <div className="flex-auto overflow-y-auto pb-4">
+        <div className="relative flex-auto overflow-y-auto pb-4">
           <div className="flex flex-auto flex-col">
             <div className="flex flex-col gap-6 p-6 text-foreground">
               <FormCodeEditor

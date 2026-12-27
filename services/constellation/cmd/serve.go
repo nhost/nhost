@@ -135,7 +135,7 @@ func serverFlags() []cli.Flag { //nolint:funlen // long flag list; splitting har
 		&cli.Int64Flag{ //nolint:exhaustruct
 			Name: flagGraphQLRequestBodyLimitBytes,
 			Usage: "maximum JSON request body size accepted by POST /v1/graphql " +
-				"and POST /v1, in bytes",
+				"and POST /v1, and maximum GraphQL WebSocket message size, in bytes",
 			Value:    controller.DefaultMaxGraphQLRequestBodyBytes,
 			Category: "server",
 			Sources:  cli.EnvVars("CONSTELLATION_GRAPHQL_REQUEST_BODY_LIMIT_BYTES"),
@@ -410,13 +410,16 @@ func getRouter(
 
 	//nolint:contextcheck // handler uses per-request contexts; startup ctx must not be captured.
 	postHandler := ctrl.HandlerPostWithMaxBodyBytes(maxBodyBytes)
+	//nolint:contextcheck // handler uses per-request contexts; startup ctx must not be captured.
+	getHandler := ctrl.HandlerGetWithMaxMessageBytes(maxBodyBytes)
+
 	router.POST("/v1/graphql", postHandler)
-	router.GET("/v1/graphql", ctrl.HandlerGet)
+	router.GET("/v1/graphql", getHandler)
 
 	// legacy endpoints for backward compatibility with hasura deployment
 	// to be removed when we do the one binary thing
 	router.POST("/v1", postHandler)
-	router.GET("/v1", ctrl.HandlerGet)
+	router.GET("/v1", getHandler)
 
 	if hasuraProxy != nil {
 		router.NoRoute(func(c *gin.Context) {
