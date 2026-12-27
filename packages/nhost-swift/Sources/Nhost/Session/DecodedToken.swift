@@ -85,7 +85,19 @@ public struct DecodedToken: Codable, Sendable {
     /// Claims that may affect authorization, excluding only the top-level JWT
     /// lifetime fields. Nested `iat`/`exp` values remain protected inputs.
     var stableAuthorizationClaims: [String: JSONValue] {
-        claims.filter { key, _ in key != "iat" && key != "exp" }
+        var stable = claims.filter { key, _ in key != "iat" && key != "exp" }
+        // Auth can return the same allowed roles in a different order on
+        // refresh. Sort only this claim for fingerprints, not for callers.
+        let key = "x-hasura-allowed-roles"
+        guard var hasura = hasuraClaims, case let .array(values) = hasura[key],
+              values.count > 1 else { return stable }
+        let roles = values.compactMap(\.stringValue)
+        guard roles.count == values.count else { return stable }
+
+        let sorted = roles.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+        hasura[key] = .array(sorted.map(JSONValue.string))
+        stable[Self.hasuraClaimsKey] = .object(hasura)
+        return stable
     }
 
     var defaultHasuraRole: String? {

@@ -53,6 +53,59 @@ extension NhostClientGraphQLCacheTests {
         await assertCacheMiss(client)
     }
 
+    func testAutomaticRefreshWithReorderedRolesKeepsCachedAndFreshResponses() async throws {
+        let store = FactoryCacheStore()
+        let expired = try session(subject: "viewer", expOffset: -600)
+        try await seed(serverClient(session: expired, store: store, transport: FactoryGraphQLTransport()))
+
+        let token = try testAccessToken(
+            exp: Int(Date().timeIntervalSince1970) + 3_600,
+            subject: "viewer",
+            hasuraClaims: [
+                "x-hasura-default-role": "user",
+                "x-hasura-allowed-roles": ["editor", "user"]
+            ]
+        )
+        let rotated = try testAuthSession(accessToken: token, refreshToken: "rotated")
+        let transport = ManagedRecordingTransport { request in
+            if request.url.path.hasSuffix("/token") {
+                return NhostRawResponse(status: 200, body: try NhostJSON.restEncoder.encode(rotated))
+            }
+            return NhostRawResponse(status: 200, body: Data(#"{"data":{"ok":false}}"#.utf8))
+        }
+        let client = createClient(NhostClientOptions(
+            authURL: authURL,
+            graphqlURL: graphQLURL,
+            sessionManagement: .processLocal(storage: MemorySessionStorageBackend(session: expired)),
+            transport: transport,
+            graphqlCache: GraphQLCacheConfiguration(store: store)
+        ))
+
+        var sources: [GraphQLCacheSource] = []
+        for try await update in client.graphql.staleWhileRevalidate(
+            CacheBoolData.self,
+            query: query,
+            cacheOptions: GraphQLCacheRequestOptions(policy: .cacheFirst)
+        ) {
+            switch update {
+            case let .cached(response, _):
+                sources.append(.cached)
+                XCTAssertEqual(response.body.data?.ok, true)
+            case let .fresh(response, metadata):
+                sources.append(.fresh)
+                XCTAssertEqual(response.body.data?.ok, false)
+                XCTAssertEqual(metadata.persistenceOutcome, .stored)
+            }
+        }
+        XCTAssertEqual(sources, [.cached, .fresh])
+        let stored = try await cached(client)
+        XCTAssertEqual(stored.body.data?.ok, false)
+        let invalidations = await store.invalidationCount()
+        XCTAssertEqual(invalidations, 0)
+        let requests = await transport.requests()
+        XCTAssertEqual(requests.map(\.url), [authURL.appendingPathComponent("token"), graphQLURL])
+    }
+
     func testStableRefreshSkipsPurgeAndOptOutRetainsPreviousEntries() async throws {
         let initial = try session(subject: "stable-user", expOffset: 3_600, iatOffset: 0)
         let refreshed = try session(subject: "stable-user", expOffset: 7_200, iatOffset: 60)

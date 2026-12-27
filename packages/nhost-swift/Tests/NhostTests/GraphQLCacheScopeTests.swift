@@ -65,7 +65,11 @@ extension GraphQLCacheScopeTests {
         let refreshed = try session(
             subject: "user-1",
             exp: testNowSeconds + 3_600,
-            iat: testNowSeconds + 30
+            iat: testNowSeconds + 30,
+            hasuraClaims: [
+                "x-hasura-default-role": "user",
+                "x-hasura-allowed-roles": "{editor,user}"
+            ]
         )
 
         _ = try await store.set(refreshed)
@@ -86,6 +90,35 @@ extension GraphQLCacheScopeTests {
         let changedScope = try await scope(snapshot: changedSnapshot)
         XCTAssertNotEqual(changedScope.digest, firstScope.digest)
         XCTAssertEqual(changedSnapshot.authorizationEpoch, firstSnapshot.authorizationEpoch + 1)
+    }
+
+    func testOnlyTheOrderOfHasuraAllowedRoleStringsIsIgnored() throws {
+        func viewer(_ roles: [Any], groups: [String] = ["a", "b"]) throws -> StoredSession {
+            try session(subject: "viewer", hasuraClaims: [
+                "x-hasura-default-role": "user",
+                "x-hasura-allowed-roles": roles,
+                "x-hasura-groups": groups
+            ])
+        }
+
+        let original = try viewer(["user", "editor"])
+        let reordered = try viewer(["editor", "user"])
+        XCTAssertEqual(original.stableAuthorizationFingerprint, reordered.stableAuthorizationFingerprint)
+        XCTAssertEqual(original.stableClaimsFingerprint, reordered.stableClaimsFingerprint)
+        XCTAssertEqual(
+            original.decodedToken.hasuraClaims?["x-hasura-allowed-roles"],
+            .array([.string("user"), .string("editor")])
+        )
+
+        for changed in try [
+            viewer(["user"]), viewer(["editor", "user", "admin"]),
+            viewer(["user", "Editor"]), viewer(["editor", "user", "user"]),
+            viewer(["user", "editor"], groups: ["b", "a"]),
+            viewer(["user", 1, "editor"])
+        ] {
+            XCTAssertNotEqual(original.stableAuthorizationFingerprint, changed.stableAuthorizationFingerprint)
+            XCTAssertNotEqual(original.stableClaimsFingerprint, changed.stableClaimsFingerprint)
+        }
     }
 
     func testEffectiveRolePrecedenceMatchesKnownMiddleware() async throws {

@@ -411,6 +411,12 @@ admin role/session variables, and other protected/vary headers are isolated too.
 Admin-context queries are cacheable when scope derivation succeeds, but admin
 credentials must never be shipped in an untrusted app.
 
+A token refresh can return the same Hasura roles in a different order. The
+SDK ignores the order of role names in `x-hasura-allowed-roles` when comparing
+managed sessions. It preserves the order in the decoded token. Adding or
+removing a role, changing the default role, or reordering another claim's
+array still changes the cache scope.
+
 Effective role precedence is: per-call `x-hasura-role`, admin-session role,
 `defaultHeaders["x-hasura-role"]`, configured `role`, then the token default
 role. Header names are matched case-insensitively. If authorization state changes
