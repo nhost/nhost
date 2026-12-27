@@ -7,7 +7,9 @@ final class ManagedSessionMiddlewareTests: XCTestCase {
     func testGeneratedAuthOperationAuditIsExhaustiveAndUnique() throws {
         let source = try generatedAuthSource()
         let expression = try NSRegularExpression(pattern: #"public func ([A-Za-z0-9_]+)\("#)
-        let range = NSRange(source.startIndex..., in: source)
+        // Only client methods are operations, not model methods such as AuthUser.encode(to:).
+        let client = try XCTUnwrap(source.range(of: "public struct AuthClient:"))
+        let range = NSRange(client.upperBound..., in: source)
         let generatedNames = Set<String>(expression.matches(in: source, range: range).compactMap { match in
             guard let range = Range(match.range(at: 1), in: source) else { return nil }
             return String(source[range])
@@ -16,7 +18,7 @@ final class ManagedSessionMiddlewareTests: XCTestCase {
 
         XCTAssertEqual(Set(auditedNames), generatedNames)
         XCTAssertEqual(Set(auditedNames).count, auditedNames.count)
-        XCTAssertEqual(generatedNames.count, 58)
+        XCTAssertEqual(generatedNames.count, 67)
     }
 
     func testOAuthProviderClassifierMatchesGeneratedProviderEnum() throws {
@@ -101,8 +103,15 @@ final class ManagedSessionMiddlewareTests: XCTestCase {
         for entry in ManagedAuthOperationAudit.entries where recoveryIDs.contains(entry.operationID) {
             XCTAssertEqual(entry.policy, .sessionless, entry.operationID)
         }
-        XCTAssertEqual(managedPolicy("verifyElevateWebauthn"), .elevatedSessionProducer)
-        XCTAssertEqual(managedPolicy("elevateWebauthn"), .authenticatedOrdinary)
+        for id in ["verifyElevateWebauthn", "elevateTotp", "verifyElevateOTPEmail", "verifyElevateOTPSms"] {
+            XCTAssertEqual(managedPolicy(id), .elevatedSessionProducer, id)
+        }
+        for id in [
+            "getElevationMethods", "elevateWebauthn", "elevateOTPEmail", "elevateOTPSms",
+            "deanonymizeUserSms", "changeUserPhoneNumber", "verifyChangeUserPhoneNumber",
+        ] {
+            XCTAssertEqual(managedPolicy(id), .authenticatedOrdinary, id)
+        }
         XCTAssertEqual(managedPolicy("refreshToken"), .directRefresh)
         XCTAssertEqual(managedPolicy("signOut"), .signOut)
         XCTAssertEqual(managedPolicy("changeUserPassword"), .passwordChange)

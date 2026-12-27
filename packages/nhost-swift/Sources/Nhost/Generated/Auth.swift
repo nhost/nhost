@@ -292,6 +292,7 @@ public enum AuthErrorResponseError: String, Codable, Sendable {
     case oauthProfileFetchFailed = "oauth-profile-fetch-failed"
     case oauthProviderError = "oauth-provider-error"
     case invalidOtp = "invalid-otp"
+    case otpTooManyAttempts = "otp-too-many-attempts"
     case cannotSendSms = "cannot-send-sms"
     case providerAccountAlreadyLinked = "provider-account-already-linked"
 }
@@ -751,6 +752,80 @@ public struct AuthSignInIdTokenRequest: Codable, Sendable {
     }
 }
 
+/// Method that can be used to elevate a session
+public enum AuthElevationMethod: String, Codable, Sendable {
+    case webauthn = "webauthn"
+    case totp = "totp"
+    case otpEmail = "otp-email"
+    case otpSms = "otp-sms"
+}
+
+/// Elevation status of the user
+public struct AuthElevationMethodsResponse: Codable, Sendable {
+    /// Whether protected endpoints require an elevated session. When true and no methods are available, the user must set up a second factor first
+    public let elevationRequired: Bool
+    /// Methods the user can use to elevate their session
+    public let methods: [AuthElevationMethod]
+    /// Whether the bearer token has an elevated claim matching its subject
+    public let sessionElevated: Bool
+
+    public init(
+        elevationRequired: Bool,
+        methods: [AuthElevationMethod],
+        sessionElevated: Bool
+    ) {
+        self.elevationRequired = elevationRequired
+        self.methods = methods
+        self.sessionElevated = sessionElevated
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case elevationRequired
+        case methods
+        case sessionElevated
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        elevationRequired = try container.decode(Bool.self, forKey: .elevationRequired)
+        methods = try container.decodeIfPresent([AuthElevationMethod].self, forKey: .methods) ?? []
+        sessionElevated = try container.decode(Bool.self, forKey: .sessionElevated)
+    }
+}
+
+public struct AuthElevateTotpRequest: Codable, Sendable {
+    /// One time password
+    public let otp: String
+
+    public init(
+        otp: String
+    ) {
+        self.otp = otp
+    }
+}
+
+public struct AuthElevateOTPEmailVerifyRequest: Codable, Sendable {
+    /// One time password
+    public let otp: String
+
+    public init(
+        otp: String
+    ) {
+        self.otp = otp
+    }
+}
+
+public struct AuthElevateOTPSmsVerifyRequest: Codable, Sendable {
+    /// One time password
+    public let otp: String
+
+    public init(
+        otp: String
+    ) {
+        self.otp = otp
+    }
+}
+
 public struct AuthSignInMfaTotpRequest: Codable, Sendable {
     /// Ticket
     public let ticket: String
@@ -974,7 +1049,7 @@ public struct AuthSignInWebauthnVerifyRequest: Codable, Sendable {
 public struct AuthSignOutRequest: Codable, Sendable {
     /// Refresh token for the current session
     public let refreshToken: String?
-    /// Sign out from all connected devices
+    /// Sign out from all connected devices. Refresh tokens issued to OAuth2 clients and personal access tokens stay valid.
     public let all: Bool?
 
     public init(
@@ -1126,7 +1201,7 @@ public struct AuthUser: Codable, Sendable {
     /// User's preferred locale (language code)
     public let locale: String
     /// Custom metadata associated with the user
-    public let metadata: [String: JSONValue]
+    public let metadata: [String: JSONValue]?
     /// User's phone number
     public let phoneNumber: String?
     /// Whether the user's phone number has been verified
@@ -1146,7 +1221,7 @@ public struct AuthUser: Codable, Sendable {
         id: String,
         isAnonymous: Bool,
         locale: String,
-        metadata: [String: JSONValue],
+        metadata: [String: JSONValue]?,
         phoneNumber: String? = nil,
         phoneNumberVerified: Bool,
         roles: [String],
@@ -1196,11 +1271,29 @@ public struct AuthUser: Codable, Sendable {
         id = try container.decode(String.self, forKey: .id)
         isAnonymous = try container.decode(Bool.self, forKey: .isAnonymous)
         locale = try container.decode(String.self, forKey: .locale)
-        metadata = try container.decodeIfPresent([String: JSONValue].self, forKey: .metadata) ?? [:]
+        metadata = try container.decodeIfPresent([String: JSONValue].self, forKey: .metadata)
         phoneNumber = try container.decodeIfPresent(String.self, forKey: .phoneNumber)
         phoneNumberVerified = try container.decode(Bool.self, forKey: .phoneNumberVerified)
         roles = try container.decodeIfPresent([String].self, forKey: .roles) ?? []
         activeMfaType = try container.decodeIfPresent(String.self, forKey: .activeMfaType)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(avatarUrl, forKey: .avatarUrl)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encode(defaultRole, forKey: .defaultRole)
+        try container.encode(displayName, forKey: .displayName)
+        try container.encodeIfPresent(email, forKey: .email)
+        try container.encode(emailVerified, forKey: .emailVerified)
+        try container.encode(id, forKey: .id)
+        try container.encode(isAnonymous, forKey: .isAnonymous)
+        try container.encode(locale, forKey: .locale)
+        try container.encode(metadata, forKey: .metadata)
+        try container.encodeIfPresent(phoneNumber, forKey: .phoneNumber)
+        try container.encode(phoneNumberVerified, forKey: .phoneNumberVerified)
+        try container.encode(roles, forKey: .roles)
+        try container.encodeIfPresent(activeMfaType, forKey: .activeMfaType)
     }
 }
 
@@ -1240,6 +1333,20 @@ public struct AuthUserDeanonymizeRequest: Codable, Sendable {
     }
 }
 
+public struct AuthUserDeanonymizeSmsRequest: Codable, Sendable {
+    /// Phone number of the user
+    public let phoneNumber: String
+    public let options: AuthSignUpOptions?
+
+    public init(
+        phoneNumber: String,
+        options: AuthSignUpOptions? = nil
+    ) {
+        self.phoneNumber = phoneNumber
+        self.options = options
+    }
+}
+
 public struct AuthUserEmailChangeRequest: Codable, Sendable {
     /// A valid email
     public let newEmail: String
@@ -1255,6 +1362,32 @@ public struct AuthUserEmailChangeRequest: Codable, Sendable {
         self.newEmail = newEmail
         self.options = options
         self.codeChallenge = codeChallenge
+    }
+}
+
+public struct AuthUserPhoneNumberChangeRequest: Codable, Sendable {
+    /// New phone number to bind to the user once verified via SMS OTP
+    public let newPhoneNumber: String
+
+    public init(
+        newPhoneNumber: String
+    ) {
+        self.newPhoneNumber = newPhoneNumber
+    }
+}
+
+public struct AuthUserPhoneNumberChangeVerifyRequest: Codable, Sendable {
+    /// The phone number that was previously requested via /user/phone-number/change
+    public let newPhoneNumber: String
+    /// One-time password received via SMS at the new phone number
+    public let otp: String
+
+    public init(
+        newPhoneNumber: String,
+        otp: String
+    ) {
+        self.newPhoneNumber = newPhoneNumber
+        self.otp = otp
     }
 }
 
@@ -1387,7 +1520,7 @@ public struct AuthVerifyAddSecurityKeyResponse: Codable, Sendable {
 }
 
 public struct AuthVerifyTokenRequest: Codable, Sendable {
-    /// JWT token to verify
+    /// Session access token to verify
     public let token: String?
 
     public init(
@@ -1727,6 +1860,12 @@ public struct AuthOAuth2IntrospectRequest: Codable, Sendable {
 
 public struct AuthOAuth2IntrospectResponse: Codable, Sendable {
     public let active: Bool
+    /// Audiences of an active access token, when present in the token.
+    public let aud: [String]?
+    /// Unique identifier of an active access token, when present in the token.
+    public let jti: String?
+    /// Nhost extension identifying the session backing an active access or refresh token.
+    public let sid: String?
     public let scope: String?
     public let clientId: String?
     public let sub: String?
@@ -1737,6 +1876,9 @@ public struct AuthOAuth2IntrospectResponse: Codable, Sendable {
 
     public init(
         active: Bool,
+        aud: [String]? = nil,
+        jti: String? = nil,
+        sid: String? = nil,
         scope: String? = nil,
         clientId: String? = nil,
         sub: String? = nil,
@@ -1746,6 +1888,9 @@ public struct AuthOAuth2IntrospectResponse: Codable, Sendable {
         tokenType: String? = nil
     ) {
         self.active = active
+        self.aud = aud
+        self.jti = jti
+        self.sid = sid
         self.scope = scope
         self.clientId = clientId
         self.sub = sub
@@ -1757,6 +1902,9 @@ public struct AuthOAuth2IntrospectResponse: Codable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case active
+        case aud
+        case jti
+        case sid
         case scope
         case clientId = "client_id"
         case sub
@@ -1772,17 +1920,25 @@ public struct AuthOAuth2LoginResponse: Codable, Sendable {
     public let clientId: String
     public let scopes: [String]
     public let redirectUri: String
+    /// The non-empty state value from the authorization request, when provided.
+    public let state: String?
+    /// The OAuth2 issuer, matching the issuer in the discovery document.
+    public let issuer: String
 
     public init(
         requestId: String,
         clientId: String,
         scopes: [String],
-        redirectUri: String
+        redirectUri: String,
+        state: String? = nil,
+        issuer: String
     ) {
         self.requestId = requestId
         self.clientId = clientId
         self.scopes = scopes
         self.redirectUri = redirectUri
+        self.state = state
+        self.issuer = issuer
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -1790,6 +1946,8 @@ public struct AuthOAuth2LoginResponse: Codable, Sendable {
         case clientId
         case scopes
         case redirectUri
+        case state
+        case issuer
     }
 
     public init(from decoder: Decoder) throws {
@@ -1798,16 +1956,22 @@ public struct AuthOAuth2LoginResponse: Codable, Sendable {
         clientId = try container.decode(String.self, forKey: .clientId)
         scopes = try container.decodeIfPresent([String].self, forKey: .scopes) ?? []
         redirectUri = try container.decode(String.self, forKey: .redirectUri)
+        state = try container.decodeIfPresent(String.self, forKey: .state)
+        issuer = try container.decode(String.self, forKey: .issuer)
     }
 }
 
 public struct AuthOAuth2LoginRequest: Codable, Sendable {
     public let requestId: String
+    /// Scopes to grant. Omit to grant all requested scopes. When provided, must be a non-empty subset of the requested scopes, with each scope listed once. Granted scopes keep their original request order. Empty selections, duplicate scopes and scopes not requested return invalid-request. Null or non-string values return schema-validation-error.
+    public let scopes: [String]?
 
     public init(
-        requestId: String
+        requestId: String,
+        scopes: [String]? = nil
     ) {
         self.requestId = requestId
+        self.scopes = scopes
     }
 }
 
@@ -1931,6 +2095,7 @@ public struct AuthSignInProviderQuery: Sendable {
     public let providerSpecificParams: AuthProviderSpecificParams?
     public let redirectTo: String?
     public let state: String?
+    public let upstreamParams: [String: JSONValue]?
 
     public init(
         allowedRoles: [String]? = nil,
@@ -1942,7 +2107,8 @@ public struct AuthSignInProviderQuery: Sendable {
         metadata: [String: JSONValue]? = nil,
         providerSpecificParams: AuthProviderSpecificParams? = nil,
         redirectTo: String? = nil,
-        state: String? = nil
+        state: String? = nil,
+        upstreamParams: [String: JSONValue]? = nil
     ) {
         self.allowedRoles = allowedRoles
         self.codeChallenge = codeChallenge
@@ -1954,6 +2120,7 @@ public struct AuthSignInProviderQuery: Sendable {
         self.providerSpecificParams = providerSpecificParams
         self.redirectTo = redirectTo
         self.state = state
+        self.upstreamParams = upstreamParams
     }
 }
 
@@ -1967,6 +2134,7 @@ public struct AuthSignUpProviderQuery: Sendable {
     public let providerSpecificParams: AuthProviderSpecificParams?
     public let redirectTo: String?
     public let state: String?
+    public let upstreamParams: [String: JSONValue]?
 
     public init(
         allowedRoles: [String]? = nil,
@@ -1977,7 +2145,8 @@ public struct AuthSignUpProviderQuery: Sendable {
         metadata: [String: JSONValue]? = nil,
         providerSpecificParams: AuthProviderSpecificParams? = nil,
         redirectTo: String? = nil,
-        state: String? = nil
+        state: String? = nil,
+        upstreamParams: [String: JSONValue]? = nil
     ) {
         self.allowedRoles = allowedRoles
         self.codeChallenge = codeChallenge
@@ -1988,6 +2157,7 @@ public struct AuthSignUpProviderQuery: Sendable {
         self.providerSpecificParams = providerSpecificParams
         self.redirectTo = redirectTo
         self.state = state
+        self.upstreamParams = upstreamParams
     }
 }
 
@@ -2098,6 +2268,27 @@ public struct AuthClient: Sendable {
         return try NhostHTTP.decodeResponse(AuthJWKSet.self, from: response)
     }
 
+    public func getElevationMethods(
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthElevationMethodsResponse> {
+        let path = "/elevate"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        let requestBody: Data? = nil
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "GET",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthElevationMethodsResponse.self, from: response)
+    }
+
     public func elevateWebauthn(
         extraHeaders: [String: String] = [:]
     ) async throws -> NhostResponse<AuthPublicKeyCredentialRequestOptions> {
@@ -2124,6 +2315,117 @@ public struct AuthClient: Sendable {
         extraHeaders: [String: String] = [:]
     ) async throws -> NhostResponse<AuthSessionPayload> {
         let path = "/elevate/webauthn/verify"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        requestHeaders["content-type"] = "application/json"
+        let requestBody = try NhostJSON.restEncoder.encode(body)
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "POST",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthSessionPayload.self, from: response)
+    }
+
+    public func elevateTotp(
+        body: AuthElevateTotpRequest,
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthSessionPayload> {
+        let path = "/elevate/totp"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        requestHeaders["content-type"] = "application/json"
+        let requestBody = try NhostJSON.restEncoder.encode(body)
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "POST",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthSessionPayload.self, from: response)
+    }
+
+    public func elevateOTPEmail(
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthOKResponse> {
+        let path = "/elevate/otp/email"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        let requestBody: Data? = nil
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "POST",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthOKResponse.self, from: response)
+    }
+
+    public func verifyElevateOTPEmail(
+        body: AuthElevateOTPEmailVerifyRequest,
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthSessionPayload> {
+        let path = "/elevate/otp/email/verify"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        requestHeaders["content-type"] = "application/json"
+        let requestBody = try NhostJSON.restEncoder.encode(body)
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "POST",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthSessionPayload.self, from: response)
+    }
+
+    public func elevateOTPSms(
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthOKResponse> {
+        let path = "/elevate/otp/sms"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        let requestBody: Data? = nil
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "POST",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthOKResponse.self, from: response)
+    }
+
+    public func verifyElevateOTPSms(
+        body: AuthElevateOTPSmsVerifyRequest,
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthSessionPayload> {
+        let path = "/elevate/otp/sms/verify"
         let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
         var requestHeaders = [
             "accept": "application/json",
@@ -2504,6 +2806,7 @@ public struct AuthClient: Sendable {
             }
             queryItems["redirectTo"] = try query.redirectTo.map { try NhostWireEncoder.jsonValue($0) }
             queryItems["state"] = try query.state.map { try NhostWireEncoder.jsonValue($0) }
+            queryItems["upstreamParams"] = try query.upstreamParams.map { try NhostWireEncoder.jsonValue($0) }
         }
         return NhostURLBuilder.redirectURL(baseURL: baseURL, path: path, query: queryItems)
     }
@@ -2783,6 +3086,7 @@ public struct AuthClient: Sendable {
             }
             queryItems["redirectTo"] = try query.redirectTo.map { try NhostWireEncoder.jsonValue($0) }
             queryItems["state"] = try query.state.map { try NhostWireEncoder.jsonValue($0) }
+            queryItems["upstreamParams"] = try query.upstreamParams.map { try NhostWireEncoder.jsonValue($0) }
         }
         return NhostURLBuilder.redirectURL(baseURL: baseURL, path: path, query: queryItems)
     }
@@ -2904,11 +3208,80 @@ public struct AuthClient: Sendable {
         return try NhostHTTP.decodeResponse(AuthOKResponse.self, from: response)
     }
 
+    public func deanonymizeUserSms(
+        body: AuthUserDeanonymizeSmsRequest,
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthOKResponse> {
+        let path = "/user/deanonymize/sms"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        requestHeaders["content-type"] = "application/json"
+        let requestBody = try NhostJSON.restEncoder.encode(body)
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "POST",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthOKResponse.self, from: response)
+    }
+
     public func changeUserEmail(
         body: AuthUserEmailChangeRequest,
         extraHeaders: [String: String] = [:]
     ) async throws -> NhostResponse<AuthOKResponse> {
         let path = "/user/email/change"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        requestHeaders["content-type"] = "application/json"
+        let requestBody = try NhostJSON.restEncoder.encode(body)
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "POST",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthOKResponse.self, from: response)
+    }
+
+    public func changeUserPhoneNumber(
+        body: AuthUserPhoneNumberChangeRequest,
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthOKResponse> {
+        let path = "/user/phone-number/change"
+        let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
+        var requestHeaders = [
+            "accept": "application/json",
+        ]
+        requestHeaders["content-type"] = "application/json"
+        let requestBody = try NhostJSON.restEncoder.encode(body)
+        requestHeaders = NhostHeaderEncoder.merge(base: requestHeaders, overrides: extraHeaders)
+        let request = NhostRequest(
+            method: "POST",
+            url: url,
+            headers: requestHeaders,
+            body: requestBody
+        )
+        let response = try await fetch(request)
+
+        return try NhostHTTP.decodeResponse(AuthOKResponse.self, from: response)
+    }
+
+    public func verifyChangeUserPhoneNumber(
+        body: AuthUserPhoneNumberChangeVerifyRequest,
+        extraHeaders: [String: String] = [:]
+    ) async throws -> NhostResponse<AuthOKResponse> {
+        let path = "/user/phone-number/change/verify"
         let url = NhostURLBuilder.url(baseURL: baseURL, path: path)
         var requestHeaders = [
             "accept": "application/json",

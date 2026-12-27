@@ -40,14 +40,15 @@ private struct IntegrationEnvironment: Sendable {
         )
     }
 
-    func makeClient() -> NhostClient {
+    func makeClient(transport: any HTTPTransport = URLSessionTransport()) -> NhostClient {
         createClient(
             NhostClientOptions(
                 authURL: authURL,
                 storageURL: storageURL,
                 graphqlURL: graphqlURL,
                 functionsURL: functionsURL,
-                sessionManagement: .processLocal(storage: MemorySessionStorageBackend())
+                sessionManagement: .processLocal(storage: MemorySessionStorageBackend()),
+                transport: transport
             )
         )
     }
@@ -357,16 +358,6 @@ final class AuthIntegrationTests: XCTestCase {
     // and the OIDC discovery endpoint is not enabled locally (404).
 
     func testAnonymousSignInAndDeanonymize() async throws {
-        // The auth spec declares user.metadata as a required non-nullable object,
-        // but the server returns `metadata: null` for anonymous users, so the
-        // generated decode fails — see review finding 041 (spec/server
-        // mismatches). Run with NHOST_SWIFT_RUN_ANONYMOUS_TESTS=1 once the auth
-        // OpenAPI spec marks it nullable and the clients are regenerated.
-        try XCTSkipUnless(
-            ProcessInfo.processInfo.environment["NHOST_SWIFT_RUN_ANONYMOUS_TESTS"] == "1",
-            "Blocked on auth OpenAPI spec marking user.metadata nullable (review finding 041)"
-        )
-
         let integration = try IntegrationEnvironment.load()
         let client = integration.makeClient()
 
@@ -375,7 +366,9 @@ final class AuthIntegrationTests: XCTestCase {
             anonymous.body.session,
             "Anonymous sign-in did not return a session"
         )
-        XCTAssertEqual(anonymousSession.user?.isAnonymous, true)
+        let user = try XCTUnwrap(anonymousSession.user)
+        XCTAssertTrue(user.isAnonymous)
+        XCTAssertNil(user.metadata)
 
         let storedSession = try await client.getUserSession()
         XCTAssertEqual(storedSession?.accessToken, anonymousSession.accessToken)
@@ -400,6 +393,40 @@ final class StorageIntegrationTests: XCTestCase {
         XCTAssertEqual(version.status, 200)
         XCTAssertFalse(version.body.buildVersion.isEmpty)
     }
+
+    #if canImport(Darwin)
+    func testBoundedURLSessionTransportMultipartRoundTripAndConditionalGet() async throws {
+        let integration = try IntegrationEnvironment.load()
+        let payload = Data((0..<(16 * 1024)).map { UInt8(truncatingIfNeeded: $0) })
+        let client = integration.makeClient(
+            transport: BoundedURLSessionTransport(maximumResponseBytes: payload.count)
+        )
+        try await signUp(client: client, integration: integration)
+
+        let fileName = "bounded-\(UUID().uuidString).bin"
+        let upload = try await client.storage.uploadFiles(
+            body: StorageUploadFilesBody(
+                bucketId: integration.storageBucketID,
+                metadata: [StorageUploadFileMetadata(name: fileName)],
+                file: [payload]
+            )
+        )
+        XCTAssertEqual(upload.status, 201)
+        let file = try XCTUnwrap(upload.body.processedFiles.first)
+        addTeardownBlock {
+            let deleted = try await client.storage.deleteFile(id: file.id)
+            XCTAssertEqual(deleted.status, 204)
+        }
+        XCTAssertEqual(file.name, fileName)
+        XCTAssertEqual(file.size, payload.count)
+
+        let download = try await client.storage.getFile(id: file.id)
+        XCTAssertEqual(download.status, 200)
+        XCTAssertEqual(download.body, payload)
+        let etag = try XCTUnwrap(download.header(named: "ETag"))
+        try await assertNotModified(storage: client.storage, fileID: file.id, etag: etag)
+    }
+    #endif
 
     func testStreamingUploadFromDiskRoundTripsLargeFile() async throws {
         let integration = try IntegrationEnvironment.load()
@@ -578,15 +605,7 @@ final class StorageIntegrationTests: XCTestCase {
         XCTAssertEqual(nonMatching.status, 200)
         XCTAssertNotNil(header("cache-control", in: nonMatching.headers))
 
-        do {
-            _ = try await storage.getFile(
-                id: fileID,
-                headers: StorageGetFileHeaders(ifNoneMatch: etag)
-            )
-            XCTFail("Expected matching If-None-Match download to return 304")
-        } catch let error as FetchError {
-            XCTAssertEqual(error.status, 304)
-        }
+        try await assertNotModified(storage: storage, fileID: fileID, etag: etag)
 
         let range = try await storage.getFile(
             id: fileID,
@@ -594,6 +613,19 @@ final class StorageIntegrationTests: XCTestCase {
         )
         XCTAssertEqual(range.status, 206)
         XCTAssertEqual(range.body, expectedData)
+    }
+
+    private func assertNotModified(storage: StorageClient, fileID: String, etag: String) async throws {
+        do {
+            _ = try await storage.getFile(
+                id: fileID,
+                headers: StorageGetFileHeaders(ifNoneMatch: etag)
+            )
+            XCTFail("Expected matching If-None-Match download to return 304")
+        } catch let FetchError.http(error) {
+            XCTAssertEqual(error.status, 304)
+            XCTAssertTrue(error.rawBody.isEmpty)
+        }
     }
 
     func testStorageErrorPaths() async throws {

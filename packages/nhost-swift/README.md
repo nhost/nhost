@@ -799,6 +799,9 @@ callers replace their required storage argument with
 `sessionManagement: .server(storage:)`; the unused server refresh-margin
 argument was removed. There is intentionally no deprecated compatibility bridge.
 
+`AuthUser.metadata` is now optional. Auth can return `null` for anonymous users.
+Use `user.metadata ?? [:]` if your app treats missing metadata as an empty map.
+
 ## Security notes
 
 - Never ship `x-hasura-admin-secret` or `AdminSessionOptions` in an iOS, macOS,
@@ -817,9 +820,13 @@ argument was removed. There is intentionally no deprecated compatibility bridge.
 
 ## Integration tests
 
-Integration tests live in `Tests/NhostIntegrationTests` and run by default
-against the package-local backend copied from `packages/nhost-js`. Start the
-backend before running checks, matching the CI workflow:
+The tests in `Tests/NhostIntegrationTests` create users, change credentials,
+and upload and delete files. If another local backend is running, use an
+[isolated backend](#run-an-isolated-backend) instead. The default commands
+use Docker project `backend` and ports 443 and 5432. `dev-env-down` removes
+that project's volumes.
+
+On a host with no other backend, run the same commands as CI:
 
 ```sh
 nix develop .#nhost-swift -c make -C packages/nhost-swift dev-env-up
@@ -852,10 +859,80 @@ NHOST_SWIFT_FUNCTION_PATH=/echo \
 nix develop .#nhost-swift -c swift test --package-path packages/nhost-swift --disable-swift-testing --filter NhostIntegrationTests
 ```
 
-The Storage integration creates a small text file with a unique ID, downloads it,
-and attempts to delete it during cleanup. Use a dedicated test project or bucket
-with permissions appropriate for the configured test user when overriding the
-local backend.
+### Run an isolated backend
+
+From the repository root, enter the SDK shell with `nix develop .#nhost-swift`.
+Keep this shell open through cleanup. Check that ports 18443 and 15432 are free
+and that no containers, volumes, or networks already use `swift-sdk-test`:
+
+```sh
+docker ps -a --format '{{.ID}} {{.Names}} {{.Status}} {{.Ports}}'
+docker volume ls --filter name=swift-sdk-test
+docker network ls --filter name=swift-sdk-test
+```
+
+If anything conflicts, choose another name or ports throughout. Leave the other
+backend running. Copy the committed fixture into a fresh directory so the CLI
+cannot reuse an existing `.nhost` directory or `.secrets` file. The project name
+isolates the Docker network and `--branch` gives the volumes a fixed suffix.
+
+```sh
+fixture=$(mktemp -d)
+git archive HEAD:packages/nhost-swift/build/backend | tar -xf - -C "$fixture"
+cp "$fixture/.secrets.example" "$fixture/.secrets"
+sdk_backend() (
+  cd "${fixture:?}" || exit 1
+  nhost --project-name swift-sdk-test --branch isolated "$@"
+)
+sdk_backend up --http-port 18443 --postgres-port 15432
+```
+
+Before running tests, check the project, mounts, and proxy. Expect only
+`swift-sdk-test` containers on `swift-sdk-test_default`, Traefik on 18443,
+PostgreSQL on 15432, and volumes `swift-sdk-test_pgdata_isolated` and
+`swift-sdk-test_minio_isolated`. The Traefik constraint must select the
+`swift-sdk-test` Compose project.
+
+```sh
+docker ps --filter label=com.docker.compose.project=swift-sdk-test \
+  --format '{{.Names}} {{.Networks}} {{.Ports}}'
+docker inspect swift-sdk-test-postgres-1 swift-sdk-test-minio-1 \
+  --format '{{.Name}} {{range .Mounts}}{{.Source}} {{end}}'
+docker inspect swift-sdk-test-traefik-1 --format '{{json .Config.Cmd}}'
+```
+
+Set **all four** URLs. An omitted URL targets port 443. Keep HTTPS enabled for
+`BoundedURLSessionTransport` on Apple platforms. Check the routes without
+writing data:
+
+```sh
+export NHOST_AUTH_URL=https://local.auth.local.nhost.run:18443/v1
+export NHOST_STORAGE_URL=https://local.storage.local.nhost.run:18443/v1
+export NHOST_GRAPHQL_URL=https://local.graphql.local.nhost.run:18443/v1
+export NHOST_FUNCTIONS_URL=https://local.functions.local.nhost.run:18443/v1
+
+curl -fsS "$NHOST_AUTH_URL/healthz"
+curl -fsS "$NHOST_STORAGE_URL/version"
+curl -fsS -H 'Accept: application/json' "$NHOST_FUNCTIONS_URL/helloworld"
+curl -fsS -H 'Content-Type: application/json' \
+  -d '{"query":"{ movies(order_by: {title: asc}) { title } }"}' "$NHOST_GRAPHQL_URL"
+```
+
+Stop if any check fails. Expect `OK`, a Storage version, `Hello, World!`, and
+five fixture movies from `Inception` through `The Matrix`. Only then run:
+
+```sh
+swift test --package-path packages/nhost-swift --disable-swift-testing --filter NhostIntegrationTests
+```
+
+Even if tests fail, remove only the disposable project and its volumes. Check
+that the other backend still has the same container IDs and hasn't restarted.
+Exit the SDK shell to discard the URL overrides.
+
+```sh
+sdk_backend down --volumes && rm -rf "${fixture:?}"
+docker ps --format '{{.ID}} {{.Names}} {{.Status}} {{.Ports}}'
+```
 
 ## Generated code
 

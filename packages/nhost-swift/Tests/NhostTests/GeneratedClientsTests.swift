@@ -74,7 +74,7 @@ final class GeneratedClientsTests: XCTestCase {
         }
     }
 
-    func testGeneratedRequiredCollectionsDecodeMissingOrNullAsEmpty() throws {
+    func testGeneratedCollectionsPreserveNullableMetadataAndDefaultNonNullableArrays() throws {
         let sessionJSON = """
         {
           "session": {
@@ -107,8 +107,10 @@ final class GeneratedClientsTests: XCTestCase {
         )
         let user = try XCTUnwrap(response.session?.user)
 
-        XCTAssertEqual(user.metadata.isEmpty, true)
+        XCTAssertNil(user.metadata)
         XCTAssertEqual(user.roles, [])
+        let encoded = try NhostWireEncoder.jsonValue(user)
+        XCTAssertEqual(encoded["metadata"], .null)
 
         let nullKeys = try NhostJSON.restDecoder.decode(
             AuthJWKSet.self,
