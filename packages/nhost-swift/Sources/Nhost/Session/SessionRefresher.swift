@@ -217,6 +217,12 @@ private extension SessionRefresher {
                 guard let delay = SessionRefreshPolicy.retryDelay(for: error, now: environment.now),
                       environment.retryBudget.consume()
                 else {
+                    // Only mark the Auth exchange, not storage, sleep, or the downstream request.
+                    // Keep the HTTP payload intact for conditional invalid-token handling.
+                    if case FetchError.http(var response) = error {
+                        response.origin = .sessionRefresh
+                        throw FetchError.http(response)
+                    }
                     throw error
                 }
 

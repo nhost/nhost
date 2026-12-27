@@ -15,6 +15,13 @@ public protocol NhostServiceError: Error, Sendable {
 }
 
 public struct NhostHTTPError: Error, Sendable, Equatable {
+    /// Distinguishes a failed managed refresh from the request that needed it.
+    public enum Origin: Sendable, Equatable {
+        case request
+        case sessionRefresh
+    }
+
+    public internal(set) var origin: Origin = .request
     public let status: Int
     public let headers: [String: String]
     public let body: JSONValue?
@@ -70,7 +77,8 @@ extension NhostHTTPError: NhostServiceError {
 }
 
 public enum FetchError: Error, Sendable, Equatable {
-    case transport(String)
+    /// URLSession supplies a typed code. Custom transports can omit it.
+    case transport(String, urlErrorCode: URLError.Code? = nil)
     case invalidResponse(String)
     case encoding(String)
     case decoding(String)
@@ -93,7 +101,7 @@ public enum FetchError: Error, Sendable, Equatable {
 
     public var messages: [String] {
         switch self {
-        case let .transport(message), let .invalidResponse(message), let .encoding(message), let .decoding(message):
+        case let .transport(message, _), let .invalidResponse(message), let .encoding(message), let .decoding(message):
             [message]
         case let .http(error):
             error.messages

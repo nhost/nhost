@@ -220,6 +220,55 @@ final class SessionRefresherTests: XCTestCase {
         XCTAssertEqual(request.refreshToken, "old-refresh")
     }
 
+    func testIdenticalHTTPFailuresDistinguishManagedRefreshFromServiceRequest() async throws {
+        let response = NhostRawResponse(
+            status: 400, headers: ["x-test": "fixture"], body: Data("not JSON".utf8)
+        )
+        let transport = ManagedRecordingTransport { _ in response }
+        let now = Int(Date().timeIntervalSince1970)
+        let current = try StoredSession(testAuthSession(exp: now + 3_600))
+        let client = createClient(NhostClientOptions(
+            authURL: managedAuthTestBaseURL,
+            sessionManagement: .processLocal(storage: MemorySessionStorageBackend(session: current)),
+            transport: transport
+        ))
+        do {
+            _ = try await client.auth.getUser()
+            XCTFail("Expected a profile failure")
+        } catch let FetchError.http(error) {
+            XCTAssertEqual(error.origin, .request)
+            XCTAssertEqual(error.status, 400)
+        }
+
+        do {
+            _ = try await client.refreshSession(marginSeconds: 0)
+            XCTFail("Expected a forced refresh failure")
+        } catch let FetchError.http(error) {
+            XCTAssertEqual(error.origin, .sessionRefresh)
+            XCTAssertEqual(error.status, 400)
+            XCTAssertEqual(error.headers, response.headers)
+            XCTAssertEqual(error.rawBody, response.body)
+        }
+        let retained = try await client.getUserSession()
+        XCTAssertEqual(retained?.accessToken, current.accessToken)
+        XCTAssertEqual(retained?.refreshToken, current.refreshToken)
+
+        let expired = try StoredSession(testAuthSession(exp: now - 60))
+        try await client.sessionStore.set(expired)
+        do {
+            _ = try await client.graphql.request(CacheBoolData.self, query: "query Test { ok }")
+            XCTFail("Expected a proactive refresh failure")
+        } catch let FetchError.http(error) {
+            XCTAssertEqual(error.origin, .sessionRefresh)
+            XCTAssertEqual(error.status, 400)
+        }
+        let stored = try await client.getUserSession()
+        XCTAssertEqual(stored?.accessToken, expired.accessToken)
+        XCTAssertEqual(stored?.refreshToken, expired.refreshToken)
+        let requests = await transport.requests()
+        XCTAssertEqual(requests.map(\.url.path), ["/v1/user", "/v1/token", "/v1/token"])
+    }
+
     func testExactInvalidRefreshTokenClearsAndThrowsWithoutRetry() async throws {
         let expired = try StoredSession(try testAuthSession(
             exp: testNowSeconds - 10,
@@ -235,6 +284,8 @@ final class SessionRefresherTests: XCTestCase {
             _ = try await refresher.refreshSession()
             XCTFail("Expected invalid refresh token to throw")
         } catch let error as FetchError {
+            guard case let .http(response) = error else { return XCTFail("Expected an HTTP rejection") }
+            XCTAssertEqual(response.origin, .sessionRefresh)
             XCTAssertEqual(error.decodedBody(AuthErrorResponse.self)?.error, .invalidRefreshToken)
         }
 
@@ -334,6 +385,8 @@ final class SessionRefresherTests: XCTestCase {
             _ = try await refresher.refreshSession()
             XCTFail("Expected expired transient failure to throw")
         } catch let error as FetchError {
+            guard case let .http(response) = error else { return XCTFail("Expected an HTTP failure") }
+            XCTAssertEqual(response.origin, .sessionRefresh)
             XCTAssertEqual(error.status, 500)
         }
         let count = await responder.count()

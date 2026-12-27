@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import XCTest
 @testable import Nhost
 
@@ -97,6 +100,16 @@ private final class ControlledUploadTask<Success: Sendable>: @unchecked Sendable
     }
 }
 
+private final class FailingURLProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let code: URLError.Code = request.url?.path == "/cancel" ? .cancelled : .notConnectedToInternet
+        client?.urlProtocol(self, didFailWithError: URLError(code))
+    }
+    override func stopLoading() {}
+}
+
 final class ErrorExtractionTests: XCTestCase {
     func testExtractsCommonMessageShapes() throws {
         let body = Data(
@@ -193,6 +206,31 @@ final class ErrorExtractionTests: XCTestCase {
         } catch {
             XCTFail("Expected FetchError.decoding, got \(error)")
         }
+    }
+
+    func testURLSessionTransportPreservesTheCodeButKeepsCancellationSeparate() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [FailingURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let transport = URLSessionTransport(session: session)
+        let base = try XCTUnwrap(URL(string: "https://transport.example.test"))
+        do {
+            _ = try await transport.fetch(NhostRequest(method: "GET", url: base.appendingPathComponent("offline")))
+            XCTFail("Expected a transport failure")
+        } catch let FetchError.transport(message, code) {
+            XCTAssertEqual(code, .notConnectedToInternet)
+            XCTAssertFalse(message.isEmpty)
+        }
+        do {
+            _ = try await transport.fetch(NhostRequest(method: "GET", url: base.appendingPathComponent("cancel")))
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {
+            // URLSession cancellations must not enter transport retry or cache fallback.
+        }
+        let untyped = FetchError.transport("URLError -1009: custom text")
+        guard case let .transport(_, code) = untyped else { return XCTFail("Expected transport") }
+        XCTAssertNil(code)
     }
 
     func testURLSessionTransportPropagatesCancellation() async {

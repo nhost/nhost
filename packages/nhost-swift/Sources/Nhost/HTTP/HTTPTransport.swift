@@ -186,7 +186,10 @@ public struct URLSessionTransport: HTTPTransport {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch let error as URLError {
-            throw FetchError.transport("URLError \(error.code.rawValue): \(error.localizedDescription)")
+            throw FetchError.transport(
+                "URLError \(error.code.rawValue): \(error.localizedDescription)",
+                urlErrorCode: error.code
+            )
         } catch {
             throw FetchError.transport(String(describing: error))
         }

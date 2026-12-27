@@ -136,6 +136,17 @@ Auth rotates a token but the SDK cannot prove that the new session was persisted
 refresh throws `SessionRefreshError.persistenceAfterRotation` and the user must
 reauthenticate.
 
+For `FetchError.http`, check `NhostHTTPError.origin` alongside `status`.
+An HTTP failure from automatic refresh or `refreshSession` has the
+`.sessionRefresh` origin. A regular request has the `.request` origin, even
+if the server returns the same status and body. A status alone doesn't tell
+you whether a refresh token is invalid.
+
+For `FetchError.transport`, match `.transport(let message, let urlErrorCode)`.
+The default transport supplies the Foundation `URLError.Code` when available.
+Custom transports can still use `.transport(message)` without a code.
+Cancellation throws `CancellationError` instead.
+
 ## GraphQL
 
 GraphQL accepts raw query strings, optional variables, and an optional operation
