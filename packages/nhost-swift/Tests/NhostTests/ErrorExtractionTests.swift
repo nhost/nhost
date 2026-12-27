@@ -228,7 +228,9 @@ final class ErrorExtractionTests: XCTestCase {
         } catch is CancellationError {
             // URLSession cancellations must not enter transport retry or cache fallback.
         }
-        let untyped = FetchError.transport("URLError -1009: custom text")
+        let makeError: (String) -> FetchError = FetchError.transport
+        let untyped = makeError("URLError -1009: custom text")
+        XCTAssertEqual(untyped, .transport("URLError -1009: custom text"))
         guard case let .transport(_, code) = untyped else { return XCTFail("Expected transport") }
         XCTAssertNil(code)
     }

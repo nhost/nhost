@@ -78,11 +78,17 @@ extension NhostHTTPError: NhostServiceError {
 
 public enum FetchError: Error, Sendable, Equatable {
     /// URLSession supplies a typed code. Custom transports can omit it.
-    case transport(String, urlErrorCode: URLError.Code? = nil)
+    case transport(String, urlErrorCode: URLError.Code?)
     case invalidResponse(String)
     case encoding(String)
     case decoding(String)
     case http(NhostHTTPError)
+
+    /// Retain the single-argument constructor, including references such as
+    /// `let makeError: (String) -> FetchError = FetchError.transport`.
+    public static func transport(_ message: String) -> Self {
+        .transport(message, urlErrorCode: nil)
+    }
 
     public var status: Int? {
         guard case let .http(error) = self else { return nil }

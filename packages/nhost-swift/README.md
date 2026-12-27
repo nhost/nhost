@@ -147,6 +147,11 @@ The default transport supplies the Foundation `URLError.Code` when available.
 Custom transports can still use `.transport(message)` without a code.
 Cancellation throws `CancellationError` instead.
 
+**Migration:** The transport case now has two associated values. Update
+`case .transport(let message)` to `case .transport(let message, _)`.
+Checks such as `if case .transport = error` need no change. When passing the
+constructor as a function, specify its type: `(String) -> FetchError`.
+
 ## GraphQL
 
 GraphQL accepts raw query strings, optional variables, and an optional operation
