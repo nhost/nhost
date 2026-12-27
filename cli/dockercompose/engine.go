@@ -1,6 +1,7 @@
 package dockercompose
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -53,6 +54,34 @@ func ValidateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
 	}
 }
 
+// PrepareEngine validates the configured engine and ensures its image is available
+// without writing any project files. It does nothing for standalone services.
+func PrepareEngine(
+	ctx context.Context,
+	cfg *model.ConfigConfig,
+	subdomain string,
+	httpPort uint,
+	useTLS bool,
+	nhostFolder string,
+	ports ExposePorts,
+	hostUser string,
+) error {
+	if cfg.GetExperimental().GetEngine() == nil {
+		return nil
+	}
+
+	if err := ValidateEngine(cfg, ports); err != nil {
+		return err
+	}
+
+	svc, err := engine(cfg, subdomain, httpPort, useTLS, nhostFolder, hostUser)
+	if err != nil {
+		return err
+	}
+
+	return EnsureEngineImage(ctx, svc.Image)
+}
+
 func engine( //nolint:funlen // mostly the service literal
 	cfg *model.ConfigConfig,
 	subdomain string,
@@ -69,17 +98,17 @@ func engine( //nolint:funlen // mostly the service literal
 
 	authService, err := auth(&components, subdomain, httpPort, useTLS, nhostFolder, 0)
 	if err != nil {
-		return nil, fmt.Errorf("building engine Auth: %w", err)
+		return nil, fmt.Errorf("%w: building engine Auth: %w", ErrEngineUnsupported, err)
 	}
 
 	storageService, err := storage(&components, subdomain, useTLS, httpPort, 0)
 	if err != nil {
-		return nil, fmt.Errorf("building engine Storage: %w", err)
+		return nil, fmt.Errorf("%w: building engine Storage: %w", ErrEngineUnsupported, err)
 	}
 
 	graph, err := constellation(&components, subdomain, useTLS, httpPort, nhostFolder, "", "")
 	if err != nil {
-		return nil, fmt.Errorf("building engine Constellation: %w", err)
+		return nil, fmt.Errorf("%w: building engine Constellation: %w", ErrEngineUnsupported, err)
 	}
 
 	env, err := engineEnvironment(

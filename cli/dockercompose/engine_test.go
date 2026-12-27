@@ -75,6 +75,18 @@ func TestValidateEngine(t *testing.T) {
 	}
 }
 
+func TestPrepareEngineStandalone(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+
+	err := dockercompose.PrepareEngine(
+		t.Context(), new(model.ConfigConfig), "dev", 1337, false, t.TempDir(),
+		dockercompose.ExposePorts{Auth: 4000}, "",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestEnsureEngineImage(t *testing.T) {
 	const (
 		inspect = "image inspect nhost/engine:latest\n"

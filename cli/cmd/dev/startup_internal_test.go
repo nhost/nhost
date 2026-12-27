@@ -227,7 +227,8 @@ func prepareStartupFixture(
 set -e
 if [ "$1" = compose ]; then shift 7; fi
 printf '%s\n' "$*" >> "$DOCKER_LOG"
-[ "$1" != image ] && [ "$1" != pull ] || exit 1
+[ "$1" != image ] || [ "$ENGINE_IMAGE_PRESENT" = true ] || exit 1
+[ "$1" != pull ] || exit 1
 [ "$(wc -l < "$DOCKER_LOG")" -ne "$FAIL_AT" ]
 `
 	if err := os.WriteFile(filepath.Join(root, "docker"), []byte(docker), 0o700); err != nil {
@@ -240,7 +241,7 @@ printf '%s\n' "$*" >> "$DOCKER_LOG"
 		clienv.NewPathStructure(
 			root,
 			root,
-			root,
+			filepath.Join(root, ".nhost"),
 			nhostFolder,
 		),
 		"",
@@ -298,7 +299,9 @@ func TestParseRunServiceHealthChecks(t *testing.T) {
 	}
 }
 
-func TestEngineStartupErrors(t *testing.T) {
+func prepareEngineStartup(t *testing.T, extra string, existing bool) (*clienv.CliEnv, string) {
+	t.Helper()
+
 	const config = `[hasura]
 version = 'v2.25.0'
 adminSecret = 'local-test'
@@ -314,6 +317,33 @@ adminPassword = "local-test"
 version = 'nightly'
 `
 
+	ce, _, log := prepareStartupFixture(t, 0)
+	t.Setenv("DOCKER_HOST", "unix:///var/run/docker.sock")
+	t.Setenv("ENGINE_IMAGE_PRESENT", "false")
+
+	files := map[string]string{
+		ce.Path.NhostToml(): config + extra,
+		ce.Path.Secrets():   `TEST="local"`,
+		log:                 "",
+	}
+	if existing {
+		if err := os.Mkdir(ce.Path.DotNhostFolder(), 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		files[ce.Path.DockerCompose()] = "existing"
+	}
+
+	for path, contents := range files {
+		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return ce, log
+}
+
+func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides PATH.
 	tests := []struct {
 		name     string
 		port     uint
@@ -330,6 +360,20 @@ version = 'nightly'
 			"",
 		},
 		{
+			"invalid redirect origin",
+			0,
+			"[auth.redirections]\nallowedUrls = ['relative']\n",
+			dockercompose.ErrEngineUnsupported,
+			"",
+		},
+		{
+			"invalid shutdown timeout",
+			0,
+			"[[global.environment]]\nname = 'ENGINE_SHUTDOWN_TIMEOUT'\nvalue = 'soon'\n",
+			dockercompose.ErrEngineUnsupported,
+			"",
+		},
+		{
 			"missing image",
 			0,
 			"",
@@ -337,21 +381,11 @@ version = 'nightly'
 			"image inspect nhost/engine:nightly\npull nhost/engine:nightly\n",
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ce, _, log := prepareStartupFixture(t, 0)
-			t.Setenv("DOCKER_HOST", "unix:///var/run/docker.sock")
+	for _, tt := range tests { //nolint:paralleltest // Uses a process-wide PATH override.
+		check := func(t *testing.T, existing bool) {
+			t.Helper()
 
-			for path, contents := range map[string]string{
-				ce.Path.NhostToml():     config + tt.extra,
-				ce.Path.Secrets():       `TEST="local"`,
-				ce.Path.DockerCompose(): "existing",
-				log:                     "",
-			} {
-				if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
-					t.Fatal(err)
-				}
-			}
+			ce, log := prepareEngineStartup(t, tt.extra, existing)
 
 			var ports dockercompose.ExposePorts
 
@@ -380,7 +414,20 @@ version = 'nightly'
 				t.Fatalf("Up returned %v, want %v", err, tt.want)
 			}
 
-			for path, want := range map[string]string{ce.Path.DockerCompose(): "existing", log: tt.commands} {
+			wantFiles := map[string]string{log: tt.commands}
+
+			entries, err := os.ReadDir(ce.Path.DotNhostFolder())
+			if existing {
+				wantFiles[ce.Path.DockerCompose()] = "existing"
+
+				if err != nil || len(entries) != 1 {
+					t.Errorf("expected only the Compose file in .nhost, got %v, %v", entries, err)
+				}
+			} else if !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("expected no .nhost folder, got %v, %v", entries, err)
+			}
+
+			for path, want := range wantFiles {
 				data, err := os.ReadFile(path)
 				if err != nil {
 					t.Fatal(err)
@@ -390,6 +437,48 @@ version = 'nightly'
 					t.Errorf("%s got %q, want %q", path, data, want)
 				}
 			}
-		})
+		}
+		t.Run(tt.name+"/fresh", func(t *testing.T) { check(t, false) })
+		t.Run(tt.name+"/existing", func(t *testing.T) { check(t, true) })
 	}
+}
+
+func TestEngineStartupRetrySeeds(t *testing.T) {
+	ce, log := prepareEngineStartup(t, "", false)
+	run := func(wantErr error, wantSeeds int) {
+		t.Helper()
+
+		flags, err := clienv.Flags()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		cmd := CommandUp()
+		cmd.Flags = append(cmd.Flags, flags...)
+		cmd.Writer, cmd.ErrWriter = io.Discard, io.Discard
+
+		err = cmd.Run(t.Context(), []string{
+			"up", "--root-folder", ce.Path.Root(),
+			"--nhost-folder", ce.Path.NhostFolder(),
+			"--dot-nhost-folder", ce.Path.DotNhostFolder(),
+			"--graphql-url", ce.GraphqlURL(), "--apply-seeds=false",
+		})
+		if !errors.Is(err, wantErr) {
+			t.Fatalf("up returned %v, want %v", err, wantErr)
+		}
+
+		data, err := os.ReadFile(log)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := strings.Count(string(data), "seed apply"); got != wantSeeds {
+			t.Fatalf("got %d seed applications, want %d:\n%s", got, wantSeeds, data)
+		}
+	}
+
+	run(dockercompose.ErrEngineImageUnavailable, 0)
+	t.Setenv("ENGINE_IMAGE_PRESENT", "true")
+	run(nil, 1)
+	run(nil, 1)
 }

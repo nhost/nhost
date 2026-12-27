@@ -617,8 +617,11 @@ func up( //nolint:funlen
 		return fmt.Errorf("failed to validate config: %w", err)
 	}
 
-	if err := dockercompose.ValidateEngine(cfg, ports); err != nil {
-		return fmt.Errorf("validating engine: %w", err)
+	// Creating .nhost would make a retry skip first-run seeds.
+	if err := dockercompose.PrepareEngine(
+		ctx, cfg, ce.LocalSubdomain(), httpPort, useTLS, ce.Path.NhostFolder(), ports, hostUser,
+	); err != nil {
+		return fmt.Errorf("preparing engine: %w", err)
 	}
 
 	if err := os.MkdirAll(ce.Path.DotNhostFolder(), 0o755); err != nil { //nolint:mnd
@@ -674,13 +677,6 @@ func up( //nolint:funlen
 		return fmt.Errorf("failed to generate docker-compose.yaml: %w", err)
 	}
 
-	engine, hasEngine := composeFile.Services["engine"]
-	if hasEngine {
-		if err := dockercompose.EnsureEngineImage(ctx, engine.Image); err != nil {
-			return fmt.Errorf("preparing engine: %w", err)
-		}
-	}
-
 	if err := dc.WriteComposeFile(composeFile); err != nil {
 		return fmt.Errorf("failed to write docker-compose.yaml: %w", err)
 	}
@@ -691,7 +687,7 @@ func up( //nolint:funlen
 
 	ce.Infoln("Nhost development environment started.")
 
-	if hasEngine {
+	if _, hasEngine := composeFile.Services["engine"]; hasEngine {
 		ce.Infoln("Auth, Storage and GraphQL run in the engine service.")
 	}
 
