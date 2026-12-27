@@ -160,7 +160,7 @@ function AccountSettingsColumns({
         </div>
 
         <div className="md:col-span-2 md:pt-8">
-          <div className="max-w-[58rem] pb-8">{children}</div>
+          <div className="max-w-[58rem] pb-24">{children}</div>
         </div>
       </div>
     </div>

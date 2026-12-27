@@ -391,8 +391,8 @@ export function getCardExpiration() {
 
 /**
  * Records "Essential only" as the cookie choice before the dashboard loads.
- * Otherwise the consent banner, fixed over the bottom-right corner of every
- * page, covers controls the tests click.
+ * Otherwise the consent banner at the bottom of the page covers controls
+ * the tests click.
  *
  * @param context - The browser context the tests run in.
  * @returns A promise that resolves once the consent cookie is set.

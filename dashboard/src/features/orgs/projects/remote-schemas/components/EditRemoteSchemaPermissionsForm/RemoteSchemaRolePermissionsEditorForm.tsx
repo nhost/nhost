@@ -545,7 +545,7 @@ export default function RemoteSchemaRolePermissionsEditorForm({
 
   return (
     <Form {...form}>
-      <div className="box flex h-[92vh] max-h-[92vh] flex-auto flex-col content-between border-t-1">
+      <div className="box flex min-h-0 flex-auto flex-col content-between border-t-1">
         <div className="flex flex-auto flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto p-6">
             <div className="space-y-6">
