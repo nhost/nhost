@@ -1,3 +1,4 @@
+import { Globe, Lock } from 'lucide-react';
 import { TextLink } from '@/components/ui/v3/text-link';
 import {
   SecretRow,
@@ -41,38 +42,78 @@ export function ValkeySetup({ canDeploy }: TemplateSetupProps) {
 
 export function MeilisearchSetup({ canDeploy }: TemplateSetupProps) {
   return (
-    <SetupSteps
-      service="Meilisearch"
-      localNote={
-        canDeploy && (
-          <>
-            For local testing, add <code>MEILI_MASTER_KEY</code> to{' '}
-            <code>.secrets</code>.
-          </>
-        )
-      }
-    >
+    <SetupSteps service="Meilisearch">
       <SetupStep number={1}>
         Add <code>MEILI_MASTER_KEY</code> in{' '}
-        <SecretsLocation canDeploy={canDeploy} />.
+        <SecretsLocation canDeploy={canDeploy} />
+        {canDeploy && (
+          <>
+            {' '}
+            or in <code>.secrets</code> for local testing
+          </>
+        )}
+        .
         <p className="mt-1 text-muted-foreground text-sm- leading-5">
-          Use a random key of at least 16 bytes. Keep it on the server.
+          Use at least 16 random bytes. Keep master and admin keys on the
+          server.
         </p>
       </SetupStep>
       <SetupStep number={2}>
-        Connect your backend to the private URL with a{' '}
-        <TextLink
-          href="https://www.meilisearch.com/docs/resources/self_hosting/security/basic_security"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          search API key
-        </TextLink>
-        .
-        <SetupExample
-          title="Meilisearch URL"
-          value="http://run-meilisearch:7700"
-        />
+        Choose how your app connects.
+        <dl className="mt-3 grid gap-4 text-sm- leading-5 sm:grid-cols-2 sm:gap-5">
+          <div className="min-w-0">
+            <dt className="flex items-center gap-1.5 font-medium">
+              <Lock aria-hidden className="size-4 text-primary" />
+              Private by default
+            </dt>
+            <dd className="mt-1.5 text-muted-foreground">
+              Use a search key to query this URL from a Run service or through
+              GraphQL with a{' '}
+              <TextLink
+                className="whitespace-nowrap"
+                href="https://docs.nhost.io/products/graphql/actions"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Hasura Action
+              </TextLink>
+              .
+              <SetupExample
+                title="Meilisearch URL"
+                value="http://run-meilisearch:7700"
+              />
+            </dd>
+          </div>
+          <div className="min-w-0 border-t pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
+            <dt className="flex items-center gap-1.5 font-medium">
+              <Globe aria-hidden className="size-4 text-primary" />
+              Directly from the browser
+            </dt>
+            <dd className="mt-1.5 text-muted-foreground">
+              {canDeploy ? (
+                <>
+                  Enable <strong>Publish</strong> on port <code>7700</code>. Use
+                  the public HTTPS URL
+                </>
+              ) : (
+                <>
+                  Set <code>publish = true</code> in{' '}
+                  <code>meilisearch.toml</code> and use{' '}
+                  <code>http://localhost:7700</code>
+                </>
+              )}{' '}
+              with a{' '}
+              <TextLink
+                href="https://www.meilisearch.com/docs/resources/self_hosting/security/master_api_keys"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                search-only key
+              </TextLink>{' '}
+              restricted to an index containing only public data.
+            </dd>
+          </div>
+        </dl>
       </SetupStep>
     </SetupSteps>
   );

@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, Lock, Search } from 'lucide-react';
-import { type Ref, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { badgeVariants } from '@/components/ui/v3/badge';
 import { Button } from '@/components/ui/v3/button';
 import {
@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/v3/dialog';
 import { Input } from '@/components/ui/v3/input';
 import { TextLink } from '@/components/ui/v3/text-link';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/v3/toggle-group';
 import { isPublishablePortType } from '@/features/orgs/projects/services/components/ServiceForm/components/PortsFormSection/PortsFormSectionTypes';
 import type { ServiceFormInitialData } from '@/features/orgs/projects/services/components/ServiceForm/ServiceFormTypes';
 import { useTemplateDialog } from '@/features/orgs/projects/services/hooks/useTemplateDialog';
@@ -37,8 +36,7 @@ function TemplateCard({ template, onCreate }: TemplateCardProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const Icon = template.icon;
   const Setup = template.setup;
-  const privateOnly =
-    template.port && !isPublishablePortType(template.port.type);
+  const privateOnly = !isPublishablePortType(template.port.type);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -79,7 +77,7 @@ function TemplateCard({ template, onCreate }: TemplateCardProps) {
         </button>
       </DialogTrigger>
       <DialogContent
-        className={cn('max-w-2xl p-4 sm:p-6', Setup && 'sm:max-w-[45rem]')}
+        className="max-w-2xl p-4 sm:max-w-[45rem] sm:p-6"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           titleRef.current?.focus();
@@ -112,7 +110,7 @@ function TemplateCard({ template, onCreate }: TemplateCardProps) {
             </>
           )}
         </DialogDescription>
-        {Setup && <Setup canDeploy={Boolean(onCreate)} />}
+        <Setup canDeploy={Boolean(onCreate)} />
         <ServicePreview template={template} onCreate={selectTemplate} />
         <p className="text-muted-foreground text-sm">{template.verify}</p>
       </DialogContent>
@@ -120,100 +118,12 @@ function TemplateCard({ template, onCreate }: TemplateCardProps) {
   );
 }
 
-interface CategoriesProps {
-  templates: ServiceTemplate[];
-  results: ServiceTemplate[];
-  selected: string;
-  onSelect: (name: string) => void;
-}
-
-function Categories({
-  templates,
-  results,
-  selected,
-  onSelect,
-}: CategoriesProps) {
-  const categories = Array.from(
-    new Set(templates.map(({ category }) => category)),
-  );
-  if (categories.length < 2) {
-    return null;
-  }
-
-  return (
-    <ToggleGroup
-      type="single"
-      aria-label="Template category"
-      value={selected}
-      onValueChange={(value) => {
-        if (value) {
-          onSelect(value);
-        }
-      }}
-      className="flex-wrap justify-start gap-1 sm:gap-1.5"
-    >
-      {['All', ...categories].map((name) => {
-        const count =
-          name === 'All'
-            ? results.length
-            : results.filter((template) => template.category === name).length;
-        return (
-          <ToggleGroupItem
-            key={name}
-            value={name}
-            aria-label={name}
-            className="h-8 gap-1 rounded-full border border-transparent px-1.5 text-muted-foreground text-xs sm:gap-1.5 sm:px-2.5 sm:text-sm- data-[state=on]:border-primary/20 data-[state=on]:bg-primary/[0.06] data-[state=on]:text-primary"
-          >
-            {name}
-            <span className="text-xs tabular-nums opacity-75">{count}</span>
-          </ToggleGroupItem>
-        );
-      })}
-    </ToggleGroup>
-  );
-}
-
-interface GalleryHeaderProps {
-  inDialog?: boolean;
-  ref: Ref<HTMLInputElement>;
-  query: string;
-  onQueryChange: (value: string) => void;
-}
-
-function GalleryHeader({
-  ref,
-  query,
-  onQueryChange,
-  inDialog,
-}: GalleryHeaderProps) {
-  const Heading = inDialog ? DialogTitle : 'h2';
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <Heading className="font-semibold text-lg tracking-tight">
-        Service templates
-      </Heading>
-      <Input
-        ref={ref}
-        type="search"
-        aria-label="Search templates"
-        placeholder="Search templates"
-        prefix={<Search className="size-4" aria-hidden />}
-        wrapperClassName={cn('w-full sm:w-56', inDialog && 'sm:mr-9')}
-        className="pl-9"
-        value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
-      />
-    </div>
-  );
-}
-
 function searchTemplates(templates: ServiceTemplate[], query: string) {
   const search = query.trim().toLowerCase();
-  return templates.filter(
-    ({ slug, name, description, runtime, image, category }) =>
-      [slug, name, description, runtime, image, category].some((text) =>
-        text.toLowerCase().includes(search),
-      ),
+  return templates.filter(({ slug, name, description, image }) =>
+    [slug, name, description, image].some((text) =>
+      text.toLowerCase().includes(search),
+    ),
   );
 }
 
@@ -222,38 +132,38 @@ export default function TemplateGallery({
   templates,
   onCreate,
 }: TemplateGalleryProps) {
-  const [selected, setSelected] = useState('All');
+  const Heading = inDialog ? DialogTitle : 'h2';
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(BATCH_SIZE);
   const searchInput = useRef<HTMLInputElement>(null);
-  const results = searchTemplates(templates, query);
-  const matches =
-    selected === 'All'
-      ? results
-      : results.filter((template) => template.category === selected);
+  const matches = searchTemplates(templates, query);
+
   return (
     <section
       aria-label="Run templates"
       className={cn('space-y-4', !inDialog && 'border-t pt-6')}
     >
-      <GalleryHeader
-        inDialog={inDialog}
-        ref={searchInput}
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value);
-          setLimit(BATCH_SIZE);
-        }}
-      />
-      <Categories
-        templates={templates}
-        results={results}
-        selected={selected}
-        onSelect={(value) => {
-          setSelected(value);
-          setLimit(BATCH_SIZE);
-        }}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Heading className="font-semibold text-lg tracking-tight">
+          Service templates
+        </Heading>
+        {templates.length > BATCH_SIZE && (
+          <Input
+            ref={searchInput}
+            type="search"
+            aria-label="Search templates"
+            placeholder="Search templates"
+            prefix={<Search className="size-4" aria-hidden />}
+            wrapperClassName={cn('w-full sm:w-56', inDialog && 'sm:mr-9')}
+            className="pl-9"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setLimit(BATCH_SIZE);
+            }}
+          />
+        )}
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 min-[1140px]:grid-cols-4 xl:gap-4">
         {matches.slice(0, limit).map((template) => (
           <TemplateCard

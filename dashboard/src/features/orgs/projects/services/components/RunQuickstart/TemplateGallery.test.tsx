@@ -1,4 +1,3 @@
-import { Globe } from 'lucide-react';
 import { vi } from 'vitest';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
@@ -14,12 +13,8 @@ import { type ServiceTemplate, ServiceTemplates } from './templates';
 const templates = Array.from(
   { length: 17 },
   (_, index): ServiceTemplate => ({
-    category: index % 2 === 0 ? 'Web' : 'Data tools',
-    icon: Globe,
-    iconClassName: 'text-primary',
+    ...ServiceTemplates[0],
     description: 'Sample service',
-    runtime: 'Example',
-    verify: 'Open the service URL.',
     slug: `service-${index + 1}`,
     name: `Example ${index + 1}`,
     image: `image-${index + 1}:latest`,
@@ -36,91 +31,51 @@ afterEach(() => {
 });
 
 describe('Run template gallery', () => {
-  it('distinguishes private-only ports from services that can be published later', async () => {
+  it('shows four cards without filters and reserves the private-only badge for Valkey', async () => {
     const user = new TestUserEvent();
     render(<TemplateGallery templates={ServiceTemplates} />);
-    expect(screen.getAllByText('Private only')).toHaveLength(2);
-    for (const name of ['Valkey', 'Memcached']) {
-      const card = screen.getByRole('button', { name: new RegExp(name) });
-      expect(card).toHaveTextContent('Private only');
-      await user.click(card);
+    const gallery = within(
+      screen.getByRole('region', { name: 'Run templates' }),
+    );
+    expect(gallery.getAllByRole('button')).toHaveLength(4);
+    for (const name of ['PgHero', 'Metabase', 'Meilisearch', 'Valkey']) {
       expect(
-        await screen.findByRole('dialog', { name }),
-      ).toHaveAccessibleDescription(
-        /Only services on this project’s private network can connect/,
-      );
-      await user.keyboard('{Escape}');
+        gallery.getByRole('button', { name: new RegExp(name) }),
+      ).toBeInTheDocument();
     }
-    await user.click(screen.getByRole('button', { name: /Meilisearch/ }));
+    expect(gallery.queryByRole('searchbox')).not.toBeInTheDocument();
+    const card = gallery.getByRole('button', { name: /Valkey/ });
+    expect(card).toContainElement(gallery.getByText('Private only'));
+    await user.click(card);
     expect(
-      await screen.findByRole('dialog', { name: 'Meilisearch' }),
-    ).not.toHaveAccessibleDescription(
+      await screen.findByRole('dialog', { name: 'Valkey' }),
+    ).toHaveAccessibleDescription(
       /Only services on this project’s private network can connect/,
     );
   });
 
-  it('combines category filters and search, updating counts across the catalog', async () => {
+  it('explains private and browser access to Meilisearch without exposing admin keys', async () => {
     const user = new TestUserEvent();
-    render(<TemplateGallery templates={ServiceTemplates} />);
-    const caching = screen.getByLabelText('Caching');
-    expect(caching).toHaveTextContent(/Caching\s*2/);
-    await user.click(caching);
-    expect(screen.getByRole('button', { name: /Valkey/ })).toBeInTheDocument();
+    render(<TemplateGallery templates={ServiceTemplates} onCreate={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: /Meilisearch/ }));
+    const setup = screen.getByRole('list', { name: 'Meilisearch setup' });
+    expect(setup).toHaveTextContent('Keep master and admin keys on the server');
+    expect(setup).toHaveTextContent('Private by default');
     expect(
-      screen.getByRole('button', { name: /Memcached/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /Meilisearch/ }),
-    ).not.toBeInTheDocument();
-    const data = screen.getByLabelText('Data tools');
-    expect(data).toHaveTextContent(/Data tools\s*3/);
-    await user.click(data);
-    expect(screen.getByRole('button', { name: /PgHero/ })).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Meilisearch/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Metabase/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /Valkey/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /NGINX web server/ }),
-    ).not.toBeInTheDocument();
-    const search = screen.getByRole('searchbox', { name: 'Search templates' });
-    await user.type(search, 'POSTGRES');
-    expect(data).toHaveTextContent(/Data tools\s*1/);
-    expect(screen.getByRole('button', { name: /PgHero/ })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /Metabase/ }),
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByLabelText('Web'));
-    expect(screen.getByText('No templates found.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Clear search' }));
-    expect(
-      screen.getByRole('button', { name: /NGINX web server/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /PgHero/ }),
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByLabelText('All'));
-    expect(screen.getByRole('button', { name: /PgHero/ })).toBeInTheDocument();
-  });
-
-  it('resets the batch when changing categories', async () => {
-    const user = new TestUserEvent();
-    render(<TemplateGallery templates={templates} />);
+      within(setup).getByRole('link', { name: 'Hasura Action' }),
+    ).toHaveAttribute('href', 'https://docs.nhost.io/products/graphql/actions');
     await user.click(
-      screen.getByRole('button', { name: 'Show more templates' }),
+      within(setup).getByRole('button', { name: 'Copy Meilisearch URL' }),
     );
-    await user.click(screen.getByLabelText('Web'));
-    expect(screen.getAllByRole('button', { name: /Example/ })).toHaveLength(8);
-    await user.click(
-      screen.getByRole('button', { name: 'Show more templates' }),
+    expect(await navigator.clipboard.readText()).toBe(
+      'http://run-meilisearch:7700',
     );
-    expect(screen.getAllByRole('button', { name: /Example/ })).toHaveLength(9);
-    expect(screen.getByText('Example 17')).toBeInTheDocument();
+    expect(setup).toHaveTextContent('Enable Publish on port 7700');
+    expect(setup).toHaveTextContent('public HTTPS URL');
+    expect(setup).toHaveTextContent(
+      'search-only key restricted to an index containing only public data',
+    );
+    expect(setup).not.toHaveTextContent('localhost');
   });
 
   it('reveals more templates in batches and stops at the last result', async () => {

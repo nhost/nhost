@@ -30,7 +30,7 @@ export default function TemplateGalleryDialog({
       </DialogTrigger>
       <DialogContent
         className="max-w-[1000px] p-4 sm:p-6"
-        closeButtonClassName="sm:top-8 sm:right-6"
+        closeButtonClassName="sm:top-7 sm:right-6"
         aria-describedby={undefined}
         onCloseAutoFocus={handleCloseAutoFocus}
       >

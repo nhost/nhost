@@ -167,7 +167,7 @@ describe('Run services', () => {
     for (const name of ['Docker', 'Python', 'Node.js', 'Go', 'Rust']) {
       expect(runtimes.getByRole('img', { name })).toBeInTheDocument();
     }
-    await user.click(screen.getByRole('button', { name: /Memcached/ }));
+    await user.click(screen.getByRole('button', { name: /Valkey/ }));
     expect(
       screen.queryByRole('button', { name: 'Use template' }),
     ).not.toBeInTheDocument();
@@ -175,12 +175,12 @@ describe('Run services', () => {
     await user.click(screen.getByRole('button', { name: 'Copy TOML' }));
     const code = await navigator.clipboard.readText();
     expect(TOML.parse(code)).toMatchObject({
-      name: 'cache',
-      image: { image: 'memcached:1.6-alpine' },
-      ports: [{ port: 11211, type: 'tcp', publish: false }],
+      name: 'valkey',
+      image: { image: 'valkey/valkey:9.2.2-alpine' },
+      ports: [{ port: 6379, type: 'tcp', publish: false }],
     });
     expect(
-      screen.getByRole('link', { name: 'Download cache.toml' }),
+      screen.getByRole('link', { name: 'Download valkey.toml' }),
     ).toHaveAttribute(
       'href',
       `data:text/plain;charset=utf-8,${encodeURIComponent(code)}`,
@@ -189,9 +189,9 @@ describe('Run services', () => {
       screen.getByRole('button', { name: 'Copy local command' }),
     );
     expect(await navigator.clipboard.readText()).toBe(
-      'nhost up --run-service cache.toml',
+      'nhost up --run-service valkey.toml',
     );
-    expect(screen.getByText(/run-cache:11211/)).toBeInTheDocument();
+    expect(screen.getByText(/run-valkey:6379/)).toBeInTheDocument();
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }),
     );
@@ -424,58 +424,6 @@ describe('Run services', () => {
     },
   );
 
-  it.each([
-    {
-      name: 'NGINX web server',
-      slug: 'web',
-      image: 'nginxinc/nginx-unprivileged:stable-alpine',
-      port: 8080,
-      publish: true,
-    },
-    {
-      name: 'Memcached',
-      slug: 'cache',
-      image: 'memcached:1.6-alpine',
-      port: 11211,
-      publish: false,
-    },
-    {
-      name: 'Node.js worker',
-      slug: 'worker',
-      image: 'node:24-alpine',
-      port: null,
-      publish: false,
-    },
-  ])(
-    'prefills the paid service form from the $name template',
-    async ({ name, slug, image, port, publish }) => {
-      const user = new TestUserEvent();
-      render(<RunPage />);
-      await user.click(
-        await screen.findByRole('button', { name: new RegExp(name) }),
-      );
-      expect(screen.queryByText('Upgrade to Pro')).not.toBeInTheDocument();
-      expect(screen.getByText(image)).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Use template' }));
-      const form = within(
-        await screen.findByRole('dialog', { name: /Create a new service/ }),
-      );
-      expect(form.getByPlaceholderText('Service name')).toHaveValue(slug);
-      expect(form.getByDisplayValue(image)).toBeInTheDocument();
-      if (port) {
-        expect(form.getByPlaceholderText('Port')).toHaveValue(port);
-        expect(form.getByRole('switch', { name: 'Publish' })).toHaveAttribute(
-          'aria-checked',
-          String(publish),
-        );
-      } else {
-        expect(form.queryByPlaceholderText('Port')).not.toBeInTheDocument();
-        expect(form.getByDisplayValue(/heartbeat/)).toBeInTheDocument();
-      }
-      expect(form.getByRole('button', { name: 'Create' })).toBeEnabled();
-    },
-  );
-
   it('keeps Add service available for an empty form', async () => {
     const user = new TestUserEvent();
     render(<RunPage />);
@@ -528,11 +476,16 @@ describe('Run services', () => {
     const user = new TestUserEvent();
     render(<RunPage />);
     await user.click(
-      await screen.findByRole('button', { name: /NGINX web server/ }),
+      await screen.findByRole('button', { name: /Meilisearch/ }),
     );
     expect(
-      await screen.findByText('nhost up --run-service web.toml'),
+      await screen.findByText('nhost up --run-service meilisearch.toml'),
     ).toBeInTheDocument();
+    const setup = screen.getByRole('list', { name: 'Meilisearch setup' });
+    expect(setup).toHaveTextContent('http://run-meilisearch:7700');
+    expect(setup).toHaveTextContent('publish = true');
+    expect(setup).toHaveTextContent('http://localhost:7700');
+    expect(setup).toHaveTextContent('search-only key');
     expect(screen.queryByText('Upgrade to Pro')).not.toBeInTheDocument();
     expect(screen.queryByText('Use template')).not.toBeInTheDocument();
     expect(screen.queryByText('Add service')).not.toBeInTheDocument();

@@ -4,7 +4,6 @@ import { SiDocker } from '@icons-pack/react-simple-icons';
 import {
   ArrowRight,
   Box,
-  Clock,
   Cpu,
   FileCode,
   Globe,
@@ -36,9 +35,8 @@ interface ServicePreviewProps {
   template: ServiceTemplate;
 }
 
-function ServiceDiagram({ port, runtime, schedule }: ServiceTemplate) {
-  const Icon = !port ? Clock : port.publish ? Globe : Lock;
-  const source = !port ? 'Worker' : port.publish ? 'Public' : 'Private';
+function ServiceDiagram({ port, name }: ServiceTemplate) {
+  const Icon = port.publish ? Globe : Lock;
   return (
     <div className="relative flex items-center justify-center gap-1 py-6 sm:py-8 sm:gap-3 sm:[@media(max-height:50rem)]:py-5">
       <div
@@ -51,19 +49,15 @@ function ServiceDiagram({ port, runtime, schedule }: ServiceTemplate) {
           className="hidden size-4 shrink-0 text-primary min-[375px]:block sm:size-5"
         />
         <span>
-          {source}
-          {port && (
-            <span className="hidden sm:inline">
-              {port.publish ? ' URL' : ' network'}
-            </span>
-          )}
+          {port.publish ? 'Public' : 'Private'}
+          <span className="hidden sm:inline">
+            {port.publish ? ' URL' : ' network'}
+          </span>
         </span>
       </div>
       <div className="relative flex h-10 w-36 min-w-[4.5rem] items-center">
         <span className="absolute inset-x-0 bottom-6 whitespace-nowrap text-center font-mono text-2xs text-muted-foreground sm:text-xs">
-          {port
-            ? `${port.type.toUpperCase()} :${port.port}`
-            : (schedule ?? 'No ports')}
+          {port.type.toUpperCase()} :{port.port}
         </span>
         <div className="w-full border-primary/60 border-t border-dashed" />
         <ArrowRight
@@ -76,7 +70,7 @@ function ServiceDiagram({ port, runtime, schedule }: ServiceTemplate) {
           className="hidden size-5 shrink-0 min-[375px]:block sm:size-6"
           aria-hidden
         />
-        {runtime}
+        {name}
       </div>
     </div>
   );
