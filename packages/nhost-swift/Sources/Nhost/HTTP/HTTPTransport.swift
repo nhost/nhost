@@ -177,21 +177,24 @@ public struct URLSessionTransport: HTTPTransport {
                 headers: Self.headers(from: httpResponse),
                 body: body
             )
-        } catch let error as FetchError {
-            throw error
-        } catch is CancellationError {
-            // Cancellation must stay distinguishable from network failures so retry
-            // layers do not retry deliberately cancelled requests.
-            throw CancellationError()
-        } catch let error as URLError where error.code == .cancelled {
-            throw CancellationError()
-        } catch let error as URLError {
-            throw FetchError.transport(
+        } catch {
+            throw Self.failure(error)
+        }
+    }
+
+    static func failure(_ error: any Error) -> any Error {
+        switch error {
+        case is FetchError, is CancellationError:
+            return error
+        case let error as URLError where error.code == .cancelled:
+            return CancellationError()
+        case let error as URLError:
+            return FetchError.transport(
                 "URLError \(error.code.rawValue): \(error.localizedDescription)",
                 urlErrorCode: error.code
             )
-        } catch {
-            throw FetchError.transport(String(describing: error))
+        default:
+            return FetchError.transport(String(describing: error))
         }
     }
 
@@ -231,7 +234,7 @@ public struct URLSessionTransport: HTTPTransport {
         #endif
     }
 
-    private static func headers(from response: HTTPURLResponse) -> [String: String] {
+    static func headers(from response: HTTPURLResponse) -> [String: String] {
         var headers: [String: String] = [:]
 
         response.allHeaderFields.forEach { key, value in

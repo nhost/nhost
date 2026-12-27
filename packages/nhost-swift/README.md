@@ -86,6 +86,17 @@ and `Cookie` headers still work. Supplying `URLSessionTransport(session:)` throu
 a client's `transport` option is an explicit opt-in to the injected session's
 cookie, credential-challenge, and caching configuration.
 
+On Apple platforms, use `BoundedURLSessionTransport(maximumResponseBytes:)`
+for sensitive requests with in-memory bodies. It requires HTTPS, refuses
+redirects, sets `Cache-Control: no-store`, and uses an ephemeral session without
+shared stores. It checks both the declared length and the bytes received.
+You can set request and resource timeouts, restrict successful MIME types, and
+discard non-2xx bodies while retaining their status and headers. Keep error
+bodies for Auth so the SDK can identify typed refresh errors. Use
+`NhostUploadFile.data` rather than a file source with this transport.
+For private GraphQL data, also use a network-only request or a client without
+a GraphQL cache. Transport settings do not control that separate cache.
+
 ## Auth and sessions
 
 Generated Auth methods return `NhostResponse<T>`, preserving status and headers

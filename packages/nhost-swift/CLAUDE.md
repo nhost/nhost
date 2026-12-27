@@ -30,6 +30,10 @@ This package is a SwiftPM library package exposing the public module `Nhost`.
   cookie or credential stores. A caller-supplied `URLSession` is the explicit
   opt-in for automatic replay and caching; explicit request headers remain
   supported.
+- On Apple platforms, `BoundedURLSessionTransport` is the opt-in ephemeral,
+  HTTPS-only, no-redirect transport for in-memory bodies. Keep the streamed
+  byte limit independent of Content-Length. Auth needs bounded error bodies
+  for typed rejections. Never silently fall back to unbounded or disk I/O.
 - Session authorization snapshots re-read custom backends and detect SDK-mediated
   A→B→A transitions, but cannot observe a complete out-of-band A→B→A transition
   between two SDK reads.
