@@ -1,9 +1,10 @@
 ---
 name: 'nhost-swift: Apple checks'
 on:
-  pull_request:
+  pull_request_target:
     paths:
       - '.github/workflows/wf_detect_changes.yaml'
+      - '.github/actions/check-permissions/**'
       - '.github/workflows/nhost-swift_apple_checks.yaml'
       - 'packages/nhost-swift/**'
   merge_group:
@@ -26,20 +27,41 @@ jobs:
     with:
       patterns: |
         .github/workflows/wf_detect_changes.yaml
+        .github/actions/check-permissions/**
         .github/workflows/nhost-swift_apple_checks.yaml
         packages/nhost-swift/**
 
-  swiftpm:
-    name: SwiftPM build, test, and Keychain
+  check-permissions:
     needs: [detect-changes]
     if: needs.detect-changes.outputs.should_run == 'true'
-    runs-on: macos-latest
+    runs-on: nhost-aarch64-1c1g
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check-permissions
+
+  swiftpm:
+    name: SwiftPM build, test, and Keychain
+    needs: [detect-changes, check-permissions]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: blacksmith-6vcpu-macos-latest
     timeout-minutes: 30
     defaults:
       run:
         working-directory: packages/nhost-swift
     steps:
-      - uses: actions/checkout@v6
+      - name: Check out approved revision
+        uses: actions/checkout@v7
+        with:
+          ref: >-
+            ${{ github.event_name == 'pull_request_target' &&
+            github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
 
       - name: Show Swift version
         run: swift --version
@@ -59,9 +81,9 @@ jobs:
 
   xcodebuild:
     name: Xcode build (${{ matrix.name }})
-    needs: [detect-changes]
+    needs: [detect-changes, check-permissions]
     if: needs.detect-changes.outputs.should_run == 'true'
-    runs-on: macos-latest
+    runs-on: blacksmith-6vcpu-macos-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -79,7 +101,14 @@ jobs:
       run:
         working-directory: packages/nhost-swift
     steps:
-      - uses: actions/checkout@v6
+      - name: Check out approved revision
+        uses: actions/checkout@v7
+        with:
+          ref: >-
+            ${{ github.event_name == 'pull_request_target' &&
+            github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
 
       - name: Show Xcode version
         run: xcodebuild -version

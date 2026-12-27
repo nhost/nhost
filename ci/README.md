@@ -24,8 +24,8 @@ capacity; the fleet can allocate larger instances.
   CLI `build-multiplatform` also stays on x86_64 to share its cached
   `cli-multiplatform` derivation with `publish-npm` on `ubuntu-latest`.
   CodeQL uses `nhost-x86_64-8c16g`; code review uses `nhost-aarch64-4c8g`.
-- No Nhost macOS fleet exists. Native macOS cache warming stays on
-  `blacksmith-6vcpu-macos-latest`.
+- No Nhost macOS fleet exists. Use `blacksmith-6vcpu-macos-latest` for macOS
+  cache warming and the Swift SDK's native SwiftPM, Keychain, and Xcode checks.
 - The two npm trusted-publishing jobs stay on GitHub-hosted `ubuntu-latest`;
   npm rejects self-hosted runner provenance.
 

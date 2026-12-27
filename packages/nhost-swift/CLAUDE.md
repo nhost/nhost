@@ -4,7 +4,7 @@ This package is a SwiftPM library package exposing the public module `Nhost`.
 
 ## Build and checks
 
-- Use the repository Nix workflow as the source of truth: `make -C packages/nhost-swift check`. The `nhost-swift` flake check is currently exposed on `x86_64-linux`, not Apple hosts; on Apple hosts run the direct Nix-shell SwiftPM checks below and rely on the Linux CI/full gate for the derivation.
+- Use the repository Nix workflow as the source of truth: `make -C packages/nhost-swift check`. The `nhost-swift` flake check supports `aarch64-linux` and `x86_64-linux`. CI runs the check on ARM and builds on both architectures. On Apple hosts, run the direct Nix-shell SwiftPM checks below.
 - For direct SwiftPM checks, run through the Nix dev shell from this package directory: `nix develop .#nhost-swift -c swift build` and `nix develop .#nhost-swift -c swift test --disable-swift-testing` (or pass `--package-path packages/nhost-swift` from the repository root).
 - Integration tests under `Tests/NhostIntegrationTests` run against the local backend started with `make -C packages/nhost-swift dev-env-up`, mirroring `packages/nhost-js`; keep URL/env overrides documented in `README.md`.
 - Keep `Package.swift` on Swift tools 6.0 unless the plan and Nix toolchain are updated together.

@@ -4,6 +4,8 @@ on:
   pull_request_target:
     paths:
       - '.github/workflows/wf_check.yaml'
+      - '.github/workflows/wf_detect_changes.yaml'
+      - '.github/actions/check-permissions/**'
       - '.github/actions/cache-nix/**'
       - '.github/actions/setup-nix/**'
       - '.github/workflows/nhost-swift_checks.yaml'
@@ -31,8 +33,16 @@ on:
       - 'services/storage/controller/openapi.yaml'
   merge_group:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ startsWith(github.event_name, 'pull_request') && format('pr-{0}', github.event.pull_request.number) || format('push-{0}', github.sha) }}
+  group: >-
+    ${{ github.workflow }}-${{
+      startsWith(github.event_name, 'pull_request')
+      && format('pr-{0}', github.event.pull_request.number)
+      || format('push-{0}', github.sha)
+    }}
   cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
 
 jobs:
@@ -41,6 +51,8 @@ jobs:
     with:
       patterns: |
         .github/workflows/wf_check.yaml
+        .github/workflows/wf_detect_changes.yaml
+        .github/actions/check-permissions/**
         .github/actions/cache-nix/**
         .github/actions/setup-nix/**
         .github/workflows/nhost-swift_checks.yaml
@@ -63,12 +75,20 @@ jobs:
     needs: [detect-changes]
     if: needs.detect-changes.outputs.should_run == 'true'
     runs-on: nhost-aarch64-1c1g
+    permissions:
+      contents: read
+      statuses: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/check-permissions
 
   tests:
     uses: ./.github/workflows/wf_check.yaml
+    permissions:
+      contents: read
+      id-token: write
     needs:
       - detect-changes
       - check-permissions
@@ -78,8 +98,10 @@ jobs:
       BUILD: true
       NAME: nhost-swift
       PROJECT: packages/nhost-swift
-      GIT_REF: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
-      VERSION: 0.0.0-dev # we use a fixed version here to avoid unnecessary rebuilds
+      GIT_REF: >-
+        ${{ github.event_name == 'pull_request_target' &&
+        github.event.pull_request.head.sha || github.sha }}
+      VERSION: 0.0.0-dev
       DOCKER: false
     secrets:
       AWS_ACCOUNT_ID: ${{ secrets.AWS_PRODUCTION_CORE_ACCOUNT_ID }}

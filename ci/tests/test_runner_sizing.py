@@ -106,12 +106,19 @@ class RunnerSizingTests(unittest.TestCase):
     def test_project_builds_keep_both_native_linux_architectures(self):
         for project in [
             "ai", "auth", "cli", "constellation", "storage", "functions", "nhost-js",
-            "mcp", "codegen", "configdocs", "ghactivity", "govulncheck-wrapper",
+            "nhost-swift", "mcp", "codegen", "configdocs", "ghactivity", "govulncheck-wrapper",
             "stripe-graphql-js",
         ]:
             with self.subTest(project=project):
                 self.assertEqual(
                     runners(project + "_checks.yaml", "tests"), DEFAULT_RUNNERS
+                )
+
+    def test_swift_apple_jobs_use_native_macos(self):
+        for name in ("swiftpm", "xcodebuild"):
+            with self.subTest(job=name):
+                self.assertEqual(
+                    job("nhost-swift_apple_checks.yaml", name)["runs-on"], MACOS_RUNNER
                 )
 
     def test_release_builds_keep_both_native_linux_architectures(self):
