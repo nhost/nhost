@@ -43,17 +43,24 @@ export const refreshSession = async (
   storage: SessionStorage,
   marginSeconds = 60,
 ): Promise<StoredSession | null> => {
+  const originalToken = storage.get()?.refreshToken;
   try {
     return await _refreshSession(auth, storage, marginSeconds);
   } catch (error) {
     try {
+      if (storage.get()?.refreshToken !== originalToken) {
+        return storage.get();
+      }
       // we retry the refresh token in case of transient error
       // or race conditions
       console.warn('error refreshing session, retrying:', error);
       return await _refreshSession(auth, storage, marginSeconds);
     } catch (error) {
       const errResponse = error as FetchResponse<ErrorResponse>;
-      if (errResponse?.status === 401) {
+      if (
+        errResponse?.status === 401 &&
+        storage.get()?.refreshToken === originalToken
+      ) {
         // this probably means the refresh token is invalid
         console.error('session probably expired');
         storage.remove();
@@ -114,6 +121,12 @@ const _refreshSession = async (
         const response = await auth.refreshToken({
           refreshToken: session.refreshToken,
         });
+        // Default response middleware may have persisted the rotation already.
+        // Never overwrite a sign-out or a newer session during this request.
+        const current = storage.get();
+        if (current?.refreshToken !== session.refreshToken) {
+          return current;
+        }
         storage.set(response.body);
 
         return toStoredSession(response.body);
