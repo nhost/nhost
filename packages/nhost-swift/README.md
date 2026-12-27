@@ -136,6 +136,14 @@ Auth rotates a token but the SDK cannot prove that the new session was persisted
 refresh throws `SessionRefreshError.persistenceAfterRotation` and the user must
 reauthenticate.
 
+Cancelling a caller stops its wait. If a managed token exchange has already
+started, the SDK keeps the session lock until the exchange and any conditional
+write finish. This also applies to a direct managed `auth.refreshToken` call.
+Queued refreshes recheck the session under the lock. Overlapping forced
+refreshes can reuse a new, unexpired credential. A later force still rotates.
+Cancellation doesn't guarantee that the server received the request, or
+that the process will live long enough to persist the response.
+
 For `FetchError.http`, check `NhostHTTPError.origin` alongside `status`.
 An HTTP failure from automatic refresh or `refreshSession` has the
 `.sessionRefresh` origin. A regular request has the `.request` origin, even

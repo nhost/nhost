@@ -87,21 +87,27 @@ private func executeManagedAuthRequest(
         return try await sendExpectedRequest(request, operation: operation, next: next)
     }
 
-    do {
-        return try await environment.store.withTransaction { context in
-            try await ManagedSessionTaskContext.$holdsLease.withValue(true) {
-                try await executeManagedAuthTransaction(
-                    request,
-                    operation: operation,
-                    next: next,
-                    context: context,
-                    environment: environment
-                )
+    let transaction: @Sendable () async throws -> NhostRawResponse = {
+        do {
+            return try await environment.store.withTransaction { context in
+                try await ManagedSessionTaskContext.$holdsLease.withValue(true) {
+                    try await executeManagedAuthTransaction(
+                        request,
+                        operation: operation,
+                        next: next,
+                        context: context,
+                        environment: environment
+                    )
+                }
             }
+        } catch SessionCoordinationError.reentrantAcquisition {
+            throw ManagedSessionError.reentrantManagedOperation
         }
-    } catch SessionCoordinationError.reentrantAcquisition {
-        throw ManagedSessionError.reentrantManagedOperation
     }
+    if operation.policy.proactiveRefresh || operation.policy.outcomeMutation == .persistDirectRefresh {
+        return try await awaitRefreshTransaction(transaction)
+    }
+    return try await transaction()
 }
 
 private func executeOrdinaryManagedRequest(
@@ -202,26 +208,30 @@ private func executeDirectRefresh(
         throw ManagedSessionError.refreshTokenMismatch
     }
 
-    let consumedIdentity = SessionRefreshTokenIdentity(stored)
-    let response = try await sendExpectedRequest(request, operation: operation, next: next)
-    if response.isSuccess {
-        let authSession: AuthSession
-        do {
-            authSession = try NhostJSON.restDecoder.decode(AuthSession.self, from: response.body)
-        } catch {
-            try await SessionRefresher.throwPersistenceAfterRotation(
+    try Task.checkCancellation()
+    // As with proactive refresh, keep the lease until the issued rotation
+    // and conditional write settle, even if the caller stops waiting.
+    return try await Task {
+        let consumedIdentity = SessionRefreshTokenIdentity(stored)
+        let response = try await sendExpectedRequest(request, operation: operation, next: next)
+        if response.isSuccess {
+            let authSession: AuthSession
+            do {
+                authSession = try NhostJSON.restDecoder.decode(AuthSession.self, from: response.body)
+            } catch {
+                try await SessionRefresher.throwPersistenceAfterRotation(
+                    consumedIdentity: consumedIdentity,
+                    context: context
+                )
+            }
+            _ = try await SessionRefresher.persistAfterRotation(
+                authSession,
                 consumedIdentity: consumedIdentity,
                 context: context
             )
         }
-        _ = try await SessionRefresher.persistAfterRotation(
-            authSession,
-            consumedIdentity: consumedIdentity,
-            context: context
-        )
-    }
-    try Task.checkCancellation()
-    return response
+        return response
+    }.value
 }
 
 private func executeClearOperation(
@@ -360,6 +370,7 @@ private func sendExpectedRequest(
     operation: ManagedAuthOperationAudit?,
     next: @escaping FetchFunction
 ) async throws -> NhostRawResponse {
+    try Task.checkCancellation()
     let expectation = ManagedAuthRequestExpectation(operation: operation, request: request)
     let response = try await ManagedSessionTaskContext.$requestExpectation.withValue(expectation) {
         try await next(request)

@@ -2,6 +2,32 @@ import Foundation
 
 typealias SessionRefreshSleeper = @Sendable (TimeInterval) async throws -> Void
 
+/// The caller can stop waiting without releasing the transaction's lease.
+/// Cancellation still removes queued lock acquisitions and stops retries.
+/// Only an issued rotation and its commit run independently of cancellation.
+func awaitRefreshTransaction<Value: Sendable>(
+    _ operation: @escaping @Sendable () async throws -> Value
+) async throws -> Value {
+    try Task.checkCancellation()
+    let results = AsyncThrowingStream<Value, Error> { continuation in
+        let transaction = Task {
+            do {
+                continuation.yield(try await operation())
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: error)
+            }
+        }
+        continuation.onTermination = { reason in
+            if case .cancelled = reason { transaction.cancel() }
+        }
+    }
+    var iterator = results.makeAsyncIterator()
+    guard let result = try await iterator.next() else { throw CancellationError() }
+    try Task.checkCancellation()
+    return result
+}
+
 /// Coordinates refresh-token rotation with the session store transaction.
 public actor SessionRefresher {
     private let auth: AuthClient
@@ -41,7 +67,9 @@ public actor SessionRefresher {
     /// failure may return the current session only while its access token is
     /// still unexpired.
     public func refreshSession(marginSeconds: Int = 60) async throws -> StoredSession? {
+        try Task.checkCancellation()
         let current = try await store.get()
+        try Task.checkCancellation()
         let assessment = Self.assess(
             session: current,
             marginSeconds: marginSeconds,
@@ -60,11 +88,11 @@ public actor SessionRefresher {
             retryBudget: SessionRefreshRetryBudget()
         )
 
-        return try await store.withTransaction { context in
-            try await self.refreshSession(
-                in: context,
-                environment: environment
-            )
+        let original = current.map(SessionRefreshTokenIdentity.init)
+        return try await awaitRefreshTransaction { [store] in
+            try await store.withTransaction { context in
+                try await self.refreshSession(in: context, environment: environment, original: original)
+            }
         }
     }
 
@@ -124,7 +152,8 @@ public actor SessionRefresher {
 
     private func refreshSession(
         in context: SessionTransactionContext,
-        environment: SessionRefreshEnvironment
+        environment: SessionRefreshEnvironment,
+        original: SessionRefreshTokenIdentity? = nil
     ) async throws -> StoredSession? {
         let lockedSession = try await context.get()
         let lockedAssessment = Self.assess(
@@ -137,6 +166,12 @@ public actor SessionRefresher {
             return nil
         }
         guard lockedAssessment.needsRefresh else {
+            return session
+        }
+        // Another coordinated refresh may already have rotated the credential
+        // we wanted to force. A later, non-overlapping force still rotates.
+        if environment.marginSeconds == 0, let original,
+           original != SessionRefreshTokenIdentity(session), !lockedAssessment.sessionExpired {
             return session
         }
 
@@ -159,11 +194,12 @@ private extension SessionRefresher {
         mayRefreshReplacement: Bool
     ) async throws -> StoredSession? {
         let consumedIdentity = SessionRefreshTokenIdentity(session)
-        let response: AuthSession
+        let persisted: StoredSession
 
         do {
-            response = try await requestRefresh(
-                token: session.refreshToken,
+            persisted = try await requestRefresh(
+                identity: consumedIdentity,
+                context: context,
                 environment: environment
             )
         } catch {
@@ -187,28 +223,26 @@ private extension SessionRefresher {
             throw error
         }
 
-        let persisted = try await persistAfterRotation(
-            response,
-            consumedIdentity: consumedIdentity,
-            context: context
-        )
-
-        // A transport is allowed to ignore cancellation. Persist a successful
-        // rotation first, but do not report the cancelled operation as success.
         try Task.checkCancellation()
         return persisted
     }
 
     private static func requestRefresh(
-        token: String,
+        identity: SessionRefreshTokenIdentity,
+        context: SessionTransactionContext,
         environment: SessionRefreshEnvironment
-    ) async throws -> AuthSession {
+    ) async throws -> StoredSession {
         while true {
             try Task.checkCancellation()
             do {
-                return try await environment.auth.refreshToken(
-                    body: AuthRefreshTokenRequest(refreshToken: token)
-                ).body
+                // The coordination owner awaits this task even if its own waiter
+                // cancels. Do not lose a successful rotation to URLSession cancellation.
+                return try await Task {
+                    let response = try await environment.auth.refreshToken(
+                        body: AuthRefreshTokenRequest(refreshToken: identity.token)
+                    ).body
+                    return try await persistAfterRotation(response, consumedIdentity: identity, context: context)
+                }.value
             } catch {
                 if SessionRefreshPolicy.isCancellation(error) || Task.isCancelled {
                     throw CancellationError()

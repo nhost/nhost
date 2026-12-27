@@ -46,7 +46,9 @@ This package is a SwiftPM library package exposing the public module `Nhost`.
   `nil` means only no stored session; only a decoded `invalid-refresh-token` may
   conditionally clear the exact rejected token. Keep the dedicated refresh Auth
   client free of managed-session middleware, and never send an ordinary request
-  after coordination or expired-session refresh failure.
+  after coordination or expired-session refresh failure. Cancellation releases
+  the caller, not an issued token exchange: hold the transaction through the
+  conditional write. Never detach work that uses an expired transaction context.
 - Managed Auth behavior is one exact method/origin/base-path/relative-path policy
   matrix covering every public operation in `Generated/Auth.swift`. When Auth
   generation changes, update the four-dimensional operation audit and its
