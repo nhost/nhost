@@ -1,9 +1,6 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  highlightLog,
-  type SearchRange,
-} from '@/features/orgs/projects/logs/components/LogsBody/highlightLog';
+import { highlightLog, type SearchRange } from './highlightLog';
 
 function render(node: ReactNode): string {
   return renderToStaticMarkup(createElement(Fragment, null, node));

@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { yupResolver } from '@hookform/resolvers/yup';
 import { InfoIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -55,6 +56,7 @@ function InfoTooltip({ children }: { children: ReactNode }) {
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function JWTSettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();

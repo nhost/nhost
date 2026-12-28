@@ -18,10 +18,10 @@ func NewClient(cli clientv2.HttpClient, baseURL string, options *clientv2.Option
 }
 
 type AppSummaryFragment struct {
-	ID        string                    "json:\"id\" graphql:\"id\""
-	Name      string                    "json:\"name\" graphql:\"name\""
-	Subdomain string                    "json:\"subdomain\" graphql:\"subdomain\""
-	Region    AppSummaryFragment_Region "json:\"region\" graphql:\"region\""
+	ID        string                    `json:"id" graphql:"id"`
+	Name      string                    `json:"name" graphql:"name"`
+	Subdomain string                    `json:"subdomain" graphql:"subdomain"`
+	Region    AppSummaryFragment_Region `json:"region" graphql:"region"`
 }
 
 func (t *AppSummaryFragment) GetID() string {
@@ -50,7 +50,7 @@ func (t *AppSummaryFragment) GetRegion() *AppSummaryFragment_Region {
 }
 
 type AppSummaryFragment_Region struct {
-	Name string "json:\"name\" graphql:\"name\""
+	Name string `json:"name" graphql:"name"`
 }
 
 func (t *AppSummaryFragment_Region) GetName() string {
@@ -61,7 +61,7 @@ func (t *AppSummaryFragment_Region) GetName() string {
 }
 
 type GetOrganizationsApps_Organizations_Apps_AppSummaryFragment_Region struct {
-	Name string "json:\"name\" graphql:\"name\""
+	Name string `json:"name" graphql:"name"`
 }
 
 func (t *GetOrganizationsApps_Organizations_Apps_AppSummaryFragment_Region) GetName() string {
@@ -72,8 +72,8 @@ func (t *GetOrganizationsApps_Organizations_Apps_AppSummaryFragment_Region) GetN
 }
 
 type GetOrganizationsApps_Organizations struct {
-	Apps []*AppSummaryFragment "json:\"apps\" graphql:\"apps\""
-	Name string                "json:\"name\" graphql:\"name\""
+	Apps []*AppSummaryFragment `json:"apps" graphql:"apps"`
+	Name string                `json:"name" graphql:"name"`
 }
 
 func (t *GetOrganizationsApps_Organizations) GetApps() []*AppSummaryFragment {
@@ -90,8 +90,8 @@ func (t *GetOrganizationsApps_Organizations) GetName() string {
 }
 
 type GetHasuraAdminSecret_App_Config_Hasura struct {
-	AdminSecret string  "json:\"adminSecret\" graphql:\"adminSecret\""
-	Version     *string "json:\"version,omitempty\" graphql:\"version\""
+	AdminSecret string  `json:"adminSecret" graphql:"adminSecret"`
+	Version     *string `json:"version,omitempty" graphql:"version"`
 }
 
 func (t *GetHasuraAdminSecret_App_Config_Hasura) GetAdminSecret() string {
@@ -108,7 +108,7 @@ func (t *GetHasuraAdminSecret_App_Config_Hasura) GetVersion() *string {
 }
 
 type GetHasuraAdminSecret_App_Config struct {
-	Hasura GetHasuraAdminSecret_App_Config_Hasura "json:\"hasura\" graphql:\"hasura\""
+	Hasura GetHasuraAdminSecret_App_Config_Hasura `json:"hasura" graphql:"hasura"`
 }
 
 func (t *GetHasuraAdminSecret_App_Config) GetHasura() *GetHasuraAdminSecret_App_Config_Hasura {
@@ -119,7 +119,7 @@ func (t *GetHasuraAdminSecret_App_Config) GetHasura() *GetHasuraAdminSecret_App_
 }
 
 type GetHasuraAdminSecret_App struct {
-	Config *GetHasuraAdminSecret_App_Config "json:\"config,omitempty\" graphql:\"config\""
+	Config *GetHasuraAdminSecret_App_Config `json:"config,omitempty" graphql:"config"`
 }
 
 func (t *GetHasuraAdminSecret_App) GetConfig() *GetHasuraAdminSecret_App_Config {
@@ -130,9 +130,9 @@ func (t *GetHasuraAdminSecret_App) GetConfig() *GetHasuraAdminSecret_App_Config 
 }
 
 type GetDeploymentLogs_DeploymentLogs struct {
-	CreatedAt time.Time "json:\"createdAt\" graphql:\"createdAt\""
-	ID        string    "json:\"id\" graphql:\"id\""
-	Message   string    "json:\"message\" graphql:\"message\""
+	CreatedAt time.Time `json:"createdAt" graphql:"createdAt"`
+	ID        string    `json:"id" graphql:"id"`
+	Message   string    `json:"message" graphql:"message"`
 }
 
 func (t *GetDeploymentLogs_DeploymentLogs) GetCreatedAt() *time.Time {
@@ -155,8 +155,8 @@ func (t *GetDeploymentLogs_DeploymentLogs) GetMessage() string {
 }
 
 type GetDeploymentLogs_Deployment struct {
-	DeploymentEndedAt *time.Time "json:\"deploymentEndedAt,omitempty\" graphql:\"deploymentEndedAt\""
-	DeploymentStatus  *string    "json:\"deploymentStatus,omitempty\" graphql:\"deploymentStatus\""
+	DeploymentEndedAt *time.Time `json:"deploymentEndedAt,omitempty" graphql:"deploymentEndedAt"`
+	DeploymentStatus  *string    `json:"deploymentStatus,omitempty" graphql:"deploymentStatus"`
 }
 
 func (t *GetDeploymentLogs_Deployment) GetDeploymentEndedAt() *time.Time {
@@ -173,15 +173,15 @@ func (t *GetDeploymentLogs_Deployment) GetDeploymentStatus() *string {
 }
 
 type ListUnifiedDeployments_UnifiedDeployments struct {
-	AppID          *string    "json:\"appId,omitempty\" graphql:\"appId\""
-	CommitMessage  *string    "json:\"commitMessage,omitempty\" graphql:\"commitMessage\""
-	CommitSha      *string    "json:\"commitSHA,omitempty\" graphql:\"commitSHA\""
-	CommitUserName *string    "json:\"commitUserName,omitempty\" graphql:\"commitUserName\""
-	EndedAt        *time.Time "json:\"endedAt,omitempty\" graphql:\"endedAt\""
-	ID             *string    "json:\"id,omitempty\" graphql:\"id\""
-	Source         *string    "json:\"source,omitempty\" graphql:\"source\""
-	StartedAt      *time.Time "json:\"startedAt,omitempty\" graphql:\"startedAt\""
-	Status         *string    "json:\"status,omitempty\" graphql:\"status\""
+	AppID          *string    `json:"appId,omitempty" graphql:"appId"`
+	CommitMessage  *string    `json:"commitMessage,omitempty" graphql:"commitMessage"`
+	CommitSha      *string    `json:"commitSHA,omitempty" graphql:"commitSHA"`
+	CommitUserName *string    `json:"commitUserName,omitempty" graphql:"commitUserName"`
+	EndedAt        *time.Time `json:"endedAt,omitempty" graphql:"endedAt"`
+	ID             *string    `json:"id,omitempty" graphql:"id"`
+	Source         *string    `json:"source,omitempty" graphql:"source"`
+	StartedAt      *time.Time `json:"startedAt,omitempty" graphql:"startedAt"`
+	Status         *string    `json:"status,omitempty" graphql:"status"`
 }
 
 func (t *ListUnifiedDeployments_UnifiedDeployments) GetAppID() *string {
@@ -240,12 +240,12 @@ func (t *ListUnifiedDeployments_UnifiedDeployments) GetStatus() *string {
 }
 
 type GetPipelineRun_PipelineRun struct {
-	AppID     *string               "json:\"appId,omitempty\" graphql:\"appId\""
-	CreatedAt time.Time             "json:\"createdAt\" graphql:\"createdAt\""
-	EndedAt   *time.Time            "json:\"endedAt,omitempty\" graphql:\"endedAt\""
-	ID        string                "json:\"id\" graphql:\"id\""
-	StartedAt *time.Time            "json:\"startedAt,omitempty\" graphql:\"startedAt\""
-	Status    PipelineRunStatusEnum "json:\"status\" graphql:\"status\""
+	AppID     *string               `json:"appId,omitempty" graphql:"appId"`
+	CreatedAt time.Time             `json:"createdAt" graphql:"createdAt"`
+	EndedAt   *time.Time            `json:"endedAt,omitempty" graphql:"endedAt"`
+	ID        string                `json:"id" graphql:"id"`
+	StartedAt *time.Time            `json:"startedAt,omitempty" graphql:"startedAt"`
+	Status    PipelineRunStatusEnum `json:"status" graphql:"status"`
 }
 
 func (t *GetPipelineRun_PipelineRun) GetAppID() *string {
@@ -286,9 +286,9 @@ func (t *GetPipelineRun_PipelineRun) GetStatus() *PipelineRunStatusEnum {
 }
 
 type GetPipelineRunLogs_GetPipelineRunLogs struct {
-	Log       string    "json:\"log\" graphql:\"log\""
-	Task      string    "json:\"task\" graphql:\"task\""
-	Timestamp time.Time "json:\"timestamp\" graphql:\"timestamp\""
+	Log       string    `json:"log" graphql:"log"`
+	Task      string    `json:"task" graphql:"task"`
+	Timestamp time.Time `json:"timestamp" graphql:"timestamp"`
 }
 
 func (t *GetPipelineRunLogs_GetPipelineRunLogs) GetLog() string {
@@ -311,9 +311,9 @@ func (t *GetPipelineRunLogs_GetPipelineRunLogs) GetTimestamp() *time.Time {
 }
 
 type InsertPipelineRun_InsertPipelineRun struct {
-	AppID  *string               "json:\"appId,omitempty\" graphql:\"appId\""
-	ID     string                "json:\"id\" graphql:\"id\""
-	Status PipelineRunStatusEnum "json:\"status\" graphql:\"status\""
+	AppID  *string               `json:"appId,omitempty" graphql:"appId"`
+	ID     string                `json:"id" graphql:"id"`
+	Status PipelineRunStatusEnum `json:"status" graphql:"status"`
 }
 
 func (t *InsertPipelineRun_InsertPipelineRun) GetAppID() *string {
@@ -336,7 +336,7 @@ func (t *InsertPipelineRun_InsertPipelineRun) GetStatus() *PipelineRunStatusEnum
 }
 
 type DeleteRefreshToken_DeleteAuthRefreshTokens_Returning struct {
-	Typename *string "json:\"__typename,omitempty\" graphql:\"__typename\""
+	Typename *string `json:"__typename,omitempty" graphql:"__typename"`
 }
 
 func (t *DeleteRefreshToken_DeleteAuthRefreshTokens_Returning) GetTypename() *string {
@@ -347,8 +347,8 @@ func (t *DeleteRefreshToken_DeleteAuthRefreshTokens_Returning) GetTypename() *st
 }
 
 type DeleteRefreshToken_DeleteAuthRefreshTokens struct {
-	AffectedRows int64                                                   "json:\"affected_rows\" graphql:\"affected_rows\""
-	Returning    []*DeleteRefreshToken_DeleteAuthRefreshTokens_Returning "json:\"returning\" graphql:\"returning\""
+	AffectedRows int64                                                   `json:"affected_rows" graphql:"affected_rows"`
+	Returning    []*DeleteRefreshToken_DeleteAuthRefreshTokens_Returning `json:"returning" graphql:"returning"`
 }
 
 func (t *DeleteRefreshToken_DeleteAuthRefreshTokens) GetAffectedRows() int64 {
@@ -365,8 +365,8 @@ func (t *DeleteRefreshToken_DeleteAuthRefreshTokens) GetReturning() []*DeleteRef
 }
 
 type GetSecrets_AppSecrets struct {
-	Name  string "json:\"name\" graphql:\"name\""
-	Value string "json:\"value\" graphql:\"value\""
+	Name  string `json:"name" graphql:"name"`
+	Value string `json:"value" graphql:"value"`
 }
 
 func (t *GetSecrets_AppSecrets) GetName() string {
@@ -383,8 +383,8 @@ func (t *GetSecrets_AppSecrets) GetValue() string {
 }
 
 type CreateSecret_InsertSecret struct {
-	Name  string "json:\"name\" graphql:\"name\""
-	Value string "json:\"value\" graphql:\"value\""
+	Name  string `json:"name" graphql:"name"`
+	Value string `json:"value" graphql:"value"`
 }
 
 func (t *CreateSecret_InsertSecret) GetName() string {
@@ -401,7 +401,7 @@ func (t *CreateSecret_InsertSecret) GetValue() string {
 }
 
 type DeleteSecret_DeleteSecret struct {
-	Name string "json:\"name\" graphql:\"name\""
+	Name string `json:"name" graphql:"name"`
 }
 
 func (t *DeleteSecret_DeleteSecret) GetName() string {
@@ -412,8 +412,8 @@ func (t *DeleteSecret_DeleteSecret) GetName() string {
 }
 
 type UpdateSecret_UpdateSecret struct {
-	Name  string "json:\"name\" graphql:\"name\""
-	Value string "json:\"value\" graphql:\"value\""
+	Name  string `json:"name" graphql:"name"`
+	Value string `json:"value" graphql:"value"`
 }
 
 func (t *UpdateSecret_UpdateSecret) GetName() string {
@@ -430,7 +430,7 @@ func (t *UpdateSecret_UpdateSecret) GetValue() string {
 }
 
 type UpdateRunServiceConfig_UpdateRunServiceConfig struct {
-	Typename *string "json:\"__typename,omitempty\" graphql:\"__typename\""
+	Typename *string `json:"__typename,omitempty" graphql:"__typename"`
 }
 
 func (t *UpdateRunServiceConfig_UpdateRunServiceConfig) GetTypename() *string {
@@ -441,7 +441,7 @@ func (t *UpdateRunServiceConfig_UpdateRunServiceConfig) GetTypename() *string {
 }
 
 type ReplaceRunServiceConfig_ReplaceRunServiceConfig struct {
-	Typename *string "json:\"__typename,omitempty\" graphql:\"__typename\""
+	Typename *string `json:"__typename,omitempty" graphql:"__typename"`
 }
 
 func (t *ReplaceRunServiceConfig_ReplaceRunServiceConfig) GetTypename() *string {
@@ -452,7 +452,7 @@ func (t *ReplaceRunServiceConfig_ReplaceRunServiceConfig) GetTypename() *string 
 }
 
 type GetRunServiceInfo_RunService struct {
-	AppID string "json:\"appID\" graphql:\"appID\""
+	AppID string `json:"appID" graphql:"appID"`
 }
 
 func (t *GetRunServiceInfo_RunService) GetAppID() string {
@@ -463,8 +463,8 @@ func (t *GetRunServiceInfo_RunService) GetAppID() string {
 }
 
 type GetSoftwareVersions_SoftwareVersions struct {
-	Software SoftwareTypeEnum "json:\"software\" graphql:\"software\""
-	Version  string           "json:\"version\" graphql:\"version\""
+	Software SoftwareTypeEnum `json:"software" graphql:"software"`
+	Version  string           `json:"version" graphql:"version"`
 }
 
 func (t *GetSoftwareVersions_SoftwareVersions) GetSoftware() *SoftwareTypeEnum {
@@ -481,7 +481,7 @@ func (t *GetSoftwareVersions_SoftwareVersions) GetVersion() string {
 }
 
 type GetOrganizationsApps struct {
-	Organizations []*GetOrganizationsApps_Organizations "json:\"organizations\" graphql:\"organizations\""
+	Organizations []*GetOrganizationsApps_Organizations `json:"organizations" graphql:"organizations"`
 }
 
 func (t *GetOrganizationsApps) GetOrganizations() []*GetOrganizationsApps_Organizations {
@@ -492,7 +492,7 @@ func (t *GetOrganizationsApps) GetOrganizations() []*GetOrganizationsApps_Organi
 }
 
 type GetHasuraAdminSecret struct {
-	App *GetHasuraAdminSecret_App "json:\"app,omitempty\" graphql:\"app\""
+	App *GetHasuraAdminSecret_App `json:"app,omitempty" graphql:"app"`
 }
 
 func (t *GetHasuraAdminSecret) GetApp() *GetHasuraAdminSecret_App {
@@ -503,7 +503,7 @@ func (t *GetHasuraAdminSecret) GetApp() *GetHasuraAdminSecret_App {
 }
 
 type GetConfigRawJSON struct {
-	ConfigRawJSON string "json:\"configRawJSON\" graphql:\"configRawJSON\""
+	ConfigRawJSON string `json:"configRawJSON" graphql:"configRawJSON"`
 }
 
 func (t *GetConfigRawJSON) GetConfigRawJSON() string {
@@ -514,7 +514,7 @@ func (t *GetConfigRawJSON) GetConfigRawJSON() string {
 }
 
 type ReplaceConfigRawJSON struct {
-	ReplaceConfigRawJSON string "json:\"replaceConfigRawJSON\" graphql:\"replaceConfigRawJSON\""
+	ReplaceConfigRawJSON string `json:"replaceConfigRawJSON" graphql:"replaceConfigRawJSON"`
 }
 
 func (t *ReplaceConfigRawJSON) GetReplaceConfigRawJSON() string {
@@ -525,8 +525,8 @@ func (t *ReplaceConfigRawJSON) GetReplaceConfigRawJSON() string {
 }
 
 type GetDeploymentLogs struct {
-	DeploymentLogs []*GetDeploymentLogs_DeploymentLogs "json:\"deploymentLogs\" graphql:\"deploymentLogs\""
-	Deployment     *GetDeploymentLogs_Deployment       "json:\"deployment,omitempty\" graphql:\"deployment\""
+	DeploymentLogs []*GetDeploymentLogs_DeploymentLogs `json:"deploymentLogs" graphql:"deploymentLogs"`
+	Deployment     *GetDeploymentLogs_Deployment       `json:"deployment,omitempty" graphql:"deployment"`
 }
 
 func (t *GetDeploymentLogs) GetDeploymentLogs() []*GetDeploymentLogs_DeploymentLogs {
@@ -543,7 +543,7 @@ func (t *GetDeploymentLogs) GetDeployment() *GetDeploymentLogs_Deployment {
 }
 
 type ListUnifiedDeployments struct {
-	UnifiedDeployments []*ListUnifiedDeployments_UnifiedDeployments "json:\"unifiedDeployments\" graphql:\"unifiedDeployments\""
+	UnifiedDeployments []*ListUnifiedDeployments_UnifiedDeployments `json:"unifiedDeployments" graphql:"unifiedDeployments"`
 }
 
 func (t *ListUnifiedDeployments) GetUnifiedDeployments() []*ListUnifiedDeployments_UnifiedDeployments {
@@ -554,7 +554,7 @@ func (t *ListUnifiedDeployments) GetUnifiedDeployments() []*ListUnifiedDeploymen
 }
 
 type GetPipelineRun struct {
-	PipelineRun *GetPipelineRun_PipelineRun "json:\"pipelineRun,omitempty\" graphql:\"pipelineRun\""
+	PipelineRun *GetPipelineRun_PipelineRun `json:"pipelineRun,omitempty" graphql:"pipelineRun"`
 }
 
 func (t *GetPipelineRun) GetPipelineRun() *GetPipelineRun_PipelineRun {
@@ -565,7 +565,7 @@ func (t *GetPipelineRun) GetPipelineRun() *GetPipelineRun_PipelineRun {
 }
 
 type GetPipelineRunLogs struct {
-	GetPipelineRunLogs []*GetPipelineRunLogs_GetPipelineRunLogs "json:\"getPipelineRunLogs\" graphql:\"getPipelineRunLogs\""
+	GetPipelineRunLogs []*GetPipelineRunLogs_GetPipelineRunLogs `json:"getPipelineRunLogs" graphql:"getPipelineRunLogs"`
 }
 
 func (t *GetPipelineRunLogs) GetGetPipelineRunLogs() []*GetPipelineRunLogs_GetPipelineRunLogs {
@@ -576,7 +576,7 @@ func (t *GetPipelineRunLogs) GetGetPipelineRunLogs() []*GetPipelineRunLogs_GetPi
 }
 
 type InsertPipelineRun struct {
-	InsertPipelineRun *InsertPipelineRun_InsertPipelineRun "json:\"insertPipelineRun,omitempty\" graphql:\"insertPipelineRun\""
+	InsertPipelineRun *InsertPipelineRun_InsertPipelineRun `json:"insertPipelineRun,omitempty" graphql:"insertPipelineRun"`
 }
 
 func (t *InsertPipelineRun) GetInsertPipelineRun() *InsertPipelineRun_InsertPipelineRun {
@@ -587,7 +587,7 @@ func (t *InsertPipelineRun) GetInsertPipelineRun() *InsertPipelineRun_InsertPipe
 }
 
 type DeleteRefreshToken struct {
-	DeleteAuthRefreshTokens *DeleteRefreshToken_DeleteAuthRefreshTokens "json:\"deleteAuthRefreshTokens,omitempty\" graphql:\"deleteAuthRefreshTokens\""
+	DeleteAuthRefreshTokens *DeleteRefreshToken_DeleteAuthRefreshTokens `json:"deleteAuthRefreshTokens,omitempty" graphql:"deleteAuthRefreshTokens"`
 }
 
 func (t *DeleteRefreshToken) GetDeleteAuthRefreshTokens() *DeleteRefreshToken_DeleteAuthRefreshTokens {
@@ -598,7 +598,7 @@ func (t *DeleteRefreshToken) GetDeleteAuthRefreshTokens() *DeleteRefreshToken_De
 }
 
 type GetSecrets struct {
-	AppSecrets []*GetSecrets_AppSecrets "json:\"appSecrets\" graphql:\"appSecrets\""
+	AppSecrets []*GetSecrets_AppSecrets `json:"appSecrets" graphql:"appSecrets"`
 }
 
 func (t *GetSecrets) GetAppSecrets() []*GetSecrets_AppSecrets {
@@ -609,7 +609,7 @@ func (t *GetSecrets) GetAppSecrets() []*GetSecrets_AppSecrets {
 }
 
 type CreateSecret struct {
-	InsertSecret CreateSecret_InsertSecret "json:\"insertSecret\" graphql:\"insertSecret\""
+	InsertSecret CreateSecret_InsertSecret `json:"insertSecret" graphql:"insertSecret"`
 }
 
 func (t *CreateSecret) GetInsertSecret() *CreateSecret_InsertSecret {
@@ -620,7 +620,7 @@ func (t *CreateSecret) GetInsertSecret() *CreateSecret_InsertSecret {
 }
 
 type DeleteSecret struct {
-	DeleteSecret *DeleteSecret_DeleteSecret "json:\"deleteSecret,omitempty\" graphql:\"deleteSecret\""
+	DeleteSecret *DeleteSecret_DeleteSecret `json:"deleteSecret,omitempty" graphql:"deleteSecret"`
 }
 
 func (t *DeleteSecret) GetDeleteSecret() *DeleteSecret_DeleteSecret {
@@ -631,7 +631,7 @@ func (t *DeleteSecret) GetDeleteSecret() *DeleteSecret_DeleteSecret {
 }
 
 type UpdateSecret struct {
-	UpdateSecret UpdateSecret_UpdateSecret "json:\"updateSecret\" graphql:\"updateSecret\""
+	UpdateSecret UpdateSecret_UpdateSecret `json:"updateSecret" graphql:"updateSecret"`
 }
 
 func (t *UpdateSecret) GetUpdateSecret() *UpdateSecret_UpdateSecret {
@@ -642,7 +642,7 @@ func (t *UpdateSecret) GetUpdateSecret() *UpdateSecret_UpdateSecret {
 }
 
 type UpdateRunServiceConfig struct {
-	UpdateRunServiceConfig UpdateRunServiceConfig_UpdateRunServiceConfig "json:\"updateRunServiceConfig\" graphql:\"updateRunServiceConfig\""
+	UpdateRunServiceConfig UpdateRunServiceConfig_UpdateRunServiceConfig `json:"updateRunServiceConfig" graphql:"updateRunServiceConfig"`
 }
 
 func (t *UpdateRunServiceConfig) GetUpdateRunServiceConfig() *UpdateRunServiceConfig_UpdateRunServiceConfig {
@@ -653,7 +653,7 @@ func (t *UpdateRunServiceConfig) GetUpdateRunServiceConfig() *UpdateRunServiceCo
 }
 
 type ReplaceRunServiceConfig struct {
-	ReplaceRunServiceConfig ReplaceRunServiceConfig_ReplaceRunServiceConfig "json:\"replaceRunServiceConfig\" graphql:\"replaceRunServiceConfig\""
+	ReplaceRunServiceConfig ReplaceRunServiceConfig_ReplaceRunServiceConfig `json:"replaceRunServiceConfig" graphql:"replaceRunServiceConfig"`
 }
 
 func (t *ReplaceRunServiceConfig) GetReplaceRunServiceConfig() *ReplaceRunServiceConfig_ReplaceRunServiceConfig {
@@ -664,7 +664,7 @@ func (t *ReplaceRunServiceConfig) GetReplaceRunServiceConfig() *ReplaceRunServic
 }
 
 type GetRunServiceInfo struct {
-	RunService *GetRunServiceInfo_RunService "json:\"runService,omitempty\" graphql:\"runService\""
+	RunService *GetRunServiceInfo_RunService `json:"runService,omitempty" graphql:"runService"`
 }
 
 func (t *GetRunServiceInfo) GetRunService() *GetRunServiceInfo_RunService {
@@ -675,7 +675,7 @@ func (t *GetRunServiceInfo) GetRunService() *GetRunServiceInfo_RunService {
 }
 
 type GetRunServiceConfigRawJSON struct {
-	RunServiceConfigRawJSON string "json:\"runServiceConfigRawJSON\" graphql:\"runServiceConfigRawJSON\""
+	RunServiceConfigRawJSON string `json:"runServiceConfigRawJSON" graphql:"runServiceConfigRawJSON"`
 }
 
 func (t *GetRunServiceConfigRawJSON) GetRunServiceConfigRawJSON() string {
@@ -686,7 +686,7 @@ func (t *GetRunServiceConfigRawJSON) GetRunServiceConfigRawJSON() string {
 }
 
 type GetSoftwareVersions struct {
-	SoftwareVersions []*GetSoftwareVersions_SoftwareVersions "json:\"softwareVersions\" graphql:\"softwareVersions\""
+	SoftwareVersions []*GetSoftwareVersions_SoftwareVersions `json:"softwareVersions" graphql:"softwareVersions"`
 }
 
 func (t *GetSoftwareVersions) GetSoftwareVersions() []*GetSoftwareVersions_SoftwareVersions {

@@ -51,6 +51,8 @@ export default function OneOffEventsLogActionsCell({
       <Button
         variant="subtle"
         size="icon-sm"
+        aria-label="Invocation logs"
+        aria-expanded={row.getIsExpanded()}
         onClick={row.getToggleExpandedHandler()}
       >
         {row.getIsExpanded() ? (

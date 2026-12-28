@@ -1,6 +1,7 @@
 package controller_test
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -39,9 +40,10 @@ func TestSignUpIdToken(t *testing.T) { //nolint:maintidx
 	}
 
 	cases := []testRequest[api.SignUpIdTokenRequestObject, api.SignUpIdTokenResponseObject]{
-		{ //nolint:dupl
-			name:   "success - new user signup",
-			config: getConfig,
+		{
+			name:               "success - new user signup",
+			sessionRequestPath: "/signup/idtoken",
+			config:             getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
 
@@ -78,8 +80,9 @@ func TestSignUpIdToken(t *testing.T) { //nolint:maintidx
 							RefreshTokenExpiresAt: sql.TimestampTz(
 								time.Now().Add(30 * 24 * time.Hour),
 							),
-							ProviderID:     "fake",
-							ProviderUserID: "106964149809169421082",
+							ProviderID:           "fake",
+							RefreshTokenMetadata: []byte(testSessionMetadata),
+							ProviderUserID:       "106964149809169421082",
 						},
 						cmpopts.IgnoreFields(
 							sql.InsertUserWithUserProviderAndRefreshTokenParams{},
@@ -318,7 +321,7 @@ func TestSignUpIdToken(t *testing.T) { //nolint:maintidx
 			c, jwtGetter := getController(t, ctrl, tc.config, tc.db, tc.getControllerOpts...)
 
 			resp := assertRequest(
-				t.Context(),
+				tc.sessionRequestContext(t.Context(), http.MethodPost),
 				t,
 				c.SignUpIdToken,
 				tc.request,

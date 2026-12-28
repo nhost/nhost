@@ -1,6 +1,7 @@
 package controller_test
 
 import (
+	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -15,6 +16,33 @@ import (
 	"github.com/nhost/nhost/services/auth/go/sql"
 	"go.uber.org/mock/gomock"
 )
+
+// disableMfaAttempt expects the lookup of a user with TOTP active and one TOTP
+// attempt, granted when retryAfterSeconds is 0, and nothing else, so the
+// throttle is never cleared and MFA is never disabled.
+func disableMfaAttempt(
+	userID uuid.UUID, retryAfterSeconds int32,
+) func(*gomock.Controller) controller.DBClient {
+	return func(ctrl *gomock.Controller) controller.DBClient {
+		mock := mock.NewMockDBClient(ctrl)
+
+		mock.EXPECT().GetUser(
+			gomock.Any(),
+			userID,
+		).Return(sql.AuthUser{
+			ID:            userID,
+			Email:         sql.Text("user@acme.local"),
+			TotpSecret:    sql.Text(encryptedTotpSecret),
+			ActiveMfaType: sql.Text("totp"),
+		}, nil)
+
+		mock.EXPECT().ConsumeThrottle(
+			gomock.Any(), totpThrottleParams(userID),
+		).Return(retryAfterSeconds, nil)
+
+		return mock
+	}
+}
 
 func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 	t.Parallel()
@@ -183,6 +211,65 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 					ActiveMfaType: sql.Text("totp"),
 				}, nil)
 
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int32(0), nil)
+
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(nil)
+
+				mock.EXPECT().UpdateUserActiveMFAType(
+					gomock.Any(),
+					sql.UpdateUserActiveMFATypeParams{
+						ID:            userID,
+						ActiveMfaType: pgtype.Text{},
+					},
+				).Return(nil)
+
+				return mock
+			},
+			jwtTokenFn: jwtTokenFn,
+			request: api.VerifyChangeUserMfaRequestObject{
+				Body: &api.VerifyChangeUserMfaJSONRequestBody{
+					ActiveMfaType: nil,
+					Code:          "373186",
+				},
+			},
+			expectedResponse: api.VerifyChangeUserMfa200JSONResponse(api.OK),
+			expectedJWT:      nil,
+			getControllerOpts: []getControllerOptsFunc{
+				withTotp(controller.NewTotp(
+					"auth-test",
+					fakeNow(time.Date(2025, 3, 29, 14, 50, 0o0, 0, time.UTC)),
+				)),
+			},
+		},
+
+		{
+			name:   "disable - throttle clear failure still disables mfa",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(
+					gomock.Any(),
+					userID,
+				).Return(sql.AuthUser{
+					ID:            userID,
+					Email:         sql.Text("user@acme.local"),
+					TotpSecret:    sql.Text(encryptedTotpSecret),
+					ActiveMfaType: sql.Text("totp"),
+				}, nil)
+
+				mock.EXPECT().ConsumeThrottle(
+					gomock.Any(), totpThrottleParams(userID),
+				).Return(int32(0), nil)
+
+				mock.EXPECT().ClearThrottle(
+					gomock.Any(), clearTOTPThrottleParams(userID),
+				).Return(errors.New("database error")) //nolint:err113
+
 				mock.EXPECT().UpdateUserActiveMFAType(
 					gomock.Any(),
 					sql.UpdateUserActiveMFATypeParams{
@@ -250,23 +337,9 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 		},
 
 		{
-			name:   "disable - wrong code",
-			config: getConfig,
-			db: func(ctrl *gomock.Controller) controller.DBClient {
-				mock := mock.NewMockDBClient(ctrl)
-
-				mock.EXPECT().GetUser(
-					gomock.Any(),
-					userID,
-				).Return(sql.AuthUser{
-					ID:            userID,
-					Email:         sql.Text("user@acme.local"),
-					TotpSecret:    sql.Text(encryptedTotpSecret),
-					ActiveMfaType: sql.Text("totp"),
-				}, nil)
-
-				return mock
-			},
+			name:       "disable - wrong code",
+			config:     getConfig,
+			db:         disableMfaAttempt(userID, 0),
 			jwtTokenFn: jwtTokenFn,
 			request: api.VerifyChangeUserMfaRequestObject{
 				Body: &api.VerifyChangeUserMfaJSONRequestBody{
@@ -280,6 +353,27 @@ func TestVerifyChangeUserMfa(t *testing.T) { //nolint:maintidx
 				Status:  http.StatusUnauthorized,
 			},
 			expectedJWT: nil,
+			getControllerOpts: []getControllerOptsFunc{
+				withTotp(controller.NewTotp(
+					"auth-test",
+					fakeNow(time.Date(2025, 3, 29, 14, 50, 0o0, 0, time.UTC)),
+				)),
+			},
+		},
+
+		{
+			name:       "disable - exhausted totp budget blocks a valid code",
+			config:     getConfig,
+			db:         disableMfaAttempt(userID, 42),
+			jwtTokenFn: jwtTokenFn,
+			request: api.VerifyChangeUserMfaRequestObject{
+				Body: &api.VerifyChangeUserMfaJSONRequestBody{
+					ActiveMfaType: nil,
+					Code:          "373186",
+				},
+			},
+			expectedResponse: totpAttemptsExhausted(42 * time.Second),
+			expectedJWT:      nil,
 			getControllerOpts: []getControllerOptsFunc{
 				withTotp(controller.NewTotp(
 					"auth-test",

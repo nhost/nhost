@@ -13,7 +13,7 @@ import {
   projectRunPages,
   projectStoragePages,
   projectSubPagesBySlug,
-} from '@/features/command-palette/catalog';
+} from './catalog';
 
 describe('command palette catalog', () => {
   it('keeps organization pages in sidebar order', () => {

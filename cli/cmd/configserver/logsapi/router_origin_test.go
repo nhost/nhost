@@ -156,10 +156,9 @@ func TestAddRoutesWebSocketRejectsDisallowedOrigin(t *testing.T) {
 }
 
 // TestAddRoutesWebSocketUpgradeRoundTrip is the regression test for the websocket
-// transport being incompatible with gin's ResponseWriter: an implementation that
-// writes the 101 header before hijacking (e.g. coder) cannot upgrade a gin
-// ResponseWriter, which refuses to hijack an already-written response, leaving the
-// socket dead server-side while the client still sees a 101. This drives a real
+// upgrade failure in Gin before v1.12: coder writes the 101 header before
+// hijacking, which older Gin versions rejected even though no body was written.
+// The client still saw a 101 on a dead socket. This drives a real
 // graphql-transport-ws handshake (connection_init -> connection_ack), so it fails
 // unless the upgrade actually completes on the server.
 func TestAddRoutesWebSocketUpgradeRoundTrip(t *testing.T) {

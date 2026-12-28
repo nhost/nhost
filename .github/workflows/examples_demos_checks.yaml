@@ -25,6 +25,7 @@ on:
 
       # common javascript
       - ".npmrc"
+      - "biome.json"
       - "audit-ci.jsonc"
       - "package.json"
       - "pnpm-workspace.yaml"
@@ -61,6 +62,7 @@ jobs:
         vendor/**
         tools/codegen/**
         .npmrc
+        biome.json
         audit-ci.jsonc
         package.json
         pnpm-workspace.yaml

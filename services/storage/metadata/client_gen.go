@@ -18,17 +18,17 @@ func NewClient(cli clientv2.HttpClient, baseURL string, options *clientv2.Option
 }
 
 type FileMetadataFragment struct {
-	ID               string         "json:\"id\" graphql:\"id\""
-	Name             *string        "json:\"name,omitempty\" graphql:\"name\""
-	Size             *int64         "json:\"size,omitempty\" graphql:\"size\""
-	BucketID         string         "json:\"bucketId\" graphql:\"bucketId\""
-	Etag             *string        "json:\"etag,omitempty\" graphql:\"etag\""
-	CreatedAt        time.Time      "json:\"createdAt\" graphql:\"createdAt\""
-	UpdatedAt        time.Time      "json:\"updatedAt\" graphql:\"updatedAt\""
-	IsUploaded       *bool          "json:\"isUploaded,omitempty\" graphql:\"isUploaded\""
-	MimeType         *string        "json:\"mimeType,omitempty\" graphql:\"mimeType\""
-	UploadedByUserID *string        "json:\"uploadedByUserId,omitempty\" graphql:\"uploadedByUserId\""
-	Metadata         map[string]any "json:\"metadata,omitempty\" graphql:\"metadata\""
+	ID               string         `json:"id" graphql:"id"`
+	Name             *string        `json:"name,omitempty" graphql:"name"`
+	Size             *int64         `json:"size,omitempty" graphql:"size"`
+	BucketID         string         `json:"bucketId" graphql:"bucketId"`
+	Etag             *string        `json:"etag,omitempty" graphql:"etag"`
+	CreatedAt        time.Time      `json:"createdAt" graphql:"createdAt"`
+	UpdatedAt        time.Time      `json:"updatedAt" graphql:"updatedAt"`
+	IsUploaded       *bool          `json:"isUploaded,omitempty" graphql:"isUploaded"`
+	MimeType         *string        `json:"mimeType,omitempty" graphql:"mimeType"`
+	UploadedByUserID *string        `json:"uploadedByUserId,omitempty" graphql:"uploadedByUserId"`
+	Metadata         map[string]any `json:"metadata,omitempty" graphql:"metadata"`
 }
 
 func (t *FileMetadataFragment) GetID() string {
@@ -99,10 +99,10 @@ func (t *FileMetadataFragment) GetMetadata() map[string]any {
 }
 
 type FileMetadataSummaryFragment struct {
-	ID         string  "json:\"id\" graphql:\"id\""
-	Name       *string "json:\"name,omitempty\" graphql:\"name\""
-	BucketID   string  "json:\"bucketId\" graphql:\"bucketId\""
-	IsUploaded *bool   "json:\"isUploaded,omitempty\" graphql:\"isUploaded\""
+	ID         string  `json:"id" graphql:"id"`
+	Name       *string `json:"name,omitempty" graphql:"name"`
+	BucketID   string  `json:"bucketId" graphql:"bucketId"`
+	IsUploaded *bool   `json:"isUploaded,omitempty" graphql:"isUploaded"`
 }
 
 func (t *FileMetadataSummaryFragment) GetID() string {
@@ -131,14 +131,14 @@ func (t *FileMetadataSummaryFragment) GetIsUploaded() *bool {
 }
 
 type BucketMetadataFragment struct {
-	ID                   string    "json:\"id\" graphql:\"id\""
-	MinUploadFileSize    int64     "json:\"minUploadFileSize\" graphql:\"minUploadFileSize\""
-	MaxUploadFileSize    int64     "json:\"maxUploadFileSize\" graphql:\"maxUploadFileSize\""
-	PresignedUrlsEnabled bool      "json:\"presignedUrlsEnabled\" graphql:\"presignedUrlsEnabled\""
-	DownloadExpiration   int64     "json:\"downloadExpiration\" graphql:\"downloadExpiration\""
-	CreatedAt            time.Time "json:\"createdAt\" graphql:\"createdAt\""
-	UpdatedAt            time.Time "json:\"updatedAt\" graphql:\"updatedAt\""
-	CacheControl         *string   "json:\"cacheControl,omitempty\" graphql:\"cacheControl\""
+	ID                   string    `json:"id" graphql:"id"`
+	MinUploadFileSize    int64     `json:"minUploadFileSize" graphql:"minUploadFileSize"`
+	MaxUploadFileSize    int64     `json:"maxUploadFileSize" graphql:"maxUploadFileSize"`
+	PresignedUrlsEnabled bool      `json:"presignedUrlsEnabled" graphql:"presignedUrlsEnabled"`
+	DownloadExpiration   int64     `json:"downloadExpiration" graphql:"downloadExpiration"`
+	CreatedAt            time.Time `json:"createdAt" graphql:"createdAt"`
+	UpdatedAt            time.Time `json:"updatedAt" graphql:"updatedAt"`
+	CacheControl         *string   `json:"cacheControl,omitempty" graphql:"cacheControl"`
 }
 
 func (t *BucketMetadataFragment) GetID() string {
@@ -191,7 +191,7 @@ func (t *BucketMetadataFragment) GetCacheControl() *string {
 }
 
 type InsertFile_InsertFiles struct {
-	AffectedRows int64 "json:\"affected_rows\" graphql:\"affected_rows\""
+	AffectedRows int64 `json:"affected_rows" graphql:"affected_rows"`
 }
 
 func (t *InsertFile_InsertFiles) GetAffectedRows() int64 {
@@ -202,7 +202,7 @@ func (t *InsertFile_InsertFiles) GetAffectedRows() int64 {
 }
 
 type DeleteFile_DeleteFile struct {
-	ID string "json:\"id\" graphql:\"id\""
+	ID string `json:"id" graphql:"id"`
 }
 
 func (t *DeleteFile_DeleteFile) GetID() string {
@@ -213,8 +213,8 @@ func (t *DeleteFile_DeleteFile) GetID() string {
 }
 
 type ListFilesToDelete_FilesToDelete struct {
-	DeletedAt time.Time "json:\"deletedAt\" graphql:\"deletedAt\""
-	ID        string    "json:\"id\" graphql:\"id\""
+	DeletedAt time.Time `json:"deletedAt" graphql:"deletedAt"`
+	ID        string    `json:"id" graphql:"id"`
 }
 
 func (t *ListFilesToDelete_FilesToDelete) GetDeletedAt() *time.Time {
@@ -231,7 +231,7 @@ func (t *ListFilesToDelete_FilesToDelete) GetID() string {
 }
 
 type RemoveFileFromCleanup_DeleteFilesToDelete struct {
-	AffectedRows int64 "json:\"affected_rows\" graphql:\"affected_rows\""
+	AffectedRows int64 `json:"affected_rows" graphql:"affected_rows"`
 }
 
 func (t *RemoveFileFromCleanup_DeleteFilesToDelete) GetAffectedRows() int64 {
@@ -242,7 +242,7 @@ func (t *RemoveFileFromCleanup_DeleteFilesToDelete) GetAffectedRows() int64 {
 }
 
 type InsertVirus_InsertVirus struct {
-	ID string "json:\"id\" graphql:\"id\""
+	ID string `json:"id" graphql:"id"`
 }
 
 func (t *InsertVirus_InsertVirus) GetID() string {
@@ -253,7 +253,7 @@ func (t *InsertVirus_InsertVirus) GetID() string {
 }
 
 type GetBucket struct {
-	Bucket *BucketMetadataFragment "json:\"bucket,omitempty\" graphql:\"bucket\""
+	Bucket *BucketMetadataFragment `json:"bucket,omitempty" graphql:"bucket"`
 }
 
 func (t *GetBucket) GetBucket() *BucketMetadataFragment {
@@ -264,7 +264,7 @@ func (t *GetBucket) GetBucket() *BucketMetadataFragment {
 }
 
 type GetFile struct {
-	File *FileMetadataFragment "json:\"file,omitempty\" graphql:\"file\""
+	File *FileMetadataFragment `json:"file,omitempty" graphql:"file"`
 }
 
 func (t *GetFile) GetFile() *FileMetadataFragment {
@@ -275,7 +275,7 @@ func (t *GetFile) GetFile() *FileMetadataFragment {
 }
 
 type ListFilesSummary struct {
-	Files []*FileMetadataSummaryFragment "json:\"files\" graphql:\"files\""
+	Files []*FileMetadataSummaryFragment `json:"files" graphql:"files"`
 }
 
 func (t *ListFilesSummary) GetFiles() []*FileMetadataSummaryFragment {
@@ -286,7 +286,7 @@ func (t *ListFilesSummary) GetFiles() []*FileMetadataSummaryFragment {
 }
 
 type InsertFile struct {
-	InsertFiles *InsertFile_InsertFiles "json:\"insertFiles,omitempty\" graphql:\"insertFiles\""
+	InsertFiles *InsertFile_InsertFiles `json:"insertFiles,omitempty" graphql:"insertFiles"`
 }
 
 func (t *InsertFile) GetInsertFiles() *InsertFile_InsertFiles {
@@ -297,7 +297,7 @@ func (t *InsertFile) GetInsertFiles() *InsertFile_InsertFiles {
 }
 
 type UpdateFile struct {
-	UpdateFile *FileMetadataFragment "json:\"updateFile,omitempty\" graphql:\"updateFile\""
+	UpdateFile *FileMetadataFragment `json:"updateFile,omitempty" graphql:"updateFile"`
 }
 
 func (t *UpdateFile) GetUpdateFile() *FileMetadataFragment {
@@ -308,7 +308,7 @@ func (t *UpdateFile) GetUpdateFile() *FileMetadataFragment {
 }
 
 type DeleteFile struct {
-	DeleteFile *DeleteFile_DeleteFile "json:\"deleteFile,omitempty\" graphql:\"deleteFile\""
+	DeleteFile *DeleteFile_DeleteFile `json:"deleteFile,omitempty" graphql:"deleteFile"`
 }
 
 func (t *DeleteFile) GetDeleteFile() *DeleteFile_DeleteFile {
@@ -319,7 +319,7 @@ func (t *DeleteFile) GetDeleteFile() *DeleteFile_DeleteFile {
 }
 
 type ListFilesToDelete struct {
-	FilesToDelete []*ListFilesToDelete_FilesToDelete "json:\"filesToDelete\" graphql:\"filesToDelete\""
+	FilesToDelete []*ListFilesToDelete_FilesToDelete `json:"filesToDelete" graphql:"filesToDelete"`
 }
 
 func (t *ListFilesToDelete) GetFilesToDelete() []*ListFilesToDelete_FilesToDelete {
@@ -330,7 +330,7 @@ func (t *ListFilesToDelete) GetFilesToDelete() []*ListFilesToDelete_FilesToDelet
 }
 
 type RemoveFileFromCleanup struct {
-	DeleteFilesToDelete *RemoveFileFromCleanup_DeleteFilesToDelete "json:\"deleteFilesToDelete,omitempty\" graphql:\"deleteFilesToDelete\""
+	DeleteFilesToDelete *RemoveFileFromCleanup_DeleteFilesToDelete `json:"deleteFilesToDelete,omitempty" graphql:"deleteFilesToDelete"`
 }
 
 func (t *RemoveFileFromCleanup) GetDeleteFilesToDelete() *RemoveFileFromCleanup_DeleteFilesToDelete {
@@ -341,7 +341,7 @@ func (t *RemoveFileFromCleanup) GetDeleteFilesToDelete() *RemoveFileFromCleanup_
 }
 
 type InsertVirus struct {
-	InsertVirus *InsertVirus_InsertVirus "json:\"insertVirus,omitempty\" graphql:\"insertVirus\""
+	InsertVirus *InsertVirus_InsertVirus `json:"insertVirus,omitempty" graphql:"insertVirus"`
 }
 
 func (t *InsertVirus) GetInsertVirus() *InsertVirus_InsertVirus {

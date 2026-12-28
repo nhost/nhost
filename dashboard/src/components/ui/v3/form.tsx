@@ -3,9 +3,8 @@ import { Slot } from '@radix-ui/react-slot';
 import * as React from 'react';
 import type { ControllerProps, FieldPath, FieldValues } from 'react-hook-form';
 import { Controller, FormProvider, useFormContext } from 'react-hook-form';
-
-import { Label } from '@/components/ui/v3/label';
 import { cn } from '@/lib/utils';
+import { Label } from './label';
 
 const Form = FormProvider;
 
@@ -20,12 +19,10 @@ const FormFieldContext = React.createContext<FormFieldContextValue>(
   {} as FormFieldContextValue,
 );
 
-const FormField = <
+function FormField<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
->({
-  ...props
-}: ControllerProps<TFieldValues, TName>) => {
+>({ ...props }: ControllerProps<TFieldValues, TName>) {
   const value = React.useMemo(() => ({ name: props.name }), [props.name]);
 
   return (
@@ -33,7 +30,7 @@ const FormField = <
       <Controller {...props} />
     </FormFieldContext.Provider>
   );
-};
+}
 
 interface FormItemContextValue {
   id: string;
@@ -66,13 +63,13 @@ const useFormField = () => {
   };
 };
 
-const FormItem = ({
+function FormItem({
   className,
   ref,
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & {
   ref?: React.Ref<HTMLDivElement>;
-}) => {
+}) {
   const id = React.useId();
 
   const contextValue = React.useMemo(() => ({ id }), [id]);
@@ -82,13 +79,13 @@ const FormItem = ({
       <div ref={ref} className={cn('space-y-2', className)} {...props} />
     </FormItemContext.Provider>
   );
-};
+}
 
-const FormLabel = ({
+function FormLabel({
   className,
   ref,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) => {
+}: React.ComponentProps<typeof LabelPrimitive.Root>) {
   const { error, formItemId } = useFormField();
 
   return (
@@ -99,9 +96,9 @@ const FormLabel = ({
       {...props}
     />
   );
-};
+}
 
-const FormControl = ({ ref, ...props }: React.ComponentProps<typeof Slot>) => {
+function FormControl({ ref, ...props }: React.ComponentProps<typeof Slot>) {
   const { error, formItemId, formDescriptionId, formMessageId } =
     useFormField();
 
@@ -118,15 +115,15 @@ const FormControl = ({ ref, ...props }: React.ComponentProps<typeof Slot>) => {
       {...props}
     />
   );
-};
+}
 
-const FormDescription = ({
+function FormDescription({
   className,
   ref,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement> & {
   ref?: React.Ref<HTMLParagraphElement>;
-}) => {
+}) {
   const { formDescriptionId } = useFormField();
 
   return (
@@ -137,16 +134,16 @@ const FormDescription = ({
       {...props}
     />
   );
-};
+}
 
-const FormMessage = ({
+function FormMessage({
   className,
   children,
   ref,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement> & {
   ref?: React.Ref<HTMLParagraphElement>;
-}) => {
+}) {
   const { error, formMessageId } = useFormField();
   const body = error ? String(error?.message) : children;
 
@@ -164,7 +161,7 @@ const FormMessage = ({
       {body}
     </p>
   );
-};
+}
 
 export {
   Form,

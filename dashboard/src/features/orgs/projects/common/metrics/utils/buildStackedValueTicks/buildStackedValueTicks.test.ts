@@ -1,4 +1,4 @@
-import { buildStackedValueTicks } from '@/features/orgs/projects/common/metrics/utils/buildStackedValueTicks';
+import { buildStackedValueTicks } from './index';
 
 const rows = [
   { timestamp: 1, a: 10, b: 20 },

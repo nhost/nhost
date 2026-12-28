@@ -657,7 +657,7 @@ func TestFetchExistingTableMetadata(t *testing.T) { //nolint:cyclop
 			}
 
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			writeMetadataResponse(t, w, resp)
 		}),
 	)
 	t.Cleanup(server.Close)
@@ -1092,7 +1092,7 @@ func TestApplyMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 							},
 						},
 					}
-					_ = json.NewEncoder(w).Encode(resp)
+					writeMetadataResponse(t, w, resp)
 				default:
 					_, _ = w.Write([]byte(`{"message":"success"}`))
 				}
@@ -1165,7 +1165,7 @@ func TestApplyMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 							},
 						},
 					}
-					_ = json.NewEncoder(w).Encode(resp)
+					writeMetadataResponse(t, w, resp)
 				case "pg_track_table":
 					w.WriteHeader(http.StatusBadRequest)
 
@@ -1173,7 +1173,7 @@ func TestApplyMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 						Code:  errorCodeAlreadyTracked,
 						Error: "already tracked",
 					}
-					_ = json.NewEncoder(w).Encode(resp)
+					writeMetadataResponse(t, w, resp)
 				case "pg_set_table_customization":
 					customizationReceived = true
 					_, _ = w.Write([]byte(`{"message":"success"}`))
@@ -1273,7 +1273,7 @@ func TestApplyMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 							},
 						},
 					}
-					_ = json.NewEncoder(w).Encode(resp)
+					writeMetadataResponse(t, w, resp)
 				case "pg_track_table":
 					_, _ = w.Write([]byte(`{"message":"success"}`))
 				case "pg_create_object_relationship",
@@ -1284,7 +1284,7 @@ func TestApplyMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 						Code:  errorCodeAlreadyExists,
 						Error: "already exists",
 					}
-					_ = json.NewEncoder(w).Encode(resp)
+					writeMetadataResponse(t, w, resp)
 				default:
 					_, _ = w.Write([]byte(`{"message":"success"}`))
 				}
@@ -1331,7 +1331,7 @@ func TestApplyMetadata(t *testing.T) { //nolint:cyclop,gocognit,maintidx
 							},
 						},
 					}
-					_ = json.NewEncoder(w).Encode(resp)
+					writeMetadataResponse(t, w, resp)
 				case "pg_track_table":
 					w.WriteHeader(http.StatusInternalServerError)
 					_, _ = w.Write([]byte(
@@ -1404,5 +1404,13 @@ func TestApplyTableCustomizationInvalidExistingConfig(t *testing.T) {
 	)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func writeMetadataResponse(t *testing.T, w http.ResponseWriter, response any) {
+	t.Helper()
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		t.Errorf("encoding test response: %v", err)
 	}
 }

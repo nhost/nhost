@@ -139,6 +139,7 @@ func New(
 		return nil, fmt.Errorf("failed to introspect remote schema for admin role: %w", err)
 	}
 
+	inheritDescriptions(connector.schemas, adminSchema)
 	connector.schemas[metadata.RoleAdmin] = adminSchema
 
 	return connector, nil

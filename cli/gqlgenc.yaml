@@ -1,7 +1,7 @@
 model:
-  filename: models_gen.go # https://github.com/99designs/gqlgen/tree/master/plugin/modelgen
+  filename: nhostclient/graphql/models_gen.go
 client:
-  filename: client_gen.go
+  filename: nhostclient/graphql/client_gen.go
 models:
   Int:
     model: github.com/99designs/gqlgen/graphql.Int64
@@ -34,6 +34,6 @@ endpoint:
     Content-Type: application/json
 
 query:
-  - query/*.graphql
+  - nhostclient/graphql/query/*.graphql
 generate:
   clientV2: true

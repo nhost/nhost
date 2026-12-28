@@ -66,6 +66,7 @@ const updateMemberRoleFormSchema = z.object({
   role: z.nativeEnum(Organization_Members_Role_Enum),
 });
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function OrgMember({ member, isAdmin }: OrgMemberProps) {
   const user = useUserData();
   const { push } = useRouter();

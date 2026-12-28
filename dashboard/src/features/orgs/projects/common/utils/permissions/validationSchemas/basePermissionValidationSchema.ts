@@ -2,6 +2,7 @@ import * as Yup from 'yup';
 
 import type { GroupNode } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils/types';
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function findSerializationCollision(group: GroupNode): string | null {
   if (!group.children) {
     return null;

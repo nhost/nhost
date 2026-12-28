@@ -101,6 +101,27 @@ The dashboard supports build-time CSP configuration to enable self-hosted deploy
 | `NEXT_PUBLIC_GITHUB_APP_INSTALL_URL`    | URL of the GitHub application. This is only used if `NEXT_PUBLIC_NHOST_PLATFORM` is `true`. |
 | `NEXT_PUBLIC_ANALYTICS_WRITE_KEY`       | Analytics key. This is only used if `NEXT_PUBLIC_NHOST_PLATFORM` is `true`.                 |
 | `NEXT_PUBLIC_NHOST_BRAGI_WEBSOCKET`     | URL of the Bragi websocket. This is only used if `NEXT_PUBLIC_NHOST_PLATFORM` is `true`.    |
+| `NEXT_PUBLIC_NHOST_AI_URL`              | Platform AI service URL, including `/v1`. Leave empty to hide [Ask AI](#ask-ai).           |
+
+## Ask AI
+
+To enable Ask AI for signed-in users, set `NEXT_PUBLIC_NHOST_PLATFORM=true` and
+`NEXT_PUBLIC_NHOST_AI_URL` at build time. Use the AI service for the same
+console-next backend as Auth and GraphQL. The dashboard sends the user's access
+token to this URL. Never point production at staging or a customer project.
+Allow the service origin in the dashboard's CSP `connect-src` directive.
+
+Each environment needs the dashboard agent `e412de63-afb8-45bc-80dd-bdbc30189d5d`.
+Grant the `user` role access only to the signed-in user's sessions for this agent:
+
+- `aiAgentSessions`: allow inserts for this agent and set the owner from the
+  user session. Allow reads of `id`, `agentID`, `userID`, `createdAt`,
+  `updatedAt` and the `agentMessages` relationship.
+- `aiAgentMessages`: allow reads of `id`, `role`, `content`, `createdAt` and
+  `seq` for those sessions. To restore tool calls, approvals and usage, also
+  allow reads of the columns in `activityFields` in
+  [the chat history query](src/features/ask-ai/gql/history.ts). If the schema
+  lacks these fields, the dashboard requests text-only history instead.
 
 ## Native support
 
@@ -135,30 +156,11 @@ Severity choices come from the selected organization's `plan.supportAllowedSever
 
 The dashboard's existing Nix package and CI checks include these routes, generated types, and tests; no separate support service or frontend deployment is needed.
 
-## Biome Linting Rules
+## Linting
 
-This project uses [Biome](https://biomejs.dev/) for linting. The rules are configured in `biome.jsonc`.
+This project uses [Biome](https://biomejs.dev/) for linting and formatting, configured in `biome.jsonc`. Run `pnpm lint` to check the project.
 
-| Name                          | Level | Description                                                                                           |
-| ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------- |
-| `useLiteralKeys`              | off   | Disabled to allow computed property access where appropriate.                                         |
-| `noBannedTypes`               | off   | Disabled to allow usage of types like `{}` and `object` where needed.                                 |
-| `useOptionalChain`            | error | Enforces optional chain wherever possible. For example: `user?.name` instead of `user && user.name`.  |
-| `noNonNullAssertion`          | off   | Disabled to allow non-null assertions (`!`) where appropriate.                                        |
-| `useThrowOnlyError`           | error | Enforces throwing only `Error` objects.                                                               |
-| `noUselessElse`               | error | Disallows unnecessary `else` blocks after `return` statements.                                        |
-| `noParameterAssign`           | error | Disallows reassigning function parameters.                                                            |
-| `useBlockStatements`          | error | Enforces curly braces for all control flow statements.                                                |
-| `noExtraNonNullAssertion`     | off   | Disabled to allow extra non-null assertions where needed.                                             |
-| `noConsole`                   | error | Disallows `console` usage except for `console.error`, `warn`, and `info`.                             |
-| `noExplicitAny`               | error | Disallows explicit `any` type usage.                                                                  |
-| `noInnerDeclarations`         | error | Disallows function or variable declarations in blocks.                                                |
-| `noUnusedImports`             | error | Reports unused imports with auto-fix enabled.                                                         |
-| `noUnusedVariables`           | off   | Disabled (handled by TypeScript compiler).                                                            |
-| `noUnusedFunctionParameters`  | off   | Disabled (handled by TypeScript compiler).                                                            |
-| `noImportCycles`              | error | Prevents circular dependency errors.                                                                  |
-| `noShadow`                    | error | Disallows variable declarations that shadow variables declared in outer scopes.                       |
-| `noAccumulatingSpread`        | off   | Remove this rule once we have time to refactor the code that causes the warning.                      |
+## Tests
 
 ### Unit Tests
 

@@ -1,15 +1,12 @@
 ---
 interface Props {
-  title: string;
-  body: string;
+  href: string;
 }
 
-const { title, body } = Astro.props;
-
-const markdown = `# ${title}\n\n${body}`;
+const { href } = Astro.props;
 ---
 
-<div class="copy-page-wrapper" data-markdown={markdown}>
+<div class="copy-page-wrapper" data-markdown-href={href}>
   <button class="copy-page-btn" type="button" aria-expanded="false" aria-haspopup="true">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -28,14 +25,14 @@ const markdown = `# ${title}\n\n${body}`;
       </svg>
       <span>Copy as Markdown</span>
     </button>
-    <button class="copy-page-option" type="button" data-action="view">
+    <a class="copy-page-option" href={href} target="_blank" rel="noopener">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
         <polyline points="15 3 21 3 21 9"/>
         <line x1="10" y1="14" x2="21" y2="3"/>
       </svg>
       <span>View as Markdown</span>
-    </button>
+    </a>
   </div>
 </div>
 
@@ -107,6 +104,7 @@ const markdown = `# ${title}\n\n${body}`;
     background: none;
     border: none;
     color: var(--sl-color-gray-3);
+    text-decoration: none;
     font-family: inherit;
     font-size: 0.8125rem;
     font-weight: 500;
@@ -131,7 +129,7 @@ const markdown = `# ${title}\n\n${body}`;
 
     document.querySelectorAll<HTMLDivElement>('.copy-page-wrapper').forEach((wrapper) => {
       const btn = wrapper.querySelector<HTMLButtonElement>('.copy-page-btn');
-      const markdown = wrapper.dataset.markdown || '';
+      const href = wrapper.dataset.markdownHref || '';
 
       btn?.addEventListener('click', () => {
         const isOpen = wrapper.classList.contains('open');
@@ -146,13 +144,17 @@ const markdown = `# ${title}\n\n${body}`;
         }
       });
 
-      wrapper.querySelectorAll<HTMLButtonElement>('.copy-page-option').forEach((option) => {
+      wrapper.querySelectorAll<HTMLElement>('.copy-page-option').forEach((option) => {
         option.addEventListener('click', () => {
-          const action = option.dataset.action;
-
-          if (action === 'copy') {
+          if (option.dataset.action === 'copy') {
             const label = wrapper.querySelector<HTMLSpanElement>('.copy-page-label');
-            navigator.clipboard.writeText(markdown).then(() => {
+            // Pass the fetch as a promise so the clipboard write starts inside
+            // the click; Safari rejects writes that begin after an await.
+            const text = fetch(href).then(async (res) => {
+              if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+              return new Blob([await res.text()], { type: 'text/plain' });
+            });
+            navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })]).then(() => {
               if (label) {
                 const original = label.textContent;
                 label.textContent = 'Copied!';
@@ -169,11 +171,6 @@ const markdown = `# ${title}\n\n${body}`;
                 }, 2000);
               }
             });
-          } else if (action === 'view') {
-            const blob = new Blob([markdown], { type: 'text/markdown' });
-            const url = URL.createObjectURL(blob);
-            window.open(url, '_blank');
-            URL.revokeObjectURL(url);
           }
 
           wrapper.classList.remove('open');

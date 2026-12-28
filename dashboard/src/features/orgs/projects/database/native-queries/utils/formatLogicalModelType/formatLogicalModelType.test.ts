@@ -1,4 +1,4 @@
-import { formatLogicalModelType } from '@/features/orgs/projects/database/native-queries/utils/formatLogicalModelType';
+import { formatLogicalModelType } from './index';
 
 describe('formatLogicalModelType', () => {
   it('formats scalar types', () => {

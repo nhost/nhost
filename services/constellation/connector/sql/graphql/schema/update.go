@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
@@ -30,10 +31,10 @@ func generateUpdateByPkField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: updateName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.UpdateByPk, fmt.Sprintf(
 			`update single row of the table: "%s"`,
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNamedType(customTableName),
 		Arguments: args,
 	}
@@ -62,10 +63,10 @@ func generateUpdateManyField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: updateName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.Update, fmt.Sprintf(
 			`update data of the table: "%s"`,
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNamedType(customTableName + "_mutation_response"),
 		Arguments: args,
 	}
@@ -94,10 +95,10 @@ func generateUpdateManyBatchField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: updateName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.UpdateMany, fmt.Sprintf(
 			`update multiples rows of table: "%s"`,
 			qualifiedName,
-		),
+		)),
 		Type: graph.NewListType(graph.NewNamedType(customTableName + "_mutation_response")),
 		Arguments: []*graph.Argument{
 			{

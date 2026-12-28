@@ -10,6 +10,7 @@ import {
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { ProjectStateGate } from '@/features/orgs/guards/ProjectStateGate';
 import { SettingsGuard } from '@/features/orgs/guards/SettingsGuard';
+import { ProLabel } from '@/features/orgs/projects/common/components/ProLabel';
 import { SettingsArea } from '@/features/orgs/projects/common/components/settings/SettingsArea';
 import {
   type SettingsTab,
@@ -73,7 +74,7 @@ function ProjectSettingsSidebar() {
             shallow
             scroll={false}
           >
-            Compute Resources
+            <ProLabel>Compute Resources</ProLabel>
           </AreaSidebarLink>
         </AreaSidebarGroup>
         <AreaSidebarGroup label="Configuration">
@@ -119,7 +120,7 @@ SettingsGeneralPage.getLayout = function getLayout(page: ReactElement) {
           <SettingsGuard>
             <div className="flex h-full min-h-0 flex-col md:flex-row">
               <ProjectSettingsSidebar />
-              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+              <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
                 <SettingsArea>{page}</SettingsArea>
               </div>
             </div>

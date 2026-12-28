@@ -2,10 +2,6 @@ import { HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
 import MobileAccountMenu from '@/components/layout/Header/MobileAccountMenu';
-import InboxPopover from '@/features/orgs/components/members/components/InboxPopover/InboxPopover';
-import InboxPopoverTrigger from '@/features/orgs/components/members/components/InboxPopover/InboxPopoverTrigger';
-import { setInboxOpen } from '@/features/orgs/components/members/components/InboxPopover/inboxStore';
-import useInbox from '@/features/orgs/components/members/components/InboxPopover/useInbox';
 import {
   CheckoutStatus,
   Organization_Members_Role_Enum,
@@ -22,6 +18,10 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import InboxPopover from './InboxPopover';
+import InboxPopoverTrigger from './InboxPopoverTrigger';
+import { setInboxOpen } from './inboxStore';
+import useInbox from './useInbox';
 
 vi.mock('@/hooks/useTrackEvent', () => ({
   useTrackEvent: () => vi.fn(),

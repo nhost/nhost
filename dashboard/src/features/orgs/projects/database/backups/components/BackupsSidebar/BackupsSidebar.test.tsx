@@ -1,8 +1,8 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import BackupsSidebar from '@/features/orgs/projects/database/backups/components/BackupsSidebar/BackupsSidebar';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import BackupsSidebar from './BackupsSidebar';
 
 vi.mock('next/router', () => ({ useRouter: vi.fn() }));
 vi.mock('@/components/common/useMediaQuery', () => ({

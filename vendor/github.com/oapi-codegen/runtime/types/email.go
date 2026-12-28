@@ -1,9 +1,10 @@
 package types
 
 import (
-	"encoding/json"
 	"errors"
 	"net/mail"
+
+	"github.com/oapi-codegen/runtime/internal/jsoncodec"
 )
 
 // ErrValidationEmail is the sentinel error returned when an email fails validation
@@ -20,7 +21,7 @@ func (e Email) MarshalJSON() ([]byte, error) {
 		return nil, ErrValidationEmail
 	}
 
-	return json.Marshal(m.Address)
+	return jsoncodec.Marshal(m.Address)
 }
 
 func (e *Email) UnmarshalJSON(data []byte) error {
@@ -29,12 +30,20 @@ func (e *Email) UnmarshalJSON(data []byte) error {
 	}
 
 	var s string
-	if err := json.Unmarshal(data, &s); err != nil {
+	if err := jsoncodec.Unmarshal(data, &s); err != nil {
 		return err
 	}
 
 	m, err := mail.ParseAddress(s)
 	if err != nil {
+		return ErrValidationEmail
+	}
+
+	// m.Address is the addr-spec with any quoting removed. For a quoted local
+	// part such as "a b"@example.com that leaves a string that is no longer an
+	// addr-spec: MarshalJSON, and any later parse, rejects it or reads a
+	// different address. Accept only a value that survives its own round trip.
+	if r, err := mail.ParseAddress(m.Address); err != nil || r.Address != m.Address {
 		return ErrValidationEmail
 	}
 

@@ -1,4 +1,3 @@
-import TextWithTooltip from '@/features/orgs/projects/common/components/TextWithTooltip/TextWithTooltip';
 import {
   render,
   screen,
@@ -6,6 +5,7 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import TextWithTooltip from './TextWithTooltip';
 
 function mockTextDimensions(dimensions: {
   scrollHeight: number;

@@ -3,7 +3,6 @@ import { setupServer } from 'msw/node';
 import { act } from 'react';
 import { toast } from 'react-hot-toast';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
-import { EditNativeQueryRelationships } from '@/features/orgs/projects/database/native-queries/components/EditNativeQueryRelationships';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
   mockScrollIntoViewAndPointerCapture,
@@ -17,6 +16,7 @@ import type {
   LogicalModelItem,
   NativeQueryItem,
 } from '@/utils/hasura-api/generated/schemas';
+import { EditNativeQueryRelationships } from './index';
 
 const mocks = vi.hoisted(() => ({
   router: {

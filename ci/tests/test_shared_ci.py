@@ -109,6 +109,36 @@ class SharedInterfacesTests(unittest.TestCase):
             "${{ inputs.CHECKS && matrix.runner == fromJSON(inputs.RUNS_ON)[0] }}",
         )
 
+    def test_linux_cache_build_limits_preserve_nix_config(self):
+        action = load(".github/actions/setup-nix/action.yml")
+        step = next(
+            step for step in action["runs"]["steps"]
+            if step["name"] == "Limit concurrent Linux cache builds"
+        )
+        output = self.directory / "github-env"
+        for arch, jobs in [("ARM64", 2), ("X64", 1)]:
+            with self.subTest(arch=arch):
+                output.write_text("")
+                result = self.execute(
+                    step["run"],
+                    {
+                        "GITHUB_ENV": str(output),
+                        "RUNNER_ARCH": arch,
+                        "NIX_CONFIG": "fallback = true",
+                    },
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    output.read_text().splitlines(),
+                    [
+                        "NIX_CONFIG<<EOF",
+                        "fallback = true",
+                        f"max-jobs = {jobs}",
+                        "cores = 6",
+                        "EOF",
+                    ],
+                )
+
     def test_artifact_platform_comes_from_the_actual_runner(self):
         workflow = load(".github/workflows/wf_check.yaml")
         step = next(

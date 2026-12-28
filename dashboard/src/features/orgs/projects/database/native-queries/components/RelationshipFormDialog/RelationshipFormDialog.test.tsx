@@ -1,4 +1,3 @@
-import { RelationshipFormDialog } from '@/features/orgs/projects/database/native-queries/components/RelationshipFormDialog';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
   mockScrollIntoViewAndPointerCapture,
@@ -12,6 +11,7 @@ import type {
   NativeQueryItem,
   NativeQueryRelationship,
 } from '@/utils/hasura-api/generated/schemas';
+import { RelationshipFormDialog } from './index';
 
 const relationship = {
   name: 'manager',

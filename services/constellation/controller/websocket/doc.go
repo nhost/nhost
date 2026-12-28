@@ -37,14 +37,19 @@
 //	    sendCh: sendCh,
 //	}
 //
-//	// Upgrade HTTP to WebSocket
-//	conn, err := websocket.NewConnection(w, r, handler, sendCh)
+//	// Set a positive limit per message. If a message exceeds the limit on
+//	// the wire or after decompression, the connection closes with code 1009.
+//	const maxMessageBytes int64 = 10 << 20 // 10 MiB
+//	conn, err := websocket.NewConnection(w, r, handler, sendCh, maxMessageBytes)
 //	if err != nil {
 //	    return
 //	}
 //
-//	// Start the message loop (blocks until connection closes)
-//	conn.Loop()
+//	// Loop blocks until the connection closes.
+//	ctx, logger := r.Context(), slog.Default()
+//	if err := conn.Loop(ctx, logger); err != nil {
+//	    logger.DebugContext(ctx, "WebSocket loop ended", "error", err)
+//	}
 //
 // # Sending Messages
 //

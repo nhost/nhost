@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/v3/spinner';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { cn } from '@/lib/utils';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SelectOrganizationAndProject() {
   const { orgs, loading } = useOrgs();
   const router = useRouter();

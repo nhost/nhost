@@ -1,13 +1,13 @@
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import AccountMenuInbox from '@/components/layout/AccountMenu/AccountMenuInbox';
 import AccountMenuUpgrade from '@/components/layout/AccountMenu/AccountMenuUpgrade';
-import SupportLinks from '@/components/layout/Header/SupportLinks';
 import { Separator } from '@/components/ui/v3/separator';
 import {
   inboxAnchorRef,
   isInboxOpen,
 } from '@/features/orgs/components/members/components/InboxPopover/inboxStore';
 import { PlatformOnly } from '@/features/orgs/projects/common/components/PlatformOnly';
+import SupportLinks from './SupportLinks';
 
 export interface MobileAccountMenuProps {
   hasUnreadInbox: boolean;

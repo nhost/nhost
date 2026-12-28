@@ -1,4 +1,4 @@
-import { detectSeverity } from '@/features/orgs/projects/logs/components/LogsBody/severity';
+import { detectSeverity } from './severity';
 
 describe('detectSeverity', () => {
   it("returns 'unknown' for an empty string", () => {

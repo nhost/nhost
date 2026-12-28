@@ -2,7 +2,6 @@ package integration_test
 
 import (
 	"encoding/json/jsontext"
-	json "encoding/json/v2"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -20,7 +19,7 @@ func TestSubscriptionBadAdminSecret(t *testing.T) { //nolint:paralleltest
 		t.Fatal(err)
 	}
 
-	badInitPayload, _ := json.Marshal(map[string]any{
+	badInitPayload := mustSubscriptionPayload(map[string]any{
 		"headers": map[string]string{
 			"x-hasura-admin-secret": "wrong-secret",
 		},

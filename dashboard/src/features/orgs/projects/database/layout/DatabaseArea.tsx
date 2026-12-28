@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { AreaLayout } from '@/features/orgs/projects/common/layout/AreaLayout';
-import DatabaseRouteTabs from '@/features/orgs/projects/database/layout/DatabaseRouteTabs';
+import DatabaseRouteTabs from './DatabaseRouteTabs';
 
 /**
  * Route tabs above the project-state gate, so a paused project's database

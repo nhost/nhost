@@ -124,6 +124,7 @@ function StackedBar({
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ResourceBreakdownChart() {
   const [database, hasura, auth, storage] = useWatch<
     ResourceSettingsFormValues,

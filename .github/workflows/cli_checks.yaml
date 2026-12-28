@@ -27,6 +27,7 @@ on:
 
       # lib
       - "internal/lib/clidocs/**"
+      - "internal/lib/graphqlschema/**"
       - "internal/lib/nhostclient/**"
       - "internal/lib/oapi/**"
 
@@ -65,6 +66,7 @@ jobs:
         vendor/**
         cli/**
         internal/lib/clidocs/**
+        internal/lib/graphqlschema/**
         internal/lib/nhostclient/**
         internal/lib/oapi/**
         services/constellation/**

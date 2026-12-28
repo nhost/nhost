@@ -1,6 +1,6 @@
-import { flattenSearchableTree } from '@/features/command-palette/lib/flatten';
-import { scoreNode } from '@/features/command-palette/lib/score';
 import type { CommandNode, ScoredNode } from '@/features/command-palette/types';
+import { flattenSearchableTree } from './flatten';
+import { scoreNode } from './score';
 
 interface CommandPaletteState {
   query: string;

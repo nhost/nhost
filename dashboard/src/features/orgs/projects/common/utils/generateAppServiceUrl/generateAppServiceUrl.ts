@@ -10,13 +10,7 @@ import {
 } from '@/utils/env';
 
 export type NhostService =
-  | 'auth'
-  | 'db'
-  | 'graphql'
-  | 'functions'
-  | 'storage'
-  | 'hasura'
-  | 'grafana';
+  'auth' | 'db' | 'graphql' | 'functions' | 'storage' | 'hasura' | 'grafana';
 
 /**
  * The default slugs that are used when running the dashboard against the

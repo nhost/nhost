@@ -470,6 +470,8 @@ func TestIssueTokensFromCode(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 	clientID := "test-client"
 	codeHash := "test-code-hash"
 
+	const metadata = `{"session":{"ip":"192.0.2.10","userAgent":"oauth2-test/1.0"}}`
+
 	config := oauth2.Config{
 		AccessTokenTTL:  300,
 		RefreshTokenTTL: 3600,
@@ -480,14 +482,21 @@ func TestIssueTokensFromCode(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 		db          func(ctrl *gomock.Controller) *mock.MockDBClient
 		signer      func(ctrl *gomock.Controller) *mock.MockSigner
 		validated   oauth2.ValidatedCodeExchange
+		metadata    []byte
 		expectedErr *oauth2.Error
 		verifyResp  func(t *testing.T, resp *api.OAuth2TokenResponse)
 	}{
 		{
-			name: "success - without openid scope",
+			name:     "success - without openid scope",
+			metadata: []byte(metadata),
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				m := mock.NewMockDBClient(ctrl)
-				m.EXPECT().ConsumeOAuth2CodeAndInsertRefreshToken(gomock.Any(), gomock.Any()).
+				m.EXPECT().ConsumeOAuth2CodeAndInsertRefreshToken(
+					gomock.Any(),
+					gomock.Cond(func(arg sql.ConsumeOAuth2CodeAndInsertRefreshTokenParams) bool {
+						return string(arg.Metadata) == metadata
+					}),
+				).
 					Return(sql.AuthOauth2RefreshToken{}, nil)
 
 				return m
@@ -546,7 +555,12 @@ func TestIssueTokensFromCode(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 			name: "success - with openid scope includes id_token",
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				m := mock.NewMockDBClient(ctrl)
-				m.EXPECT().ConsumeOAuth2CodeAndInsertRefreshToken(gomock.Any(), gomock.Any()).
+				m.EXPECT().ConsumeOAuth2CodeAndInsertRefreshToken(
+					gomock.Any(),
+					gomock.Cond(func(arg sql.ConsumeOAuth2CodeAndInsertRefreshTokenParams) bool {
+						return arg.Metadata == nil
+					}),
+				).
 					Return(sql.AuthOauth2RefreshToken{}, nil)
 
 				return m
@@ -822,7 +836,7 @@ func TestIssueTokensFromCode(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 			)
 
 			gotResp, gotErr := provider.IssueTokensFromCode(
-				context.Background(), &tc.validated, logger,
+				context.Background(), &tc.validated, tc.metadata, logger,
 			)
 
 			if diff := cmp.Diff(tc.expectedErr, gotErr); diff != "" {

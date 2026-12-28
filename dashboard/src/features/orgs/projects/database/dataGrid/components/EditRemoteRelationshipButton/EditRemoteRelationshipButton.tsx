@@ -21,6 +21,7 @@ export interface EditRemoteRelationshipButtonProps {
   relationshipDefinition: RemoteRelationshipDefinition;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditRemoteRelationshipButton({
   source,
   schema,

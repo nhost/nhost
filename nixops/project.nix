@@ -89,7 +89,6 @@ let
       nhost.postgresql_17-client
       nhost.postgresql_18
       nhost.postgresql_18-client
-      python312Packages.certbot-dns-route53
       (python3.withPackages (p: [ p.pyyaml ]))
       shellcheck
       skopeo
@@ -208,7 +207,7 @@ in
                 name = "root";
                 paths = with pkgs; [
                   coreutils
-                  nixVersions.nix_2_31
+                  nixVersions.stable
                   bash
                   gnugrep
                   gnumake

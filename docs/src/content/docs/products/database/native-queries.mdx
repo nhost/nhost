@@ -25,7 +25,7 @@ Native queries are served by the default engine. [Constellation](/products/graph
 
 ## Where to find it
 
-![Native Queries Navigation](/images/products/database/native-queries/native-queries-nav.png)
+![Native Queries Navigation](/images/products/database/native-queries/native-queries-nav.webp)
 
 In the dashboard, open <a href="https://app.nhost.io/orgs/_/projects/_/database/native-queries/default" target="_blank" rel="noopener noreferrer"><strong>Database → Native Queries</strong><span class="not-content" style="display:inline-block;vertical-align:-0.2em;margin-left:.1em"><Icon name="external" /></span></a>. The page is also reachable from the command palette (`⌘K` on Mac, `Ctrl+K` on Windows/Linux) by searching for "native queries" or "logical models".
 
@@ -44,14 +44,14 @@ A logical model can be reused by more than one native query, and can be nested i
 
 <Steps>
 
-1. Next to the **Logical models** heading in the sidebar, click `+`. ![Logical Models New](/images/products/database/native-queries/logical-models-new.png) 
+1. Next to the **Logical models** heading in the sidebar, click `+`. ![Logical Models New](/images/products/database/native-queries/logical-models-new.webp)
 2. Give the model a **Name**. Names must start with a letter or an underscore and contain only letters, numbers, and underscores, because the name becomes a GraphQL type.
 
 3. Add an optional **Description**. This becomes the GraphQL description for the generated type.
 
 4. Click **Add field**. Each field row has **Name**, **Kind**, **Type/value**, **Nullable**, and **Description**. Field names follow the same rules as the model name, and must be unique within the model.
 
-5. Click **Create**. ![Logical Models Create](/images/products/database/native-queries/logical-models-create.png) 
+5. Click **Create**. ![Logical Models Create](/images/products/database/native-queries/logical-models-create.webp)
 
 </Steps>
 
@@ -69,7 +69,7 @@ In our example, we have a `post_summary` logical model with fields `id`, `title`
 
 <Steps>
 
-1. Next to the **Native queries** heading in the sidebar, click `+`. ![Native Queries New](/images/products/database/native-queries/native-queries-new.png) 
+1. Next to the **Native queries** heading in the sidebar, click `+`. ![Native Queries New](/images/products/database/native-queries/native-queries-new.webp)
 
 2. Set the **Root field name**. This is the field name clients query, and it follows the same naming rules as a logical model. 
 
@@ -94,7 +94,7 @@ In our example, we have a `post_summary` logical model with fields `id`, `title`
 
 5. Click **Add argument** for each parameter the query takes. Each argument has a **Name**, **Type**, **Nullable**, and **Description**, and names must be unique within the query.
 
-6. Click **Create**. ![Native Queries Create](/images/products/database/native-queries/native-queries-create.png)
+6. Click **Create**. ![Native Queries Create](/images/products/database/native-queries/native-queries-create.webp)
 
 </Steps>
 
@@ -106,7 +106,7 @@ The native query is available as a root field in the GraphQL schema.
 
 The GraphQL Playground autocompletes the root field and the fields of the returned model, which makes it a convenient way to test the query. In the project's sidebar, open <a href="https://app.nhost.io/orgs/_/projects/_/graphql" target="_blank" rel="noopener noreferrer"><strong>GraphQL → Playground</strong><span class="not-content" style="display:inline-block;vertical-align:-0.2em;margin-left:.1em"><Icon name="external" /></span></a>:
 
-![GraphQL Playground Navigation](/images/products/database/native-queries/graphql-playground-nav.png)
+![GraphQL Playground Navigation](/images/products/database/native-queries/graphql-playground-nav.webp)
 
 As an example, we could fetch `popular_posts` with a `min_views` of 100 using the following query:
 
@@ -123,7 +123,7 @@ As an example, we could fetch `popular_posts` with a `min_views` of 100 using th
 
 _Note: `args` expects a single object, ie. `{ min_views: 100 }`. A query that takes no arguments is queried without `args`._
 
-![GraphQL Playground Query](/images/products/database/native-queries/graphql-playground-query.png)
+![GraphQL Playground Query](/images/products/database/native-queries/graphql-playground-query.webp)
 
 Our result returns posts above the argument threshold value, with computed `popularity` field.
 
@@ -140,15 +140,15 @@ curl -s https://{subdomain}.graphql.{region}.nhost.run/v1 \
 
 Permissions are defined on the **logical model**, not on the native query. A model's permissions apply everywhere that model is returned.
 
-![Permissions Navigation](/images/products/database/native-queries/permissions-nav.png)
+![Permissions Navigation](/images/products/database/native-queries/permissions-nav.webp)
 
 Open the model's menu in the sidebar and choose **Edit permissions**. 
 
-![Permissions Select](/images/products/database/native-queries/permissions-select.png)
+![Permissions Select](/images/products/database/native-queries/permissions-select.webp)
 
 The grid lists the project's roles with a single **select** column, because native queries are read-only: there is no insert, update, or delete to grant.
 
-![Permissions Save](/images/products/database/native-queries/permissions-save.png)
+![Permissions Save](/images/products/database/native-queries/permissions-save.webp)
 
 For each role you can set:
 
@@ -172,13 +172,13 @@ SELECT
 FROM public.posts
 ```
 
-![Relationships Navigation](/images/products/database/native-queries/relationships-nav.png)
+![Relationships Navigation](/images/products/database/native-queries/relationships-nav.webp)
 
 Open the native query's menu in the sidebar and choose **Edit Relationships**.
 
 The page lists existing relationships, each editable or removable. To create a new relationship, click on the **Relationship +** button.
 
-![Relationships Create](/images/products/database/native-queries/relationships-create.png)
+![Relationships Create](/images/products/database/native-queries/relationships-create.webp)
 
 In the **Create Relationship** dialog, fill in:
 
@@ -203,7 +203,7 @@ query {
 }
 ```
 
-![GraphQL Playground Query Nested Field](/images/products/database/native-queries/graphql-playground-query-nested-field.png)
+![GraphQL Playground Query Nested Field](/images/products/database/native-queries/graphql-playground-query-nested-field.webp)
 
 ## Edit and delete
 
@@ -216,7 +216,7 @@ An object cannot be deleted while something else still depends on it:
 
 The delete dialog warns and lists the dependents. Update them first, then delete.
 
-![Logical Models Delete](/images/products/database/native-queries/logical-models-delete.png)
+![Logical Models Delete](/images/products/database/native-queries/logical-models-delete.webp)
 
 ## Cloud and local projects
 

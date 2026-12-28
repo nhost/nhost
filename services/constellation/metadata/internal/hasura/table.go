@@ -125,7 +125,8 @@ type TableSource struct {
 
 // ColumnConfig overrides the GraphQL name a SQL column is exposed under.
 type ColumnConfig struct {
-	CustomName string `json:"custom_name" yaml:"custom_name"`
+	Comment    string `json:"comment,omitempty" yaml:"comment,omitempty"`
+	CustomName string `json:"custom_name"       yaml:"custom_name"`
 
 	Unknown jsontext.Value `json:",embed" yaml:"-"`
 }
@@ -133,17 +134,17 @@ type ColumnConfig struct {
 // CustomRootFields overrides the default GraphQL field names generated for a
 // table's CRUD operations.
 type CustomRootFields struct {
-	Delete          string `json:"delete,omitempty"           yaml:"delete"`
-	DeleteByPk      string `json:"delete_by_pk,omitempty"     yaml:"delete_by_pk"`
-	Insert          string `json:"insert,omitempty"           yaml:"insert"`
-	InsertOne       string `json:"insert_one,omitempty"       yaml:"insert_one"`
-	Select          string `json:"select,omitempty"           yaml:"select"`
-	SelectAggregate string `json:"select_aggregate,omitempty" yaml:"select_aggregate"`
-	SelectByPk      string `json:"select_by_pk,omitempty"     yaml:"select_by_pk"`
-	SelectStream    string `json:"select_stream,omitempty"    yaml:"select_stream"`
-	Update          string `json:"update,omitempty"           yaml:"update"`
-	UpdateByPk      string `json:"update_by_pk,omitempty"     yaml:"update_by_pk"`
-	UpdateMany      string `json:"update_many,omitempty"      yaml:"update_many"`
+	Delete          RootField `json:"delete,omitzero"           yaml:"delete"`
+	DeleteByPk      RootField `json:"delete_by_pk,omitzero"     yaml:"delete_by_pk"`
+	Insert          RootField `json:"insert,omitzero"           yaml:"insert"`
+	InsertOne       RootField `json:"insert_one,omitzero"       yaml:"insert_one"`
+	Select          RootField `json:"select,omitzero"           yaml:"select"`
+	SelectAggregate RootField `json:"select_aggregate,omitzero" yaml:"select_aggregate"`
+	SelectByPk      RootField `json:"select_by_pk,omitzero"     yaml:"select_by_pk"`
+	SelectStream    RootField `json:"select_stream,omitzero"    yaml:"select_stream"`
+	Update          RootField `json:"update,omitzero"           yaml:"update"`
+	UpdateByPk      RootField `json:"update_by_pk,omitzero"     yaml:"update_by_pk"`
+	UpdateMany      RootField `json:"update_many,omitzero"      yaml:"update_many"`
 
 	Unknown jsontext.Value `json:",embed" yaml:"-"`
 }
@@ -151,6 +152,7 @@ type CustomRootFields struct {
 // TableConfiguration bundles per-table GraphQL customisations: column
 // rename map, the GraphQL type name override, and the root-field overrides.
 type TableConfiguration struct {
+	Comment          string                  `json:"comment,omitempty"       yaml:"comment,omitempty"`
 	ColumnConfig     map[string]ColumnConfig `json:"column_config,omitempty" yaml:"column_config,omitempty"`
 	CustomName       string                  `json:"custom_name,omitempty"   yaml:"custom_name,omitempty"`
 	CustomRootFields CustomRootFields        `json:"custom_root_fields"      yaml:"custom_root_fields,omitempty"`
@@ -579,16 +581,18 @@ type DeletePermissionConfig struct {
 
 // ObjectRelationship is a many-to-one relationship from this table to another.
 type ObjectRelationship struct {
-	Name  string            `json:"name"  yaml:"name"`
-	Using RelationshipUsing `json:"using" yaml:"using"`
+	Comment string            `json:"comment,omitempty" yaml:"comment,omitempty"`
+	Name    string            `json:"name"              yaml:"name"`
+	Using   RelationshipUsing `json:"using"             yaml:"using"`
 
 	Unknown jsontext.Value `json:",embed" yaml:"-"`
 }
 
 // ArrayRelationship is a one-to-many relationship from this table to another.
 type ArrayRelationship struct {
-	Name  string            `json:"name"  yaml:"name"`
-	Using RelationshipUsing `json:"using" yaml:"using"`
+	Comment string            `json:"comment,omitempty" yaml:"comment,omitempty"`
+	Name    string            `json:"name"              yaml:"name"`
+	Using   RelationshipUsing `json:"using"             yaml:"using"`
 
 	Unknown jsontext.Value `json:",embed" yaml:"-"`
 }
@@ -1001,12 +1005,14 @@ func (t *TableMetadata) appendToSourceRelationship(remote RemoteRelationship) {
 	switch toSource.RelationshipType {
 	case relationshipTypeObject:
 		t.ObjectRelationships = append(t.ObjectRelationships, ObjectRelationship{
+			Comment: "",
 			Name:    remote.Name,
 			Using:   using,
 			Unknown: nil,
 		})
 	case relationshipTypeArray:
 		t.ArrayRelationships = append(t.ArrayRelationships, ArrayRelationship{
+			Comment: "",
 			Name:    remote.Name,
 			Using:   using,
 			Unknown: nil,
@@ -1025,7 +1031,8 @@ func (t *TableMetadata) appendToRemoteSchemaRelationship(remote RemoteRelationsh
 	// Remote schema relationships are always object relationships (the remote
 	// field determines if it returns an array).
 	t.ObjectRelationships = append(t.ObjectRelationships, ObjectRelationship{
-		Name: remote.Name,
+		Comment: "",
+		Name:    remote.Name,
 		Using: RelationshipUsing{
 			ForeignKeyColumns:    nil,
 			ForeignKeyConstraint: nil,

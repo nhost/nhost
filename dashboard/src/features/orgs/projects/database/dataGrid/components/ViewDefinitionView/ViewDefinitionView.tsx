@@ -1,6 +1,7 @@
+import { Database } from 'lucide-react';
+import { EmptyState } from '@/components/common/EmptyState';
 import { InlineCode } from '@/components/ui/v3/inline-code';
 import { Spinner } from '@/components/ui/v3/spinner';
-import { DataBrowserEmptyState } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState';
 import { SQLEditor } from '@/features/orgs/projects/database/dataGrid/components/SQLEditor';
 import { useViewDefinitionQuery } from '@/features/orgs/projects/database/dataGrid/hooks/useViewDefinitionQuery';
 import { getDatabaseObjectDefinitionSQL } from '@/features/orgs/projects/database/dataGrid/utils/getDatabaseObjectDefinitionSQL';
@@ -11,7 +12,7 @@ export interface ViewDefinitionViewProps {
   dataSource: string;
 }
 
-export default function ViewDefinitionView({
+function useViewDefinition({
   schema,
   table,
   dataSource,
@@ -46,22 +47,70 @@ export default function ViewDefinitionView({
     viewType,
   );
 
-  if (status === 'loading') {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner
-          wrapperClassName="flex-row text-[12px] leading-[1.66] font-normal gap-1"
-          className="h-4 w-4 justify-center"
-        >
-          Loading view definition...
-        </Spinner>
-      </div>
-    );
-  }
+  return {
+    status,
+    viewError,
+    queryError,
+    initialSQL,
+    viewDefinition,
+    viewType,
+  };
+}
 
+function LoadingDefinition() {
+  return (
+    <div className="flex h-full items-center justify-center">
+      <Spinner
+        wrapperClassName="flex-row text-[12px] leading-[1.66] font-normal gap-1"
+        className="h-4 w-4 justify-center"
+      >
+        Loading view definition...
+      </Spinner>
+    </div>
+  );
+}
+
+function MissingDefinition({
+  schema,
+  table,
+}: Pick<ViewDefinitionViewProps, 'schema' | 'table'>) {
+  return (
+    <EmptyState
+      icon={Database}
+      title="View not found"
+      description={
+        <span>
+          View{' '}
+          <InlineCode className="bg-opacity-80 px-1.5 text-sm">
+            {schema}.{table}
+          </InlineCode>{' '}
+          does not exist or is not a view or materialized view.
+        </span>
+      }
+    />
+  );
+}
+
+export default function ViewDefinitionView({
+  schema,
+  table,
+  dataSource,
+}: ViewDefinitionViewProps) {
+  const {
+    status,
+    viewError,
+    queryError,
+    initialSQL,
+    viewDefinition,
+    viewType,
+  } = useViewDefinition({ schema, table, dataSource });
+  if (status === 'loading') {
+    return <LoadingDefinition />;
+  }
   if (status === 'error' || viewError) {
     return (
-      <DataBrowserEmptyState
+      <EmptyState
+        icon={Database}
         title="Error loading view"
         description={
           <span>
@@ -75,20 +124,7 @@ export default function ViewDefinitionView({
   }
 
   if (!viewDefinition) {
-    return (
-      <DataBrowserEmptyState
-        title="View not found"
-        description={
-          <span>
-            View{' '}
-            <InlineCode className="bg-opacity-80 px-1.5 text-sm">
-              {schema}.{table}
-            </InlineCode>{' '}
-            does not exist or is not a view or materialized view.
-          </span>
-        }
-      />
-    );
+    return <MissingDefinition schema={schema} table={table} />;
   }
 
   return (

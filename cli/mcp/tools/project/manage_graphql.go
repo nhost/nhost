@@ -21,12 +21,20 @@ const (
 		etc. It also allows to interact with the underlying database directly.
 
 		* Before using this tool always describe in natural languate what you are about to do.
+		* After editing nhost.toml, run nhost up to apply the changes locally.
 
-		## Metadata changes
+		## Migrations
 
-		* When changing metadata ALWAYS use the /apis/migrate endpoint
-		* Always perform a bulk request to avoid
-		  having to perform multiple requests
+		* Use /apis/migrate for schema and metadata changes. Unlike /v1/metadata, it saves
+		  changes to local project files.
+		* Send one migration, not a bulk request. Put at least one step in up:
+		  {"name": "track_notes", "datasource": "default",
+		   "up": [{"type": "pg_track_table", "args": {"source": "default",
+		     "table": {"schema": "public", "name": "notes"}}}],
+		   "down": [{"type": "pg_untrack_table", "args": {"source": "default",
+		     "table": {"schema": "public", "name": "notes"}}}]}
+		* Steps can be run_sql or any Hasura metadata operation, including permissions,
+		  relationships and event triggers.
 		* The admin user always has full permissions to everything by default, no need to configure
 		  anything
 

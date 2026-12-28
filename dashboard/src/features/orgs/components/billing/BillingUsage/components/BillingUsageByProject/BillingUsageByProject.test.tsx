@@ -4,20 +4,39 @@ import type { BillingUsageReport } from '@/features/orgs/components/billing/Bill
 import { render, screen, TestUserEvent, within } from '@/tests/testUtils';
 import BillingUsageByProject from './BillingUsageByProject';
 
-const mocks = vi.hoisted(() => ({
-  useRouter: vi.fn(),
-}));
+const url = vi.hoisted(() => {
+  let query: ParsedUrlQuery = {};
+  const listeners = new Set<VoidFunction>();
+  return {
+    getQuery: () => query,
+    setQuery: (next: ParsedUrlQuery) => {
+      query = next;
+      listeners.forEach((listener) => {
+        listener();
+      });
+    },
+    subscribe: (listener: VoidFunction) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+});
 
-vi.mock('next/router', () => ({
-  useRouter: mocks.useRouter,
-}));
+vi.mock('next/router', async () => {
+  const { useSyncExternalStore } = await import('react');
+  return {
+    useRouter: () => ({
+      pathname: '/orgs/[orgSlug]/billing/usage',
+      query: useSyncExternalStore(url.subscribe, url.getQuery),
+      replace: ({ query }: { query: ParsedUrlQuery }) => url.setQuery(query),
+    }),
+  };
+});
 
 function setUrlQuery(query: ParsedUrlQuery) {
-  mocks.useRouter.mockReturnValue({
-    pathname: '/orgs/[orgSlug]/billing/usage',
-    query,
-    replace: vi.fn(),
-  });
+  url.setQuery(query);
 }
 
 // jsdom has no layout, so the chart gets a fixed size to render its legend.
@@ -59,10 +78,10 @@ const usageReports = [
   report('beta-id', 'Beta', 'functions'),
 ];
 
-function renderUsage() {
+function renderUsage(reports = usageReports) {
   return render(
     <BillingUsageByProject
-      usageReports={usageReports}
+      usageReports={reports}
       currentCycle={currentCycle}
       refreshing={false}
       onRefresh={vi.fn()}
@@ -172,29 +191,147 @@ describe('BillingUsageByProject', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows every project again after switching meters', async () => {
-    const user = new TestUserEvent();
-    render(
-      <BillingUsageByProject
-        usageReports={usageReports}
-        currentCycle={currentCycle}
-        refreshing={false}
-        onRefresh={vi.fn()}
-        showIncludedUsage
-      />,
-    );
+  it('shows only the projects selected in the URL', () => {
+    setUrlQuery({ usageProjects: 'alpha-id' });
+    renderUsage();
 
-    await user.click(screen.getByRole('button', { name: 'Alpha' }));
+    expect(screen.getByRole('button', { name: 'Alpha' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
+  });
 
+  it('puts the project picked in the legend in the URL, next to the time range', async () => {
+    const user = new TestUserEvent();
+    setUrlQuery({ usageRange: '30d' });
+    renderUsage();
+
+    await user.click(screen.getByRole('button', { name: 'Alpha' }));
+
+    expect(url.getQuery()).toEqual({
+      usageRange: '30d',
+      usageProjects: 'alpha-id',
+    });
+    expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('removes the projects from the URL when every project is shown again', async () => {
+    const user = new TestUserEvent();
+    setUrlQuery({ usageRange: '30d', usageProjects: 'alpha-id' });
+    renderUsage();
+
+    await user.click(screen.getByRole('button', { name: 'Alpha' }));
+
+    expect(url.getQuery()).toEqual({ usageRange: '30d' });
+    expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('keeps the selected project after switching meters, hiding projects that only report the new meter', async () => {
+    const user = new TestUserEvent();
+    renderUsage([...usageReports, report('gamma-id', 'Gamma', 'functions')]);
+
+    await user.click(screen.getByRole('button', { name: 'Alpha' }));
     await user.click(screen.getByRole('tab', { name: 'Function duration' }));
+
+    expect(screen.getByRole('button', { name: 'Alpha' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.getByRole('button', { name: 'Gamma' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('keeps projects picked on other meters when adding a project with Shift-click', async () => {
+    const user = new TestUserEvent();
+    setUrlQuery({ usageProjects: 'alpha-id,beta-id' });
+    renderUsage([
+      ...usageReports,
+      report('beta-id', 'Beta', 'dedicatedCompute'),
+      report('delta-id', 'Delta', 'dedicatedCompute'),
+      report('gamma-id', 'Gamma', 'dedicatedCompute'),
+    ]);
+
+    await user.click(screen.getByRole('tab', { name: 'Compute' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('button', { name: 'Delta' }));
+    await user.keyboard('{/Shift}');
+
+    expect(url.getQuery()).toEqual({
+      usageProjects: 'beta-id,delta-id,alpha-id',
+    });
+  });
+
+  it('keeps the selected project after switching between month to date and daily values', async () => {
+    const user = new TestUserEvent();
+    renderUsage();
+
+    await user.click(screen.getByRole('button', { name: 'Alpha' }));
+    await user.click(screen.getByRole('tab', { name: 'Daily' }));
+
+    expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('shows every project on a meter the selected project did not report, and selects it again on the meters it did', async () => {
+    const user = new TestUserEvent();
+    renderUsage([
+      ...usageReports,
+      report('beta-id', 'Beta', 'dedicatedCompute'),
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Alpha' }));
+    await user.click(screen.getByRole('tab', { name: 'Compute' }));
 
     expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
       'aria-pressed',
       'true',
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Egress' }));
+
+    expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('keeps the projects picked on other meters when clicking the only project a meter lists', async () => {
+    const user = new TestUserEvent();
+    setUrlQuery({ usageProjects: 'alpha-id' });
+    renderUsage([
+      ...usageReports,
+      report('beta-id', 'Beta', 'dedicatedCompute'),
+    ]);
+
+    await user.click(screen.getByRole('tab', { name: 'Compute' }));
+    await user.click(screen.getByRole('button', { name: 'Beta' }));
+    await user.click(screen.getByRole('tab', { name: 'Egress' }));
+
+    expect(screen.getByRole('button', { name: 'Alpha' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
     );
   });
 

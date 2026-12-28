@@ -2,11 +2,14 @@ package appconfig
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/nhost/be/services/mimir/model"
 )
+
+var errNullOIDCProvider = errors.New("auth.method.oidc entries must be objects")
 
 const (
 	secretHasuraAuthGraphqlDatabaseURL    = "databaseUrl"
@@ -15,6 +18,8 @@ const (
 	secretHasuraAuthJWTSecret             = "jwtSecret"
 	secretHasuraAuthSMTPPassword          = "smtpPassword"
 	secretHasuraAuthEncryptionKey         = "encryptionKey"
+	authProviderOIDCEnv                   = "AUTH_PROVIDER_OIDC"
+	authOIDCAllowPrivateIPsEnv            = "AUTH_PROVIDER_OIDC_ALLOW_PRIVATE_IPS"
 )
 
 type oauthsettings interface {
@@ -88,6 +93,92 @@ func getOauthSettings(c oauthsettings, provider string) []EnvVar {
 	return env
 }
 
+type oidcProviderEnv struct {
+	Issuer       string   `json:"issuer"`
+	DiscoveryURL *string  `json:"discoveryUrl,omitempty"`
+	ClientID     string   `json:"clientId"`
+	ClientSecret string   `json:"clientSecret"`
+	Scopes       []string `json:"scopes,omitempty"`
+	Audiences    []string `json:"audiences,omitempty"`
+	DisableNonce bool     `json:"disableNonce,omitempty"`
+}
+
+func oidcProvidersEnv(providers []*model.ConfigOIDCProvider) (EnvVar, error) {
+	registry := make(map[string]oidcProviderEnv, len(providers))
+	for _, provider := range providers {
+		if provider == nil {
+			return EnvVar{}, errNullOIDCProvider
+		}
+
+		registry[provider.Slug] = oidcProviderEnv{
+			Issuer:       provider.Issuer,
+			DiscoveryURL: provider.DiscoveryUrl,
+			ClientID:     provider.ClientId,
+			ClientSecret: provider.ClientSecret,
+			Scopes:       provider.Scopes,
+			Audiences:    provider.Audiences,
+			DisableNonce: unptr(provider.DisableNonce),
+		}
+	}
+
+	//nolint:gosec // G117: Auth receives the registry as a secret.
+	value, err := json.Marshal(registry)
+	if err != nil {
+		return EnvVar{}, fmt.Errorf("could not marshal OIDC providers: %w", err)
+	}
+
+	return EnvVar{
+		Name:       authProviderOIDCEnv,
+		Value:      string(value),
+		IsSecret:   true,
+		SecretName: "oidcProviders",
+	}, nil
+}
+
+func appendAuthGlobalEnv(
+	env []EnvVar,
+	variables []*model.ConfigGlobalEnvironmentVariable,
+) []EnvVar {
+	for _, variable := range variables {
+		// Older saved configs can still contain these reserved variables.
+		if strings.EqualFold(variable.Name, authProviderOIDCEnv) ||
+			strings.EqualFold(variable.Name, authOIDCAllowPrivateIPsEnv) {
+			continue
+		}
+
+		env = append(env, EnvVar{
+			Name:       variable.Name,
+			Value:      variable.Value,
+			IsSecret:   false,
+			SecretName: "",
+		})
+	}
+
+	return env
+}
+
+// jwtAudience returns the audience Auth issues and validates. A configured
+// auth.audience wins. Otherwise defaultJWTAudience applies, unless a Hasura JWT
+// secret sets its own audience; Hasura's value is never copied to Auth. Any
+// present Hasura audience counts, even an empty one, because Hasura passes it
+// through to its verifier.
+func jwtAudience(config *model.ConfigConfig, defaultJWTAudience string) string {
+	if audience := unptr(config.GetAuth().GetAudience()); audience != "" {
+		return audience
+	}
+
+	for _, secret := range config.GetHasura().GetJwtSecrets() {
+		if secret.GetAudience() != nil {
+			return ""
+		}
+	}
+
+	return defaultJWTAudience
+}
+
+// HasuraAuthEnv returns the environment of the Auth service. defaultJWTAudience
+// is the AUTH_JWT_AUDIENCE used when auth.audience is unset and no Hasura JWT
+// secret sets an audience; pass "" for no default.
 func HasuraAuthEnv( //nolint:funlen,cyclop,maintidx
 	config *model.ConfigConfig,
 	hasuraGraphqlURL,
@@ -99,6 +190,7 @@ func HasuraAuthEnv( //nolint:funlen,cyclop,maintidx
 	autoScalerEnabled bool,
 	appID string,
 	encryptionKey string,
+	defaultJWTAudience string,
 ) ([]EnvVar, error) {
 	customClaims := make(
 		map[string]string,
@@ -435,6 +527,15 @@ func HasuraAuthEnv( //nolint:funlen,cyclop,maintidx
 		},
 	}
 
+	if audience := jwtAudience(config, defaultJWTAudience); audience != "" {
+		env = append(env, EnvVar{
+			Name:       "AUTH_JWT_AUDIENCE",
+			Value:      audience,
+			IsSecret:   false,
+			SecretName: "",
+		})
+	}
+
 	env = append(env, []EnvVar{
 		{
 			Name: "AUTH_GRAVATAR_ENABLED",
@@ -603,6 +704,15 @@ func HasuraAuthEnv( //nolint:funlen,cyclop,maintidx
 				SecretName: "",
 			},
 		}...)
+	}
+
+	if providers := config.GetAuth().GetMethod().GetOidc(); len(providers) > 0 {
+		oidcEnv, err := oidcProvidersEnv(providers)
+		if err != nil {
+			return nil, err
+		}
+
+		env = append(env, oidcEnv)
 	}
 
 	env = append(
@@ -1237,12 +1347,5 @@ func HasuraAuthEnv( //nolint:funlen,cyclop,maintidx
 			})
 	}
 
-	for _, e := range config.GetGlobal().GetEnvironment() {
-		env = append(env, EnvVar{ //nolint:exhaustruct
-			Name:  e.Name,
-			Value: e.Value,
-		})
-	}
-
-	return env, nil
+	return appendAuthGlobalEnv(env, config.GetGlobal().GetEnvironment()), nil
 }

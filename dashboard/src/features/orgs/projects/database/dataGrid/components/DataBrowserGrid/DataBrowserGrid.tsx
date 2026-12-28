@@ -1,16 +1,17 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { useQueryClient } from '@tanstack/react-query';
 import type { CellContext, Row } from '@tanstack/react-table';
-import { Copy, Edit, KeyRound, Trash2 } from 'lucide-react';
+import { Copy, Database, Edit, KeyRound, Trash2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useDialog } from '@/components/common/DialogProvider';
+import { EmptyState } from '@/components/common/EmptyState';
 import { FormActivityIndicator } from '@/components/form/FormActivityIndicator';
 import { ButtonWithLoading as Button } from '@/components/ui/v3/button';
 import { InlineCode } from '@/components/ui/v3/inline-code';
 import { useUrlPagination } from '@/features/orgs/projects/common/hooks/useUrlPagination';
 import { useTablePath } from '@/features/orgs/projects/database/common/hooks/useTablePath';
-import { DataBrowserEmptyState } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserEmptyState';
 import { DataBrowserGridControls } from '@/features/orgs/projects/database/dataGrid/components/DataBrowserGridControls';
 import { DEFAULT_ROWS_LIMIT } from '@/features/orgs/projects/database/dataGrid/constants';
 import { useDeleteRecordMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useDeleteRecordMutation';
@@ -50,6 +51,7 @@ import { DataGridBooleanCell } from '@/features/orgs/projects/storage/dataGrid/c
 import { DataGridNumericCell } from '@/features/orgs/projects/storage/dataGrid/components/DataGridNumericCell';
 import { DataGridTextCell } from '@/features/orgs/projects/storage/dataGrid/components/DataGridTextCell';
 import { isEmptyValue, isNotEmptyValue } from '@/lib/utils';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 import { triggerToast } from '@/utils/toast';
 import { useDataGridQueryParams } from './DataGridQueryParamsProvider';
 import GeneratedColumnIndicator from './GeneratedColumnIndicator';
@@ -104,6 +106,7 @@ export function extractColumnMetadata(
   return metadata;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function createDataGridColumn(
   column: NormalizedQueryDataRow,
   isEditable: boolean = true,
@@ -208,6 +211,8 @@ export function createDataGridColumn(
   return defaultColumnConfiguration;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataBrowserGrid(props: DataBrowserGridProps) {
   const dataGridRef = useRef<HTMLDivElement | null>(null);
 
@@ -384,7 +389,9 @@ export default function DataBrowserGrid(props: DataBrowserGridProps) {
                 queryKey: [currentTablePath],
               });
             } catch (err) {
-              triggerToast(err.message || 'Unknown error occurred');
+              triggerToast(
+                getCaughtErrorMessage(err, 'Unknown error occurred'),
+              );
             }
           },
         },
@@ -501,7 +508,8 @@ export default function DataBrowserGrid(props: DataBrowserGridProps) {
 
   if (metadata?.schemaNotFound) {
     return (
-      <DataBrowserEmptyState
+      <EmptyState
+        icon={Database}
         title="Schema not found"
         description={
           <span>
@@ -518,7 +526,8 @@ export default function DataBrowserGrid(props: DataBrowserGridProps) {
 
   if (metadata?.tableNotFound) {
     return (
-      <DataBrowserEmptyState
+      <EmptyState
+        icon={Database}
         title="Table not found"
         description={
           <span>

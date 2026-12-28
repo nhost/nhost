@@ -16,10 +16,7 @@ var errNilOpenAPISchema = errors.New("OpenAPI schema is nil")
 
 func surfaceErrorsMiddleWare(c *gin.Context) {
 	// Renders a JSON body for errors recorded via c.Error() that no handler
-	// turned into a response. Two cases reach here:
-	//  1. the generated code fails to bind/decode the request (fed in through
-	//     RecordError), and
-	//  2. a handler returns an error instead of a response.
+	// turned into a response: binding, handler and response encoding errors.
 	// Errors that already produced their own response body (e.g. service handlers)
 	// or aborted with their own body (e.g. the request validator) are left untouched.
 	c.Next()
@@ -53,6 +50,16 @@ func surfaceErrorsMiddleWare(c *gin.Context) {
 func RecordError(c *gin.Context, err error, statusCode int) {
 	c.Status(statusCode)
 	_ = c.Error(err)
+}
+
+// RecordRequestError handles body decoding failures in generated strict handlers.
+func RecordRequestError(c *gin.Context, err error) {
+	RecordError(c, err, http.StatusBadRequest)
+}
+
+// RecordInternalError handles controller and response encoding failures in strict handlers.
+func RecordInternalError(c *gin.Context, err error) {
+	RecordError(c, err, http.StatusInternalServerError)
 }
 
 // NewRouter creates a Gin router with shared OpenAPI middleware and returns the

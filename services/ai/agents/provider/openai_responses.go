@@ -317,13 +317,15 @@ func processOpenAIResponsesStream(
 			return
 		}
 
-		if !handleOpenAIResponsesEvent(
-			ctx,
-			ch,
-			stream.Current(),
-			state,
-			logRedactions,
-		) {
+		event := stream.Current()
+		if event.JSON.Response.Valid() {
+			usage := responseUsage(&event.Response)
+			if !usage.send(ctx, ch) {
+				return
+			}
+		}
+
+		if !handleOpenAIResponsesEvent(ctx, ch, event, state, logRedactions) {
 			return
 		}
 	}

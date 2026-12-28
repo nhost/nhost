@@ -5,12 +5,9 @@ import { useDialog } from '@/components/common/DialogProvider';
 import { FormInput } from '@/components/form/FormInput';
 import { FormSwitch } from '@/components/form/FormSwitch';
 import { Button } from '@/components/ui/v3/button';
-import type { BucketFormValues } from '@/features/orgs/projects/storage/components/BaseBucketForm/bucketFormSchema';
-import {
-  bucketFormSchema,
-  defaultBucketFormValues,
-} from '@/features/orgs/projects/storage/components/BaseBucketForm/bucketFormSchema';
 import type { DialogFormProps } from '@/types/common';
+import type { BucketFormValues } from './bucketFormSchema';
+import { bucketFormSchema, defaultBucketFormValues } from './bucketFormSchema';
 
 export interface BaseBucketFormProps extends DialogFormProps {
   onSubmit: (values: BucketFormValues) => Promise<void>;
@@ -71,7 +68,7 @@ export default function BaseBucketForm({
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-auto flex-col content-between overflow-hidden border-t"
       >
-        <div className="flex-auto overflow-y-auto px-6 py-3">
+        <div className="relative flex-auto overflow-y-auto px-6 py-3">
           <FormInput
             control={form.control}
             name="name"

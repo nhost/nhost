@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
-import { usePaletteTrees } from '@/features/command-palette/hooks/usePaletteTrees';
 import type { CommandNode } from '@/features/command-palette/types';
 import { renderHook } from '@/tests/testUtils';
+import { usePaletteTrees } from './usePaletteTrees';
 
 const findNode = (node: CommandNode, id: string): CommandNode | undefined =>
   node.id === id

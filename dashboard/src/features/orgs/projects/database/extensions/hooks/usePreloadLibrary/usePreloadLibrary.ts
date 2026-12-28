@@ -82,6 +82,7 @@ function getPreloadLibraryStatus({
  * Tracks whether PostgreSQL preloads `library` and adds it to the project's
  * `postgres.settings.sharedPreloadLibraries`.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function usePreloadLibrary(
   library: string,
   dataSource: string,

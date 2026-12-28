@@ -1,5 +1,5 @@
-import { buildNativeQueryDTO } from '@/features/orgs/projects/database/native-queries/utils/buildNativeQueryDTO';
 import type { NativeQueryItem } from '@/utils/hasura-api/generated/schemas';
+import { buildNativeQueryDTO } from './index';
 
 const relationship = {
   name: 'external_relationship',

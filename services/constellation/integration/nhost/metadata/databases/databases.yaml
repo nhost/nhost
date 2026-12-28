@@ -54,6 +54,15 @@
     type_names:
       prefix: Catalog
   tables: "!include customized/tables/tables.yaml"
+- name: mutation_session
+  kind: postgres
+  configuration:
+    connection_info:
+      database_url:
+        from_env: HASURA_GRAPHQL_DATABASE_URL
+      isolation_level: read-committed
+      use_prepared_statements: false
+  tables: "!include mutation_session/tables/tables.yaml"
 - name: other
   kind: postgres
   configuration:

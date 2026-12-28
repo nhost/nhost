@@ -1,3 +1,74 @@
+## [@nhost/dashboard@3.17.0] - 2026-12-24
+
+### 🚀 Features
+
+- *(dashboard)* Automate documentation screenshot checks (#5516)
+- *(dashboard)* Add floating Ask AI chat with session history (#5608)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Prevent duplicate toast stylesheets in tests (#5619)
+- *(dashboard)* Remove double scrollbars (#5637)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5600)
+
+## [@nhost/dashboard@3.16.0] - 2026-12-21
+
+### 🚀 Features
+
+- *(dashboard)* Redesign account settings with sessions page (#5349)
+- *(dashboard)* Redesign upgrade and new organization plan pickers (#5339)
+- *(dashboard)* Simpler create project page with emoji region flags (#5501)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Return state and issuer when cancelling OAuth2 consent (#5483)
+- *(dashboard)* Small GraphQL visual fixes (#5571)
+- *(dashboard)* Show Pro tags and a shared upgrade banner (#5462)
+- *(dashboard)* Preview JSON files as text instead of loading an iframe (#5585)
+- *(dashboard)* Download storage files when no preview or presigned URL is available (#5584)
+- *(dashboard)* Clear support attachment links in the editor on organization change (#5610)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(nixops)* Update Biome to 2.6.6 (#5530)
+- *(dashboard)* Write React components as function declarations (#5531)
+- *(dashboard)* Consolidate code quality rules, tooling and conventions (#5598)
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
+## [@nhost/dashboard@3.15.0] - 2026-12-10
+
+### 🚀 Features
+
+- *(dashboard)* One shared EmptyState for every empty screen (#5225)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Auth form errors on submit (#5510)
+- *(dashboard)* Enable spellcheck and autocorrect in support editor (#5517)
+- *(dashboard)* Keep the billing usage project filter in the URL (#5520)
+- *(dashboard)* Use the production browser targets in development (#5519)
+- *(dashboard)* Upgrade the GraphQL playground to GraphiQL 6 and redesign it (#5446)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(dashboard)* Enforce Vitest globals and it over test (#5451)
+- *(dashboard)* Define the folder structure and enforce it with dependency-cruiser (#5475)
+
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5506)
+- *(deps)* Update vulnerable dependencies (#5557)
+
 ## [@nhost/dashboard@3.14.0] - 2026-12-03
 
 ### 🚀 Features

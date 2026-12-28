@@ -297,6 +297,7 @@ func collectOpenAIEvents(ch <-chan Event) collectedOpenAIEvents {
 		case EventComplete:
 			out.stopReason = evt.StopReason
 			out.gotComplete = true
+		case EventUsage:
 		case EventError:
 			out.err = evt.Error
 		case EventContentDelta, EventToolUseStart, EventToolUseDelta:

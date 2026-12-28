@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { yupResolver } from '@hookform/resolvers/yup';
 import { RepeatIcon } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
@@ -53,6 +54,7 @@ export type DatabaseServiceVersionFormValues = Yup.InferType<
   typeof validationSchema
 >;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DatabaseServiceVersionSettings() {
   const isPlatform = useIsPlatform();
   const { openDialog, closeDialog } = useDialog();

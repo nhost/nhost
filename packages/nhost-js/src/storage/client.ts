@@ -270,13 +270,7 @@ export interface VersionInformation {
  * Output format for image files. Use 'auto' for content negotiation based on Accept header
  */
 export type OutputImageFormat =
-  | 'auto'
-  | 'same'
-  | 'jpeg'
-  | 'webp'
-  | 'png'
-  | 'avif'
-  | 'heic';
+  'auto' | 'same' | 'jpeg' | 'webp' | 'png' | 'avif' | 'heic';
 
 /**
  * 

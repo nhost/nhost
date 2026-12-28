@@ -894,7 +894,15 @@ func (j *JWTGetter) MiddlewareFunc(
 
 // NewStrictHandler wraps ssi with the strict middleware every auth router registers.
 func NewStrictHandler(ssi api.StrictServerInterface) api.ServerInterface { //nolint:ireturn
-	return api.NewStrictHandler(ssi, []api.StrictMiddlewareFunc{verifiedTokenMiddleware()})
+	return api.NewStrictHandlerWithOptions(
+		ssi,
+		[]api.StrictMiddlewareFunc{verifiedTokenMiddleware()},
+		api.StrictGinServerOptions{
+			RequestErrorHandlerFunc:  oapi.RecordRequestError,
+			HandlerErrorFunc:         oapi.RecordInternalError,
+			ResponseErrorHandlerFunc: oapi.RecordInternalError,
+		},
+	)
 }
 
 // verifiedTokenMiddleware enriches completion logs after OpenAPI has bound the request body.

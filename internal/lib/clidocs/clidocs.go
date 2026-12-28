@@ -313,14 +313,16 @@ var codeifyRE = regexp.MustCompile(
 )
 
 // codeify wraps recognized technical tokens in free text in inline code,
-// keeping trailing sentence punctuation outside the code span. Angle brackets in
-// the surrounding (non-code) text are escaped so the result is MDX-safe.
+// keeping trailing sentence punctuation outside the code span. The surrounding
+// free text is escaped so the result is MDX-safe.
 func codeify(s string) string {
+	escaper := strings.NewReplacer("<", "&lt;", ">", "&gt;", "{", "&#123;", "}", "&#125;")
+
 	var b strings.Builder
 
 	last := 0
 	for _, loc := range codeifyRE.FindAllStringIndex(s, -1) {
-		b.WriteString(escapeAngles(s[last:loc[0]]))
+		b.WriteString(escaper.Replace(s[last:loc[0]]))
 
 		match := s[loc[0]:loc[1]]
 
@@ -340,17 +342,9 @@ func codeify(s string) string {
 		last = loc[1]
 	}
 
-	b.WriteString(escapeAngles(s[last:]))
+	b.WriteString(escaper.Replace(s[last:]))
 
 	return b.String()
-}
-
-// escapeAngles makes free text MDX-safe by escaping the angle brackets it would
-// otherwise parse as JSX. Inline code spans are exempt (see code).
-func escapeAngles(s string) string {
-	s = strings.ReplaceAll(s, "<", "&lt;")
-
-	return strings.ReplaceAll(s, ">", "&gt;")
 }
 
 // code wraps a token in inline-code backticks. Angle brackets are kept literal:

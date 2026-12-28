@@ -8,11 +8,11 @@ import { FormSelect } from '@/components/form/FormSelect';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { Form } from '@/components/ui/v3/form';
 import { SelectItem } from '@/components/ui/v3/select';
-import CreatedPATAlert from '@/features/account/settings/components/CreatePATForm/CreatedPATAlert';
 import useActionWithElevatedPermissions from '@/features/account/settings/hooks/useActionWithElevatedPermissions';
 import { GetPersonalAccessTokensDocument } from '@/generated/graphql';
 import { useNhostClient } from '@/providers/nhost';
 import { getDateComponents } from '@/utils/getDateComponents';
+import CreatedPATAlert from './CreatedPATAlert';
 
 export const createPATFormValidationSchema = Yup.object({
   name: Yup.string().label('Name').required(),
@@ -25,6 +25,8 @@ export type CreatePATFormValues = Yup.InferType<
 
 export interface CreatePATFormProps {
   onCancel?: VoidFunction;
+  /** Called once the token is created, so the dialog can change its title. */
+  onCreated?: VoidFunction;
 }
 
 function getStringifiedDateOffset(offsetDays: number) {
@@ -55,7 +57,11 @@ function getDaysUntilNextYearSameDay() {
   return 366;
 }
 
-export default function CreatePATForm({ onCancel }: CreatePATFormProps) {
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
+export default function CreatePATForm({
+  onCancel,
+  onCreated,
+}: CreatePATFormProps) {
   const [personalAccessToken, setPersonalAccessToken] = useState<string | null>(
     null,
   );
@@ -81,6 +87,7 @@ export default function CreatePATForm({ onCancel }: CreatePATFormProps) {
     successMessage: 'The personal access token has been created successfully.',
     onSuccess: ({ body }) => {
       setPersonalAccessToken(body.personalAccessToken);
+      onCreated?.();
       apolloClient.refetchQueries({
         include: [GetPersonalAccessTokensDocument],
       });
@@ -104,13 +111,8 @@ export default function CreatePATForm({ onCancel }: CreatePATFormProps) {
         <CreatedPATAlert personalAccessToken={personalAccessToken} />
 
         <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            aria-label="Close personal access token dialog"
-            onClick={onCancel}
-          >
-            Close
+          <Button type="button" onClick={onCancel}>
+            Done
           </Button>
         </div>
       </div>

@@ -14,6 +14,7 @@ import { isNotEmptyValue } from '@/lib/utils';
 export type DataGridNumericCellProps<TData extends UnknownDataGridRow> =
   CommonDataGridCellProps<TData, number | null>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function DataGridNumericCell<TData extends UnknownDataGridRow>({
   onSave,
   optimisticValue,
@@ -41,6 +42,7 @@ export default function DataGridNumericCell<TData extends UnknownDataGridRow>({
     return () => controller.abort();
   }, [inputRef.current]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   async function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (
       event.key === 'ArrowLeft' ||

@@ -1,3 +1,45 @@
+## [cli@1.55.0] - 2026-12-15
+
+### 🚀 Features
+
+- *(cli)* Add nhost cloud graphql request and schema (#5373)
+
+
+### 🐛 Bug Fixes
+
+- *(cli)* Don't reuse refresh tokens when CLI commands run in parallel (#5372)
+- *(cli)* Add project create/delete to Cloud schema (#5563)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.54.2
+- *(dashboard)* Bump references to 3.15.0
+
+## [cli@1.54.2] - 2026-12-09
+
+### 🐛 Bug Fixes
+
+- *(cli)* Fix local Run startup order and command handling (#5553)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.54.1
+
+## [cli@1.54.1] - 2026-12-09
+
+### 🐛 Bug Fixes
+
+- *(cli)* Start Run services after project initialization (#5537)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(cli)* Bump references to 1.54.0
+- *(dashboard)* Bump references to 3.14.0
+- *(cli)* Regenerate bindings (#5528)
+
 ## [cli@1.54.0] - 2026-12-01
 
 ### 🚀 Features

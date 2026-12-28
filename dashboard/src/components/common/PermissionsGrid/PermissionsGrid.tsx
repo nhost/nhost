@@ -1,7 +1,7 @@
-import { twMerge } from 'tailwind-merge';
 import { FullPermissionIcon } from '@/components/ui/v3/icons/FullPermissionIcon';
 import { NoPermissionIcon } from '@/components/ui/v3/icons/NoPermissionIcon';
 import { PartialPermissionIcon } from '@/components/ui/v3/icons/PartialPermissionIcon';
+import { cn } from '@/lib/utils';
 
 export type AccessLevel = 'full' | 'partial' | 'none';
 
@@ -63,7 +63,7 @@ export default function PermissionsGrid<TAction extends string>({
             {actions.map((action, index) => (
               <td
                 key={action}
-                className={twMerge(
+                className={cn(
                   'inline-grid h-full w-full items-center justify-center p-0 text-center',
                   index < actions.length - 1 && 'border-r-1',
                 )}
@@ -76,7 +76,7 @@ export default function PermissionsGrid<TAction extends string>({
           {roles.map((role, roleIndex) => (
             <tr
               key={role}
-              className={twMerge(
+              className={cn(
                 `grid ${gridCols} items-center justify-items-stretch border-b-1`,
                 roleIndex === roles.length - 1 && 'border-b-0',
               )}
@@ -85,7 +85,7 @@ export default function PermissionsGrid<TAction extends string>({
               {actions.map((action, actionIndex) => (
                 <td
                   key={action}
-                  className={twMerge(
+                  className={cn(
                     'inline-grid h-full w-full items-center p-0 text-center',
                     actionIndex < actions.length - 1 && 'border-r-1',
                   )}

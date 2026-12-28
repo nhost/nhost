@@ -8,16 +8,14 @@ import type { ScheduledEventLogEntry } from '@/utils/hasura-api/generated/schema
 import CronTriggerEventsLogActionsCell from './CronTriggerEventsLogActionsCell';
 
 export type CronTriggerEventsSection =
-  | 'scheduled'
-  | 'processed'
-  | 'failed'
-  | 'all';
+  'scheduled' | 'processed' | 'failed' | 'all';
 
 interface CreateCronTriggerEventsDataTableColumnsOptions {
   eventLogsSection: CronTriggerEventsSection;
   onEventLogsSectionChange: (value: CronTriggerEventsSection) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function createCronTriggerEventsDataTableColumns({
   eventLogsSection,
   onEventLogsSectionChange,

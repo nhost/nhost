@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
@@ -18,11 +19,6 @@ import {
   TabsTrigger,
 } from '@/components/ui/v3/tabs';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { SupportError } from '@/features/support/components/SupportArea';
-import SupportMarkdown from '@/features/support/components/SupportMarkdown';
-import SupportMarkdownEditor from '@/features/support/components/SupportMarkdownEditor';
-import TicketActivity from '@/features/support/components/TicketActivity';
-import TicketAttachments from '@/features/support/components/TicketAttachments';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import { useSupportTicketAttachments } from '@/features/support/hooks/useSupportTicketAttachments';
 import {
@@ -40,6 +36,11 @@ import {
   type DashboardSupportEventsQuery,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { SupportError } from './SupportArea';
+import SupportMarkdown from './SupportMarkdown';
+import SupportMarkdownEditor from './SupportMarkdownEditor';
+import TicketActivity from './TicketActivity';
+import TicketAttachments from './TicketAttachments';
 
 // Inline next to the author's name on small screens, where the timeline is
 // hidden; from `sm` up it sits in the timeline column.
@@ -66,6 +67,8 @@ interface TicketConversationProps {
   disabled: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TicketConversation({
   ticketId,
   opening,
@@ -172,6 +175,8 @@ export default function TicketConversation({
               {[
                 { ...opening, id: 'opening' },
                 ...(comments.isError ? [] : conversation),
+                // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+                // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
               ].map((message, index, messages) => {
                 const teamReply = message.authorRole === 'support';
                 const next = messages[index + 1];

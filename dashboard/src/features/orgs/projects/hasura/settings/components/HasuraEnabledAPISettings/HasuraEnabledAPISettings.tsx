@@ -50,6 +50,7 @@ export type HasuraEnabledAPIFormValues = Yup.InferType<typeof validationSchema>;
 
 const AVAILABLE_HASURA_APIS = ['metadata', 'graphql', 'pgdump', 'config'];
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function HasuraEnabledAPISettings() {
   const { openDialog } = useDialog();
   const isPlatform = useIsPlatform();

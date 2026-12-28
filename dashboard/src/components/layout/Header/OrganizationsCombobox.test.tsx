@@ -1,5 +1,4 @@
 import { setupServer } from 'msw/node';
-import OrganizationsCombobox from '@/components/layout/Header/OrganizationsCombobox';
 import { openCreateOrgDialog } from '@/features/orgs/components/CreateOrgFormDialog/createOrgDialogStore';
 import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
 import {
@@ -8,6 +7,7 @@ import {
   screen,
   TestUserEvent,
 } from '@/tests/testUtils';
+import OrganizationsCombobox from './OrganizationsCombobox';
 
 const push = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({

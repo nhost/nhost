@@ -35,10 +35,6 @@ func TestGetLoginRequest(t *testing.T) {
 		ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
 	}
 
-	client := sql.AuthOauth2Client{
-		ClientID: clientID,
-	}
-
 	cases := []struct {
 		name             string
 		db               func(ctrl *gomock.Controller) *mock.MockDBClient
@@ -46,29 +42,6 @@ func TestGetLoginRequest(t *testing.T) {
 		expectedResponse *api.OAuth2LoginResponse
 		expectedErr      *oauth2.Error
 	}{
-		{
-			name: "success",
-			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
-				m := mock.NewMockDBClient(ctrl)
-				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
-					Return(validAuthReq, nil)
-				m.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), clientID).
-					Return(client, nil)
-
-				return m
-			},
-			signer: func(ctrl *gomock.Controller) *mock.MockSigner {
-				m := mock.NewMockSigner(ctrl)
-				return m
-			},
-			expectedResponse: &api.OAuth2LoginResponse{
-				RequestId:   requestID,
-				ClientId:    clientID,
-				Scopes:      []string{"openid", "profile"},
-				RedirectUri: redirectURI,
-			},
-			expectedErr: nil,
-		},
 		{
 			name: "error - auth request not found",
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
@@ -603,7 +576,7 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 			)
 
 			gotResp, gotErr := provider.CompleteLogin(
-				context.Background(), requestID, userID, logger,
+				context.Background(), requestID, userID, nil, logger,
 			)
 
 			if diff := cmp.Diff(tc.expectedErr, gotErr); diff != "" {
@@ -611,6 +584,226 @@ func TestCompleteLogin(t *testing.T) { //nolint:maintidx,gocognit,cyclop
 			}
 
 			tc.verifyResp(t, gotResp)
+		})
+	}
+}
+
+func TestGetLoginRequestConsentDetails(t *testing.T) {
+	t.Parallel()
+
+	requestID := uuid.MustParse("db477732-48fa-4289-b694-2886a646b6eb")
+	issuer := "https://auth.example.com"
+
+	cases := []struct {
+		name          string
+		state         pgtype.Text
+		expectedState *string
+	}{
+		{name: "without state", state: pgtype.Text{}, expectedState: nil},
+		{
+			name:          "with state",
+			state:         sql.Text("opaque-state &?=value"),
+			expectedState: new("opaque-state &?=value"),
+		},
+		{name: "with empty state", state: pgtype.Text{String: "", Valid: true}, expectedState: nil},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			db := mock.NewMockDBClient(ctrl)
+			signer := mock.NewMockSigner(ctrl)
+			authReq := sql.AuthOauth2AuthRequest{
+				ID:          requestID,
+				ClientID:    "test-client",
+				Scopes:      []string{"openid", "profile"},
+				RedirectUri: "https://example.com/callback",
+				ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
+				State:       tc.state,
+			}
+			db.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).Return(authReq, nil)
+			db.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), authReq.ClientID).
+				Return(sql.AuthOauth2Client{ClientID: authReq.ClientID}, nil)
+			signer.EXPECT().Issuer().Return(issuer)
+			provider := oauth2.NewProvider(db, signer, nil, nil, oauth2.Config{}, nil)
+
+			response, oauthErr := provider.GetLoginRequest(t.Context(), requestID, slog.Default())
+			if oauthErr != nil {
+				t.Fatalf("unexpected error: %v", oauthErr)
+			}
+
+			expected := &api.OAuth2LoginResponse{
+				RequestId:   requestID,
+				ClientId:    authReq.ClientID,
+				Scopes:      authReq.Scopes,
+				RedirectUri: authReq.RedirectUri,
+				State:       tc.expectedState,
+				Issuer:      issuer,
+			}
+			if diff := cmp.Diff(expected, response); diff != "" {
+				t.Errorf("response mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestCompleteLoginScopes(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name          string
+		requested     []string
+		selected      []string
+		granted       []string
+		completionErr error
+		expectedErr   *oauth2.Error
+	}{
+		{
+			name:      "omitted",
+			requested: []string{"openid", "profile"},
+			granted:   []string{"openid", "profile"},
+		},
+		{
+			name:      "equal",
+			requested: []string{"openid", "profile"},
+			selected:  []string{"openid", "profile"},
+			granted:   []string{"openid", "profile"},
+		},
+		{
+			name:      "subset",
+			requested: []string{"openid", "profile", "email"},
+			selected:  []string{"openid", "email"},
+			granted:   []string{"openid", "email"},
+		},
+		{
+			name:      "request order",
+			requested: []string{"openid", "graphql:role:user", "graphql:role:me"},
+			selected:  []string{"graphql:role:me", "graphql:role:user"},
+			granted:   []string{"graphql:role:user", "graphql:role:me"},
+		},
+		{
+			name:      "duplicate in request",
+			requested: []string{"openid", "openid", "email"},
+			selected:  []string{"openid"},
+			granted:   []string{"openid"},
+		},
+		{
+			name:      "empty selection",
+			requested: []string{"openid"},
+			selected:  []string{},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: "Scope selection must not be empty: []",
+			},
+		},
+		{
+			name:      "duplicate selection",
+			requested: []string{"openid"},
+			selected:  []string{"openid", "openid"},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: `Duplicate scope "openid"`,
+			},
+		},
+		{
+			name:      "not requested",
+			requested: []string{"openid"},
+			selected:  []string{"email"},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: `Scope "email" was not requested`,
+			},
+		},
+		{
+			name:      "unknown scope",
+			requested: []string{"openid"},
+			selected:  []string{"unknown"},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: `Scope "unknown" was not requested`,
+			},
+		},
+		{
+			name:      "empty scope",
+			requested: []string{"openid"},
+			selected:  []string{""},
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: `Scope "" was not requested`,
+			},
+		},
+		{
+			name:          "completion race",
+			requested:     []string{"openid"},
+			selected:      []string{"openid"},
+			granted:       []string{"openid"},
+			completionErr: pgx.ErrNoRows,
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: "Authorization request already completed",
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			db := mock.NewMockDBClient(ctrl)
+			signer := mock.NewMockSigner(ctrl)
+			requestID, userID := uuid.New(), uuid.New()
+			db.EXPECT().
+				GetOAuth2AuthRequest(gomock.Any(), requestID).
+				Return(sql.AuthOauth2AuthRequest{
+					ID:          requestID,
+					Scopes:      tc.requested,
+					RedirectUri: "https://example.com/callback",
+					ExpiresAt:   sql.TimestampTz(time.Now().Add(time.Hour)),
+				}, nil)
+
+			if tc.granted != nil {
+				db.EXPECT().CompleteOAuth2LoginAndInsertCode(gomock.Any(), gomock.Any()).
+					DoAndReturn(func(_ context.Context, params sql.CompleteOAuth2LoginAndInsertCodeParams) (sql.AuthOauth2AuthorizationCode, error) {
+						if diff := cmp.Diff(tc.granted, params.Scopes); diff != "" {
+							t.Errorf("scopes mismatch (-want +got):\n%s", diff)
+						}
+
+						if params.ID != sql.UUID(requestID) || params.UserID != sql.UUID(userID) ||
+							params.CodeHash.String == "" {
+							t.Errorf("unexpected completion parameters: %v", params)
+						}
+
+						return sql.AuthOauth2AuthorizationCode{}, tc.completionErr
+					})
+			}
+
+			if tc.expectedErr == nil {
+				signer.EXPECT().Issuer().Return("https://auth.example.com")
+			}
+
+			provider := oauth2.NewProvider(db, signer, nil, nil, oauth2.Config{}, nil)
+
+			resp, oauthErr := provider.CompleteLogin(
+				t.Context(),
+				requestID,
+				userID,
+				tc.selected,
+				slog.Default(),
+			)
+			if diff := cmp.Diff(tc.expectedErr, oauthErr); diff != "" {
+				t.Errorf("error mismatch (-want +got):\n%s", diff)
+			}
+
+			if tc.expectedErr != nil && resp != nil {
+				t.Errorf("expected no response, got %v", resp)
+			}
+
+			if tc.expectedErr == nil && (resp == nil || resp.RedirectUri == "") {
+				t.Fatal("expected redirect URI")
+			}
 		})
 	}
 }

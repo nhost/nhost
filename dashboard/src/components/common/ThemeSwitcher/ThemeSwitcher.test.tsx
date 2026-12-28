@@ -1,10 +1,10 @@
 import { vi } from 'vitest';
-import { ThemeSwitcher } from '@/components/common/ThemeSwitcher';
 import {
   type ThemePreference,
   ThemePreferenceContext,
 } from '@/providers/Theme';
 import { render, screen, TestUserEvent } from '@/tests/testUtils';
+import { ThemeSwitcher } from './index';
 
 function renderThemeSwitcher(themePreference: ThemePreference = 'system') {
   const setThemePreference = vi.fn();

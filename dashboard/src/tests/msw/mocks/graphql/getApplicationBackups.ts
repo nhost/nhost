@@ -1,5 +1,5 @@
 import { HttpResponse } from 'msw';
-import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
+import nhostGraphQLLink from './nhostGraphQLLink';
 
 export const MOCK_BACKUP_ID = 'backup-1';
 

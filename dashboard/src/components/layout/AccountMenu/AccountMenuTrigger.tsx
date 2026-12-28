@@ -1,9 +1,9 @@
 import { UserIcon } from 'lucide-react';
 import type { Ref } from 'react';
-import UserAvatar from '@/components/layout/AccountMenu/UserAvatar';
 import { Button } from '@/components/ui/v3/button';
 import { PopoverTrigger } from '@/components/ui/v3/popover';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import UserAvatar from './UserAvatar';
 
 export interface AccountMenuTriggerProps {
   triggerRef?: Ref<HTMLButtonElement>;

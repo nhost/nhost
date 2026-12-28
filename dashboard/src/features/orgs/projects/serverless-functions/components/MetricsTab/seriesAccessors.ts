@@ -1,8 +1,5 @@
 import type { SeriesAccessors } from '@/features/orgs/projects/common/metrics/types';
-import {
-  colorForMethod,
-  colorForStatus,
-} from '@/features/orgs/projects/serverless-functions/components/MetricsTab/constants';
+import { colorForMethod, colorForStatus } from './constants';
 
 // Every metric we query with `groupBy: [METHOD]` comes back as one series per
 // method with a `method` label — the range metrics and the response-time

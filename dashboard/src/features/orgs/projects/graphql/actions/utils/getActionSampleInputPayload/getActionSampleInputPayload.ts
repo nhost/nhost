@@ -7,11 +7,7 @@ const maxInputObjectDepth = 5;
 const numericTypenames = new Set(['Int', 'Float', 'BigInt']);
 
 type SampleValue =
-  | string
-  | number
-  | boolean
-  | SampleValue[]
-  | { [key: string]: SampleValue };
+  string | number | boolean | SampleValue[] | { [key: string]: SampleValue };
 
 function generateSampleValue(
   wrappedType: string,

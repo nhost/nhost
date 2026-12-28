@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FetchError } from '@nhost/nhost-js/fetch';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -5,7 +6,6 @@ import { Lock } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import toast from 'react-hot-toast';
 import { Form } from '@/components/form/Form';
 import { FormInput } from '@/components/form/FormInput';
 import { FormSelect } from '@/components/form/FormSelect';
@@ -39,21 +39,12 @@ import { Spinner } from '@/components/ui/v3/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/v3/toggle-group';
 import { SubscriptionPlan } from '@/features/orgs/components/billing/SubscriptionPlan';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import DraftAttachments from '@/features/support/components/DraftAttachments';
-import SeverityPlanHelp from '@/features/support/components/SeverityPlanHelp';
-import {
-  SupportBreadcrumb,
-  SupportError,
-} from '@/features/support/components/SupportArea';
-import SupportMarkdownEditor from '@/features/support/components/SupportMarkdownEditor';
-import { TicketSeverity } from '@/features/support/components/TicketBadges';
 import { useSupportAttachmentDraft } from '@/features/support/hooks/useSupportAttachmentDraft';
 import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   attachmentValidationError,
-  SUPPORT_ATTACHMENT_TOKEN_PATTERN,
-  supportAttachmentId,
   supportAttachmentIds,
+  withoutSupportAttachments,
 } from '@/features/support/utils/attachments';
 import { SERVICE_ICONS } from '@/features/support/utils/service-icons';
 import {
@@ -73,6 +64,14 @@ import {
   SupportSeverities_Enum,
 } from '@/generated/graphql';
 import { cn } from '@/lib/utils';
+import { showErrorToast } from '@/utils/toast';
+import DraftAttachments from './DraftAttachments';
+import SeverityPlanHelp from './SeverityPlanHelp';
+import { SupportBreadcrumb, SupportError } from './SupportArea';
+import SupportMarkdownEditor, {
+  type SupportMarkdownEditorHandle,
+} from './SupportMarkdownEditor';
+import { TicketSeverity } from './TicketBadges';
 
 const severityHints = {
   low: 'Question or minor issue',
@@ -98,6 +97,8 @@ export default function NewTicket() {
   return <NewTicketForm key={user?.id ?? 'signed-out'} />;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function NewTicketForm() {
   const router = useRouter();
   const client = useQueryClient();
@@ -117,6 +118,7 @@ function NewTicketForm() {
   const organizationID = form.watch('organizationID');
   const [upgradeOrgSlug, setUpgradeOrgSlug] = useState<string>();
   const organizationTrigger = useRef<HTMLButtonElement>(null);
+  const descriptionEditor = useRef<SupportMarkdownEditorHandle>(null);
   const [pendingOrganization, setPendingOrganization] = useState<string>();
   const [changingOrganization, setChangingOrganization] = useState(false);
   const draft = useSupportAttachmentDraft(organizationID);
@@ -193,14 +195,13 @@ function NewTicketForm() {
       if (result === null) {
         return;
       }
-      const description = form.getValues('description');
-      const withoutAttachments = description.replace(
-        SUPPORT_ATTACHMENT_TOKEN_PATTERN,
-        (token: string, _image: string, _label: string, id: string) =>
-          supportAttachmentId(`attachment:${id}`) ? '' : token,
-      );
-      if (withoutAttachments !== description) {
-        form.setValue('description', withoutAttachments, { shouldDirty: true });
+      // A failed organizations refetch can unmount the editor during discard.
+      if (!descriptionEditor.current?.removeAllAttachments()) {
+        const description = form.getValues('description');
+        const cleaned = withoutSupportAttachments(description);
+        if (cleaned !== description) {
+          form.setValue('description', cleaned, { shouldDirty: true });
+        }
       }
       changeOrganization(pendingOrganization);
     } finally {
@@ -246,6 +247,8 @@ function NewTicketForm() {
     }
   }, [selectedOrganization, form]);
   const create = useMutation({
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     mutationFn: async ({ attachments: _, ...values }: TicketFormValues) => {
       const organization = organizations.data?.organizations.find(
         (candidate) => candidate.id === values.organizationID,
@@ -346,7 +349,7 @@ function NewTicketForm() {
   }
 
   return (
-    <div className="space-y-6 p-5 sm:p-8">
+    <div className="space-y-6 p-5 pb-24 sm:p-8 sm:pb-24">
       <SupportBreadcrumb currentPage="New ticket" />
       <header>
         <h1 className="font-semibold text-2xl">New ticket</h1>
@@ -508,6 +511,7 @@ function NewTicketForm() {
                       <FormField
                         control={form.control}
                         name="severity"
+                        // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Severity</FormLabel>
@@ -526,6 +530,8 @@ function NewTicketForm() {
                                 ref={field.ref}
                                 className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4"
                               >
+                                {/** biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
+                                {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
                                 {SEVERITIES.map((severity) => {
                                   const locked =
                                     !selectedOrganization ||
@@ -725,6 +731,7 @@ function NewTicketForm() {
                         }
                       />
                       <SupportMarkdownEditor
+                        ref={descriptionEditor}
                         control={form.control}
                         name="description"
                         label="Description"
@@ -762,7 +769,7 @@ function NewTicketForm() {
                           for (const file of files) {
                             const error = attachmentValidationError(file);
                             if (error) {
-                              toast.error(error);
+                              showErrorToast(error);
                             } else {
                               hasValidFile = true;
                             }

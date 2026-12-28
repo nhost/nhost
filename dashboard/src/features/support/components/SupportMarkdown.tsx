@@ -1,15 +1,16 @@
 import { memo, useMemo } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import SupportEditorAttachment from '@/features/support/components/SupportEditorAttachment';
 import { useSupportTicketAttachmentList } from '@/features/support/hooks/useSupportTicketAttachments';
 import { supportAttachmentId } from '@/features/support/utils/attachments';
+import SupportEditorAttachment from './SupportEditorAttachment';
 
 interface SupportMarkdownProps {
   children: string;
   ticketId?: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function SupportMarkdown({ children, ticketId }: SupportMarkdownProps) {
   // Messages mount as replies arrive; the list itself stays current through
   // the ticket subscription, so mounting a message doesn't refetch it.

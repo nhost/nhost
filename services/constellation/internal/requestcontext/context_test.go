@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 )
 
@@ -99,3 +100,28 @@ func TestClientHeadersFromContext(t *testing.T) {
 // Compile-time guard that the helper signature we rely on actually accepts
 // context.Context (rather than only *gin.Context or vice versa).
 var _ func(context.Context) http.Header = requestcontext.ClientHeadersFromContext
+
+func TestMutationSessionFromContext(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	if _, ok := requestcontext.MutationSessionFromContext(ctx); ok {
+		t.Fatal("unexpected mutation session on the parent context")
+	}
+
+	want := requestcontext.MutationSession{
+		Role:      "user",
+		Variables: map[string]any{"x-hasura-user-id": "42"},
+	}
+
+	got, ok := requestcontext.MutationSessionFromContext(
+		requestcontext.MutationSessionToContext(ctx, want),
+	)
+	if !ok {
+		t.Fatal("missing mutation session")
+	}
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("mutation session (-want +got): %s", diff)
+	}
+}

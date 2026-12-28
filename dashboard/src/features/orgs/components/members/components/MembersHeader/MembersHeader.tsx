@@ -35,13 +35,13 @@ import {
   errorMessageIncludes,
   getViolatedConstraint,
 } from '@/utils/databaseErrors';
-import { discordAnnounce } from '@/utils/discordAnnounce';
 
 const sendInviteFormSchema = z.object({
   email: z.string().email(),
   role: z.nativeEnum(Organization_Members_Role_Enum),
 });
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function MembersHeader() {
   const { org } = useCurrentOrg();
   const isFree = org?.plan?.isFree;
@@ -114,11 +114,6 @@ export default function MembersHeader() {
           }
 
           return 'An error occurred while sending the invite. Please try again.';
-        },
-        onError: async (error) => {
-          await discordAnnounce(
-            `Error trying to invite to ${email} to Organization ${org?.name} ${error.message}`,
-          );
         },
       },
     );

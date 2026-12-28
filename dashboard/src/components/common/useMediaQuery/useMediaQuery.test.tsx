@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server';
-import { useMediaQuery } from '@/components/common/useMediaQuery';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import { useMediaQuery } from './index';
 
 function Probe({ initialValue }: { initialValue?: boolean }) {
   const isDesktop = useMediaQuery('md', { initialValue });

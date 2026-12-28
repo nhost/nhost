@@ -2,7 +2,6 @@ import { delay, HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { act } from 'react';
 import { toast } from 'react-hot-toast';
-import { NativeQueriesBrowserSidebar } from '@/features/orgs/projects/database/native-queries/components/NativeQueriesBrowserSidebar';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
   mockScrollIntoViewAndPointerCapture,
@@ -20,6 +19,7 @@ import type {
   NativeQueryAtomicMigrationStep,
   NativeQueryItem,
 } from '@/utils/hasura-api/generated/schemas';
+import { NativeQueriesBrowserSidebar } from './index';
 
 const mocks = vi.hoisted(() => ({
   routeChangeStart: undefined as VoidFunction | undefined,
@@ -55,16 +55,18 @@ vi.mock('@/generated/graphql', async (importOriginal) => {
     }),
   };
 });
-vi.mock('@uiw/react-codemirror', () => ({
-  default: ({
+vi.mock('@/components/ui/v3/code-editor', () => ({
+  CodeEditor: ({
     value,
     onChange,
+    'aria-label': ariaLabel,
   }: {
     value: string;
     onChange?: (value: string) => void;
+    'aria-label'?: string;
   }) => (
     <textarea
-      aria-label="SQL editor"
+      aria-label={ariaLabel}
       value={value}
       onChange={(event) => onChange?.(event.target.value)}
     />
@@ -572,9 +574,10 @@ describe('NativeQueriesBrowserSidebar', () => {
     await user.click(
       screen.getByRole('menuitem', { name: 'Edit permissions' }),
     );
+    await act(() => vi.dynamicImportSettled());
 
     expect(
-      await screen.findByText('Roles & Actions overview'),
+      await screen.findByRole('heading', { name: 'Roles & Actions overview' }),
     ).toBeInTheDocument();
     expect(
       within(
@@ -598,7 +601,7 @@ describe('NativeQueriesBrowserSidebar', () => {
     expect(mutationBodies).toHaveLength(0);
 
     await user.type(
-      screen.getByLabelText('SQL editor'),
+      screen.getByRole('textbox', { name: 'SQL' }),
       'SELECT * FROM authors',
     );
     await user.click(screen.getByRole('button', { name: 'Create' }));

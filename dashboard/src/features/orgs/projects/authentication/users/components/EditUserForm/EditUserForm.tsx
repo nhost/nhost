@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
 import kebabCase from 'just-kebab-case';
@@ -100,6 +101,7 @@ export const EditUserFormValidationSchema = z.object({
 
 export type EditUserFormValues = z.infer<typeof EditUserFormValidationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditUserForm({
   location,
   user,
@@ -240,7 +242,7 @@ export default function EditUserForm({
         className="flex flex-col overflow-hidden border-t-1 lg:flex-auto lg:content-between"
         onSubmit={onSubmit}
       >
-        <div className="flex-auto divide-y overflow-y-auto">
+        <div className="relative flex-auto divide-y overflow-y-auto">
           <section className="grid grid-flow-col p-6 lg:grid-cols-7">
             <div className="col-span-6 grid grid-flow-col place-content-start items-center gap-4">
               <Avatar

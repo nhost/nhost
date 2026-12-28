@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import { SettingsPage } from '@/features/orgs/projects/common/components/settings/SettingsPage';
 import useActiveSettingsTab, {
   type SettingsTabKey,
-} from '@/features/orgs/projects/common/components/settings/SettingsTabs/hooks/useActiveSettingsTab';
+} from './hooks/useActiveSettingsTab';
 
 export interface SettingsTab {
   /** The page title, the same as the tab's sidebar link. */

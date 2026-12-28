@@ -18,6 +18,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { BaseRemoteSchemaFormValues } from './BaseRemoteSchemaForm';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function AdditionalHeadersEditor() {
   const form = useFormContext<BaseRemoteSchemaFormValues>();
   const [headerTypes, setHeaderTypes] = useState<

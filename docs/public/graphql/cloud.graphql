@@ -1,397 +1,2605 @@
-scalar Boolean
+schema {
+  query: query_root
+}
+type query_root {
+  """
+  fetch data from the table: "apps"
+  """
+  apps(
+    """
+    distinct select on columns
+    """
+    distinct_on: [apps_select_column!]
 
-scalar ConfigEmail
+    """
+    limit the number of rows returned
+    """
+    limit: Int
 
-scalar ConfigHasuraAPIs
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
 
-scalar ConfigInt32
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [apps_order_by!]
 
-scalar ConfigLocale
+    """
+    filter the rows returned
+    """
+    where: apps_bool_exp
+  ): [apps!]!
+  """
+  fetch data from the table: "apps" using primary key columns
+  """
+  app(
+    """
+    Project UUID, used as appID by configuration, logs, backups and billing operations.
+    """
+    id: uuid!
+  ): apps
+  """
+  fetch data from the table: "organizations"
+  """
+  organizations(
+    """
+    distinct select on columns
+    """
+    distinct_on: [organizations_select_column!]
 
-scalar ConfigPort
+    """
+    limit the number of rows returned
+    """
+    limit: Int
 
-scalar ConfigPostgresPreloadLibrary
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
 
-scalar ConfigUint
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [organizations_order_by!]
 
-scalar ConfigUint32
+    """
+    filter the rows returned
+    """
+    where: organizations_bool_exp
+  ): [organizations!]!
+  """
+  fetch data from the table: "organizations" using primary key columns
+  """
+  organization(id: uuid!): organizations
+  """
+  fetch data from the table: "regions"
+  """
+  regions(
+    """
+    distinct select on columns
+    """
+    distinct_on: [regions_select_column!]
 
-scalar ConfigUint8
+    """
+    limit the number of rows returned
+    """
+    limit: Int
 
-scalar ConfigUrl
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
 
-scalar ConfigUserRole
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [regions_order_by!]
 
-scalar Float
+    """
+    filter the rows returned
+    """
+    where: regions_bool_exp
+  ): [regions!]!
+  """
+  Read project settings. Start with resolve: false to keep secret placeholders. Resolving can
+  expose credentials. Use updateConfig to patch selected settings.
+  """
+  config(appID: uuid!,
+    """
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
+    """
+    resolve: Boolean!
+  ): ConfigConfig
+}
+"""
+Project service settings. Read unresolved values before changing configuration.
+"""
+type ConfigConfig {
+  """
+  AI service settings for agents and automatic embeddings.
+  """
+  ai: ConfigAI
+  """
+  Configuration for auth service
+  """
+  auth: ConfigAuth
+  """
+  Experimental configuration for unreleased services. Subject to breaking changes.
+  """
+  experimental: ConfigExperimental
+  """
+  Configuration for functions service
+  """
+  functions: ConfigFunctions
+  """
+  Global configuration that applies to all services
+  """
+  global: ConfigGlobal
+  """
+  Advanced configuration for GraphQL
+  """
+  graphql: ConfigGraphql
+  """
+  Configuration for hasura
+  """
+  hasura: ConfigHasura!
+  """
+  Configuration for observability service
+  """
+  observability: ConfigObservability!
+  """
+  Configuration for postgres service
+  """
+  postgres: ConfigPostgres!
+  """
+  Configuration for third party providers like SMTP, SMS, etc.
+  """
+  provider: ConfigProvider
+  """
+  Configuration for storage service
+  """
+  storage: ConfigStorage
+}
+"""
+select columns of table "app_state_history"
+"""
+enum appStateHistory_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  appId
+  """
+  Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved.
+  """
+  stateId
+  """
+  Optional transition details or failure reason. Check this when stateId is 8.
+  """
+  message
+  """
+  column name
+  """
+  createdAt
+}
+"""
+An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+"""
+type apps {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
+  id: uuid!
+  createdAt: timestamptz!
+  updatedAt: timestamptz!
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
+  name: String!
+  """
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+  """
+  slug: String!
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
+  githubRepositoryId: uuid
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
+  subdomain: String!
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
+  repositoryProductionBranch: String!
+  metadataFunctions(
+    """
+    JSON select path
+    """
+    path: String
+  ): jsonb!
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
+  desiredState: Int!
+  creatorUserId: uuid
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
+  nhostBaseFolder: String!
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
+  isLocked: Boolean
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
+  isLockedReason: String
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
+  organizationID: uuid!
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
+  automaticDeploys: Boolean!
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
+  parentAppId: uuid
+  branchSourceType: branchSourceTypes_enum
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
+  branchSourceId: String
+  """
+  An object relationship
+  """
+  creator: users
+  """
+  An object relationship
+  """
+  githubRepository: githubRepositories
+  """
+  An object relationship
+  """
+  organization: organizations!
+  """
+  An object relationship
+  """
+  parentApp: apps
+  """
+  An object relationship
+  """
+  region: regions!
+  """
+  An array relationship
+  """
+  appStates(
+    """
+    distinct select on columns
+    """
+    distinct_on: [appStateHistory_select_column!]
 
-scalar Int
+    """
+    limit the number of rows returned
+    """
+    limit: Int
 
-scalar String
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
 
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [appStateHistory_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: appStateHistory_bool_exp
+  ): [appStateHistory!]!
+  """
+  An array relationship
+  """
+  backups(
+    """
+    distinct select on columns
+    """
+    distinct_on: [backups_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [backups_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: backups_bool_exp
+  ): [backups!]!
+  """
+  An array relationship
+  """
+  billingTimeBasedUsages(
+    """
+    distinct select on columns
+    """
+    distinct_on: [billing_time_based_usage_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [billing_time_based_usage_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: billing_time_based_usage_bool_exp
+  ): [billing_time_based_usage!]!
+  """
+  An array relationship
+  """
+  branchApps(
+    """
+    distinct select on columns
+    """
+    distinct_on: [apps_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [apps_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: apps_bool_exp
+  ): [apps!]!
+  """
+  An array relationship
+  """
+  deployments(
+    """
+    distinct select on columns
+    """
+    distinct_on: [deployments_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [deployments_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: deployments_bool_exp
+  ): [deployments!]!
+  """
+  An array relationship
+  """
+  featureFlags(
+    """
+    distinct select on columns
+    """
+    distinct_on: [featureFlags_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [featureFlags_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: featureFlags_bool_exp
+  ): [featureFlags!]!
+  """
+  An array relationship
+  """
+  pipelineRuns(
+    """
+    distinct select on columns
+    """
+    distinct_on: [pipelineRuns_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [pipelineRuns_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: pipelineRuns_bool_exp
+  ): [pipelineRuns!]!
+  """
+  An array relationship
+  """
+  runServices(
+    """
+    distinct select on columns
+    """
+    distinct_on: [run_service_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [run_service_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: run_service_bool_exp
+  ): [run_service!]!
+  """
+  An aggregate relationship
+  """
+  runServices_aggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [run_service_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [run_service_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: run_service_bool_exp
+  ): run_service_aggregate!
+  """
+  Read project secrets. Select names only unless values are required. Do not print secret values
+  or include them in logs.
+  """
+  appSecrets: [ConfigEnvironmentVariable!]!
+  """
+  Read project settings. Start with resolve: false to keep secret placeholders. Resolving can
+  expose credentials. Use updateConfig to patch selected settings.
+  """
+  config(
+    """
+    False returns stored values with secret references intact. Unset fields can be null.
+    True substitutes secrets and applies available defaults.
+    """
+    resolve: Boolean!
+  ): ConfigConfig
+  """
+  Read platform-managed settings for a project. For user-configurable service settings use config
+  instead.
+  """
+  systemConfig: ConfigSystemConfig
+}
+"""
+Boolean expression to filter rows from the table "apps". All fields are combined with a logical 'AND'.
+"""
+input apps_bool_exp {
+  _and: [apps_bool_exp!]
+  _not: apps_bool_exp
+  _or: [apps_bool_exp!]
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
+  id: uuid_comparison_exp
+  createdAt: timestamptz_comparison_exp
+  updatedAt: timestamptz_comparison_exp
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
+  name: String_comparison_exp
+  """
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+  """
+  slug: String_comparison_exp
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
+  githubRepositoryId: uuid_comparison_exp
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
+  subdomain: String_comparison_exp
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
+  repositoryProductionBranch: String_comparison_exp
+  metadataFunctions: jsonb_comparison_exp
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
+  desiredState: Int_comparison_exp
+  creatorUserId: uuid_comparison_exp
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
+  nhostBaseFolder: String_comparison_exp
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
+  isLocked: Boolean_comparison_exp
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
+  isLockedReason: String_comparison_exp
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
+  organizationID: uuid_comparison_exp
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
+  automaticDeploys: Boolean_comparison_exp
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
+  parentAppId: uuid_comparison_exp
+  branchSourceType: branchSourceTypes_enum_comparison_exp
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
+  branchSourceId: String_comparison_exp
+  creator: users_bool_exp
+  githubRepository: githubRepositories_bool_exp
+  organization: organizations_bool_exp
+  parentApp: apps_bool_exp
+  region: regions_bool_exp
+  appStates: appStateHistory_bool_exp
+  backups: backups_bool_exp
+  billingTimeBasedUsages: billing_time_based_usage_bool_exp
+  branchApps: apps_bool_exp
+  deployments: deployments_bool_exp
+  featureFlags: featureFlags_bool_exp
+  pipelineRuns: pipelineRuns_bool_exp
+  runServices: run_service_bool_exp
+  runServices_aggregate: run_service_aggregate_bool_exp
+}
+"""
+Ordering options when selecting data from "apps".
+"""
+input apps_order_by {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
+  id: order_by
+  createdAt: order_by
+  updatedAt: order_by
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
+  name: order_by
+  """
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+  """
+  slug: order_by
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
+  githubRepositoryId: order_by
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
+  subdomain: order_by
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
+  repositoryProductionBranch: order_by
+  metadataFunctions: order_by
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
+  desiredState: order_by
+  creatorUserId: order_by
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
+  nhostBaseFolder: order_by
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
+  isLocked: order_by
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
+  isLockedReason: order_by
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
+  organizationID: order_by
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
+  automaticDeploys: order_by
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
+  parentAppId: order_by
+  branchSourceType: order_by
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
+  branchSourceId: order_by
+  creator: users_order_by
+  githubRepository: githubRepositories_order_by
+  organization: organizations_order_by
+  parentApp: apps_order_by
+  region: regions_order_by
+  appStates_aggregate: appStateHistory_aggregate_order_by
+  backups_aggregate: backups_aggregate_order_by
+  billingTimeBasedUsages_aggregate: billing_time_based_usage_aggregate_order_by
+  branchApps_aggregate: apps_aggregate_order_by
+  deployments_aggregate: deployments_aggregate_order_by
+  featureFlags_aggregate: featureFlags_aggregate_order_by
+  pipelineRuns_aggregate: pipelineRuns_aggregate_order_by
+  runServices_aggregate: run_service_aggregate_order_by
+}
+"""
+select columns of table "apps"
+"""
+enum apps_select_column {
+  """
+  Project UUID, used as appID by configuration, logs, backups and billing operations.
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  updatedAt
+  """
+  Display name of the project (1–32 characters). Renaming does not change the subdomain.
+  """
+  name
+  """
+  Project label (1–32 characters). Not unique. Identify the project by subdomain or ID.
+  """
+  slug
+  """
+  Linked GitHub repository record. Use connectGithubRepo to link a repository.
+  """
+  githubRepositoryId
+  """
+  Unique project identifier in service URLs. This is not the project UUID, name or slug.
+  """
+  subdomain
+  """
+  Git branch to deploy from the linked repository. Defaults to main.
+  """
+  repositoryProductionBranch
+  """
+  column name
+  """
+  metadataFunctions
+  """
+  Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project.
+  """
+  desiredState
+  """
+  column name
+  """
+  creatorUserId
+  """
+  Repository-relative project directory containing the nhost folder. Defaults to the repository root.
+  """
+  nhostBaseFolder
+  """
+  Locked projects cannot be changed or deleted. Check isLockedReason before retrying.
+  """
+  isLocked
+  """
+  Explanation of a project restriction. A reason alone does not establish that the project is locked.
+  """
+  isLockedReason
+  """
+  Owning organization. Use billingTransferApp for a transfer, not a row update.
+  """
+  organizationID
+  """
+  Whether pushes to the configured branch automatically trigger deployments.
+  """
+  automaticDeploys
+  """
+  Parent project for a branch project. Null for a standalone project.
+  """
+  parentAppId
+  """
+  column name
+  """
+  branchSourceType
+  """
+  Identifier of the branch source, interpreted according to branchSourceType.
+  """
+  branchSourceId
+}
+"""
+select columns of table "backups"
+"""
+enum backups_select_column {
+  """
+  Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name.
+  """
+  id
+  """
+  column name
+  """
+  appId
+  """
+  Backup size in bytes.
+  """
+  size
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  completedAt
+  """
+  Check for successful completion before restoring. Inspect failureReason on failure.
+  """
+  status
+  """
+  column name
+  """
+  failureReason
+  """
+  column name
+  """
+  expireCondition
+}
+"""
+select columns of table "billing.time_based_usage"
+"""
+enum billing_time_based_usage_select_column {
+  """
+  column name
+  """
+  appID
+  """
+  Current billable quantity in product-specific units; reports integrate this quantity over minutes. Not physical inventory.
+  """
+  value
+  """
+  column name
+  """
+  organizationID
+  """
+  column name
+  """
+  productType
+}
+enum branchSourceTypes_enum {
+  """
+  Branch created from a GitHub pull request
+  """
+  github_pull_request
+}
+"""
+select columns of table "deployments"
+"""
+enum deployments_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  commitSHA
+  """
+  column name
+  """
+  deploymentStartedAt
+  """
+  column name
+  """
+  deploymentStatus
+  """
+  column name
+  """
+  deploymentEndedAt
+  """
+  column name
+  """
+  migrationsStartedAt
+  """
+  column name
+  """
+  migrationsStatus
+  """
+  column name
+  """
+  migrationsEndedAt
+  """
+  column name
+  """
+  metadataStartedAt
+  """
+  column name
+  """
+  metadataStatus
+  """
+  column name
+  """
+  metadataEndedAt
+  """
+  column name
+  """
+  functionsStartedAt
+  """
+  column name
+  """
+  functionsStatus
+  """
+  column name
+  """
+  functionsEndedAt
+  """
+  column name
+  """
+  appId
+  """
+  column name
+  """
+  commitUserName
+  """
+  column name
+  """
+  commitUserAvatarUrl
+  """
+  column name
+  """
+  commitMessage
+  """
+  column name
+  """
+  createdAt
+}
+"""
+select columns of table "feature_flags"
+"""
+enum featureFlags_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  name
+  """
+  column name
+  """
+  appId
+  """
+  column name
+  """
+  value
+  """
+  column name
+  """
+  description
+}
 scalar jsonb
+"""
+column ordering options
+"""
+enum order_by {
+  """
+  in ascending order, nulls last
+  """
+  asc
+  """
+  in ascending order, nulls first
+  """
+  asc_nulls_first
+  """
+  in ascending order, nulls last
+  """
+  asc_nulls_last
+  """
+  in descending order, nulls first
+  """
+  desc
+  """
+  in descending order, nulls first
+  """
+  desc_nulls_first
+  """
+  in descending order, nulls last
+  """
+  desc_nulls_last
+}
+enum organization_costs_thresholds_enum {
+  """
+  No threshold reached
+  """
+  NONE
+  """
+  75% of cost usage reached
+  """
+  PERCENT_075
+  """
+  90% of cost usage reached
+  """
+  PERCENT_090
+  """
+  100% of cost usage reached
+  """
+  PERCENT_100
+}
+"""
+select columns of table "organization_member_invites"
+"""
+enum organization_member_invites_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  updateAt
+  """
+  column name
+  """
+  organizationID
+  """
+  column name
+  """
+  email
+  """
+  column name
+  """
+  role
+}
+"""
+select columns of table "organization_members"
+"""
+enum organization_members_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  updatedAt
+  """
+  Organization UUID. The GraphQL field is spelled organizatonID on membership records.
+  """
+  organizatonID
+  """
+  column name
+  """
+  userID
+  """
+  column name
+  """
+  role
+}
+enum organization_status_enum {
+  """
+  Allowance for the organization has been exceeded. Allowance will be reset at the end of the month.
+  """
+  ALLOWANCE_EXCEEDED
+  """
+  Organization is cancelled. Contact support.
+  """
+  CANCELLED
+  """
+  Organization is disabled and all resources have been suspended
+  """
+  DISABLED
+  """
+  Organization is locked and changes to resources are not allowed
+  """
+  LOCKED
+  """
+  Organization is healthy
+  """
+  OK
+}
+"""
+Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest.
+"""
+type organizations {
+  id: uuid!
+  createdAt: timestamptz!
+  updatedAt: timestamptz!
+  name: String!
+  slug: String!
+  """
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
+  """
+  planID: uuid!
+  """
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+  """
+  status: organization_status_enum!
+  threshold: Int!
+  current_threshold: organization_costs_thresholds_enum!
+  """
+  An object relationship
+  """
+  plan: plans!
+  """
+  An array relationship
+  """
+  allowedPrivateRegions(
+    """
+    distinct select on columns
+    """
+    distinct_on: [regions_allowed_organization_select_column!]
 
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [regions_allowed_organization_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: regions_allowed_organization_bool_exp
+  ): [regions_allowed_organization!]!
+  """
+  An array relationship
+  """
+  apps(
+    """
+    distinct select on columns
+    """
+    distinct_on: [apps_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [apps_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: apps_bool_exp
+  ): [apps!]!
+  """
+  An array relationship
+  """
+  invites(
+    """
+    distinct select on columns
+    """
+    distinct_on: [organization_member_invites_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [organization_member_invites_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: organization_member_invites_bool_exp
+  ): [organization_member_invites!]!
+  """
+  An array relationship
+  """
+  members(
+    """
+    distinct select on columns
+    """
+    distinct_on: [organization_members_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [organization_members_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: organization_members_bool_exp
+  ): [organization_members!]!
+}
+"""
+Boolean expression to filter rows from the table "organizations". All fields are combined with a logical 'AND'.
+"""
+input organizations_bool_exp {
+  _and: [organizations_bool_exp!]
+  _not: organizations_bool_exp
+  _or: [organizations_bool_exp!]
+  id: uuid_comparison_exp
+  createdAt: timestamptz_comparison_exp
+  updatedAt: timestamptz_comparison_exp
+  name: String_comparison_exp
+  slug: String_comparison_exp
+  """
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
+  """
+  planID: uuid_comparison_exp
+  """
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+  """
+  status: organization_status_enum_comparison_exp
+  threshold: Int_comparison_exp
+  current_threshold: organization_costs_thresholds_enum_comparison_exp
+  plan: plans_bool_exp
+  allowedPrivateRegions: regions_allowed_organization_bool_exp
+  apps: apps_bool_exp
+  invites: organization_member_invites_bool_exp
+  members: organization_members_bool_exp
+}
+"""
+Ordering options when selecting data from "organizations".
+"""
+input organizations_order_by {
+  id: order_by
+  createdAt: order_by
+  updatedAt: order_by
+  name: order_by
+  slug: order_by
+  """
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
+  """
+  planID: order_by
+  """
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+  """
+  status: order_by
+  threshold: order_by
+  current_threshold: order_by
+  plan: plans_order_by
+  allowedPrivateRegions_aggregate: regions_allowed_organization_aggregate_order_by
+  apps_aggregate: apps_aggregate_order_by
+  invites_aggregate: organization_member_invites_aggregate_order_by
+  members_aggregate: organization_members_aggregate_order_by
+}
+"""
+select columns of table "organizations"
+"""
+enum organizations_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  updatedAt
+  """
+  column name
+  """
+  name
+  """
+  column name
+  """
+  slug
+  """
+  Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization.
+  """
+  planID
+  """
+  Organization-wide operating status. Restrictions can prevent project creation, transfer or resume.
+  """
+  status
+  """
+  column name
+  """
+  threshold
+  """
+  column name
+  """
+  current_threshold
+}
+"""
+select columns of table "pipeline_runs"
+"""
+enum pipelineRuns_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  updatedAt
+  """
+  column name
+  """
+  name
+  """
+  column name
+  """
+  startedAt
+  """
+  column name
+  """
+  endedAt
+  """
+  column name
+  """
+  status
+  """
+  Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case.
+  """
+  input
+  """
+  Progress details within the current pipeline status.
+  """
+  substatus
+  """
+  column name
+  """
+  metadata
+  """
+  column name
+  """
+  appId
+}
+enum region_type_enum {
+  """
+  Private region available to selected organizations
+  """
+  private
+  """
+  Public region available to all Nhost projects
+  """
+  public
+}
+"""
+Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name.
+"""
+type regions {
+  id: uuid!
+  city: String!
+  countryCode: String!
+  isGdprCompliant: Boolean!
+  awsName: String!
+  """
+  Whether the region is open for provisioning new projects.
+  """
+  active: Boolean!
+  type: region_type_enum!
+  description: String
+  """
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+  """
+  domain: String!
+  name: String!
+  """
+  An object relationship
+  """
+  country: countries!
+  """
+  An array relationship
+  """
+  allowedOrganizations(
+    """
+    distinct select on columns
+    """
+    distinct_on: [regions_allowed_organization_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [regions_allowed_organization_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: regions_allowed_organization_bool_exp
+  ): [regions_allowed_organization!]!
+  """
+  An array relationship
+  """
+  apps(
+    """
+    distinct select on columns
+    """
+    distinct_on: [apps_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [apps_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: apps_bool_exp
+  ): [apps!]!
+}
+"""
+select columns of table "regions_allowed_organization"
+"""
+enum regions_allowed_organization_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  updatedAt
+  """
+  column name
+  """
+  description
+  """
+  column name
+  """
+  regionID
+  """
+  column name
+  """
+  organizationID
+}
+"""
+Boolean expression to filter rows from the table "regions". All fields are combined with a logical 'AND'.
+"""
+input regions_bool_exp {
+  _and: [regions_bool_exp!]
+  _not: regions_bool_exp
+  _or: [regions_bool_exp!]
+  id: uuid_comparison_exp
+  city: String_comparison_exp
+  countryCode: String_comparison_exp
+  isGdprCompliant: Boolean_comparison_exp
+  awsName: String_comparison_exp
+  """
+  Whether the region is open for provisioning new projects.
+  """
+  active: Boolean_comparison_exp
+  type: region_type_enum_comparison_exp
+  description: String_comparison_exp
+  """
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+  """
+  domain: String_comparison_exp
+  name: String_comparison_exp
+  country: countries_bool_exp
+  allowedOrganizations: regions_allowed_organization_bool_exp
+  apps: apps_bool_exp
+}
+"""
+Ordering options when selecting data from "regions".
+"""
+input regions_order_by {
+  id: order_by
+  city: order_by
+  countryCode: order_by
+  isGdprCompliant: order_by
+  awsName: order_by
+  """
+  Whether the region is open for provisioning new projects.
+  """
+  active: order_by
+  type: order_by
+  description: order_by
+  """
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+  """
+  domain: order_by
+  name: order_by
+  country: countries_order_by
+  allowedOrganizations_aggregate: regions_allowed_organization_aggregate_order_by
+  apps_aggregate: apps_aggregate_order_by
+}
+"""
+select columns of table "regions"
+"""
+enum regions_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  city
+  """
+  column name
+  """
+  countryCode
+  """
+  column name
+  """
+  isGdprCompliant
+  """
+  column name
+  """
+  awsName
+  """
+  Whether the region is open for provisioning new projects.
+  """
+  active
+  """
+  column name
+  """
+  type
+  """
+  column name
+  """
+  description
+  """
+  Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region.
+  """
+  domain
+  """
+  column name
+  """
+  name
+}
+"""
+select columns of table "run_service"
+"""
+enum run_service_select_column {
+  """
+  Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain.
+  """
+  id
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  updatedAt
+  """
+  column name
+  """
+  appID
+  """
+  column name
+  """
+  subdomain
+}
 scalar timestamptz
-
 scalar uuid
-
 type ConfigAI {
+  """
+  Automatic embeddings generation settings.
+  """
   autoEmbeddings: ConfigAIAutoEmbeddings
+  """
+  OpenAI API configuration.
+  """
   openai: ConfigAIOpenai!
+  """
+  Compute resources and scaling for the service.
+  """
   resources: ConfigAIResources!
+  """
+  Version of the service image to deploy.
+  """
   version: String
+  """
+  Secret used to authenticate webhook calls.
+  """
   webhookSecret: String!
 }
-
+"""
+Automatic embeddings generation settings.
+"""
 type ConfigAIAutoEmbeddings {
+  """
+  How often, in minutes, embeddings are synchronized.
+  """
   synchPeriodMinutes: ConfigUint32
 }
-
+"""
+OpenAI API configuration.
+"""
 type ConfigAIOpenai {
+  """
+  API key used to authenticate with the service.
+  """
   apiKey: String!
+  """
+  Organization identifier for the provider.
+  """
   organization: String
 }
-
+"""
+Compute resources and scaling for the service.
+"""
 type ConfigAIResources {
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigComputeResources!
 }
-
+"""
+Configuration for auth service
+You can find more information about the configuration here:
+https://github.com/nhost/hasura-auth/blob/main/docs/environment-variables.md
+"""
 type ConfigAuth {
+  """
+  Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+  and provider-state tokens, and requires when validating them.
+  When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+  `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+  Keep it equal to the `audience` of any Hasura JWT secret.
+  """
+  audience: String
+  """
+  Settings for elevated-privilege operations.
+  """
   elevatedPrivileges: ConfigAuthElevatedPrivileges
+  """
+  Available authentication methods.
+  """
   method: ConfigAuthMethod
+  """
+  Miscellaneous authentication settings.
+  """
   misc: ConfigAuthMisc
+  """
+  Settings for acting as an OAuth 2.0 provider.
+  """
   oauth2Provider: ConfigAuthOauth2Provider
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigAuthRateLimit
+  """
+  Allowed post-authentication redirect URLs.
+  """
   redirections: ConfigAuthRedirections
+  """
+  Resources for the service
+  """
   resources: ConfigResources
+  """
+  Access and refresh token settings.
+  """
   session: ConfigAuthSession
+  """
+  User sign-up settings.
+  """
   signUp: ConfigAuthSignUp
+  """
+  Time-based one-time password (TOTP) authentication.
+  """
   totp: ConfigAuthTotp
+  """
+  Default settings applied to users.
+  """
   user: ConfigAuthUser
+  """
+  Version of auth, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/hasura-auth/tags
+
+  Releases:
+
+  https://github.com/nhost/hasura-auth/releases
+  """
   version: String
 }
-
+"""
+Settings for elevated-privilege operations.
+"""
 type ConfigAuthElevatedPrivileges {
+  """
+  How elevated privileges are granted.
+  """
   mode: String
 }
-
+"""
+Available authentication methods.
+"""
 type ConfigAuthMethod {
+  """
+  Anonymous (guest) sign-in.
+  """
   anonymous: ConfigAuthMethodAnonymous
+  """
+  Email and password sign-in.
+  """
   emailPassword: ConfigAuthMethodEmailPassword
+  """
+  Passwordless sign-in via email magic link.
+  """
   emailPasswordless: ConfigAuthMethodEmailPasswordless
+  """
+  OAuth social sign-in providers.
+  """
   oauth: ConfigAuthMethodOauth
+  """
+  Custom OpenID Connect sign-in providers.
+  """
+  oidc: [ConfigOIDCProvider!]
+  """
+  One-time password (OTP) sign-in.
+  """
   otp: ConfigAuthMethodOtp
+  """
+  Passwordless sign-in via SMS.
+  Deprecated: use otp.sms instead. The two flags remain independent in
+  config; their values are OR-ed only when generating hasura-auth environment
+  variables.
+  """
   smsPasswordless: ConfigAuthMethodSmsPasswordless
+  """
+  WebAuthn / passkey sign-in.
+  """
   webauthn: ConfigAuthMethodWebauthn
 }
-
+"""
+Anonymous (guest) sign-in.
+"""
 type ConfigAuthMethodAnonymous {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
-
+"""
+Email and password sign-in.
+"""
 type ConfigAuthMethodEmailPassword {
+  """
+  Require users to verify their email before signing in.
+  """
   emailVerificationRequired: Boolean
+  """
+  Reject passwords found in known data breaches (Have I Been Pwned).
+  """
   hibpEnabled: Boolean
+  """
+  Minimum allowed password length.
+  """
   passwordMinLength: ConfigUint8
 }
-
+"""
+Passwordless sign-in via email magic link.
+"""
 type ConfigAuthMethodEmailPasswordless {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
-
+"""
+OAuth social sign-in providers.
+"""
 type ConfigAuthMethodOauth {
+  """
+  Apple OAuth provider.
+  """
   apple: ConfigAuthMethodOauthApple
+  """
+  Azure AD OAuth provider.
+  """
   azuread: ConfigAuthMethodOauthAzuread
+  """
+  Bitbucket OAuth provider.
+  """
   bitbucket: ConfigStandardOauthProvider
+  """
+  Discord OAuth provider.
+  """
   discord: ConfigStandardOauthProviderWithScope
+  """
+  Microsoft Entra ID OAuth provider.
+  """
   entraid: ConfigAuthMethodOauthEntraid
+  """
+  Facebook OAuth provider.
+  """
   facebook: ConfigStandardOauthProviderWithScope
+  """
+  GitHub OAuth provider.
+  """
   github: ConfigStandardOauthProviderWithScope
+  """
+  GitLab OAuth provider.
+  """
   gitlab: ConfigStandardOauthProviderWithScope
+  """
+  Google OAuth provider.
+  """
   google: ConfigStandardOauthProviderWithScope
+  """
+  LinkedIn OAuth provider.
+  """
   linkedin: ConfigStandardOauthProviderWithScope
+  """
+  Spotify OAuth provider.
+  """
   spotify: ConfigStandardOauthProviderWithScope
+  """
+  Strava OAuth provider.
+  """
   strava: ConfigStandardOauthProviderWithScope
+  """
+  Twitch OAuth provider.
+  """
   twitch: ConfigStandardOauthProviderWithScope
+  """
+  Twitter (X) OAuth provider.
+  """
   twitter: ConfigAuthMethodOauthTwitter
+  """
+  Microsoft account (Windows Live) OAuth provider.
+  """
   windowslive: ConfigStandardOauthProviderWithScope
+  """
+  WorkOS OAuth provider.
+  """
   workos: ConfigAuthMethodOauthWorkos
 }
-
+"""
+Apple OAuth provider.
+"""
 type ConfigAuthMethodOauthApple {
+  """
+  Expected audience claim for the provider's tokens.
+  """
   audience: String
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Apple key ID.
+  """
   keyId: String
+  """
+  Apple private key.
+  """
   privateKey: String
+  """
+  OAuth scopes requested from the provider.
+  """
   scope: [String!]
+  """
+  Apple team ID.
+  """
   teamId: String
 }
-
+"""
+Azure AD OAuth provider.
+"""
 type ConfigAuthMethodOauthAzuread {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Directory (tenant) ID for the provider.
+  """
   tenant: String
 }
-
+"""
+Microsoft Entra ID OAuth provider.
+"""
 type ConfigAuthMethodOauthEntraid {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Directory (tenant) ID for the provider.
+  """
   tenant: String
 }
-
+"""
+Twitter (X) OAuth provider.
+"""
 type ConfigAuthMethodOauthTwitter {
+  """
+  Twitter (X) consumer key.
+  """
   consumerKey: String
+  """
+  Twitter (X) consumer secret.
+  """
   consumerSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
-
+"""
+WorkOS OAuth provider.
+"""
 type ConfigAuthMethodOauthWorkos {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Specific connection to use for the provider.
+  """
   connection: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  Organization identifier for the provider.
+  """
   organization: String
 }
-
+"""
+One-time password (OTP) sign-in.
+"""
 type ConfigAuthMethodOtp {
+  """
+  Enable one-time-password sign-in over email.
+  """
   email: ConfigAuthMethodOtpEmail
+  """
+  Enable one-time-password over SMS, for passwordless sign-in and
+  session elevation.
+  """
+  sms: ConfigAuthMethodOtpSms
 }
-
+"""
+Enable one-time-password sign-in over email.
+"""
 type ConfigAuthMethodOtpEmail {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
-
+"""
+Enable one-time-password over SMS, for passwordless sign-in and
+session elevation.
+"""
+type ConfigAuthMethodOtpSms {
+  """
+  Enable this feature.
+  """
+  enabled: Boolean
+}
+"""
+Passwordless sign-in via SMS.
+Deprecated: use otp.sms instead. The two flags remain independent in
+config; their values are OR-ed only when generating hasura-auth environment
+variables.
+"""
 type ConfigAuthMethodSmsPasswordless {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
-
+"""
+WebAuthn / passkey sign-in.
+"""
 type ConfigAuthMethodWebauthn {
+  """
+  WebAuthn attestation conveyance settings.
+  """
   attestation: ConfigAuthMethodWebauthnAttestation
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  WebAuthn relying party settings.
+  """
   relyingParty: ConfigAuthMethodWebauthnRelyingParty
 }
-
+"""
+WebAuthn attestation conveyance settings.
+"""
 type ConfigAuthMethodWebauthnAttestation {
+  """
+  Timeout, in milliseconds, for WebAuthn ceremonies.
+  """
   timeout: ConfigUint32
 }
-
+"""
+WebAuthn relying party settings.
+"""
 type ConfigAuthMethodWebauthnRelyingParty {
+  """
+  Relying party identifier (typically your domain).
+  """
   id: String
+  """
+  Human-readable relying party name.
+  """
   name: String
+  """
+  Allowed origins for WebAuthn ceremonies.
+  """
   origins: [ConfigUrl!]
 }
-
+"""
+Miscellaneous authentication settings.
+"""
 type ConfigAuthMisc {
+  """
+  Hide detailed error messages from API responses.
+  """
   concealErrors: Boolean
 }
-
+"""
+Settings for acting as an OAuth 2.0 provider.
+"""
 type ConfigAuthOauth2Provider {
+  """
+  Access token settings.
+  """
   accessToken: ConfigAuthOauth2ProviderAccessToken
+  """
+  Client ID metadata document settings.
+  """
   clientIdMetadataDocument: ConfigAuthOauth2ProviderClientIdMetadataDocument
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  URL of your login page for the OAuth 2.0 authorization flow.
+  """
   loginURL: String
+  """
+  Refresh token settings.
+  """
   refreshToken: ConfigAuthOauth2ProviderRefreshToken
 }
-
+"""
+Access token settings.
+"""
 type ConfigAuthOauth2ProviderAccessToken {
+  """
+  Token lifetime, in seconds.
+  """
   expiresIn: ConfigUint32
 }
-
+"""
+Client ID metadata document settings.
+"""
 type ConfigAuthOauth2ProviderClientIdMetadataDocument {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
-
+"""
+Refresh token settings.
+"""
 type ConfigAuthOauth2ProviderRefreshToken {
+  """
+  Token lifetime, in seconds.
+  """
   expiresIn: ConfigUint32
 }
-
 type ConfigAuthRateLimit {
+  """
+  Rate limit to mitigate brute-force attacks.
+  """
   bruteForce: ConfigRateLimit
+  """
+  Rate limit for outgoing emails.
+  """
   emails: ConfigRateLimit
+  """
+  Global rate limit applied across all auth endpoints.
+  """
   global: ConfigRateLimit
+  """
+  Rate limit for OAuth 2.0 server endpoints.
+  """
   oauth2Server: ConfigRateLimit
+  """
+  Rate limit for new sign-ups.
+  """
   signups: ConfigRateLimit
+  """
+  Rate limit for outgoing SMS messages.
+  """
   sms: ConfigRateLimit
 }
-
+"""
+Allowed post-authentication redirect URLs.
+"""
 type ConfigAuthRedirections {
+  """
+  Additional URLs permitted as post-authentication redirect targets.
+  """
   allowedUrls: [String!]
+  """
+  URL of your frontend application, used for post-authentication redirects.
+  """
   clientUrl: ConfigUrl
 }
-
+"""
+Access and refresh token settings.
+"""
 type ConfigAuthSession {
+  """
+  Access token settings.
+  """
   accessToken: ConfigAuthSessionAccessToken
+  """
+  Refresh token settings.
+  """
   refreshToken: ConfigAuthSessionRefreshToken
 }
-
+"""
+Access token settings.
+"""
 type ConfigAuthSessionAccessToken {
+  """
+  Custom claims added to the JWT, mapped from the session and database.
+  """
   customClaims: [ConfigAuthsessionaccessTokenCustomClaims!]
+  """
+  Lifetime of an access token, in seconds.
+  """
   expiresIn: ConfigUint32
 }
-
+"""
+Refresh token settings.
+"""
 type ConfigAuthSessionRefreshToken {
+  """
+  Lifetime of a refresh token, in seconds.
+  """
   expiresIn: ConfigUint32
 }
-
+"""
+User sign-up settings.
+"""
 type ConfigAuthSignUp {
+  """
+  Require explicit account creation instead of signing users up on first login.
+  """
   disableAutoSignup: Boolean
+  """
+  Block newly registered users from signing in until activated.
+  """
   disableNewUsers: Boolean
+  """
+  Allow new users to sign up.
+  """
   enabled: Boolean
+  """
+  Cloudflare Turnstile bot-protection settings.
+  """
   turnstile: ConfigAuthSignUpTurnstile
 }
-
+"""
+Cloudflare Turnstile bot-protection settings.
+"""
 type ConfigAuthSignUpTurnstile {
+  """
+  Secret key used to verify Turnstile tokens.
+  """
   secretKey: String!
 }
-
+"""
+Time-based one-time password (TOTP) authentication.
+"""
 type ConfigAuthTotp {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  TOTP issuer name shown in authenticator apps.
+  """
   issuer: String
 }
-
+"""
+Default settings applied to users.
+"""
 type ConfigAuthUser {
+  """
+  Restrictions on which email addresses may sign up.
+  """
   email: ConfigAuthUserEmail
+  """
+  Allowed and blocked email domains for sign-up.
+  """
   emailDomains: ConfigAuthUserEmailDomains
+  """
+  Gravatar avatar settings.
+  """
   gravatar: ConfigAuthUserGravatar
+  """
+  Default and allowed locales for users.
+  """
   locale: ConfigAuthUserLocale
+  """
+  Default and allowed roles for users.
+  """
   roles: ConfigAuthUserRoles
 }
-
+"""
+Restrictions on which email addresses may sign up.
+"""
 type ConfigAuthUserEmail {
+  """
+  Email addresses permitted to sign up.
+  """
   allowed: [ConfigEmail!]
+  """
+  Email addresses blocked from signing up.
+  """
   blocked: [ConfigEmail!]
 }
-
+"""
+Allowed and blocked email domains for sign-up.
+"""
 type ConfigAuthUserEmailDomains {
+  """
+  Email domains permitted to sign up.
+  """
   allowed: [String!]
+  """
+  Email domains blocked from signing up.
+  """
   blocked: [String!]
 }
-
+"""
+Gravatar avatar settings.
+"""
 type ConfigAuthUserGravatar {
+  """
+  Fallback Gravatar image used when a user has none.
+  """
   default: String
+  """
+  Use Gravatar to provide default user avatars.
+  """
   enabled: Boolean
+  """
+  Maximum Gravatar content rating to allow.
+  """
   rating: String
 }
-
+"""
+Default and allowed locales for users.
+"""
 type ConfigAuthUserLocale {
+  """
+  Locales users are allowed to select.
+  """
   allowed: [ConfigLocale!]
+  """
+  Default locale used for emails and messages.
+  """
   default: ConfigLocale
 }
-
+"""
+Default and allowed roles for users.
+"""
 type ConfigAuthUserRoles {
+  """
+  Roles a user is allowed to assume.
+  """
   allowed: [ConfigUserRole!]
+  """
+  Default role assigned to new users.
+  """
   default: ConfigUserRole
 }
-
+"""
+Custom claims added to the JWT, mapped from the session and database.
+"""
 type ConfigAuthsessionaccessTokenCustomClaims {
   default: String
   key: String!
   value: String!
 }
-
 type ConfigAutoscaler {
+  """
+  Maximum number of replicas the autoscaler may create.
+  """
   maxReplicas: ConfigUint8!
 }
-
 type ConfigClaimMap {
   claim: String!
   default: String
   path: String
   value: String
 }
-
+"""
+Resource configuration for a service
+"""
 type ConfigComputeResources {
+  """
+  milicpus, 1000 milicpus = 1 cpu
+  """
   cpu: ConfigUint32!
+  """
+  MiB: 128MiB to 30GiB
+  """
   memory: ConfigUint32!
 }
-
-type ConfigConfig {
-  ai: ConfigAI
-  auth: ConfigAuth
-  experimental: ConfigExperimental
-  functions: ConfigFunctions
-  global: ConfigGlobal
-  graphql: ConfigGraphql
-  hasura: ConfigHasura!
-  observability: ConfigObservability!
-  postgres: ConfigPostgres!
-  provider: ConfigProvider
-  storage: ConfigStorage
-}
-
 type ConfigConstellation {
+  """
+  Advanced configuration settings for the service.
+  """
   settings: ConfigConstellationSettings
+  """
+  Version of constellation, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/constellation/tags
+  """
   version: String
 }
-
+"""
+Advanced configuration settings for the service.
+"""
 type ConfigConstellationSettings {
+  """
+  CORS allowed origins. If set, these are used as-is.
+  If unset, origins are derived from auth.redirections.clientUrl and
+  auth.redirections.allowedUrls (paths/queries/fragments stripped).
+  """
   corsAllowedOrigins: [String!]
+  """
+  Enable debug logging.
+  """
   debug: Boolean
+  """
+  Return raw connector/database error detail to clients instead of
+  the sanitized generic message. For development only — never enable
+  in production, as it leaks internal schema and data values.
+  """
   devMode: Boolean
+  """
+  Polling interval for GraphQL subscriptions.
+  """
   subscriptionPollInterval: String
 }
-
+scalar ConfigEmail
 type ConfigExperimental {
+  """
+  Constellation GraphQL engine settings.
+  """
   constellation: ConfigConstellation
 }
-
+"""
+Configuration for functions service
+"""
 type ConfigFunctions {
+  """
+  Node.js runtime configuration for functions.
+  """
   node: ConfigFunctionsNode
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimit
+  """
+  Networking configuration for the functions service.
+  """
   resources: ConfigFunctionsResources
 }
-
+"""
+Node.js runtime configuration for functions.
+"""
 type ConfigFunctionsNode {
+  """
+  Node.js major version used to run functions.
+  """
   version: Int
 }
-
+"""
+Networking configuration for the functions service.
+"""
 type ConfigFunctionsResources {
+  """
+  Network exposure and ingress configuration.
+  """
   networking: ConfigNetworking
 }
-
+"""
+Global configuration that applies to all services
+"""
 type ConfigGlobal {
+  """
+  User-defined environment variables that are spread over all services
+  """
   environment: [ConfigGlobalEnvironmentVariable!]
 }
-
 type ConfigGlobalEnvironmentVariable {
+  """
+  Name of the environment variable
+  """
   name: String!
+  """
+  Value of the environment variable
+  """
   value: String!
 }
-
 type ConfigGrafana {
+  """
+  Admin password for Grafana.
+  """
   adminPassword: String!
+  """
+  Grafana alerting configuration.
+  """
   alerting: ConfigGrafanaAlerting
+  """
+  Contact points for Grafana alerts.
+  """
   contacts: ConfigGrafanaContacts
+  """
+  SMTP server used to send emails.
+  """
   smtp: ConfigGrafanaSmtp
 }
-
+"""
+Grafana alerting configuration.
+"""
 type ConfigGrafanaAlerting {
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
-
+"""
+Contact points for Grafana alerts.
+"""
 type ConfigGrafanaContacts {
+  """
+  Discord alert contact.
+  """
   discord: [ConfigGrafanacontactsDiscord!]
+  """
+  Email addresses to send alerts to.
+  """
   emails: [String!]
+  """
+  PagerDuty alert contact.
+  """
   pagerduty: [ConfigGrafanacontactsPagerduty!]
+  """
+  Slack alert contact.
+  """
   slack: [ConfigGrafanacontactsSlack!]
+  """
+  Webhook alert contact.
+  """
   webhook: [ConfigGrafanacontactsWebhook!]
 }
-
+"""
+SMTP server used to send emails.
+"""
 type ConfigGrafanaSmtp {
+  """
+  SMTP server hostname.
+  """
   host: String!
+  """
+  Password for SMTP authentication.
+  """
   password: String!
+  """
+  SMTP server port.
+  """
   port: ConfigPort!
+  """
+  From address for outgoing emails.
+  """
   sender: String!
+  """
+  Username for SMTP authentication.
+  """
   user: String!
 }
-
+"""
+Discord alert contact.
+"""
 type ConfigGrafanacontactsDiscord {
   avatarUrl: String!
   url: String!
 }
-
+"""
+PagerDuty alert contact.
+"""
 type ConfigGrafanacontactsPagerduty {
   class: String!
   component: String!
@@ -399,7 +2607,9 @@ type ConfigGrafanacontactsPagerduty {
   integrationKey: String!
   severity: String!
 }
-
+"""
+Slack alert contact.
+"""
 type ConfigGrafanacontactsSlack {
   endpointURL: String!
   iconEmoji: String!
@@ -412,7 +2622,9 @@ type ConfigGrafanacontactsSlack {
   url: String!
   username: String!
 }
-
+"""
+Webhook alert contact.
+"""
 type ConfigGrafanacontactsWebhook {
   authorizationCredentials: String!
   authorizationScheme: String!
@@ -422,64 +2634,171 @@ type ConfigGrafanacontactsWebhook {
   url: String!
   username: String!
 }
-
 type ConfigGraphql {
+  """
+  Security controls for the GraphQL API.
+  """
   security: ConfigGraphqlSecurity
 }
-
 type ConfigGraphqlSecurity {
+  """
+  Reject requests authenticated with the admin secret.
+  """
   forbidAminSecret: Boolean
+  """
+  Maximum allowed depth of a GraphQL query.
+  """
   maxDepthQueries: ConfigUint
 }
-
+"""
+Configuration for hasura service
+"""
 type ConfigHasura {
+  """
+  Admin secret
+  """
   adminSecret: String!
+  """
+  Webhook used to authenticate GraphQL requests.
+  """
   authHook: ConfigHasuraAuthHook
+  """
+  Event delivery configuration.
+  """
   events: ConfigHasuraEvents
+  """
+  JWT Secrets configuration
+  """
   jwtSecrets: [ConfigJWTSecret!]
+  """
+  Logging configuration for the service.
+  """
   logs: ConfigHasuraLogs
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimit
+  """
+  Resources for the service
+  """
   resources: ConfigResources
+  """
+  Configuration for hasura services
+  Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+  """
   settings: ConfigHasuraSettings
+  """
+  Version of hasura, you can see available versions in the URL below:
+  https://hub.docker.com/r/hasura/graphql-engine/tags
+  """
   version: String
+  """
+  Webhook secret
+  """
   webhookSecret: String!
 }
-
+scalar ConfigHasuraAPIs
+"""
+Webhook used to authenticate GraphQL requests.
+"""
 type ConfigHasuraAuthHook {
+  """
+  HTTP method used to call the auth webhook (GET or POST).
+  """
   mode: String
+  """
+  Forward the request body to the auth webhook.
+  """
   sendRequestBody: Boolean
+  """
+  URL of the webhook used to authenticate requests.
+  """
   url: String!
 }
-
+"""
+Event delivery configuration.
+"""
 type ConfigHasuraEvents {
+  """
+  Maximum number of concurrent HTTP connections used to deliver events.
+  """
   httpPoolSize: ConfigUint32
 }
-
+"""
+Logging configuration for the service.
+"""
 type ConfigHasuraLogs {
+  """
+  Minimum severity of log messages to emit.
+  """
   level: String
 }
-
+"""
+Configuration for hasura services
+Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+"""
 type ConfigHasuraSettings {
+  """
+  Comma-separated list of domains allowed to make cross-origin requests.
+  """
   corsDomain: [ConfigUrl!]
+  """
+  Include detailed error messages in API responses (development only).
+  """
   devMode: Boolean
+  """
+  Restrict execution to queries in the allowlist.
+  """
   enableAllowList: Boolean
+  """
+  Serve the web console for managing the GraphQL API.
+  """
   enableConsole: Boolean
+  """
+  Enforce role-based permissions on remote schemas.
+  """
   enableRemoteSchemaPermissions: Boolean
+  """
+  Comma-separated list of APIs to expose (e.g. metadata, graphql).
+  """
   enabledAPIs: [ConfigHasuraAPIs!]
+  """
+  Automatically infer permissions for custom SQL functions.
+  """
   inferFunctionPermissions: Boolean
+  """
+  How often, in milliseconds, live queries are refetched.
+  """
   liveQueriesMultiplexedRefetchInterval: ConfigUint32
+  """
+  Return numeric and bigint values as strings to avoid precision loss.
+  """
   stringifyNumericTypes: Boolean
 }
-
 type ConfigIngress {
+  """
+  Fully-qualified domain names for the ingress.
+  """
   fqdn: [String!]
+  """
+  TLS configuration for the ingress.
+  """
   tls: ConfigIngressTls
 }
-
+"""
+TLS configuration for the ingress.
+"""
 type ConfigIngressTls {
+  """
+  Client certificate authority for mutual TLS.
+  """
   clientCA: String
 }
-
+scalar ConfigInt32
+"""
+Signing key and configuration used to verify JSON Web Tokens.
+See [JSON Web Tokens](/products/auth/jwt) for the full configuration and examples.
+"""
 type ConfigJWTSecret {
   allowed_skew: ConfigUint32
   audience: String
@@ -495,130 +2814,395 @@ type ConfigJWTSecret {
   signingKey: String
   type: String
 }
-
+scalar ConfigLocale
 type ConfigNetworking {
+  """
+  Ingress rules exposing the service.
+  """
   ingresses: [ConfigIngress!]
 }
-
+"""
+OpenID Connect provider configuration. Use non-empty printable ASCII for
+`clientId` and each entry in `scopes` and `audiences`. Spaces, double quotes,
+and backslashes are disallowed.
+"""
+type ConfigOIDCProvider {
+  """
+  Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+  the client ID automatically. Browser flows require the client ID.
+  """
+  audiences: [String!]
+  """
+  OAuth client ID registered with the identity provider.
+  """
+  clientId: String!
+  """
+  OAuth client secret. The value must be non-blank and can come from a project secret.
+  """
+  clientSecret: String!
+  """
+  Skip ID-token nonce verification for this provider.
+  """
+  disableNonce: Boolean
+  """
+  HTTPS discovery endpoint without user info or a fragment. Omit this field or
+  set it to an empty string to derive the discovery endpoint from the issuer.
+  """
+  discoveryUrl: String
+  """
+  HTTPS issuer URL configured in the identity provider. User info, query strings,
+  and fragments are disallowed.
+  """
+  issuer: String!
+  """
+  Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults
+  to `openid`, `email`, and `profile` when the list is omitted or empty.
+  """
+  scopes: [String!]
+  """
+  Unique provider identifier used in the Auth callback URL.
+  """
+  slug: String!
+}
 type ConfigObservability {
+  """
+  Grafana dashboards and alerting configuration.
+  """
   grafana: ConfigGrafana!
 }
-
+scalar ConfigPort
+"""
+Configuration for postgres service
+"""
 type ConfigPostgres {
+  """
+  Point-in-time recovery settings.
+  """
   pitr: ConfigPostgresPitr
+  """
+  Resources for the service
+  """
   resources: ConfigPostgresResources!
+  """
+  Advanced configuration settings for the service.
+  """
   settings: ConfigPostgresSettings
+  """
+  Version of postgres, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/postgres/tags
+  """
   version: String
 }
-
+"""
+Point-in-time recovery settings.
+"""
 type ConfigPostgresPitr {
+  """
+  Number of days to retain backups.
+  """
   retention: ConfigUint8
 }
-
+scalar ConfigPostgresPreloadLibrary
+"""
+Resources for the service
+"""
 type ConfigPostgresResources {
+  """
+  CIDR prefixes for IP-based access control.
+  When set, only connections from these CIDRs are allowed.
+  When unset, all IPs are allowed.
+  Only effective when enablePublicAccess is true.
+  """
   allowedCIDRs: [String!]
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigResourcesCompute
+  """
+  Expose the database on a public endpoint.
+  """
   enablePublicAccess: Boolean
+  """
+  Number of service replicas to run.
+  """
   replicas: Int
+  """
+  Persistent disk storage.
+  """
   storage: ConfigPostgresResourcesStorage!
 }
-
+"""
+Persistent disk storage.
+"""
 type ConfigPostgresResourcesStorage {
+  """
+  Storage capacity, in gigabytes.
+  """
   capacity: ConfigUint32!
 }
-
+"""
+Advanced configuration settings for the service.
+"""
 type ConfigPostgresSettings {
+  """
+  Force a WAL segment switch after this many seconds.
+  """
   archiveTimeout: ConfigInt32
+  """
+  Target fraction of the checkpoint interval over which to spread writes.
+  """
   checkpointCompletionTarget: Float
+  """
+  Maximum time between automatic checkpoints (PostgreSQL accepts time units).
+  """
   checkpointTimeout: String
+  """
+  Default sample size for table statistics.
+  """
   defaultStatisticsTarget: ConfigInt32
+  """
+  Planner estimate of memory available for disk caching.
+  """
   effectiveCacheSize: String
+  """
+  Number of concurrent disk I/O operations the planner expects.
+  """
   effectiveIOConcurrency: ConfigInt32
+  """
+  Settings for PostgreSQL extensions.
+  """
   extensions: ConfigPostgresSettingsExtensions
+  """
+  Whether to use huge memory pages.
+  """
   hugePages: String
+  """
+  Enable just-in-time compilation of queries.
+  """
   jit: String
+  """
+  Minimum autovacuum duration to log; -1 disables logging.
+  """
   logAutovacuumMinDuration: String
+  """
+  Minimum statement duration to log; -1 disables logging.
+  """
   logMinDurationStatement: String
+  """
+  Minimum temporary file size to log; -1 disables logging.
+  """
   logTempFiles: String
+  """
+  Memory used for maintenance operations such as VACUUM.
+  """
   maintenanceWorkMem: String
+  """
+  Maximum number of concurrent database connections.
+  """
   maxConnections: ConfigInt32
+  """
+  Maximum parallel workers for maintenance operations.
+  """
   maxParallelMaintenanceWorkers: ConfigInt32
+  """
+  Maximum parallel workers across the system.
+  """
   maxParallelWorkers: ConfigInt32
+  """
+  Maximum parallel workers per Gather node.
+  """
   maxParallelWorkersPerGather: ConfigInt32
+  """
+  Maximum number of replication slots.
+  """
   maxReplicationSlots: ConfigInt32
+  """
+  Maximum WAL retained by replication slots; -1 disables the limit.
+  """
   maxSlotWalKeepSize: String
+  """
+  Maximum number of concurrent WAL sender processes.
+  """
   maxWalSenders: ConfigInt32
+  """
+  Maximum write-ahead log size before a checkpoint is triggered.
+  """
   maxWalSize: String
+  """
+  Maximum number of background worker processes.
+  """
   maxWorkerProcesses: ConfigInt32
+  """
+  Minimum size to shrink the write-ahead log to.
+  """
   minWalSize: String
+  """
+  Planner's estimated cost of a non-sequential disk page fetch.
+  """
   randomPageCost: Float
+  """
+  Memory dedicated to the shared buffer cache.
+  """
   sharedBuffers: String
+  """
+  Libraries to load, in order, when PostgreSQL starts.
+  """
   sharedPreloadLibraries: [ConfigPostgresPreloadLibrary!]
+  """
+  Collect timing statistics for disk I/O.
+  """
   trackIoTiming: String
+  """
+  Memory used for write-ahead log buffers.
+  """
   walBuffers: String
+  """
+  Compress full-page images in the write-ahead log.
+  """
   walCompression: String
+  """
+  Amount of information written to the write-ahead log.
+  """
   walLevel: String
+  """
+  Memory used per query operation before spilling to disk.
+  """
   workMem: String
 }
-
+"""
+Settings for PostgreSQL extensions.
+"""
 type ConfigPostgresSettingsExtensions {
   cron: ConfigPostgresSettingsExtensionsCron
   pgDurable: ConfigPostgresSettingsExtensionsPgDurable
   pgStatStatements: ConfigPostgresSettingsExtensionsPgStatStatements
   timescaledb: ConfigPostgresSettingsExtensionsTimescaledb
 }
-
 type ConfigPostgresSettingsExtensionsCron {
+  """
+  Record job runs.
+  """
   logRun: String
+  """
+  Maximum concurrent jobs.
+  """
   maxRunningJobs: ConfigInt32
+  """
+  Time zone used for job schedules.
+  """
   timezone: String
 }
-
 type ConfigPostgresSettingsExtensionsPgDurable {
+  """
+  Allowed HTTP host patterns. An empty list denies all hosts in restricted mode.
+  """
+  httpAllowedDomains: [String!]
+  """
+  HTTP egress policy. Unrestricted permits private-network destinations.
+  """
+  httpSecurity: String
+  """
+  Log substituted workflow SQL, which may contain secrets.
+  """
   logWorkflowSql: String
+  """
+  Maximum concurrent workflow SQL connections.
+  """
   maxUserConnections: ConfigInt32
+  """
+  Days to retain completed workflow instances.
+  """
   retentionDays: ConfigInt32
 }
-
 type ConfigPostgresSettingsExtensionsPgStatStatements {
+  """
+  Maximum distinct statements tracked.
+  """
   max: ConfigInt32
+  """
+  Which statements to track.
+  """
   track: String
+  """
+  Track planning time.
+  """
   trackPlanning: String
 }
-
 type ConfigPostgresSettingsExtensionsTimescaledb {
+  """
+  Maximum number of background workers.
+  """
   maxBackgroundWorkers: ConfigInt32
 }
-
 type ConfigProvider {
+  """
+  SMS provider configuration.
+  """
   sms: ConfigSms
+  """
+  SMTP server used to send emails.
+  """
   smtp: ConfigSmtp
 }
-
 type ConfigRateLimit {
+  """
+  Length of the rate-limit window.
+  """
   interval: String!
+  """
+  Maximum number of requests allowed per interval.
+  """
   limit: ConfigUint32!
 }
-
+"""
+Resource configuration for a service
+"""
 type ConfigResources {
+  """
+  Automatic replica scaling settings.
+  """
   autoscaler: ConfigAutoscaler
+  """
+  CPU and memory allocation.
+  """
   compute: ConfigResourcesCompute
+  """
+  Network exposure and ingress configuration.
+  """
   networking: ConfigNetworking
+  """
+  Number of replicas for a service
+  """
   replicas: ConfigUint8
 }
-
 type ConfigResourcesCompute {
+  """
+  milicpus, 1000 milicpus = 1 cpu
+  """
   cpu: ConfigUint32!
+  """
+  MiB: 128MiB to 30GiB
+  """
   memory: ConfigUint32!
 }
-
 type ConfigSms {
+  """
+  Provider account SID.
+  """
   accountSid: String!
+  """
+  Provider auth token.
+  """
   authToken: String!
+  """
+  Provider messaging service ID.
+  """
   messagingServiceId: String!
+  """
+  SMS provider to use.
+  """
   provider: String
 }
-
 type ConfigSmtp {
   host: String
   method: String
@@ -626,278 +3210,112 @@ type ConfigSmtp {
   port: ConfigPort
   secure: Boolean
   sender: String
+  """
+  these are needed for backwards compatibility, they're actually ignored
+  """
   user: String
 }
-
 type ConfigStandardOauthProvider {
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
 }
-
 type ConfigStandardOauthProviderWithScope {
+  """
+  Expected audience claim for the provider's tokens.
+  """
   audience: String
+  """
+  OAuth client ID.
+  """
   clientId: String
+  """
+  OAuth client secret.
+  """
   clientSecret: String
+  """
+  Enable this feature.
+  """
   enabled: Boolean
+  """
+  OAuth scopes requested from the provider.
+  """
   scope: [String!]
 }
-
+"""
+Configuration for storage service
+"""
 type ConfigStorage {
+  """
+  Antivirus scanning for uploaded files.
+  """
   antivirus: ConfigStorageAntivirus
+  """
+  Bounds applied to on-the-fly image transformations to keep a single
+  request from exhausting the service's memory/CPU. Omit to use the
+  storage service's built-in defaults.
+  """
   imageTransformer: ConfigStorageImageTransformer
+  """
+  Rate limiting applied to the service.
+  """
   rateLimit: ConfigRateLimit
+  """
+  Networking (custom domains at the moment) are not allowed as we need to do further
+  configurations in the CDN. We will enable it again in the future.
+  """
   resources: ConfigResources
+  """
+  Version of storage service, you can see available versions in the URL below:
+  https://hub.docker.com/r/nhost/hasura-storage/tags
+
+  Releases:
+
+  https://github.com/nhost/hasura-storage/releases
+  """
   version: String
 }
-
+"""
+Antivirus scanning for uploaded files.
+"""
 type ConfigStorageAntivirus {
+  """
+  Address of the antivirus (ClamAV) server.
+  """
   server: String
 }
-
+"""
+Bounds applied to on-the-fly image transformations to keep a single
+request from exhausting the service's memory/CPU. Omit to use the
+storage service's built-in defaults.
+"""
 type ConfigStorageImageTransformer {
+  """
+  Maximum Gaussian blur sigma that may be applied to an image.
+  """
   maxBlurSigma: ConfigUint32
+  """
+  Maximum width or height, in pixels, an image may be resized to.
+  """
   maxImageOutputDimension: ConfigUint32
 }
-
-type apps {
-  id: uuid!
-  createdAt: timestamptz!
-  updatedAt: timestamptz!
-  name: String!
-  slug: String!
-  githubRepositoryId: uuid
-  subdomain: String!
-  repositoryProductionBranch: String!
-  metadataFunctions(path: String): jsonb!
-  desiredState: Int!
-  creatorUserId: uuid
-  nhostBaseFolder: String!
-  isLocked: Boolean
-  isLockedReason: String
-  organizationID: uuid!
-  automaticDeploys: Boolean!
-  """An object relationship"""
-organization: organizations!
-  """An object relationship"""
-region: regions!
-  """An array relationship"""
-appStates(distinct_on: [appStateHistory_select_column!], limit: Int, offset: Int, order_by: [appStateHistory_order_by!]): [appStateHistory!]!
-  """An array relationship"""
-backups(distinct_on: [backups_select_column!], limit: Int, offset: Int, order_by: [backups_order_by!]): [backups!]!
-  """An array relationship"""
-deployments(distinct_on: [deployments_select_column!], limit: Int, offset: Int, order_by: [deployments_order_by!]): [deployments!]!
-  """An array relationship"""
-featureFlags(distinct_on: [featureFlags_select_column!], limit: Int, offset: Int, order_by: [featureFlags_order_by!]): [featureFlags!]!
-  """An array relationship"""
-pipelineRuns(distinct_on: [pipelineRuns_select_column!], limit: Int, offset: Int, order_by: [pipelineRuns_order_by!]): [pipelineRuns!]!
-  """An array relationship"""
-runServices(distinct_on: [run_service_select_column!], limit: Int, offset: Int, order_by: [run_service_order_by!]): [run_service!]!
-  """An aggregate relationship"""
-runServices_aggregate(distinct_on: [run_service_select_column!], limit: Int, offset: Int, order_by: [run_service_order_by!]): run_service_aggregate!
-  appSecrets: [ConfigEnvironmentVariable!]!
-  config(resolve: Boolean!): ConfigConfig
-}
-
-type organizations {
-  id: uuid!
-  createdAt: timestamptz!
-  updatedAt: timestamptz!
-  name: String!
-  slug: String!
-  planID: uuid!
-  status: organization_status_enum!
-  threshold: Int!
-  current_threshold: organization_costs_thresholds_enum!
-  """An object relationship"""
-plan: plans!
-  """An array relationship"""
-allowedPrivateRegions(distinct_on: [regions_allowed_organization_select_column!], limit: Int, offset: Int, order_by: [regions_allowed_organization_order_by!]): [regions_allowed_organization!]!
-  """An array relationship"""
-apps(distinct_on: [apps_select_column!], limit: Int, offset: Int, order_by: [apps_order_by!], where: apps_bool_exp): [apps!]!
-  """An array relationship"""
-invites(distinct_on: [organization_member_invites_select_column!], limit: Int, offset: Int, order_by: [organization_member_invites_order_by!]): [organization_member_invites!]!
-  """An array relationship"""
-members(distinct_on: [organization_members_select_column!], limit: Int, offset: Int, order_by: [organization_members_order_by!]): [organization_members!]!
-}
-
-input Boolean_comparison_exp {
-  _eq: Boolean
-  _gt: Boolean
-  _gte: Boolean
-  _in: [Boolean!]
-  _is_null: Boolean
-  _lt: Boolean
-  _lte: Boolean
-  _neq: Boolean
-  _nin: [Boolean!]
-}
-
-input Int_comparison_exp {
-  _eq: Int
-  _gt: Int
-  _gte: Int
-  _in: [Int!]
-  _is_null: Boolean
-  _lt: Int
-  _lte: Int
-  _neq: Int
-  _nin: [Int!]
-}
-
-input String_comparison_exp {
-  _eq: String
-  _gt: String
-  _gte: String
-  """does the column match the given case-insensitive pattern"""
-  _ilike: String
-  _in: [String!]
-  """does the column match the given POSIX regular expression, case insensitive"""
-  _iregex: String
-  _is_null: Boolean
-  """does the column match the given pattern"""
-  _like: String
-  _lt: String
-  _lte: String
-  _neq: String
-  """does the column NOT match the given case-insensitive pattern"""
-  _nilike: String
-  _nin: [String!]
-  """does the column NOT match the given POSIX regular expression, case insensitive"""
-  _niregex: String
-  """does the column NOT match the given pattern"""
-  _nlike: String
-  """does the column NOT match the given POSIX regular expression, case sensitive"""
-  _nregex: String
-  """does the column NOT match the given SQL regular expression"""
-  _nsimilar: String
-  """does the column match the given POSIX regular expression, case sensitive"""
-  _regex: String
-  """does the column match the given SQL regular expression"""
-  _similar: String
-}
-
-input apps_bool_exp {
-  _and: [apps_bool_exp!]
-  _not: apps_bool_exp
-  _or: [apps_bool_exp!]
-  id: uuid_comparison_exp
-  createdAt: timestamptz_comparison_exp
-  updatedAt: timestamptz_comparison_exp
-  name: String_comparison_exp
-  slug: String_comparison_exp
-  githubRepositoryId: uuid_comparison_exp
-  subdomain: String_comparison_exp
-  repositoryProductionBranch: String_comparison_exp
-  metadataFunctions: jsonb_comparison_exp
-  desiredState: Int_comparison_exp
-  creatorUserId: uuid_comparison_exp
-  nhostBaseFolder: String_comparison_exp
-  isLocked: Boolean_comparison_exp
-  isLockedReason: String_comparison_exp
-  organizationID: uuid_comparison_exp
-  automaticDeploys: Boolean_comparison_exp
-  organization: organizations_bool_exp
-}
-
-input apps_order_by {
-  id: order_by
-  createdAt: order_by
-  updatedAt: order_by
-  name: order_by
-  slug: order_by
-  githubRepositoryId: order_by
-  subdomain: order_by
-  repositoryProductionBranch: order_by
-  metadataFunctions: order_by
-  desiredState: order_by
-  creatorUserId: order_by
-  nhostBaseFolder: order_by
-  isLocked: order_by
-  isLockedReason: order_by
-  organizationID: order_by
-  automaticDeploys: order_by
-  organization: organizations_order_by
-}
-
-input jsonb_comparison_exp {
-  """is the column contained in the given json value"""
-  _contained_in: jsonb
-  """does the column contain the given json value at the top level"""
-  _contains: jsonb
-  _eq: jsonb
-  _gt: jsonb
-  _gte: jsonb
-  """does the string exist as a top-level key in the column"""
-  _has_key: String
-  """do all of these strings exist as top-level keys in the column"""
-  _has_keys_all: [String!]
-  """do any of these strings exist as top-level keys in the column"""
-  _has_keys_any: [String!]
-  _in: [jsonb!]
-  _is_null: Boolean
-  _lt: jsonb
-  _lte: jsonb
-  _neq: jsonb
-  _nin: [jsonb!]
-}
-
-input organization_costs_thresholds_enum_comparison_exp {
-  _eq: organization_costs_thresholds_enum
-  _in: [organization_costs_thresholds_enum!]
-  _is_null: Boolean
-  _neq: organization_costs_thresholds_enum
-  _nin: [organization_costs_thresholds_enum!]
-}
-
-input organization_status_enum_comparison_exp {
-  _eq: organization_status_enum
-  _in: [organization_status_enum!]
-  _is_null: Boolean
-  _neq: organization_status_enum
-  _nin: [organization_status_enum!]
-}
-
-input organizations_bool_exp {
-  _and: [organizations_bool_exp!]
-  _not: organizations_bool_exp
-  _or: [organizations_bool_exp!]
-  id: uuid_comparison_exp
-  createdAt: timestamptz_comparison_exp
-  updatedAt: timestamptz_comparison_exp
-  name: String_comparison_exp
-  slug: String_comparison_exp
-  planID: uuid_comparison_exp
-  status: organization_status_enum_comparison_exp
-  threshold: Int_comparison_exp
-  current_threshold: organization_costs_thresholds_enum_comparison_exp
-  apps: apps_bool_exp
-}
-
-input organizations_order_by {
-  id: order_by
-  createdAt: order_by
-  updatedAt: order_by
-  name: order_by
-  slug: order_by
-  planID: order_by
-  status: order_by
-  threshold: order_by
-  current_threshold: order_by
-}
-
-input timestamptz_comparison_exp {
-  _eq: timestamptz
-  _gt: timestamptz
-  _gte: timestamptz
-  _in: [timestamptz!]
-  _is_null: Boolean
-  _lt: timestamptz
-  _lte: timestamptz
-  _neq: timestamptz
-  _nin: [timestamptz!]
-}
-
+scalar ConfigUint
+scalar ConfigUint32
+scalar ConfigUint8
+scalar ConfigUrl
+scalar ConfigUserRole
+"""
+Boolean expression to compare columns of type "uuid". All fields are combined with logical 'AND'.
+"""
 input uuid_comparison_exp {
   _eq: uuid
   _gt: uuid
@@ -909,18 +3327,177 @@ input uuid_comparison_exp {
   _neq: uuid
   _nin: [uuid!]
 }
-
-type Query {
-  """fetch data from the table: "apps" using primary key columns"""
-app(id: uuid!): apps
-  """fetch data from the table: "apps"
-  """
-apps(distinct_on: [apps_select_column!], limit: Int, offset: Int, order_by: [apps_order_by!], where: apps_bool_exp): [apps!]!
-  config(appID: uuid!, resolve: Boolean!): ConfigConfig
-  """fetch data from the table: "organizations" using primary key columns"""
-organization(id: uuid!): organizations
-  """fetch data from the table: "organizations"
-  """
-organizations(distinct_on: [organizations_select_column!], limit: Int, offset: Int, order_by: [organizations_order_by!], where: organizations_bool_exp): [organizations!]!
+"""
+Boolean expression to compare columns of type "timestamptz". All fields are combined with logical 'AND'.
+"""
+input timestamptz_comparison_exp {
+  _eq: timestamptz
+  _gt: timestamptz
+  _gte: timestamptz
+  _in: [timestamptz!]
+  _is_null: Boolean
+  _lt: timestamptz
+  _lte: timestamptz
+  _neq: timestamptz
+  _nin: [timestamptz!]
 }
-
+"""
+Boolean expression to compare columns of type "String". All fields are combined with logical 'AND'.
+"""
+input String_comparison_exp {
+  _eq: String
+  _gt: String
+  _gte: String
+  """
+  does the column match the given case-insensitive pattern
+  """
+  _ilike: String
+  _in: [String!]
+  """
+  does the column match the given POSIX regular expression, case insensitive
+  """
+  _iregex: String
+  _is_null: Boolean
+  """
+  does the column match the given pattern
+  """
+  _like: String
+  _lt: String
+  _lte: String
+  _neq: String
+  """
+  does the column NOT match the given case-insensitive pattern
+  """
+  _nilike: String
+  _nin: [String!]
+  """
+  does the column NOT match the given POSIX regular expression, case insensitive
+  """
+  _niregex: String
+  """
+  does the column NOT match the given pattern
+  """
+  _nlike: String
+  """
+  does the column NOT match the given POSIX regular expression, case sensitive
+  """
+  _nregex: String
+  """
+  does the column NOT match the given SQL regular expression
+  """
+  _nsimilar: String
+  """
+  does the column match the given POSIX regular expression, case sensitive
+  """
+  _regex: String
+  """
+  does the column match the given SQL regular expression
+  """
+  _similar: String
+}
+"""
+Boolean expression to compare columns of type "jsonb". All fields are combined with logical 'AND'.
+"""
+input jsonb_comparison_exp {
+  _cast: jsonb_cast_exp
+  """
+  is the column contained in the given json value
+  """
+  _contained_in: jsonb
+  """
+  does the column contain the given json value at the top level
+  """
+  _contains: jsonb
+  _eq: jsonb
+  _gt: jsonb
+  _gte: jsonb
+  """
+  does the string exist as a top-level key in the column
+  """
+  _has_key: String
+  """
+  do all of these strings exist as top-level keys in the column
+  """
+  _has_keys_all: [String!]
+  """
+  do any of these strings exist as top-level keys in the column
+  """
+  _has_keys_any: [String!]
+  _in: [jsonb!]
+  _is_null: Boolean
+  _lt: jsonb
+  _lte: jsonb
+  _neq: jsonb
+  _nin: [jsonb!]
+}
+"""
+Boolean expression to compare columns of type "Int". All fields are combined with logical 'AND'.
+"""
+input Int_comparison_exp {
+  _eq: Int
+  _gt: Int
+  _gte: Int
+  _in: [Int!]
+  _is_null: Boolean
+  _lt: Int
+  _lte: Int
+  _neq: Int
+  _nin: [Int!]
+}
+"""
+Boolean expression to compare columns of type "Boolean". All fields are combined with logical 'AND'.
+"""
+input Boolean_comparison_exp {
+  _eq: Boolean
+  _gt: Boolean
+  _gte: Boolean
+  _in: [Boolean!]
+  _is_null: Boolean
+  _lt: Boolean
+  _lte: Boolean
+  _neq: Boolean
+  _nin: [Boolean!]
+}
+"""
+Boolean expression to compare columns of type "branchSourceTypes_enum". All fields are combined with logical 'AND'.
+"""
+input branchSourceTypes_enum_comparison_exp {
+  _eq: branchSourceTypes_enum
+  _in: [branchSourceTypes_enum!]
+  _is_null: Boolean
+  _neq: branchSourceTypes_enum
+  _nin: [branchSourceTypes_enum!]
+}
+"""
+Boolean expression to compare columns of type "organization_status_enum". All fields are combined with logical 'AND'.
+"""
+input organization_status_enum_comparison_exp {
+  _eq: organization_status_enum
+  _in: [organization_status_enum!]
+  _is_null: Boolean
+  _neq: organization_status_enum
+  _nin: [organization_status_enum!]
+}
+"""
+Boolean expression to compare columns of type "organization_costs_thresholds_enum". All fields are combined with logical 'AND'.
+"""
+input organization_costs_thresholds_enum_comparison_exp {
+  _eq: organization_costs_thresholds_enum
+  _in: [organization_costs_thresholds_enum!]
+  _is_null: Boolean
+  _neq: organization_costs_thresholds_enum
+  _nin: [organization_costs_thresholds_enum!]
+}
+"""
+Boolean expression to compare columns of type "region_type_enum". All fields are combined with logical 'AND'.
+"""
+input region_type_enum_comparison_exp {
+  _eq: region_type_enum
+  _in: [region_type_enum!]
+  _is_null: Boolean
+  _neq: region_type_enum
+  _nin: [region_type_enum!]
+}
+input jsonb_cast_exp {
+  String: String_comparison_exp
+}

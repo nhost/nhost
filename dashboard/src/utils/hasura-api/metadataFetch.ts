@@ -1,12 +1,12 @@
 import { isPlatform } from '@/utils/env';
-import type { CustomFetchOptions } from '@/utils/hasura-api/customFetch';
-import { customFetch } from '@/utils/hasura-api/customFetch';
+import type { CustomFetchOptions } from './customFetch';
+import { customFetch } from './customFetch';
 import type {
   ErrorResponse,
   MetadataOperation,
   MetadataOperation200,
-} from '@/utils/hasura-api/generated/schemas';
-import { saveMetadata } from '@/utils/hasura-api/saveMetadata';
+} from './generated/schemas';
+import { saveMetadata } from './saveMetadata';
 
 export interface MetadataFetchOptions extends CustomFetchOptions {
   appUrl: string;

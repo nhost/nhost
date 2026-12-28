@@ -2,7 +2,7 @@
   "name": "functions-example",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.29.0",
   "dependencies": {
     "sharp": "^0.34.5",
     "uuid": "^11.1.0"

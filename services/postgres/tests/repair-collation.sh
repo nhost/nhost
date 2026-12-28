@@ -11,14 +11,10 @@ cat >"$test_dir/psql" <<'EOF'
 
 set -eu
 
-database=
+database=${PGDATABASE:?}
 sql=
 while [ "$#" -gt 0 ]; do
 	case $1 in
-	-d)
-		database=$2
-		shift 2
-		;;
 	-c)
 		sql=$2
 		shift 2

@@ -1,10 +1,10 @@
 import userEvent from '@testing-library/user-event';
-import RoleActionSwitcher from '@/components/common/RoleActionSwitcher/RoleActionSwitcher';
 import {
   mockScrollIntoViewAndPointerCapture,
   render,
   screen,
 } from '@/tests/testUtils';
+import RoleActionSwitcher from './RoleActionSwitcher';
 
 interface RenderSwitcherOptions {
   actionDisabled?: boolean;

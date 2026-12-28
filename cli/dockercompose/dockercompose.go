@@ -2,18 +2,14 @@ package dockercompose
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
-	"io/fs"
 	"os"
 	"os/exec"
+	"slices"
+	"strconv"
 
-	"github.com/creack/pty"
 	"gopkg.in/yaml.v3"
 )
-
-const op = "read"
 
 type DockerCompose struct {
 	workingDir  string
@@ -48,22 +44,40 @@ func (dc *DockerCompose) WriteComposeFile(composeFile *ComposeFile) error {
 	return nil
 }
 
-func (dc *DockerCompose) Start(ctx context.Context) error {
-	cmd := exec.CommandContext( //nolint:gosec
-		ctx,
-		"docker", "compose",
-		"--project-directory", dc.workingDir,
-		"-f", dc.filepath,
-		"-p", dc.projectName,
-		"up",
-		"-d", "--wait",
-		"--remove-orphans",
-	)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+// Start starts the selected services (all services if none are specified) and
+// waits for their health checks, or for them to run if they have no health check.
+// A zero waitTimeoutSeconds leaves the wait uncapped by Compose.
+func (dc *DockerCompose) Start(
+	ctx context.Context,
+	waitTimeoutSeconds uint,
+	services ...string,
+) error {
+	args := []string{"up", "-d", "--wait"}
+	if waitTimeoutSeconds > 0 {
+		args = append(args, "--wait-timeout", strconv.FormatUint(uint64(waitTimeoutSeconds), 10))
+	}
 
-	if err := cmd.Run(); err != nil {
+	args = append(args, "--remove-orphans")
+	args = append(args, services...)
+
+	if err := dc.Wrapper(ctx, args...); err != nil {
 		return fmt.Errorf("failed to start docker compose: %w", err)
+	}
+
+	return nil
+}
+
+// WaitForStorage checks HTTP readiness because Storage images do not always
+// have a Docker health check or even a shell. Hasura already includes curl.
+func (dc *DockerCompose) WaitForStorage(ctx context.Context) error {
+	if err := dc.Wrapper(
+		ctx, "exec", "-T", "--interactive=false", "graphql",
+		"curl", "--fail", "--silent", "--show-error", "--output", "/dev/null",
+		"--retry", "90", "--retry-connrefused", "--retry-delay", "2",
+		"--retry-max-time", "180", "--max-time", "5",
+		fmt.Sprintf("http://storage:%d/healthz", storagePort),
+	); err != nil {
+		return fmt.Errorf("failed to wait for Storage readiness: %w", err)
 	}
 
 	return nil
@@ -131,6 +145,7 @@ func (dc *DockerCompose) Wrapper(ctx context.Context, extraArgs ...string) error
 		"docker",
 		args...,
 	)
+	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
@@ -141,133 +156,56 @@ func (dc *DockerCompose) Wrapper(ctx context.Context, extraArgs ...string) error
 	return nil
 }
 
-func (dc *DockerCompose) ApplyMetadata(ctx context.Context, endpoint string) error {
-	cmd := exec.CommandContext( //nolint:gosec
-		ctx,
-		"docker", "compose",
-		"--project-directory", dc.workingDir,
-		"-f", dc.filepath,
-		"-p", dc.projectName,
-		"exec",
-		"console",
-		"hasura-cli",
-		"metadata", "apply",
-		"--endpoint", endpoint,
-		"--skip-update-check",
+func (dc *DockerCompose) hasura(ctx context.Context, args ...string) error {
+	// These commands run without a terminal or a prompt. Let Compose propagate
+	// the Hasura exit status rather than interpreting PTY EOF as success.
+	command := slices.Concat(
+		[]string{"exec", "-T", "--interactive=false", "console", "hasura-cli"},
+		args,
 	)
 
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("failed to run docker compose: %w", err)
-	}
+	return dc.Wrapper(ctx, command...)
+}
 
-	return nil
+func (dc *DockerCompose) ApplyMetadata(ctx context.Context, endpoint string) error {
+	return dc.hasura(ctx, "metadata", "apply", "--endpoint", endpoint, "--skip-update-check")
+}
+
+func (dc *DockerCompose) ExportMetadata(ctx context.Context, endpoint string) error {
+	return dc.hasura(ctx, "metadata", "export", "--endpoint", endpoint, "--skip-update-check")
 }
 
 func (dc *DockerCompose) ReloadMetadata(ctx context.Context) error {
-	cmd := exec.CommandContext( //nolint:gosec
+	return dc.hasura(
 		ctx,
-		"docker", "compose",
-		"--project-directory", dc.workingDir,
-		"-f", dc.filepath,
-		"-p", dc.projectName,
-		"exec",
-		"console",
-		"hasura-cli",
-		"metadata", "reload",
-		"--endpoint", "http://graphql:8080",
+		"metadata",
+		"reload",
+		"--endpoint",
+		"http://graphql:8080",
 		"--skip-update-check",
 	)
-
-	f, err := pty.Start(cmd)
-	if err != nil {
-		return fmt.Errorf("failed to start pty: %w", err)
-	}
-	defer f.Close()
-
-	if n, err := io.Copy(os.Stdout, f); err != nil {
-		var pathError *fs.PathError
-		switch {
-		case errors.As(err, &pathError) && n > 0 && pathError.Op == op:
-			// linux pty returns an error when the process exits
-			return nil
-		default:
-			return fmt.Errorf("failed to copy pty output: %w", err)
-		}
-	}
-
-	return nil
 }
 
 func (dc *DockerCompose) ApplyMigrations(ctx context.Context, endpoint string) error {
-	cmd := exec.CommandContext( //nolint:gosec
+	return dc.hasura(
 		ctx,
-		"docker", "compose",
-		"--project-directory", dc.workingDir,
-		"-f", dc.filepath,
-		"-p", dc.projectName,
-		"exec",
-		"console",
-		"hasura-cli",
 		"migrate",
 		"apply",
-		"--endpoint", endpoint,
+		"--endpoint",
+		endpoint,
 		"--all-databases",
 		"--skip-update-check",
 	)
-
-	f, err := pty.Start(cmd)
-	if err != nil {
-		return fmt.Errorf("failed to start pty: %w", err)
-	}
-	defer f.Close()
-
-	if n, err := io.Copy(os.Stdout, f); err != nil {
-		var pathError *fs.PathError
-		switch {
-		case errors.As(err, &pathError) && n > 0 && pathError.Op == op:
-			// linux pty returns an error when the process exits
-			return nil
-		default:
-			return fmt.Errorf("failed to copy pty output: %w", err)
-		}
-	}
-
-	return nil
 }
 
 func (dc *DockerCompose) ApplySeeds(ctx context.Context, endpoint string) error {
-	cmd := exec.CommandContext( //nolint:gosec
+	return dc.hasura(
 		ctx,
-		"docker", "compose",
-		"--project-directory", dc.workingDir,
-		"-f", dc.filepath,
-		"-p", dc.projectName,
-		"exec",
-		"console",
-		"hasura-cli",
 		"seed",
 		"apply",
-		"--endpoint", endpoint,
+		"--endpoint",
+		endpoint,
 		"--all-databases",
 		"--skip-update-check",
 	)
-
-	f, err := pty.Start(cmd)
-	if err != nil {
-		return fmt.Errorf("failed to start pty: %w", err)
-	}
-	defer f.Close()
-
-	if n, err := io.Copy(os.Stdout, f); err != nil {
-		var pathError *fs.PathError
-		switch {
-		case errors.As(err, &pathError) && n > 0 && pathError.Op == op:
-			// linux pty returns an error when the process exits
-			return nil
-		default:
-			return fmt.Errorf("failed to copy pty output: %w", err)
-		}
-	}
-
-	return nil
 }

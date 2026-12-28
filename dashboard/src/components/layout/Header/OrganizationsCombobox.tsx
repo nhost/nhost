@@ -1,12 +1,12 @@
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
-import HeaderCombobox from '@/components/layout/Header/HeaderCombobox';
-import OrganizationLabel from '@/components/layout/Header/OrganizationLabel';
-import OrganizationPlanBadge from '@/components/layout/Header/OrganizationPlanBadge';
 import { CommandItem, CommandSeparator } from '@/components/ui/v3/command';
 import { openCreateOrgDialog } from '@/features/orgs/components/CreateOrgFormDialog/createOrgDialogStore';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { useSSRLocalStorage } from '@/hooks/useSSRLocalStorage';
+import HeaderCombobox from './HeaderCombobox';
+import OrganizationLabel from './OrganizationLabel';
+import OrganizationPlanBadge from './OrganizationPlanBadge';
 
 export default function OrganizationsCombobox() {
   const { orgs } = useOrgs();

@@ -3,6 +3,7 @@ package mcp_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -22,12 +23,27 @@ import (
 )
 
 func TestStart(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("NHOST_PAT", "test-pat")
+	tests := []struct {
+		name string
+		run  func(*testing.T)
+	}{
+		{"configured tools", runTests},
+		{"cloud only", testCloudOnly},
+		{"project discovery", testProjectDiscovery},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("NHOST_PAT", "test-pat")
+			tt.run(t)
+		})
+	}
+}
 
-	// Build the MCP server by running the CLI command with a custom action
-	// that calls BuildServer and captures the result.
-	var mcpServer *mcp.ServerResult
+func startClient(t *testing.T, configPath string) (*client.Client, *mcp.InitializeResult) {
+	t.Helper()
+
+	var mcpClient *client.Client
 
 	mcpCmd := nhostmcp.Command()
 
@@ -46,14 +62,16 @@ func TestStart(t *testing.T) {
 					return fmt.Errorf("problem building server: %w", err)
 				}
 
-				mcpClient, err := client.NewInProcessClient(s)
+				mcpClient, err = client.NewInProcessClient(s)
 				if err != nil {
 					t.Fatalf("failed to create in-process client: %v", err)
 				}
 
-				t.Cleanup(func() { mcpClient.Close() })
-
-				runTests(t, mcpClient) //nolint:contextcheck
+				t.Cleanup(func() {
+					if err := mcpClient.Close(); err != nil {
+						t.Errorf("closing MCP client: %v", err)
+					}
+				})
 
 				return nil
 			}
@@ -65,17 +83,11 @@ func TestStart(t *testing.T) {
 		[]string{
 			"main",
 			"start",
-			"--config-file=testdata/sample.toml",
+			"--config-file=" + configPath,
 		},
 	); err != nil {
 		t.Fatalf("failed to run mcp command: %v", err)
 	}
-
-	_ = mcpServer
-}
-
-func runTests(t *testing.T, mcpClient *client.Client) { //nolint:maintidx
-	t.Helper()
 
 	if err := mcpClient.Start(t.Context()); err != nil {
 		t.Fatalf("failed to start mcp client: %v", err)
@@ -95,6 +107,15 @@ func runTests(t *testing.T, mcpClient *client.Client) { //nolint:maintidx
 	if err != nil {
 		t.Fatalf("failed to initialize mcp client: %v", err)
 	}
+
+	return mcpClient, res
+}
+
+func runTests(t *testing.T) { //nolint:maintidx
+	t.Helper()
+
+	mcpClient, res := startClient(t, "testdata/sample.toml")
+	testCloudDiscovery(t, mcpClient)
 
 	if diff := cmp.Diff(
 		res,
@@ -193,7 +214,7 @@ config validate after making changes to your nhost.toml file to ensure it is val
 						Properties: map[string]any{
 							"role": map[string]any{
 								"description": string(
-									"role to use when executing queries. Keep in mind the schema depends on the role so if you retrieved the schema for a different role previously retrieve it for this role beforehand as it might differ",
+									"Required when service is `project`. The schema depends on the role. Fetch it again if you change roles.",
 								),
 								"type": string("string"),
 							},
@@ -218,13 +239,26 @@ config validate after making changes to your nhost.toml file to ensure it is val
 								"type":        string("array"),
 								"items":       map[string]any{"type": string("string")},
 							},
+							"search": map[string]any{
+								"type":        "string",
+								"description": "Match all words in schema names and descriptions; use separately from selection",
+							},
+							"depth": map[string]any{
+								"type":        "integer",
+								"description": "Reference levels: 0 for signatures, 1 for direct types (default for selected operations). Deeper types are named but not defined. Increase depth to include them.",
+							},
+							"service": map[string]any{
+								"type":    "string",
+								"default": "project",
+								"enum":    []any{"project", "cloud"},
+							},
 							"summary": map[string]any{
 								"default":     bool(true),
 								"description": string("only return a summary of the schema"),
 								"type":        string("boolean"),
 							},
 						},
-						Required: []string{"role", "subdomain"},
+						Required: []string{},
 					},
 					Annotations: mcp.ToolAnnotation{
 						Title:           "Get GraphQL/API schema for various services",
@@ -471,5 +505,49 @@ config validate after making changes to your nhost.toml file to ensure it is val
 		); diff != "" {
 			t.Errorf("ListPromptsResult mismatch (-want +got):\n%s", diff)
 		}
+	}
+}
+
+func testCloudDiscovery(t *testing.T, c *client.Client) {
+	t.Helper()
+
+	t.Run("unknown operation", func(t *testing.T) {
+		args := map[string]any{"service": "cloud", "queries": []string{"unknown"}}
+		getSchema(t, c, args, true)
+	})
+
+	cases := []struct {
+		name          string
+		args          map[string]any
+		want, exclude string
+	}{
+		{
+			"search",
+			map[string]any{"service": "cloud", "search": "pause project"},
+			"apps.desiredState",
+			"_order_by.desiredState",
+		},
+		{
+			"selection",
+			map[string]any{"service": "cloud", "mutations": []string{"updateApp"}, "depth": 1},
+			"desiredState: 6",
+			"billingTransferApp(",
+		},
+		{
+			"signatures",
+			map[string]any{"service": "cloud", "queries": []string{"app"}, "depth": 0},
+			"app(",
+			"type apps {",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			text := getSchema(t, c, tc.args, false)
+			// Return JSON matches or SDL directly, not a second encoded MCP result.
+			if strings.HasPrefix(text, "{") || !strings.Contains(text, tc.want) ||
+				strings.Contains(text, tc.exclude) {
+				t.Fatalf("unexpected schema output: %.300s", text)
+			}
+		})
 	}
 }

@@ -51,7 +51,7 @@ func (ctrl *Controller) SignInOTPEmail( //nolint:ireturn
 		return ctrl.sendError(ErrInternalServerError), nil
 	}
 
-	otpExpiresAt := time.Now().Add(In10Minutes)
+	otpExpiresAt := time.Now().Add(EmailOTPValidity)
 
 	if apiErr := ctrl.signinWithOTP(
 		ctx,

@@ -46,15 +46,23 @@ func sendMutation(query string) func() error {
 	}
 }
 
+// mustSubscriptionPayload encodes test fixtures before opening a subscription.
+func mustSubscriptionPayload(value any) jsontext.Value {
+	payload, err := json.Marshal(value)
+	if err != nil {
+		panic(fmt.Errorf("encoding subscription fixture: %w", err))
+	}
+
+	return payload
+}
+
 // initWithAdmin builds a connection_init payload with admin credentials.
 func initWithAdmin() jsontext.Value {
-	payload, _ := json.Marshal(map[string]any{
+	return mustSubscriptionPayload(map[string]any{
 		"headers": map[string]string{
 			"x-hasura-admin-secret": adminSecret,
 		},
 	})
-
-	return payload
 }
 
 // initWithRole builds a connection_init payload for a specific role.
@@ -67,28 +75,22 @@ func initWithRole(role string, sessionVars map[string]string) jsontext.Value {
 
 	maps.Copy(headers, sessionVars)
 
-	payload, _ := json.Marshal(map[string]any{
+	return mustSubscriptionPayload(map[string]any{
 		"headers": headers,
 	})
-
-	return payload
 }
 
 // subscribePayload builds a subscribe message payload from a query string.
 func subscribePayload(query string) jsontext.Value {
-	payload, _ := json.Marshal(map[string]string{"query": query})
-
-	return payload
+	return mustSubscriptionPayload(map[string]string{"query": query})
 }
 
 // subscribePayloadWithVars builds a subscribe message payload with query and variables.
 func subscribePayloadWithVars(query string, variables map[string]any) jsontext.Value {
-	payload, _ := json.Marshal(map[string]any{
+	return mustSubscriptionPayload(map[string]any{
 		"query":     query,
 		"variables": variables,
 	})
-
-	return payload
 }
 
 // expectError asserts that msg is an error message for the given subscription ID

@@ -51,7 +51,10 @@ let
       ./.env.example
       ./.dependency-cruiser.cjs
       ./.dependency-cruiser-known-violations.json
-      ./biome.json
+      ./biome-suppressions.json
+      ./scripts
+      ./biome-plugins
+      ./biome.jsonc
       ./.lychee.toml
       ./components.json
       ./graphite.graphql.config.yaml
@@ -191,6 +194,18 @@ rec {
     '';
 
   };
+
+  docsScreenshotsShell = devShell.overrideAttrs (
+    old:
+    {
+      nativeBuildInputs = old.nativeBuildInputs ++ [ (pkgs.python3.withPackages (p: [ p.pillow ])) ];
+      # Use the Configserver image that matches the pinned Nhost CLI.
+      NHOST_CONFIGSERVER_IMAGE = "";
+    }
+    // pkgs.lib.optionalAttrs (pkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.chromium) {
+      DOCS_SCREENSHOT_CHROMIUM_EXECUTABLE = pkgs.lib.getExe pkgs.chromium;
+    }
+  );
 
   entrypoint = pkgs.writeScriptBin "docker-entrypoint.sh" (builtins.readFile ./docker-entrypoint.sh);
 

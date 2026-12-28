@@ -1,4 +1,4 @@
-import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
+import { getSingleQueryParam } from './index';
 
 describe('getSingleQueryParam', () => {
   it('returns the first repeated query value', () => {

@@ -1,8 +1,8 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import MetricsRouteTabs from '@/features/orgs/projects/metrics/layout/MetricsRouteTabs';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen } from '@/tests/testUtils';
+import MetricsRouteTabs from './MetricsRouteTabs';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

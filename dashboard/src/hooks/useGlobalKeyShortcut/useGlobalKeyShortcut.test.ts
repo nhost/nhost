@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import { useGlobalKeyShortcut } from '@/hooks/useGlobalKeyShortcut';
 import { renderHook } from '@/tests/testUtils';
+import { useGlobalKeyShortcut } from './index';
 
 function dispatchShortcut(
   key: string,

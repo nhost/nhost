@@ -4,10 +4,6 @@ import { useRouter } from 'next/router';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import type {
-  LogicalModelPermissionMutationType,
-  LogicalModelPermissionMutationVariables,
-} from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation/types';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import type { MetadataOperation200 } from '@/utils/hasura-api/generated/schemas/metadataOperation200';
 import type { SuccessResponse } from '@/utils/hasura-api/generated/schemas/successResponse';
@@ -17,10 +13,13 @@ import deleteLogicalModelPermission from './deleteLogicalModelPermission';
 import deleteLogicalModelPermissionMigration from './deleteLogicalModelPermissionMigration';
 import editLogicalModelPermission from './editLogicalModelPermission';
 import editLogicalModelPermissionMigration from './editLogicalModelPermissionMigration';
+import type {
+  LogicalModelPermissionMutationType,
+  LogicalModelPermissionMutationVariables,
+} from './types';
 
 export type LogicalModelPermissionMutationResponse =
-  | SuccessResponse
-  | MetadataOperation200;
+  SuccessResponse | MetadataOperation200;
 
 interface UseLogicalModelPermissionMutationOptions<
   T extends LogicalModelPermissionMutationType,
@@ -44,6 +43,7 @@ interface UseLogicalModelPermissionMutationOptions<
  * - `delete` — drops the role's permission. The migration variant records a
  *              rollback that re-creates `original`.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useLogicalModelPermissionMutation<
   T extends LogicalModelPermissionMutationType,
 >({ type, mutationOptions }: UseLogicalModelPermissionMutationOptions<T>) {
@@ -60,6 +60,7 @@ export default function useLogicalModelPermissionMutation<
     unknown,
     LogicalModelPermissionMutationVariables<T>
   >(
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     async (variables) => {
       if (!adminApi) {
         throw new Error('Project metadata connection is unavailable.');

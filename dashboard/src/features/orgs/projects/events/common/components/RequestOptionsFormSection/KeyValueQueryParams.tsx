@@ -19,6 +19,7 @@ export default function KeyValueQueryParams() {
         </h4>
         <Button
           type="button"
+          aria-label="Add query parameter"
           variant="subtle"
           size="sm"
           className="px-4"

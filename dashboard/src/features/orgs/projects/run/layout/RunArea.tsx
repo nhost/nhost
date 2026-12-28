@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { AreaLayout } from '@/features/orgs/projects/common/layout/AreaLayout';
-import RunRouteTabs from '@/features/orgs/projects/run/layout/RunRouteTabs';
+import RunRouteTabs from './RunRouteTabs';
 
 /**
  * Route tabs above the project-state gate, so a paused project's Run pages

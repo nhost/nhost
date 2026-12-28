@@ -35,8 +35,8 @@ import { AuthProvider } from '@/providers/Auth';
 import { ElevationProvider } from '@/providers/Elevation';
 import { NhostProvider } from '@/providers/nhost';
 import { ThemePreferenceProvider } from '@/providers/Theme';
-import { mockRouter, mockSession } from '@/tests/mocks';
 import { DummySessionStorage } from '@/utils/nhost';
+import { mockRouter, mockSession } from './mocks';
 import nhostGraphQLLink from './msw/mocks/graphql/nhostGraphQLLink';
 
 /* Workaround to avoid error importing type declarations for typeOptions from @testing-library/user-event */

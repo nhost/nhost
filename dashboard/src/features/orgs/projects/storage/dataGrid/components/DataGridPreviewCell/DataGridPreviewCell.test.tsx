@@ -1,3 +1,4 @@
+import { toast } from 'react-hot-toast';
 import { vi } from 'vitest';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
@@ -25,8 +26,12 @@ describe('DataGridPreviewCell and FilePreviewDialog Fallbacks', () => {
   const adminSecret = 'my-admin-secret';
   const fileId = 'test-file-id';
 
-  beforeEach(() => {
+  afterEach(() => {
+    toast.remove();
     vi.restoreAllMocks();
+  });
+
+  beforeEach(() => {
     vi.clearAllMocks();
     mocks.useProject.mockReturnValue({
       project: {
@@ -98,60 +103,109 @@ describe('DataGridPreviewCell and FilePreviewDialog Fallbacks', () => {
     expect(img).toHaveAttribute('src', 'blob:http://localhost/test-blob-url');
   });
 
-  it('DataGridPreviewCell handleOpenPreview falls back to getFile and opens in new tab for non-previewable files', async () => {
+  it.each([
+    { mimeType: 'text/html', name: 'page.html', presignedUrlsEnabled: false },
+    {
+      mimeType: 'application/xml',
+      presignedUrl: 'blob:invalid',
+      name: 'data.xml',
+      presignedUrlsEnabled: true,
+    },
+    {
+      mimeType: 'application/pdf',
+      name: 'file.pdf',
+      presignedUrlsEnabled: true,
+    },
+  ])(
+    'downloads $mimeType when a presigned URL is unavailable',
+    async ({ mimeType, name, presignedUrlsEnabled, presignedUrl }) => {
+      const user = new TestUserEvent();
+      const getFilePresignedURL = presignedUrl
+        ? vi.fn().mockResolvedValue({ body: { url: presignedUrl } })
+        : vi.fn().mockRejectedValue(new Error('Unavailable'));
+      const blob = new Blob(['file contents'], { type: mimeType });
+      const getFile = vi.fn().mockResolvedValue({ body: blob, status: 200 });
+      mocks.useAppClient.mockReturnValue({
+        storage: { getFilePresignedURL, getFile },
+      });
+
+      const createObjectURL = vi
+        .spyOn(URL, 'createObjectURL')
+        .mockReturnValue('blob:download');
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(() => {});
+
+      render(
+        <DataGridPreviewCell
+          id={fileId}
+          mimeType={mimeType}
+          alt={name}
+          fetchBlob={async () => null}
+          isDisabled={false}
+          downloadExpiration={30}
+          presignedUrlsEnabled={presignedUrlsEnabled}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name }));
+
+      expect(await screen.findByText('Download started.')).toBeInTheDocument();
+      expect(getFilePresignedURL).toHaveBeenCalledTimes(
+        presignedUrlsEnabled ? 1 : 0,
+      );
+      expect(getFile).toHaveBeenCalledWith(
+        fileId,
+        {},
+        { headers: { 'x-hasura-admin-secret': adminSecret } },
+      );
+      expect(open).not.toHaveBeenCalled();
+      expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          type: 'application/octet-stream',
+          size: blob.size,
+        }),
+      );
+      expect(click).toHaveBeenCalledOnce();
+      expect(click.mock.contexts[0]).toMatchObject({
+        href: 'blob:download',
+        download: name,
+      });
+    },
+  );
+
+  it('opens a presigned URL in a new tab without fetching a blob', async () => {
     const user = new TestUserEvent();
-    const getFilePresignedURLMock = vi
-      .fn()
-      .mockRejectedValue(new Error('Presigned URLs disabled'));
-    const mockBlob = new Blob(['pdf data'], { type: 'application/pdf' });
-    const getFileMock = vi.fn().mockResolvedValue({
-      body: mockBlob,
-      status: 200,
-    });
-
+    const url = 'https://storage.example.com/file.pdf';
+    const getFilePresignedURL = vi.fn().mockResolvedValue({ body: { url } });
+    const getFile = vi.fn();
     mocks.useAppClient.mockReturnValue({
-      storage: {
-        getFilePresignedURL: getFilePresignedURLMock,
-        getFile: getFileMock,
-      },
+      storage: { getFilePresignedURL, getFile },
     });
-
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue(
-      'blob:http://localhost/pdf-blob-url',
-    );
-    const windowOpenSpy = vi
-      .spyOn(window, 'open')
-      .mockImplementation(() => null);
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
 
     render(
       <DataGridPreviewCell
         id={fileId}
         mimeType="application/pdf"
-        alt="Test PDF"
+        alt="file.pdf"
         fetchBlob={async () => null}
         isDisabled={false}
         downloadExpiration={30}
       />,
     );
 
-    // Click button to open the PDF (non-previewable type)
-    const button = screen.getByRole('button');
-    await user.click(button);
+    await user.click(screen.getByRole('button', { name: 'file.pdf' }));
 
-    // Verify fallback download and window.open is called with local blob URL
-    await waitFor(() => {
-      expect(getFileMock).toHaveBeenCalledWith(
-        fileId,
-        {},
-        {
-          headers: { 'x-hasura-admin-secret': adminSecret },
-        },
-      );
-      expect(windowOpenSpy).toHaveBeenCalledWith(
-        'blob:http://localhost/pdf-blob-url',
-        '_blank',
-        'noopener noreferrer',
-      );
-    });
+    expect(
+      await screen.findByText('File opened in a new tab.'),
+    ).toBeInTheDocument();
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      url,
+      '_blank',
+      'noopener noreferrer',
+    );
+    expect(getFile).not.toHaveBeenCalled();
   });
 });

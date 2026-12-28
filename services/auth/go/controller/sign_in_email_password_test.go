@@ -1,6 +1,7 @@
 package controller_test
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -50,7 +51,6 @@ func getSigninUser(userID uuid.UUID) sql.AuthUser {
 	}
 }
 
-//nolint:dupl
 func TestSignInEmailPassword(t *testing.T) { //nolint:maintidx
 	t.Parallel()
 
@@ -59,8 +59,9 @@ func TestSignInEmailPassword(t *testing.T) { //nolint:maintidx
 
 	cases := []testRequest[api.SignInEmailPasswordRequestObject, api.SignInEmailPasswordResponseObject]{
 		{
-			name:   "simple",
-			config: getConfig,
+			name:               "simple",
+			sessionRequestPath: "/signin/email-password",
+			config:             getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
 
@@ -82,7 +83,7 @@ func TestSignInEmailPassword(t *testing.T) { //nolint:maintidx
 						RefreshTokenHash: pgtype.Text{},
 						ExpiresAt:        sql.TimestampTz(time.Now().Add(30 * 24 * time.Hour)),
 						Type:             sql.RefreshTokenTypeRegular,
-						Metadata:         nil,
+						Metadata:         []byte(testSessionMetadata),
 					}),
 				).Return(refreshTokenID, nil)
 
@@ -585,7 +586,14 @@ func TestSignInEmailPassword(t *testing.T) { //nolint:maintidx
 			c, jwtGetter := getController(t, ctrl, tc.config, tc.db, tc.getControllerOpts...)
 
 			resp := assertRequest(
-				t.Context(), t, c.SignInEmailPassword, tc.request, tc.expectedResponse,
+				tc.sessionRequestContext(
+					t.Context(),
+					http.MethodPost,
+				),
+				t,
+				c.SignInEmailPassword,
+				tc.request,
+				tc.expectedResponse,
 			)
 
 			resp200, ok := resp.(api.SignInEmailPassword200JSONResponse)

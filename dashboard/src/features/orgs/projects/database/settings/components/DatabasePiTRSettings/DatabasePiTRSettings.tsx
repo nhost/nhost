@@ -1,3 +1,4 @@
+import { DatabaseIcon } from 'lucide-react';
 import {
   SettingsCard,
   SettingsCardContent,
@@ -8,9 +9,9 @@ import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { ButtonWithLoading } from '@/components/ui/v3/button';
 import { Switch } from '@/components/ui/v3/switch';
 import { TextLink } from '@/components/ui/v3/text-link';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { useDatabasePiTRSettings } from '@/features/orgs/hooks/useDatabasePiTRSettings/';
 import { useUpdateDatabasePiTRConfig } from '@/features/orgs/hooks/useUpdateDatabasePiTRConfig';
-import { UpgradeNotification } from '@/features/orgs/projects/database/settings/components/UpgradeNotification';
 import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { isEmptyValue } from '@/lib/utils';
 
@@ -24,8 +25,26 @@ export default function DatabasePiTRSettings() {
   } = useDatabasePiTRSettings();
   const { updatePiTRConfig, loading } = useUpdateDatabasePiTRConfig();
 
-  const isFreeProject = isEmptyValue(org) ? false : org.plan.isFree;
-  const shouldShowSwitch = isEmptyValue(org) ? false : !isFreeProject;
+  const pricingNotice = (
+    <Alert>
+      <AlertDescription>
+        Point-in-Time Recovery is available as an add-on for organizations on
+        Pro, Team, or Enterprise plans for <strong>$100 per month.</strong>{' '}
+        <TextLink href="https://nhost.io/pricing" external>
+          View pricing details
+        </TextLink>
+      </AlertDescription>
+    </Alert>
+  );
+
+  if (org?.plan?.isFree) {
+    return (
+      <div className="grid gap-6">
+        <UpgradeBanner section="settings-pitr" icon={DatabaseIcon} />
+        {pricingNotice}
+      </div>
+    );
+  }
 
   function handleEnabledChange(enabled: boolean) {
     setIsPiTREnabled(enabled);
@@ -42,7 +61,7 @@ export default function DatabasePiTRSettings() {
         title="Point-in-Time Recovery"
         description="Enable Point-in-Time Recovery (PiTR)."
         control={
-          shouldShowSwitch ? (
+          !isEmptyValue(org) ? (
             <Switch
               checked={isPiTREnabled}
               onCheckedChange={handleEnabledChange}
@@ -57,19 +76,7 @@ export default function DatabasePiTRSettings() {
       />
 
       <SettingsCardContent className="flex flex-col lg:flex-row">
-        {isFreeProject ? (
-          <UpgradeNotification description="To unlock this add-on, transfer this project to a Pro or Team organization." />
-        ) : (
-          <Alert>
-            <AlertDescription>
-              Available as an add-on for organizations on Pro, Team, or
-              Enterprise plans for <strong>$100 per month.</strong>{' '}
-              <TextLink href="https://nhost.io/pricing" external>
-                View pricing details
-              </TextLink>
-            </AlertDescription>
-          </Alert>
-        )}
+        {pricingNotice}
       </SettingsCardContent>
 
       <SettingsCardFooter>

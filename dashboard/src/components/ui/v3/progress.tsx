@@ -7,29 +7,31 @@ interface ProgressProps
   indeterminate?: boolean;
 }
 
-const Progress = ({
+function Progress({
   className,
   value,
   indeterminate = false,
   ref,
   ...props
-}: ProgressProps) => (
-  <ProgressPrimitive.Root
-    ref={ref}
-    className={cn(
-      'relative h-4 w-full overflow-hidden rounded-full bg-secondary',
-      className,
-    )}
-    {...props}
-  >
-    <ProgressPrimitive.Indicator
+}: ProgressProps) {
+  return (
+    <ProgressPrimitive.Root
+      ref={ref}
       className={cn(
-        'h-full w-full flex-1 rounded-full bg-primary transition-all',
-        indeterminate && 'origin-left animate-progress',
+        'relative h-4 w-full overflow-hidden rounded-full bg-secondary',
+        className,
       )}
-      style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
-    />
-  </ProgressPrimitive.Root>
-);
+      {...props}
+    >
+      <ProgressPrimitive.Indicator
+        className={cn(
+          'h-full w-full flex-1 rounded-full bg-primary transition-all',
+          indeterminate && 'origin-left animate-progress',
+        )}
+        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+      />
+    </ProgressPrimitive.Root>
+  );
+}
 
 export { Progress };

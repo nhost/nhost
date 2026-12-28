@@ -1,6 +1,6 @@
 import { SiDiscord, SiGithub } from '@icons-pack/react-simple-icons';
 import { BookOpenIcon, MessageSquare } from 'lucide-react';
-import SupportHelpCard from '@/features/support/components/SupportHelpCard';
+import SupportHelpCard from './SupportHelpCard';
 
 export default function SupportHub() {
   return (

@@ -38,6 +38,7 @@ type RestoreBackupDialogButtonWrapperProps = Omit<
   earliestBackupDate?: string;
 };
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function RestoreBackupDialogButton({
   disabled,
   earliestBackupDate,

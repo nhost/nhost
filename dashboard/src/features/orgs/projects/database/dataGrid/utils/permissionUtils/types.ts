@@ -40,11 +40,7 @@ export interface InvalidNode {
 }
 
 export type RuleNode =
-  | ConditionNode
-  | GroupNode
-  | ExistsNode
-  | RelationshipNode
-  | InvalidNode;
+  ConditionNode | GroupNode | ExistsNode | RelationshipNode | InvalidNode;
 
 export function isConditionNode(node: RuleNode): node is ConditionNode {
   return node.type === 'condition';

@@ -23,6 +23,11 @@ func (ctrl *Controller) ChangeUserMfa( //nolint:ireturn
 		return ctrl.sendError(apiErr), nil
 	}
 
+	if user.ActiveMfaType.String == string(api.UserMfaRequestActiveMfaTypeTotp) {
+		logger.WarnContext(ctx, "user already has totp active")
+		return ctrl.sendError(ErrTotpAlreadyActive), nil
+	}
+
 	accountName := user.Email.String
 	if accountName == "" {
 		accountName = user.DisplayName

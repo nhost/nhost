@@ -41,16 +41,16 @@ func (m *MockembeddingsGenerator) EXPECT() *MockembeddingsGeneratorMockRecorder 
 }
 
 // EmbeddingsGenerate mocks base method.
-func (m *MockembeddingsGenerator) EmbeddingsGenerate(ctx context.Context, input, embeddingsModel string) ([]float64, error) {
+func (m *MockembeddingsGenerator) EmbeddingsGenerate(ctx context.Context, input, embeddingsModel string, dimensions *int64) ([]float64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "EmbeddingsGenerate", ctx, input, embeddingsModel)
+	ret := m.ctrl.Call(m, "EmbeddingsGenerate", ctx, input, embeddingsModel, dimensions)
 	ret0, _ := ret[0].([]float64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // EmbeddingsGenerate indicates an expected call of EmbeddingsGenerate.
-func (mr *MockembeddingsGeneratorMockRecorder) EmbeddingsGenerate(ctx, input, embeddingsModel any) *gomock.Call {
+func (mr *MockembeddingsGeneratorMockRecorder) EmbeddingsGenerate(ctx, input, embeddingsModel, dimensions any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EmbeddingsGenerate", reflect.TypeOf((*MockembeddingsGenerator)(nil).EmbeddingsGenerate), ctx, input, embeddingsModel)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EmbeddingsGenerate", reflect.TypeOf((*MockembeddingsGenerator)(nil).EmbeddingsGenerate), ctx, input, embeddingsModel, dimensions)
 }

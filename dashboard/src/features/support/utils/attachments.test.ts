@@ -9,6 +9,7 @@ import {
   supportAttachmentId,
   supportAttachmentIds,
   supportAttachmentMarkdown,
+  withoutSupportAttachments,
 } from './attachments';
 
 function attachmentFilters(document: DocumentNode): unknown[] {
@@ -78,6 +79,14 @@ describe('support attachment Markdown', () => {
     ]) {
       expect(supportAttachmentId(url)).toBeUndefined();
     }
+  });
+  it('removes only valid attachment links and images without changing surrounding text', () => {
+    const otherLinks = '[bad](attachment:invalid) [web](https://example.com)';
+    expect(
+      withoutSupportAttachments(
+        `Details\n[logs](attachment:${id})![image](attachment:${id})\n${otherLinks}`,
+      ),
+    ).toBe(`Details\n\n${otherLinks}`);
   });
   it('collects the attachment IDs a description links to', () => {
     const other = '7d442aba-6e61-4854-b354-0d5ec8d198d8';

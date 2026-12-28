@@ -256,7 +256,7 @@ let
             ${setupVercel}
 
             echo "➜ Building Vercel ${environment} output for ${name}"
-            vercel build --yes --target=${environment} --token "$VERCEL_DEPLOY_TOKEN"
+            vercel build --yes --environment=${environment} --token "$VERCEL_DEPLOY_TOKEN"
 
             # Fully-static builds (all pages prerendered) produce no
             # serverless functions, so .vercel/output/functions is absent.
@@ -315,7 +315,7 @@ let
             echo "➜ Deploying prebuilt Vercel ${environment} output for ${name}"
             vercel deploy \
               --yes \
-              --target=${environment} \
+              --environment=${environment} \
               --prebuilt \
               --token "$VERCEL_DEPLOY_TOKEN" \
               | tee $TMPDIR/vercel-output

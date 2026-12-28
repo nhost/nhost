@@ -72,7 +72,7 @@ describe('analytics storage', () => {
     'clears identifiers without loading Segment on $url',
     async ({ url, shared }) => {
       const { storage, written } = stubBrowser(url);
-      const { clearAnalyticsStorage } = await import('@/lib/segment');
+      const { clearAnalyticsStorage } = await import('./segment');
 
       clearAnalyticsStorage();
 
@@ -92,7 +92,7 @@ describe('analytics storage', () => {
 
   it('still expires every cookie when localStorage access is blocked', async () => {
     const { written } = stubBrowser('https://app.nhost.io/', true);
-    const { clearAnalyticsStorage } = await import('@/lib/segment');
+    const { clearAnalyticsStorage } = await import('./segment');
 
     expect(() => clearAnalyticsStorage()).not.toThrow();
 
@@ -107,7 +107,7 @@ describe('analytics storage', () => {
 
   it('clears storage synchronously on reset even when Segment never loaded', async () => {
     const { storage, written } = stubBrowser('https://app.nhost.io/');
-    const { resetAnalytics } = await import('@/lib/segment');
+    const { resetAnalytics } = await import('./segment');
 
     resetAnalytics();
 
@@ -121,7 +121,7 @@ describe('analytics storage', () => {
     'clears identifiers written during SDK reset even if reset fails (%s)',
     async (fails) => {
       const { storage, written } = stubBrowser('https://app.nhost.io/');
-      const { loadAnalytics, resetAnalytics } = await import('@/lib/segment');
+      const { loadAnalytics, resetAnalytics } = await import('./segment');
       loadAnalytics();
       segment.instanceReset.mockImplementationOnce(() => {
         expect(Array.from(storage)).toEqual([['unrelated', 'preserved']]);
@@ -146,7 +146,7 @@ describe('analytics storage', () => {
     'saves the rejection and reloads when the buffered SDK reset would remain %s',
     async (state) => {
       const { storage, written, reload } = stubBrowser('https://app.nhost.io/');
-      const { analytics, loadAnalytics } = await import('@/lib/segment');
+      const { analytics, loadAnalytics } = await import('./segment');
       const { default: withdrawCookieConsent } = await import(
         '@/components/common/CookieConsent/withdrawCookieConsent'
       );
@@ -172,7 +172,7 @@ describe('analytics storage', () => {
 
   it('saves the rejection and reloads without throwing when the loaded SDK reset throws', async () => {
     const { storage, written, reload } = stubBrowser('https://app.nhost.io/');
-    const { loadAnalytics } = await import('@/lib/segment');
+    const { loadAnalytics } = await import('./segment');
     const { default: withdrawCookieConsent } = await import(
       '@/components/common/CookieConsent/withdrawCookieConsent'
     );
@@ -198,7 +198,7 @@ describe('analytics storage', () => {
   it('is safe outside the browser', async () => {
     vi.stubGlobal('window', undefined);
     vi.stubGlobal('document', undefined);
-    const { clearAnalyticsStorage } = await import('@/lib/segment');
+    const { clearAnalyticsStorage } = await import('./segment');
 
     expect(() => clearAnalyticsStorage()).not.toThrow();
     expect(segment.load).not.toHaveBeenCalled();

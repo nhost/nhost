@@ -14,6 +14,7 @@ import { prettifySize } from '@/utils/prettifySize';
 
 const now = new Date();
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function OverviewMetrics() {
   const { project } = useProject();
   const remoteProjectGQLClient = useRemoteApplicationGQLClient();

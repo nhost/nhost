@@ -1234,6 +1234,19 @@ type department_files {
   file: files!
 }
 """
+response of any mutation on the table "department_files"
+"""
+type department_files_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [department_files!]!
+}
+"""
 aggregated selection of "department_files"
 """
 type department_files_aggregate {
@@ -1263,19 +1276,6 @@ type department_files_aggregate_fields {
   count(columns: [department_files_select_column!], distinct: Boolean): Int!
   max: department_files_max_fields
   min: department_files_min_fields
-}
-"""
-response of any mutation on the table "department_files"
-"""
-type department_files_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [department_files!]!
 }
 """
 columns and relationships of "department_roles"
@@ -1390,7 +1390,7 @@ type departments {
     where: department_files_bool_exp
   ): department_files_aggregate!
   """
-  An array relationship
+  KB entries available to this department
   """
   kb_entry_departments(
     """
@@ -1437,6 +1437,19 @@ type departments {
     """
     where: kb_entry_departments_bool_exp
   ): kb_entry_departments_aggregate!
+}
+"""
+response of any mutation on the table "departments"
+"""
+type departments_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [departments!]!
 }
 """
 aggregated selection of "departments"
@@ -1486,19 +1499,6 @@ type departments_aggregate_fields {
   min: departments_min_fields
   avg: departments_avg_fields
   sum: departments_sum_fields
-}
-"""
-response of any mutation on the table "departments"
-"""
-type departments_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [departments!]!
 }
 """
 columns and relationships of "exercise_log_sets"
@@ -1603,11 +1603,11 @@ type kb_entries {
   created_at: timestamptz!
   updated_at: timestamptz!
   """
-  An object relationship
+  Relationship to the user who uploaded the KB entry
   """
   uploader: users!
   """
-  An array relationship
+  Departments that have access to this KB entry
   """
   kb_entry_departments(
     """
@@ -1656,6 +1656,19 @@ type kb_entries {
   ): kb_entry_departments_aggregate!
 }
 """
+response of any mutation on the table "kb_entries"
+"""
+type kb_entries_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [kb_entries!]!
+}
+"""
 aggregated selection of "kb_entries"
 """
 type kb_entries_aggregate {
@@ -1695,19 +1708,6 @@ type kb_entries_aggregate_fields {
   min: kb_entries_min_fields
 }
 """
-response of any mutation on the table "kb_entries"
-"""
-type kb_entries_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [kb_entries!]!
-}
-"""
 columns and relationships of "kb_entry_departments"
 """
 type kb_entry_departments {
@@ -1715,13 +1715,26 @@ type kb_entry_departments {
   kb_entry_id: uuid!
   department_id: uuid!
   """
-  An object relationship
+  The department this junction references
   """
   department: departments!
   """
-  An object relationship
+  The KB entry this junction references
   """
   kb_entry: kb_entries!
+}
+"""
+response of any mutation on the table "kb_entry_departments"
+"""
+type kb_entry_departments_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [kb_entry_departments!]!
 }
 """
 aggregated selection of "kb_entry_departments"
@@ -1755,19 +1768,6 @@ type kb_entry_departments_aggregate_fields {
   min: kb_entry_departments_min_fields
 }
 """
-response of any mutation on the table "kb_entry_departments"
-"""
-type kb_entry_departments_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [kb_entry_departments!]!
-}
-"""
 columns and relationships of "news"
 """
 type news {
@@ -1785,6 +1785,19 @@ type news {
   An object relationship
   """
   department: departments!
+}
+"""
+response of any mutation on the table "news"
+"""
+type news_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [news!]!
 }
 """
 aggregated selection of "news"
@@ -1820,19 +1833,6 @@ type news_aggregate_fields {
   count(columns: [news_select_column!], distinct: Boolean): Int!
   max: news_max_fields
   min: news_min_fields
-}
-"""
-response of any mutation on the table "news"
-"""
-type news_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [news!]!
 }
 """
 columns and relationships of "note_replies"
@@ -1917,6 +1917,19 @@ type postgis_locations {
   nullable_geom: String
 }
 """
+response of any mutation on the table "postgis_locations"
+"""
+type postgis_locations_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [postgis_locations!]!
+}
+"""
 aggregated selection of "postgis_locations"
 """
 type postgis_locations_aggregate {
@@ -1952,19 +1965,6 @@ type postgis_locations_aggregate_fields {
   count(columns: [postgis_locations_select_column!], distinct: Boolean): Int!
   max: postgis_locations_max_fields
   min: postgis_locations_min_fields
-}
-"""
-response of any mutation on the table "postgis_locations"
-"""
-type postgis_locations_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [postgis_locations!]!
 }
 """
 columns and relationships of "published_news"
@@ -2044,6 +2044,19 @@ type user_departments {
   user: users!
 }
 """
+response of any mutation on the table "user_departments"
+"""
+type user_departments_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [user_departments!]!
+}
+"""
 aggregated selection of "user_departments"
 """
 type user_departments_aggregate {
@@ -2073,19 +2086,6 @@ type user_departments_aggregate_fields {
   count(columns: [user_departments_select_column!], distinct: Boolean): Int!
   max: user_departments_max_fields
   min: user_departments_min_fields
-}
-"""
-response of any mutation on the table "user_departments"
-"""
-type user_departments_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [user_departments!]!
 }
 """
 columns and relationships of "files"

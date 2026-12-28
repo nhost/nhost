@@ -16,10 +16,10 @@ import (
 )
 
 const (
-	In30Days    = 720 * time.Hour
-	InAMonth    = 30 * 24 * time.Hour
-	In10Minutes = 10 * time.Minute
-	In5Minutes  = 5 * time.Minute
+	In30Days          = 720 * time.Hour
+	InAMonth          = 30 * 24 * time.Hour
+	EmailOTPValidity  = 10 * time.Minute
+	ShortCodeValidity = 5 * time.Minute
 )
 
 func deptr[T any](x *T) T { //nolint:ireturn
@@ -134,6 +134,8 @@ type DBClient interface { //nolint:interfacebloat
 
 	GetElevationMethods(ctx context.Context, id uuid.UUID) (sql.GetElevationMethodsRow, error)
 	GetSecurityKeys(ctx context.Context, userID uuid.UUID) ([]sql.AuthUserSecurityKey, error)
+	ConsumeThrottle(ctx context.Context, arg sql.ConsumeThrottleParams) (int32, error)
+	ClearThrottle(ctx context.Context, arg sql.ClearThrottleParams) error
 	DeleteRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	DeleteExpiredRefreshTokens(ctx context.Context) error
 	ReleaseExpiredStagedSMSDeanonymizations(ctx context.Context) error

@@ -1,10 +1,10 @@
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import { vi } from 'vitest';
-import { CommandPalette } from '@/features/command-palette/components/CommandPalette';
 import { useCommandPalette } from '@/features/command-palette/hooks/useCommandPalette';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { render, screen, waitFor, within } from '@/tests/testUtils';
+import { CommandPalette } from './CommandPalette';
 import CommandPaletteTrigger from './CommandPaletteTrigger';
 
 const push = vi.fn();
@@ -339,8 +339,8 @@ describe('CommandPaletteTrigger', () => {
     renderTrigger();
     const input = await openPaletteAtRoot();
 
-    const accountSettings = screen.getByRole('option', {
-      name: /^Account Settings(?:Page)?$/,
+    const sessions = screen.getByRole('option', {
+      name: /^SessionsAccount Settings › Sessions/,
     });
     const support = screen.getByRole('option', {
       name: /^Support tickets/,
@@ -348,7 +348,7 @@ describe('CommandPaletteTrigger', () => {
     const docs = screen.getByRole('option', { name: /^Docs/ });
 
     expect(
-      accountSettings.compareDocumentPosition(support) &
+      sessions.compareDocumentPosition(support) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(

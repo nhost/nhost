@@ -186,8 +186,12 @@ func (c *Client) readPump() {
 		}
 
 		if msg.Type == Ping {
-			pong, _ := json.Marshal(Message{ID: "", Type: Pong, Payload: nil})
-			c.conn.WriteMessage(websocket.TextMessage, pong) //nolint:errcheck
+			if err := c.conn.WriteJSON(Message{ID: "", Type: Pong, Payload: nil}); err != nil {
+				c.t.Errorf("sending pong: %v", err)
+				close(c.msgs)
+
+				return
+			}
 
 			continue
 		}

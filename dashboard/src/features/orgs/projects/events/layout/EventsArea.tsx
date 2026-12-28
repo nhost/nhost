@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { AreaLayout } from '@/features/orgs/projects/common/layout/AreaLayout';
-import EventsRouteTabs from '@/features/orgs/projects/events/layout/EventsRouteTabs';
+import EventsRouteTabs from './EventsRouteTabs';
 
 /**
  * Route tabs above the project-state gate. Whatever the page hands over is

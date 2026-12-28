@@ -1,12 +1,12 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
-import { DashboardNavigation } from '@/components/layout/DashboardNavigation';
 import {
   getProjectUrl,
   projectPages,
 } from '@/features/command-palette/catalog';
 import { mockRouter } from '@/tests/mocks';
 import { render, screen, within } from '@/tests/testUtils';
+import { DashboardNavigation } from './index';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

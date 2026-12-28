@@ -1,11 +1,6 @@
 import { useRouter } from 'next/router';
 import { useCallback, useMemo, useReducer, useState } from 'react';
 import type { CommandPaletteProps } from '@/features/command-palette/components/CommandPalette';
-import { useCommandPaletteShortcut } from '@/features/command-palette/hooks/useCommandPaletteShortcut';
-import { useOrgProjectNodes } from '@/features/command-palette/hooks/useOrgProjectNodes';
-import { usePaletteTrees } from '@/features/command-palette/hooks/usePaletteTrees';
-import { useRecent } from '@/features/command-palette/hooks/useRecent';
-import { useRecentItems } from '@/features/command-palette/hooks/useRecentItems';
 import {
   commandPaletteReducer,
   createAffinityRanker,
@@ -25,6 +20,11 @@ import type { CommandNode, ScoredNode } from '@/features/command-palette/types';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useOrgs } from '@/features/orgs/projects/hooks/useOrgs';
 import { getSingleQueryParam } from '@/utils/getSingleQueryParam';
+import { useCommandPaletteShortcut } from './useCommandPaletteShortcut';
+import { useOrgProjectNodes } from './useOrgProjectNodes';
+import { usePaletteTrees } from './usePaletteTrees';
+import { useRecent } from './useRecent';
+import { useRecentItems } from './useRecentItems';
 
 export interface CommandPaletteController {
   openCommandPalette: VoidFunction;
@@ -64,6 +64,7 @@ const findProjectNode = (
  * renders the palette outside its layout switch, so an open palette survives
  * the triggers swapping at `lg`; the triggers only call `openCommandPalette`.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useCommandPalette(): CommandPaletteController {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -153,6 +154,7 @@ export function useCommandPalette(): CommandPaletteController {
   // Feature groups swap in their project-clone counterpart so the scoped
   // children navigate to the same project the chips show.
   const handleDrill = useCallback(
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     (node: CommandNode) => {
       const metadata = node.commandPalette;
 
@@ -214,6 +216,7 @@ export function useCommandPalette(): CommandPaletteController {
   useCommandPaletteShortcut({ open, onToggle: toggleCommandPalette });
 
   const handleNavigate = useCallback(
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     (node: CommandNode) => {
       const navigationNode = getNavigationNode(node);
       const targetScope = node.commandPalette

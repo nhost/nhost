@@ -4,7 +4,6 @@ import {
   PlusIcon,
 } from 'lucide-react';
 import { Fragment } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
 import {
@@ -36,8 +35,10 @@ import {
   useGetRolesPermissionsQuery,
   useUpdateConfigMutation,
 } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 import type { PermissionVariable } from '@/types/application';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function PermissionVariableSettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();
@@ -242,7 +243,7 @@ export default function PermissionVariableSettings() {
                 </div>
 
                 <div
-                  className={twMerge(
+                  className={cn(
                     'border-t',
                     index === availablePermissionVariables.length - 1
                       ? '!mt-4'

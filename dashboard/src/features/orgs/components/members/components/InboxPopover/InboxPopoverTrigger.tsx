@@ -1,12 +1,12 @@
 import { Bell } from 'lucide-react';
 import { Button } from '@/components/ui/v3/button';
+import { cn } from '@/lib/utils';
 import {
   INBOX_POPOVER_ID,
   inboxAnchorRef,
   setInboxOpen,
   useInboxOpen,
-} from '@/features/orgs/components/members/components/InboxPopover/inboxStore';
-import { cn } from '@/lib/utils';
+} from './inboxStore';
 
 interface InboxPopoverTriggerProps {
   hasUnread?: boolean;

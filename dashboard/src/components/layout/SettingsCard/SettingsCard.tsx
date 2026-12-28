@@ -10,12 +10,12 @@ export interface SettingsCardProps extends React.HTMLAttributes<HTMLElement> {
   asChild?: boolean;
 }
 
-const SettingsCard = ({
+function SettingsCard({
   className,
   asChild = false,
   ref,
   ...props
-}: SettingsCardProps & { ref?: React.Ref<HTMLElement> }) => {
+}: SettingsCardProps & { ref?: React.Ref<HTMLElement> }) {
   const Comp = asChild ? Slot : 'section';
 
   return (
@@ -28,6 +28,6 @@ const SettingsCard = ({
       {...props}
     />
   );
-};
+}
 
 export { SettingsCard };

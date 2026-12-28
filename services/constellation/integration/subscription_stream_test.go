@@ -2,7 +2,6 @@ package integration_test
 
 import (
 	"encoding/json/jsontext"
-	json "encoding/json/v2"
 	"testing"
 	"time"
 
@@ -20,14 +19,9 @@ func TestSubscriptionStream(t *testing.T) { //nolint:paralleltest
 		t.Fatal(err)
 	}
 
-	initPayload, _ := json.Marshal(map[string]any{
-		"headers": map[string]string{
-			"x-hasura-admin-secret": adminSecret,
-		},
-	})
+	initPayload := initWithAdmin()
 
-	subPayload, _ := json.Marshal(map[string]string{
-		"query": `subscription {
+	subPayload := subscribePayload(`subscription {
 		  news_stream(
 			cursor: { initial_value: { created_at: "2025-11-01T10:00:00+00:00" }, ordering: ASC }
 			batch_size: 2
@@ -35,8 +29,7 @@ func TestSubscriptionStream(t *testing.T) { //nolint:paralleltest
 			id
 			created_at
 		  }
-		}`,
-	})
+		}`)
 
 	c.Send(subtest.Message{
 		Type:    subtest.ConnectionInit,

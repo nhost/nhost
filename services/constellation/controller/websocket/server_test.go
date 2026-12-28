@@ -1,6 +1,7 @@
 package websocket_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
@@ -17,6 +18,9 @@ import (
 	wsmock "github.com/nhost/nhost/services/constellation/controller/websocket/mock"
 	"go.uber.org/mock/gomock"
 )
+
+// testMaxMessageBytes is a message limit no test message reaches.
+const testMaxMessageBytes = 1 << 20
 
 // wsMessage mirrors websocket.Message for client-side JSON handling.
 type wsMessage struct {
@@ -70,7 +74,7 @@ func dialTestServerCapturingErr(
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sendCh := make(chan *websocket.Message, 50)
 
-		conn, err := websocket.NewConnection(w, r, handler, sendCh)
+		conn, err := websocket.NewConnection(w, r, handler, sendCh, testMaxMessageBytes)
 		if err != nil {
 			t.Errorf("NewConnection failed: %v", err)
 			return
@@ -113,12 +117,25 @@ func dialTestServer(
 ) *testConn {
 	t.Helper()
 
+	return dialTestServerWithLimit(t, handler, testMaxMessageBytes, false)
+}
+
+// dialTestServerWithLimit is dialTestServer with a server message limit and,
+// when compress is set, a client that compresses what it sends.
+func dialTestServerWithLimit(
+	t *testing.T,
+	handler websocket.MessageHandler,
+	maxMessageBytes int64,
+	compress bool,
+) *testConn {
+	t.Helper()
+
 	loopDone := make(chan struct{})
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sendCh := make(chan *websocket.Message, 50)
 
-		conn, err := websocket.NewConnection(w, r, handler, sendCh)
+		conn, err := websocket.NewConnection(w, r, handler, sendCh, maxMessageBytes)
 		if err != nil {
 			t.Errorf("NewConnection failed: %v", err)
 			return
@@ -134,7 +151,8 @@ func dialTestServer(
 	wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
 
 	dialer := gorillaWS.Dialer{
-		Subprotocols: []string{"graphql-transport-ws"},
+		Subprotocols:      []string{"graphql-transport-ws"},
+		EnableCompression: compress,
 	}
 
 	client, resp, err := dialer.Dial(wsURL, nil)
@@ -615,6 +633,88 @@ func TestLoop_InvalidMessageFormatReturnsError(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for Loop to return")
+	}
+}
+
+// connectionInitOfSize returns a connection_init message of exactly size bytes.
+func connectionInitOfSize(t *testing.T, size int) []byte {
+	t.Helper()
+
+	const prefix, suffix = `{"type":"connection_init","payload":{"pad":"`, `"}}`
+
+	padding := size - len(prefix) - len(suffix)
+	if padding < 0 {
+		t.Fatalf("size %d is too small for connection_init", size)
+	}
+
+	return []byte(prefix + strings.Repeat("a", padding) + suffix)
+}
+
+func TestProtocol_MaxMessageBytes(t *testing.T) {
+	t.Parallel()
+
+	const maxMessageBytes = 1024
+
+	tests := []struct {
+		name     string
+		compress bool
+		message  []byte
+		wantAck  bool
+	}{
+		{
+			name:     "message at the limit is accepted",
+			compress: false,
+			message:  connectionInitOfSize(t, maxMessageBytes),
+			wantAck:  true,
+		},
+		{
+			name:     "message over the limit is rejected",
+			compress: false,
+			message:  bytes.Repeat([]byte("a"), maxMessageBytes+1),
+			wantAck:  false,
+		},
+		{
+			// Far smaller than the limit on the wire.
+			name:     "compressed message over the limit once decompressed is rejected",
+			compress: true,
+			message:  bytes.Repeat([]byte("a"), 64*maxMessageBytes),
+			wantAck:  false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			handler := wsmock.NewMockMessageHandler(gomock.NewController(t))
+			handler.EXPECT().OnClose(gomock.Any())
+
+			if tt.wantAck {
+				handler.EXPECT().OnConnectionInit(gomock.Any(), gomock.Any()).Return(nil)
+			}
+
+			tc := dialTestServerWithLimit(t, handler, maxMessageBytes, tt.compress)
+			defer tc.client.Close()
+
+			if err := tc.client.WriteMessage(gorillaWS.TextMessage, tt.message); err != nil {
+				t.Fatalf("write message failed: %v", err)
+			}
+
+			if tt.wantAck {
+				if msg := readMessage(t, tc.client); msg.Type != "connection_ack" {
+					t.Fatalf("expected connection_ack, got %q", msg.Type)
+				}
+			} else {
+				tc.client.SetReadDeadline(time.Now().Add(2 * time.Second)) //nolint:errcheck
+
+				_, _, err := tc.client.ReadMessage()
+				if !gorillaWS.IsCloseError(err, gorillaWS.CloseMessageTooBig) {
+					t.Fatalf("expected close code %d, got %v", gorillaWS.CloseMessageTooBig, err)
+				}
+			}
+
+			tc.close(t)
+		})
 	}
 }
 

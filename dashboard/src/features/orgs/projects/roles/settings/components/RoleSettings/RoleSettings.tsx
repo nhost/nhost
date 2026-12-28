@@ -4,7 +4,6 @@ import {
   PlusIcon,
 } from 'lucide-react';
 import { Fragment } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
 import {
@@ -31,6 +30,7 @@ import {
   useGetRolesPermissionsQuery,
   useUpdateConfigMutation,
 } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 import type { Role } from '@/types/application';
 
 export interface RoleSettingsFormValues {
@@ -44,6 +44,7 @@ export interface RoleSettingsFormValues {
   authUserDefaultAllowedRoles: Role[];
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RoleSettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();
@@ -201,7 +202,7 @@ export default function RoleSettings() {
       />
 
       <SettingsCardContent
-        className={twMerge(
+        className={cn(
           'my-2 px-0',
           availableAllowedRoles.length === 0 && 'gap-2',
         )}
@@ -265,7 +266,7 @@ export default function RoleSettings() {
                   </div>
 
                   <div
-                    className={twMerge(
+                    className={cn(
                       'border-t',
                       index === availableAllowedRoles.length - 1
                         ? '!mt-4'

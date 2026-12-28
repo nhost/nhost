@@ -1,7 +1,9 @@
 package schema
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 	"github.com/nhost/nhost/services/constellation/graph"
@@ -35,6 +37,7 @@ func generateForTable( //nolint:funlen
 	arrRelTargets map[string]struct{},
 	caps Capabilities,
 ) {
+	tableInfo = withComments(tableInfo, tableMeta.Configuration)
 	customTableName := getCustomOrDefaultTypeName(tableMeta)
 	qualifiedName := getQualifiedName(tableMeta.Table.Schema, tableMeta.Table.Name)
 	allowedColumns := getAllowedColumns(tableMeta, tableInfo, role)
@@ -362,7 +365,7 @@ func generateObjectRelationshipFields(
 
 		fields = append(fields, &graph.Field{ //nolint:exhaustruct
 			Name:        rel.Name,
-			Description: "An object relationship",
+			Description: cmp.Or(rel.Comment, "An object relationship"),
 			Type:        relType,
 		})
 	}
@@ -453,7 +456,7 @@ func generateArrayRelationshipFields(
 
 		fields = append(fields, &graph.Field{ //nolint:exhaustruct
 			Name:        rel.Name,
-			Description: "An array relationship",
+			Description: cmp.Or(rel.Comment, "An array relationship"),
 			Type:        graph.NewNonNullListType(graph.NewNonNullType(targetCustomName)),
 			Arguments:   collectionArguments(targetCustomName, caps),
 		})
@@ -540,4 +543,27 @@ func generateTableObjectType(
 		Description: description,
 		Fields:      fields,
 	})
+}
+
+// Metadata overrides apply to all generated uses of a column, including
+// mutation inputs. Introspection objects are shared by all roles.
+func withComments(info *introspection.Table, cfg metadata.TableConfiguration) *introspection.Table {
+	result := *info
+	if cfg.Comment != "" {
+		result.Comment = &cfg.Comment
+	}
+
+	copied := false
+	for i, col := range info.Columns {
+		if comment := cfg.ColumnConfig[col.Name].Comment; comment != "" {
+			if !copied {
+				result.Columns = slices.Clone(info.Columns)
+				copied = true
+			}
+
+			result.Columns[i].Comment = &comment
+		}
+	}
+
+	return &result
 }

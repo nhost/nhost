@@ -1,5 +1,5 @@
 import type { MetricSeries } from '@/features/orgs/projects/common/metrics/types';
-import { resolveSeriesKeys } from '@/features/orgs/projects/common/metrics/utils/resolveSeriesKeys';
+import { resolveSeriesKeys } from './index';
 
 // resolveSeriesKeys only reads `labels`; timestamps/datapoints are irrelevant.
 const series = (labels: Record<string, string>): MetricSeries => ({

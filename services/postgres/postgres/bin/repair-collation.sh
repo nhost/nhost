@@ -3,9 +3,10 @@
 set -eu
 
 repair_database() {
-	database=$1
+	# psql -d interprets names containing '=' as connection strings.
+	export PGDATABASE="$1"
 
-	if ! collation_mismatch=$(psql -X -q -A -t -b -U postgres -d "$database" \
+	if ! collation_mismatch=$(psql -X -q -A -t -b -U postgres \
 		-v ON_ERROR_STOP=1 -c '
 SELECT datcollversion IS DISTINCT FROM pg_database_collation_actual_version(oid)
 FROM pg_database
@@ -27,7 +28,7 @@ WHERE datname = current_database();
 		;;
 	esac
 
-	if ! psql -X -q -b -U postgres -d "$database" -v ON_ERROR_STOP=1 <<'SQL'
+	if ! psql -X -q -b -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 SELECT format(
     'Rebuilding collation-dependent indexes in database %I',
     current_database()
@@ -43,7 +44,7 @@ SQL
 		return 1
 	fi
 
-	if ! psql -X -q -b -U postgres -d "$database" -v ON_ERROR_STOP=1 <<'SQL'
+	if ! psql -X -q -b -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 SELECT format(
     'ALTER DATABASE %I REFRESH COLLATION VERSION',
     current_database()
@@ -89,11 +90,12 @@ repair_all_databases() {
 	trap 'exit 130' INT
 	trap 'exit 143' TERM
 
-	psql -X -q -A -t -0 -b -U postgres -d postgres -v ON_ERROR_STOP=1 \
+	# The maintenance database may have been dropped on an existing volume.
+	PGDATABASE=${POSTGRES_DB:-postgres} psql -X -q -A -t -0 -b -U postgres -v ON_ERROR_STOP=1 \
 		-c '
 SELECT datname
 FROM pg_database
-WHERE datallowconn
+WHERE datallowconn AND datconnlimit <> -2
   AND datcollversion IS DISTINCT FROM pg_database_collation_actual_version(oid)
 ORDER BY datname;
 ' >"$database_file" &

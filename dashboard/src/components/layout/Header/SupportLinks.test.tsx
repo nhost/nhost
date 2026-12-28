@@ -1,5 +1,5 @@
-import SupportLinks from '@/components/layout/Header/SupportLinks';
 import { render, screen } from '@/tests/testUtils';
+import SupportLinks from './SupportLinks';
 
 afterEach(() => {
   vi.unstubAllEnvs();

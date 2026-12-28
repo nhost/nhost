@@ -47,7 +47,7 @@ func TestManipulate(t *testing.T) {
 		{
 			name:     "png",
 			filename: "testdata/nhost.png",
-			sum:      "d538212aa74ad1d17261bc2126e60964e6d2dc1c7898ea3b9f9bd3b5bc94b380",
+			sum:      "21ed7a975d14f62e5df1744f729b070f6e75ac83f453754ea0c350a8b286d71e",
 			size:     68307,
 			options:  image.Options{Width: 300, Height: 100, Blur: 2, Format: image.ImageTypePNG},
 		},
@@ -68,21 +68,21 @@ func TestManipulate(t *testing.T) {
 		{
 			name:     "webp to avif",
 			filename: "testdata/nhost.webp",
-			sum:      "dea3f92d5cfbee43a4478365af5592095c178bcdf04de05086a8ad8bf52969dc",
+			sum:      "45c7dfd54601c058ef124eff896028e7a3815675e0279c5d6ef8fdbbb7998c82",
 			size:     17784,
 			options:  image.Options{Width: 300, Height: 100, Blur: 2, Format: image.ImageTypeAVIF},
 		},
 		{
 			name:     "jpeg to avif, no image manipulation",
 			filename: "testdata/nhost.jpg",
-			sum:      "8118dc49d72f8d7e24bc79665c35a5d21a0635cf20829007fb458c43bc15555b",
+			sum:      "1746ff66a0542c8bfa179eb87b8dc71b6374e9dbd2d87d3201a079fa746ac932",
 			size:     17784,
 			options:  image.Options{Format: image.ImageTypeAVIF},
 		},
 		{
 			name:     "heic",
 			filename: "testdata/nhost.heic",
-			sum:      "8fe3cccb5b2114877e074e69930278850e16c6a3c4ec99a7575b140a23b93157",
+			sum:      "fb8bc0f0afaadeda5593c001b78bb01d3eaaea1440a330243d160e7f0e166155",
 			size:     12968,
 			options: image.Options{
 				Width:   300,
@@ -95,7 +95,7 @@ func TestManipulate(t *testing.T) {
 		{
 			name:     "jpeg to heic",
 			filename: "testdata/nhost.jpg",
-			sum:      "b77957715ed5b007af1ab035246f50009ffafe2eebc4b831d45ce05c133d048c",
+			sum:      "fa55e761ee25381dccd238592c7be4229ebbe12c0ba5606338155ee2b11c2cc5",
 			size:     33399,
 			options: image.Options{
 				Width:   300,
@@ -108,7 +108,7 @@ func TestManipulate(t *testing.T) {
 		{
 			name:     "webp to heic",
 			filename: "testdata/nhost.webp",
-			sum:      "019126f1bfcee5ba2a439e3035068d09f731f9e67f757a013be52389afe503ad",
+			sum:      "16dae20cae6330096579e271389ba8da9c73f151b90ddba4f6b2eecca366cf66",
 			size:     17784,
 			options:  image.Options{Width: 300, Height: 100, Blur: 2, Format: image.ImageTypeHEIC},
 		},

@@ -68,7 +68,12 @@ func (m *cohortManager) addSubscription(
 	// Compute cohort key (using query string + variables hash for batching).
 	// Variable values must be part of the key because they become static SQL
 	// parameters shared by all subscribers in the cohort.
-	baseKey := newCohortKey(req.QueryString, req.Role, req.OperationName, req.Variables)
+	variablesHash, err := hashVariables(req.Variables)
+	if err != nil {
+		return nil, err
+	}
+
+	baseKey := newCohortKey(req.QueryString, req.Role, req.OperationName, variablesHash)
 
 	m.mu.Lock()
 

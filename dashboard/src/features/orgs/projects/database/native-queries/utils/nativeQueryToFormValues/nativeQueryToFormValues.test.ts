@@ -1,5 +1,5 @@
-import { nativeQueryToFormValues } from '@/features/orgs/projects/database/native-queries/utils/nativeQueryToFormValues';
 import type { NativeQueryItem } from '@/utils/hasura-api/generated/schemas';
+import { nativeQueryToFormValues } from './index';
 
 const original: NativeQueryItem = {
   root_field_name: 'authors',

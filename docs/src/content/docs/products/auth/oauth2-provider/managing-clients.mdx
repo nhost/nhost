@@ -13,6 +13,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Each OAuth2 client represents a third-party application that can authenticate users through your Nhost project. How you manage clients depends on your use case.
 
+To accept only clients you register in advance, see [Restricting Clients](/products/auth/oauth2-provider/restricting-clients). That procedure also covers removing stored CIMD clients and choosing role-specific MCP scopes.
+
 ## Client Types
 
 | Type | Has Secret | PKCE Required | Description |
@@ -29,7 +31,7 @@ If you want to integrate third-party services with your project — like connect
 
 The Nhost Dashboard provides a built-in UI for creating and managing clients. Go to your project's dashboard, then navigate to **Auth** → **OAuth2 Clients**.
 
-![Create OAuth2 client from the dashboard](/images/products/auth/oauth2/dashboard-create-oauth2-client.png)
+![Create OAuth2 client from the dashboard](/images/products/auth/oauth2/dashboard-create-oauth2-client.webp)
 
 From here you can create clients, set redirect URIs, choose scopes, and manage secrets.
 
@@ -233,7 +235,7 @@ mutation DeleteClient($clientId: String!) {
 }
 ```
 
-Deleting a client also cascades to all associated authorization requests, codes, and refresh tokens.
+Deleting a client also cascades to all associated authorization requests, codes, and refresh tokens. Existing access tokens remain valid until they expire.
 
 ### Permissions
 
@@ -247,7 +249,7 @@ Users can create clients. A column preset automatically sets `created_by` to the
 
 <Tabs>
 <TabItem label="Dashboard">
-![Insert permissions](/images/products/auth/oauth2/permissions-insert.png)
+![Insert permissions](/images/products/auth/oauth2/permissions-insert.webp)
 </TabItem>
 <TabItem label="Metadata YAML">
 ```yaml
@@ -272,7 +274,7 @@ Users can only read their own clients (where `created_by` matches their user ID)
 
 <Tabs>
 <TabItem label="Dashboard">
-![Select permissions](/images/products/auth/oauth2/permissions-select.png)
+![Select permissions](/images/products/auth/oauth2/permissions-select.webp)
 </TabItem>
 <TabItem label="Metadata YAML">
 ```yaml
@@ -280,7 +282,6 @@ select_permissions:
   - role: user
     permission:
       columns:
-        - id
         - client_id
         - redirect_uris
         - scopes
@@ -305,7 +306,7 @@ Users can update their own clients (where `created_by` matches their user ID).
 
 <Tabs>
 <TabItem label="Dashboard">
-![Update permissions](/images/products/auth/oauth2/permissions-update.png)
+![Update permissions](/images/products/auth/oauth2/permissions-update.webp)
 </TabItem>
 <TabItem label="Metadata YAML">
 ```yaml
@@ -331,7 +332,7 @@ Users can delete their own clients (where `created_by` matches their user ID).
 
 <Tabs>
 <TabItem label="Dashboard">
-![Delete permissions](/images/products/auth/oauth2/permissions-delete.png)
+![Delete permissions](/images/products/auth/oauth2/permissions-delete.webp)
 </TabItem>
 <TabItem label="Metadata YAML">
 ```yaml

@@ -36,6 +36,7 @@ function serializeRule(value: unknown): string {
   }
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function JsonRuleEditor({ name }: JsonRuleEditorProps) {
   const {
     setValue,
@@ -124,6 +125,7 @@ export default function JsonRuleEditor({ name }: JsonRuleEditorProps) {
     <div className="relative mb-2">
       <Textarea
         ref={textareaRef}
+        aria-label="Permission rule JSON"
         rows={1}
         spellCheck={false}
         value={displayed}

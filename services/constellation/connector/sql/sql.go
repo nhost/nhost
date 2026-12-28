@@ -40,6 +40,8 @@ type Driver interface {
 		ctx context.Context, dbMeta *metadata.DatabaseMetadata,
 	) (*introspection.Objects, error)
 	// ExecuteOperations executes one or more SQL operations and returns the combined results.
+	// SQL mutation callers must carry the resolved requestcontext.MutationSession.
+	// The PostgreSQL driver uses it to set transaction-local hasura.user before execution.
 	ExecuteOperations(
 		ctx context.Context, operations []core.SQLOperation, logger *slog.Logger,
 	) (map[string]any, error)

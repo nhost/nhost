@@ -1,6 +1,7 @@
 package metadata_test
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -27,10 +28,25 @@ func TestMarshalTOML_RoundTripsThroughFromDetect(t *testing.T) {
 				},
 				Tables: []metadata.TableMetadata{
 					{
-						Table:               metadata.TableSource{Name: "users", Schema: "auth"},
-						IsEnum:              false,
-						Configuration:       metadata.TableConfiguration{},
-						ObjectRelationships: nil,
+						Table:  metadata.TableSource{Name: "users", Schema: "auth"},
+						IsEnum: false,
+						Configuration: metadata.TableConfiguration{
+							Comment: "User accounts",
+							ColumnConfig: map[string]metadata.ColumnConfig{
+								"display_name": {CustomName: "displayName", Comment: "Public name"},
+							},
+							CustomRootFields: metadata.CustomRootFields{Select: "allUsers"},
+							RootComments:     metadata.CustomRootFields{Select: "List users"},
+						},
+						ObjectRelationships: []metadata.ObjectRelationship{
+							{
+								Name:    "manager",
+								Comment: "Direct supervisor",
+								Using: metadata.RelationshipUsing{
+									ForeignKeyColumns: []string{"manager_id"},
+								},
+							},
+						},
 						ArrayRelationships:  nil,
 						RemoteRelationships: nil,
 						SelectPermissions:   nil,
@@ -48,6 +64,10 @@ func TestMarshalTOML_RoundTripsThroughFromDetect(t *testing.T) {
 	data, err := metadata.MarshalTOML(original)
 	if err != nil {
 		t.Fatalf("MarshalTOML: %v", err)
+	}
+
+	if !bytes.Contains(data, []byte("[databases.tables.configuration.root_comments]")) {
+		t.Error("missing root_comments table in exported TOML")
 	}
 
 	path := filepath.Join(t.TempDir(), "meta.toml")

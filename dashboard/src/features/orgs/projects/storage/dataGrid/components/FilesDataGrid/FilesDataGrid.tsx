@@ -1,7 +1,7 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import type { ChangeEvent } from 'react';
 import { useMemo } from 'react';
-import toast from 'react-hot-toast';
 import { ReadOnlyToggle } from '@/components/presentational/ReadOnlyToggle';
 import { Button } from '@/components/ui/v3/button';
 import { useUrlPagination } from '@/features/orgs/projects/common/hooks/useUrlPagination';
@@ -26,7 +26,8 @@ import type { Files, GetBucketQuery } from '@/generated/graphql';
 import { Order_By as OrderBy } from '@/generated/graphql';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { isNotEmptyValue } from '@/lib/utils';
-import { showLoadingToast, triggerToast } from '@/utils/toast';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
+import { removeToast, showLoadingToast, triggerToast } from '@/utils/toast';
 
 export type StoredFile = Omit<Files, 'bucket'> & {
   preview: PreviewProps;
@@ -55,10 +56,12 @@ export type FilesDataGridProps = {
   bucket: Bucket;
 } & Partial<DataGridProps<StoredFile>>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function FilesDataGrid({
   bucket,
   ...dataGridProps
 }: FilesDataGridProps) {
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const columns = useMemo<ColumnDef<StoredFile>[]>(() => {
     const definitions: ColumnDef<StoredFile>[] = [
       {
@@ -237,6 +240,7 @@ export default function FilesDataGrid({
     await refetchFilesAggregate();
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   async function handleFileUpload(event: ChangeEvent<HTMLInputElement>) {
     const [file] = event.target.files!;
 
@@ -290,7 +294,7 @@ export default function FilesDataGrid({
         const fileMetadata = uploadResponse.body.processedFiles?.[0];
 
         if (toastId) {
-          toast.remove(toastId);
+          removeToast(toastId);
         }
 
         if (fileMetadata) {
@@ -306,10 +310,12 @@ export default function FilesDataGrid({
       }
     } catch (uploadError) {
       if (toastId) {
-        toast.remove(toastId);
+        removeToast(toastId);
       }
 
-      triggerToast(uploadError.message);
+      triggerToast(
+        getCaughtErrorMessage(uploadError, 'The file could not be uploaded.'),
+      );
     }
 
     // biome-ignore lint/style/noParameterAssign: reset file input's value

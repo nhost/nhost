@@ -17,8 +17,8 @@ import {
 } from '@/tests/testUtils';
 import CustomTypesEditor from './CustomTypesEditor';
 
-vi.mock('@uiw/react-codemirror', () => ({
-  default: ({
+vi.mock('@/components/ui/v3/code-editor', () => ({
+  CodeEditor: ({
     value,
     onChange,
     'aria-label': ariaLabel,

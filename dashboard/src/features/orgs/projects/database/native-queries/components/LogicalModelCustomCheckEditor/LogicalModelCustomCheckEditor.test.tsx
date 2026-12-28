@@ -9,11 +9,6 @@ import {
   serializeNode,
   wrapPermissionsInAGroup,
 } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils';
-import {
-  LogicalModelCustomCheckEditor,
-  LogicalModelCustomCheckEditorProvider,
-  LogicalModelCustomCheckModeToggle,
-} from '@/features/orgs/projects/database/native-queries/components/LogicalModelCustomCheckEditor';
 import validationSchema from '@/features/orgs/projects/database/native-queries/components/LogicalModelPermissionForm/validationSchema';
 import { resolveLogicalModelFieldDescriptors } from '@/features/orgs/projects/database/native-queries/utils/logicalModelPermissionUtils';
 import { mockMatchMediaValue } from '@/tests/mocks';
@@ -30,6 +25,11 @@ import {
   waitFor,
 } from '@/tests/testUtils';
 import type { LogicalModelItem } from '@/utils/hasura-api/generated/schemas';
+import {
+  LogicalModelCustomCheckEditor,
+  LogicalModelCustomCheckEditorProvider,
+  LogicalModelCustomCheckModeToggle,
+} from './index';
 
 const model: LogicalModelItem = {
   name: 'author',

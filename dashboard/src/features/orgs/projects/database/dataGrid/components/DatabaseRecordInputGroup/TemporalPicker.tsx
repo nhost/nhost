@@ -69,6 +69,7 @@ function formatDateTimePickerValue(
   return format(new Date(iso), "yyyy-MM-dd'T'HH:mm:ss");
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function TemporalPicker({
   id,
   baseType,

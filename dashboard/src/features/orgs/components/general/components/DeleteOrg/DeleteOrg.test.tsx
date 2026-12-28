@@ -1,5 +1,4 @@
 import { vi } from 'vitest';
-import DeleteOrg from '@/features/orgs/components/general/components/DeleteOrg/DeleteOrg';
 import { mockOrganization } from '@/tests/mocks';
 import {
   fireEvent,
@@ -9,6 +8,7 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import DeleteOrg from './DeleteOrg';
 
 const mocks = vi.hoisted(() => ({
   deleteOrgMutation: vi.fn(),

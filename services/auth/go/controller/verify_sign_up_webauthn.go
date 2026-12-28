@@ -135,6 +135,7 @@ func (ctrl *Controller) postSignupWebauthnVerifyWithSession(
 	return func(
 		refreshTokenHash pgtype.Text,
 		refreshTokenExpiresAt pgtype.Timestamptz,
+		refreshTokenMetadata []byte,
 		metadata []byte,
 		gravatarURL string,
 	) (uuid.UUID, uuid.UUID, error) {
@@ -154,6 +155,7 @@ func (ctrl *Controller) postSignupWebauthnVerifyWithSession(
 				Roles:                 deptr(options.AllowedRoles),
 				RefreshTokenHash:      refreshTokenHash,
 				RefreshTokenExpiresAt: refreshTokenExpiresAt,
+				RefreshTokenMetadata:  refreshTokenMetadata,
 				CredentialID:          base64.RawURLEncoding.EncodeToString(credResult.ID),
 				CredentialPublicKey:   credResult.PublicKey,
 				Nickname:              sql.Text(nickname),

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { NavLink } from '@/components/common/NavLink';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { Button } from '@/components/ui/v3/button';
@@ -31,6 +30,7 @@ import {
   useGetHasuraRemoteSchemaPermissionsEnabledQuery,
   useGetRemoteAppRolesQuery,
 } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 import type { DialogFormProps } from '@/types/common';
 import RemoteSchemaRolePermissionsEditorForm from './RemoteSchemaRolePermissionsEditorForm';
 import RolePermissionsRow from './RolePermissionsRow';
@@ -46,6 +46,7 @@ export interface EditRemoteSchemaPermissionsFormProps extends DialogFormProps {
   onCancel?: () => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function EditRemoteSchemaPermissionsForm({
   schema,
   onCancel,
@@ -144,6 +145,7 @@ export default function EditRemoteSchemaPermissionsForm({
     ? convertIntrospectionToSchema(introspectionData)
     : undefined;
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const getPermissionAccessLevel = (role: string): RemoteSchemaAccessLevel => {
     let permissionAccess: RemoteSchemaAccessLevel;
     if (role === 'admin') {
@@ -210,8 +212,8 @@ export default function EditRemoteSchemaPermissionsForm({
 
   return (
     <div className="box flex flex-auto flex-col content-between overflow-hidden border-t-1">
-      <div className="flex-auto">
-        <div className="box grid grid-flow-row content-start gap-6 overflow-y-auto border-b-1 p-6">
+      <div className="flex-auto overflow-y-auto">
+        <div className="box grid grid-flow-row content-start gap-6 border-b-1 p-6">
           <div className="grid grid-flow-row gap-2">
             <h2 className="!font-bold">Remote Schema: {schema}</h2>
 
@@ -253,7 +255,7 @@ export default function EditRemoteSchemaPermissionsForm({
                 <RolePermissionsRow
                   name={currentRole}
                   key={currentRole}
-                  className={twMerge(
+                  className={cn(
                     index === availableRoles.length - 1 && 'border-b-0',
                   )}
                   onActionSelect={() => {

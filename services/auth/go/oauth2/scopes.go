@@ -1,9 +1,53 @@
 package oauth2
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 )
+
+// grantedScopes keeps request order so reordering a selection cannot change the default role.
+func grantedScopes(requested, selected []string) ([]string, *Error) {
+	if selected == nil {
+		return requested, nil
+	}
+
+	if len(selected) == 0 {
+		return nil, &Error{
+			Err:         "invalid_request",
+			Description: "Scope selection must not be empty: []",
+		}
+	}
+
+	selection := make(map[string]bool, len(selected))
+	for _, scope := range selected {
+		if selection[scope] {
+			return nil, &Error{
+				Err:         "invalid_request",
+				Description: fmt.Sprintf("Duplicate scope %q", scope),
+			}
+		}
+
+		if !slices.Contains(requested, scope) {
+			return nil, &Error{
+				Err:         "invalid_request",
+				Description: fmt.Sprintf("Scope %q was not requested", scope),
+			}
+		}
+
+		selection[scope] = true
+	}
+
+	granted := make([]string, 0, len(selected))
+	for _, scope := range requested {
+		if selection[scope] {
+			granted = append(granted, scope)
+			delete(selection, scope)
+		}
+	}
+
+	return granted, nil
+}
 
 // graphqlRoleScopeRe matches scopes of the form "graphql:role:<name>" where
 // <name> consists of alphanumeric characters, hyphens, underscores, colons,

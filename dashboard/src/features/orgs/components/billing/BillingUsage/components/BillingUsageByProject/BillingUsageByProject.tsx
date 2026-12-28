@@ -17,6 +17,7 @@ import {
   DEFAULT_BILLING_USAGE_TIME_RANGE,
 } from '@/features/orgs/components/billing/BillingUsage/constants';
 import { useBillingUsageChartView } from '@/features/orgs/components/billing/BillingUsage/hooks/useBillingUsageChartView';
+import { useBillingUsageProjectFilter } from '@/features/orgs/components/billing/BillingUsage/hooks/useBillingUsageProjectFilter';
 import { useBillingUsageTimeRangeUrlState } from '@/features/orgs/components/billing/BillingUsage/hooks/useBillingUsageTimeRangeUrlState';
 import {
   BILLING_USAGE_REPORT_TYPES,
@@ -55,6 +56,7 @@ export interface BillingUsageByProjectProps {
   showIncludedUsage: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BillingUsageByProject({
   usageReports,
   currentCycle,
@@ -148,6 +150,7 @@ export default function BillingUsageByProject({
     retainedCumulativeSeries,
     retainedDailySeries,
   ]);
+  const { hiddenKeys, setHiddenKeys } = useBillingUsageProjectFilter(series);
   const summary = useMemo(
     () => summarizeBillingUsageSeries(visibleDailySeries),
     [visibleDailySeries],
@@ -285,6 +288,8 @@ export default function BillingUsageByProject({
                   timeAxis={timeAxis}
                   nextInvoiceMarkers={nextInvoiceMarkers}
                   showIncludedUsage={showIncludedUsage}
+                  hiddenKeys={hiddenKeys}
+                  onHiddenKeysChange={setHiddenKeys}
                   onZoomRange={handleZoomRange}
                   onZoomOut={handleZoomOut}
                 />

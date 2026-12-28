@@ -2,6 +2,7 @@ package dev
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/nhost/nhost/cli/clienv"
 	"github.com/nhost/nhost/cli/dockercompose"
@@ -31,10 +32,17 @@ func CommandDown() *cli.Command {
 func commandDown(ctx context.Context, cmd *cli.Command) error {
 	ce := clienv.FromCLI(cmd)
 
-	dc := dockercompose.New(ce.Path.WorkingDir(), ce.Path.DockerCompose(), ce.ProjectName())
+	composeFile := ce.Path.DockerCompose()
+	if !clienv.PathExists(composeFile) {
+		ce.Infoln("No Nhost development environment found to stop")
+
+		return nil
+	}
+
+	dc := dockercompose.New(ce.Path.WorkingDir(), composeFile, ce.ProjectName())
 
 	if err := dc.Stop(ctx, cmd.Bool(flagVolumes)); err != nil {
-		ce.Warnln("failed to stop Nhost development environment: %s", err)
+		return fmt.Errorf("failed to stop Nhost development environment: %w", err)
 	}
 
 	return nil

@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import { useGlobalSearchShortcut } from '@/features/orgs/projects/logs/components/LogsBody/useGlobalSearchShortcut';
 import { renderHook } from '@/tests/testUtils';
+import { useGlobalSearchShortcut } from './useGlobalSearchShortcut';
 
 function dispatchFindShortcut(
   key: string,

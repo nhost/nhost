@@ -1,6 +1,6 @@
-import { EditLogicalModelForm } from '@/features/orgs/projects/database/native-queries/components/EditLogicalModelForm';
 import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
 import type { LogicalModelItem } from '@/utils/hasura-api/generated/schemas';
+import { EditLogicalModelForm } from './index';
 
 const mocks = vi.hoisted(() => ({
   modelsResult: {

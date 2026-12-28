@@ -1,9 +1,9 @@
-import { getLogicalModelDependents } from '@/features/orgs/projects/database/native-queries/utils/getLogicalModelDependents';
 import type {
   LogicalModelItem,
   LogicalModelType,
   NativeQueryItem,
 } from '@/utils/hasura-api/generated/schemas';
+import { getLogicalModelDependents } from './index';
 
 const scalar: LogicalModelType = { scalar: 'text', nullable: false };
 

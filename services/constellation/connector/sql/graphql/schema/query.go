@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -69,10 +70,10 @@ func generateCollectionField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: collectionName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.Select, fmt.Sprintf(
 			"fetch data from the table: \"%s\"",
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNonNullListType(graph.NewNonNullType(customTableName)),
 		Arguments: arguments,
 	}
@@ -164,10 +165,10 @@ func generateByPkField(
 
 	return &graph.Field{ //nolint:exhaustruct
 		Name: byPkName,
-		Description: fmt.Sprintf(
+		Description: cmp.Or(tableMeta.Configuration.RootComments.SelectByPk, fmt.Sprintf(
 			"fetch data from the table: \"%s\" using primary key columns",
 			qualifiedName,
-		),
+		)),
 		Type:      graph.NewNamedType(customTableName),
 		Arguments: pkArgs,
 	}

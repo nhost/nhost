@@ -27,9 +27,11 @@ vi.mock('@/generated/graphql', async () => {
 const mockUseCustomCheckEditor = useCustomCheckEditor.default as Mock;
 const mockUseProject = useProject.useProject as Mock;
 
+const NO_DEFAULT_VALUES = {};
+
 function TestWrapper({
   children,
-  defaultValues = {},
+  defaultValues = NO_DEFAULT_VALUES,
 }: {
   children: React.ReactNode;
   // biome-ignore lint/suspicious/noExplicitAny: test file

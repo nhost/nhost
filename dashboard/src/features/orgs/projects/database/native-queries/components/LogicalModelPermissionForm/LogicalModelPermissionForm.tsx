@@ -67,6 +67,7 @@ function defaultValues(
   };
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function LogicalModelPermissionForm({
   model,
   role,
@@ -214,7 +215,7 @@ export default function LogicalModelPermissionForm({
         onSubmit={handleSubmit}
         className="flex min-h-0 flex-auto flex-col content-between overflow-hidden border-t-1 bg-background"
       >
-        <div className="grid min-h-0 flex-auto grid-flow-row content-start gap-6 overflow-auto py-4">
+        <div className="relative grid min-h-0 flex-auto grid-flow-row content-start gap-6 overflow-auto py-4">
           <PermissionSettingsSection
             title="Selected role & action"
             className="grid-flow-col justify-start gap-6"

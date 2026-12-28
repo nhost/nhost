@@ -39,15 +39,14 @@ func (k streamCohortKey) String() string {
 
 // newStreamCohortKey creates a new stream cohort key.
 func newStreamCohortKey(
-	query, role, operationName string,
-	variables map[string]any,
+	query, role, operationName, variablesHash string,
 	cursorValues map[string]any,
 ) streamCohortKey {
 	return streamCohortKey{
 		queryHash:     strconv.FormatUint(xxhash.Sum64String(query), 16),
 		role:          role,
 		operationName: operationName,
-		variablesHash: hashVariables(variables),
+		variablesHash: variablesHash,
 		cursorHash:    hashCursorValues(cursorValues),
 	}
 }
@@ -76,7 +75,7 @@ func hashCursorValues(cursorValues map[string]any) string {
 		b.WriteString(k)
 		b.WriteString("=")
 		// Convert value to JSON for consistent representation
-		if v, err := json.Marshal(cursorValues[k]); err == nil {
+		if v, err := json.Marshal(cursorValues[k], json.Deterministic(true)); err == nil {
 			b.Write(v)
 		}
 	}

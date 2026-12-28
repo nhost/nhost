@@ -9,6 +9,7 @@ import { useCurrentOrg } from '@/features/orgs/projects/hooks/useCurrentOrg';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 import { Organization_Status_Enum } from '@/generated/graphql';
 import { useNhostClient } from '@/providers/nhost';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
 
 export default function Soc2Download() {
   const { org } = useCurrentOrg();
@@ -43,7 +44,9 @@ export default function Soc2Download() {
 
           URL.revokeObjectURL(url);
         } catch (error) {
-          throw new Error(error.message || 'Failed to download SOC2 report');
+          throw new Error(
+            getCaughtErrorMessage(error, 'Failed to download SOC2 report'),
+          );
         }
       },
       {
@@ -64,7 +67,6 @@ export default function Soc2Download() {
   return (
     <SettingsCard>
       <SettingsCardHeader
-        size="lg"
         title="SOC2 compliance report"
         description="Download Nhost's SOC2 Type II compliance report. This report demonstrates our commitment to security controls."
         control={

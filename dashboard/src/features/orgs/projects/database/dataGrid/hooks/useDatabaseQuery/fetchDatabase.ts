@@ -39,6 +39,7 @@ const SYSTEM_TABLES = ['pg_%', 'hdb_%', 'information_schema'];
  * @param options - Options to use for the fetch call.
  * @returns The available schemas and tables.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default async function fetchDatabase({
   dataSource,
   appUrl,

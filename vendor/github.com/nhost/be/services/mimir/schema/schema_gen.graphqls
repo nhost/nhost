@@ -264,6 +264,14 @@ type ConfigAuth {
     """
     resources: ConfigResources
     """
+    Audience (`aud`) that Auth issues in session tokens, OAuth2 access tokens
+    and provider-state tokens, and requires when validating them.
+    When unset, Nhost Cloud uses `https://<subdomain>.nhost.run` and the CLI
+    `https://local.nhost.run`, unless a Hasura JWT secret sets `audience`.
+    Keep it equal to the `audience` of any Hasura JWT secret.
+    """
+    audience: String
+    """
     Settings for elevated-privilege operations.
     """
     elevatedPrivileges: ConfigAuthElevatedPrivileges
@@ -308,6 +316,7 @@ type ConfigAuth {
 input ConfigAuthUpdateInput {
     version: String
     resources: ConfigResourcesUpdateInput
+    audience: String
     elevatedPrivileges: ConfigAuthElevatedPrivilegesUpdateInput
     redirections: ConfigAuthRedirectionsUpdateInput
     signUp: ConfigAuthSignUpUpdateInput
@@ -323,6 +332,7 @@ input ConfigAuthUpdateInput {
 input ConfigAuthInsertInput {
     version: String
     resources: ConfigResourcesInsertInput
+    audience: String
     elevatedPrivileges: ConfigAuthElevatedPrivilegesInsertInput
     redirections: ConfigAuthRedirectionsInsertInput
     signUp: ConfigAuthSignUpInsertInput
@@ -341,6 +351,7 @@ input ConfigAuthComparisonExp {
     _or: [ConfigAuthComparisonExp!]
     version: ConfigStringComparisonExp
     resources: ConfigResourcesComparisonExp
+    audience: ConfigStringComparisonExp
     elevatedPrivileges: ConfigAuthElevatedPrivilegesComparisonExp
     redirections: ConfigAuthRedirectionsComparisonExp
     signUp: ConfigAuthSignUpComparisonExp
@@ -410,6 +421,10 @@ type ConfigAuthMethod {
     """
     oauth: ConfigAuthMethodOauth
     """
+    Custom OpenID Connect sign-in providers.
+    """
+    oidc: [ConfigOIDCProvider!]
+    """
     WebAuthn / passkey sign-in.
     """
     webauthn: ConfigAuthMethodWebauthn
@@ -422,6 +437,7 @@ input ConfigAuthMethodUpdateInput {
     emailPassword: ConfigAuthMethodEmailPasswordUpdateInput
     smsPasswordless: ConfigAuthMethodSmsPasswordlessUpdateInput
     oauth: ConfigAuthMethodOauthUpdateInput
+        oidc: [ConfigOIDCProviderUpdateInput!]
     webauthn: ConfigAuthMethodWebauthnUpdateInput
 }
 
@@ -432,6 +448,7 @@ input ConfigAuthMethodInsertInput {
     emailPassword: ConfigAuthMethodEmailPasswordInsertInput
     smsPasswordless: ConfigAuthMethodSmsPasswordlessInsertInput
     oauth: ConfigAuthMethodOauthInsertInput
+        oidc: [ConfigOIDCProviderInsertInput!]
     webauthn: ConfigAuthMethodWebauthnInsertInput
 }
 
@@ -445,6 +462,7 @@ input ConfigAuthMethodComparisonExp {
     emailPassword: ConfigAuthMethodEmailPasswordComparisonExp
     smsPasswordless: ConfigAuthMethodSmsPasswordlessComparisonExp
     oauth: ConfigAuthMethodOauthComparisonExp
+    oidc: ConfigOIDCProviderComparisonExp
     webauthn: ConfigAuthMethodWebauthnComparisonExp
 }
 
@@ -1857,6 +1875,43 @@ input ConfigAutoscalerComparisonExp {
 """
 
 """
+type ConfigBranching {
+    """
+    Enable creating ephemeral branch projects for pull requests opened against
+    the connected repository. Disabling stops new branch creation but does not
+    affect existing branch projects.
+    """
+    enabled: Boolean
+    """
+    How a newly created branch project's database is initialized. Changing
+    this only affects branch projects created afterwards; it does not
+    reinitialize existing ones. "parentBackup" initializes the branch from
+    the parent project's latest eligible backup.
+    """
+    initialData: String
+}
+
+input ConfigBranchingUpdateInput {
+    enabled: Boolean
+    initialData: String
+}
+
+input ConfigBranchingInsertInput {
+    enabled: Boolean
+    initialData: String
+}
+
+input ConfigBranchingComparisonExp {
+    _and: [ConfigBranchingComparisonExp!]
+    _not: ConfigBranchingComparisonExp
+    _or: [ConfigBranchingComparisonExp!]
+    enabled: ConfigBooleanComparisonExp
+    initialData: ConfigStringComparisonExp
+}
+
+"""
+
+"""
 type ConfigClaimMap {
     """
 
@@ -1980,6 +2035,10 @@ type ConfigConfig {
     Experimental configuration for unreleased services. Subject to breaking changes.
     """
     experimental: ConfigExperimental
+    """
+    Configuration for ephemeral branch projects created for pull requests.
+    """
+    branching: ConfigBranching
 }
 
 input ConfigConfigUpdateInput {
@@ -1994,6 +2053,7 @@ input ConfigConfigUpdateInput {
     ai: ConfigAIUpdateInput
     observability: ConfigObservabilityUpdateInput
     experimental: ConfigExperimentalUpdateInput
+    branching: ConfigBranchingUpdateInput
 }
 
 input ConfigConfigInsertInput {
@@ -2008,6 +2068,7 @@ input ConfigConfigInsertInput {
     ai: ConfigAIInsertInput
     observability: ConfigObservabilityInsertInput!
     experimental: ConfigExperimentalInsertInput
+    branching: ConfigBranchingInsertInput
 }
 
 input ConfigConfigComparisonExp {
@@ -2025,6 +2086,7 @@ input ConfigConfigComparisonExp {
     ai: ConfigAIComparisonExp
     observability: ConfigObservabilityComparisonExp
     experimental: ConfigExperimentalComparisonExp
+    branching: ConfigBranchingComparisonExp
 }
 
 """
@@ -3307,6 +3369,86 @@ input ConfigNetworkingComparisonExp {
 }
 
 """
+OpenID Connect provider configuration. Use non-empty printable ASCII for
+`clientId` and each entry in `scopes` and `audiences`. Spaces, double quotes,
+and backslashes are disallowed.
+"""
+type ConfigOIDCProvider {
+    """
+    Unique provider identifier used in the Auth callback URL.
+    """
+    slug: String!
+    """
+    HTTPS issuer URL configured in the identity provider. User info, query strings,
+    and fragments are disallowed.
+    """
+    issuer: String!
+    """
+    HTTPS discovery endpoint without user info or a fragment. Omit this field or
+    set it to an empty string to derive the discovery endpoint from the issuer.
+    """
+    discoveryUrl: String
+    """
+    OAuth client ID registered with the identity provider.
+    """
+    clientId: String!
+    """
+    OAuth client secret. The value must be non-blank and can come from a project secret.
+    """
+    clientSecret: String!
+    """
+    Requested OAuth scopes. A non-empty list must include `openid`. Auth defaults
+    to `openid`, `email`, and `profile` when the list is omitted or empty.
+    """
+    scopes: [String!]
+    """
+    Additional audiences for direct ID-token sign-in and sign-up. Auth accepts
+    the client ID automatically. Browser flows require the client ID.
+    """
+    audiences: [String!]
+    """
+    Skip ID-token nonce verification for this provider.
+    """
+    disableNonce: Boolean
+}
+
+input ConfigOIDCProviderUpdateInput {
+    slug: String
+    issuer: String
+    discoveryUrl: String
+    clientId: String
+    clientSecret: String
+        scopes: [String!]
+        audiences: [String!]
+    disableNonce: Boolean
+}
+
+input ConfigOIDCProviderInsertInput {
+    slug: String!
+    issuer: String!
+    discoveryUrl: String
+    clientId: String!
+    clientSecret: String!
+        scopes: [String!]
+        audiences: [String!]
+    disableNonce: Boolean
+}
+
+input ConfigOIDCProviderComparisonExp {
+    _and: [ConfigOIDCProviderComparisonExp!]
+    _not: ConfigOIDCProviderComparisonExp
+    _or: [ConfigOIDCProviderComparisonExp!]
+    slug: ConfigStringComparisonExp
+    issuer: ConfigStringComparisonExp
+    discoveryUrl: ConfigStringComparisonExp
+    clientId: ConfigStringComparisonExp
+    clientSecret: ConfigStringComparisonExp
+    scopes: ConfigStringComparisonExp
+    audiences: ConfigStringComparisonExp
+    disableNonce: ConfigBooleanComparisonExp
+}
+
+"""
 
 """
 type ConfigObservability {
@@ -3838,18 +3980,30 @@ type ConfigPostgresSettingsExtensionsPgDurable {
     Log substituted workflow SQL, which may contain secrets.
     """
     logWorkflowSql: String
+    """
+    HTTP egress policy. Unrestricted permits private-network destinations.
+    """
+    httpSecurity: String
+    """
+    Allowed HTTP host patterns. An empty list denies all hosts in restricted mode.
+    """
+    httpAllowedDomains: [String!]
 }
 
 input ConfigPostgresSettingsExtensionsPgDurableUpdateInput {
     maxUserConnections: ConfigInt32
     retentionDays: ConfigInt32
     logWorkflowSql: String
+    httpSecurity: String
+        httpAllowedDomains: [String!]
 }
 
 input ConfigPostgresSettingsExtensionsPgDurableInsertInput {
     maxUserConnections: ConfigInt32
     retentionDays: ConfigInt32
     logWorkflowSql: String
+    httpSecurity: String
+        httpAllowedDomains: [String!]
 }
 
 input ConfigPostgresSettingsExtensionsPgDurableComparisonExp {
@@ -3859,6 +4013,8 @@ input ConfigPostgresSettingsExtensionsPgDurableComparisonExp {
     maxUserConnections: ConfigInt32ComparisonExp
     retentionDays: ConfigInt32ComparisonExp
     logWorkflowSql: ConfigStringComparisonExp
+    httpSecurity: ConfigStringComparisonExp
+    httpAllowedDomains: ConfigStringComparisonExp
 }
 
 """
@@ -4658,6 +4814,10 @@ type ConfigSystemConfig {
 
     """
     persistentVolumesEncrypted: Boolean
+    """
+    serve the app's default domains through Envoy Gateway in regions that run it
+    """
+    envoy: Boolean
 }
 
 input ConfigSystemConfigUpdateInput {
@@ -4665,6 +4825,7 @@ input ConfigSystemConfigUpdateInput {
     graphql: ConfigSystemConfigGraphqlUpdateInput
     postgres: ConfigSystemConfigPostgresUpdateInput
     persistentVolumesEncrypted: Boolean
+    envoy: Boolean
 }
 
 input ConfigSystemConfigInsertInput {
@@ -4672,6 +4833,7 @@ input ConfigSystemConfigInsertInput {
     graphql: ConfigSystemConfigGraphqlInsertInput
     postgres: ConfigSystemConfigPostgresInsertInput!
     persistentVolumesEncrypted: Boolean
+    envoy: Boolean
 }
 
 input ConfigSystemConfigComparisonExp {
@@ -4682,6 +4844,7 @@ input ConfigSystemConfigComparisonExp {
     graphql: ConfigSystemConfigGraphqlComparisonExp
     postgres: ConfigSystemConfigPostgresComparisonExp
     persistentVolumesEncrypted: ConfigBooleanComparisonExp
+    envoy: ConfigBooleanComparisonExp
 }
 
 """

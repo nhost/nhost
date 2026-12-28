@@ -1,6 +1,6 @@
 import type { LogicalModelTypeNode } from '@/features/orgs/projects/database/native-queries/types';
-import { logicalModelTypeToForm } from '@/features/orgs/projects/database/native-queries/utils/logicalModelTypeToForm';
 import type { LogicalModelType } from '@/utils/hasura-api/generated/schemas';
+import { logicalModelTypeToForm } from './index';
 
 describe('logicalModelTypeToForm', () => {
   it.each<[string, LogicalModelType, LogicalModelTypeNode]>([

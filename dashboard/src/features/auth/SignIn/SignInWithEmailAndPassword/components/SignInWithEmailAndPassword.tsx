@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import useOnSignInWithEmailAndPasswordHandler from '@/features/auth/SignIn/SignInWithEmailAndPassword/hooks/useOnSignInWithEmailAndPasswordHandler';
 import { saveLastSignInMethod } from '@/features/auth/SignIn/utils/lastSignInMethod';
 import { isNotEmptyValue } from '@/lib/utils';
 import { useNhostClient } from '@/providers/nhost';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { getCaughtErrorMessage } from '@/utils/getCaughtErrorMessage';
+import { showErrorToast } from '@/utils/toast';
 import MfaSignInOtpForm from './MfaSignInOtpForm';
 import SignInWithEmailAndPasswordForm from './SignInWithEmailAndPasswordForm';
 
@@ -34,10 +34,11 @@ function SignInWithEmailAndPassword() {
           mfaTicket.current = response.body.mfa.ticket;
         }
       } catch (error) {
-        toast.error(
-          error?.message ||
+        showErrorToast(
+          getCaughtErrorMessage(
+            error,
             'An error occurred while verifying TOTP. Please try again.',
-          getToastStyleProps(),
+          ),
         );
       }
     }

@@ -709,8 +709,9 @@ func (wf *Workflows) NewSession( //nolint:funlen
 	refreshToken := uuid.New()
 	expiresAt := time.Now().Add(time.Duration(wf.config.RefreshTokenExpiresIn) * time.Second)
 
-	refreshTokenID, apiErr := wf.InsertRefreshtoken(
-		ctx, user.ID, refreshToken.String(), expiresAt, sql.RefreshTokenTypeRegular, nil, logger,
+	refreshTokenID, apiErr := wf.insertRefreshToken(
+		ctx, user.ID, refreshToken.String(), expiresAt, sql.RefreshTokenTypeRegular,
+		sessionMetadataJSON(ctx, logger),
 	)
 	if apiErr != nil {
 		return nil, apiErr
@@ -887,12 +888,30 @@ func (wf *Workflows) InsertRefreshtoken(
 		}
 	}
 
+	return wf.insertRefreshToken(
+		ctx,
+		userID,
+		refreshToken,
+		refreshTokenExpiresAt,
+		refreshTokenType,
+		b,
+	)
+}
+
+func (wf *Workflows) insertRefreshToken(
+	ctx context.Context,
+	userID uuid.UUID,
+	refreshToken string,
+	refreshTokenExpiresAt time.Time,
+	refreshTokenType sql.RefreshTokenType,
+	metadata []byte,
+) (uuid.UUID, *APIError) {
 	refreshTokenID, err := wf.db.InsertRefreshtoken(ctx, sql.InsertRefreshtokenParams{
 		UserID:           userID,
 		RefreshTokenHash: sql.Text(hashRefreshToken([]byte(refreshToken))),
 		ExpiresAt:        sql.TimestampTz(refreshTokenExpiresAt),
 		Type:             refreshTokenType,
-		Metadata:         b,
+		Metadata:         metadata,
 	})
 	if err != nil {
 		return uuid.UUID{}, ErrInternalServerError
@@ -1113,6 +1132,7 @@ func (wf *Workflows) SendEmail(
 type databaseWithSessionFn func(
 	refreshTokenHash pgtype.Text,
 	refreshTokenExpiresAt pgtype.Timestamptz,
+	refreshTokenMetadata []byte,
 	metadata []byte,
 	gravatarURL string,
 ) (uuid.UUID, uuid.UUID, error)
@@ -1171,6 +1191,7 @@ func (wf *Workflows) SignupUserWithSession( //nolint:funlen
 	userID, refreshTokenID, err := databaseWithUserSession(
 		sql.Text(hashRefreshToken([]byte(refreshToken.String()))),
 		sql.TimestampTz(refreshTokenExpiresAt),
+		sessionMetadataJSON(ctx, logger),
 		metadata,
 		gravatarURL,
 	)
@@ -1322,6 +1343,7 @@ func (wf *Workflows) SignupAnonymousUser( //nolint:funlen
 			Metadata:              metadata,
 			RefreshTokenHash:      sql.Text(hashRefreshToken([]byte(refreshToken.String()))),
 			RefreshTokenExpiresAt: sql.TimestampTz(refreshTokenExpiresAt),
+			RefreshTokenMetadata:  sessionMetadataJSON(ctx, logger),
 			Roles:                 []string{anonymousRole},
 		},
 	)

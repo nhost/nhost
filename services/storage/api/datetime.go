@@ -1,37 +1,46 @@
 package api //nolint:revive,nolintlint
 
 import (
+	"fmt"
 	"time"
 )
 
 const format = time.RFC1123
 
-type Time time.Time
+// Time wraps an HTTP header timestamp. The OpenAPI runtime formats types
+// convertible to time.Time as RFC3339, bypassing their MarshalText method.
+type Time struct {
+	Value time.Time
+}
+
+func (dt Time) MarshalText() ([]byte, error) {
+	return []byte(dt.String()), nil
+}
 
 func (dt *Time) UnmarshalText(text []byte) error {
 	if len(text) == 0 || string(text) == `""` {
-		*dt = Time(time.Time{})
+		*dt = Time{Value: time.Time{}}
 		return nil
 	}
 
 	t, err := time.Parse(format, string(text))
 	if err != nil {
-		return err //nolint:wrapcheck
+		return fmt.Errorf("parsing HTTP date: %w", err)
 	}
 
-	*dt = Time(t)
+	dt.Value = t
 
 	return nil
 }
 
 func (dt Time) String() string {
-	if time.Time(dt).IsZero() {
+	if dt.Value.IsZero() {
 		return ""
 	}
 
-	return time.Time(dt).Format(format)
+	return dt.Value.Format(format)
 }
 
 func Date(year int, month time.Month, day, hour, minute, sec, nsec int, loc *time.Location) Time {
-	return Time(time.Date(year, month, day, hour, minute, sec, nsec, loc))
+	return Time{Value: time.Date(year, month, day, hour, minute, sec, nsec, loc)}
 }

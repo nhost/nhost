@@ -1,10 +1,10 @@
 import { Bell } from 'lucide-react';
-import InviteNotification from '@/features/orgs/components/members/components/InboxPopover/InviteNotification';
-import PendingOrganizationRequestNotification from '@/features/orgs/components/members/components/InboxPopover/PendingOrganizationRequestNotification';
 import type {
   OrganizationMemberInvitesQuery,
   PostOrganizationRequestResponse,
 } from '@/generated/graphql';
+import InviteNotification from './InviteNotification';
+import PendingOrganizationRequestNotification from './PendingOrganizationRequestNotification';
 
 interface NotificationsSectionProps {
   invites: OrganizationMemberInvitesQuery['organizationMemberInvites'];

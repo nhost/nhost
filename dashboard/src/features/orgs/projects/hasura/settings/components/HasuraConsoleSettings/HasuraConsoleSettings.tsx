@@ -28,6 +28,7 @@ const validationSchema = Yup.object({
 
 export type HasuraConsoleFormValues = Yup.InferType<typeof validationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function HasuraConsoleSettings() {
   const { openDialog } = useDialog();
   const isPlatform = useIsPlatform();

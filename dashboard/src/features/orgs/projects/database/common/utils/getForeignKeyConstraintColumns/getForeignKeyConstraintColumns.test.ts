@@ -1,4 +1,4 @@
-import { getForeignKeyConstraintColumns } from '@/features/orgs/projects/database/common/utils/getForeignKeyConstraintColumns';
+import { getForeignKeyConstraintColumns } from './index';
 
 const posts = { schema: 'public', name: 'posts' };
 

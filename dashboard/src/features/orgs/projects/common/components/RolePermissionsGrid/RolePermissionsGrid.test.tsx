@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { render, screen, TestUserEvent } from '@/tests/testUtils';
+import { render, screen, TestUserEvent, within } from '@/tests/testUtils';
 import type { RolePermissionRow } from './RolePermissionsGrid';
 import RolePermissionsGrid from './RolePermissionsGrid';
 
@@ -46,9 +46,8 @@ describe('RolePermissionsGrid', () => {
     const { onExpandedRoleChange } = renderGrid();
     const user = new TestUserEvent();
 
-    const userRow = screen.getByText('user').closest('div');
-    const trigger = userRow!.querySelector('button');
-    await user.click(trigger!);
+    const userRow = screen.getByRole('group', { name: 'user' });
+    await user.click(within(userRow).getByRole('button'));
 
     expect(onExpandedRoleChange).toHaveBeenCalledWith('user');
   });

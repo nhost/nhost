@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import '@xyflow/react/dist/style.css';
 
 import {
@@ -73,6 +74,7 @@ const MARKER_VARIANTS = [
   { idSuffix: EDGE_MARKER_HIGHLIGHT_SUFFIX, color: EDGE_COLOR_HIGHLIGHT },
 ] as const;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function EdgeMarkers({ idSuffix, color }: { idSuffix: string; color: string }) {
   return (
     <>
@@ -164,6 +166,8 @@ function EdgeMarkerDefs() {
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function SchemaDiagramContent() {
   const { fitView } = useReactFlow();
   const {
@@ -235,6 +239,7 @@ function SchemaDiagramContent() {
     );
   }, [databaseData?.tableLikeObjects]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const availableSchemas = useMemo(() => {
     const set = new Set<string>();
     for (const col of schemaData?.columns ?? []) {
@@ -360,6 +365,7 @@ function SchemaDiagramContent() {
     namingMode,
   });
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const focusedNodeIds = useMemo(() => {
     if (selectedNodeIds.size === 0 && !selectedEdgeId) {
       return null;
@@ -388,6 +394,7 @@ function SchemaDiagramContent() {
 
   const styledEdges = useMemo<Edge[]>(() => {
     const multiSelect = selectedNodeIds.size >= 2;
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     return edges.map((edge) => {
       let isHighlighted = false;
       if (selectedEdgeId) {
@@ -425,6 +432,7 @@ function SchemaDiagramContent() {
   }, [edges, focusedNodeIds, selectedEdgeId, selectedNodeIds]);
 
   const styledNodes = useMemo(() => {
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     return nodes.map((node) => {
       const isSelected = selectedNodeIds.has(node.id);
       const isDimmed = !!focusedNodeIds && !focusedNodeIds.has(node.id);
@@ -507,6 +515,7 @@ function SchemaDiagramContent() {
     ];
   }, [rolesData]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const searchableObjects = useMemo<SchemaDiagramSearchObject[]>(() => {
     const byId = new Map<string, SchemaDiagramSearchObject>();
     const objectTypeByKey = new Map<string, TableLikeObjectType>();

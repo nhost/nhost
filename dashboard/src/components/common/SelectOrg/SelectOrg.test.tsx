@@ -1,5 +1,5 @@
-import SelectOrg from '@/components/common/SelectOrg/SelectOrg';
 import { render, screen, TestUserEvent } from '@/tests/testUtils';
+import SelectOrg from './SelectOrg';
 
 const push = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({

@@ -2874,6 +2874,14 @@ requestId: string;
 
 - Format - uuid
 
+#### scopes?
+
+```ts
+scopes?: string[];
+```
+
+Scopes to grant. Omit to grant all requested scopes. When provided, must be a non-empty subset of the requested scopes, with each scope listed once. Granted scopes keep their original request order. Empty selections, duplicate scopes and scopes not requested return invalid-request. Null or non-string values return schema-validation-error.
+
 ---
 
 ## OAuth2LoginResponse
@@ -2887,6 +2895,14 @@ clientId: string;
 ```
 
 (`string`) -
+
+#### issuer
+
+```ts
+issuer: string;
+```
+
+(`string`) - The OAuth2 issuer, matching the issuer in the discovery document.
 
 #### redirectUri
 
@@ -2913,6 +2929,14 @@ scopes: string[];
 ```
 
 (`string[]`) -
+
+#### state?
+
+```ts
+state?: string;
+```
+
+The non-empty state value from the authorization request, when provided.
 
 ---
 

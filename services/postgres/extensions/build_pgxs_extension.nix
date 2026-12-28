@@ -8,9 +8,9 @@ args:
 let
   # Import upstream builder
   # https://github.com/NixOS/nixpkgs/blob/nixpkgs-unstable/pkgs/servers/sql/postgresql/postgresqlBuildExtension.nix
-  upstreamBuilder =
-    pkgs.callPackage "${pkgs.path}/pkgs/servers/sql/postgresql/postgresqlBuildExtension.nix"
-      { postgresql = postgres; };
+  upstreamBuilder = pkgs.callPackage (
+    pkgs.path + "/pkgs/servers/sql/postgresql/postgresqlBuildExtension.nix"
+  ) { postgresql = postgres; };
 
 in
 upstreamBuilder (

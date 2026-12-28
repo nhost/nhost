@@ -329,12 +329,16 @@ vendored from the errata-ai Google package
 under the MIT licence in `Nhost/LICENSE.errata-ai-Google`. No `NhostBlog` rule
 is vendored. Each file keeps its upstream name, message and body; the changes
 are a header naming the source, the `level:` set to the tier above where it
-differs from upstream, the lookahead in `Ordinal.yml`, commented in place, and
-a one-line comment in `WordList.yml` pointing back here for `WordListCase`.
-The false-positive guards in `OxfordComma.yml` are upstream text, not a local
-change. Vendored: `Exclamation`, `Ellipses`, `Spacing`, `Units`, `Ordinal`,
-`LyHyphens`, `OptionalPlurals`, `OxfordComma`, `Colons`, `Latin`, `Quotes`,
-`WordList`. Deliberately not vendored: `Headings`,
+differs from upstream, the lookahead in `Ordinal.yml` and the `not`/`both`
+openers in `OxfordComma.yml`, both commented in place, and a one-line comment
+in `WordList.yml` pointing back here for `WordListCase`. The other
+false-positive guards in `OxfordComma.yml` are upstream text. The two openers
+mark a contrast or a pair (`, not by prefix or domain.`), not a list item.
+Adding them removed 8 alerts, all of them such phrases: 2 in the docs, 6 in
+repository Markdown, and none in the blog. It added none. The rule's fixtures
+are in `tests/Nhost/OxfordComma/`. Vendored: `Exclamation`, `Ellipses`,
+`Spacing`, `Units`, `Ordinal`, `LyHyphens`, `OptionalPlurals`, `OxfordComma`,
+`Colons`, `Latin`, `Quotes`, `WordList`. Deliberately not vendored: `Headings`,
 `HeadingPunctuation`, `We`, `Will`, `FirstPerson` and `WordListCase`, which
 contradict how the docs read, and `EmDash`, which is house style and has the
 Nhost rule `EmDash` instead. The rest of the package, `meta.json` and

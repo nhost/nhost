@@ -105,8 +105,9 @@ func buildOpenAIParams(
 	tools []ToolDefinition,
 ) openai.ChatCompletionNewParams {
 	params := openai.ChatCompletionNewParams{ //nolint:exhaustruct
-		Model:    model,
-		Messages: toOpenAIMessages(systemPrompt, messages),
+		Model:         model,
+		StreamOptions: openai.ChatCompletionStreamOptionsParam{IncludeUsage: openai.Bool(true)},
+		Messages:      toOpenAIMessages(systemPrompt, messages),
 	}
 
 	if len(tools) > 0 {
@@ -193,12 +194,7 @@ func processOpenAIStream(
 
 	stream := requestCompletions.NewStreaming(
 		ctx,
-		buildOpenAIParams(
-			request.Model,
-			request.SystemPrompt,
-			request.Messages,
-			request.Tools,
-		),
+		buildOpenAIParams(request.Model, request.SystemPrompt, request.Messages, request.Tools),
 		option.WithResponseInto(&response),
 	)
 	defer func() {
@@ -211,6 +207,8 @@ func processOpenAIStream(
 		}
 	}()
 
+	var usage Usage
+
 	toolCalls := make(map[int]*ToolCall)
 
 	for stream.Next() {
@@ -218,19 +216,20 @@ func processOpenAIStream(
 			return
 		}
 
-		if !handleOpenAIChunk(ctx, ch, stream.Current(), toolCalls) {
+		chunk := stream.Current()
+		usage.chatChunk(chunk)
+
+		if !handleOpenAIChunk(ctx, ch, chunk, toolCalls) {
 			return
 		}
 	}
 
-	streamErr := stream.Err()
 	hadPendingToolCalls := len(toolCalls) > 0
-
-	if hadPendingToolCalls && !flushOpenAIToolCalls(ctx, ch, toolCalls) {
+	if !usage.send(ctx, ch) || (hadPendingToolCalls && !flushOpenAIToolCalls(ctx, ch, toolCalls)) {
 		return
 	}
 
-	if streamErr != nil {
+	if streamErr := stream.Err(); streamErr != nil {
 		if ctx.Err() == nil {
 			logOpenAIProviderError(ctx, "openai stream failed", streamErr, logRedactions)
 			send(ctx, ch, NewErrorEvent(mapOpenAIChatCompletionsError(response)))

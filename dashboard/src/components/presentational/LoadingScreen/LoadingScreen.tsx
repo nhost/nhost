@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
-import { twMerge } from 'tailwind-merge';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { cn } from '@/lib/utils';
 
 export type LoadingScreenProps = ComponentPropsWithoutRef<'div'>;
 
@@ -10,7 +10,7 @@ export default function LoadingScreen({
 }: LoadingScreenProps) {
   return (
     <div
-      className={twMerge(
+      className={cn(
         'box absolute top-0 right-0 bottom-0 left-0 z-50 flex h-full w-full items-center justify-center',
         className,
       )}

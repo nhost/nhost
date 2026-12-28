@@ -1,2 +1,2 @@
-export { default as EventsArea } from '@/features/orgs/projects/events/layout/EventsArea';
-export { default as EventsRouteTabs } from '@/features/orgs/projects/events/layout/EventsRouteTabs';
+export { default as EventsArea } from './EventsArea';
+export { default as EventsRouteTabs } from './EventsRouteTabs';

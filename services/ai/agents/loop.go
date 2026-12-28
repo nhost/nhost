@@ -6,9 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strings"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	"github.com/nhost/nhost/services/ai/agents/tool"
 )
@@ -30,15 +31,51 @@ type EventWriter interface {
 	Flush()
 }
 
+const (
+	statusCompleted   = "completed"
+	statusFailed      = "failed"
+	statusInterrupted = "interrupted"
+	statusDenied      = "denied"
+	statusSkipped     = "skipped"
+)
+
+// A record holds execution data alongside (never inside) the replayable message.
+type messageRecord struct {
+	provider.Message
+	execution
+
+	id     string
+	cursor *messageCursor
+}
+
+type execution struct {
+	status       string
+	durationMs   *int64
+	firstTokenMs *int64
+	stopReason   string
+	usage        *provider.Usage
+	snapshot     *contextSnapshot
+}
+
+func asRecords(messages []provider.Message) []messageRecord {
+	records := make([]messageRecord, len(messages))
+	for i := range messages {
+		records[i].Message = messages[i]
+	}
+
+	return records
+}
+
 type streamResult struct {
-	content    string
-	toolCalls  []provider.ToolCall
-	stopReason string
+	execution
+
+	content   string
+	toolCalls []provider.ToolCall
 }
 
 // LoopResult holds the result of an agent loop execution.
 type LoopResult struct {
-	Messages     []provider.Message
+	Messages     []messageRecord
 	PendingCalls []provider.ToolCall
 }
 
@@ -55,33 +92,49 @@ func RunAgentLoop(
 	writer EventWriter,
 	logger *slog.Logger,
 ) (LoopResult, error) {
-	var newMessages []provider.Message
+	var history conversation
 
-	toolDefs := tools.Definitions()
+	history.messages = asRecords(messages)
+
+	return history.run(ctx, p, model, systemPrompt, tools, writer, logger)
+}
+
+func (history *conversation) run(
+	ctx context.Context,
+	p provider.Provider,
+	model, systemPrompt string,
+	tools *tool.Registry,
+	writer EventWriter,
+	logger *slog.Logger,
+) (LoopResult, error) {
+	var newMessages []messageRecord
+
+	defs := tools.Definitions()
 	maxIterReached := true
 
 	for iteration := range maxIterations {
 		logger.InfoContext(
 			ctx, "agent loop iteration",
 			slog.Int("iteration", iteration),
-			slog.Int("messages", len(messages)),
+			slog.Int("messages", len(history.messages)+len(newMessages)),
 		)
 
-		allMessages := slices.Concat(messages, newMessages)
+		req, snapshot, err := history.nextRequest(model, systemPrompt, defs, newMessages, writer)
+		if err != nil {
+			return LoopResult{Messages: newMessages, PendingCalls: nil}, err
+		}
 
-		// Per-iteration cancellation lets us release the provider goroutine
-		// promptly when processStreamEvents returns early on error — without
-		// it the goroutine would block on its next channel send forever.
-		iterCtx, iterCancel := context.WithCancel(ctx)
-		streamRequest := buildStreamRequest(model, systemPrompt, allMessages, toolDefs)
-		eventCh := p.StreamResponse(iterCtx, streamRequest)
-
-		result, err := processStreamEvents(eventCh, writer)
-
-		iterCancel()
+		result, err := runModel(ctx, p, req, writer)
+		result.snapshot = snapshot
+		history.budget.observe(result.usage)
 
 		if err != nil {
-			newMessages = appendSafePartialAssistantMessage(newMessages, result)
+			// Failed tool calls must never become pending approvals. Keep the
+			// safe text prefix and any reported usage, even on a failed stream.
+			result.toolCalls = nil
+			if result.content != "" || result.usage.HasMetrics() {
+				newMessages = append(newMessages, assistantMessageFromResult(result))
+			}
 
 			return LoopResult{Messages: newMessages, PendingCalls: nil}, err
 		}
@@ -128,35 +181,64 @@ func buildStreamRequest(
 	}
 }
 
-func assistantMessageFromResult(result streamResult) provider.Message {
-	return provider.Message{
+func runModel(
+	ctx context.Context,
+	p provider.Provider,
+	request provider.StreamRequest,
+	writer EventWriter,
+) (streamResult, error) {
+	// Stop the streaming goroutine even if writing an SSE event fails.
+	iterCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	started := time.Now()
+	result, err := processStreamEvents(p.StreamResponse(iterCtx, request), writer, started)
+
+	result.durationMs = new(time.Since(started).Milliseconds())
+	switch {
+	case ctx.Err() != nil:
+		result.status = statusInterrupted
+		return result, fmt.Errorf("model stream interrupted: %w", ctx.Err())
+	case err != nil:
+		result.status = statusFailed
+		return result, err
+	case result.stopReason == "":
+		result.status = statusInterrupted
+	default:
+		result.status = statusCompleted
+	}
+	// A final usage-only chunk may arrive after the stop reason. Publish once
+	// per model invocation, before any tool results or approval pause.
+	if result.usage.HasMetrics() {
+		payload, err := json.Marshal(result.usage)
+		if err != nil {
+			return result, fmt.Errorf("marshal usage: %w", err)
+		}
+
+		if err := writeEventAndFlush(writer, "usage", string(payload)); err != nil {
+			result.status = statusInterrupted
+			return result, err
+		}
+	}
+
+	return result, nil
+}
+
+func assistantMessageFromResult(result streamResult) messageRecord {
+	msg := provider.Message{
 		Role:       provider.RoleAssistant,
 		Content:    result.content,
 		ToolCalls:  result.toolCalls,
 		ToolCallID: "",
 		ToolName:   "",
 	}
-}
 
-func appendSafePartialAssistantMessage(
-	messages []provider.Message,
-	result streamResult,
-) []provider.Message {
-	if result.content == "" {
-		return messages
+	return messageRecord{
+		id:        uuid.NewString(),
+		cursor:    nil,
+		Message:   msg,
+		execution: result.execution,
 	}
-
-	// Only text deltas are safe to persist after a stream error. A tool-call
-	// assistant message is provider-valid only when the loop can pause for
-	// approval or pair it with tool result messages, neither of which is true
-	// once the provider stream has failed.
-	return append(messages, provider.Message{
-		Role:       provider.RoleAssistant,
-		Content:    result.content,
-		ToolCalls:  nil,
-		ToolCallID: "",
-		ToolName:   "",
-	})
 }
 
 // finalizeMaxIterations handles the tail of an agent loop that exhausted
@@ -166,17 +248,15 @@ func appendSafePartialAssistantMessage(
 // session as trapped in pending-approvals state. Always emits an explicit
 // error event so the client knows the iteration limit was reached.
 func finalizeMaxIterations(
-	newMessages []provider.Message,
+	newMessages []messageRecord,
 	writer EventWriter,
 ) (LoopResult, error) {
 	if len(newMessages) > 0 {
 		last := newMessages[len(newMessages)-1]
 		if last.Role == provider.RoleAssistant && len(last.ToolCalls) > 0 {
 			for _, tc := range last.ToolCalls {
-				msg, err := writeToolResultSSE(
-					writer, "tool_result", tc, maxIterationsExceededMsg,
-				)
-				if err != nil {
+				msg := toolResult(tc, maxIterationsExceededMsg, statusSkipped, nil)
+				if err := writeToolResultSSE(writer, msg); err != nil {
 					return LoopResult{Messages: newMessages, PendingCalls: nil}, err
 				}
 
@@ -195,42 +275,34 @@ func finalizeMaxIterations(
 func processStreamEvents(
 	eventCh <-chan provider.Event,
 	writer EventWriter,
+	started time.Time,
 ) (streamResult, error) {
 	var (
 		contentBuilder strings.Builder
-		toolCalls      []provider.ToolCall
-		stopReason     string
+		result         streamResult
 	)
-
 	for event := range eventCh {
-		if err := handleStreamEvent(
-			event, writer, &contentBuilder, &toolCalls, &stopReason,
-		); err != nil {
-			return streamResultFromState(&contentBuilder, toolCalls, stopReason), err
+		if result.firstTokenMs == nil &&
+			(event.Type == provider.EventContentDelta && event.Content != "" || event.ToolCall != nil) {
+			result.firstTokenMs = new(time.Since(started).Milliseconds())
+		}
+
+		if err := handleStreamEvent(event, writer, &contentBuilder, &result); err != nil {
+			result.content = contentBuilder.String()
+			return result, err
 		}
 	}
 
-	return streamResultFromState(&contentBuilder, toolCalls, stopReason), nil
-}
+	result.content = contentBuilder.String()
 
-func streamResultFromState(
-	contentBuilder *strings.Builder,
-	toolCalls []provider.ToolCall,
-	stopReason string,
-) streamResult {
-	return streamResult{
-		content:    contentBuilder.String(),
-		toolCalls:  toolCalls,
-		stopReason: stopReason,
-	}
+	return result, nil
 }
 
 func handleStreamEvent(
 	event provider.Event,
 	writer EventWriter,
 	contentBuilder *strings.Builder,
-	toolCalls *[]provider.ToolCall,
-	stopReason *string,
+	result *streamResult,
 ) error {
 	switch event.Type {
 	case provider.EventContentDelta:
@@ -239,8 +311,6 @@ func handleStreamEvent(
 		}
 
 		contentBuilder.WriteString(event.Content)
-
-		return nil
 
 	case provider.EventToolUseStart:
 		if event.ToolCall != nil {
@@ -252,7 +322,7 @@ func handleStreamEvent(
 
 	case provider.EventToolUseDone:
 		if event.ToolCall != nil {
-			*toolCalls = append(*toolCalls, *event.ToolCall)
+			result.toolCalls = append(result.toolCalls, *event.ToolCall)
 
 			payload, err := json.Marshal(struct {
 				ID        string `json:"id"`
@@ -271,7 +341,7 @@ func handleStreamEvent(
 		}
 
 	case provider.EventComplete:
-		*stopReason = event.StopReason
+		result.stopReason = event.StopReason
 
 		switch event.StopReason {
 		case provider.StopReasonMaxTokens, provider.StopReasonRefusal:
@@ -283,6 +353,8 @@ func handleStreamEvent(
 			return writeEventAndFlush(writer, "stop_reason", string(payload))
 		}
 
+	case provider.EventUsage:
+		result.usage = event.Usage
 	case provider.EventError:
 		// The caller emits the single terminal error event for every loop failure.
 		if event.Error != nil {
@@ -305,12 +377,7 @@ func writeEventAndFlush(writer EventWriter, event, data string) error {
 	return nil
 }
 
-func writeToolResultSSE(
-	writer EventWriter,
-	event string,
-	tc provider.ToolCall,
-	content string,
-) (provider.Message, error) {
+func toolResult(tc provider.ToolCall, content, status string, durationMs *int64) messageRecord {
 	msg := provider.Message{
 		Role:       provider.RoleTool,
 		Content:    content,
@@ -318,17 +385,71 @@ func writeToolResultSSE(
 		ToolCallID: tc.ID,
 		ToolName:   tc.Name,
 	}
+	metrics := execution{
+		status:       status,
+		durationMs:   durationMs,
+		firstTokenMs: nil,
+		stopReason:   "",
+		usage:        nil,
+		snapshot:     nil,
+	}
 
-	payload, err := json.Marshal(msg)
+	return messageRecord{id: uuid.NewString(), cursor: nil, Message: msg, execution: metrics}
+}
+
+func writeToolResultSSE(writer EventWriter, record messageRecord) error {
+	event := "tool_result"
+	if record.status == statusDenied {
+		event = "tool_denied"
+	}
+
+	payload, err := json.Marshal(record.Message)
 	if err != nil {
-		return msg, fmt.Errorf("failed to marshal %s: %w", event, err)
+		return fmt.Errorf("failed to marshal %s: %w", event, err)
 	}
 
-	if err := writeEventAndFlush(writer, event, string(payload)); err != nil {
-		return msg, fmt.Errorf("failed to write %s: %w", event, err)
+	return writeEventAndFlush(writer, event, string(payload))
+}
+
+func executeTool(
+	ctx context.Context,
+	tc provider.ToolCall,
+	tools *tool.Registry,
+	logger *slog.Logger,
+) messageRecord {
+	t, err := tools.Get(tc.Name)
+	if err != nil {
+		return toolResult(tc, "Tool not found: "+tc.Name, statusFailed, nil)
 	}
 
-	return msg, nil
+	logger.InfoContext(ctx, "executing tool", slog.String("tool", tc.Name))
+
+	started := time.Now()
+	result, err := t.Execute(ctx, tc.Arguments, logger)
+	durationMs := time.Since(started).Milliseconds()
+
+	status := statusCompleted
+	if err != nil {
+		logger.ErrorContext(
+			ctx,
+			"tool execution failed",
+			slog.String("tool", tc.Name),
+			slog.String("error", err.Error()),
+		)
+
+		result = toolExecutionFailMsg
+
+		status = statusFailed
+		if ctx.Err() != nil {
+			status = statusInterrupted
+		} else if input, ok := errors.AsType[recallInputError](err); ok {
+			// Only the built-in recall validator supplies public retry guidance.
+			// Never forward a wrapped error or trust a tool's name.
+			result = input.Error()
+		}
+	}
+
+	return toolResult(tc, result, status, &durationMs)
 }
 
 func executeToolCalls(
@@ -337,43 +458,26 @@ func executeToolCalls(
 	tools *tool.Registry,
 	writer EventWriter,
 	logger *slog.Logger,
-) ([]provider.Message, error) {
-	var results []provider.Message
-
-	for _, tc := range toolCalls {
-		t, err := tools.Get(tc.Name)
-		if err != nil {
-			results = append(results, provider.Message{
-				Role:       provider.RoleTool,
-				Content:    "Tool not found: " + tc.Name,
-				ToolCalls:  nil,
-				ToolCallID: tc.ID,
-				ToolName:   tc.Name,
-			})
-
-			continue
-		}
-
-		logger.InfoContext(
-			ctx, "executing tool",
-			slog.String("tool", tc.Name),
-		)
-
-		result, err := t.Execute(ctx, tc.Arguments, logger)
-		if err != nil {
-			logger.ErrorContext(
-				ctx, "tool execution failed",
-				slog.String("tool", tc.Name),
-				slog.String("error", err.Error()),
-			)
-
-			result = toolExecutionFailMsg
-		}
-
-		msg, err := writeToolResultSSE(writer, "tool_result", tc, result)
+) ([]messageRecord, error) {
+	results := make([]messageRecord, 0, len(toolCalls))
+	for i, tc := range toolCalls {
+		msg := executeTool(ctx, tc, tools, logger)
 
 		results = append(results, msg)
-		if err != nil {
+		if err := writeToolResultSSE(writer, msg); err != nil {
+			// Pair remaining calls without running more tools after disconnection.
+			for _, pending := range toolCalls[i+1:] {
+				results = append(
+					results,
+					toolResult(
+						pending,
+						"Tool execution skipped: stream interrupted",
+						statusSkipped,
+						nil,
+					),
+				)
+			}
+
 			return results, err
 		}
 	}

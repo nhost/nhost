@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/v3/tooltip';
 import type { ContactPointsFormValues } from '@/features/orgs/projects/metrics/settings/components/ContactPointsSettings/ContactPointsSettingsTypes';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SlackFormSection() {
   const {
     control,
@@ -74,6 +75,7 @@ export default function SlackFormSection() {
               {errors?.slack?.root?.message}
             </Alert>
           )}
+          {/** biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule. */}
           {fields.map((field, index) => (
             <div key={field.id} className="flex w-full items-start gap-2">
               <div className="grid flex-grow gap-4 lg:grid-cols-9">

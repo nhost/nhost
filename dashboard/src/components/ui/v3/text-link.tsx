@@ -7,7 +7,7 @@ export type TextLinkProps = React.ComponentPropsWithoutRef<typeof NextLink> & {
   external?: boolean;
 };
 
-const TextLink = ({
+function TextLink({
   href,
   children,
   external = false,
@@ -16,24 +16,26 @@ const TextLink = ({
   className,
   ref,
   ...props
-}: TextLinkProps & { ref?: React.Ref<HTMLAnchorElement> }) => (
-  <NextLink
-    ref={ref}
-    href={href}
-    target={target ?? (external ? '_blank' : undefined)}
-    rel={rel ?? (external ? 'noopener noreferrer' : undefined)}
-    className={cn(
-      'text-primary underline-offset-4 hover:underline',
-      external && 'inline-flex items-center gap-1',
-      className,
-    )}
-    {...props}
-  >
-    {children}
-    {external && (
-      <ExternalLinkIcon className="h-4 w-4" aria-hidden focusable={false} />
-    )}
-  </NextLink>
-);
+}: TextLinkProps & { ref?: React.Ref<HTMLAnchorElement> }) {
+  return (
+    <NextLink
+      ref={ref}
+      href={href}
+      target={target ?? (external ? '_blank' : undefined)}
+      rel={rel ?? (external ? 'noopener noreferrer' : undefined)}
+      className={cn(
+        'text-primary underline-offset-4 hover:underline',
+        external && 'inline-flex items-center gap-1',
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      {external && (
+        <ExternalLinkIcon className="h-4 w-4" aria-hidden focusable={false} />
+      )}
+    </NextLink>
+  );
+}
 
 export { TextLink };

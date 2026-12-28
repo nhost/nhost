@@ -1,7 +1,4 @@
-import {
-  buildTimeTicks,
-  computeTickStep,
-} from '@/features/orgs/projects/common/metrics/utils/buildTimeTicks';
+import { buildTimeTicks, computeTickStep } from './index';
 
 const ts = (iso: string) => new Date(iso).getTime();
 

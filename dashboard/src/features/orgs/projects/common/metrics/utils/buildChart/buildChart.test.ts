@@ -2,7 +2,7 @@ import type {
   MetricSeries,
   SeriesAccessors,
 } from '@/features/orgs/projects/common/metrics/types';
-import { buildChart } from '@/features/orgs/projects/common/metrics/utils/buildChart';
+import { buildChart } from './index';
 
 const accessors: SeriesAccessors = {
   keyFor: (labels) => labels.method,

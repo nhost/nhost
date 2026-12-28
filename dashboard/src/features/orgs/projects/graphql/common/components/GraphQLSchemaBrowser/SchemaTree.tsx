@@ -57,7 +57,7 @@ export default function SchemaTree({
     <div
       ref={containerRef}
       className={cn(
-        'bg-background text-foreground [&_[data-rct-item-id]]:scroll-mt-[calc(var(--sticky-header-height,0px)+0.5rem)]',
+        'bg-background text-foreground [&_.rct-tree-root]:font-sans [&_[data-rct-item-id]]:scroll-mt-[calc(var(--sticky-header-height,0px)+0.5rem)]',
         { 'rct-dark': resolvedTheme === 'dark' },
       )}
     >

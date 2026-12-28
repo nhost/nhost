@@ -34,6 +34,7 @@ function tabbableElements(root: ParentNode) {
 
 // Use an interactive popover for this hover card so the billing link remains
 // reachable with Tab and the same information can be opened on touch screens.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SeverityPlanHelp({
   children,
   severity,

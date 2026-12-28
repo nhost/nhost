@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { graphql } from 'cm6-graphql';
 import { PlusIcon, TrashIcon, TriangleAlert } from 'lucide-react';
@@ -130,6 +131,7 @@ export interface BaseActionFormProps extends DialogFormProps {
   submitButtonText: string;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseActionForm({
   initialData,
   onSubmit,
@@ -247,7 +249,7 @@ export default function BaseActionForm({
         onSubmit={handleFormSubmit}
         className="box flex flex-auto flex-col content-between overflow-hidden border-t"
       >
-        <div className="flex-auto overflow-y-auto pb-4">
+        <div className="relative flex-auto overflow-y-auto pb-4">
           <div className="flex flex-auto flex-col">
             <div className="flex flex-col gap-6 p-6 text-foreground">
               <FormCodeEditor

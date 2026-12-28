@@ -47,6 +47,7 @@ export interface UseAsyncValueOptions {
   }) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useAsyncValue({
   selectedSchema,
   selectedTable,
@@ -143,6 +144,8 @@ export default function useAsyncValue({
     currentTablePath,
   ]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   useEffect(() => {
     if (
       remainingColumnPath.length < 2 ||

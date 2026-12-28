@@ -1,10 +1,10 @@
-import HeaderCombobox from '@/components/layout/Header/HeaderCombobox';
 import {
   mockScrollIntoViewAndPointerCapture,
   render,
   screen,
   TestUserEvent,
 } from '@/tests/testUtils';
+import HeaderCombobox from './HeaderCombobox';
 
 const options = [{ value: 'org-a', label: 'Org A' }];
 

@@ -4,7 +4,7 @@ import {
   distanceSqToSeries,
   pixelAt,
   type Row,
-} from '@/features/orgs/projects/common/metrics/utils/seriesGeometry';
+} from './index';
 
 // jsdom has no chart, so stub the recharts scales with simple pixel mappings.
 const identityScale = ((v: number) => v) as unknown as ScaleFunction;

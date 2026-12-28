@@ -4,6 +4,9 @@
   "files": {
     "includes": [
       "**",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml",
       "!src/plugins/starlight-openapi",
       "!public/openapi",
       "!public/graphql"

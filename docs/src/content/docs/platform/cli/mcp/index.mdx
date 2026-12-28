@@ -42,7 +42,7 @@ Run against the Nhost Cloud platform to manage your account, organizations, and 
 
 | Tool | Description |
 |------|-------------|
-| `cloud-graphql-query` | Runs GraphQL queries and mutations against the Nhost Cloud platform to query and update project configurations. <br />Schema: `schema://nhost-cloud`. |
+| `cloud-graphql-query` | Runs GraphQL queries and mutations against Nhost Cloud. Read `schema://nhost-cloud` for common operations or use `get-schema` with `service: "cloud"` to [search the bundled Cloud schema](/platform/cli/cloud-api#inspect-schema). |
 
 ### Projects (local & cloud)
 
@@ -51,7 +51,7 @@ Run against an individual project, whether it's your local project or on Nhost C
 | Tool | Description |
 |------|-------------|
 | `graphql-query` | Runs GraphQL queries and mutations against a project's data. Requires subdomain, role, and optionally userId. Operations must be allowed in configuration. <br />Schema via the `get-schema` tool. |
-| `get-schema` | Retrieves a project's GraphQL schema, exposing its queries and mutations. |
+| `get-schema` | Lists operations, searches names and descriptions with `search`, or returns GraphQL definitions for selected `queries` and `mutations`. Set `depth` to include more levels of referenced types. The default service, `project`, requires `subdomain` and `role`. With Cloud enabled, use `service: "cloud"` to inspect the bundled Cloud schema instead. |
 | `manage-graphql` | Manages a project's metadata, migrations, permissions, and remote schemas. Requires `admin_secret` and `manage_metadata` enabled. Typically used for local development. <br />Schema: `schema://graphql-management`. |
 | `search` | Searches Nhost's public documentation and returns links to relevant pages. |
 

@@ -18,6 +18,7 @@ export interface RemoteSchemaRelationshipDetailsValue {
   remoteField?: RemoteField;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function RemoteSchemaRelationshipDetails() {
   const [selectedRootFieldPath, setSelectedRootFieldPath] = useState('');
   const [selectedFieldPaths, setSelectedFieldPaths] = useState<Set<string>>(

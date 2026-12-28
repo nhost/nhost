@@ -121,7 +121,7 @@ func assertImageConditionalResponse(
 	assert(t, recorder.Header().Get("Etag"), metadata.Etag)
 
 	if wantStatus == http.StatusOK {
-		assert(t, recorder.Header().Get("Last-Modified"), api.Time(metadata.UpdatedAt).String())
+		assert(t, recorder.Header().Get("Last-Modified"), metadata.UpdatedAt.Format(time.RFC1123))
 
 		if recorder.Body.Len() == 0 {
 			t.Fatal("expected an image response body")

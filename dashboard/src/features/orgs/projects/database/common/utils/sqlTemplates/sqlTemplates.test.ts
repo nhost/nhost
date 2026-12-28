@@ -1,4 +1,4 @@
-import { CONSTRAINT_DEFINITION_QUERY } from '@/features/orgs/projects/database/common/utils/sqlTemplates';
+import { CONSTRAINT_DEFINITION_QUERY } from './index';
 
 describe('CONSTRAINT_DEFINITION_QUERY', () => {
   it('returns standalone unique indexes in the constraint row shape', () => {

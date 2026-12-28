@@ -1,4 +1,4 @@
-import { formatColumnList } from '@/features/orgs/projects/database/dataGrid/utils/formatColumnList';
+import { formatColumnList } from './index';
 
 describe('formatColumnList', () => {
   it('returns a single column as is', () => {

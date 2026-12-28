@@ -1,8 +1,8 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
-import { LogicalModelDetails } from '@/features/orgs/projects/database/native-queries/components/LogicalModelDetails';
 import hasuraMetadataQuery from '@/tests/msw/mocks/rest/hasuraMetadataQuery';
 import { queryClient, render, screen, within } from '@/tests/testUtils';
+import { LogicalModelDetails } from './index';
 
 const mocks = vi.hoisted(() => ({
   router: {

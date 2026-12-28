@@ -15,7 +15,7 @@ The examples on this page come from the [Nhost demo app](https://github.com/nhos
 
 For example, the [Insert permission on `community_members`](https://github.com/nhost/nhost/blob/main/examples/demos/backend/nhost/metadata/databases/default/tables/public_community_members.yaml) is a single condition: `user_id _eq X-Hasura-User-Id` — users can only join communities as themselves, not on behalf of someone else.
 
-![Simple rule in the editor](/images/graphql/rule-editor-simple.png)
+![Simple rule in the editor](/images/graphql/rule-editor-simple.webp)
 
 A new check starts out empty — click **Add check** to add your first rule.
 
@@ -27,7 +27,7 @@ Click **Add** to open the picker. It offers three kinds of additions:
 - **Columns** — every column on the current table. Adds a condition row (`column operator value`), defaulting to `_eq`.
 - **Relationships** — every relationship defined on the current table. Opens a nested area where you can write checks against the related table.
 
-![Add popover](/images/graphql/rule-editor-add.png)
+![Add popover](/images/graphql/rule-editor-add.webp)
 
 ## Conditions
 
@@ -66,7 +66,7 @@ For example, the demo's [Select permission on `storage.files`](https://github.co
 - First branch: an **AND** group containing `uploaded_by_user_id _eq X-Hasura-User-Id` and `bucket_id _in [default, personal]`.
 - Second branch: the relationship chain `community_files → community → members` ending in a condition `user_id _eq X-Hasura-User-Id`.
 
-![Mixed AND/OR group](/images/graphql/rule-editor-groups.png)
+![Mixed AND/OR group](/images/graphql/rule-editor-groups.webp)
 
 The resulting JSON:
 
@@ -98,7 +98,7 @@ For example, the demo's [Select and Insert permissions on `community_files`](htt
 The demo renames the array relationship on `communities` from the dashboard's default suggestion (`community_members`) to `members` to keep queries shorter. If you build the same schema fresh in the dashboard, the suggested name will be `community_members` — substitute that for `members` above.
 :::
 
-![Nested relationship traversal](/images/graphql/rule-editor-relationship.png)
+![Nested relationship traversal](/images/graphql/rule-editor-relationship.webp)
 
 The resulting JSON:
 

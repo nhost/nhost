@@ -1,1 +1,1 @@
-export { default as DeleteInconsistentObjectsDialog } from '@/features/orgs/projects/graphql/metadata/components/DeleteInconsistentObjectsDialog/DeleteInconsistentObjectsDialog';
+export { default as DeleteInconsistentObjectsDialog } from './DeleteInconsistentObjectsDialog';

@@ -36,8 +36,7 @@ export interface DialogState {
 }
 
 export type DialogAction =
-  | { type: 'OPEN_DIALOG'; payload: OpenDialogOptions }
-  | { type: 'HIDE_DIALOG' };
+  { type: 'OPEN_DIALOG'; payload: OpenDialogOptions } | { type: 'HIDE_DIALOG' };
 
 /**
  * Reducer for the main dialog.
@@ -70,8 +69,7 @@ export function dialogReducer(
 }
 
 export type DrawerAction =
-  | { type: 'OPEN_DRAWER'; payload: OpenDialogOptions }
-  | { type: 'HIDE_DRAWER' };
+  { type: 'OPEN_DRAWER'; payload: OpenDialogOptions } | { type: 'HIDE_DRAWER' };
 
 /**
  * Reducer for the main drawer.
@@ -104,8 +102,7 @@ export function drawerReducer(
 }
 
 export type AlertDialogAction =
-  | { type: 'OPEN_ALERT'; payload: DialogConfig }
-  | { type: 'HIDE_ALERT' };
+  { type: 'OPEN_ALERT'; payload: DialogConfig } | { type: 'HIDE_ALERT' };
 
 /**
  * Reducer for the alert dialog.

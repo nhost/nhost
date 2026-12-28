@@ -40,9 +40,9 @@ func (ctrl *Controller) Oauth2Token( //nolint:ireturn
 	)
 
 	switch request.Body.GrantType {
-	case api.AuthorizationCode:
+	case api.OAuth2TokenRequestGrantTypeAuthorizationCode:
 		resp, oauthErr = ctrl.oauth2TokenAuthorizationCode(ctx, request.Body, logger)
-	case api.RefreshToken:
+	case api.OAuth2TokenRequestGrantTypeRefreshToken:
 		resp, oauthErr = ctrl.oauth2TokenRefreshToken(ctx, request.Body, logger)
 	default:
 		return oauth2Error("unsupported_grant_type", "Unsupported grant_type"), nil
@@ -80,7 +80,7 @@ func (ctrl *Controller) oauth2TokenAuthorizationCode(
 		return nil, apiErr
 	}
 
-	return ctrl.oauth2.IssueTokensFromCode(ctx, validated, logger)
+	return ctrl.oauth2.IssueTokensFromCode(ctx, validated, sessionMetadataJSON(ctx, logger), logger)
 }
 
 func (ctrl *Controller) oauth2TokenRefreshToken(

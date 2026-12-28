@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import { SiGithub as GitHubIcon } from '@icons-pack/react-simple-icons';
 import debounce from 'lodash.debounce';
 import {
@@ -8,7 +9,6 @@ import {
 import Link from 'next/link';
 import type { ChangeEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { Alert, AlertDescription } from '@/components/ui/v3/alert';
 import { Avatar } from '@/components/ui/v3/avatar';
@@ -29,8 +29,8 @@ import { useAccessToken } from '@/hooks/useAccessToken';
 import { GitHubAPIError, listGitHubInstallationRepos } from '@/lib/github';
 import { appendPkceId, generateAndStorePKCE } from '@/lib/pkce';
 import { isEmptyValue } from '@/lib/utils';
-import { getToastStyleProps } from '@/utils/constants/settings';
 import { nhost } from '@/utils/nhost';
+import { showErrorToast } from '@/utils/toast';
 
 export type ConnectGitHubModalState =
   | 'CONNECTING'
@@ -82,6 +82,7 @@ function GitHubModalHeader({
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function ConnectGitHubModal({ close }: ConnectGitHubModalProps) {
   const [filter, setFilter] = useState('');
   const [connectGitHubModalState, setConnectGitHubModalState] =
@@ -116,11 +117,14 @@ export default function ConnectGitHubModal({ close }: ConnectGitHubModalProps) {
     window.location.href = url;
   }
 
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   useEffect(() => {
     if (loadingGithubConnected) {
       return;
     }
 
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+    // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
     const fetchGitHubData = async () => {
       try {
         setLoading(true);
@@ -210,7 +214,7 @@ export default function ConnectGitHubModal({ close }: ConnectGitHubModalProps) {
           err instanceof Error
             ? err.message
             : 'An error occurred while fetching GitHub data.';
-        toast.error(errorMessage, getToastStyleProps());
+        showErrorToast(errorMessage);
         close?.();
       }
     };
@@ -233,6 +237,8 @@ export default function ConnectGitHubModal({ close }: ConnectGitHubModalProps) {
 
   useEffect(() => () => handleFilterChange.cancel(), [handleFilterChange]);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
   const renderContent = () => {
     if (errorGithubConnected instanceof Error) {
       return (

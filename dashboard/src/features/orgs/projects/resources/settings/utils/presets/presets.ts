@@ -4,11 +4,7 @@ import {
 } from '@/utils/constants/common';
 
 export type PresetId =
-  | 'starter'
-  | 'standard'
-  | 'performance'
-  | 'performance-reliability'
-  | 'custom';
+  'starter' | 'standard' | 'performance' | 'performance-reliability' | 'custom';
 
 export interface PresetDatabaseAllocation {
   vcpu: number;

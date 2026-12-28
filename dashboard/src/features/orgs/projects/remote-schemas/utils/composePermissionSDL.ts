@@ -50,6 +50,7 @@ function printTypeSDL(
   result = `${typeName}{`;
 
   if (type.children) {
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     type.children.forEach((f) => {
       if (!f.checked) {
         return;
@@ -60,6 +61,7 @@ function printTypeSDL(
       if (!typeName.startsWith('enum')) {
         if (f.args && !isEmptyValue(f.args)) {
           fieldStr = `${fieldStr}(`;
+          // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
           Object.values(f.args).forEach((arg: GraphQLInputField) => {
             let valueStr = `${arg.name} : ${arg.type.toString()}`;
 

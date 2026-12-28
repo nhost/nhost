@@ -1,7 +1,8 @@
+import { SparklesIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { UpgradeToProBanner } from '@/components/common/UpgradeToProBanner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { UpgradeBanner } from '@/features/orgs/components/UpgradeBanner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
 import { SettingsGuard } from '@/features/orgs/guards/SettingsGuard';
 import { AIArea } from '@/features/orgs/projects/ai/layout';
@@ -39,11 +40,7 @@ export default function AISettingsPage() {
   if (org?.plan?.isFree) {
     return (
       <div className="grid grid-flow-row gap-6">
-        <UpgradeToProBanner
-          section="settings-ai"
-          title="To unlock AI, transfer this project to a Pro or Team organization."
-          description=""
-        />
+        <UpgradeBanner section="settings-ai" icon={SparklesIcon} />
       </div>
     );
   }

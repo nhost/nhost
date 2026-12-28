@@ -1,6 +1,6 @@
 import { useRouter } from 'next/router';
 import { useRefreshMaterializedViewMutation } from '@/features/orgs/projects/database/dataGrid/hooks/useRefreshMaterializedViewMutation';
-import { triggerToast } from '@/utils/toast';
+import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
 
 export interface UseRefreshMaterializedViewOptions {
   refetch: () => Promise<unknown>;
@@ -20,17 +20,19 @@ export default function useRefreshMaterializedView({
       return;
     }
 
-    try {
-      await mutateAsync({ schema: schemaSlug, table: tableSlug });
-      await refetch();
-      triggerToast('The materialized view has been refreshed successfully.');
-    } catch (error) {
-      triggerToast(
-        error instanceof Error
-          ? error.message
-          : 'An error occurred while refreshing the materialized view.',
-      );
-    }
+    await execPromiseWithErrorToast(
+      async () => {
+        await mutateAsync({ schema: schemaSlug, table: tableSlug });
+        await refetch();
+      },
+      {
+        loadingMessage: 'Refreshing the materialized view...',
+        successMessage:
+          'The materialized view has been refreshed successfully.',
+        errorMessage:
+          'An error occurred while refreshing the materialized view.',
+      },
+    );
   }
 
   return { handleRefresh, isRefreshing: status === 'loading' };

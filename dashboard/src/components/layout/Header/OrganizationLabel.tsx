@@ -1,5 +1,5 @@
-import OrganizationPlanBadge from '@/components/layout/Header/OrganizationPlanBadge';
 import type { Org } from '@/features/orgs/projects/hooks/useOrgs';
+import OrganizationPlanBadge from './OrganizationPlanBadge';
 
 export interface OrganizationLabelProps {
   organization: Org;

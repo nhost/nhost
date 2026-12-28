@@ -1,5 +1,4 @@
 import { format, formatDistanceStrict, parseISO } from 'date-fns';
-import { twMerge } from 'tailwind-merge';
 import { useDialog } from '@/components/common/DialogProvider';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
 import { TableCell, TableRow } from '@/components/ui/v3/table';
@@ -8,6 +7,7 @@ import {
   type BackupOperation,
 } from '@/features/orgs/projects/database/backups/components/common/backup-operation';
 import { useGetBackupPresignedUrlLazyQuery } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 import type { Backup } from '@/types/application';
 import { prettifySize } from '@/utils/prettifySize';
 import { triggerToast } from '@/utils/toast';
@@ -87,9 +87,7 @@ export default function BackupListItem({
           addSuffix: true,
         })}
       </TableCell>
-      <TableCell
-        className={twMerge('text-right', !loadingPresignedUrl && 'pl-8')}
-      >
+      <TableCell className={cn('text-right', !loadingPresignedUrl && 'pl-8')}>
         <div className="flex flex-row justify-end gap-2">
           <ButtonWithLoading
             variant="ghost"

@@ -489,7 +489,7 @@ func TestGoogleStreamToolUseAcrossChunks(t *testing.T) {
 		case EventComplete:
 			e := evt
 			complete = &e
-		case EventContentDelta, EventToolUseDelta, EventError:
+		case EventContentDelta, EventToolUseDelta, EventError, EventUsage:
 		}
 	}
 

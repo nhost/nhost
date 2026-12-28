@@ -1,0 +1,266 @@
+{
+  "root": false,
+  "extends": "//",
+  "files": {
+    // Keep the root Markdown and YAML exclusions here: includes replaces
+    // the inherited list. The dashboard's Nix check omits .vscode/.
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml",
+      "!.vscode",
+      "!src/utils/__generated__/graphql.ts"
+    ]
+  },
+  // Dashboard rules Biome has no built-in rule for, written as GritQL
+  // plugins. Each file explains its rule.
+  "plugins": ["./biome-plugins/own-folder-imports.grit"],
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "error",
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": { "maxLines": 50, "skipBlankLines": true }
+        },
+        "useLiteralKeys": "off",
+        "noBannedTypes": "off",
+        "useOptionalChain": "error"
+      },
+      "style": {
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": { "maxLines": 300, "skipBlankLines": true }
+        },
+        "useReactFunctionComponents": "error",
+        "noNonNullAssertion": "off",
+        "useThrowOnlyError": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@nhost/nhost-js/session": {
+                "importNames": ["Session"],
+                "message": "`Session` from @nhost/nhost-js/session is deprecated; import `StoredSession` instead."
+              },
+              "vitest": {
+                "importNames": [
+                  "describe",
+                  "it",
+                  "test",
+                  "expect",
+                  "beforeEach",
+                  "afterEach",
+                  "beforeAll",
+                  "afterAll"
+                ],
+                "message": "Vitest globals are enabled; use them without importing."
+              }
+            },
+            "patterns": [
+              {
+                "group": ["../**/*"],
+                "message": "Please use absolute imports instead. (e.g: @/components/, @/hooks/, etc.)"
+              },
+              {
+                "group": ["@testing-library/react*"],
+                "message": "Please use @/tests/testUtils instead."
+              },
+              {
+                "group": ["@/utils/__generated__", "@/utils/__generated__/*"],
+                "message": "Please use @/generated/graphql or @/generated/graphite instead."
+              }
+            ]
+          }
+        },
+        "noUselessElse": "error",
+        "useConsistentTypeDefinitions": "error",
+        "noParameterAssign": {
+          "level": "error",
+          "options": {
+            "propertyAssignment": "deny"
+          }
+        },
+        "useBlockStatements": "error"
+      },
+      "suspicious": {
+        "noDuplicatedSpreadProps": "error",
+        "noShadow": "error",
+        "noExtraNonNullAssertion": "off",
+        "noImportCycles": "error",
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error", "warn", "info"]
+          }
+        },
+        "noExplicitAny": "error",
+        "noReactForwardRef": "error",
+        "noDocumentCookie": "error",
+        // Off: without type information it flags every `&&` and ternary in JSX
+        // whose value it can't prove is safe, including boolean props and
+        // functions. None of its 355 findings in the dashboard (Biome 2.6.6)
+        // could render a stray `0`.
+        "noLeakedRender": "off"
+      },
+      "security": {
+        "useIframeSandbox": "error"
+      },
+      "correctness": {
+        "noInnerDeclarations": "error",
+        "noNestedComponentDefinitions": "error",
+        "noReactPropAssignments": "error",
+        "noUnusedImports": {
+          "level": "error",
+          "fix": "safe"
+        },
+        // Off: tsc reports both, through noUnusedLocals and noUnusedParameters
+        // in tsconfig.json.
+        "noUnusedVariables": "off",
+        "noUnusedFunctionParameters": "off",
+        // Off, like every Next.js rule outside the recommended set: the
+        // dashboard is moving off Next.js.
+        "noBeforeInteractiveScriptOutsideDocument": "off",
+        "noNextAsyncClientComponent": "off"
+      },
+      "nursery": {
+        "noReactObjectTypeAsDefaultProp": "error",
+        "noTanstackQueryRestDestructuring": "error",
+        "noTanstackQueryVoidQueryFn": "error",
+        "useTanstackQueryInfiniteQueryPropertyOrder": "error",
+        "useTanstackQueryStableQueryClient": "error",
+        "useReactFunctionComponentDefinition": {
+          "level": "error",
+          // Its fix drops the parentheses of `=> ( … )` bodies and leaves
+          // `return` alone on a line, so the component returns undefined.
+          "fix": "none"
+        },
+        // Off until the move to Tailwind v4: Biome 2.6 sorts for v4 without
+        // reading our Tailwind 3 theme, and its fix misplaces theme classes.
+        "useTailwindSortedClasses": "off",
+        // Off, like every Next.js rule outside the recommended set: the
+        // dashboard is moving off Next.js.
+        "useNextScriptForGoogleAnalytics": "off"
+      },
+      "performance": {
+        // Off: its 36 findings (Biome 2.6.6) spread an accumulator in reduce()
+        // over short lists, such as a table's columns or a form's fields,
+        // where the quadratic copying costs nothing measurable.
+        "noAccumulatingSpread": "off",
+        // Off, like every Next.js rule outside the recommended set: the
+        // dashboard is moving off Next.js.
+        "noSyncScripts": "off"
+      }
+    },
+    "includes": [
+      "!src/utils/hasura-api/generated/**",
+      "!src/utils/__generated__/**",
+      "!public/**",
+      "!e2e/e2e-tests-project/**"
+    ]
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/**/*.test.*",
+        "src/**/*.spec.*",
+        "src/tests/**",
+        "e2e/**"
+      ],
+      // Off for test code: a describe() callback holds a whole suite's setup
+      // and cases, which read better together than split to fit the limit.
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noExcessiveLinesPerFile": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/**/*.test.*", "src/**/*.spec.*"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            // Tests define components inside test functions; production code
+            // still follows this rule.
+            "noComponentHookFactories": "off"
+          },
+          "style": {
+            "useConsistentTestIt": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/**"],
+      "linter": {
+        // Playwright rules are for `e2e/`. In `src/` they match a local
+        // `describe()` helper and jest-dom's `toHaveClass`.
+        "domains": {
+          "playwright": "none"
+        }
+      }
+    },
+    {
+      "includes": ["src/tests/testUtils.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**/*"],
+                    "message": "Please use absolute imports instead. (e.g: @/components/, @/hooks/, etc.)"
+                  },
+                  {
+                    "group": [
+                      "@/utils/__generated__",
+                      "@/utils/__generated__/*"
+                    ],
+                    "message": "Please use @/generated/graphql or @/generated/graphite instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.css"],
+      "linter": {
+        "rules": {
+          "style": {
+            // The global Tailwind stylesheet is long by design.
+            "noExcessiveLinesPerFile": "off"
+          },
+          "suspicious": {
+            "noUnknownAtRules": "off"
+          }
+        }
+      }
+    }
+  ],
+  "tailwind": {
+    "mergeFunctions": ["clsx", "tw", "cn"],
+    "variantFunctions": ["cva"]
+  }
+}

@@ -11,7 +11,7 @@ function useMfaEnabled() {
 
   const isMfaEnabled = isNotEmptyValue(data?.user?.activeMfaType);
 
-  return { loading, isMfaEnabled, refetch };
+  return { data, loading, isMfaEnabled, refetch };
 }
 
 export default useMfaEnabled;

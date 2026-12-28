@@ -1,12 +1,6 @@
 import { useRouter } from 'next/router';
 import { vi } from 'vitest';
 import { useMediaQuery } from '@/components/common/useMediaQuery';
-import {
-  AreaSidebarGroup,
-  AreaSidebarLink,
-  AreaSidebarNav,
-  AreaSidebarRoot,
-} from '@/components/layout/AreaSidebar';
 import { mockRouter } from '@/tests/mocks';
 import {
   mockScrollIntoViewAndPointerCapture,
@@ -16,6 +10,12 @@ import {
   waitFor,
   within,
 } from '@/tests/testUtils';
+import {
+  AreaSidebarGroup,
+  AreaSidebarLink,
+  AreaSidebarNav,
+  AreaSidebarRoot,
+} from './index';
 
 vi.mock('next/router', () => ({ useRouter: vi.fn() }));
 vi.mock('@/components/common/useMediaQuery', () => ({

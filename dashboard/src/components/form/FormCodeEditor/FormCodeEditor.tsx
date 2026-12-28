@@ -1,7 +1,8 @@
 import { githubDark, githubLight } from '@uiw/codemirror-theme-github';
-import CodeMirror, { type ReactCodeMirrorProps } from '@uiw/react-codemirror';
+import type { ReactCodeMirrorProps } from '@uiw/react-codemirror';
 import type { ReactNode } from 'react';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
+import { CodeEditor } from '@/components/ui/v3/code-editor';
 import {
   FormControl,
   FormField,
@@ -61,7 +62,7 @@ export default function FormCodeEditor<
             {label}
           </FormLabel>
           <FormControl>
-            <CodeMirror
+            <CodeEditor
               aria-label={ariaLabel}
               value={field.value as string}
               onChange={(value) => {

@@ -4,7 +4,6 @@ import { act } from 'react';
 import { toast } from 'react-hot-toast';
 import { useDialog } from '@/components/common/DialogProvider';
 import { EXPORT_METADATA_QUERY_KEY } from '@/features/orgs/projects/common/hooks/useExportMetadata';
-import { NativeQueryRelationships } from '@/features/orgs/projects/database/native-queries/components/NativeQueryRelationships';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import {
   mockScrollIntoViewAndPointerCapture,
@@ -22,6 +21,7 @@ import type {
   NativeQueryItem,
   NativeQueryRelationshipUsingTable,
 } from '@/utils/hasura-api/generated/schemas';
+import { NativeQueryRelationships } from './index';
 
 let selectedSource = 'default';
 

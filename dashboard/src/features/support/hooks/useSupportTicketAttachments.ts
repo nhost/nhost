@@ -1,12 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { execPromiseWithErrorToast } from '@/features/orgs/utils/execPromiseWithErrorToast';
-import { useSupportSession } from '@/features/support/hooks/useSupportSession';
 import {
   attachmentValidationError,
   type SupportAttachmentUploaded,
-  saveSupportAttachment,
 } from '@/features/support/utils/attachments';
 import {
   DashboardReserveSupportAttachmentDocument,
@@ -14,6 +11,9 @@ import {
   DashboardSupportAttachmentsDocument,
   type DashboardSupportAttachmentsQuery,
 } from '@/generated/graphql';
+import { downloadBlob } from '@/utils/downloadBlob';
+import { showErrorToast } from '@/utils/toast';
+import { useSupportSession } from './useSupportSession';
 
 interface AttachmentUpload {
   id: number;
@@ -59,6 +59,7 @@ export function useSupportTicketAttachmentList(
   });
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function useSupportTicketAttachments(
   ticketId: string,
   closed: boolean,
@@ -97,6 +98,7 @@ export function useSupportTicketAttachments(
     mutationFn: async (operation: {
       files?: File[];
       onUploaded?: SupportAttachmentUploaded;
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
     }) => {
       const selected = operation.files;
       if (closed || disabled || attachments.isError || attachments.isLoading) {
@@ -158,7 +160,7 @@ export function useSupportTicketAttachments(
   const download = useMutation({
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
       const blob = await downloadAttachment(id);
-      saveSupportAttachment(blob, name);
+      downloadBlob(blob, name);
     },
   });
   const uploading = upload.isPending;
@@ -183,7 +185,7 @@ export function useSupportTicketAttachments(
         for (const file of files) {
           const error = attachmentValidationError(file);
           if (error) {
-            toast.error(error);
+            showErrorToast(error);
           } else {
             hasValidFile = true;
           }

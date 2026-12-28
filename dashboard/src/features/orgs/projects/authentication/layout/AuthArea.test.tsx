@@ -2,7 +2,6 @@ import { setupServer } from 'msw/node';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 import { vi } from 'vitest';
-import { AuthArea } from '@/features/orgs/projects/authentication/layout';
 import { mockMatchMediaValue, mockRouter } from '@/tests/mocks';
 import {
   getProjectQuery,
@@ -18,6 +17,7 @@ import {
   within,
 } from '@/tests/testUtils';
 import { ApplicationStatus } from '@/types/application';
+import { AuthArea } from './index';
 
 vi.mock('next/router', () => ({ useRouter: vi.fn() }));
 vi.mock('@/features/orgs/projects/common/hooks/useAppPausedReason', () => ({

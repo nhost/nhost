@@ -34,6 +34,7 @@ export type RunServiceConfig = Omit<
 
 const ELEMENTS_PER_PAGE = 25;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function useRunServices() {
   const router = useRouter();
   const isPlatform = useIsPlatform();

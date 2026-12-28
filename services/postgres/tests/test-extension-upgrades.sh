@@ -150,14 +150,15 @@ fi
 
 if ! collation_repaired=$(docker exec "$new_container" \
     psql -X -qAt -U postgres -d local -v ON_ERROR_STOP=1 \
-    -c "SELECT datcollversion = pg_database_collation_actual_version(oid)
-        FROM pg_database WHERE datname = 'local'"); then
-    echo "Could not inspect the collation version in local" >&2
+    -c "SELECT count(*) = 2 FROM pg_database
+        WHERE datname IN ('local', 'app=old')
+          AND datcollversion = pg_database_collation_actual_version(oid)"); then
+    echo "Could not inspect collation versions in local and app=old" >&2
     docker logs "$new_container" >&2
     exit 1
 fi
 if [ "$collation_repaired" != t ]; then
-    echo "Collation repair did not refresh local on the upgrade boot" >&2
+    echo "Collation repair did not refresh both local and app=old on the upgrade boot" >&2
     docker logs "$new_container" >&2
     exit 1
 fi
@@ -299,6 +300,7 @@ CREATE EXTENSION timescaledb;
 CREATE EXTENSION hstore VERSION '1.7';
 CREATE TABLE upgrade_check (time timestamptz NOT NULL);
 SELECT create_hypertable('upgrade_check', 'time');
+UPDATE pg_database SET datcollversion = '0' WHERE datname = 'local';
 SQL
 docker exec "$no_postgres_old" \
     psql -X -U postgres -d local -v ON_ERROR_STOP=1 -c 'DROP DATABASE postgres;'
@@ -312,8 +314,8 @@ docker run -d --name "$no_postgres_new" \
 wait_for_initialization "$no_postgres_new"
 
 if docker logs "$no_postgres_new" 2>&1 |
-    grep -Eq 'Failed to prepare extension upgrades|Nhost script execution failed'; then
-    echo "Extension upgrades or Nhost SQL failed without a postgres database" >&2
+    grep -Eq 'Collation repair failed|Failed to prepare extension upgrades|Nhost script execution failed'; then
+    echo "Collation repair, extension upgrades or Nhost SQL failed without a postgres database" >&2
     docker logs "$no_postgres_new" >&2
     exit 1
 fi

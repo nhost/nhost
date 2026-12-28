@@ -1,4 +1,3 @@
-import { filterValidationSchema } from '@/features/orgs/projects/common/utils/permissions/validationSchemas/basePermissionValidationSchema';
 import type {
   ConditionNode,
   ExistsNode,
@@ -6,6 +5,7 @@ import type {
   InvalidNode,
   RelationshipNode,
 } from '@/features/orgs/projects/database/dataGrid/utils/permissionUtils/types';
+import { filterValidationSchema } from './basePermissionValidationSchema';
 
 function condition(overrides?: Partial<ConditionNode>): ConditionNode {
   return {

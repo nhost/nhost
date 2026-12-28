@@ -1,3 +1,4 @@
+import type { CommandNode } from '@/features/command-palette/types';
 import {
   commandPaletteReducer,
   createAffinityRanker,
@@ -6,8 +7,7 @@ import {
   getSearchCandidates,
   getVisibleItems,
   initialCommandPaletteState,
-} from '@/features/command-palette/lib/machine';
-import type { CommandNode } from '@/features/command-palette/types';
+} from './machine';
 
 const tree: CommandNode = {
   id: 'root',

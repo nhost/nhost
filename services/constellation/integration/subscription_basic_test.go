@@ -2,7 +2,6 @@ package integration_test
 
 import (
 	"encoding/json/jsontext"
-	json "encoding/json/v2"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -17,19 +16,13 @@ func TestSubscription(t *testing.T) { //nolint:paralleltest
 		t.Fatal(err)
 	}
 
-	initPayload, _ := json.Marshal(map[string]any{
-		"headers": map[string]string{
-			"x-hasura-admin-secret": adminSecret,
-		},
-	})
+	initPayload := initWithAdmin()
 
-	subPayload, _ := json.Marshal(map[string]string{
-		"query": `subscription {
+	subPayload := subscribePayload(`subscription {
 			news(order_by: { created_at: desc }, limit: 10) {
 				title
 			}
-		}`,
-	})
+		}`)
 
 	c.Send(subtest.Message{
 		Type:    subtest.ConnectionInit,
@@ -135,27 +128,19 @@ func TestSubscriptionMultiple(t *testing.T) { //nolint:paralleltest
 		t.Fatal(err)
 	}
 
-	initPayload, _ := json.Marshal(map[string]any{
-		"headers": map[string]string{
-			"x-hasura-admin-secret": adminSecret,
-		},
-	})
+	initPayload := initWithAdmin()
 
-	subPayload, _ := json.Marshal(map[string]string{
-		"query": `subscription {
+	subPayload := subscribePayload(`subscription {
 			news(order_by: { created_at: desc }, limit: 10) {
 				title
 			}
-		}`,
-	})
+		}`)
 
-	subPayload2, _ := json.Marshal(map[string]string{
-		"query": `subscription {
+	subPayload2 := subscribePayload(`subscription {
 			users(order_by: { createdAt: asc }) {
 				id
 			}
-		}`,
-	})
+		}`)
 
 	c.Send(subtest.Message{
 		Type:    subtest.ConnectionInit,

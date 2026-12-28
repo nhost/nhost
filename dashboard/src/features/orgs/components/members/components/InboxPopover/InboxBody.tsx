@@ -1,7 +1,7 @@
-import AnnouncementsSection from '@/features/orgs/components/members/components/InboxPopover/AnnouncementsSection';
-import NotificationsSection from '@/features/orgs/components/members/components/InboxPopover/NotificationsSection';
-import type { InboxState } from '@/features/orgs/components/members/components/InboxPopover/useInbox';
 import { cn } from '@/lib/utils';
+import AnnouncementsSection from './AnnouncementsSection';
+import NotificationsSection from './NotificationsSection';
+import type { InboxState } from './useInbox';
 
 export interface InboxBodyProps {
   inbox: InboxState;

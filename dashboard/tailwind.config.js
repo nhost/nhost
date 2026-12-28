@@ -273,6 +273,7 @@ module.exports = {
       },
       animation: {
         blinking: 'blinking 1s infinite',
+        'cursor-blink': 'blinking 1s step-end -0.5s infinite',
         toastenter: 'enter 200ms ease-out',
         toastleave: 'leave 150ms ease-in forwards',
         progress: 'progress 1s infinite linear',

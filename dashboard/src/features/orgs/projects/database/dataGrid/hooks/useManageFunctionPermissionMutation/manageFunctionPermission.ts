@@ -8,8 +8,7 @@ import { metadataOperation } from '@/utils/hasura-api/metadataFetch';
 import type { MetadataOperationOptions } from '@/utils/hasura-api/types';
 
 export type FunctionPermissionOperationType =
-  | 'pg_create_function_permission'
-  | 'pg_drop_function_permission';
+  'pg_create_function_permission' | 'pg_drop_function_permission';
 
 export interface ManageFunctionPermissionVariables {
   resourceVersion: number;

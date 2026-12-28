@@ -10,6 +10,8 @@ sidebar:
 ---
 
 
+A consent page can grant fewer scopes than the client requested. Read the token response's `scope` field for the granted scopes, which control token claims and remain the same after refresh. See [Let the user choose scopes](/products/auth/oauth2-provider/authorization-flow#let-the-user-choose-scopes).
+
 ## Token Types
 
 | Token | Format | Default Lifetime | Description |
@@ -51,7 +53,7 @@ Access tokens, ID tokens and the session tokens your own app receives on sign-in
 
 ## The `graphql` Scope
 
-When the `graphql` scope is requested, the access token includes GraphQL-compatible claims. This allows the access token to be used directly with your [GraphQL API](/products/graphql) for authorization.
+When the `graphql` scope is granted, the access token includes GraphQL-compatible claims. This allows the access token to be used directly with your [GraphQL API](/products/graphql) for authorization.
 
 ```json
 {
@@ -84,10 +86,10 @@ Storage checks file permissions through your GraphQL API, so an access token wit
 The `graphql:role:xxxx` scope works like the `graphql` scope but **narrows the claims** to specific roles. This is useful when a third-party integration should only see a subset of the user's roles.
 
 - The plain `graphql` scope acts as a superset — if a client is allowed `graphql`, any `graphql:role:xxxx` scope is implicitly permitted. The reverse is not true: having `graphql:role:xxxx` does not grant `graphql`. To restrict a client to specific roles, omit `graphql` and list individual `graphql:role:xxxx` scopes.
-- Multiple `graphql:role:xxxx` scopes can be requested in a single authorization. The first becomes `x-hasura-default-role` and all of them become `x-hasura-allowed-roles`.
+- Multiple `graphql:role:xxxx` scopes can be granted in a single authorization. The first one in request order becomes `x-hasura-default-role` and all of them become `x-hasura-allowed-roles`.
 - The `graphql` and `graphql:role:xxxx` scopes are **mutually exclusive** in a single request. A client may have both in its allowed scopes, but a request cannot use both at once.
-- At token time, every requested role must exist in the user's [allowed roles](/products/auth/users). If the user lacks a requested role, the token exchange fails with `access_denied`.
-- On refresh, the original `graphql:role:xxxx` scopes are preserved and roles are re-validated against the user's current roles. If the user has lost a requested role since the original authorization, the refresh fails with `access_denied`.
+- At token time, every granted role must exist in the user's [allowed roles](/products/auth/users). If the user lacks a granted role, the token exchange fails with `access_denied`.
+- On refresh, the granted `graphql:role:xxxx` scopes are preserved and roles are re-validated against the user's current roles. If the user has lost a granted role since the original authorization, the refresh fails with `access_denied`.
 
 Example: a client with `scopes: ["openid", "graphql:role:viewer"]` requesting `scope=openid graphql:role:viewer` produces:
 
@@ -124,7 +126,7 @@ With multiple roles (`scope=openid graphql:role:viewer graphql:role:editor`):
 
 ## ID Token
 
-The ID token is issued when the `openid` scope is requested. It contains identity claims about the authenticated user, controlled by the scopes granted:
+The ID token is issued only when the `openid` scope is granted, both at code exchange and on refresh. It contains identity claims about the authenticated user, controlled by the scopes granted:
 
 ### Base Claims (Always Present)
 
@@ -210,7 +212,7 @@ const { body: tokens } = await nhost.auth.oauth2Token({
 // tokens.refresh_token is a NEW token — the old one is now invalid
 ```
 
-The response format is the same as the initial token exchange — it includes a new access token, ID token (if `openid` scope), and refresh token.
+The response format is the same as the initial token exchange — it includes a new access token, ID token (if `openid` scope), and refresh token. Refresh tokens are still issued when `offline_access` is not granted; omitting that scope only removes it from the granted scope list.
 
 ## Token Introspection
 

@@ -39,6 +39,7 @@ export interface BaseRecordFormProps extends DialogFormProps {
   disableSubmitWhenPristine?: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function BaseRecordForm({
   columns,
   onSubmit: handleExternalSubmit,
@@ -135,7 +136,7 @@ export default function BaseRecordForm({
       className="flex flex-auto flex-col content-between overflow-hidden border-t-1"
       onSubmit={handleSubmit}
     >
-      <div className="flex-auto overflow-y-auto">
+      <div className="relative flex-auto overflow-y-auto">
         {requiredColumns.length > 0 && (
           <DatabaseRecordInputGroup
             columns={requiredColumns}

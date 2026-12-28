@@ -2,7 +2,7 @@
 let
   packageJson = builtins.fromJSON (builtins.readFile ./pi-agent/package.json);
   version = packageJson.dependencies."@earendil-works/pi-coding-agent";
-  cliPath = "node_modules/@earendil-works/pi-coding-agent/dist/cli.js";
+  cliPath = "node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js";
 
   # Hermetic `bun install` of the pinned agent + its transitive deps.
   # Uses `__noChroot` (network during build) the same way services/auth does;
@@ -66,6 +66,6 @@ final.stdenvNoCC.mkDerivation {
     description = "pi - terminal coding agent (@earendil-works/pi-coding-agent), run via bun";
     homepage = "https://github.com/earendil-works/pi";
     license = licenses.mit;
-    mainProgram = "pi";
+    mainProgram = "pi-agent";
   };
 }

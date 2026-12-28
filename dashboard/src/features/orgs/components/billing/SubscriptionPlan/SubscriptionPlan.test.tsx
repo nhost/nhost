@@ -38,6 +38,7 @@ beforeAll(() => server.listen());
 
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_NHOST_PLATFORM', 'true');
+  window.matchMedia = vi.fn().mockImplementation(mockMatchMediaValue);
   mocks.useRouter.mockReturnValue({
     ...mockRouter,
     pathname: '/orgs/[orgSlug]/billing',
@@ -48,7 +49,14 @@ beforeEach(() => {
   });
   server.use(
     nhostGraphQLLink.query('getOrganizationPlans', () =>
-      HttpResponse.json({ data: { plans: [] } }),
+      HttpResponse.json({
+        data: {
+          plans: [
+            mockOrganization.plan,
+            { ...mockOrganization.plan, id: 'team', name: 'Team', price: 599 },
+          ],
+        },
+      }),
     ),
   );
 });
@@ -100,8 +108,61 @@ describe('SubscriptionPlan', () => {
     expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
   });
 
+  it('requires a fresh plan selection after cancelling and reopening the billing dialog', async () => {
+    setOrganization(Organization_Status_Enum.Ok);
+    const user = new TestUserEvent();
+    render(<SubscriptionPlan />);
+
+    await user.click(await screen.findByRole('button', { name: 'Upgrade' }));
+    expect(await screen.findByRole('radio', { name: 'Pro' })).toBeDisabled();
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+    expect(screen.getByTestId('upgradeOrgSubmitButton')).toBeDisabled();
+
+    await user.click(screen.getByRole('radio', { name: 'Team' }));
+    expect(
+      screen.getByRole('button', { name: 'Upgrade to Team, $599/mo' }),
+    ).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(screen.getByRole('button', { name: 'Upgrade' }));
+    expect(
+      await screen.findByRole('radio', { name: 'Team' }),
+    ).not.toBeChecked();
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+    expect(screen.getByTestId('upgradeOrgSubmitButton')).toBeDisabled();
+  });
+
+  it('renders Enterprise as a contact-only card', async () => {
+    setOrganization(Organization_Status_Enum.Ok);
+    const user = new TestUserEvent();
+
+    render(
+      <SubscriptionPlan
+        dialogOnly={{ orgSlug: mockOrganization.slug, onClose: vi.fn() }}
+      />,
+    );
+
+    const team = await screen.findByRole('radio', { name: 'Team' });
+    const submit = screen.getByTestId('upgradeOrgSubmitButton');
+    expect(screen.queryByRole('radio', { name: /enterprise/i })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute(
+      'href',
+      'mailto:hello@nhost.io',
+    );
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+    expect(submit).toBeDisabled();
+
+    await user.click(screen.getByText('Enterprise'));
+    expect(submit).toBeDisabled();
+
+    await user.click(team);
+    await user.click(screen.getByText('Enterprise'));
+    expect(team).toBeChecked();
+    expect(submit).toBeEnabled();
+  });
+
   it('tracks a dialog-only upgrade against the given organization', async () => {
-    window.matchMedia = vi.fn().mockImplementation(mockMatchMediaValue);
     mocks.useRouter.mockReturnValue({
       ...mockRouter,
       pathname: '/support/ticket',
@@ -112,16 +173,6 @@ describe('SubscriptionPlan', () => {
     });
     setOrganization(Organization_Status_Enum.Ok);
     server.use(
-      nhostGraphQLLink.query('getOrganizationPlans', () =>
-        HttpResponse.json({
-          data: {
-            plans: [
-              mockOrganization.plan,
-              { ...mockOrganization.plan, id: 'team', name: 'Team' },
-            ],
-          },
-        }),
-      ),
       nhostGraphQLLink.mutation('billingChangeOrganizationPlan', () =>
         HttpResponse.json({ data: { billingChangeOrganizationPlan: true } }),
       ),

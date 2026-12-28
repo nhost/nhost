@@ -1,6 +1,6 @@
 import { githubDark, githubLight } from '@uiw/codemirror-theme-github';
-import CodeMirror from '@uiw/react-codemirror';
 import { graphql } from 'cm6-graphql';
+import { CodeEditor } from '@/components/ui/v3/code-editor';
 import { codeMirrorAppBackground } from '@/lib/codeMirrorAppTheme';
 import { cn } from '@/lib/utils';
 import { useThemePreference } from '@/providers/Theme';
@@ -25,7 +25,7 @@ export default function GraphQLSdlEditor({
   const { resolvedTheme } = useThemePreference();
 
   return (
-    <CodeMirror
+    <CodeEditor
       value={value}
       aria-label={ariaLabel}
       className={cn('overflow-hidden rounded-md border text-sm', className)}

@@ -89,6 +89,7 @@ func collectResponsesEvents(ch <-chan Event) collectedResponsesEvents {
 			}
 		case EventComplete:
 			result.stopReasons = append(result.stopReasons, event.StopReason)
+		case EventUsage:
 		case EventError:
 			result.err = event.Error
 		}

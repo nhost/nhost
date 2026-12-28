@@ -1,7 +1,6 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { twMerge } from 'tailwind-merge';
 import * as Yup from 'yup';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
@@ -24,6 +23,7 @@ import {
   useGetAuthenticationSettingsQuery,
   useUpdateConfigMutation,
 } from '@/generated/graphql';
+import { cn } from '@/lib/utils';
 
 const validationSchema = Yup.object({
   enabled: Yup.boolean().label('Enabled'),
@@ -32,6 +32,7 @@ const validationSchema = Yup.object({
 
 export type MFASettingsFormValues = Yup.InferType<typeof validationSchema>;
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function MFASettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();
@@ -143,7 +144,7 @@ export default function MFASettings() {
           />
 
           <SettingsCardContent
-            className={twMerge(
+            className={cn(
               'grid grid-flow-row lg:grid-cols-5',
               !authMfaEnabled && 'hidden',
             )}

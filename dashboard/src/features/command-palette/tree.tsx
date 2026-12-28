@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noExcessiveLinesPerFile: existing violation; split this file when you change it. Never add new suppressions for this rule.
 import {
   CircleHelpIcon,
   CircleUserIcon,
@@ -9,14 +10,15 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { getAccountSettingsHref } from '@/constants/accountSettingsTabs';
 import {
   getSettingsPageRoute,
   orgPages,
   projectPages,
   projectSettingsPages,
   projectSubPagesBySlug,
-} from '@/features/command-palette/catalog';
-import type { CommandNode } from '@/features/command-palette/types';
+} from './catalog';
+import type { CommandNode } from './types';
 
 const iconClassName = 'h-4 w-4';
 
@@ -643,6 +645,39 @@ const rawTree: CommandNode = {
       path: '/account',
       keywords: ['account', 'profile', 'settings', 'cookies'],
       gate: 'platform',
+      children: [
+        {
+          id: 'account-settings-authentication',
+          title: 'Authentication',
+          kind: 'setting',
+          path: getAccountSettingsHref('authentication'),
+          keywords: [
+            'security',
+            'password',
+            'mfa',
+            'multi-factor',
+            'passkeys',
+            'github',
+          ],
+          gate: 'platform',
+        },
+        {
+          id: 'account-settings-sessions',
+          title: 'Sessions',
+          kind: 'setting',
+          path: getAccountSettingsHref('sessions'),
+          keywords: ['security', 'sessions', 'devices', 'sign out'],
+          gate: 'platform',
+        },
+        {
+          id: 'account-settings-personal-access-tokens',
+          title: 'Personal access tokens',
+          kind: 'setting',
+          path: getAccountSettingsHref('personal-access-tokens'),
+          keywords: ['security', 'personal access tokens', 'pat', 'cli'],
+          gate: 'platform',
+        },
+      ],
     },
     {
       id: 'support',

@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
-import { getToastStyleProps } from '@/utils/constants/settings';
-import { showLoadingToast } from '@/utils/toast';
+import { removeToast, showLoadingToast, showSuccessToast } from '@/utils/toast';
 import type { UseUpdateRecordMutationOptions } from './useUpdateRecordMutation';
 import useUpdateRecordMutation from './useUpdateRecordMutation';
 
@@ -25,7 +23,6 @@ export default function useUpdateRecordWithToastMutation(
     if (status === 'loading') {
       const loadingToastId = showLoadingToast('Saving data...', {
         id: 'data-browser-data-save',
-        ...getToastStyleProps(),
       });
 
       setToastId(loadingToastId);
@@ -33,16 +30,13 @@ export default function useUpdateRecordWithToastMutation(
 
     // Error should be handled where it occurred
     if (status === 'error' && toastId) {
-      toast.remove(toastId);
+      removeToast(toastId);
     }
 
     if (status === 'success' && toastId) {
       setTimeout(() => {
-        toast.remove(toastId);
-        toast.success(
-          'Your changes were successfully saved.',
-          getToastStyleProps(),
-        );
+        removeToast(toastId);
+        showSuccessToast('Your changes were successfully saved.');
       }, 300);
     }
   }, [status, toastId]);

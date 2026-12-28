@@ -1017,3 +1017,27 @@ func equalSlice(a, b []string) bool {
 
 	return true
 }
+
+func TestStripArgumentDescriptions(t *testing.T) {
+	t.Parallel()
+
+	const (
+		documented = `directive @check("Smallest" min:Int, max:Int) on FIELD_DEFINITION
+ type Query { logs("Service name" service:String, limit:Int=10): String }`
+		plain = `directive @check(min:Int, max:Int) on FIELD_DEFINITION
+ type Query { logs(service:String, limit:Int=10): String }`
+	)
+
+	schema := mustParse(t, documented)
+	schemadiff.StripArgumentDescriptions(schema)
+
+	if got, want := schemadiff.ToSDL(
+		schema,
+		true,
+	), schemadiff.ToSDL(
+		mustParse(t, plain),
+		true,
+	); got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}

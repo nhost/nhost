@@ -23,6 +23,7 @@ import { isNotEmptyValue } from '@/lib/utils';
 
 const HEALTH_ICON_CLASSNAME = 'm-1 h-6 w-6';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function OverviewProjectHealth() {
   const { project } = useProject();
 

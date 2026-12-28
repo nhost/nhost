@@ -14,6 +14,7 @@ export interface ParsedRemoteFieldSelection {
  * Parse a Hasura remote_field object into selection state for the UI.
  * This is the inverse of buildRemoteFieldFromSelection.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function parseRemoteFieldToSelection(
   remoteField?: Record<
     string,

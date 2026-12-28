@@ -1,7 +1,7 @@
-import type { NativeQueryMutationArgs } from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation/types';
 import { executeMigration } from '@/utils/hasura-api/migrationFetch';
 import type { MigrationOperationOptions } from '@/utils/hasura-api/types';
 import buildTrackNativeQueryStep from './buildTrackNativeQueryStep';
+import type { NativeQueryMutationArgs } from './types';
 
 export interface CreateNativeQueryMigrationVariables {
   source: string;

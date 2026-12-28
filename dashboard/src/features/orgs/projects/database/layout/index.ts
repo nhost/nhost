@@ -1,1 +1,1 @@
-export { default as DatabaseArea } from '@/features/orgs/projects/database/layout/DatabaseArea';
+export { default as DatabaseArea } from './DatabaseArea';

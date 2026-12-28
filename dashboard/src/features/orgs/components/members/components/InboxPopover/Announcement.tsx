@@ -1,6 +1,5 @@
 import { formatDistance } from 'date-fns';
 import Link from 'next/link';
-import { toast } from 'react-hot-toast';
 import {
   GetAnnouncementsDocument,
   type GetAnnouncementsQuery,
@@ -8,7 +7,7 @@ import {
   useInsertAnnouncementReadMutation,
 } from '@/generated/graphql';
 import { isEmptyValue } from '@/lib/utils';
-import { getToastStyleProps } from '@/utils/constants/settings';
+import { showErrorToast } from '@/utils/toast';
 import AnnouncementMenu from './AnnouncementMenu';
 
 interface AnnouncementProps {
@@ -20,19 +19,15 @@ export default function Announcement({ announcement }: AnnouncementProps) {
     refetchQueries: [{ query: GetAnnouncementsDocument }],
     awaitRefetchQueries: true,
     onError: () => {
-      toast.error(
-        'Failed to mark announcement as read. Please try again.',
-        getToastStyleProps(),
-      );
+      showErrorToast('Failed to mark announcement as read. Please try again.');
     },
   });
   const [deleteAnnouncementRead] = useDeleteAnnouncementReadMutation({
     refetchQueries: [{ query: GetAnnouncementsDocument }],
     awaitRefetchQueries: true,
     onError: () => {
-      toast.error(
+      showErrorToast(
         'Failed to mark announcement as unread. Please try again.',
-        getToastStyleProps(),
       );
     },
   });

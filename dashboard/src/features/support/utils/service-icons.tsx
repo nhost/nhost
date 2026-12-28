@@ -12,7 +12,7 @@ import {
   UserIcon,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
-import type { SERVICES } from '@/features/support/utils/tickets';
+import type { SERVICES } from './tickets';
 
 export const SERVICE_ICONS = {
   auth: UserIcon,

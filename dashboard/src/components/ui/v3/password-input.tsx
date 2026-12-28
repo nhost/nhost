@@ -1,24 +1,24 @@
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import * as React from 'react';
-import type { InputProps } from '@/components/ui/v3/input';
+import { cn } from '@/lib/utils';
+import type { InputProps } from './input';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from '@/components/ui/v3/input-group';
-import { cn } from '@/lib/utils';
+} from './input-group';
 
 export interface PasswordInputProps
   extends Omit<InputProps, 'prefix' | 'type'> {}
 
-const PasswordInput = ({
+function PasswordInput({
   className,
   disabled,
   wrapperClassName,
   ref,
   ...props
-}: PasswordInputProps & { ref?: React.Ref<HTMLInputElement> }) => {
+}: PasswordInputProps & { ref?: React.Ref<HTMLInputElement> }) {
   const [showPassword, setShowPassword] = React.useState(false);
 
   return (
@@ -52,6 +52,6 @@ const PasswordInput = ({
       </InputGroupAddon>
     </InputGroup>
   );
-};
+}
 
 export { PasswordInput };

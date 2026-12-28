@@ -166,6 +166,7 @@ function isSameJsonValue(text: string, value: object): boolean {
  * Compares an edit-form value with the row's original value and returns the
  * update to apply for the column, or `null` when the value is unchanged.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export function getColumnUpdateOptions(
   column: DataBrowserColumnMetadata,
   insertOptions: ColumnInsertOptions,

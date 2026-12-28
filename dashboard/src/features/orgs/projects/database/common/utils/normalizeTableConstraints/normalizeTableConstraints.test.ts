@@ -1,4 +1,4 @@
-import { normalizeTableConstraints } from '@/features/orgs/projects/database/common/utils/normalizeTableConstraints';
+import { normalizeTableConstraints } from './index';
 
 function columnRow(
   columnName: string,

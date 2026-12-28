@@ -1,8 +1,11 @@
 package agents
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -132,7 +135,9 @@ func testAgent() *hasura.GetAgent_AiAgent {
 	}
 }
 
-func expectLoadAgent(mockHasura *mock.MockhasuraClient) {
+func expectLoadAgent(mockHasura *mock.MockhasuraClient) *hasura.GetAgent_AiAgent {
+	agent := testAgent()
+
 	mockHasura.EXPECT().
 		GetAgentSession(gomock.Any(), handlerTestSessionID).
 		Return(&hasura.GetAgentSession{
@@ -142,7 +147,70 @@ func expectLoadAgent(mockHasura *mock.MockhasuraClient) {
 		}, nil)
 	mockHasura.EXPECT().
 		GetAgent(gomock.Any(), handlerTestAgentID).
-		Return(&hasura.GetAgent{AiAgent: testAgent()}, nil)
+		Return(&hasura.GetAgent{AiAgent: agent}, nil)
+
+	return agent
+}
+
+func TestInvalidContextConfig(t *testing.T) {
+	t.Parallel()
+
+	const badConfig = `{"context_window":1024,"typo":"private value"}`
+
+	for _, tc := range []struct {
+		name   string
+		body   string
+		handle func(*Service, *gin.Context)
+	}{
+		{"message", `{"message":"hello"}`, (*Service).HandleStreamMessage},
+		{"approval", `{"decisions":[{"tool_call_id":"tc-1","approved":true}]}`, (*Service).HandleApproveTools},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			hc := mock.NewMockhasuraClient(ctrl)
+			agent := expectLoadAgent(hc)
+			agent.ContextConfig = []byte(badConfig)
+			svc := handlerTestService(
+				hc,
+				&handlerLockRecorder{},
+				providermock.NewMockProvider(ctrl),
+			)
+			c, rec := newHandlerContext(tc.body, handlerTestSessionID)
+
+			tc.handle(svc, c)
+
+			assertJSONError(t, rec, http.StatusBadRequest, "invalid context configuration")
+		})
+	}
+
+	t.Run("operator log", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+
+		logger := slog.New(slog.NewTextHandler(&logs, nil))
+		agent := testAgent()
+		agent.ContextConfig = []byte(badConfig)
+
+		svc := &Service{}
+
+		_, err := svc.loadMessages(t.Context(), logger, handlerTestSessionID, agent)
+		if !errors.Is(err, errContextConfig) {
+			t.Fatalf("want context config error, got %v", err)
+		}
+
+		for _, want := range []string{"agent_id=" + handlerTestAgentID, "session_id=" + handlerTestSessionID, "typo"} {
+			if !strings.Contains(logs.String(), want) {
+				t.Errorf("missing %q in log: %s", want, logs.String())
+			}
+		}
+
+		if strings.Contains(logs.String(), "private value") {
+			t.Fatal("logged raw context configuration")
+		}
+	})
 }
 
 type handlerJSONErrorCase struct {
@@ -268,7 +336,7 @@ func TestHandleStreamMessagePendingApprovalsReleasesLock(t *testing.T) {
 	mockHasura := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(mockHasura)
 	mockHasura.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any()).
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{
 			AiAgentMessages: []*hasura.GetAgentMessages_AiAgentMessages{
 				{
@@ -304,7 +372,7 @@ func TestHandleStreamMessageHappyPathSSEAndReleasesLock(t *testing.T) {
 	mockHasura := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(mockHasura)
 	mockHasura.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any()).
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{AiAgentMessages: nil}, nil)
 
 	firstInsert := mockHasura.EXPECT().
@@ -458,7 +526,7 @@ func TestHandleApproveToolsValidationPathsReleaseLock(t *testing.T) {
 			mockHasura := mock.NewMockhasuraClient(ctrl)
 			expectLoadAgent(mockHasura)
 			mockHasura.EXPECT().
-				GetAgentMessages(gomock.Any(), gomock.Any()).
+				GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 				Return(&hasura.GetAgentMessages{AiAgentMessages: tc.messages}, nil)
 
 			lock := &handlerLockRecorder{}
@@ -483,7 +551,7 @@ func TestHandleApproveToolsUnavailableProviderUsesJSON(t *testing.T) {
 	mockHasura := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(mockHasura)
 	mockHasura.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any()).
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{
 			AiAgentMessages: pendingApprovalMessages(t, "tc-1"),
 		}, nil)
@@ -510,7 +578,7 @@ func TestHandleApproveToolsHappyPathSSEAndReleasesLock(t *testing.T) {
 	mockHasura := mock.NewMockhasuraClient(ctrl)
 	expectLoadAgent(mockHasura)
 	mockHasura.EXPECT().
-		GetAgentMessages(gomock.Any(), gomock.Any()).
+		GetAgentMessages(gomock.Any(), gomock.Any(), gomock.Any(), hasura.OrderByAsc).
 		Return(&hasura.GetAgentMessages{
 			AiAgentMessages: pendingApprovalMessages(t, "tc-denied"),
 		}, nil)

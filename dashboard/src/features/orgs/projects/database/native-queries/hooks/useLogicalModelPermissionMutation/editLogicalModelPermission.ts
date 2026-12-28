@@ -1,6 +1,6 @@
-import type { LogicalModelPermissionArgs } from '@/features/orgs/projects/database/native-queries/hooks/useLogicalModelPermissionMutation/types';
 import { metadataOperation } from '@/utils/hasura-api/metadataFetch';
 import type { MetadataOperationOptions } from '@/utils/hasura-api/types';
+import type { LogicalModelPermissionArgs } from './types';
 
 export interface EditLogicalModelPermissionVariables {
   source: string;

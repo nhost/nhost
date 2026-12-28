@@ -1,11 +1,11 @@
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
-import ProjectStateScreen from '@/features/orgs/guards/ProjectStateGate/ProjectStateScreen';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import { getProjectStateQuery } from '@/tests/msw/mocks/graphql/getProjectQuery';
 import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
 import { queryClient, render, screen, TestUserEvent } from '@/tests/testUtils';
 import { ApplicationStatus } from '@/types/application';
+import ProjectStateScreen from './ProjectStateScreen';
 
 const mocks = vi.hoisted(() => ({
   unpauseApplication: vi.fn(),

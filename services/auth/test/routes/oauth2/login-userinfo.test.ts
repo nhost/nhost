@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'bun:test';
 import { createNhostClient } from '@nhost/nhost-js';
+import type { OAuth2LoginResponse } from '@nhost/nhost-js/auth';
 import { FetchError } from '@nhost/nhost-js/fetch';
 import * as jose from 'jose';
 import { randomBytes } from 'crypto';
@@ -28,17 +29,52 @@ async function hashSecret(secret: string): Promise<string> {
 }
 
 /** Run the authorize step and return the request_id (without completing login). */
-async function getRequestId(clientId: string): Promise<string> {
+async function getRequestId(clientId: string, state?: string): Promise<string> {
   const authorizeUrl = nhost.auth.oauth2AuthorizeURL({
     client_id: clientId,
     redirect_uri: REDIRECT_URI,
     response_type: 'code',
     scope: 'openid profile email',
-    state: `login-test-${Date.now()}`,
+    state,
   });
 
   const authResp = await fetch(authorizeUrl, { redirect: 'manual' });
   return new URL(authResp.headers.get('location')!).searchParams.get('request_id')!;
+}
+
+/**
+ * Build the redirect a consent page sends when the user declines, as the
+ * consent-page guide describes. Auth has no deny endpoint: the page sends the
+ * error response to the client's callback itself.
+ */
+function declineRedirectURL(loginInfo: OAuth2LoginResponse): URL {
+  const callback = new URL(loginInfo.redirectUri);
+  callback.searchParams.set('error', 'access_denied');
+  callback.searchParams.set('iss', loginInfo.issuer);
+  if (loginInfo.state !== undefined) {
+    callback.searchParams.set('state', loginInfo.state);
+  }
+  return callback;
+}
+
+/** Read whether an authorization request was completed, as admin. */
+async function getAuthRequestCompletion(requestId: string) {
+  const { body: { data } } = await nhost.graphql.request<{
+    authOauth2AuthRequest: {
+      done: boolean;
+      userId: string | null;
+      authorizationCodes: { id: string }[];
+    } | null;
+  }>(
+    {
+      query: `query ($id: uuid!) {
+        authOauth2AuthRequest(id: $id) { done userId authorizationCodes { id } }
+      }`,
+      variables: { id: requestId },
+    },
+    adminHeaders,
+  );
+  return data!.authOauth2AuthRequest;
 }
 
 /** Run full auth code flow and return an OAuth2 access token. */
@@ -119,16 +155,41 @@ describe('login-userinfo', () => {
   // --- GET /oauth2/login tests ---
 
   it('should return client info for valid request_id via GET /oauth2/login', async () => {
-    const requestId = await getRequestId(clientId);
+    const state = 'opaque-state &?=value';
+    const requestId = await getRequestId(clientId, state);
+    const { body: discovery } = await nhost.auth.getOpenIDConfiguration();
 
     const { body: loginInfo } = await nhost.auth.oauth2LoginGet({ request_id: requestId });
 
     expect(loginInfo).toEqual({
-      requestId: expect.any(String),
-      clientId: clientId,
+      requestId,
+      clientId,
       scopes: ['openid', 'profile', 'email'],
       redirectUri: REDIRECT_URI,
+      state,
+      issuer: discovery.issuer,
     });
+  });
+
+  it.each([
+    ['omitted', undefined],
+    ['empty', ''],
+  ])('should omit %s state from login details and the success redirect', async (_, state) => {
+    const requestId = await getRequestId(clientId, state);
+    const { body: discovery } = await nhost.auth.getOpenIDConfiguration();
+    const { body: loginInfo } = await nhost.auth.oauth2LoginGet({ request_id: requestId });
+
+    expect(loginInfo).not.toHaveProperty('state');
+    expect(loginInfo.issuer).toBe(discovery.issuer);
+
+    const { body: loginResp } = await nhost.auth.oauth2LoginPost(
+      { requestId },
+      { headers: { Authorization: `Bearer ${jwt}` } },
+    );
+    const callback = new URL(loginResp.redirectUri);
+    expect(callback.searchParams.has('state')).toBe(false);
+    expect(callback.searchParams.get('code')).toBeTruthy();
+    expect(callback.searchParams.get('iss')).toBe(discovery.issuer);
   });
 
   it('should reject GET /oauth2/login with unknown request_id', async () => {
@@ -141,6 +202,33 @@ describe('login-userinfo', () => {
       expect(err).toBeInstanceOf(FetchError);
       expect((err as FetchError).status).toBeGreaterThanOrEqual(400);
     }
+  });
+
+  // --- Declining consent ---
+
+  it.each([
+    { name: 'the original state', sent: 'opaque-state &?=value', returned: 'opaque-state &?=value' },
+    { name: 'no state when the client sent none', sent: undefined, returned: null },
+    { name: 'no state when the client sent an empty one', sent: '', returned: null },
+  ])('should let a consent page decline with $name', async ({ sent, returned }) => {
+    const requestId = await getRequestId(clientId, sent);
+    const { body: discovery } = await nhost.auth.getOpenIDConfiguration();
+
+    // Declining needs no sign-in: this request carries no session.
+    const { body: loginInfo } = await nhost.auth.oauth2LoginGet({ request_id: requestId });
+    const callback = declineRedirectURL(loginInfo);
+
+    expect(`${callback.origin}${callback.pathname}`).toBe(REDIRECT_URI);
+    expect(callback.searchParams.get('error')).toBe('access_denied');
+    expect(callback.searchParams.get('iss')).toBe(discovery.issuer);
+    expect(callback.searchParams.get('state')).toBe(returned);
+
+    // The request is never completed, so the client has no code to exchange.
+    expect(await getAuthRequestCompletion(requestId)).toEqual({
+      done: false,
+      userId: null,
+      authorizationCodes: [],
+    });
   });
 
   // --- POST /oauth2/login tests ---

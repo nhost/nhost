@@ -44,11 +44,7 @@ import { cn } from '@/lib/utils';
 // --- Pipeline Run Detail Types ---
 
 type PipelineRunStatusValue =
-  | 'pending'
-  | 'running'
-  | 'succeeded'
-  | 'failed'
-  | 'aborted';
+  'pending' | 'running' | 'succeeded' | 'failed' | 'aborted';
 
 function StatusBadge({ status }: { status: PipelineRunStatusValue }) {
   const base =
@@ -148,6 +144,7 @@ function useTaskGroups(
 
 // --- Pipeline Run Detail View ---
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 function PipelineRunDetails({
   pipelineRun,
 }: {

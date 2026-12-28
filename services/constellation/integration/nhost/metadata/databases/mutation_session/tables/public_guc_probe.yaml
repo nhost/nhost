@@ -1,0 +1,17 @@
+table:
+  name: guc_probe
+  schema: public
+insert_permissions:
+  - role: user
+    permission:
+      check: {}
+      columns:
+        - note
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - note
+        - seen_session
+      filter: {}

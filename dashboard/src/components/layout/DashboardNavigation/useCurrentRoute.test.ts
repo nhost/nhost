@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
-
-import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
 import { renderHook } from '@/tests/testUtils';
+import { useCurrentRoute } from './useCurrentRoute';
 
 const router = {
   query: {} as Record<string, string>,

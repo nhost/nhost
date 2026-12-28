@@ -1,5 +1,5 @@
-import { buildOrgProjectNodes } from '@/features/command-palette/lib/scopeNodes';
 import type { CommandNode, PaletteOrg } from '@/features/command-palette/types';
+import { buildOrgProjectNodes } from './scopeNodes';
 
 const overview: CommandNode = {
   id: 'project-overview',

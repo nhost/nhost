@@ -1,8 +1,8 @@
-import type { NativeQueryMutationArgs } from '@/features/orgs/projects/database/native-queries/hooks/useNativeQueryMetadataMutation/types';
 import type { NativeQueryItem } from '@/utils/hasura-api/generated/schemas';
 import { metadataOperation } from '@/utils/hasura-api/metadataFetch';
 import type { MetadataOperationOptions } from '@/utils/hasura-api/types';
 import buildTrackNativeQueryStep from './buildTrackNativeQueryStep';
+import type { NativeQueryMutationArgs } from './types';
 
 export interface EditNativeQueryVariables {
   resourceVersion: number;

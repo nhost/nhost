@@ -1,11 +1,11 @@
 import { HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { useRouter } from 'next/router';
-import usePendingOrganizationRequest from '@/features/orgs/components/members/hooks/usePendingOrganizationRequest/usePendingOrganizationRequest';
 import { CheckoutStatus } from '@/generated/graphql';
 import { mockRouter, mockSession } from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import { act, Providers, renderHook, waitFor } from '@/tests/testUtils';
+import usePendingOrganizationRequest from './usePendingOrganizationRequest';
 
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),

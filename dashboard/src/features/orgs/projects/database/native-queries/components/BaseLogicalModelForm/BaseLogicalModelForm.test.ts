@@ -1,10 +1,6 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { createElement } from 'react';
-import {
-  BaseLogicalModelForm,
-  createLogicalModelFormSchema,
-} from '@/features/orgs/projects/database/native-queries/components/BaseLogicalModelForm';
 import type { LogicalModelFormValues } from '@/features/orgs/projects/database/native-queries/utils/buildLogicalModelDTO';
 import {
   queryClient,
@@ -14,6 +10,7 @@ import {
   waitFor,
 } from '@/tests/testUtils';
 import type { ExportMetadataResponse } from '@/utils/hasura-api/generated/schemas';
+import { BaseLogicalModelForm, createLogicalModelFormSchema } from './index';
 
 Element.prototype.scrollIntoView = vi.fn();
 

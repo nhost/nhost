@@ -2,6 +2,7 @@ import { NetworkStatus } from '@apollo/client';
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
+import { VariableGroup } from '@/components/common/VariableGroup';
 import {
   SettingsCard,
   SettingsCardContent,
@@ -17,7 +18,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/v3/tooltip';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import { VariableGroup } from '@/features/orgs/projects/environmentVariables/settings/components/VariableGroup';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { CreateSecretForm } from '@/features/orgs/projects/secrets/settings/components/CreateSecretForm';
@@ -29,6 +29,7 @@ import {
 } from '@/generated/graphql';
 import type { Secret } from '@/types/application';
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
 export default function SecretsSettings() {
   const { project } = useProject();
   const isPlatform = useIsPlatform();
