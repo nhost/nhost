@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/golang-jwt/jwt/v5"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/auth/go/api"
 )
@@ -12,15 +11,14 @@ import (
 func (ctrl *Controller) postUserPasswordAuthenticated( //nolint:ireturn
 	ctx context.Context,
 	request api.ChangeUserPasswordRequestObject,
-	jwtToken *jwt.Token,
+	session *oapimw.SessionVariables,
 	logger *slog.Logger,
 ) (api.ChangeUserPasswordResponseObject, error) {
 	logger.DebugContext(ctx, "authenticated request")
 
-	userID, err := ctrl.wf.jwtGetter.GetUserID(jwtToken)
-	if err != nil {
-		logger.ErrorContext(ctx, "error getting user id from jwt token", logError(err))
-		return ctrl.sendError(ErrInvalidRequest), nil
+	userID, apiErr := sessionUserID(ctx, session, logger)
+	if apiErr != nil {
+		return ctrl.sendError(apiErr), nil
 	}
 
 	if _, apiErr := ctrl.wf.GetUser(ctx, userID, logger); apiErr != nil {
@@ -73,9 +71,8 @@ func (ctrl *Controller) ChangeUserPassword( //nolint:ireturn
 ) (api.ChangeUserPasswordResponseObject, error) {
 	logger := oapimw.LoggerFromContext(ctx)
 
-	jwtToken, ok := ctrl.wf.jwtGetter.FromContext(ctx)
-	if ok {
-		return ctrl.postUserPasswordAuthenticated(ctx, request, jwtToken, logger)
+	if session := oapimw.SessionFromContext(ctx); session != nil {
+		return ctrl.postUserPasswordAuthenticated(ctx, request, session, logger)
 	}
 
 	return ctrl.postUserPasswordUnauthenticated(ctx, request, logger)

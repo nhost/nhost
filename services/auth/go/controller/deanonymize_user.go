@@ -11,30 +11,29 @@ import (
 	"github.com/nhost/nhost/services/auth/go/notifications"
 )
 
+func anonymousSessionUserID(ctx context.Context, logger *slog.Logger) (uuid.UUID, *APIError) {
+	session := oapimw.SessionFromContext(ctx)
+	if session == nil {
+		logger.ErrorContext(ctx, "session not found in context")
+		return uuid.UUID{}, ErrInternalServerError
+	}
+
+	if session.Variables["x-hasura-user-is-anonymous"] != "true" {
+		logger.ErrorContext(ctx, "user is not anonymous")
+		return uuid.UUID{}, ErrUserNotAnonymous
+	}
+
+	return sessionUserID(ctx, session, logger)
+}
+
 func (ctrl *Controller) postUserDeanonymizeValidateRequest(
 	ctx context.Context,
 	request api.DeanonymizeUserRequestObject,
 	logger *slog.Logger,
 ) (uuid.UUID, string, *api.SignUpOptions, *APIError) {
-	jwtToken, ok := ctrl.wf.jwtGetter.FromContext(ctx)
-	if !ok {
-		logger.ErrorContext(
-			ctx,
-			"jwt token not found in context, this should not be possilble due to middleware",
-		)
-
-		return uuid.UUID{}, "", nil, ErrInternalServerError
-	}
-
-	if !ctrl.wf.jwtGetter.IsAnonymous(jwtToken) {
-		logger.ErrorContext(ctx, "user is not anonymous")
-		return uuid.UUID{}, "", nil, ErrUserNotAnonymous
-	}
-
-	userID, err := ctrl.wf.jwtGetter.GetUserID(jwtToken)
-	if err != nil {
-		logger.ErrorContext(ctx, "error getting user id from jwt token", logError(err))
-		return uuid.UUID{}, "", nil, ErrInvalidRequest
+	userID, apiErr := anonymousSessionUserID(ctx, logger)
+	if apiErr != nil {
+		return uuid.UUID{}, "", nil, apiErr
 	}
 
 	var password string

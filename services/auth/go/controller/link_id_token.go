@@ -23,20 +23,15 @@ func (ctrl *Controller) LinkIdToken( //nolint:ireturn,revive
 		return ctrl.respondWithError(apiErr), nil
 	}
 
-	jwtToken, ok := ctrl.wf.jwtGetter.FromContext(ctx)
-	if !ok {
-		logger.ErrorContext(
-			ctx,
-			"jwt token not found in context, this should not be possilble due to middleware",
-		)
-
+	session := oapimw.SessionFromContext(ctx)
+	if session == nil {
+		logger.ErrorContext(ctx, "session not found in context")
 		return ctrl.sendError(ErrInternalServerError), nil
 	}
 
-	userID, err := ctrl.wf.jwtGetter.GetUserID(jwtToken)
-	if err != nil {
-		logger.ErrorContext(ctx, "error getting user id from jwt token", logError(err))
-		return ctrl.sendError(ErrInvalidRequest), nil
+	userID, apiErr := sessionUserID(ctx, session, logger)
+	if apiErr != nil {
+		return ctrl.sendError(apiErr), nil
 	}
 
 	// we do this to check the user is valid

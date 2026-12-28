@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/auth/go/api"
 	"github.com/nhost/nhost/services/auth/go/notifications"
 	"github.com/nhost/nhost/services/auth/go/oidc"
@@ -770,27 +771,23 @@ func (wf *Workflows) GetJWTInContext(
 	ctx context.Context,
 	logger *slog.Logger,
 ) (uuid.UUID, *APIError) {
-	jwtToken, ok := wf.jwtGetter.FromContext(ctx)
-	if !ok {
-		logger.ErrorContext(
-			ctx,
-			"jwt token not found in context, this should not be possible due to middleware",
-		)
-
+	session := oapimw.SessionFromContext(ctx)
+	if session == nil {
+		logger.ErrorContext(ctx, "session not found in context")
 		return uuid.UUID{}, ErrInvalidRequest
 	}
 
-	sub, err := jwtToken.Claims.GetSubject()
-	if err != nil {
-		logger.ErrorContext(ctx, "error getting user id from jwt token", logError(err))
-		return uuid.UUID{}, ErrInvalidRequest
-	}
+	return sessionUserID(ctx, session, logger)
+}
 
-	logger = logger.With(slog.String("user_id", sub))
+func sessionUserID(
+	ctx context.Context, session *oapimw.SessionVariables, logger *slog.Logger,
+) (uuid.UUID, *APIError) {
+	sub, _ := session.Variables["x-hasura-user-id"].(string)
 
 	userID, err := uuid.Parse(sub)
 	if err != nil {
-		logger.ErrorContext(ctx, "error parsing user id from jwt token's subject", logError(err))
+		logger.ErrorContext(ctx, "error parsing session user id", logError(err))
 		return uuid.UUID{}, ErrInvalidRequest
 	}
 
