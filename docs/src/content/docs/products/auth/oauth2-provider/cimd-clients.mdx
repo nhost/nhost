@@ -83,7 +83,7 @@ Nhost Auth enforces several security measures when fetching client metadata:
 - DNS rebinding protection is enforced
 - Metadata is **cached for 1 hour** to avoid excessive fetching
 - Maximum response size is **5 KB** with a **5-second timeout**
-- Redirect URIs in the metadata must be on the **same origin** as the client ID URL
+- Each entry in `redirect_uris` must use `http` or `https`. Unless it points to a loopback address, it must also share the client ID URL's origin.
 
 ## Limiting What CIMD Clients Can Access
 

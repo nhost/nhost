@@ -25,10 +25,13 @@ func (p *Provider) ValidateAuthorizeRequest(
 		return "", oauthErr
 	}
 
-	if !matchRedirectURI(params.RedirectUri, client.RedirectUris) {
+	// Recheck stored CIMD clients because their metadata may predate the scheme rule.
+	invalidCIMDRedirect := client.Type == sql.OAuth2ClientTypeCIMD &&
+		parseCIMDRedirectURI(params.RedirectUri) == nil
+	if invalidCIMDRedirect || !matchRedirectURI(params.RedirectUri, client.RedirectUris) {
 		logger.WarnContext(
 			ctx,
-			"redirect URI not registered",
+			"invalid redirect URI",
 			slog.String("redirect_uri", params.RedirectUri),
 		)
 

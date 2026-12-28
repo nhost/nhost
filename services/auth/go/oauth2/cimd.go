@@ -322,6 +322,15 @@ func isLoopbackRedirectURI(ctx context.Context, redirectURI *url.URL) bool {
 	return false
 }
 
+func parseCIMDRedirectURI(redirectURI string) *url.URL {
+	u, err := url.Parse(redirectURI)
+	if err != nil || (u.Scheme != "http" && u.Scheme != schemeHTTPS) {
+		return nil
+	}
+
+	return u
+}
+
 func validateRedirectURIOrigins(
 	ctx context.Context, clientIDURL string, redirectURIs []string, logger *slog.Logger,
 ) *Error {
@@ -336,8 +345,8 @@ func validateRedirectURIOrigins(
 	clientOrigin := clientURL.Scheme + "://" + clientURL.Host
 
 	for _, redirectURI := range redirectURIs {
-		ru, err := url.Parse(redirectURI)
-		if err != nil {
+		ru := parseCIMDRedirectURI(redirectURI)
+		if ru == nil {
 			logger.Warn(
 				"CIMD redirect_uri is invalid",
 				slog.String("client_id", clientIDURL),

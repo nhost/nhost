@@ -289,6 +289,39 @@ func TestValidateRedirectURIOrigins(t *testing.T) {
 			expectError:  false,
 		},
 		{
+			name:         "HTTPS on IPv6 loopback",
+			clientIDURL:  "https://app.example.com/oauth/metadata.json",
+			redirectURIs: []string{"https://[::1]:3000/callback"},
+			expectError:  false,
+		},
+		{
+			name:         "custom scheme on localhost",
+			clientIDURL:  "https://app.example.com/oauth/metadata.json",
+			redirectURIs: []string{"custom://localhost/callback"},
+			expectError:  true,
+		},
+		{
+			name:         "custom scheme on IPv4 loopback",
+			clientIDURL:  "https://app.example.com/oauth/metadata.json",
+			redirectURIs: []string{"custom://127.0.0.1/callback"},
+			expectError:  true,
+		},
+		{
+			name:         "custom scheme on IPv6 loopback",
+			clientIDURL:  "https://app.example.com/oauth/metadata.json",
+			redirectURIs: []string{"custom://[::1]/callback"},
+			expectError:  true,
+		},
+		{
+			name:        "mixed HTTP and custom schemes",
+			clientIDURL: "https://app.example.com/oauth/metadata.json",
+			redirectURIs: []string{
+				"http://localhost:3000/callback",
+				"myapp://localhost/callback",
+			},
+			expectError: true,
+		},
+		{
 			name:        "mixed localhost and same origin",
 			clientIDURL: "https://app.example.com/oauth/metadata.json",
 			redirectURIs: []string{
@@ -322,8 +355,8 @@ func TestValidateRedirectURIOrigins(t *testing.T) {
 				logger,
 			)
 
-			if tc.expectError && oauthErr == nil {
-				t.Error("expected error, got nil")
+			if tc.expectError && (oauthErr == nil || oauthErr.Err != "invalid_client") {
+				t.Errorf("expected invalid_client, got %v", oauthErr)
 			}
 
 			if !tc.expectError && oauthErr != nil {
