@@ -42,10 +42,17 @@ test('should create and delete a run service', async ({
     page.getByText('The service has been configured successfully.'),
   ).toBeVisible({ timeout: 30000 });
 
-  await expect(page.getByRole('heading', { name: serviceName })).toBeVisible();
+  const serviceRow = page
+    .getByRole('table', { name: 'Services' })
+    .getByRole('row')
+    .filter({ has: page.getByText(serviceName, { exact: true }) });
+  await expect(serviceRow).toBeVisible();
 
-  await page
-    .getByLabel(`More options for ${serviceName}`, { exact: true })
+  await serviceRow
+    .getByRole('button', {
+      name: `More options for ${serviceName}`,
+      exact: true,
+    })
     .click();
 
   await page.getByRole('menuitem', { name: /delete service/i }).click();
@@ -54,8 +61,8 @@ test('should create and delete a run service', async ({
 
   await page.getByRole('button', { name: /delete service/i }).click();
 
-  // Scoped to the unique service name so it passes regardless of other
-  // services present (parallel runs / leftovers), instead of asserting the
-  // whole project's service list is empty.
-  await expect(page.getByRole('main').getByText(serviceName)).toHaveCount(0);
+  await expect(
+    page.getByText('The service has been deleted successfully.'),
+  ).toBeVisible({ timeout: 30000 });
+  await expect(serviceRow).toHaveCount(0);
 });
