@@ -129,18 +129,20 @@ RETURNS numeric LANGUAGE sql STABLE AS $$ SELECT item.amount + n $$;
 						t.Fatalf("missing error message: %#v", response)
 					}
 
-					if _, present := e["extensions"]; present {
-						t.Fatalf("database error disclosed extensions: %#v", e)
-					}
-
 					if dev {
+						if _, present := e["extensions"]; present {
+							t.Fatalf("dev mode database error unexpectedly set extensions: %#v", e)
+						}
+
 						if !strings.Contains(msg, tc.sqlstate) ||
 							!strings.Contains(msg, "failed to execute") {
 							t.Fatalf("raw chain missing SQLSTATE %s: %#v", tc.sqlstate, response)
 						}
-					} else if !strings.HasPrefix(msg, "internal server error (trace id: ") ||
-						strings.Contains(msg, tc.sqlstate) || strings.Contains(msg, tc.sensitive) {
-						t.Fatalf("unsafe or missing production sanitizer: %#v", response)
+					} else {
+						ext, ok := e["extensions"].(map[string]any)
+						if !ok || ext["sqlstate"] != tc.sqlstate {
+							t.Fatalf("admin-secret production error missing sqlstate %s: %#v", tc.sqlstate, response)
+						}
 					}
 
 					if response["data"] != nil {

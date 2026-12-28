@@ -5,13 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector/remoteschema"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/arguments"
+	"github.com/nhost/nhost/services/constellation/controller/middleware"
 )
 
 var (
@@ -160,9 +163,95 @@ func (c *Controller) classifyConnectorError(
 		return structuredErrs
 	}
 
+	if !c.devMode {
+		session := middleware.SessionFromContext(ctx)
+		isAdminSecret := session != nil && session.IsAdminSecret
+
+		if pgErrMap, ok := classifyPostgresError(ctx, logger, isAdminSecret, err); ok {
+			return []map[string]any{pgErrMap}
+		}
+	}
+
 	return []map[string]any{{
 		"message": sanitizeConnectorError(ctx, logger, c.devMode, err),
 	}}
+}
+
+func postgresErrorCode(sqlstate string) string {
+	switch {
+	case strings.HasPrefix(sqlstate, "23"):
+		return "constraint-violation"
+	case strings.HasPrefix(sqlstate, "22"):
+		return "data-exception"
+	default:
+		return "postgres-error"
+	}
+}
+
+func classifyPostgresError(
+	ctx context.Context,
+	logger *slog.Logger,
+	isAdminSecret bool,
+	err error,
+) (map[string]any, bool) {
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	if !ok {
+		return nil, false
+	}
+
+	isConstraintViolation := strings.HasPrefix(pgErr.Code, "23")
+	if !isAdminSecret && !isConstraintViolation {
+		return nil, false
+	}
+
+	if logger != nil {
+		logger.ErrorContext(
+			ctx, "connector execution error",
+			slog.String("sqlstate", pgErr.Code),
+			slog.String("error", err.Error()),
+		)
+	}
+
+	extensions := map[string]any{
+		"code": postgresErrorCode(pgErr.Code),
+	}
+	if pgErr.Code != "" {
+		extensions["sqlstate"] = pgErr.Code
+	}
+
+	if pgErr.ConstraintName != "" {
+		extensions["constraint"] = pgErr.ConstraintName
+	}
+
+	if isAdminSecret {
+		if pgErr.Detail != "" {
+			extensions["detail"] = pgErr.Detail
+		}
+
+		if pgErr.Hint != "" {
+			extensions["hint"] = pgErr.Hint
+		}
+
+		msg := pgErr.Message
+		if msg == "" {
+			msg = "database error"
+		}
+
+		return map[string]any{
+			"message":    msg,
+			"extensions": extensions,
+		}, true
+	}
+
+	msg := "constraint violation"
+	if pgErr.ConstraintName != "" {
+		msg = "constraint violation: " + pgErr.ConstraintName
+	}
+
+	return map[string]any{
+		"message":    msg,
+		"extensions": extensions,
+	}, true
 }
 
 // classifyStructuredConnectorError extracts trusted, already-shaped GraphQL
