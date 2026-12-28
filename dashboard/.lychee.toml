@@ -14,6 +14,11 @@ exclude = [
   '^https?://test-.*\.nhost\.run',
   '^https?://staging\.nhost\.run',
 
+  # Private Run examples and the mock public endpoint in Run tests
+  '^http://run-meilisearch:7700/?$',
+  '^http://run-api:4000/?$',
+  '^https://abc-3000\.svc\.us-east-1\.nhost\.run/?$',
+
   # Template literals in source code (lychee parses ${...} as literal text)
   '\$\{',
   '\$%7B',
