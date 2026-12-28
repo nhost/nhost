@@ -50,7 +50,7 @@ function DataBrowserDatabaseDetailsContent() {
     <EmptyState
       icon={Database}
       title="Database"
-      description="Select a table from the sidebar to get started."
+      description="Select a table to get started."
     />
   );
 }

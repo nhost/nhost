@@ -136,13 +136,12 @@ export default function MetricsSMTPSettings() {
             }}
           />
 
-          <SettingsCardContent className="lg:grid-cols-9">
+          <SettingsCardContent className="lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem]">
             <FormInput
               control={control}
               name="sender"
               label="From Email"
               placeholder="admin@localhost"
-              containerClassName="lg:col-span-4"
             />
 
             <FormInput
@@ -150,7 +149,6 @@ export default function MetricsSMTPSettings() {
               name="host"
               label="SMTP Host"
               placeholder="localhost"
-              containerClassName="lg:col-span-4"
             />
 
             <FormInput
@@ -159,7 +157,6 @@ export default function MetricsSMTPSettings() {
               label="Port"
               placeholder="25"
               type="number"
-              containerClassName="lg:col-span-1"
             />
 
             <FormInput
@@ -167,7 +164,6 @@ export default function MetricsSMTPSettings() {
               name="user"
               label="SMTP Username"
               placeholder="Enter SMTP Username"
-              containerClassName="lg:col-span-4"
             />
 
             <FormInput
@@ -176,7 +172,7 @@ export default function MetricsSMTPSettings() {
               label="SMTP Password"
               placeholder="Enter SMTP password"
               type="password"
-              containerClassName="lg:col-span-5"
+              containerClassName="lg:col-span-2"
             />
           </SettingsCardContent>
 

@@ -30,16 +30,16 @@ export default function DashboardSidebar({
   ...props
 }: DashboardSidebarProps) {
   const [saved, setCollapsed] = useSSRLocalStorage(storageKey, false);
-  const { compactNavigation, expandNavigation } = useContext(WorkspaceContext);
-  const collapsed = compactNavigation || saved;
+  const { compactNavigation, navigationExpanded, setNavigationExpanded } =
+    useContext(WorkspaceContext);
+  const collapsed = compactNavigation || (saved && !navigationExpanded);
 
   function toggle() {
-    if (compactNavigation) {
-      expandNavigation?.();
+    if (compactNavigation || navigationExpanded) {
+      setNavigationExpanded?.(compactNavigation);
+      return;
     }
-    if (!compactNavigation || saved) {
-      setCollapsed(!collapsed);
-    }
+    setCollapsed(!saved);
   }
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
 

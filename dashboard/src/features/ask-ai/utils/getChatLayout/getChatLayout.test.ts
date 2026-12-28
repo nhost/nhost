@@ -13,8 +13,8 @@ it.each([
   [1680, true, false, false],
   [1440, true, true, false],
   [1280, true, true, true],
-  [1176, true, true, true],
-  [1175, false, false, false],
+  [1136, true, true, true],
+  [1135, false, false, false],
 ])(
   'preserves working space at %i px',
   (viewport, docked, compactNavigation, compactSidebar) => {
@@ -25,6 +25,15 @@ it.each([
     });
   },
 );
+
+it.each([
+  [1440, 540],
+  [1280, 488],
+  [1136, 344],
+  [1135, 540],
+])('fits a 540 px chat to a %i px window', (viewport, width) => {
+  expect(getChatLayout({ ...options, viewport, width: 540 }).width).toBe(width);
+});
 
 it('accounts for the chosen widths and pages without sidebars', () => {
   expect(

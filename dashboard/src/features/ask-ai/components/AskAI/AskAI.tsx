@@ -95,8 +95,9 @@ export default function AskAI({
           {header ?? <AskAITrigger />}
         </OpenChat>
       </Enabled>
-      <div className="relative flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 overflow-x-clip">
         <WorkspaceContext value={workspace}>{children}</WorkspaceContext>
+        {controls.autoHide && <div className="w-10 shrink-0" />}
         {enabled && mode !== 'initial' && (
           <AskAIChat
             key={user.id}

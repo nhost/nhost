@@ -319,10 +319,12 @@ function ObjectBrowser() {
     min: 200,
     max: 480,
   });
+  // Reporting the width mid-drag could resize the navigation, which would move
+  // the sidebar away from the pointer.
   useLayoutEffect(() => {
-    setSidebarWidth?.(panel.width);
+    setSidebarWidth?.(panel.committedWidth);
     return () => setSidebarWidth?.(0);
-  }, [setSidebarWidth, panel.width]);
+  }, [setSidebarWidth, panel.committedWidth]);
 
   if (compactSidebar) {
     return (

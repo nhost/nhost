@@ -14,6 +14,8 @@ export default function usePanelWidth({
   max,
 }: PanelOptions) {
   const [width, setWidth] = useState(defaultWidth);
+  // Stays at the last chosen size while a drag changes `width`.
+  const [committedWidth, setCommittedWidth] = useState(defaultWidth);
   useEffect(() => {
     if (!storageKey) {
       return;
@@ -21,7 +23,9 @@ export default function usePanelWidth({
     try {
       const value = Number(window.localStorage.getItem(storageKey));
       if (Number.isFinite(value) && value > 0) {
-        setWidth(Math.min(max, Math.max(min, Math.round(value))));
+        const stored = Math.min(max, Math.max(min, Math.round(value)));
+        setWidth(stored);
+        setCommittedWidth(stored);
       }
     } catch {
       // Storage is optional.
@@ -30,6 +34,7 @@ export default function usePanelWidth({
 
   function commitWidth(next: number) {
     setWidth(next);
+    setCommittedWidth(next);
     if (storageKey) {
       try {
         window.localStorage.setItem(storageKey, String(next));
@@ -38,5 +43,13 @@ export default function usePanelWidth({
       }
     }
   }
-  return { width, min, max, defaultWidth, setWidth, commitWidth };
+  return {
+    width,
+    committedWidth,
+    min,
+    max,
+    defaultWidth,
+    setWidth,
+    commitWidth,
+  };
 }

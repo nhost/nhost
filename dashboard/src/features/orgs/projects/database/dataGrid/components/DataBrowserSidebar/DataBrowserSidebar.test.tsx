@@ -1,6 +1,14 @@
+import { useState } from 'react';
 import { vi } from 'vitest';
 import { WorkspaceContext } from '@/components/layout/Workspace';
-import { render, screen, TestUserEvent, waitFor } from '@/tests/testUtils';
+import {
+  fireEvent,
+  mockPointerCapture,
+  render,
+  screen,
+  TestUserEvent,
+  waitFor,
+} from '@/tests/testUtils';
 import DataBrowserSidebar from './DataBrowserSidebar';
 
 const DIRTY_MESSAGE =
@@ -425,27 +433,64 @@ describe('DataBrowserSidebar', () => {
     expect(getVisibleObjectNames()).toEqual(['posts']);
   });
 
-  it.each([
-    ['picker', true],
-    ['sidebar menu', false],
-  ] as const)(
-    'returns focus to the %s after closing a database drawer',
-    async (_, compact) => {
-      const user = new TestUserEvent();
-      render(layout(compact));
-      const menu = 'table-management-menu-users';
-      const opener = compact
-        ? screen.getByRole('button', { name: 'Browse objects' })
-        : await screen.findByTestId(menu);
-      if (compact) {
-        await user.click(opener);
-      }
+  it('returns focus to the picker after closing a database drawer', async () => {
+    const user = new TestUserEvent();
+    render(layout(true));
+    const picker = screen.getByRole('button', { name: 'Browse objects' });
+    await user.click(picker);
 
-      await openGraphQLSettingsDrawer(user, menu, 'users');
-      await user.click(screen.getByRole('button', { name: 'Back' }));
-      await waitFor(() => expect(opener).toHaveFocus());
-    },
-  );
+    await openGraphQLSettingsDrawer(
+      user,
+      'table-management-menu-users',
+      'users',
+    );
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(picker).toHaveFocus());
+  });
+
+  it('returns focus to the sidebar menu after closing a database drawer', async () => {
+    const user = new TestUserEvent();
+    render(layout(false));
+    const menu = await screen.findByTestId('table-management-menu-users');
+
+    await openGraphQLSettingsDrawer(
+      user,
+      'table-management-menu-users',
+      'users',
+    );
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(menu).toHaveFocus());
+  });
+
+  it('reports a new width to the workspace only when a drag ends', () => {
+    mockPointerCapture();
+    function Workspace() {
+      const [width, setWidth] = useState(0);
+      return (
+        <WorkspaceContext
+          value={{
+            compactSidebar: false,
+            compactNavigation: false,
+            setSidebarWidth: setWidth,
+          }}
+        >
+          <output>{width}</output>
+          <DataBrowserSidebar />
+        </WorkspaceContext>
+      );
+    }
+    render(<Workspace />);
+    const handle = screen.getByRole('separator', { name: 'Resize sidebar' });
+
+    fireEvent.pointerDown(handle, { button: 0, clientX: 440 });
+    fireEvent.pointerMove(handle, { clientX: 580 });
+    expect(handle).toHaveAttribute('aria-valuenow', '380');
+    expect(screen.getByRole('status')).toHaveTextContent('240');
+
+    fireEvent.pointerUp(handle, { clientX: 580 });
+    expect(screen.getByRole('status')).toHaveTextContent('380');
+    window.localStorage.removeItem('data-browser-sidebar-width');
+  });
 
   it('should filter objects by type when a filter button is clicked', async () => {
     const user = new TestUserEvent();

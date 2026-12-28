@@ -1,6 +1,7 @@
 const MIN_WORKSPACE = 720;
 const NAVIGATION = 200;
 const ICONS = 72;
+export const MIN_CHAT_WIDTH = 344;
 
 interface LayoutOptions {
   viewport: number;
@@ -13,7 +14,7 @@ interface LayoutOptions {
 
 export function getChatLayout({
   viewport,
-  width,
+  width: preferredWidth,
   hasNavigation,
   sidebarWidth,
   overlay,
@@ -23,20 +24,22 @@ export function getChatLayout({
   const fullScreen = mobile || maximized;
   const available = viewport - MIN_WORKSPACE;
   const minimumNav = hasNavigation ? ICONS : 0;
-  const canDock = !fullScreen && available >= width + minimumNav;
+  const room = available - minimumNav;
+  const canDock = !fullScreen && room >= MIN_CHAT_WIDTH;
   const docked = canDock && !overlay;
+  const width = docked ? Math.min(preferredWidth, room) : preferredWidth;
   const compactNavigation =
     docked && hasNavigation && available < width + NAVIGATION + sidebarWidth;
-  const compactSidebar =
-    docked && available < width + minimumNav + sidebarWidth;
+  const compactSidebar = docked && room < width + sidebarWidth;
   return {
     mobile,
     fullScreen,
     canDock,
     docked,
+    width,
     compactNavigation,
     compactSidebar,
-    maxSidebarWidth: docked ? available - minimumNav - width : undefined,
-    maxWidth: docked ? available - minimumNav : viewport,
+    maxSidebarWidth: docked ? room - width : undefined,
+    maxWidth: docked ? room : viewport,
   };
 }

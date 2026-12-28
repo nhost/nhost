@@ -7,7 +7,9 @@ interface Workspace {
   compactSidebar: boolean;
   maxSidebarWidth?: number;
   setSidebarWidth?: (width: number) => void;
-  expandNavigation?: VoidFunction;
+  // The user expanded compact navigation. Collapsing it undoes that.
+  navigationExpanded?: boolean;
+  setNavigationExpanded?: (expanded: boolean) => void;
 }
 
 export const WorkspaceContext = createContext<Workspace>({

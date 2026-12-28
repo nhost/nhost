@@ -1,5 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { getChatLayout } from '@/features/ask-ai/utils/getChatLayout';
+import { useAutoHide } from '@/features/ask-ai/hooks/useAutoHide';
+import {
+  getChatLayout,
+  MIN_CHAT_WIDTH,
+} from '@/features/ask-ai/utils/getChatLayout';
 import { usePanelWidth } from '@/hooks/usePanelWidth';
 import { useSSRLocalStorage } from '@/hooks/useSSRLocalStorage';
 
@@ -31,18 +35,25 @@ export default function useChatLayout(
   }, [open]);
   const panel = usePanelWidth({
     storageKey: 'ask-ai-width',
-    min: 344,
+    min: MIN_CHAT_WIDTH,
     max: 540,
     defaultWidth: 384,
   });
-  const layout = getChatLayout({
+  const options = {
     viewport,
     width: panel.width,
     hasNavigation,
     sidebarWidth,
-    overlay: overlay || expanded,
+    overlay,
     maximized,
-  });
+  };
+  const preferred = getChatLayout(options);
+  // Expanding compact navigation floats chat only while both can't fit.
+  const navigationExpanded = expanded && preferred.compactNavigation;
+  const layout = navigationExpanded
+    ? getChatLayout({ ...options, overlay: true })
+    : preferred;
+  const autoHide = useAutoHide(!layout.docked && !layout.fullScreen);
 
   function toggleDock() {
     setExpanded(false);
@@ -55,10 +66,16 @@ export default function useChatLayout(
       compactSidebar: layout.compactSidebar,
       maxSidebarWidth: layout.maxSidebarWidth,
       setSidebarWidth,
-      expandNavigation: () => setExpanded(true),
+      navigationExpanded,
+      setNavigationExpanded: setExpanded,
     },
     controls: {
-      panel: { ...panel, max: Math.min(panel.max, layout.maxWidth) },
+      autoHide,
+      panel: {
+        ...panel,
+        width: layout.width,
+        max: Math.min(panel.max, layout.maxWidth),
+      },
       mobile: layout.mobile,
       docked: layout.docked,
       maximized: open && layout.fullScreen,

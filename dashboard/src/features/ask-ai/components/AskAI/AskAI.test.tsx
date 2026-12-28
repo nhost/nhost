@@ -3,6 +3,7 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
 import { DashboardSidebar } from '@/components/layout/DashboardSidebar';
+import { CodeEditor } from '@/components/ui/v3/code-editor';
 import {
   buildChatMessage,
   currentPage,
@@ -25,6 +26,7 @@ import tokenQuery from '@/tests/msw/mocks/rest/tokenQuery';
 import {
   act,
   fireEvent,
+  mockPointerCapture,
   render,
   screen,
   TestUserEvent,
@@ -72,6 +74,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.localStorage.removeItem('ask-ai-overlay');
   window.localStorage.removeItem('ask-ai-width');
+  window.localStorage.removeItem('dashboard-sidebar-collapsed');
   window.history.replaceState(null, '', '/');
   document.title = '';
 });
@@ -115,6 +118,9 @@ it('docks beside the dashboard and preserves a draft across maximize, restore an
   const outside = screen.getByRole('button', { name: 'Dashboard action' });
   await user.click(outside);
   expect(onClick).toHaveBeenCalledOnce();
+  expect(
+    screen.queryByRole('button', { name: 'Show chat' }),
+  ).not.toBeInTheDocument();
   await user.keyboard('{Escape}');
   expect(screen.getByRole('dialog')).toBeVisible();
 
@@ -255,7 +261,123 @@ it('temporarily makes room for navigation without overriding saved preferences',
   expect(window.localStorage.getItem('ask-ai-overlay')).toBeNull();
 });
 
-it('dismisses the overlay on a narrow screen without swallowing the dashboard action', async () => {
+it.each([null, 'true'])(
+  'docks chat again when temporarily expanded navigation is collapsed (saved: %s)',
+  async (saved) => {
+    vi.stubGlobal('innerWidth', 1280);
+    if (saved) {
+      window.localStorage.setItem('dashboard-sidebar-collapsed', saved);
+    }
+    const user = new TestUserEvent();
+    render(
+      <AskAI hasNavigation>
+        <DashboardSidebar>Navigation</DashboardSidebar>
+      </AskAI>,
+    );
+    const nav = screen.getByRole('complementary');
+    await openChat(user);
+
+    await user.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(nav).toHaveClass('w-[200px]');
+    await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(nav).toHaveClass('w-[72px]');
+    expect(screen.getByRole('button', { name: 'Overlay chat' })).toBeVisible();
+
+    screen.getByRole('button', { name: 'Expand sidebar' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Dock chat' })).toBeVisible();
+    await user.keyboard('{Enter}');
+    expect(nav).toHaveClass('w-[72px]');
+    expect(screen.getByRole('button', { name: 'Overlay chat' })).toBeVisible();
+    expect(window.localStorage.getItem('dashboard-sidebar-collapsed')).toBe(
+      saved,
+    );
+  },
+);
+
+it('docks chat beside expanded navigation once the window fits both', async () => {
+  vi.stubGlobal('innerWidth', 1280);
+  const user = new TestUserEvent();
+  render(
+    <AskAI hasNavigation>
+      <DashboardSidebar>Navigation</DashboardSidebar>
+    </AskAI>,
+  );
+  await openChat(user);
+  await user.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+  expect(screen.getByRole('button', { name: 'Dock chat' })).toBeVisible();
+
+  vi.stubGlobal('innerWidth', 1920);
+  fireEvent(window, new Event('resize'));
+  expect(screen.getByRole('button', { name: 'Overlay chat' })).toBeVisible();
+  expect(screen.getByRole('complementary')).toHaveClass('w-[200px]');
+});
+
+it('docks a wide saved chat in the space available and keeps the saved width', async () => {
+  mockPointerCapture();
+  vi.stubGlobal('innerWidth', 1280);
+  window.localStorage.setItem('ask-ai-width', '540');
+  const user = new TestUserEvent();
+  render(<AskAI hasNavigation />);
+  await openChat(user);
+  expect(screen.getByRole('button', { name: 'Overlay chat' })).toBeVisible();
+  const handle = screen.getByRole('separator', { name: 'Resize chat' });
+  expect(handle).toHaveAttribute('aria-valuenow', '488');
+
+  fireEvent.pointerDown(handle, { button: 0, clientX: 792 });
+  fireEvent.pointerUp(handle, { clientX: 792 });
+  vi.stubGlobal('innerWidth', 1440);
+  fireEvent(window, new Event('resize'));
+  expect(handle).toHaveAttribute('aria-valuenow', '540');
+  expect(window.localStorage.getItem('ask-ai-width')).toBe('540');
+});
+
+it('moves floating chat aside while the mouse is elsewhere', async () => {
+  vi.stubGlobal('innerWidth', 1100);
+  const user = new TestUserEvent();
+  render(
+    <AskAI hasNavigation>
+      <button type="button">Inspect</button>
+    </AskAI>,
+  );
+  const input = await openChat(user);
+  const showChat = () => screen.queryByRole('button', { name: 'Show chat' });
+  await user.type(input, 'Draft');
+  await user.pointer({ target: screen.getByText('Inspect') });
+  await waitFor(() => expect(showChat()).toBeVisible());
+
+  await user.pointer({ target: screen.getByRole('dialog') });
+  await waitFor(() => expect(showChat()).not.toBeInTheDocument());
+
+  await user.pointer({ target: screen.getByText('Inspect') });
+  await waitFor(() => expect(showChat()).toBeVisible());
+  await user.keyboard('!');
+  expect(showChat()).not.toBeInTheDocument();
+  expect(input).toHaveValue('Draft!');
+});
+
+it('lets Escape close editor popups while chat stays open', async () => {
+  vi.stubGlobal('innerWidth', 1440);
+  const user = new TestUserEvent();
+  render(
+    <AskAI>
+      <CodeEditor aria-label="SQL editor" value="SELECT 1" />
+    </AskAI>,
+  );
+  await openChat(user);
+  const editor = screen.getByRole('textbox', { name: 'SQL editor' });
+  act(() => editor.focus());
+  fireEvent.keyDown(editor, { key: 'f', code: 'KeyF', ctrlKey: true });
+  expect(await screen.findByRole('textbox', { name: 'Find' })).toBeVisible();
+  act(() => editor.focus());
+  await user.keyboard('{Escape}');
+  expect(
+    screen.queryByRole('textbox', { name: 'Find' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Ask AI' })).toBeVisible();
+});
+
+it('moves the overlay aside on a page click without swallowing the dashboard action', async () => {
   vi.stubGlobal('innerWidth', 1100);
   const user = new TestUserEvent();
   const action = vi.fn();
@@ -272,10 +394,12 @@ it('dismisses the overlay on a narrow screen without swallowing the dashboard ac
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Inspect' }));
   expect(action).toHaveBeenCalledOnce();
-  await waitFor(() =>
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-  );
   expect(screen.getByRole('button', { name: 'Inspect' })).toHaveFocus();
+  await user.click(await screen.findByRole('button', { name: 'Show chat' }));
+  expect(
+    screen.queryByRole('button', { name: 'Show chat' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('dialog')).toHaveFocus();
 });
 
 it('keeps expanded activity and the transcript position when resizing the chat', async () => {
