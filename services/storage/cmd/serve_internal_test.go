@@ -105,9 +105,9 @@ func TestGetServerForwardsFileCredentials(t *testing.T) {
 	req.Header.Set("X-Hasura-Role", "user")
 	metadata.EXPECT().GetFileByID(gomock.Any(), "file-id", req.Header.Clone()).
 		Do(func(ctx context.Context, _ string, _ http.Header) {
-			session := oapimw.SessionFromContext(ctx)
-			if session == nil || session.IsAdminSecret || session.Role != "public" {
-				t.Error("expected a public session before Hasura validates the bearer token")
+			// Only Hasura knows the user's role, so storage must not publish or log one.
+			if oapimw.SessionFromContext(ctx) != nil {
+				t.Error("unexpected session for a bearer token that Hasura validates")
 			}
 		}).
 		Return(api.FileMetadata{}, controller.ErrFileNotFound)

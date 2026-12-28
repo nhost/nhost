@@ -75,8 +75,9 @@ rec {
       export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
     '';
 
-    # The shared session middleware lives outside the service test subtree.
+    # The shared session middleware lives outside the service check subtree.
     extraCheck = ''
+      golangci-lint run --timeout 600s ./internal/lib/oapi/...
       go test ./internal/lib/oapi/...
     '';
   };

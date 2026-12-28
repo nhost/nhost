@@ -105,10 +105,8 @@ func getCORSOptions(cmd *cli.Command) oapimw.CORSOptions {
 }
 
 func configureMiddleware(cmd *cli.Command, router *gin.Engine, logger *slog.Logger) {
-	router.Use(
-		securityheaders.New(),
-		oapimw.Session(cmd.String(flagHasuraAdminSecret), oapimw.NewNoOpJWTAuthenticator()),
-	)
+	// Always set standard security headers on every response. Not behind a flag.
+	router.Use(securityheaders.New())
 
 	if cmd.Bool(flagCDNCacheControl) {
 		logger.InfoContext(context.Background(), "enabling cdn-cache-control middleware")
@@ -160,7 +158,7 @@ func getServer(
 	router, mw, err := oapi.NewRouter(
 		swagger,
 		cmd.String(flagAPIRootPrefix),
-		middleware.AuthenticationFunc(),
+		middleware.AuthenticationFunc(cmd.String(flagHasuraAdminSecret)),
 		getCORSOptions(cmd),
 		logger,
 	)

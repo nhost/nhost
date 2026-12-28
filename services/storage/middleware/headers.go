@@ -40,13 +40,18 @@ func AcceptHeaderFromContext(ctx context.Context) []string {
 	return headers.Values("Accept")
 }
 
-func AuthenticationFunc() openapi3filter.AuthenticationFunc {
+func AuthenticationFunc(adminSecret string) openapi3filter.AuthenticationFunc {
 	return func(ctx context.Context,
 		input *openapi3filter.AuthenticationInput,
 	) error {
 		if input.SecuritySchemeName == "X-Hasura-Admin-Secret" {
-			session := oapimw.SessionFromContext(ctx)
-			if session == nil || !session.IsAdminSecret {
+			// Hasura validates user tokens, so only the admin secret is resolved here.
+			session, err := oapimw.ExtractSession(
+				adminSecret,
+				oapimw.NewNoOpJWTAuthenticator(),
+				input.RequestValidationInput.Request.Header,
+			)
+			if err != nil || !session.IsAdminSecret {
 				return &oapi.AuthenticatorError{
 					Scheme:  input.SecuritySchemeName,
 					Code:    "unauthorized",
