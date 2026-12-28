@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector"
 	"github.com/nhost/nhost/services/constellation/connector/memconnector"
 	csql "github.com/nhost/nhost/services/constellation/connector/sql"
 	"github.com/nhost/nhost/services/constellation/connector/sql/postgres"
 	"github.com/nhost/nhost/services/constellation/controller"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	plannerpkg "github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/graph"
 	"github.com/nhost/nhost/services/constellation/internal/lib/testdb"
@@ -146,7 +146,7 @@ func newComputedController(
 	logger := slog.New(slog.DiscardHandler)
 
 	ctrl, err := controller.New(context.Background(), time.Second, testAdminSecret, devMode,
-		middleware.NewNoOpJWTAuthenticator(), computedStaticSource{meta: md}, logger, "", nil)
+		oapimw.NewNoOpJWTAuthenticator(), computedStaticSource{meta: md}, logger, "", nil)
 	if err != nil {
 		return nil, fmt.Errorf("building computed test controller: %w", err)
 	}

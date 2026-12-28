@@ -10,9 +10,9 @@ import (
 	"net/http"
 	"time"
 
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/internal/lib/syncmap"
 	"github.com/nhost/nhost/services/constellation/connector/schemamerge"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/controller/planner/transform"
 	"github.com/nhost/nhost/services/constellation/controller/websocket"
 	"github.com/nhost/nhost/services/constellation/subscription"
@@ -41,14 +41,14 @@ type subscriptionState struct {
 type webSocketHandler struct {
 	state           *controllerState
 	adminSecret     string
-	jwtAuth         middleware.JWTAuthenticator
+	jwtAuth         oapimw.JWTAuthenticator
 	pollingInterval time.Duration
 	devMode         bool
 
 	logger *slog.Logger
 
 	// Per-connection state
-	session *middleware.SessionVariables
+	session *oapimw.SessionVariables
 	sendCh  chan<- *websocket.Message
 	subs    *syncmap.Map[string, *subscriptionState]
 }
@@ -57,7 +57,7 @@ type webSocketHandler struct {
 func newWebSocketHandler(
 	state *controllerState,
 	adminSecret string,
-	jwtAuth middleware.JWTAuthenticator,
+	jwtAuth oapimw.JWTAuthenticator,
 	pollingInterval time.Duration,
 	devMode bool,
 	sendCh chan<- *websocket.Message,
@@ -88,7 +88,7 @@ func (h *webSocketHandler) OnConnectionInit(
 	headers := extractHeadersFromPayload(payload)
 
 	// Extract session from headers (admin secret + JWT validation, etc.)
-	session, err := middleware.ExtractSession(h.adminSecret, h.jwtAuth, headers)
+	session, err := oapimw.ExtractSession(h.adminSecret, h.jwtAuth, headers)
 	if err != nil {
 		return fmt.Errorf("authentication failed: %w", err)
 	}

@@ -10,9 +10,9 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"go.uber.org/mock/gomock"
 
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/internal/lib/syncmap"
 	"github.com/nhost/nhost/services/constellation/connector/schemamerge"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/controller/websocket"
 	"github.com/nhost/nhost/services/constellation/subscription"
@@ -71,7 +71,7 @@ type Subscription { lists(xs: [[String!]!]!): Int }
 				},
 				adminSecret: "", jwtAuth: nil, pollingInterval: defaultPollingInterval,
 				devMode: false, logger: slog.New(slog.DiscardHandler),
-				session: &middleware.SessionVariables{Role: "admin", Variables: nil},
+				session: &oapimw.SessionVariables{Role: "admin", Variables: nil},
 				sendCh:  sendCh, subs: syncmap.New[string, *subscriptionState](),
 			}
 			h.OnSubscribe(t.Context(), "sub", websocket.SubscribePayload{

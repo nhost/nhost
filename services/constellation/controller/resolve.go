@@ -13,7 +13,6 @@ import (
 	"github.com/nhost/nhost/services/constellation/connector/schemamerge"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries"
 	"github.com/nhost/nhost/services/constellation/controller/introspection"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/controller/planner/transform"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -59,7 +58,7 @@ func (c *Controller) Resolve(
 	state, release := c.acquireState()
 	defer release()
 
-	session := middleware.SessionFromContext(ctx)
+	session := oapimw.SessionFromContext(ctx)
 	if session == nil {
 		return errResponseSessionNotFound, nil
 	}

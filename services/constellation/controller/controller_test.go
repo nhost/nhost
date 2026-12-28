@@ -16,6 +16,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	gorillaWS "github.com/gorilla/websocket"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector"
 	"github.com/nhost/nhost/services/constellation/connector/memconnector"
 	"github.com/nhost/nhost/services/constellation/connector/remoteschema"
@@ -24,7 +25,6 @@ import (
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/dialect"
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 	"github.com/nhost/nhost/services/constellation/controller"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	plannerpkg "github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/graph"
 	"github.com/nhost/nhost/services/constellation/metadata"
@@ -89,7 +89,7 @@ func newTestRouter(t *testing.T, ctrl *controller.Controller) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
 	router := gin.New()
-	router.Use(middleware.Session(testAdminSecret, middleware.NewNoOpJWTAuthenticator()))
+	router.Use(oapimw.Session(testAdminSecret, oapimw.NewNoOpJWTAuthenticator()))
 	router.POST("/graphql", ctrl.HandlerPost)
 	router.GET("/graphql", ctrl.HandlerGet)
 
@@ -104,7 +104,7 @@ func newLimitedTestRouter(
 	gin.SetMode(gin.TestMode)
 
 	router := gin.New()
-	router.Use(middleware.Session(testAdminSecret, middleware.NewNoOpJWTAuthenticator()))
+	router.Use(oapimw.Session(testAdminSecret, oapimw.NewNoOpJWTAuthenticator()))
 	router.POST("/graphql", ctrl.HandlerPostWithMaxBodyBytes(maxBodyBytes))
 	router.GET("/graphql", ctrl.HandlerGetWithMaxMessageBytes(maxBodyBytes))
 
@@ -453,7 +453,7 @@ func TestHandlerGet_ConnectionClosesOnMetadataReload(t *testing.T) {
 		0,
 		testAdminSecret,
 		false,
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 		src,
 		logger,
 		"test",
@@ -485,7 +485,7 @@ func TestHandlerGet_ConnectionClosesOnMetadataReload(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	router := gin.New()
-	router.Use(middleware.Session(testAdminSecret, middleware.NewNoOpJWTAuthenticator()))
+	router.Use(oapimw.Session(testAdminSecret, oapimw.NewNoOpJWTAuthenticator()))
 	router.GET("/graphql", ctrl.HandlerGet)
 
 	server := httptest.NewServer(router)
@@ -732,7 +732,7 @@ func TestNew_InitialLoadErrorPropagated(t *testing.T) {
 		0,
 		testAdminSecret,
 		false,
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 		src,
 		logger,
 		"test",
@@ -773,7 +773,7 @@ func TestNew_BuildStateRecordsInconsistency(t *testing.T) {
 		0,
 		testAdminSecret,
 		false,
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 		src,
 		logger,
 		"test",
@@ -817,7 +817,7 @@ func TestNew_HappyPath(t *testing.T) {
 		0,
 		testAdminSecret,
 		false,
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 		src,
 		logger,
 		"test",
@@ -847,7 +847,7 @@ func TestRun_ExitsOnContextCancel(t *testing.T) {
 		0,
 		testAdminSecret,
 		false,
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 		src,
 		logger,
 		"test",
@@ -890,7 +890,7 @@ func TestRun_ReloadErrorKeepsCurrentState(t *testing.T) {
 		0,
 		testAdminSecret,
 		false,
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 		src,
 		logger,
 		"test",
@@ -958,7 +958,7 @@ func TestRun_ReloadReplacesInconsistencies(t *testing.T) {
 		0,
 		testAdminSecret,
 		false,
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 		src,
 		logger,
 		"test",

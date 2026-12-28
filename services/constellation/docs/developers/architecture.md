@@ -92,7 +92,7 @@ If `buildState` cannot produce a usable state, the current state stays live and 
 
 ## Authentication precedence
 
-`middleware.ExtractSession` (`controller/middleware/session.go:81`) implements three-tier auth:
+`oapimw.ExtractSession` in `internal/lib/oapi/middleware` at the repository root resolves sessions in this order:
 
 ```
 adminSecret matches X-Hasura-Admin-Secret  ──► admin (or X-Hasura-Role)
@@ -103,17 +103,10 @@ otherwise: nothing                         ──► public role
 Properties worth knowing:
 
 - **Admin secret wins absolutely.** Once the admin secret matches, JWT is not consulted. `X-Hasura-Role` can downshift to a non-admin role while still keeping admin's "all session variables from headers" behaviour (`extractAdminSession`).
-- **No tokens means public role, not error.** A request without any credentials is treated as the `public` role with the single session variable `{"x-hasura-role": "public"}`. JWT *errors* (token present but invalid) abort with HTTP 401; *absence* of a token does not.
-- **JWT failure is fatal.** If a JWT is present but `Authenticate` returns an error, the middleware short-circuits with 401. It does not fall through to public role — that would let attackers downgrade.
-- **`noOpJWTAuthenticator` is the off switch.** When JWT auth is disabled at startup, the controller is constructed with `middleware.NewNoOpJWTAuthenticator()`, which returns `(nil, nil)` for every call. This makes the JWT branch fall through to public.
+- **No token means public access.** The `public` role has one session variable: `{"x-hasura-role": "public"}`. The no-op authenticator (`oapimw.NewNoOpJWTAuthenticator()`) always reports that it found no token.
+- **An invalid token stops the request.** If `AuthenticateWithExpiration` returns an error, `oapimw.Session` returns HTTP 401 rather than falling back to the public role.
 
-The middleware also stores three things on the request context:
-
-1. The resolved `*SessionVariables` (read via `SessionFromContext`).
-2. A *cloned* copy of the request headers (read via `requestcontext.ClientHeadersFromContext` for remote-schema forwarding).
-3. A request-scoped slog logger with the role attached.
-
-`requestcontext` (`internal/requestcontext/`) is the only place these keys are visible. The keys are unexported so external callers can't install wrong-typed values.
+`oapimw.Session` stores the session on the request context and adds the role to the request logger. Handlers read the session with `oapimw.SessionFromContext`. Next, `requestcontext.ClientHeaders` clones the client headers for remote schemas to read with `requestcontext.ClientHeadersFromContext`.
 
 ## Query cache
 
@@ -208,7 +201,7 @@ HTTP state acquisition uses atomic pointer loads and a per-state atomic registra
 | `controller/handlers.go` | HTTP and WebSocket entry, raw-bytes write |
 | `controller/resolve.go` | Pipeline, fast-path detection (`buildRawResponse`) |
 | `controller/querycache.go` | Per-state parsed/validated-query LRU and concurrent miss coalescing |
-| `controller/middleware/session.go` | Auth precedence, session context plumbing |
+| `internal/lib/oapi/middleware/session.go` (repository root) | Auth precedence, session context plumbing |
 | `controller/errors.go` | Standard error responses |
 | `internal/requestcontext/context.go` | Client headers and the resolved session passed from the SQL connector to the PostgreSQL driver for mutations |
 | `internal/lib/lru/lru.go` | Generic LRU implementation |

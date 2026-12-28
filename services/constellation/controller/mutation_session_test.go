@@ -14,8 +14,8 @@ import (
 	gojwt "github.com/golang-jwt/jwt/v5"
 	"github.com/google/go-cmp/cmp"
 
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/controller"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/internal/jwt"
 	"github.com/nhost/nhost/services/constellation/internal/jwt/jwtconfig"
 	"github.com/nhost/nhost/services/constellation/internal/lib/testdb"
@@ -66,7 +66,7 @@ func TestPostgresMutationSessionsHTTP(t *testing.T) {
 
 	auth, token := newMutationSessionJWT(t)
 	router := gin.New()
-	router.Use(middleware.Session(testAdminSecret, auth))
+	router.Use(oapimw.Session(testAdminSecret, auth))
 	router.POST("/graphql", ctrl.HandlerPost)
 
 	tests := []struct {

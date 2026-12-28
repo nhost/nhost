@@ -16,9 +16,9 @@ import (
 	"github.com/nhost/nhost/services/constellation/connector"
 	"github.com/nhost/nhost/services/constellation/connector/memconnector"
 	"github.com/nhost/nhost/services/constellation/controller"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/graph"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 )
 
 const adminSecret = "nhost-admin-secret"
@@ -127,7 +127,8 @@ func buildRemoteRelRouter(
 		gin.Recovery(),
 		oapimw.Tracing(),
 		oapimw.Logger(logger),
-		middleware.Session(adminSecret, nil),
+		oapimw.Session(adminSecret, oapimw.NewNoOpJWTAuthenticator()),
+		requestcontext.ClientHeaders(),
 	)
 	router.POST("/graphql", ctrl.HandlerPost)
 
@@ -154,7 +155,8 @@ func buildRouter(
 		gin.Recovery(),
 		oapimw.Tracing(),
 		oapimw.Logger(logger),
-		middleware.Session(adminSecret, nil),
+		oapimw.Session(adminSecret, oapimw.NewNoOpJWTAuthenticator()),
+		requestcontext.ClientHeaders(),
 	)
 	router.POST("/graphql", ctrl.HandlerPost)
 

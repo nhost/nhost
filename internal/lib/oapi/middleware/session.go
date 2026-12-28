@@ -1,7 +1,3 @@
-// Package middleware extracts a Hasura-style session (role + session variables)
-// from each HTTP request. The precedence is admin secret → JWT → public-role
-// fallback. The extracted session is stored on the request context for later
-// stages and exposed via SessionFromContext.
 package middleware
 
 import (
@@ -14,36 +10,43 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
-	"github.com/nhost/nhost/services/constellation/internal/jwt"
-	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 )
 
-// JWTAuthenticator abstracts JWT authentication so callers can mock it in tests.
-// AuthenticateWithExpiration is part of the contract (not an optional capability)
-// because the WebSocket layer relies on the returned expiry to close
-// JWT-authenticated sockets at token expiry; declaring it here makes that control
-// compile-time enforced for every implementer.
+// SessionResult is the resolved Hasura role and session variables extracted
+// from a successfully validated JWT.
+type SessionResult struct {
+	// Role is the value of the x-hasura-default-role claim, or the value of
+	// the X-Hasura-Role header when a role override is supplied and present
+	// in x-hasura-allowed-roles.
+	Role string
+	// Variables holds every x-hasura-* claim from the JWT (keys lowercased,
+	// non-prefixed claims filtered out). Always includes "x-hasura-role".
+	Variables map[string]any
+}
+
+// JWTAuthenticator resolves a session from a JWT, returning a nil result and
+// no error if no token was found. AuthenticateWithExpiration also returns the
+// token expiry so long-lived connections can close when the token expires.
 //
 //go:generate mockgen -package mock -destination mock/jwt_authenticator.go . JWTAuthenticator
 type JWTAuthenticator interface {
-	Authenticate(headers http.Header, roleOverride string) (*jwt.SessionResult, error)
+	Authenticate(headers http.Header, roleOverride string) (*SessionResult, error)
 	AuthenticateWithExpiration(
 		headers http.Header, roleOverride string,
-	) (*jwt.SessionResult, *time.Time, error)
+	) (*SessionResult, *time.Time, error)
 }
 
 // noOpJWTAuthenticator implements JWTAuthenticator by always returning
 // (nil, nil), meaning no token was found. Useful when JWT auth is disabled.
 type noOpJWTAuthenticator struct{}
 
-func (noOpJWTAuthenticator) Authenticate(http.Header, string) (*jwt.SessionResult, error) {
+func (noOpJWTAuthenticator) Authenticate(http.Header, string) (*SessionResult, error) {
 	return nil, nil //nolint:nilnil // (nil, nil) is the documented "no token found" signal of JWTAuthenticator
 }
 
 func (noOpJWTAuthenticator) AuthenticateWithExpiration(
 	http.Header, string,
-) (*jwt.SessionResult, *time.Time, error) {
+) (*SessionResult, *time.Time, error) {
 	return nil, nil, nil
 }
 
@@ -51,8 +54,8 @@ func (noOpJWTAuthenticator) AuthenticateWithExpiration(
 // Use this when JWT authentication is disabled and callers should fall through
 // to the public role.
 //
-// concrete type is unexported; callers consume only the interface.
-func NewNoOpJWTAuthenticator() JWTAuthenticator { //nolint:ireturn,nolintlint
+//nolint:ireturn // Callers only need the interface, not its private implementation.
+func NewNoOpJWTAuthenticator() JWTAuthenticator {
 	return noOpJWTAuthenticator{}
 }
 
@@ -63,11 +66,8 @@ type sessionCtxKey struct{}
 // Role; downstream code can rely on either. ExpiresAt is set only for JWT-backed
 // sessions and is nil for admin-secret and public-role sessions.
 //
-// IsAdminSecret records the credential source, not the resolved role: it is
-// true iff the request presented a valid X-Hasura-Admin-Secret. A JWT whose
-// default-role claim is "admin" still yields IsAdminSecret=false. The
-// AdminSecret OpenAPI security scheme gates on this field so a JWT cannot
-// satisfy an admin-secret-only operation.
+// IsAdminSecret records whether the request presented a valid X-Hasura-Admin-Secret,
+// regardless of role overrides. A JWT with the admin role does not set it.
 type SessionVariables struct {
 	Role          string
 	Variables     map[string]any
@@ -84,8 +84,7 @@ const (
 	adminRole  = "admin"
 )
 
-// SessionFromContext returns the SessionVariables previously stored on ctx by
-// the Session middleware, or nil if none is set.
+// SessionFromContext returns the session stored on ctx, or nil if none is set.
 func SessionFromContext(ctx context.Context) *SessionVariables {
 	session, ok := ctx.Value(sessionCtxKey{}).(*SessionVariables)
 	if !ok {
@@ -95,7 +94,8 @@ func SessionFromContext(ctx context.Context) *SessionVariables {
 	return session
 }
 
-func sessionToContext(ctx context.Context, session *SessionVariables) context.Context {
+// SessionToContext stores an already resolved session without validating it.
+func SessionToContext(ctx context.Context, session *SessionVariables) context.Context {
 	return context.WithValue(ctx, sessionCtxKey{}, session)
 }
 
@@ -177,7 +177,7 @@ func extractAdminSession(headers http.Header) *SessionVariables {
 // HTTP 401 on JWT errors.
 func Session(adminSecret string, jwtAuth JWTAuthenticator) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		logger := oapimw.LoggerFromContext(ctx.Request.Context())
+		logger := LoggerFromContext(ctx.Request.Context())
 
 		session, err := ExtractSession(adminSecret, jwtAuth, ctx.Request.Header)
 		if err != nil {
@@ -188,9 +188,8 @@ func Session(adminSecret string, jwtAuth JWTAuthenticator) gin.HandlerFunc {
 			return
 		}
 
-		newCtx := sessionToContext(ctx.Request.Context(), session)
-		newCtx = requestcontext.ClientHeadersToContext(newCtx, ctx.Request.Header.Clone())
-		newCtx = oapimw.AddLoggerAttrs(
+		newCtx := SessionToContext(ctx.Request.Context(), session)
+		newCtx = AddLoggerAttrs(
 			newCtx,
 			slog.Group("session", slog.String("role", session.Role)),
 		)

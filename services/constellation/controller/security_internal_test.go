@@ -15,8 +15,8 @@ import (
 	"github.com/gin-gonic/gin"
 	gojwt "github.com/golang-jwt/jwt/v5"
 	sharedoapi "github.com/nhost/nhost/internal/lib/oapi"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/api"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/internal/hasuraproxy"
 	"github.com/nhost/nhost/services/constellation/internal/jwt"
 	"github.com/nhost/nhost/services/constellation/internal/jwt/jwtconfig"
@@ -29,7 +29,7 @@ func buildMetadataRouterWithJWTAuth(
 	t *testing.T,
 	proxy http.Handler,
 	source metadata.Source,
-	jwtAuth middleware.JWTAuthenticator,
+	jwtAuth oapimw.JWTAuthenticator,
 ) http.Handler {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
@@ -37,7 +37,7 @@ func buildMetadataRouterWithJWTAuth(
 	router := gin.New()
 	router.ContextWithFallback = true
 
-	router.Use(middleware.Session(testAdminSecret, jwtAuth))
+	router.Use(oapimw.Session(testAdminSecret, jwtAuth))
 
 	ctrl := &Controller{
 		adminSecret: testAdminSecret,
@@ -150,7 +150,7 @@ func TestAdminSecretSchemeAcceptsAdminSecretWithRoleOverride(t *testing.T) {
 	router := buildMetadataRouterWithJWTAuth(
 		t, nil,
 		&stubMetadataSource{hasura: []byte(`{"version":3,"sources":[]}`), version: 1},
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 	)
 
 	req := httptest.NewRequest(
@@ -197,7 +197,7 @@ func TestMetadataAcceptsBulkArrayArgs(t *testing.T) {
 
 	router := buildMetadataRouterWithJWTAuth(
 		t, proxy, nil,
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 	)
 
 	front := httptest.NewServer(router)
@@ -267,7 +267,7 @@ func TestMetadataExportProxiesWhenUpstreamConfigured(t *testing.T) {
 			hasura:  []byte(`{"version":3,"sources":[]}`),
 			version: 1,
 		},
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 	)
 
 	front := httptest.NewServer(router)
@@ -323,7 +323,7 @@ func TestMetadataAcceptsExportWithoutArgs(t *testing.T) {
 			hasura:  []byte(`{"version":3,"sources":[]}`),
 			version: 1,
 		},
-		middleware.NewNoOpJWTAuthenticator(),
+		oapimw.NewNoOpJWTAuthenticator(),
 	)
 
 	req := httptest.NewRequest(
@@ -353,7 +353,7 @@ func TestMetadataAcceptsExportWithoutArgs(t *testing.T) {
 func sessionContext(
 	t *testing.T,
 	adminSecret string,
-	jwtAuth middleware.JWTAuthenticator,
+	jwtAuth oapimw.JWTAuthenticator,
 	headers http.Header,
 ) context.Context {
 	t.Helper()
@@ -370,7 +370,7 @@ func sessionContext(
 	ginCtx, _ := gin.CreateTestContext(rec)
 	ginCtx.Request = req
 
-	middleware.Session(adminSecret, jwtAuth)(ginCtx)
+	oapimw.Session(adminSecret, jwtAuth)(ginCtx)
 
 	if ginCtx.IsAborted() {
 		t.Fatalf("Session middleware aborted unexpectedly (status %d)", rec.Code)
@@ -382,7 +382,7 @@ func sessionContext(
 }
 
 // emptyGinContext returns a context that has a *gin.Context but no resolved
-// session — i.e. NewAuthFunc was invoked without middleware.Session running
+// session — i.e. NewAuthFunc was invoked without oapimw.Session running
 // first. Used to exercise the "no session resolved" branch.
 func emptyGinContext(t *testing.T) context.Context {
 	t.Helper()
@@ -442,7 +442,7 @@ func TestNewAuthFunc(t *testing.T) {
 				return sessionContext(
 					t,
 					adminCredential,
-					middleware.NewNoOpJWTAuthenticator(),
+					oapimw.NewNoOpJWTAuthenticator(),
 					http.Header{
 						"X-Hasura-Admin-Secret": {adminCredential},
 					},
@@ -459,7 +459,7 @@ func TestNewAuthFunc(t *testing.T) {
 				return sessionContext(
 					t,
 					adminCredential,
-					middleware.NewNoOpJWTAuthenticator(),
+					oapimw.NewNoOpJWTAuthenticator(),
 					http.Header{
 						"X-Hasura-Admin-Secret": {adminCredential},
 						"X-Hasura-Role":         {"user"},
@@ -490,7 +490,7 @@ func TestNewAuthFunc(t *testing.T) {
 				return sessionContext(
 					t,
 					adminCredential,
-					middleware.NewNoOpJWTAuthenticator(),
+					oapimw.NewNoOpJWTAuthenticator(),
 					http.Header{},
 				)
 			},
@@ -518,7 +518,7 @@ func TestNewAuthFunc(t *testing.T) {
 				return sessionContext(
 					t,
 					adminCredential,
-					middleware.NewNoOpJWTAuthenticator(),
+					oapimw.NewNoOpJWTAuthenticator(),
 					http.Header{
 						"X-Hasura-Admin-Secret": {adminCredential},
 					},
@@ -535,7 +535,7 @@ func TestNewAuthFunc(t *testing.T) {
 				return sessionContext(
 					t,
 					adminCredential,
-					middleware.NewNoOpJWTAuthenticator(),
+					oapimw.NewNoOpJWTAuthenticator(),
 					http.Header{},
 				)
 			},
@@ -551,7 +551,7 @@ func TestNewAuthFunc(t *testing.T) {
 				return sessionContext(
 					t,
 					adminCredential,
-					middleware.NewNoOpJWTAuthenticator(),
+					oapimw.NewNoOpJWTAuthenticator(),
 					http.Header{
 						"X-Hasura-Admin-Secret": {adminCredential},
 					},

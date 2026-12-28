@@ -6,7 +6,7 @@ import (
 	"github.com/getkin/kin-openapi/openapi3filter"
 
 	"github.com/nhost/nhost/internal/lib/oapi"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 )
 
 const (
@@ -17,7 +17,7 @@ const (
 // NewAuthFunc returns an openapi3filter.AuthenticationFunc that authorizes
 // requests against the per-operation `security:` block declared in the spec.
 //
-// It does NOT verify credentials itself — middleware.Session must run first
+// It does NOT verify credentials itself — oapimw.Session must run first
 // to resolve the request into a SessionVariables on the context. This
 // function only checks whether the resolved session satisfies the spec's
 // declared scheme(s). AND/OR/anonymous semantics are handled by
@@ -45,7 +45,7 @@ func NewAuthFunc() openapi3filter.AuthenticationFunc {
 			}
 		}
 
-		session := middleware.SessionFromContext(ctx)
+		session := oapimw.SessionFromContext(ctx)
 		if session == nil {
 			return &oapi.AuthenticatorError{
 				Scheme:  input.SecuritySchemeName,

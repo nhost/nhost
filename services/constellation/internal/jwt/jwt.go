@@ -6,8 +6,7 @@
 // Authenticator is the entry point: each request runs through every
 // configured secretValidator until one verifies the token; the matching
 // claimsExtractor then materialises the role and the x-hasura-* session
-// variables. controller/middleware uses the result to populate the request
-// session.
+// variables for the shared session middleware.
 //
 // The operator-facing configuration types (Secret, Algorithm, HeaderConfig,
 // ParseConfig, …) live in the sibling [jwtconfig] subpackage so this package's
@@ -23,6 +22,7 @@ import (
 	"time"
 
 	"github.com/MicahParks/keyfunc/v3"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/internal/jwt/jwtconfig"
 )
 
@@ -34,17 +34,8 @@ import (
 // and report an actionable "configure a JWT secret" message.
 var ErrNoSecrets = errors.New("no secrets configured")
 
-// SessionResult is the resolved Hasura role and session variables extracted
-// from a successfully validated JWT.
-type SessionResult struct {
-	// Role is the value of the x-hasura-default-role claim, or the value of
-	// the X-Hasura-Role header when a role override is supplied and present
-	// in x-hasura-allowed-roles.
-	Role string
-	// Variables holds every x-hasura-* claim from the JWT (keys lowercased,
-	// non-prefixed claims filtered out). Always includes "x-hasura-role".
-	Variables map[string]any
-}
+// SessionResult is the session returned by the shared JWTAuthenticator interface.
+type SessionResult = oapimw.SessionResult
 
 // Authenticator validates JWT tokens using one or more secret configurations.
 //

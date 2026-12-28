@@ -19,10 +19,10 @@ import (
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/api"
 	"github.com/nhost/nhost/services/constellation/controller"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/internal/hasuraproxy"
 	"github.com/nhost/nhost/services/constellation/internal/jwt"
 	"github.com/nhost/nhost/services/constellation/internal/jwt/jwtconfig"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 	"github.com/nhost/nhost/services/constellation/metadata"
 	"github.com/nhost/nhost/services/constellation/metadata/source"
 	"github.com/urfave/cli/v3"
@@ -343,7 +343,7 @@ func getRouter(
 	ctx context.Context,
 	cmd *cli.Command,
 	ctrl *controller.Controller,
-	jwtAuth middleware.JWTAuthenticator,
+	jwtAuth oapimw.JWTAuthenticator,
 	hasuraProxy http.Handler,
 	logger *slog.Logger,
 ) (*gin.Engine, error) {
@@ -368,11 +368,11 @@ func getRouter(
 		return nil, fmt.Errorf("failed to create router: %w", err)
 	}
 
-	// Session is service-specific middleware that must run after the shared
-	// logger/tracing middleware (so it can enrich the request logger) and before
-	// per-route OpenAPI validation (so NewAuthFunc can authorize against the
-	// resolved session).
-	router.Use(middleware.Session(cmd.String(flagAdminSecret), jwtAuth)) //nolint:contextcheck
+	// Resolve the session after logging starts and before OpenAPI authorization.
+	router.Use(
+		oapimw.Session(cmd.String(flagAdminSecret), jwtAuth), //nolint:contextcheck
+		requestcontext.ClientHeaders(),
+	)
 
 	proxyBodyLimit := cmd.Int64(flagHasuraProxyRequestBodyLimitBytes)
 
@@ -554,7 +554,7 @@ func runServer(
 	ctx context.Context,
 	cmd *cli.Command,
 	ctrl *controller.Controller,
-	jwtAuth middleware.JWTAuthenticator,
+	jwtAuth oapimw.JWTAuthenticator,
 	hasuraProxy http.Handler,
 	logger *slog.Logger,
 ) error {
