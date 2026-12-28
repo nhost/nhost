@@ -373,7 +373,7 @@ func TestComputedScalarQuerySelections(t *testing.T) {
 		},
 		{
 			"function",
-			`query { items_from_function(where:{id:{_eq:1}}) { item_label item_score } }`,
+			`query { cf_select_items_from_function(where:{id:{_eq:1}}) { item_label item_score } }`,
 			[]any{map[string]any{"item_label": "first", "item_score": float64(12.5)}},
 		},
 		{
