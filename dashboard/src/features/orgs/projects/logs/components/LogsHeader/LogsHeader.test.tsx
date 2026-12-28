@@ -67,6 +67,13 @@ describe('LogsHeader', () => {
     const user = new TestUserEvent();
     render(
       <LogsHeader
+        filters={{
+          from: '2026-01-05T00:00:00Z',
+          to: '2026-01-05T00:15:00Z',
+          interval: 15,
+          service: '__all__',
+          regexFilter: '',
+        }}
         loading={false}
         onSubmitFilterValues={onSubmitMock}
         onRefetch={onRefetchMock}

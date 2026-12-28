@@ -1,4 +1,5 @@
 import { Code } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import type { ReactElement } from 'react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -8,15 +9,27 @@ import { FunctionsBrowserSidebar } from '@/features/orgs/projects/serverless-fun
 import { useGetNhostFunctions } from '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions';
 import { FunctionsArea } from '@/features/orgs/projects/serverless-functions/layout';
 
+function LoadingFunctions() {
+  return (
+    <div className="flex h-full items-center justify-center">
+      <Spinner />
+    </div>
+  );
+}
+
+const FunctionsQuickstart = dynamic(
+  () =>
+    import(
+      '@/features/orgs/projects/serverless-functions/components/FunctionsQuickstart'
+    ),
+  { loading: LoadingFunctions },
+);
+
 export default function FunctionsPage() {
   const { data: functions, loading, error } = useGetNhostFunctions();
 
   if (loading) {
-    return (
-      <div className="flex h-full justify-center">
-        <Spinner />
-      </div>
-    );
+    return <LoadingFunctions />;
   }
 
   if (error) {
@@ -29,14 +42,8 @@ export default function FunctionsPage() {
     );
   }
 
-  if (Array.isArray(functions) && functions.length === 0) {
-    return (
-      <EmptyState
-        icon={Code}
-        title="Functions"
-        description="No functions have been deployed yet."
-      />
-    );
+  if (functions.length === 0) {
+    return <FunctionsQuickstart />;
   }
 
   return (
