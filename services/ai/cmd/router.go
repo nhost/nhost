@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/gqlgo/gqlgenc/clientv2"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/ai/autoai"
 	"github.com/nhost/nhost/services/ai/hasura"
 	"github.com/urfave/cli/v2"
@@ -117,6 +118,7 @@ func getRouter(
 		cCtx.String(flagPathPrefix),
 		cCtx.App.Version,
 		cCtx.String(flagAIWebhookSecret),
+		cCtx.String(flagHasuraGraphqlAdminSecret),
 		cCtx.StringSlice(flagAllowCORSOrigin),
 		&webhookHandler{
 			autoAI:     autoAI,
@@ -129,7 +131,7 @@ func getRouter(
 }
 
 func setupRouter(
-	pathPrefix, version, webhookSecret string,
+	pathPrefix, version, webhookSecret, adminSecret string,
 	allowedOrigins []string,
 	webhooks *webhookHandler,
 	agentService agentHandlers,
@@ -163,8 +165,10 @@ func setupRouter(
 		c.JSON(http.StatusOK, gin.H{"version": version})
 	})
 
-	apiRoot.POST("/agents/sessions/:sessionID/messages", agentService.HandleStreamMessage)
-	apiRoot.POST("/agents/sessions/:sessionID/approve-tools", agentService.HandleApproveTools)
+	agentRoutes := apiRoot.Group("/agents")
+	agentRoutes.Use(oapimw.Session(adminSecret, oapimw.NewNoOpJWTAuthenticator()))
+	agentRoutes.POST("/sessions/:sessionID/messages", agentService.HandleStreamMessage)
+	agentRoutes.POST("/sessions/:sessionID/approve-tools", agentService.HandleApproveTools)
 
 	webhookRoutes := apiRoot.Group("/webhooks")
 	webhookRoutes.Use(needsWebhookSecret(webhookSecret))

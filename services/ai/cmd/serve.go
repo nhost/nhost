@@ -295,7 +295,6 @@ func serve(cCtx *cli.Context) error { //nolint:funlen
 		agentProviders,
 		buildAgentToolConfig(cCtx),
 		cCtx.String(flagAIBaseURL),
-		cCtx.String(flagHasuraGraphqlAdminSecret),
 		cCtx.String(flagNhostGraphqlURL),
 	)
 

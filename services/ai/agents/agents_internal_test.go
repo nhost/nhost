@@ -21,7 +21,6 @@ func TestNewServiceAllowsEmptyRegistryAndClonesConfiguredRegistry(t *testing.T) 
 		input,
 		ToolConfig{BraveKey: "", TavilyKey: ""},
 		"http://ai.test",
-		"admin-secret",
 		"http://hasura.test/v1/graphql",
 	)
 	if service == nil {
@@ -40,7 +39,6 @@ func TestNewServiceAllowsEmptyRegistryAndClonesConfiguredRegistry(t *testing.T) 
 		nil,
 		ToolConfig{BraveKey: "", TavilyKey: ""},
 		"http://ai.test",
-		"admin-secret",
 		"http://hasura.test/v1/graphql",
 	)
 	if emptyService == nil {

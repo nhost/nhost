@@ -76,7 +76,6 @@ type Service struct {
 	providers   provider.Registry
 	tools       ToolConfig
 	baseURL     string
-	adminSecret string
 	graphqlURL  string
 	lockSession sessionLocker
 }
@@ -92,7 +91,6 @@ func NewService(
 	providers provider.Registry,
 	tools ToolConfig,
 	baseURL string,
-	adminSecret string,
 	hasuraURL string,
 ) *Service {
 	authClient := hasura.NewClient(
@@ -111,7 +109,6 @@ func NewService(
 		providers:   maps.Clone(providers),
 		tools:       tools,
 		baseURL:     baseURL,
-		adminSecret: adminSecret,
 		graphqlURL:  hasuraURL,
 		lockSession: nil,
 	}

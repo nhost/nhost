@@ -2,7 +2,6 @@ package agents
 
 import (
 	"context"
-	"crypto/subtle"
 	"errors"
 	"net/http"
 	"strings"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gqlgo/gqlgenc/clientv2"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 )
 
 var errForbidden = errors.New("forbidden")
@@ -17,14 +17,9 @@ var errForbidden = errors.New("forbidden")
 const authorizeTimeout = 10 * time.Second
 
 func (s *Service) authorizeRequest(c *gin.Context, sessionID string) error {
-	adminSecret := c.GetHeader("X-Hasura-Admin-Secret")
-	role := c.GetHeader("X-Hasura-Role")
-	// Only bypass when the caller is acting as admin. If X-Hasura-Role is set
-	// to a non-admin role, Hasura's contract is to impersonate that role and
-	// apply its permissions, so fall through and let Hasura evaluate.
-	if s.adminSecret != "" &&
-		subtle.ConstantTimeCompare([]byte(adminSecret), []byte(s.adminSecret)) == 1 &&
-		(role == "" || role == "admin") {
+	// Hasura must evaluate permissions when the admin impersonates another role.
+	session := oapimw.SessionFromContext(c.Request.Context())
+	if session != nil && session.IsAdminSecret && session.Role == "admin" {
 		return nil
 	}
 
