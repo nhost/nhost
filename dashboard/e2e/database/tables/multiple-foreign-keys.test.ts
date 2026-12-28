@@ -161,18 +161,18 @@ test('should create table with multiple foreign keys, then edit by removing one 
   await expect(
     page.getByText(`public.${firstRefTableName}.id`, { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText(`public.${secondRefTableName}.id`, { exact: true }),
-  ).toBeVisible();
+  const secondReference = page.getByText(`public.${secondRefTableName}.id`, {
+    exact: true,
+  });
+  await expect(secondReference).toBeVisible();
 
+  // Postgres can return the foreign keys in either order.
   await page
-    .getByRole('button', { name: /add foreign key/i })
-    .scrollIntoViewIfNeeded();
-
-  await page.getByText('Delete', { exact: true }).nth(1).click();
-  await expect(
-    page.getByText(`public.${secondRefTableName}.id`, { exact: true }),
-  ).not.toBeVisible();
+    .locator('section > div')
+    .filter({ has: secondReference })
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click();
+  await expect(secondReference).not.toBeVisible();
 
   await page.getByRole('button', { name: /add foreign key/i }).click();
 
@@ -206,9 +206,7 @@ test('should create table with multiple foreign keys, then edit by removing one 
   await expect(
     page.getByText(`public.${thirdRefTableName}.id`, { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText(`public.${secondRefTableName}.id`, { exact: true }),
-  ).not.toBeVisible();
+  await expect(secondReference).not.toBeVisible();
 
   await page.getByRole('button', { name: /save/i }).click();
 
