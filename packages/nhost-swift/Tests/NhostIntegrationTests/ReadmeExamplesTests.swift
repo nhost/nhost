@@ -78,7 +78,15 @@ final class ReadmeExamplesTests: XCTestCase {
             )
         )
 
-        let cachedNhost = createClient(
+        XCTAssertEqual(
+            nhost.serviceURLs.auth.absoluteString,
+            "https://my-project.auth.eu-central-1.nhost.run/v1"
+        )
+        XCTAssertEqual(local.serviceURLs.auth.absoluteString, "http://localhost:1337/v1")
+    }
+
+    func testReadmeCacheConfigurationExample() {
+        let nhost = createClient(
             NhostClientOptions(
                 subdomain: "my-project",
                 region: "eu-central-1",
@@ -87,12 +95,7 @@ final class ReadmeExamplesTests: XCTestCase {
         )
 
         XCTAssertEqual(
-            nhost.serviceURLs.auth.absoluteString,
-            "https://my-project.auth.eu-central-1.nhost.run/v1"
-        )
-        XCTAssertEqual(local.serviceURLs.auth.absoluteString, "http://localhost:1337/v1")
-        XCTAssertEqual(
-            cachedNhost.serviceURLs.graphql.absoluteString,
+            nhost.serviceURLs.graphql.absoluteString,
             "https://my-project.graphql.eu-central-1.nhost.run/v1"
         )
     }
@@ -114,7 +117,9 @@ final class ReadmeExamplesTests: XCTestCase {
         )
 
         let session = signUp.body.session
-        print("signed in with token expiring in \(session?.accessTokenExpiresIn ?? 0)s")
+        if let session {
+            print("Access token expires in \(session.accessTokenExpiresIn)s")
+        }
 
         let stored = try await nhost.getUserSession()
         let defaultRole = stored?.decodedToken.hasuraClaims?["x-hasura-default-role"]?.stringValue
@@ -123,6 +128,20 @@ final class ReadmeExamplesTests: XCTestCase {
         XCTAssertNotNil(session)
         XCTAssertEqual(defaultRole, "user")
         XCTAssertFalse(userID.isEmpty)
+
+        try await nhost.clearSession()
+        let signIn = try await nhost.auth.signInEmailPassword(
+            body: AuthSignInEmailPasswordRequest(email: email, password: password)
+        )
+
+        if signIn.body.session != nil {
+            let profile = try await nhost.auth.getUser()
+            print(profile.body.displayName)
+        } else if signIn.body.mfa != nil {
+            print("Enter your authenticator code")
+        }
+
+        XCTAssertEqual(signIn.body.session?.user?.id, userID)
     }
 
     func testReadmeGraphQLAndPolicyExamples() async throws {
@@ -364,9 +383,11 @@ final class ReadmeExamplesTests: XCTestCase {
             verified += 1
         }
 
-        XCTAssertEqual(verified, 15, "README executable Swift block count changed unexpectedly")
+        XCTAssertEqual(verified, 16, "README executable Swift block count changed unexpectedly")
     }
+}
 
+extension ReadmeExamplesTests {
     private struct ReadmeUserRow: Decodable, Sendable {
         let id: String
     }

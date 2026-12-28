@@ -1,13 +1,14 @@
 # Nhost Swift SDK
 
-Swift 6 SDK for Nhost applications. The package exposes the public SwiftPM
-module `Nhost`, generated Auth and Storage REST clients, session management,
-GraphQL and Functions clients, and portable test/runtime helpers.
+Use the `Nhost` module to sign users in, run GraphQL queries and mutations,
+manage files, and call serverless functions from Swift. The SDK supports
+Swift 6 on iOS 15, macOS 12, tvOS 15, watchOS 8, and Linux.
 
 ## Installation
 
-Add the package from a checkout of this repository while registry publishing is
-out of scope:
+In Xcode, add `packages/nhost-swift` from a checkout of this repository as a
+local package and select the `Nhost` library. With Swift Package Manager, add
+the dependency to your app's `Package.swift`:
 
 ```swift
 // swift-tools-version: 6.0
@@ -30,21 +31,9 @@ let package = Package(
 )
 ```
 
-In this repository, use the Nix workflow as the source of truth:
+## Quick start
 
-```sh
-make -C packages/nhost-swift check
-nix develop .#nhost-swift -c swift build
-nix develop .#nhost-swift -c swift test --disable-swift-testing
-```
-
-The package declares iOS 15, macOS 12, tvOS 15, and watchOS 8. The portable
-check runs with the Nix-provided Swift 6 toolchain on Linux; Apple destination
-builds run in supplementary CI.
-
-## Create a client
-
-Create a client from a Nhost project subdomain and region:
+Create one client with your project's subdomain and region:
 
 ```swift
 import Foundation
@@ -58,7 +47,44 @@ let nhost = createClient(
 )
 ```
 
-For local development or custom deployments, pass service URLs explicitly:
+In an `async throws` context, pass `email` and `password` from your sign-in form.
+The client stores the session and attaches the access token to the profile
+request. For an [unsigned macOS executable](#unsigned-macos-executables),
+configure session storage before signing in.
+
+```swift
+let signIn = try await nhost.auth.signInEmailPassword(
+    body: AuthSignInEmailPasswordRequest(email: email, password: password)
+)
+
+if signIn.body.session != nil {
+    let profile = try await nhost.auth.getUser()
+    print(profile.body.displayName)
+} else if signIn.body.mfa != nil {
+    print("Enter your authenticator code")
+}
+```
+
+## Modules and documentation
+
+See the [Swift SDK reference](https://docs.nhost.io/reference/swift/nhost-swift/main)
+for client options and examples. The [API reference](https://docs.nhost.io/reference/swift/nhost-swift/api/client)
+lists the public declarations and links to parameter and return types.
+
+| Module | Examples |
+| --- | --- |
+| [Auth](https://docs.nhost.io/reference/swift/nhost-swift/auth) | Sign-up, MFA, provider redirects, PKCE, and sign-out |
+| [Functions](https://docs.nhost.io/reference/swift/nhost-swift/functions) | JSON, text, and binary responses |
+| [GraphQL](https://docs.nhost.io/reference/swift/nhost-swift/graphql) | Typed queries, mutations, and partial results |
+| [GraphQL cache](https://docs.nhost.io/reference/swift/nhost-swift/graphql-cache) | Offline reads, stale while revalidate, and invalidation |
+| [Storage](https://docs.nhost.io/reference/swift/nhost-swift/storage) | Multipart uploads, streaming from disk, and conditional downloads |
+| [Sessions](https://docs.nhost.io/reference/swift/nhost-swift/session) | Session changes, Keychain access, and app extensions |
+| [Fetch](https://docs.nhost.io/reference/swift/nhost-swift/fetch) | Middleware, bounded responses, errors, and test transports |
+
+## Create a client
+
+Use `createClient()` for the default local Nhost URLs. For custom deployments,
+override individual service URLs:
 
 ```swift
 let local = createClient(
@@ -103,7 +129,10 @@ Generated Auth methods return `NhostResponse<T>`, preserving status and headers
 alongside the decoded body. Request header names are canonicalized to lowercase;
 response dictionaries preserve transport-provided spelling, so use
 `response.header(named:)` for HTTP-compliant case-insensitive lookup.
-(`signInEmailPassword` works the same way for existing users.)
+
+Unlike the [sign-in example](#quick-start), the following example creates an
+account. If email verification is required, Auth can return a successful
+response without a session.
 
 ```swift
 let email = "ada-\(UUID().uuidString.lowercased())@example.com"
@@ -121,17 +150,20 @@ let signUp = try await nhost.auth.signUpEmailPassword(
 )
 
 let session = signUp.body.session
-print("signed in with token expiring in \(session?.accessTokenExpiresIn ?? 0)s")
+if let session {
+    print("Access token expires in \(session.accessTokenExpiresIn)s")
+}
 
 let stored = try await nhost.getUserSession()
 let defaultRole = stored?.decodedToken.hasuraClaims?["x-hasura-default-role"]?.stringValue
 let userID = session?.user?.id ?? ""
 ```
 
-`createClient` stores Auth responses in the configured session store, refreshes
-sessions before service requests, and attaches `Authorization: Bearer <token>`
-unless a request already has an Authorization header. Explicit refresh uses
-`try await nhost.refreshSession(marginSeconds:)`; it returns `nil` only when no
+`createClient` stores sessions returned by Auth. Before ordinary service
+requests it refreshes tokens within 60 seconds of expiry by default and adds
+`Authorization: Bearer <token>` unless the request already has that header.
+Use `try await nhost.refreshSession()` to check explicitly or pass
+`marginSeconds: 0` to force refresh. The call returns `nil` only when no
 session is stored and otherwise returns the current or rotated session. Session
 storage/coordination failures, cancellation, non-transient Auth failures, and
 refresh failures for an expired access token throw and prevent the downstream
@@ -239,11 +271,12 @@ partial `data` value.
 The GraphQL cache is an opt-in, persistent cache of complete raw query response
 bodies. It is not a normalized entity cache: overlapping queries are independent,
 and mutations and subscriptions are never cached or invalidated automatically.
-Enable it when constructing a client; existing calls remain `.networkOnly` by
-default even after configuration:
+Use this configuration **instead of** the quick start client. Sign in and run
+the following examples on this same client. Calls without a cache policy stay
+`.networkOnly`: they neither read nor populate the GraphQL cache.
 
 ```swift
-let cachedNhost = createClient(
+let nhost = createClient(
     NhostClientOptions(
         subdomain: "my-project",
         region: "eu-central-1",
@@ -292,7 +325,7 @@ endpoint, operation, query, or variables isolation.
 For example, if a client configures a 5-minute freshness TTL and a **7-day
 additional stale interval**:
 
-| Age since last write | `.cacheOnly` (default) | `.cacheOnly` with `maximumAge: 300` |
+| Age since last write | `.cacheOnly` without `maximumAge` | `.cacheOnly` with `maximumAge: 300` |
 | -------------------- | ---------------------- | ----------------------------------- |
 | 2 minutes            | Returns it             | Returns it                          |
 | 1 day                | Returns it             | Throws `GraphQLCacheError.expired`   |
@@ -355,8 +388,9 @@ an unavailable cache setup and retain legacy network behavior.
 
 `.networkFirst` never serves fallback for cancellation, HTTP responses (including
 401/403), invalid responses, encoding/decoding failures, or
-`GraphQLExecutionError`; only `FetchError.transport` is eligible. If cache
-fallback also fails, the original transport error remains primary. Cache reads
+`GraphQLExecutionError`; only `FetchError.transport` is eligible. A cache miss
+or store failure preserves the original transport error. Cancellation and a
+confirmed authorization change take precedence during fallback. Cache reads
 re-decode the raw body with the decoder supplied to the current call. An
 incompatible entry is evicted; recoverable policies continue to the network.
 
@@ -817,6 +851,17 @@ Use `user.metadata ?? [:]` if your app treats missing metadata as an empty map.
 - GraphQL and Functions response decoders are intentionally neutral by default.
   Pass `decoder: { NhostJSON.restDecoder }` only when your own response model is
   known to use the generated REST date format.
+
+## Build and test the SDK
+
+From the repository root, run the Linux Nix check or use the Swift dev shell
+for a direct build and unit tests. Apple CI also builds each Apple destination.
+
+```sh
+make -C packages/nhost-swift check
+nix develop .#nhost-swift -c swift build --package-path packages/nhost-swift
+nix develop .#nhost-swift -c swift test --package-path packages/nhost-swift --disable-swift-testing --filter NhostTests
+```
 
 ## Integration tests
 

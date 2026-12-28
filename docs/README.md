@@ -236,12 +236,28 @@ result:
 | ---------------------------------------------------------------- | ---------------------------------------------------- |
 | CLI command tree (`cli/`; see `internal/lib/clidocs`)            | `reference/cli/commands.mdx`                         |
 | `packages/nhost-js` (TypeDoc)                                    | `reference/javascript/nhost-js/**`                   |
+| `packages/nhost-swift` (Swift symbol graph)                      | `reference/swift/nhost-swift/api/**`                 |
 | OpenAPI schemas (auth, storage)                                  | `src/schemas/*.yaml`, `public/openapi/*.{yaml,json}` |
 | Cloud GraphQL schema (`cli/mcp/resources/cloud_schema*.graphql`) | `public/graphql/*.graphql`                           |
 | PostgreSQL extension manifest (`services/postgres/plugins.md`)   | `products/database/extensions.mdx`                   |
 
 Run it in the docs Nix dev shell (`nix develop .#docs`, which provides the `cli` binary)
 on Linux — the TypeDoc/OpenAPI steps use GNU `sed`, which misbehaves on macOS.
+
+### Swift API reference
+
+From the repository root, run `nix develop .#docs -c pnpm --dir docs generate:swift`
+to rebuild just the Swift reference. Commit the generated Markdown. To check for
+drift without writing files, append `--check`.
+
+SwiftPM emits a symbol graph for the `Nhost` target. Edit signatures, documentation
+comments, and fenced Swift examples in the SDK, not in the generated pages. Keep
+the guides one directory above `api/` for workflows that span multiple calls.
+
+Linux generates the shared pages and keeps the committed `api/apple.md`. Run the
+command on macOS with Xcode to include the Keychain and bounded transport APIs.
+The Linux docs check verifies the shared pages. The Apple SwiftPM job checks
+all pages. Neither the site build nor the preview server needs Swift.
 
 ### Testing the CLI reference generator
 

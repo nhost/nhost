@@ -48,6 +48,15 @@ public struct GraphQLCacheHandle: Sendable {
     /// count. Endpoint, user identifier, operation name, namespace, and tag are
     /// hashed internally before reaching the store. An empty filter removes all
     /// entries. Explicit failures are reported and thrown.
+    ///
+    /// - Parameter filter: The entries to remove. A tag matches any entry with that tag.
+    /// - Returns: The number of entries removed.
+    ///
+    /// ```swift
+    /// let removed = try await nhost.graphql.cache.invalidate(
+    ///     GraphQLCacheInvalidationFilter(scope: .current, tag: "files")
+    /// )
+    /// ```
     @discardableResult
     public func invalidate(
         _ filter: GraphQLCacheInvalidationFilter = GraphQLCacheInvalidationFilter()

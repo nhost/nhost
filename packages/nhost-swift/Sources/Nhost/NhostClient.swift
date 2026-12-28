@@ -388,6 +388,16 @@ public func createNhostClient(_ options: NhostClientOptions = NhostClientOptions
 /// endpoints are persisted, and the stored access token is attached as a Bearer
 /// header. Mirrors nhost-js's `createClient`; for a client without any session
 /// middleware, use ``createNhostClient(_:)``.
+///
+/// - Parameter options: Service URLs, session storage, transport, and cache settings.
+///   Without a subdomain and region or custom URLs, the client uses local services.
+/// - Returns: A client that shares one session across its services.
+///
+/// ```swift
+/// let nhost = createClient(
+///     NhostClientOptions(subdomain: "my-project", region: "eu-central-1")
+/// )
+/// ```
 public func createClient(_ options: NhostClientOptions = NhostClientOptions()) -> NhostClient {
     makeNhostClient(options: options, sessionMode: .client)
 }

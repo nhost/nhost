@@ -7,6 +7,8 @@ on:
       - '.github/actions/check-permissions/**'
       - '.github/workflows/nhost-swift_apple_checks.yaml'
       - 'packages/nhost-swift/**'
+      - 'docs/scripts/swift-reference.mjs'
+      - 'docs/src/content/docs/reference/swift/nhost-swift/api/**'
   merge_group:
 
 permissions:
@@ -30,6 +32,8 @@ jobs:
         .github/actions/check-permissions/**
         .github/workflows/nhost-swift_apple_checks.yaml
         packages/nhost-swift/**
+        docs/scripts/swift-reference.mjs
+        docs/src/content/docs/reference/swift/nhost-swift/api/**
 
   check-permissions:
     needs: [detect-changes]
@@ -68,6 +72,14 @@ jobs:
 
       - name: Build package
         run: swift build
+
+      # Linux cannot see declarations guarded by Darwin or Security.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check Swift API reference including Apple-only symbols
+        run: node ../../docs/scripts/swift-reference.mjs --check
 
       - name: Run package tests
         # integration tests need the local backend, which only the Linux

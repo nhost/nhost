@@ -22,6 +22,15 @@ public enum GraphQLCachePolicy: Sendable, Equatable {
 /// Per-request cache dimensions. Namespace and tags only add dimensions to the
 /// protected SDK-generated identity; they never replace endpoint, query,
 /// variables, operation, or authorization dimensions.
+///
+/// Pass these options as `cacheOptions` on a client with caching enabled.
+/// Reuse the same namespace and tags to read the result offline.
+///
+/// ```swift
+/// let options = GraphQLCacheRequestOptions(
+///     policy: .cacheFirst, namespace: "library", tags: ["files"]
+/// )
+/// ```
 public struct GraphQLCacheRequestOptions: Sendable, Equatable {
     public let policy: GraphQLCachePolicy
     public let namespace: String?

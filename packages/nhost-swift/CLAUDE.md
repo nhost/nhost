@@ -74,10 +74,15 @@ This package is a SwiftPM library package exposing the public module `Nhost`.
 - Unsigned SwiftPM tests cover Keychain and file-lock primitives; signed
   host-app/extension simulator or device acceptance must prove shared Keychain
   access-group and App Group entitlement interoperability.
-- README ```swift code blocks are executable documentation: each must appear
-verbatim (modulo indentation and `import`lines) in`Tests/NhostIntegrationTests/ReadmeExamplesTests.swift`, which runs them against
-the local backend; `testReadmeSwiftCodeBlocksAppearVerbatimInThisFile` enforces
-  the link, so update both sides together.
+- Keep the guides in `docs/src/content/docs/reference/swift/nhost-swift/` in
+  sync with the SDK. Never edit the generated `api/` pages by hand. Update
+  Swift doc comments and run `pnpm --dir docs generate:swift` from the repo
+  root. Use macOS for Apple-only APIs. See `docs/README.md`.
+- The README's Swift examples run against the local backend. Each block except
+  the package manifest must appear verbatim in
+  `Tests/NhostIntegrationTests/ReadmeExamplesTests.swift` apart from indentation
+  and `import` lines. Update both together. The test
+  `testReadmeSwiftCodeBlocksAppearVerbatimInThisFile` checks the match.
 - In async XCTest methods, await actor/storage values into local variables before
   passing them to `XCTAssert*`/`XCTUnwrap`; XCTest autoclosures are synchronous
   and reject `await` directly inside assertions.

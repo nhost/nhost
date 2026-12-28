@@ -208,6 +208,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
 	build_graphql_schemas
 	build_postgres_extensions
 	build_typedoc
+	pnpm run generate:swift
 	build_cli_docs
 	build_config_reference
 fi
