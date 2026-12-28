@@ -4,7 +4,7 @@ Parts of `dashboard/src` don't match the structure in the "Folder structure" sec
 
 | Target | Current location |
 |---|---|
-| `page-layout/` | `components/layout/{AppLayout,StandaloneLayout,AuthFlowLayout,BaseLayout,Header,AccountMenu,DashboardNavigation}` |
+| `page-layout/` | `components/layout/{AppLayout,StandaloneLayout,AuthFlowLayout,BaseLayout,DashboardFrame,Header,AccountMenu,DashboardNavigation}` |
 | `components/ui/v3/settings-card.tsx` | `components/layout/SettingsCard` |
 | `components/common/` | `components/presentational/` |
 | `hooks/useMediaQuery` | `components/common/useMediaQuery` |

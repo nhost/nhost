@@ -149,7 +149,7 @@ function ProjectForm({ form }: { form: FormState }) {
   } = form;
   return (
     <div className="h-full overflow-auto">
-      <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-5 pt-8 pb-24">
+      <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-5 py-8">
         <h1 className="font-normal text-3xl">Create project</h1>
 
         <form

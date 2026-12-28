@@ -2,7 +2,7 @@ import { StreamLanguage } from '@codemirror/language';
 import { toml } from '@codemirror/legacy-modes/mode/toml';
 import * as TOML from '@iarna/toml';
 import { vscodeDark, vscodeLight } from '@uiw/codemirror-theme-vscode';
-import CodeMirror, { EditorView } from '@uiw/react-codemirror';
+import { EditorView } from '@uiw/react-codemirror';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApplyLocalSettingsDialog } from '@/components/common/ApplyLocalSettingsDialog';
 import { useDialog } from '@/components/common/DialogProvider';
@@ -13,6 +13,7 @@ import {
   StickyHeaderCardHeader,
 } from '@/components/layout/StickyHeaderCard';
 import { Button, ButtonWithLoading } from '@/components/ui/v3/button';
+import { CodeEditor } from '@/components/ui/v3/code-editor';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
@@ -194,7 +195,7 @@ export default function TOMLEditor() {
         {loading ? (
           <div className="h-96 w-full animate-pulse bg-muted" />
         ) : (
-          <CodeMirror
+          <CodeEditor
             value={tomlCode}
             width="100%"
             minHeight="24rem"
