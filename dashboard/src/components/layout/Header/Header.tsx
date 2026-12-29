@@ -9,7 +9,7 @@ import { DashboardNavigationSheet } from '@/components/layout/DashboardNavigatio
 import { useCurrentRoute } from '@/components/layout/DashboardNavigation/useCurrentRoute';
 import { Logo } from '@/components/presentational/Logo';
 import { Button } from '@/components/ui/v3/button';
-import { AskAI } from '@/features/ask-ai/components/AskAI';
+import { AskAITrigger } from '@/features/ask-ai/components/AskAI';
 import {
   CommandPalette,
   CommandPaletteIconTrigger,
@@ -111,18 +111,7 @@ function HeaderActions({ isDesktop, hasUnread }: HeaderActionsProps) {
   );
 }
 
-export default function Header(props: HeaderProps) {
-  const { orgSlug, appSubdomain } = useCurrentRoute();
-
-  // The transformed header would anchor the fixed chat to itself.
-  return (
-    <AskAI orgSlug={orgSlug} appSubdomain={appSubdomain}>
-      <HeaderBar {...props} />
-    </AskAI>
-  );
-}
-
-function HeaderBar({
+export default function Header({
   className,
   hideNavigation = false,
   ...props
@@ -163,6 +152,7 @@ function HeaderBar({
           <CommandPaletteIconTrigger onOpen={openCommandPalette} />
         )}
 
+        <AskAITrigger />
         <HeaderActions isDesktop={isDesktop} hasUnread={inbox.hasUnread} />
       </div>
 

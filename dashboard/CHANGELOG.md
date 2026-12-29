@@ -1,3 +1,19 @@
+## [@nhost/dashboard@3.18.0] - 2026-12-28
+
+### 🚀 Features
+
+- *(dashboard)* Adapt navigation and controls to docked chat (#5641)
+
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Remove client-side Discord error reporting (#5636)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(dashboard)* Lower the lint suppression baseline to 432 (#5657)
+
 ## [@nhost/dashboard@3.17.0] - 2026-12-24
 
 ### 🚀 Features

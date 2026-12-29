@@ -10,6 +10,7 @@ import (
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/dialect"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/values"
+	graphqlschema "github.com/nhost/nhost/services/constellation/connector/sql/graphql/schema"
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
@@ -73,8 +74,8 @@ func (f *function) Initialize(
 	}
 
 	// Set up GraphQL field names
-	// Priority: custom_root_fields > custom_name > function.name
-	baseName := fnMeta.Function.Name
+	// Priority: custom_root_fields > custom_name > schema-qualified default name
+	baseName := graphqlschema.DefaultTypeName(fnMeta.Function.Schema, fnMeta.Function.Name)
 	if fnMeta.Configuration.CustomName != "" {
 		baseName = fnMeta.Configuration.CustomName
 	}

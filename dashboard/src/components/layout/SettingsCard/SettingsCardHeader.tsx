@@ -79,7 +79,7 @@ function SettingsCardHeader({
           icon
         )}
 
-        <div className="grid min-w-0 grid-flow-row gap-0.5">
+        <div className="grid min-w-0 flex-1 grid-flow-row gap-0.5">
           <div className="flex items-center gap-1">
             {typeof title === 'string' ? (
               <h3 className="font-semibold text-lg">{title}</h3>
