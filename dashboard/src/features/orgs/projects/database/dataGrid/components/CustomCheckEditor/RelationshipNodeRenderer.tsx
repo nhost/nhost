@@ -26,7 +26,12 @@ export default function RelationshipNodeRenderer({
   depth = 0,
   maxDepth,
 }: RelationshipNodeRendererProps) {
-  const { schema: parentSchema, table: parentTable } = useCustomCheckEditor();
+  const {
+    schema: parentSchema,
+    table: parentTable,
+    rootSchema,
+    rootTable,
+  } = useCustomCheckEditor();
   const { setValue, getFieldState, formState } = useFormContext();
 
   const { error: childError } = getFieldState(`${name}.child`, formState);
@@ -90,8 +95,18 @@ export default function RelationshipNodeRenderer({
     () => ({
       schema: resolvedTarget.schema,
       table: resolvedTarget.table,
+      rootSchema: rootSchema ?? parentSchema,
+      rootTable: rootTable ?? parentTable,
+      isNested: true,
     }),
-    [resolvedTarget.schema, resolvedTarget.table],
+    [
+      resolvedTarget.schema,
+      resolvedTarget.table,
+      rootSchema,
+      rootTable,
+      parentSchema,
+      parentTable,
+    ],
   );
 
   function handleRelationshipChange(value: {

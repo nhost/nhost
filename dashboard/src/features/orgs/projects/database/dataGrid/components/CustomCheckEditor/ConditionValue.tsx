@@ -30,16 +30,13 @@ import {
   SelectValue,
 } from '@/components/ui/v3/select';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
-import {
-  ColumnAutocomplete,
-  type ColumnAutocompleteProps,
-} from '@/features/orgs/projects/database/dataGrid/components/ColumnAutocomplete';
 import type { HasuraOperator } from '@/features/orgs/projects/database/dataGrid/types/dataBrowser';
 import { useLocalMimirClient } from '@/features/orgs/projects/hooks/useLocalMimirClient';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import { getAllPermissionVariables } from '@/features/orgs/projects/permissions/settings/utils/getAllPermissionVariables';
 import { useGetRolesPermissionsQuery } from '@/generated/graphql';
 import { cn, isNotEmptyValue } from '@/lib/utils';
+import ColumnComparisonSelector from './ColumnComparisonSelector';
 import useCustomCheckEditor from './useCustomCheckEditor';
 
 const xHasuraString = 'x-hasura-';
@@ -63,43 +60,6 @@ function getValueForMultiSelect(value: string | string[]) {
   return [];
 }
 
-function ColumnSelectorInput({
-  name,
-  selectedTablePath,
-  schema,
-  table,
-  ...props
-}: ColumnAutocompleteProps & { selectedTablePath: string; name: string }) {
-  const { setValue, control } = useFormContext();
-  const { field } = useController({
-    name,
-    control,
-  });
-
-  return (
-    <ColumnAutocomplete
-      {...props}
-      {...field}
-      value={
-        // this array can either be ['$', 'columnName'] or ['columnName']
-        Array.isArray(field.value) ? field.value.slice(-1)[0] : field.value
-      }
-      schema={schema}
-      table={table}
-      disableRelationships
-      onChange={({ value }) => {
-        if (selectedTablePath === `${schema}.${table}`) {
-          setValue(name, [value], { shouldDirty: true });
-          return;
-        }
-
-        // For more information, see https://github.com/hasura/graphql-engine/issues/3459#issuecomment-1085666541
-        setValue(name, ['$', value], { shouldDirty: true });
-      }}
-    />
-  );
-}
-
 export interface ConditionValueProps {
   /**
    * Name of the parent group editor.
@@ -121,7 +81,8 @@ function ConditionValue({
   selectedTablePath,
   className,
 }: ConditionValueProps) {
-  const { schema, table } = useCustomCheckEditor();
+  const { schema, table, rootSchema, rootTable, isNested } =
+    useCustomCheckEditor();
   const { project } = useProject();
   const { setValue, control } = useFormContext();
   const inputName = `${name}.value`;
@@ -225,10 +186,13 @@ function ConditionValue({
 
   if (['_ceq', '_cne', '_cgt', '_clt', '_cgte', '_clte'].includes(operator)) {
     return (
-      <ColumnSelectorInput
+      <ColumnComparisonSelector
         selectedTablePath={selectedTablePath}
         schema={schema}
         table={table}
+        rootSchema={rootSchema}
+        rootTable={rootTable}
+        isNested={isNested}
         name={inputName}
         className={className}
       />
