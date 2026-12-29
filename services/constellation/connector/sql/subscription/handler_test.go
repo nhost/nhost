@@ -906,3 +906,123 @@ func TestHandler_Start_Stream_CursorAdvancement(t *testing.T) {
 		t.Errorf("unexpected second data: %s", string(u2.Data))
 	}
 }
+
+func TestHandler_ShutdownJoinsRemovedPollsFromBothManagers(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	executor := submock.NewMockQueryExecutor(ctrl)
+	builder := submock.NewMockQueryBuilder(ctrl)
+	builder.EXPECT().IsStreamSubscription(gomock.Any()).DoAndReturn(func(field *ast.Field) bool {
+		return field.Name == "events_stream"
+	}).AnyTimes()
+	builder.EXPECT().BuildQuery(
+		gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
+	).DoAndReturn(func(
+		op *ast.OperationDefinition, _ ast.FragmentDefinitionList, _ map[string]any, _ string, _ map[string]any,
+	) ([]core.SQLOperation, error) {
+		if field, ok := op.SelectionSet[0].(*ast.Field); ok && field.Name == "events_stream" {
+			return []core.SQLOperation{streamOp()}, nil
+		}
+
+		return []core.SQLOperation{nonStreamOp()}, nil
+	}).AnyTimes()
+
+	liveStarted, streamStarted := make(chan struct{}), make(chan struct{})
+	liveCancelled, streamCancelled := make(chan struct{}), make(chan struct{})
+	liveRelease, streamRelease := make(chan struct{}), make(chan struct{})
+	releaseLive := sync.OnceFunc(func() { close(liveRelease) })
+	releaseStream := sync.OnceFunc(func() { close(streamRelease) })
+
+	defer releaseLive()
+	defer releaseStream()
+
+	done := make(chan struct{})
+	block := func(ctx context.Context, started, cancelled, release chan struct{}) {
+		close(started)
+
+		select {
+		case <-ctx.Done():
+			close(cancelled)
+		case <-release:
+			return
+		}
+
+		<-release
+	}
+
+	executor.EXPECT().ExecuteMultiplexedQuery(
+		gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
+	).DoAndReturn(func(ctx context.Context, _ core.SQLOperation, _ []string, _ map[string][]any, _ *slog.Logger) ([]subscription.MultiplexedResult, error) {
+		block(ctx, liveStarted, liveCancelled, liveRelease)
+		return nil, nil
+	})
+	executor.EXPECT().ExecuteMultiplexedQueryWithCursor(
+		gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
+	).DoAndReturn(func(ctx context.Context, _ core.SQLOperation, _ []string, _ map[string][]any, _ map[string]any, _ *slog.Logger) ([]subscription.MultiplexedResult, error) {
+		block(ctx, streamStarted, streamCancelled, streamRelease)
+		return nil, nil
+	})
+
+	logger := slog.New(slog.DiscardHandler)
+	h := subscription.NewHandler(executor, builder, time.Millisecond, logger)
+	liveReq := testRequest("live")
+	streamReq := streamRequest("stream")
+
+	for _, req := range []sub.Request{liveReq, streamReq} {
+		if _, err := h.Start(t.Context(), req, logger); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	awaitShutdownPoll(t, liveStarted, done, "live start")
+	awaitShutdownPoll(t, streamStarted, done, "stream start")
+	h.Stop(t.Context(), liveReq.ID)
+	h.Stop(t.Context(), streamReq.ID)
+
+	go func() {
+		h.Shutdown(t.Context())
+		close(done)
+	}()
+
+	// Neither executor can exit until released. Both managers must cancel
+	// their poll contexts before waiting for either executor to return.
+	awaitShutdownPoll(t, liveCancelled, done, "removed live poll cancellation")
+	awaitShutdownPoll(t, streamCancelled, done, "removed stream poll cancellation")
+
+	if _, err := h.Start(t.Context(), liveReq, logger); err == nil {
+		t.Error("Shutdown admitted a new live subscription")
+	}
+
+	if _, err := h.Start(t.Context(), streamReq, logger); err == nil {
+		t.Error("Shutdown admitted a new stream subscription")
+	}
+
+	releaseLive()
+
+	select {
+	case <-done:
+		t.Fatal("Shutdown returned while the removed stream poll was still executing")
+	case <-time.After(30 * time.Millisecond):
+	}
+
+	releaseStream()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Shutdown did not join the released pollers")
+	}
+}
+
+func awaitShutdownPoll(t *testing.T, event, shutdown <-chan struct{}, description string) {
+	t.Helper()
+
+	select {
+	case <-event:
+	case <-shutdown:
+		t.Fatalf("Shutdown returned before %s", description)
+	case <-time.After(2 * time.Second):
+		t.Fatalf("timed out waiting for %s", description)
+	}
+}
