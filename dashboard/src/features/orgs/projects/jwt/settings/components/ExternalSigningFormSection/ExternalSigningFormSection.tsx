@@ -4,6 +4,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/v3/radio-group';
 
 import { ExternalSigningField } from '@/features/orgs/projects/jwt/settings/components/ExternalSigningField';
 import type { ExternalSigningType } from '@/features/orgs/projects/jwt/settings/types';
+import { KEY_FIELDS_GRID } from '@/features/orgs/projects/jwt/settings/utils/constants';
 
 interface ExternalSigningFormSectionProps {
   externalSigningType: ExternalSigningType;
@@ -22,7 +23,7 @@ export default function ExternalSigningFormSection({
           disabled.
         </AlertDescription>
       </Alert>
-      <div className="grid grid-cols-5 gap-4">
+      <div className={KEY_FIELDS_GRID}>
         <div className="col-span-5">
           <RadioGroup
             defaultValue="jwk-endpoint"

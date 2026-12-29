@@ -68,7 +68,7 @@ export default function BaseBucketForm({
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-auto flex-col content-between overflow-hidden border-t"
       >
-        <div className="flex-auto overflow-y-auto px-6 py-3">
+        <div className="relative flex-auto overflow-y-auto px-6 py-3">
           <FormInput
             control={form.control}
             name="name"

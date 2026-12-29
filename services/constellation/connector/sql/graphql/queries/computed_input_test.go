@@ -379,7 +379,7 @@ func TestComputedScalarUserInputs(t *testing.T) {
 		},
 		{
 			"function where",
-			`query { items_from_function(where:{item_label:{_eq:"second"}}) { id } }`,
+			`query { cf_select_items_from_function(where:{item_label:{_eq:"second"}}) { id } }`,
 			[]any{map[string]any{"id": float64(2)}},
 		},
 		{

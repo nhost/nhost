@@ -62,13 +62,13 @@ export default function FunctionLogsTab({ fn }: { fn: NhostFunction }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="grid w-full grid-flow-row gap-x-6 gap-y-2 border-b px-6 py-4 lg:grid-flow-col">
+      <div className="w-full border-b px-6 py-4 [container-type:inline-size]">
         <FormProvider {...form}>
           <Form
             onSubmit={handleSubmit}
-            className="grid w-full grid-flow-row items-center gap-2 lg:w-[initial] lg:grid-flow-col lg:justify-end lg:gap-3"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center justify-end gap-3 [@container(min-width:38rem)]:grid-cols-[auto_minmax(0,20rem)_auto]"
           >
-            <div className="w-full min-w-fit">
+            <div className="col-span-full [@container(min-width:38rem)]:col-span-1">
               <LogsRangeSelector onSubmitFilterValues={handleSubmit} />
             </div>
             <LogsRegexFilter {...form.register('regexFilter')} />
