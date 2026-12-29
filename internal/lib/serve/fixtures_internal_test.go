@@ -192,7 +192,7 @@ func testRoute(
 		t.Fatal(err)
 	}
 
-	installHTTP(config, mux, native, logger)
+	installHTTP(config, mux, native, Options{Logger: logger})
 
 	return config.Handler, stop
 }

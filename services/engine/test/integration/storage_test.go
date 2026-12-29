@@ -72,14 +72,21 @@ func fixture(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-func (s *stack) storage(t *testing.T, owner, other session) {
+func (e endpoint) uploadAndDownload(t *testing.T, owner session) (string, []byte) {
 	t.Helper()
 	// Exceed Storage's 1 MiB memory limit to force temporary file creation as UID 12345.
 	data := append(fixture(t), make([]byte, 1<<20)...)
-	id := s.ingress.upload(t, owner, data, "jpeg")
+	id := e.upload(t, owner, data, "jpeg")
 	path := filesPath + "/" + id
-	download := s.ingress.get(t, path, owner.AccessToken, 200)
+	download := e.get(t, path, owner.AccessToken, 200)
 	assert.True(t, bytes.Equal(data, download.data), "owner download mismatch")
+
+	return path, data
+}
+
+func (s *stack) storage(t *testing.T, owner, other session) {
+	t.Helper()
+	path, data := s.ingress.uploadAndDownload(t, owner)
 	s.ingress.get(t, path, other.AccessToken, 404)
 	t.Run("signed", func(t *testing.T) { s.ingress.signed(t, path, owner, data) })
 	t.Run("codecs", func(t *testing.T) { s.direct.codecs(t, owner) })

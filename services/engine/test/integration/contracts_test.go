@@ -17,11 +17,11 @@ import (
 type endpoint struct {
 	addr       string
 	standalone map[string]string
-	public     bool
+	hosts      map[string]string
 }
 
 func (e endpoint) route(path string) (string, string) {
-	if !e.public && e.standalone == nil {
+	if e.hosts == nil && e.standalone == nil {
 		return "http://" + e.addr + path, ""
 	}
 
@@ -30,7 +30,7 @@ func (e endpoint) route(path string) (string, string) {
 		return "http://" + e.standalone[service] + "/" + rest, ""
 	}
 
-	return "http://" + e.addr + "/" + rest, service + ".localhost"
+	return "http://" + e.addr + "/" + rest, e.hosts[service]
 }
 
 func (e endpoint) request(t *testing.T, method, path string, body io.Reader) *http.Request {
@@ -121,6 +121,7 @@ func TestContracts(t *testing.T) {
 	}{
 		{"health", s.health},
 		{"ingress", s.redirects},
+		{"private", func(t *testing.T) { t.Helper(); s.privateServices(t, owner) }},
 		{"storage", func(t *testing.T) { t.Helper(); s.storage(t, owner, other) }},
 		{"graphql", func(t *testing.T) { t.Helper(); s.graphql(t, owner, other) }},
 		{"direct-subscription", s.direct.subscription},
@@ -129,6 +130,28 @@ func TestContracts(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			tc.run(t)
+		})
+	}
+}
+
+func (s *stack) privateServices(t *testing.T, owner session) {
+	t.Helper()
+
+	for _, tc := range []struct {
+		service, field string
+		run            func(*testing.T)
+	}{
+		{"auth", "version", func(t *testing.T) { t.Helper(); s.private.account(t) }},
+		{"storage", "buildVersion", func(t *testing.T) { t.Helper(); s.private.uploadAndDownload(t, owner) }},
+	} {
+		t.Run(tc.service, func(t *testing.T) {
+			prefix := "/" + tc.service
+			s.private.get(t, prefix+"/metrics", "", 404)
+			version := decode[map[string]any](t, s.private.get(t, prefix+"/v1/version", "", 200))
+			assert.Equal(t, s.version, version[tc.field])
+			redirect := s.private.get(t, prefix+"/v1/version/", "", 301)
+			assert.Equal(t, "/v1/version", redirect.header.Get("Location"))
 			tc.run(t)
 		})
 	}
@@ -204,6 +227,10 @@ func (s *stack) redirects(t *testing.T) {
 			assert.Equal(t, tc.path+query, send(t, public, "", tc.status).header.Get("Location"))
 		})
 	}
+
+	redirect := s.ingress.get(t, "/auth/v1/version/?q=é", "", 301).header.Get("Location")
+	assert.Equal(t, "/v1/version?q=%c3%a9", redirect)
+	s.ingress.get(t, "/auth"+redirect, "", 200)
 
 	const path = "/auth/v1/verify?ticket=invalid&type=emailVerify&redirectTo=http://localhost:3000"
 

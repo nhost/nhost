@@ -92,11 +92,11 @@ func (l listenerLog) Handle(_ context.Context, record slog.Record) error {
 	return nil
 }
 
-func startListener(t *testing.T, routes []serve.Definition) (string, func()) {
+func startListener(t *testing.T, opts serve.Options, routes []serve.Definition) (string, func()) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	log := listenerLog{Handler: slog.DiscardHandler, bound: make(chan string, 1)}
-	opts := serve.Options{Logger: slog.New(log), ShutdownTimeout: 5 * time.Second}
+	opts.Logger = slog.New(log)
 
 	done := make(chan error, 1)
 
@@ -166,6 +166,7 @@ func TestEngineEndpoints(t *testing.T) {
 			t.Parallel()
 			base, _ := startListener(
 				t,
+				serve.Options{ShutdownTimeout: 5 * time.Second},
 				engineRoutes(tt.enabled, mount{"/auth", shutdownFixture("auth", false, false)}),
 			)
 			assert.Equal(t, "ok", get(t, base+"/healthz", http.StatusOK))
@@ -195,7 +196,7 @@ func assertService(t *testing.T, body, service, total, active, samples string) {
 func TestServiceSeries(t *testing.T) {
 	t.Parallel()
 
-	base, _ := startListener(t, engineRoutes(true,
+	base, _ := startListener(t, serve.Options{ShutdownTimeout: 5 * time.Second}, engineRoutes(true,
 		mount{"/auth", shutdownFixture("auth", false, false)},
 		mount{"/storage", shutdownFixture("storage", false, false)},
 		mount{"/graphql", shutdownFixture("constellation", false, false)},
@@ -261,7 +262,7 @@ func TestMetricsPanic(t *testing.T) {
 		true,
 		testMount(func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }),
 	)
-	base, _ := startListener(t, routes)
+	base, _ := startListener(t, serve.Options{ShutdownTimeout: 5 * time.Second}, routes)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, base+"/service", nil)
 	checkErr(t, err)
 
@@ -302,7 +303,7 @@ func TestMetricsStreamAndDrain(t *testing.T) {
 		case <-r.Context().Done():
 		}
 	}))
-	base, stop := startListener(t, routes)
+	base, stop := startListener(t, serve.Options{ShutdownTimeout: 5 * time.Second}, routes)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, base+"/service", nil)
 	checkErr(t, err)
 	res, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
@@ -368,7 +369,7 @@ func TestMetricsWebsocket(t *testing.T) {
 			t.Errorf("closing echo: %v", err)
 		}
 	}))
-	base, stop := startListener(t, routes)
+	base, stop := startListener(t, serve.Options{ShutdownTimeout: 5 * time.Second}, routes)
 
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
@@ -396,6 +397,7 @@ func TestMetricsMultipart(t *testing.T) {
 
 	base, _ := startListener(
 		t,
+		serve.Options{ShutdownTimeout: 5 * time.Second},
 		engineRoutes(true, testMount(func(w http.ResponseWriter, r *http.Request) {
 			file, _, err := r.FormFile("file")
 			if err != nil {
