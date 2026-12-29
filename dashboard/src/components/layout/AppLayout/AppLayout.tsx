@@ -5,8 +5,8 @@ import {
   BaseLayout,
   type BaseLayoutProps,
 } from '@/components/layout/BaseLayout';
+import { DashboardFrame } from '@/components/layout/DashboardFrame';
 import { DashboardNavigation } from '@/components/layout/DashboardNavigation';
-import { Header } from '@/components/layout/Header';
 import { RetryableErrorBoundary } from '@/components/presentational/RetryableErrorBoundary';
 import { OrgStatusStrip } from '@/features/orgs/components/OrgStatus';
 
@@ -28,7 +28,8 @@ type AppLayoutProps = Omit<BaseLayoutProps, 'className'>;
  * header across the top, app sidebar down the left, the page in what remains.
  * It owns the geometry of those regions and knows nothing about what a page
  * renders into `<main>`. `<main>` does not scroll:
- * the scope or layout inside it decides which region does.
+ * the scope or layout inside it decides which region does. It isolates the
+ * page's `z-index` values, so sticky toolbars stay below chat overlays.
  *
  * It must be the root element every org- and project-scoped page returns from
  * `getLayout`; React keeps the shell mounted across navigation only while the
@@ -43,16 +44,14 @@ export default function AppLayout({ children, ...props }: AppLayoutProps) {
   return (
     <BaseLayout className="flex h-full flex-col" {...props}>
       <OrgStatusStrip />
-      <Header className="shrink-0 py-1" />
-
-      <div className="flex min-h-0 flex-1">
+      <DashboardFrame className="shrink-0 py-1" hasNavigation>
         {isDesktop && (
           <DashboardSidebar>
             <DashboardNavigation />
           </DashboardSidebar>
         )}
 
-        <main className="relative flex min-w-0 flex-1 flex-col bg-background">
+        <main className="relative isolate flex min-w-0 flex-1 flex-col bg-background">
           <RetryableErrorBoundary
             errorMessageProps={{ className: 'flex flex-col items-center' }}
             resetKeys={[router.asPath]}
@@ -60,7 +59,7 @@ export default function AppLayout({ children, ...props }: AppLayoutProps) {
             {children}
           </RetryableErrorBoundary>
         </main>
-      </div>
+      </DashboardFrame>
     </BaseLayout>
   );
 }

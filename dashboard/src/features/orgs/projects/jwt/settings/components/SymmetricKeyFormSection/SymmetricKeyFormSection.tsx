@@ -3,13 +3,16 @@ import { FormInput } from '@/components/form/FormInput';
 import { FormSelect } from '@/components/form/FormSelect';
 import { SelectItem } from '@/components/ui/v3/select';
 import type { JWTSettingsFormValues } from '@/features/orgs/projects/jwt/settings/types';
-import { SYMMETRIC_ALGORITHMS } from '@/features/orgs/projects/jwt/settings/utils/constants';
+import {
+  KEY_FIELDS_GRID,
+  SYMMETRIC_ALGORITHMS,
+} from '@/features/orgs/projects/jwt/settings/utils/constants';
 
 export default function SymmetricKeyFormSection() {
   const { control } = useFormContext<JWTSettingsFormValues>();
 
   return (
-    <div className="grid grid-cols-5 gap-4">
+    <div className={KEY_FIELDS_GRID}>
       <FormSelect
         control={control}
         name="type"

@@ -84,7 +84,12 @@ test('capture event retry, webhook headers, and request transformations', async 
   await retry.click();
 
   await form.getByRole('button', { name: 'Configure Transformation' }).click();
-  await form.getByRole('button', { name: 'Add Options Transform' }).click();
+  const addOptions = form.getByRole('button', {
+    name: 'Add Options Transform',
+  });
+  // Let the accordion finish expanding before adding fields that change its height.
+  await centerForCapture(addOptions);
+  await addOptions.click();
   await form.getByRole('radio', { name: 'PUT', exact: true }).check();
   const params = form.getByRole('heading', { name: 'Key Value Query Params' });
   await form.getByRole('button', { name: 'Add query parameter' }).click();

@@ -235,7 +235,7 @@ func TestComputedTableSelectionAndPermissions(t *testing.T) {
 		},
 		{
 			"function rows",
-			`query { items_from_function(where:{id:{_eq:1}}) { item_tags { id } } }`,
+			`query { cf_select_items_from_function(where:{id:{_eq:1}}) { item_tags { id } } }`,
 			[]any{
 				map[string]any{
 					"item_tags": []any{

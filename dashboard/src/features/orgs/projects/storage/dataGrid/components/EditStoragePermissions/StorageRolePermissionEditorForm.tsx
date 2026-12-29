@@ -257,7 +257,7 @@ export default function StorageRolePermissionEditorForm({
         onSubmit={handleSubmit}
         className="flex flex-auto flex-col content-between overflow-hidden border-t-1 text-sm+"
       >
-        <div className="grid flex-auto grid-flow-row content-start gap-6 overflow-auto py-4">
+        <div className="relative grid flex-auto grid-flow-row content-start gap-6 overflow-auto py-4">
           <PermissionSettingsSection
             title="Selected role & action"
             className="grid-flow-col justify-start gap-6"
