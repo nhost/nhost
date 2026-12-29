@@ -207,6 +207,18 @@ func (j jsonPath) IsArrary() bool {
 		strings.Contains(j.path, "[?")
 }
 
+// findResults evaluates a copy of the path because FindResults modifies the JSONPath.
+func (j jsonPath) findResults(data any) ([][]reflect.Value, error) {
+	jpath := *j.jpath
+
+	v, err := jpath.FindResults(data)
+	if err != nil {
+		return nil, fmt.Errorf("failed to evaluate jsonpath: %w", err)
+	}
+
+	return v, nil
+}
+
 type CustomClaims struct {
 	graphqlQuery       string
 	jsonPaths          map[string]jsonPath
@@ -346,7 +358,7 @@ func (c *CustomClaims) ExtractClaims(data any) (map[string]any, error) {
 		if strings.HasSuffix(j.path, "[]") {
 			got = c.getClaimsBackwardsCompatibility(data, strings.Split(j.path, "."))
 		} else {
-			v, err := j.jpath.FindResults(data)
+			v, err := j.findResults(data)
 			if err != nil {
 				claims[name] = c.defaultOrNil(name)
 				continue
