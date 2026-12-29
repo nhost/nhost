@@ -100,7 +100,7 @@ func (c *Connector) executeGroupedCollectionBatch(
 		return nil, fmt.Errorf("building grouped collection: %w", err)
 	}
 
-	results, err := c.driver.ExecuteOperations(ctx, []core.SQLOperation{op}, logger)
+	results, err := c.executeReadOperations(ctx, []core.SQLOperation{op}, logger)
 	if err != nil {
 		return nil, fmt.Errorf("executing grouped collection: %w", err)
 	}
@@ -161,7 +161,7 @@ func (c *Connector) ExecuteGroupedAggregate(
 		return nil, err
 	}
 
-	results, err := c.driver.ExecuteOperations(ctx, []core.SQLOperation{op}, logger)
+	results, err := c.executeReadOperations(ctx, []core.SQLOperation{op}, logger)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute grouped aggregate: %w", err)
 	}

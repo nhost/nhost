@@ -25,6 +25,40 @@ A database is declared in `databases/databases.yaml`:
 - The driver installs a `constellation_throw_error(msg, code)` helper function at startup, used by permission post-checks.
 - Multiple databases of either kind may coexist; `SchemaComposer` merges them into a single GraphQL schema per role.
 
+### Read replicas
+
+A PostgreSQL source can list read replicas:
+
+```yaml
+- name: default
+  kind: postgres
+  configuration:
+    connection_info:
+      database_url:
+        from_env: HASURA_GRAPHQL_DATABASE_URL
+    read_replicas:
+      - database_url:
+          from_env: HASURA_GRAPHQL_READ_REPLICA_URL
+```
+
+Requests are routed like this:
+
+- **Queries** run on the replicas, taking turns. A query that selects a function marked `VOLATILE` (exposed as a query) runs on the primary, because the function may write.
+- **Subscription polls** run on the replicas too. A replica is only polled when it has replayed everything a previous poll may have delivered, so a subscriber never sees data go back in time. Replicas that do not report a WAL replay position (`pg_last_wal_replay_lsn()` returns NULL) are never polled; a warning is logged when such a replica connects.
+- **Mutations** always run on the primary. Relationship reads made for a mutation's response (remote relationships and grouped aggregates) also run on the primary, so they see the mutation's writes.
+
+**Replicas can be behind the primary.** A query sent right after a mutation in a separate request may not see that mutation's writes yet. This matches Hasura's behavior; read from a mutation's `returning` fields when you need the written data immediately.
+
+When a replica fails, the request runs again on the primary:
+
+- If the replica cannot be reached, its connection is lost, or it reports that it is shutting down, starting up, or out of connections, the request runs on the primary and the replica is left out for 30 seconds. After that, one request tries it again.
+- If the replica cancels a query because of a recovery conflict (SQLSTATE `40001`), the query runs again on the primary.
+- Any other error, such as a failing expression in the query, is returned as is.
+
+A replica that cannot be reached at startup is recorded as a [`read_replica` inconsistency](./inconsistencies.md#read_replica-postgresql--sqlite-source) and retried in the background, starting after 1 second and backing off to once a minute. It starts serving reads as soon as it answers.
+
+Queries on a replica have no time limit by default, so long reporting queries can finish there. To bound them, set `--read-replica-query-timeout` (environment variable `CONSTELLATION_READ_REPLICA_QUERY_TIMEOUT`), for example `30s`. A query that runs longer is cancelled on the replica and run again on the primary; the attempt also never takes more than half of the request's remaining time. Subscription polls on a replica are always limited to 10 seconds.
+
 ## PostgreSQL capabilities
 
 The Postgres dialect enables every capability flag (`connector/sql/graphql/queries/dialect/postgres.go`):

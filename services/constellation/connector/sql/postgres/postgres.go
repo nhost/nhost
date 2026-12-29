@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -25,7 +26,17 @@ import (
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
 
-var errSequentialNonJSONResult = errors.New("sequential operation returned non-JSON result")
+var (
+	errSequentialNonJSONResult = errors.New("sequential operation returned non-JSON result")
+	errBeginTransaction        = errors.New("failed to begin transaction")
+	errReplicaBehind           = errors.New("read replica is behind data already delivered")
+	errNoReplayPosition        = errors.New("server reported no WAL replay position")
+)
+
+const (
+	replayPositionSQL  = "SELECT (pg_last_wal_replay_lsn() - '0/0'::pg_lsn)::bigint"
+	primaryPositionSQL = "SELECT (pg_current_wal_insert_lsn() - '0/0'::pg_lsn)::bigint"
+)
 
 // Querier abstracts database query execution. Both Pool and Tx satisfy this
 // interface, which lets unexported helpers run against either a pool or a
@@ -94,6 +105,20 @@ var (
 func newPool( //nolint:ireturn,nolintlint
 	ctx context.Context, connStr string,
 ) (Pool, error) {
+	config, err := newPoolConfig(connStr)
+	if err != nil {
+		return nil, err
+	}
+
+	pgxPool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to database: %w", err)
+	}
+
+	return &poolAdapter{Pool: pgxPool}, nil
+}
+
+func newPoolConfig(connStr string) (*pgxpool.Config, error) {
 	config, err := pgxpool.ParseConfig(connStr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse database config: %w", err)
@@ -119,12 +144,7 @@ func newPool( //nolint:ireturn,nolintlint
 		config.HealthCheckPeriod = poolMinHealthCheckPeriod
 	}
 
-	pgxPool, err := pgxpool.NewWithConfig(ctx, config)
-	if err != nil {
-		return nil, fmt.Errorf("failed to connect to database: %w", err)
-	}
-
-	return &poolAdapter{Pool: pgxPool}, nil
+	return config, nil
 }
 
 // poolAdapter wraps *pgxpool.Pool so it implements the local Pool interface
@@ -194,7 +214,12 @@ func (t *txAdapter) Exec(ctx context.Context, sql string, args ...any) error {
 
 // Client implements the sql.Driver interface for PostgreSQL.
 type Client struct {
-	pool Pool
+	pool     Pool
+	replicas *replicaSet
+	// readFloor is the newest WAL position whose data a subscription poll may
+	// already have delivered. A replica that has not replayed up to it is
+	// skipped so no subscriber is sent older data than it has seen.
+	readFloor atomic.Int64
 }
 
 const sqlInit = `CREATE OR REPLACE FUNCTION constellation_throw_error(message text, errcode text)
@@ -239,7 +264,11 @@ func execSQLInit(ctx context.Context, q Querier) error {
 // connector/sql/graphql/schema) can build a *Client around a Pool they
 // already own.
 func NewClient(pool Pool) *Client {
-	return &Client{pool: pool}
+	return &Client{
+		pool:      pool,
+		replicas:  nil,
+		readFloor: atomic.Int64{},
+	}
 }
 
 // Open opens a pgx connection pool against connStr and runs the
@@ -264,12 +293,14 @@ func Open(ctx context.Context, connStr string) (Pool, error) { //nolint:ireturn,
 
 // New creates a PostgreSQL-backed sql.Connector — convenience for
 // Open + NewClient + csql.NewConnector for callers who just want the full
-// connector wired up from a connection string. inconsistencies receives per-
-// table / per-column / per-function reconciliation entries (pass nil to drop
+// connector wired up from a connection string. replicas configures the
+// source's read replicas. inconsistencies receives per-table / per-column /
+// per-function reconciliation entries and skipped replicas (pass nil to drop
 // them on the floor).
 func New(
 	ctx context.Context,
 	connStr string,
+	replicas ReplicaConfig,
 	dbMeta *metadata.DatabaseMetadata,
 	inconsistencies *metadata.Inconsistencies,
 	logger *slog.Logger,
@@ -279,9 +310,12 @@ func New(
 		return nil, err
 	}
 
-	c, err := csql.NewConnector(ctx, NewClient(pool), dbMeta, inconsistencies, logger)
+	client := NewClient(pool)
+	client.replicas = openReplicas(ctx, replicas, dbMeta.Name, inconsistencies, logger)
+
+	c, err := csql.NewConnector(ctx, client, dbMeta, inconsistencies, logger)
 	if err != nil {
-		pool.Close()
+		client.Close()
 		return nil, fmt.Errorf("failed to create sql connector: %w", err)
 	}
 
@@ -293,23 +327,84 @@ func (c *Client) Dialect() dialect.Dialect { //nolint:ireturn,nolintlint
 	return dialect.NewPostgresDialect()
 }
 
-// Close releases the underlying connection pool.
+// Close releases the primary and replica connection pools.
 func (c *Client) Close() {
 	c.pool.Close()
+	c.replicas.close()
 }
 
 // ExecuteOperations executes a list of SQL operations within a single
-// transaction, installing the resolved session for mutations. Uses named
-// returns so the rollback defer reads the actual error returned by the
-// function body.
-//
-//nolint:nonamedreturns
+// transaction on the primary, installing the resolved session for
+// mutations.
 func (c *Client) ExecuteOperations(
 	ctx context.Context, operations []core.SQLOperation, logger *slog.Logger,
+) (map[string]any, error) {
+	return c.executeOperationsOn(ctx, c.pool, operations, logger)
+}
+
+// ExecuteReadOperations executes read-only operations on the next available
+// read replica, or on the primary when the source has none. The operations
+// run again on the primary when the replica, rather than the query, failed,
+// or when the configured replica query timeout expired; a replica that failed
+// at the connection level is left out for a while. Any other failure is
+// returned as is.
+func (c *Client) ExecuteReadOperations(
+	ctx context.Context, operations []core.SQLOperation, logger *slog.Logger,
+) (map[string]any, error) {
+	r, conn := c.replicas.pick(false)
+	if r == nil {
+		return c.executeOperationsOn(ctx, c.pool, operations, logger)
+	}
+
+	attemptCtx, cancel := replicaAttemptContext(ctx, c.replicas.queryTimeout)
+	result, err := c.executeOperationsOn(attemptCtx, conn.pool, operations, logger)
+	timedOut := errors.Is(attemptCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
+
+	cancel()
+
+	if err == nil {
+		r.markUp()
+		return result, nil
+	}
+
+	if ctx.Err() != nil {
+		return result, err
+	}
+
+	failure := classifyReplicaError(err)
+	if timedOut && failure == failureFinal {
+		failure = failureRetry
+	}
+
+	switch failure {
+	case failureFinal:
+		return result, err
+	case failureDown:
+		r.markDown(c.replicas.now())
+	case failureRetry:
+	}
+
+	logger.WarnContext(
+		ctx, "read replica failed, running query on primary",
+		slog.String("source", c.replicas.source),
+		slog.Int("replica", r.index),
+		slog.String("error", err.Error()),
+	)
+
+	return c.executeOperationsOn(ctx, c.pool, operations, logger)
+}
+
+// executeOperationsOn executes operations within a single transaction on
+// pool. Uses named returns so the rollback defer reads the actual error
+// returned by the function body.
+//
+//nolint:nonamedreturns
+func (c *Client) executeOperationsOn(
+	ctx context.Context, pool Pool, operations []core.SQLOperation, logger *slog.Logger,
 ) (result map[string]any, err error) {
-	tx, err := c.pool.BeginTx(ctx)
+	tx, err := pool.BeginTx(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to begin transaction: %w", err)
+		return nil, fmt.Errorf("%w: %w", errBeginTransaction, err)
 	}
 
 	defer func() {
@@ -492,7 +587,115 @@ func (c *Client) ExecuteMultiplexedOperation(
 		slog.Int("args", len(args)),
 	)
 
-	rows, err := c.pool.Query(ctx, sqlQuery, args...)
+	if !c.replicas.configured() {
+		return queryMultiplexed(ctx, c.pool, sqlQuery, args, logger)
+	}
+
+	r, conn := c.replicas.pick(true)
+	if r == nil {
+		return c.multiplexedOnPrimary(ctx, sqlQuery, args, logger)
+	}
+
+	attemptCtx, cancel := replicaAttemptContext(ctx, replicaPollTimeout)
+	results, err := c.multiplexedOnReplica(attemptCtx, conn.pool, sqlQuery, args, logger)
+
+	cancel()
+
+	if err == nil {
+		r.markUp()
+		return results, nil
+	}
+
+	if ctx.Err() == nil && classifyReplicaError(err) == failureDown {
+		r.markDown(c.replicas.now())
+	}
+
+	logger.DebugContext(
+		ctx, "running subscription poll on primary", slog.String("reason", err.Error()),
+	)
+
+	return c.multiplexedOnPrimary(ctx, sqlQuery, args, logger)
+}
+
+// multiplexedOnReplica runs a subscription poll on replica only if the replica
+// has replayed everything a previous poll may have delivered. Its replay
+// position is read before the poll query, to compare with the floor, and
+// after it, to raise the floor: the query saw data between the two.
+func (c *Client) multiplexedOnReplica(
+	ctx context.Context, replica Pool, sqlQuery string, args []any, logger *slog.Logger,
+) ([]core.MultiplexedResult, error) {
+	before, err := walPosition(ctx, replica, replayPositionSQL)
+	if err != nil {
+		return nil, err
+	}
+
+	if before < c.readFloor.Load() {
+		return nil, errReplicaBehind
+	}
+
+	results, err := queryMultiplexed(ctx, replica, sqlQuery, args, logger)
+	if err != nil {
+		return nil, err
+	}
+
+	after, err := walPosition(ctx, replica, replayPositionSQL)
+	if err != nil {
+		return nil, err
+	}
+
+	c.raiseReadFloor(after)
+
+	return results, nil
+}
+
+// multiplexedOnPrimary runs a subscription poll on the primary and raises the
+// floor to the primary's WAL position read after the query.
+func (c *Client) multiplexedOnPrimary(
+	ctx context.Context, sqlQuery string, args []any, logger *slog.Logger,
+) ([]core.MultiplexedResult, error) {
+	results, err := queryMultiplexed(ctx, c.pool, sqlQuery, args, logger)
+	if err != nil {
+		return nil, err
+	}
+
+	after, err := walPosition(ctx, c.pool, primaryPositionSQL)
+	if err != nil {
+		return nil, err
+	}
+
+	c.raiseReadFloor(after)
+
+	return results, nil
+}
+
+func (c *Client) raiseReadFloor(position int64) {
+	for {
+		current := c.readFloor.Load()
+		if position <= current || c.readFloor.CompareAndSwap(current, position) {
+			return
+		}
+	}
+}
+
+// walPosition returns the WAL position reported by positionSQL as a byte
+// offset.
+func walPosition(ctx context.Context, q Querier, positionSQL string) (int64, error) {
+	var position *int64
+	if err := q.QueryRow(ctx, positionSQL).Scan(&position); err != nil {
+		return 0, fmt.Errorf("reading WAL position: %w", err)
+	}
+
+	if position == nil {
+		return 0, errNoReplayPosition
+	}
+
+	return *position, nil
+}
+
+func queryMultiplexed(
+	ctx context.Context, q Querier, sqlQuery string, args []any, logger *slog.Logger,
+) ([]core.MultiplexedResult, error) {
+	rows, err := q.Query(ctx, sqlQuery, args...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute multiplexed query: %w", err)
 	}

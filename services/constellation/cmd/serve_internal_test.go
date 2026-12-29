@@ -756,3 +756,66 @@ func TestHasuraProxyBodyLimitAcceptsZero(t *testing.T) {
 		t.Fatalf("zero must be accepted (disables the cap), got %v", err)
 	}
 }
+
+func TestNonNegativeDurationFlag(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		args    []string
+		want    time.Duration
+		wantErr error
+	}{
+		{
+			name:    "default disables the limit",
+			args:    nil,
+			want:    0,
+			wantErr: nil,
+		},
+		{
+			name:    "positive value",
+			args:    []string{"--" + flagReadReplicaQueryTimeout, "30s"},
+			want:    30 * time.Second,
+			wantErr: nil,
+		},
+		{
+			name:    "negative value is rejected",
+			args:    []string{"--" + flagReadReplicaQueryTimeout, "-1s"},
+			want:    0,
+			wantErr: errFlagMustNotBeNegative,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				got    time.Duration
+				gotErr error
+			)
+
+			cmd := &cli.Command{ //nolint:exhaustruct
+				Name:  "serve",
+				Flags: dataFlags(),
+				Action: func(_ context.Context, cmd *cli.Command) error {
+					got, gotErr = nonNegativeDurationFlag(cmd, flagReadReplicaQueryTimeout)
+
+					return nil
+				},
+			}
+
+			if err := cmd.Run(context.Background(), append([]string{"serve"}, tt.args...)); err != nil {
+				t.Fatalf("running cli: %v", err)
+			}
+
+			if !errors.Is(gotErr, tt.wantErr) {
+				t.Fatalf("error = %v, want %v", gotErr, tt.wantErr)
+			}
+
+			if got != tt.want {
+				t.Errorf("timeout = %s, want %s", got, tt.want)
+			}
+		})
+	}
+}

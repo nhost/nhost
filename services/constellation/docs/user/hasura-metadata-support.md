@@ -111,7 +111,7 @@ Constellation's top-level envelope has exactly two keys.
 | `configuration.connection_info.isolation_level` | ⚪ | Dropped. |
 | `configuration.connection_template` | ⚪ | Dynamic connection routing is dropped. |
 | `configuration.connection_set` | ⚪ | Dropped. |
-| `configuration.read_replicas` | ⚪ | No read-replica routing. |
+| `configuration.read_replicas` | 🟡 | PostgreSQL only. Each entry's `database_url` is read; its other `connection_info` fields are ignored like the primary's. See [Read replicas](./postgres-features.md#read-replicas) for routing and staleness. |
 | `configuration.extensions_schema` | ⚪ | Dropped. |
 | `customization.root_fields` (`namespace`, `prefix`, `suffix`) | ✅ | Source-level GraphQL customization. `namespace` wraps every root field under a single field (named `<namespace>`) on each operation type; `prefix`/`suffix` are applied to root field names. |
 | `customization.type_names` (`prefix`, `suffix`) | ✅ | Prepended/appended to every non-builtin type name. Scalars, the `order_by` enum, and `*_comparison_exp` inputs are deliberately left uncustomized to match Hasura, so they still dedup across sources. (`mapping` is remote-schema-only; ignored for databases.) |
