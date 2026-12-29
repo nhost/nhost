@@ -218,8 +218,8 @@ func (p *PermissionExpression) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// SelectPermissionConfig captures the columns, row filter, and aggregation
-// access a select permission grants.
+// SelectPermissionConfig captures the columns, row filter, row limit, and
+// aggregation access a select permission grants.
 type SelectPermissionConfig struct {
 	Columns []string `json:"columns,omitempty" yaml:"columns,omitempty"`
 	// omitzero (not omitempty) so a present-but-empty `filter: {}` — Hasura's
@@ -231,6 +231,8 @@ type SelectPermissionConfig struct {
 
 	QueryRootFields        *[]string `json:"query_root_fields,omitzero"        yaml:"query_root_fields,omitempty"`
 	SubscriptionRootFields *[]string `json:"subscription_root_fields,omitzero" yaml:"subscription_root_fields,omitempty"`
+
+	Limit jsontext.Value `json:"limit,omitzero" yaml:"-"`
 
 	Unknown jsontext.Value `json:",embed" yaml:"-"`
 }
@@ -284,9 +286,16 @@ func (p *SelectPermissionConfig) UnmarshalYAML(unmarshal func(any) error) error 
 		}
 	}
 
+	p.Limit = nil
+	if value, ok := extra["limit"]; ok {
+		// Decoding into ast.Node here also makes the decoder return that node
+		// for later aliases, including in filters. Read tokens at file scope.
+		p.Limit = selectLimitYAML(nil, value)
+	}
+
 	for _, key := range []string{
 		"columns", "filter", "allow_aggregations", "computed_fields",
-		"query_root_fields", "subscription_root_fields",
+		"query_root_fields", "subscription_root_fields", "limit",
 	} {
 		delete(extra, key)
 	}
@@ -342,6 +351,7 @@ func (p *SelectPermissionConfig) UnmarshalJSON(data []byte) error {
 		ComputedFields         ComputedFieldGrantList `json:"computed_fields,omitzero"`
 		QueryRootFields        any                    `json:"query_root_fields"`
 		SubscriptionRootFields any                    `json:"subscription_root_fields"`
+		Limit                  jsontext.Value         `json:"limit"`
 		// The custom UnmarshalJSON bypasses the struct's own `,embed` field,
 		// so the sink for unmodeled Hasura keys must live on this raw struct.
 		Unknown jsontext.Value `json:",embed"`
@@ -364,6 +374,7 @@ func (p *SelectPermissionConfig) UnmarshalJSON(data []byte) error {
 	p.Filter = raw.Filter
 	p.AllowAggregations = raw.AllowAggregations
 	p.ComputedFields = raw.ComputedFields
+	p.Limit = raw.Limit
 	p.Unknown = raw.Unknown
 
 	return nil

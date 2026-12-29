@@ -201,6 +201,45 @@ after-parent objects. Sibling relationships follow Hasura's hash order (see
 their catalog types before they feed child rows and the final `returning`.
 SQLite rejects these plans.
 
+#### Where select-permission row limits apply
+
+The permission `Store` holds the validated metadata limit separately from the
+row filter. Collection builders opt in with `selectLimitModifiers(role)`;
+do not enforce the cap in `buildQueryCTE`. A shared cap there would also limit
+single-row lookups, mutation `returning` rows, aggregate inputs, and rows used
+for filtering or ordering. `arguments.CapLimit` merges the permission limit
+with the client modifiers into one `LIMIT` without changing the `OFFSET`.
+Use the validated metadata integer, either as a SQL integer literal or through
+`dialect.Placeholder`. Leave SQL unchanged when the role has no cap. Do not
+add a subquery or CTE to enforce a cap that cannot change the result.
+
+Apply the cap to root collections, arrays (including within `returning`),
+table-valued computed fields, `SETOF` function roots, and grouped collections
+unless `SkipSelectLimit` is set. Single-row function roots apply it after their
+forced `LIMIT 1`, so only a cap of `0` changes them. As in Hasura, the `LIMIT`
+sits on the function scan: a cap of `0` never calls the function, including
+mutation functions. For multiplexed subscriptions, cap each
+subscriber's result inside its SQL body, not the outer poll. Stream builders
+validate the original `batch_size` before taking the smaller of the batch size
+and the cap. A cap of `0` yields an empty batch without advancing the cursor.
+
+Keep the aggregate value input on the client's own window. For local aggregates
+(including function and nested aggregates), limit the `nodes` subquery after
+any `SETOF` operand expansion. For local PostgreSQL `distinct_on` aggregates,
+keep the first rows of the client's ordered window. The leading `order_by`
+terms cover all distinct columns and determine which rows survive the cap.
+The JSON array still lists those rows by distinct column in ascending order,
+with nulls last.
+
+Grouped aggregates instead apply the cap in the `nodes` filter against the
+base row number for each parent key, using the offset plus the cap as the
+upper bound. Copies of a base row produced by operand expansion share that row
+number, so with a `SETOF` operand the expanded rows get their own number per
+parent key, after the client's window, and the filter bounds that number by the
+cap. As on the local path, the cap then counts emitted nodes, even when the
+client's `limit` is at or below it. Neither path caps the inputs to aggregate
+values.
+
 ### Remote schema connector
 
 `connector/remoteschema.Connector.Execute` (`connector/remoteschema/connector.go:180`) receives the controller's input-normalized operation and fragments, with unused variable definitions already pruned. Omitted-variable references have therefore been removed, defaulted, or replaced with null list slots before the connector renders the forwarded document:
@@ -214,7 +253,7 @@ SQLite rejects these plans.
 
 If the plan contains remote queries, `resolveRemoteRelationships` materialises `jsontext.Value` parent results into maps with `controller.unmarshalRawResults` (`controller/results.go`), then calls `state.remoteRelationshipResolver.ResolvePlanned(ctx, results, plan, fragments, typeNameResolver, ...)`. It walks `plan.RemoteQueries` in dependency order, building each query with `buildRemoteQueryFromPlan` **after** its parent has been stitched. That builder extracts current join values, deduplicates keys, and selects the target strategy:
 
-- `planner.ResolverKindDatabase` → `DatabaseResolver` (`controller/resolver/database_resolver.go`) — translates to a `WHERE col IN (...)` query against the target connector.
+- `planner.ResolverKindDatabase` → `DatabaseResolver` (`controller/resolver/database_resolver.go`) — normally builds a `WHERE col IN (...)` query against the target connector. The [grouped collection path](./remote-relationships.md#databaseresolver--dbdb-rsdb) handles targets with a select cap for the role and arrays with more than one distinct key and a `limit`, `offset`, or `distinct_on` argument.
 - `planner.ResolverKindSchema` → `SchemaResolver` (`controller/resolver/schema_resolver.go`) — renders an aliased GraphQL field against the remote schema.
 - `IsArrayAggregate` plans skip the resolver entirely and instead carry an `AggregateInfo` payload that dispatches to the connector's `groupedaggregate.Executor`.
 

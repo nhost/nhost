@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "limit_items_stream",
+    "SQL": "SELECT \"_subs\".\"result_id\", \"_fld_resp\".\"root\" AS \"result\" FROM UNNEST($1::text[], $2::json[]) AS \"_subs\"(\"result_id\", \"result_vars\") LEFT OUTER JOIN LATERAL (SELECT json_build_object('limit_items_stream', (SELECT coalesce(json_agg(\"_root\"), '[]') AS \"_root\" FROM (WITH \"_root.base\" AS (SELECT * FROM \"public\".\"limit_items\" WHERE (\"id\" < ((\"_subs\".\"result_vars\" #>> '{cursor,id}')::int4)) AND \"public\".\"limit_items\".\"owner\" = ((\"_subs\".\"result_vars\" #>> '{session,x-hasura-owner}')::text) ORDER BY \"id\" DESC LIMIT 2) SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\" FROM \"_root.base\") AS \"_root\")) AS \"root\") AS \"_fld_resp\" ON ('true')",
+    "Parameters": [],
+    "StreamCursors": [
+      {
+        "ColumnName": "id",
+        "GraphQLName": "id",
+        "InitialValue": 8,
+        "Ordering": "DESC"
+      }
+    ]
+  }
+]

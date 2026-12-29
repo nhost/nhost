@@ -37,6 +37,7 @@ func (t *table) buildQueryCollectionSQL(
 		"_root",
 		"_root",
 		errorFieldName(field),
+		t.selectLimitModifiers(role),
 	)
 	if err != nil {
 		putBuilder(b)

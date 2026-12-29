@@ -113,19 +113,21 @@ func newAggregateRequest(
 	}
 
 	req, err := groupedaggregate.NewRequest(groupedaggregate.Request{
-		TableSchema:       rq.aggregateInfo.targetTableSchema,
-		AllowEmptySchema:  false,
-		TableName:         rq.aggregateInfo.targetTableName,
-		JoinColumnSQLName: targetCol,
-		JoinValues:        joinValues,
-		JoinColumns:       nil,
-		JoinTuples:        nil,
-		JSONTargets:       nil,
-		JSONTarget:        jsonTarget,
-		Field:             rq.sourceField,
-		ArgumentPath:      rq.argumentPath(),
-		Fragments:         fragments,
-		Variables:         variables,
+		TableSchema:        rq.aggregateInfo.targetTableSchema,
+		AllowEmptySchema:   false,
+		SkipSelectLimit:    false,
+		MatchProjectedKeys: false,
+		TableName:          rq.aggregateInfo.targetTableName,
+		JoinColumnSQLName:  targetCol,
+		JoinValues:         joinValues,
+		JoinColumns:        nil,
+		JoinTuples:         nil,
+		JSONTargets:        nil,
+		JSONTarget:         jsonTarget,
+		Field:              rq.sourceField,
+		ArgumentPath:       rq.argumentPath(),
+		Fragments:          fragments,
+		Variables:          variables,
 	})
 	if err != nil {
 		return groupedaggregate.Request{}, fmt.Errorf("building grouped aggregate request: %w", err)

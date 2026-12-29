@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/arguments"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
 )
@@ -146,6 +147,51 @@ func TestDistinctOn_WriteSQL(t *testing.T) {
 
 			if got := b.String(); got != tt.want {
 				t.Errorf("WriteSQL = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCapLimit(t *testing.T) {
+	t.Parallel()
+
+	order := &arguments.OrderBy{}
+	limit := func(value int) *arguments.Limit { return &arguments.Limit{Value: value} }
+
+	offset := &arguments.Offset{Value: 3}
+	for _, tc := range []struct {
+		name        string
+		cap         int
+		input, want []arguments.QueryModifier
+	}{
+		{"no limit", 2, nil, []arguments.QueryModifier{limit(2)}},
+		{"below", 2, []arguments.QueryModifier{limit(1)}, []arguments.QueryModifier{limit(1)}},
+		{"at", 2, []arguments.QueryModifier{limit(2)}, []arguments.QueryModifier{limit(2)}},
+		{"above", 2, []arguments.QueryModifier{limit(3), offset}, []arguments.QueryModifier{limit(2), offset}},
+		{"offset only", 2, []arguments.QueryModifier{offset}, []arguments.QueryModifier{limit(2), offset}},
+		{"with ordering", 2, []arguments.QueryModifier{order, offset}, []arguments.QueryModifier{order, limit(2), offset}},
+		{"zero cap", 0, []arguments.QueryModifier{order, limit(3)}, []arguments.QueryModifier{order, limit(0)}},
+		{"append after ordering", 2, []arguments.QueryModifier{order}, []arguments.QueryModifier{order, limit(2)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Leave spare capacity to catch append overwriting a caller's backing array.
+			backing := append(append([]arguments.QueryModifier{}, tc.input...), limit(99))
+			for i, m := range tc.input {
+				if l, ok := m.(*arguments.Limit); ok {
+					backing[i] = limit(l.Value)
+				}
+			}
+
+			got := arguments.CapLimit(backing[:len(tc.input)], tc.cap)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("modifiers (-want +got):\n%s", diff)
+			}
+
+			wantInput := append(append([]arguments.QueryModifier{}, tc.input...), limit(99))
+			if diff := cmp.Diff(wantInput, backing); diff != "" {
+				t.Errorf("input mutated (-want +got):\n%s", diff)
 			}
 		})
 	}

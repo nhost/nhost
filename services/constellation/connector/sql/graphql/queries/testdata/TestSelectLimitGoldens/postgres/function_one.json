@@ -1,0 +1,8 @@
+[
+  {
+    "Name": "limit_item",
+    "SQL": "WITH \"_root.base\" AS (SELECT * FROM \"public\".\"limit_item\"() AS \"_fn_limit_item\" LIMIT 0) SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\" FROM \"_root.base\"",
+    "Parameters": [],
+    "StreamCursors": null
+  }
+]

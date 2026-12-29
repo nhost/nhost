@@ -31,6 +31,13 @@ type Request struct {
 	// AllowEmptySchema permits SQLite's schema-less collection target while
 	// retaining the grouped-aggregate request's existing validation contract.
 	AllowEmptySchema bool
+	// SkipSelectLimit makes object joins ignore the target's select-permission row limit.
+	SkipSelectLimit bool
+	// MatchProjectedKeys keeps SQL collation from admitting rows that would
+	// fail exact projected-key stitching, before the select-permission cap.
+	// Set it only when the client sends no limit, offset or distinct_on:
+	// matching before a client window would page over different rows.
+	MatchProjectedKeys bool
 	// TableName is the unqualified name of the target table to aggregate over.
 	TableName string
 	// JoinColumnSQLName is the SQL column name on the target table used both

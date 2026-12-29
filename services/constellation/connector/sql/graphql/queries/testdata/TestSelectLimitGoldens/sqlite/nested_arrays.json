@@ -1,0 +1,8 @@
+[
+  {
+    "Name": "limit_groups",
+    "SQL": "SELECT coalesce(json_group_array(json(\"_root\")), '[]') AS \"_root\" FROM (WITH \"_root.base\" AS (SELECT * FROM \"limit_groups\" ORDER BY \"id\" ASC) SELECT json_object('id', \"_root.base\".\"id\", 'items', (SELECT coalesce(json_group_array(json(\"_root.r.items\")), '[]') AS \"items\" FROM (WITH \"_root.r.items.base\" AS (SELECT * FROM \"limit_items\" WHERE \"owner\" = \"_root.base\".\"owner\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 2) SELECT json_object('id', \"_root.r.items.base\".\"id\") AS \"_root.r.items\" FROM \"_root.r.items.base\") AS \"_root.r.items\")) AS \"_root\" FROM \"_root.base\") AS \"_root\"",
+    "Parameters": [],
+    "StreamCursors": null
+  }
+]

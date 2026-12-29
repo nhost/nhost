@@ -1,0 +1,12 @@
+[
+  {
+    "Name": "grouped",
+    "SQL": "WITH \"_root.base\" AS (SELECT \"limit_items\".*, \"__cs_grp_keys\".\"_join_key\" AS \"__cs_join_key\" FROM (SELECT ? AS \"_join_key\" UNION ALL SELECT ? UNION ALL SELECT ?) AS \"__cs_grp_keys\" LEFT JOIN \"limit_items\" ON \"limit_items\".\"owner\" = \"__cs_grp_keys\".\"_join_key\") SELECT coalesce(json_group_array(json(\"per_group\")), json_array()) AS \"grouped\" FROM (SELECT json_object('_join_key', \"__cs_join_key\", 'aggregate', json_object('count', COUNT(\"_root.base\".\"owner\"))) AS \"per_group\" FROM \"_root.base\" GROUP BY \"__cs_join_key\") AS \"_groups\"",
+    "Parameters": [
+      "a",
+      "b",
+      "missing"
+    ],
+    "StreamCursors": null
+  }
+]

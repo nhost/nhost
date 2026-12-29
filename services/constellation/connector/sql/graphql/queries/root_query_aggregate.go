@@ -2,6 +2,7 @@ package queries
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -165,10 +166,10 @@ func (t *table) writeQueryAggregateSQL( //nolint:cyclop,funlen
 	if len(operands) > 0 {
 		aggregateSource = "_root.expanded"
 
+		var noGroupWindow groupedLimitOffset
+
 		params, paramIndex, err = t.writeExpandedAggregateCTE(
-			b, baseAlias, aggregateSource, "", groupedLimitOffset{
-				limit: 0, offset: 0, hasLimit: false, hasOffset: false,
-			}, operands, expanded,
+			b, baseAlias, aggregateSource, "", noGroupWindow, operands, expanded,
 			variables, sessionVariables, params, paramIndex,
 		)
 		if err != nil {
@@ -203,6 +204,8 @@ func (t *table) writeQueryAggregateSQL( //nolint:cyclop,funlen
 		return nil, 0, err
 	}
 
+	nodesLimitSQL := t.aggregateNodesLimitSQL(role, modifiers, distinctOn, len(operands) > 0)
+
 	for i := range nodesFields {
 		params, paramIndex, err = t.writeAggregateNodes(
 			b,
@@ -219,6 +222,7 @@ func (t *table) writeQueryAggregateSQL( //nolint:cyclop,funlen
 			aggregateSource,
 			argumentPath,
 			hasOuterFields,
+			nodesLimitSQL,
 		)
 		if err != nil {
 			return nil, 0, err
@@ -298,7 +302,34 @@ func (t *table) writeAggregateFieldSelections(
 	return hasOuterFields, params, paramIndex, nil
 }
 
-//nolint:funlen // Keep aggregate-node SQL assembly cohesive with the surrounding CTE builder.
+// aggregateNodesLimitSQL skips a redundant limit. When SETOF operands expand
+// the base rows, a nonzero user limit only bounds the input to that expansion.
+func (t *table) aggregateNodesLimitSQL(
+	role string,
+	modifiers []arguments.QueryModifier,
+	distinctOn *arguments.DistinctOn,
+	expanded bool,
+) string {
+	maxRows, ok := t.permissions.SelectLimit(role)
+	if !ok {
+		return ""
+	}
+
+	var orderBy *arguments.OrderBy
+	for _, modifier := range modifiers {
+		switch m := modifier.(type) {
+		case *arguments.OrderBy:
+			orderBy = m
+		case *arguments.Limit:
+			if m.Value == 0 || (!expanded && m.Value <= maxRows) {
+				return ""
+			}
+		}
+	}
+
+	return distinctNodesOrderBy(distinctOn, orderBy) + " LIMIT " + strconv.Itoa(maxRows)
+}
+
 func (t *table) writeAggregateNodes(
 	b *strings.Builder,
 	fragments ast.FragmentDefinitionList,
@@ -314,30 +345,17 @@ func (t *table) writeAggregateNodes(
 	baseAlias string,
 	argumentPath string,
 	hasPrecedingFields bool,
+	nodesLimitSQL string,
 ) ([]any, int, error) {
 	if hasPrecedingFields {
 		b.WriteString(", ")
 	}
 
-	// Build the json_agg expression, optionally with ORDER BY for distinct_on
-	var jsonAggExpr string
-	if distinctOn != nil && len(distinctOn.Columns) > 0 {
-		var aggB strings.Builder
-		aggB.WriteString("\"_root\" ORDER BY ")
+	nodesOrder := distinctNodesOrderBy(distinctOn, nil)
 
-		for i, col := range distinctOn.Columns {
-			if i > 0 {
-				aggB.WriteString(", ")
-			}
-
-			aggB.WriteString(`"_root.pg.`)
-			aggB.WriteString(col)
-			aggB.WriteString(`" ASC NULLS LAST`)
-		}
-
-		jsonAggExpr = t.dialect.JSONAggRawExpr(aggB.String())
-	} else {
-		jsonAggExpr = t.dialect.JSONAggQuotedAlias("_root")
+	jsonAggExpr := t.dialect.JSONAggQuotedAlias("_root")
+	if nodesOrder != "" {
+		jsonAggExpr = t.dialect.JSONAggRawExpr(`"_root"` + nodesOrder)
 	}
 
 	b.WriteByte('\'')
@@ -369,9 +387,42 @@ func (t *table) writeAggregateNodes(
 		return nil, 0, err
 	}
 
+	b.WriteString(nodesLimitSQL)
 	b.WriteString(") AS \"_root\")")
 
 	return params, paramIndex, nil
+}
+
+// For the cap, ParseQuery guarantees that the leading order_by terms cover
+// the distinct columns, possibly in a different order. Later terms already
+// broke ties in the base CTE. For JSON output, nil preserves the existing
+// ascending order of the distinct columns.
+func distinctNodesOrderBy(distinctOn *arguments.DistinctOn, orderBy *arguments.OrderBy) string {
+	if distinctOn == nil || len(distinctOn.Columns) == 0 {
+		return ""
+	}
+
+	var b strings.Builder
+
+	b.WriteString(" ORDER BY ")
+
+	for i, col := range distinctOn.Columns {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+
+		direction := core.OrderAscNullsLast
+		if orderBy != nil {
+			col = orderBy.Items[i].Column
+			direction = orderBy.Items[i].Direction
+		}
+
+		core.WriteQuotedIdentifier(&b, "_root.pg."+col)
+		b.WriteByte(' ')
+		b.WriteString(direction.SQL())
+	}
+
+	return b.String()
 }
 
 // buildNodesFromCTE builds the nodes selection by querying from an existing CTE.

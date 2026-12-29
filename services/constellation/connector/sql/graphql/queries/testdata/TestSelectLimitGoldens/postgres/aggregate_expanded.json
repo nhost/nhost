@@ -1,0 +1,10 @@
+[
+  {
+    "Name": "limit_items_aggregate",
+    "SQL": "WITH \"_root.base\" AS MATERIALIZED (SELECT * FROM \"public\".\"limit_items\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 1) , \"_root.expanded\" AS MATERIALIZED (SELECT \"__cs_parent\".*, \"public\".\"limit_samples\"(\"i\" := ROW(\"__cs_parent\".\"id\", \"__cs_parent\".\"owner\", \"__cs_parent\".\"score\")::\"public\".\"limit_items\", \"extra\" := $1::\"pg_catalog\".\"int4\") AS \"__cs_setof_0\" FROM \"_root.base\" AS \"__cs_parent\") SELECT json_build_object('aggregate', (SELECT json_build_object('count', COUNT(*), 'sum', json_build_object('score', SUM(\"score\"), 'limit_bonus', SUM(\"public\".\"limit_bonus\"(\"i\" := ROW(\"_root.expanded\".\"id\", \"_root.expanded\".\"owner\", \"_root.expanded\".\"score\")::\"public\".\"limit_items\")), 'limit_samples', SUM(\"_root.expanded\".\"__cs_setof_0\"))) FROM \"_root.expanded\"), 'nodes', (SELECT coalesce(json_agg(\"_root\"), '[]') FROM (SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.expanded\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\" FROM \"_root.expanded\" LIMIT 2) AS \"_root\")) AS \"limit_items_aggregate\"",
+    "Parameters": [
+      3
+    ],
+    "StreamCursors": null
+  }
+]

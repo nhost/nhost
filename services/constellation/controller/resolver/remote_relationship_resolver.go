@@ -230,11 +230,12 @@ func (r *RemoteRelationshipResolver) executeAndStitch(
 		)
 	}
 
-	if err := r.setDatabaseTargetTypes(rq, role); err != nil {
+	grouped, capped := r.collectionRouting(rq, variables, role)
+	if err := r.setDatabaseTargetTypes(rq, role, capped); err != nil {
 		return err
 	}
 
-	if rq.collectionInfo != nil && hasPerParentCollectionModifiers(rq.sourceField, variables) {
+	if grouped {
 		return r.executeAndStitchCollection(
 			ctx, results, rq, fragments, variables, role, sessionVariables, logger,
 		)
@@ -374,7 +375,9 @@ func removeRemoteResultPhantoms(results []any, fields []string) {
 // JSONB join operands retain their JSON value types; SQLite JSON keys instead
 // use stored text. The admin schema supplies type information for physical
 // relationships whose target join column is hidden from the caller.
-func (r *RemoteRelationshipResolver) setDatabaseTargetTypes(rq *remoteQuery, role string) error {
+func (r *RemoteRelationshipResolver) setDatabaseTargetTypes(
+	rq *remoteQuery, role string, capped bool,
+) error {
 	db, ok := rq.resolver.(*databaseResolver)
 	if !ok {
 		return nil
@@ -390,10 +393,16 @@ func (r *RemoteRelationshipResolver) setDatabaseTargetTypes(rq *remoteQuery, rol
 		return fmt.Errorf("loading remote target schema: %w", err)
 	}
 
-	db.setTargetTypes(
-		schemas[role], schemas["admin"],
-		connectorrelationships.CustomizedTypeName(target, db.targetTableName),
-	)
+	var typeName string
+	if info := rq.collectionInfo; capped && info.targetTableSchema == "" {
+		// The schema-less execution root can differ from the published object.
+		// Grouped join tuples need the object's column types, not the root name.
+		typeName = connectorrelationships.SchemaTypeName(target, "."+info.targetTableName)
+	} else {
+		typeName = connectorrelationships.CustomizedTypeName(target, db.targetTableName)
+	}
+
+	db.setTargetTypes(schemas[role], schemas["admin"], typeName)
 
 	return nil
 }

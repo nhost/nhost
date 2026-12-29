@@ -10,13 +10,17 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-var errInvalidComputedTOML = errors.New("invalid computed metadata for TOML export")
+var (
+	errInvalidComputedTOML    = errors.New("invalid computed metadata for TOML export")
+	errInvalidSelectLimitTOML = errors.New("invalid select permission row limit for TOML export")
+	errTOMLSelectLimitType    = errors.New("limit: expected an integer")
+)
 
 // MarshalTOML encodes metadata to TOML using a map-based representation.
-// Invalid wire-only computed entries cannot be expressed in TOML without
-// losing their decode errors; reject export instead of silently widening grants.
+// Invalid Hasura computed entries and select limits cannot be expressed in
+// TOML without dropping their diagnostics and potentially widening permissions.
 func MarshalTOML(m *Metadata) ([]byte, error) {
-	if err := validateComputedTOML(m); err != nil {
+	if err := validateTOMLExport(m); err != nil {
 		return nil, err
 	}
 
@@ -34,7 +38,7 @@ func MarshalTOML(m *Metadata) ([]byte, error) {
 	return stripEmptyTableHeaders(buf.Bytes()), nil
 }
 
-func validateComputedTOML(m *Metadata) error {
+func validateTOMLExport(m *Metadata) error {
 	for _, db := range m.Databases {
 		for _, table := range db.Tables {
 			for i, field := range table.ComputedFields {
@@ -52,27 +56,12 @@ func validateComputedTOML(m *Metadata) error {
 			}
 
 			for _, permission := range table.SelectPermissions {
-				if len(permission.Permission.InvalidComputedFields) != 0 {
-					return fmt.Errorf(
-						"%w: invalid computed grants in source %q table %q role %q",
-						errInvalidComputedTOML,
-						db.Name,
-						table.Table.Name,
-						permission.Role,
-					)
-				}
-
-				for i, grant := range permission.Permission.ComputedFields {
-					if grant == "" {
-						return fmt.Errorf(
-							"%w: empty computed grant in source %q table %q role %q at index %d",
-							errInvalidComputedTOML,
-							db.Name,
-							table.Table.Name,
-							permission.Role,
-							i,
-						)
-					}
+				if err := validateSelectPermissionTOML(
+					db.Name,
+					table.Table.Name,
+					permission,
+				); err != nil {
+					return err
 				}
 			}
 		}
@@ -81,8 +70,39 @@ func validateComputedTOML(m *Metadata) error {
 	return nil
 }
 
+func validateSelectPermissionTOML(source, table string, permission SelectPermission) error {
+	if reason := permission.Permission.InvalidLimit; reason != "" {
+		return fmt.Errorf(
+			"%w: source %q table %q role %q: %s",
+			errInvalidSelectLimitTOML, source, table, permission.Role, reason,
+		)
+	}
+
+	if len(permission.Permission.InvalidComputedFields) != 0 {
+		return fmt.Errorf(
+			"%w: invalid computed grants in source %q table %q role %q",
+			errInvalidComputedTOML, source, table, permission.Role,
+		)
+	}
+
+	for i, grant := range permission.Permission.ComputedFields {
+		if grant == "" {
+			return fmt.Errorf(
+				"%w: empty computed grant in source %q table %q role %q at index %d",
+				errInvalidComputedTOML, source, table, permission.Role, i,
+			)
+		}
+	}
+
+	return nil
+}
+
 // unmarshalTOML decodes TOML data from the map-based representation into Metadata.
 func unmarshalTOML(data []byte) (*Metadata, error) {
+	if err := validateTOMLSelectLimits(data); err != nil {
+		return nil, err
+	}
+
 	var tm Metadata
 	if err := toml.Unmarshal(data, &tm); err != nil {
 		return nil, fmt.Errorf("parsing TOML metadata: %w", err)
@@ -107,6 +127,55 @@ func unmarshalTOML(data []byte) (*Metadata, error) {
 	}
 
 	return &tm, nil
+}
+
+// Decode permission maps before binding Limit to *int. Otherwise go-toml
+// panics on dates and times, and allocates a zero for an empty table header.
+func validateTOMLSelectLimits(data []byte) error {
+	var raw struct {
+		Databases []struct {
+			Name   string `toml:"name"`
+			Tables []struct {
+				Table             TableSource `toml:"table"`
+				SelectPermissions []struct {
+					Role       string         `toml:"role"`
+					Permission map[string]any `toml:"permission"`
+				} `toml:"select_permissions"`
+			} `toml:"tables"`
+		} `toml:"databases"`
+	}
+	if err := toml.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("parsing TOML metadata: %w", err)
+	}
+
+	for _, db := range raw.Databases {
+		for _, table := range db.Tables {
+			for _, p := range table.SelectPermissions {
+				if !validTOMLSelectLimit(p.Permission) {
+					return fmt.Errorf(
+						"parsing TOML metadata: source %q table %q role %q: %w",
+						db.Name,
+						qualifyTable(table.Table.Schema, table.Table.Name),
+						p.Role,
+						errTOMLSelectLimitType,
+					)
+				}
+			}
+		}
+	}
+
+	return nil
+}
+
+func validTOMLSelectLimit(permission map[string]any) bool {
+	for key, value := range permission {
+		// Match go-toml's struct field lookup, including case variants.
+		if _, ok := value.(int64); !ok && strings.ToLower(key) == "limit" {
+			return false
+		}
+	}
+
+	return true
 }
 
 func validateTableRootAllowlists(table *TableMetadata) error {

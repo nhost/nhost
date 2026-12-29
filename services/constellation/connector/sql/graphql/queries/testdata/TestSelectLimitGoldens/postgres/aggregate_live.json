@@ -1,0 +1,8 @@
+[
+  {
+    "Name": "limit_items_aggregate",
+    "SQL": "SELECT \"_subs\".\"result_id\", \"_fld_resp\".\"root\" AS \"result\" FROM UNNEST($1::text[], $2::json[]) AS \"_subs\"(\"result_id\", \"result_vars\") LEFT OUTER JOIN LATERAL (SELECT json_build_object('limit_items_aggregate', (WITH \"_root.base\" AS MATERIALIZED (SELECT * FROM \"public\".\"limit_items\" WHERE \"public\".\"limit_items\".\"owner\" = ((\"_subs\".\"result_vars\" #>> '{session,x-hasura-owner}')::text) ORDER BY \"score\" DESC, \"id\" ASC) SELECT json_build_object('aggregate', (SELECT json_build_object('count', COUNT(*), 'sum', json_build_object('score', SUM(\"score\"))) FROM \"_root.base\"), 'nodes', (SELECT coalesce(json_agg(\"_root\"), '[]') FROM (SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\" FROM \"_root.base\" LIMIT 2) AS \"_root\")) AS \"limit_items_aggregate\")) AS \"root\") AS \"_fld_resp\" ON ('true')",
+    "Parameters": [],
+    "StreamCursors": null
+  }
+]

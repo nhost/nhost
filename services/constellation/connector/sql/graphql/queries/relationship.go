@@ -382,6 +382,7 @@ func (r *relationship) buildSelectionSQLFromSource( //nolint:funlen
 			func(whereClause where.Clause, modifiers []arguments.QueryModifier) (where.Clause, []arguments.QueryModifier) {
 				return append(whereClause, where.NewRawFilter(joinCondition)), modifiers
 			},
+			r.table.selectLimitModifiers(role),
 		)
 	default:
 		params, paramIndex, err = r.table.writeQueryByPkSQLFromSource(

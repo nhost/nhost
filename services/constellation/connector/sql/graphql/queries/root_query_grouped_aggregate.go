@@ -3,6 +3,7 @@ package queries
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -26,6 +27,7 @@ const (
 	groupedAggregateWindowKeysAlias = "_root.keys"
 	groupedAggregateJoinKeyAlias    = "__cs_join_key"
 	groupedAggregateRowNumberCol    = "__cs_rn"
+	groupedAggregateNodeNumberCol   = "__cs_node_rn"
 	groupedAggregateExpandedAlias   = "_root.expanded"
 	groupedAggregateOrderAlias      = "_root.order"
 	groupedAggregateOrderPresent    = "__cs_present"
@@ -71,19 +73,22 @@ var errGroupedAggregateReservedResponseName = errors.New(
 // by the computed-key target GraphQL-field select gate.
 var ErrAmbiguousGroupedAggregateJoinColumn = errors.New("ambiguous grouped aggregate join column")
 
-// groupedLimitOffset carries the per-group limit/offset parsed from the
-// aggregate query arguments. hasLimit/hasOffset distinguish "absent" from an
-// explicit value (limit: 0 is a valid request meaning "no rows", distinct from
-// no limit at all). active reports whether either is present, which gates the
-// per-group window CTE.
+// groupedLimitOffset carries the user's per-group window and any additional
+// permission bound on nodes. The presence flags distinguish zero from omission.
+// nodeNumberColumn numbers the rows that SETOF operands emit, because copies
+// of one base row share its rowNumberColumn value.
 type groupedLimitOffset struct {
-	limit     int
-	offset    int
-	hasLimit  bool
-	hasOffset bool
+	limit            int
+	offset           int
+	nodesCap         int
+	rowNumberColumn  string
+	nodeNumberColumn string
+	hasLimit         bool
+	hasOffset        bool
+	hasNodesCap      bool
 }
 
-// active reports whether a per-group window is required (limit or offset given).
+// active reports whether the user supplied a limit or offset.
 func (lo groupedLimitOffset) active() bool {
 	return lo.hasLimit || lo.hasOffset
 }
@@ -95,6 +100,14 @@ func (lo groupedLimitOffset) effectiveOffset() int {
 	}
 
 	return 0
+}
+
+// end bounds one-based row numbers after the offset without wrapping around
+// when a metadata cap is close to the maximum supported integer.
+func (lo groupedLimitOffset) end(limit int) int {
+	offset := lo.effectiveOffset()
+
+	return offset + min(limit, math.MaxInt-offset)
 }
 
 // BuildGroupedAggregateSQL builds a grouped aggregate SQL statement that
@@ -142,6 +155,8 @@ func (t *table) BuildGroupedAggregateSQL(
 		return core.SQLOperation{}, err
 	}
 
+	operands, expanded := expandedAggregateOperands(aggregateFields, t)
+
 	sel := groupedAggregateSelection{
 		outerTypenames:  outerTypenames,
 		aggregateFields: aggregateFields,
@@ -149,7 +164,11 @@ func (t *table) BuildGroupedAggregateSQL(
 		whereClause:     whereClause,
 		distinctOn:      distinctOn,
 		orderBy:         orderBy,
-		limitOffset:     limitOffset,
+		limitOffset: t.groupedAggregateWindow(
+			limitOffset, in.Role, len(nodesFields) > 0, len(operands) > 0,
+		),
+		operands: operands,
+		expanded: expanded,
 	}
 
 	sql, params, err := t.writeGroupedAggregateStatement(in, joinCol, alias, sel)
@@ -165,6 +184,42 @@ func (t *table) BuildGroupedAggregateSQL(
 		Sequential:    nil,
 		Insert:        nil,
 	}, nil
+}
+
+// groupedAggregateWindow adds the role's nodes cap to the client's window. Like
+// the local path, the cap counts emitted nodes: with SETOF operands, a client
+// limit at or below the cap still lets each base row emit several nodes.
+func (t *table) groupedAggregateWindow(
+	window groupedLimitOffset, role string, hasNodes, expanded bool,
+) groupedLimitOffset {
+	if hasNodes {
+		maxRows, ok := t.permissions.SelectLimit(role)
+		if ok && (!window.hasLimit || maxRows < window.limit || (expanded && window.limit > 0)) {
+			window.nodesCap = maxRows
+			window.hasNodesCap = true
+		}
+	}
+
+	if window.active() || window.hasNodesCap {
+		// The window reprojects every physical column. Choose a fresh name
+		// so its consumers always see row_number(), not a physical column.
+		window.rowNumberColumn = t.freshGroupedColumnName(groupedAggregateRowNumberCol)
+	}
+
+	if window.hasNodesCap && expanded {
+		window.nodeNumberColumn = t.freshGroupedColumnName(groupedAggregateNodeNumberCol)
+	}
+
+	return window
+}
+
+// freshGroupedColumnName extends name until no physical column uses it.
+func (t *table) freshGroupedColumnName(name string) string {
+	for t.columnFromSQLName(name) != nil {
+		name += "_"
+	}
+
+	return name
 }
 
 // groupedAggregateJoinColumn preserves unambiguous SQL-name mappings. The
@@ -202,6 +257,8 @@ type groupedAggregateSelection struct {
 	distinctOn      *arguments.DistinctOn
 	orderBy         *arguments.OrderBy
 	limitOffset     groupedLimitOffset
+	operands        []aggregateColumnSelection
+	expanded        map[*ast.Field]string
 }
 
 func validateGroupedAggregateResponseNames(
@@ -250,7 +307,7 @@ func validateGroupedAggregateResponseName(fieldName string, responseName string)
 }
 
 // writeGroupedAggregateStatement assembles the full grouped-aggregate SQL: the
-// base CTE, an optional per-group window CTE (when limit/offset is requested),
+// base CTE, an optional per-group window CTE (for pagination or a nodes cap),
 // and the outer aggregate/nodes SELECT. It returns the rendered SQL and its
 // bound parameters.
 func (t *table) writeGroupedAggregateStatement(
@@ -274,22 +331,19 @@ func (t *table) writeGroupedAggregateStatement(
 		return "", nil, err
 	}
 
-	// The outer aggregate/nodes read from the windowed CTE when a per-group
-	// limit/offset is requested (so the same limited row set feeds both the
-	// aggregate functions and the nodes array, matching Hasura), and from the
-	// base CTE otherwise (no window, no SQL churn for the common case).
+	// Number rows for either bound, but only the user's window filters the
+	// shared source. A permission cap filters nodes in the outer SELECT.
 	sourceAlias := groupedAggregateBaseAlias
-	if sel.limitOffset.active() {
-		t.writeGroupedAggregateWindowCTE(b, sel.orderBy)
+	if sel.limitOffset.rowNumberColumn != "" {
+		t.writeGroupedAggregateWindowCTE(b, sel.orderBy, sel.limitOffset.rowNumberColumn)
 
 		sourceAlias = groupedAggregateWindowedAlias
 	}
 
-	operands, expanded := expandedAggregateOperands(sel.aggregateFields, t)
-	if len(operands) > 0 {
+	if len(sel.operands) > 0 {
 		params, paramIndex, err = t.writeExpandedAggregateCTE(
 			b, sourceAlias, groupedAggregateExpandedAlias, joinCol.SQLName, sel.limitOffset,
-			operands, expanded, in.Variables, in.SessionVariables, params, paramIndex,
+			sel.operands, sel.expanded, in.Variables, in.SessionVariables, params, paramIndex,
 		)
 		if err != nil {
 			return "", nil, err
@@ -301,7 +355,7 @@ func (t *table) writeGroupedAggregateStatement(
 	params, err = t.writeGroupedAggregateOuter(
 		b, params, paramIndex,
 		in, sel.outerTypenames, sel.aggregateFields, sel.nodesFields, joinCol, alias,
-		sel.distinctOn, sel.orderBy, sourceAlias, sel.limitOffset, expanded,
+		sel.distinctOn, sel.orderBy, sourceAlias, sel.limitOffset, sel.expanded,
 	)
 	if err != nil {
 		return "", nil, err
@@ -612,15 +666,15 @@ func writeGroupedSetofOrderJoin(
 // per-group window predicate (on "__cs_rn") is applied by the outer query's
 // LEFT JOIN ON clause, because a window-function output column cannot be
 // referenced in the same SELECT that computes it. The outer aggregate/nodes then
-// read the windowed rows so the SAME limited row set feeds both the aggregate
-// functions and the nodes array — matching Hasura, which limits count and nodes
-// consistently.
+// read the user-windowed rows, while a permission cap can additionally filter
+// the nodes array without dropping rows from the shared source.
 //
-// This CTE itself appends no parameters; the parameterised limit/offset bounds
-// are written by writeGroupedWindowedFrom in the outer query.
+// This CTE itself appends no parameters; its consumers bind the window and
+// nodes bounds where they apply.
 func (t *table) writeGroupedAggregateWindowCTE(
 	b *strings.Builder,
 	orderBy *arguments.OrderBy,
+	rowNumberColumn string,
 ) {
 	b.WriteString(`, "`)
 	b.WriteString(groupedAggregateWindowedAlias)
@@ -635,7 +689,7 @@ func (t *table) writeGroupedAggregateWindowCTE(
 	b.WriteString(" ORDER BY ")
 	writeGroupedWindowOrderBy(b, orderBy)
 	b.WriteString(`) AS "`)
-	b.WriteString(groupedAggregateRowNumberCol)
+	b.WriteString(rowNumberColumn)
 	b.WriteString(`" FROM "`)
 	b.WriteString(groupedAggregateBaseAlias)
 	b.WriteString(`") `)
@@ -716,7 +770,7 @@ func (t *table) writeGroupedWindowedFrom(
 	b.WriteString(` AND `)
 	core.WriteQualifiedColumn(b, windowedRef, joinCol.SQLName)
 	b.WriteString(` IS NOT NULL AND `)
-	core.WriteQuotedIdentifier(b, groupedAggregateRowNumberCol)
+	core.WriteQuotedIdentifier(b, limitOffset.rowNumberColumn)
 	b.WriteString(" > ")
 	b.WriteString(t.dialect.Placeholder(paramIndex))
 
@@ -725,11 +779,11 @@ func (t *table) writeGroupedWindowedFrom(
 
 	if limitOffset.hasLimit {
 		b.WriteString(` AND `)
-		core.WriteQuotedIdentifier(b, groupedAggregateRowNumberCol)
+		core.WriteQuotedIdentifier(b, limitOffset.rowNumberColumn)
 		b.WriteString(" <= ")
 		b.WriteString(t.dialect.Placeholder(paramIndex))
 
-		params = append(params, offset+limitOffset.limit)
+		params = append(params, limitOffset.end(limitOffset.limit))
 		paramIndex++
 	}
 
@@ -790,10 +844,9 @@ func writeGroupedDistinctOrderBy(b *strings.Builder, orderBy *arguments.OrderBy)
 //	) AS _groups
 //
 // sourceAlias is the base CTE ("_root.base") for the common case, or the
-// windowed CTE ("_root.windowed") when a per-group limit/offset reshapes the
-// rows feeding both the aggregate functions and the nodes array. In the common
-// case <source> is just "_root.base" and the join key is the bare
-// "__cs_join_key". When limitOffset is active <source> becomes the windowed rows
+// windowed CTE ("_root.windowed") when pagination or a nodes cap applies. With
+// just a cap, the windowed CTE is read directly and the join key remains the
+// bare "__cs_join_key". When limitOffset is active <source> becomes the windowed rows
 // LEFT JOINed back onto the distinct join-key set (see writeGroupedWindowedFrom)
 // so every requested group survives even when its window is empty; the join key
 // is then qualified to the key-set alias because it is exposed on both sides of
@@ -888,7 +941,7 @@ func (t *table) writeGroupedAggregateOuter(
 			b, nodesFields[i].responseName, nodesFields[i].field,
 			in.Fragments, joinCol, distinctOn, orderBy, sourceAlias,
 			in.Variables, in.SessionVariables, in.Role, &params, &paramIndex,
-			childArgumentPath(argumentPath, nodesFields[i].field),
+			childArgumentPath(argumentPath, nodesFields[i].field), limitOffset,
 		); err != nil {
 			return nil, err
 		}
@@ -899,7 +952,8 @@ func (t *table) writeGroupedAggregateOuter(
 	// When a per-group limit/offset is active, LEFT JOIN the row-number-windowed
 	// rows back onto the distinct join-key set so groups whose entire window is
 	// filtered out (limit: 0, or an offset past the group size) still emit count
-	// 0 / nodes []. Otherwise read the base CTE directly (no window, no churn).
+	// 0 / nodes []. With just a cap, the window retains all base groups and
+	// their synthetic empty rows, so no additional join is needed.
 	switch {
 	case len(expanded) > 0:
 		b.WriteString(`(SELECT DISTINCT "`)
@@ -982,8 +1036,7 @@ func (t *table) writeGroupedAggregateSelection(
 // writeGroupedAggregateNodes writes the nodes response entry: a json_agg of an
 // inline row-to-json expression, FILTERed by join_col IS NOT NULL so empty
 // groups produce [] rather than an array containing a single all-null row.
-// sourceAlias is the base CTE, or the windowed CTE when a per-group limit/offset
-// applies, so the nodes array reflects the same limited rows as the aggregate.
+// A permission cap adds a row-number bound to this FILTER only.
 //
 // Node ordering is applied inside the json_agg (the GROUP BY discards the source
 // CTE row order): by the user's order_by columns when present, otherwise by the
@@ -1009,6 +1062,7 @@ func (t *table) writeGroupedAggregateNodes(
 	params *[]any,
 	paramIndex *int,
 	argumentPath string,
+	limitOffset groupedLimitOffset,
 ) error {
 	columns, relationships, err := t.astToQuerySelection(nodesField, fragments, role)
 	if err != nil {
@@ -1066,7 +1120,25 @@ func (t *table) writeGroupedAggregateNodes(
 	b.WriteString(t.dialect.JSONAggRawExpr(rowB.String()))
 	b.WriteString(` FILTER (WHERE `)
 	core.WriteQualifiedColumn(b, `"`+sourceAlias+`"`, joinCol.SQLName)
-	b.WriteString(" IS NOT NULL), ")
+	b.WriteString(" IS NOT NULL")
+
+	if limitOffset.hasNodesCap {
+		column, bound := limitOffset.rowNumberColumn, limitOffset.end(limitOffset.nodesCap)
+		if limitOffset.nodeNumberColumn != "" {
+			// The expanded source already starts after the client's offset.
+			column, bound = limitOffset.nodeNumberColumn, limitOffset.nodesCap
+		}
+
+		b.WriteString(" AND ")
+		core.WriteQualifiedColumn(b, `"`+sourceAlias+`"`, column)
+		b.WriteString(" <= ")
+		b.WriteString(t.dialect.Placeholder(*paramIndex))
+
+		*params = append(*params, bound)
+		*paramIndex++
+	}
+
+	b.WriteString("), ")
 	b.WriteString(t.dialect.EmptyJSONArray())
 	b.WriteByte(')')
 

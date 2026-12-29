@@ -37,6 +37,13 @@ type BuildInput struct {
 	// TableName is the unqualified name of the target table. Like TableSchema,
 	// it is used by Ops for dispatch and is informational for the Builder.
 	TableName string
+	// SkipSelectLimit makes object joins ignore the target's select-permission row limit.
+	SkipSelectLimit bool
+	// MatchProjectedKeys keeps SQL collation from admitting rows that would
+	// fail exact projected-key stitching, before the select-permission cap.
+	// Set it only when the client sends no limit, offset or distinct_on:
+	// matching before a client window would page over different rows.
+	MatchProjectedKeys bool
 	// Field is the user's aggregate selection, used by the Builder to drive
 	// sub-field selection (aggregate / nodes).
 	Field *ast.Field

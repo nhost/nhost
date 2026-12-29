@@ -1,0 +1,8 @@
+[
+  {
+    "Name": "limit_write",
+    "SQL": "SELECT coalesce(json_agg(\"_root\"), '[]') AS \"limit_write\" FROM (WITH \"_root.base\" AS (SELECT * FROM \"public\".\"limit_write\"() AS \"_fn_limit_write\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 2) SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\" FROM \"_root.base\") AS \"_root\"",
+    "Parameters": [],
+    "StreamCursors": null
+  }
+]

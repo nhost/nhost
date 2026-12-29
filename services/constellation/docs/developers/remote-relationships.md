@@ -231,7 +231,38 @@ query {
 }
 ```
 
-It also includes the target join column in the selection set as a phantom if the user didn't request it. `BuildResultLookup` then keys by the sorted join-column values, and `stitchResults` walks the source rows and writes the matching results in place. Arrays with `limit`, `offset` or `distinct_on` and more than one distinct key instead run one grouped collection query (`collection_resolver.go`, `root_query_grouped_collection.go`). That query applies the modifiers per parent key under the caller's role; SQLite batches keys in bounded chunks.
+It also includes the target join column in the selection set as a phantom if the user didn't request it. `BuildResultLookup` then keys by the sorted join-column values, and `stitchResults` walks the source rows and writes the matching results in place.
+
+The grouped collection path (`collection_resolver.go`, `root_query_grouped_collection.go`) applies modifiers per parent key under the caller's role. SQLite batches keys in bounded chunks. Routing depends on `HasSelectRowLimit` for the target table and role:
+
+- **No cap:** Only arrays with more than one distinct key and a `limit`,
+  `offset`, or `distinct_on` argument take the grouped path.
+- **Cap present, including zero:** Arrays take the grouped path to apply the
+  cap to each key, not the batch. Even a single key takes this path to preserve
+  exact-key matching, as described below. Objects also take this path
+  but set `SkipSelectLimit`. They keep the caller's role and select filter:
+  the cap must not suppress object matches when it is zero or smaller than the
+  number of parent keys.
+
+The resolver checks projected keys when there's one key or the query omits
+`limit`, `offset`, and `distinct_on`. For capped arrays, SQL checks projected
+keys before applying the cap when the query omits all three arguments. With
+one distinct key, SQL also treats `null` for any of the three arguments and
+`distinct_on: []` as omissions. With multiple distinct keys, the query must
+omit all three arguments entirely. Otherwise, SQL applies the client's window
+to the same rows as an uncapped query. The capped page then
+equals the uncapped page for the smaller of the client's `limit` and the cap,
+so a `limit` above the cap returns the same rows as a `limit` equal to it.
+Requests with negative pagination stay on the ordinary path for validation.
+
+Both databases keep the column's native equality check so they can use its
+index. The extra comparison uses `COLLATE BINARY` on SQLite and `COLLATE "C"`
+on PostgreSQL text and interval representations. For `bpchar`, PostgreSQL
+compares the JSON representations to preserve trailing spaces. These checks
+keep a row that the resolver would discard from consuming a permission slot.
+For PostGIS keys, PostgreSQL receives GeoJSON in a `jsonb[]` parameter. It
+converts each key to `geometry` or `geography` for the lookup and returns the
+original GeoJSON for stitching.
 
 For array relationships, `andMergeWhereValues` combines the user's `where` with the generated join restriction under `_and`. A literal null or a provided top-level `where` variable whose effective value is null (after defaults) contributes no user restriction and must not become a null `_and` element. Null elements inside the user's `_and` remain invalid, and unresolved references must still reach input validation.
 
@@ -342,7 +373,7 @@ To add a fifth resolver (say, "REST endpoint as remote"):
 | `controller/resolver/remote_query_builder.go` | Production `buildRemoteQueryFromPlan`, join-argument extraction; eager compatibility builder |
 | `controller/resolver/remote_relationship_resolver.go` | Production `ResolvePlanned` dependency-ordered loop, per-result and final phantom cleanup; compatibility `Resolve` |
 | `controller/resolver/remote_query.go` | `RemoteQuery`, `RemoteQueryResolver`, stitching |
-| `controller/resolver/database_resolver.go` | db→db, rs→db (WHERE _in); paginated arrays use `collection_resolver.go` and target-side `root_query_grouped_collection.go` |
+| `controller/resolver/database_resolver.go` | db→db, rs→db (WHERE _in); paginated multi-key arrays and relationships to capped targets use `collection_resolver.go` and target-side `root_query_grouped_collection.go` |
 | `controller/resolver/schema_resolver.go` | db→rs (aliased fields) |
 | `controller/resolver/aggregate_resolver.go` | Cross-DB grouped aggregates |
 | `controller/resolver/fragments.go` | `collectReferencedFragments` |

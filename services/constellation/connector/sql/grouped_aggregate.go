@@ -29,9 +29,8 @@ var (
 	ErrGroupedAggregateMissingJoinKey = errors.New("grouped aggregate row missing _join_key")
 )
 
-// ExecuteGroupedCollection runs a bounded per-key array selection and returns
-// only the requested target rows for each key. The same role and session
-// permissions used by ordinary target operations are applied in the SQL builder.
+// ExecuteGroupedCollection fetches the requested target rows independently for
+// each join key. The SQL builder applies the caller's role and session permissions.
 func (c *Connector) ExecuteGroupedCollection(
 	ctx context.Context,
 	req groupedaggregate.Request,
@@ -95,6 +94,8 @@ func (c *Connector) executeGroupedCollectionBatch(
 		Role: role, SessionVariables: sessionVariables,
 		JoinColumnSQLName: req.JoinColumnSQLName, JoinValues: req.JoinValues,
 		JoinColumns: req.JoinColumns, JoinTuples: req.JoinTuples,
+		SkipSelectLimit:    req.SkipSelectLimit,
+		MatchProjectedKeys: req.MatchProjectedKeys,
 	}, c.roots.Operations[queries.OperationQuery])
 	if err != nil {
 		return nil, fmt.Errorf("building grouped collection: %w", err)
@@ -194,18 +195,20 @@ func (c *Connector) buildGroupedAggregateOperation(
 	sessionVariables map[string]any,
 ) (core.SQLOperation, error) {
 	op, err := c.groupedAggOp.BuildGroupedAggregateSQL(groupedaggdispatch.BuildInput{
-		TableSchema:       req.TableSchema,
-		TableName:         req.TableName,
-		Field:             req.Field,
-		ArgumentPath:      req.ArgumentPath,
-		Fragments:         req.Fragments,
-		Variables:         req.Variables,
-		Role:              role,
-		SessionVariables:  sessionVariables,
-		JoinColumnSQLName: req.JoinColumnSQLName,
-		JoinValues:        req.JoinValues,
-		JoinColumns:       nil,
-		JoinTuples:        nil,
+		TableSchema:        req.TableSchema,
+		TableName:          req.TableName,
+		Field:              req.Field,
+		ArgumentPath:       req.ArgumentPath,
+		Fragments:          req.Fragments,
+		Variables:          req.Variables,
+		Role:               role,
+		SessionVariables:   sessionVariables,
+		JoinColumnSQLName:  req.JoinColumnSQLName,
+		JoinValues:         req.JoinValues,
+		JoinColumns:        nil,
+		JoinTuples:         nil,
+		SkipSelectLimit:    false,
+		MatchProjectedKeys: false,
 	})
 	if err != nil {
 		return core.SQLOperation{}, fmt.Errorf("failed to build grouped aggregate SQL: %w", err)

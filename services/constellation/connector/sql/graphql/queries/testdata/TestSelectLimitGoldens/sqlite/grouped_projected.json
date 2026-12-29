@@ -1,0 +1,11 @@
+[
+  {
+    "Name": "limit_items",
+    "SQL": "SELECT coalesce(json_group_array(json_object('_join_key', \"__cs_array_keys\".\"__cs_array_key_0\", 'nodes', json((SELECT coalesce(json_group_array(json(\"_root\")), '[]') AS \"nodes\" FROM (WITH \"_root.base\" AS (SELECT * FROM \"limit_items\" WHERE \"limit_items\".\"owner\" = \"__cs_array_keys\".\"__cs_array_key_0\" AND \"limit_items\".\"owner\" COLLATE BINARY = \"__cs_array_keys\".\"__cs_array_key_0\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 2) SELECT json_object('id', \"_root.base\".\"id\") AS \"_root\" FROM \"_root.base\") AS \"_root\")))), '[]') AS \"limit_items\" FROM (SELECT ? AS \"__cs_array_key_0\" UNION ALL SELECT ?) AS \"__cs_array_keys\"",
+    "Parameters": [
+      "a",
+      "b"
+    ],
+    "StreamCursors": null
+  }
+]

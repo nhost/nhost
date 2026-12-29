@@ -25,8 +25,12 @@ func TestReconcileMetadata_SelectRootAllowlistsPreserveComputedGrantIndex(t *tes
 				{
 					Role: "grant",
 					Permission: metadata.SelectPermissionConfig{
-						Columns: []string{"id"}, ComputedFields: []string{"stale"},
-						QueryRootFields: new([]string{"select", "select_aggregate"}),
+						Columns:        []string{"id"},
+						ComputedFields: []string{"stale"},
+						QueryRootFields: new(
+							[]string{"select", "select_aggregate"},
+						),
+						Limit: new(-1),
 					},
 				},
 				{
@@ -77,6 +81,104 @@ func TestReconcileMetadata_SelectRootAllowlistsPreserveComputedGrantIndex(t *tes
 
 	if diff := cmp.Diff([]string{"public.users.filter", "public.users.grant"}, names); diff != "" {
 		t.Errorf("inconsistent permissions (-want +got):\n%s", diff)
+	}
+}
+
+func TestReconcileMetadata_SelectPermissionLimits(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		kind   string
+		schema string
+		name   string
+	}{
+		{"postgres", "public", "public.items."},
+		{"sqlite", "", "items."},
+	} {
+		t.Run(tt.kind, func(t *testing.T) {
+			t.Parallel()
+
+			const malformed = "limit: expected an integer or null, got boolean"
+
+			permissions := []metadata.SelectPermission{
+				{Role: "negative", Permission: metadata.SelectPermissionConfig{Limit: new(-1)}},
+				{
+					Role:       "malformed",
+					Permission: metadata.SelectPermissionConfig{InvalidLimit: malformed},
+				},
+				{
+					Role: "reader",
+					Permission: metadata.SelectPermissionConfig{
+						Columns: []string{"id"},
+						Limit:   new(10),
+					},
+				},
+				{
+					Role: "empty",
+					Permission: metadata.SelectPermissionConfig{
+						Columns: []string{"id"},
+						Limit:   new(0),
+					},
+				},
+				{
+					Role:       "uncapped",
+					Permission: metadata.SelectPermissionConfig{Columns: []string{"id"}},
+				},
+				{
+					Role:       metadata.RoleAdmin,
+					Permission: metadata.SelectPermissionConfig{Limit: new(-1)},
+				},
+			}
+			input := &metadata.DatabaseMetadata{
+				Name: "default", Kind: tt.kind,
+				Tables: []metadata.TableMetadata{{
+					Table:             metadata.TableSource{Schema: tt.schema, Name: "items"},
+					SelectPermissions: slices.Clone(permissions),
+				}},
+			}
+			objects := makeObjects(withTable(tt.schema, "items", "id"))
+			inc := metadata.NewInconsistencies()
+
+			got := reconcileMetadata(t.Context(), nil, inc, input, objects)
+			if len(got.Tables) != 1 {
+				t.Fatalf("got %d tables; want to keep items", len(got.Tables))
+			}
+
+			if diff := cmp.Diff(permissions[2:], got.Tables[0].SelectPermissions); diff != "" {
+				t.Errorf("surviving permissions (-want +got):\n%s", diff)
+			}
+
+			if diff := cmp.Diff(permissions, input.Tables[0].SelectPermissions); diff != "" {
+				t.Errorf("reconciliation mutated input (-want +got):\n%s", diff)
+			}
+
+			records := inc.Snapshot()
+			names := make([]string, 0, len(records))
+
+			reasons := make([]string, 0, len(records))
+			for _, record := range records {
+				if record.Kind != "select_permission" || record.Source != "default" {
+					t.Errorf("unexpected inconsistency: %+v", record)
+				}
+
+				names = append(names, record.Name)
+				reasons = append(reasons, record.Reason)
+			}
+
+			if diff := cmp.Diff(
+				[]string{tt.name + "negative", tt.name + "malformed"},
+				names,
+			); diff != "" {
+				t.Errorf("inconsistent permissions (-want +got):\n%s", diff)
+			}
+
+			if diff := cmp.Diff(
+				[]string{"limit: unexpected negative value", malformed},
+				reasons,
+			); diff != "" {
+				t.Errorf("reasons (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 

@@ -15,8 +15,9 @@ import (
 // distinct/order/window modifiers. It adds no projected column, even when the
 // target table itself has a column named like an internal matcher.
 type collectionKeyCondition struct {
-	columns []string
-	keys    []string
+	columns, keys, sqlTypes []string
+	dialect                 dialect.Dialect
+	matchProjected          bool
 }
 
 func (c collectionKeyCondition) WriteCondition(
@@ -27,9 +28,16 @@ func (c collectionKeyCondition) WriteCondition(
 			b.WriteString(" AND ")
 		}
 
-		core.WriteQualifiedColumn(b, source, col)
-		b.WriteString(" = ")
-		core.WriteQualifiedColumn(b, `"__cs_array_keys"`, c.keys[i])
+		dialect.WriteCollectionKeyMatch(
+			c.dialect,
+			b,
+			source,
+			col,
+			`"__cs_array_keys"`,
+			c.keys[i],
+			c.sqlTypes[i],
+			c.matchProjected,
+		)
 	}
 
 	return params, paramIndex, nil
@@ -100,7 +108,9 @@ func (t *table) BuildGroupedCollectionSQL(
 	)
 	b.WriteString(" LEFT JOIN LATERAL (")
 
-	params, _, err := t.writeCollectionForKey(b, in, roots, params, paramIndex, columns, keyNames)
+	params, _, err := t.writeCollectionForKey(
+		b, in, roots, params, paramIndex, columns, keyNames, sqlTypes,
+	)
 	if err != nil {
 		return core.SQLOperation{}, fmt.Errorf("building grouped collection: %w", err)
 	}
@@ -163,7 +173,7 @@ func (t *table) buildSQLiteGroupedCollection(
 	defer putBuilder(collection)
 
 	params, next, err := t.writeCollectionForKey(
-		collection, in, roots, []any{}, 1, columns, keyNames,
+		collection, in, roots, []any{}, 1, columns, keyNames, sqlTypes,
 	)
 	if err != nil {
 		return core.SQLOperation{}, fmt.Errorf("building grouped collection: %w", err)
@@ -185,9 +195,17 @@ func (t *table) buildSQLiteGroupedCollection(
 
 func (t *table) writeCollectionForKey(
 	b *strings.Builder, in groupedaggdispatch.BuildInput, roots map[string]core.Operation,
-	params []any, paramIndex int, columns, keyNames []string,
+	params []any, paramIndex int, columns, keyNames, sqlTypes []string,
 ) ([]any, int, error) {
-	condition := collectionKeyCondition{columns: columns, keys: keyNames}
+	var capModifiers queryModifierFunc
+	if !in.SkipSelectLimit {
+		capModifiers = t.selectLimitModifiers(in.Role)
+	}
+
+	condition := collectionKeyCondition{
+		columns: columns, keys: keyNames, sqlTypes: sqlTypes, dialect: t.dialect,
+		matchProjected: capModifiers != nil && in.MatchProjectedKeys,
+	}
 
 	return t.writeQueryCollectionSQLFromSource(
 		b,
@@ -207,5 +225,6 @@ func (t *table) writeCollectionForKey(
 		func(clause where.Clause, modifiers []arguments.QueryModifier) (where.Clause, []arguments.QueryModifier) {
 			return append(clause, condition), modifiers
 		},
+		capModifiers,
 	)
 }

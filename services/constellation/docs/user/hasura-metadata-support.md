@@ -23,10 +23,9 @@ code that actually consumes each field (`connector/sql/graphql/schema`,
 > **The important caveat about ⚪ and ❌:** Constellation does **not** reject
 > unknown metadata. There is no strict/`disallow_unknown_fields` mode. A real
 > Hasura `metadata.json` containing actions, event triggers, cron triggers,
-> allowlists, etc. will **load without error** — those features simply will not
-> exist in the served API. The same is true field-by-field: a `limit` on a select
-> permission, or a `pool_settings` block, is accepted and thrown away. Treat
-> ⚪/❌ rows as *silently inert*, not *rejected*.
+> or allowlists can **load without error** even though those features are not
+> served. Ignored fields work the same way: Constellation accepts and discards
+> a `pool_settings` block. Treat ⚪/❌ rows as *silently inert*, not *rejected*.
 
 ## Computed fields
 
@@ -186,12 +185,52 @@ parameterized SQL values.
 | `columns` | ✅ | Gates column visibility. Accepts Hasura's `columns: '*'` all-columns shorthand and explicit column lists. |
 | `filter` | ✅ | Row filter; AND-ed into every `WHERE`. Full Hasura boolean-expression syntax. |
 | `allow_aggregations` | ✅ | Gates the `_aggregate` root field for the role. |
-| `limit` | ⚪ | **Not enforced.** A per-role row `limit` is parsed away and has no effect — enforce row caps another way. |
-| `query_root_fields` | ✅ | Accepts `select`, `select_by_pk`, and `select_aggregate`. Omit the list or use `null` to keep the default roots, or use `[]` to hide this table's generated query roots. An explicit `select_by_pk` or `select_aggregate` without its prerequisites makes the [select permission inconsistent](./inconsistencies.md#select_permission-for-root-allowlists-postgresql--sqlite-source). |
+| `limit` | ✅ | Sets a per-role [row limit](#select-permission-row-limits) for collection results on PostgreSQL and SQLite. |
+| `query_root_fields` | ✅ | Accepts `select`, `select_by_pk`, and `select_aggregate`. Omit the list or use `null` to keep the default roots, or use `[]` to hide this table's generated query roots. An explicit `select_by_pk` or `select_aggregate` without its prerequisites makes the [select permission inconsistent](./inconsistencies.md#select_permission-for-root-allowlists-and-row-limits-postgresql--sqlite-source). |
 | `subscription_root_fields` | ✅ | Accepts the same operations plus `select_stream`, independently of query roots. |
 | `computed_fields` | 🟡 | PostgreSQL: grants scalar computed fields to the role. Table-valued fields follow the returned table's select permission and must not be listed. An invalid grant makes the whole select permission inconsistent. SQLite ignores the list. |
 
 Constellation rejects metadata with unknown or unsupported operation names in either list. Valid lists restrict generated table roots, not nested relationships or separately permitted tracked functions. If the role has no query fields across all sources and remote schemas, `no_queries_available` keeps schema introspection available.
+
+#### Select-permission row limits
+
+Constellation reads `limit` from Hasura YAML or JSON (including polled catalog
+metadata) and native TOML. The limit must be a nonnegative integer. In JSON,
+numbers with exact integer values, such as `10.0` and `1e2`, are valid. YAML
+values are read as Hasura's CLI reads them before applying metadata: with YAML
+1.1 types, and floats rounded to 64-bit floating point. So `10.0` and `1.0e+2`
+are valid, `10.0000000000000001` becomes `10`, and `1e2` is a string. Omit the
+limit or use Hasura `null` for no cap. A cap of `0` returns empty collections.
+See [inconsistencies](./inconsistencies.md#select_permission-for-root-allowlists-and-row-limits-postgresql--sqlite-source)
+for invalid limits. `export_metadata` preserves the limit in Hasura snapshots,
+and `constellation metadata export` preserves it when converting to TOML. The
+TOML export fails on a Hasura `limit` that is neither `null` nor an integer in
+the supported range, instead of dropping it.
+
+After applying the client's `offset`, a collection returns at most the smaller
+of the requested `limit` and the permission limit. If the client omits `limit`,
+only the permission limit applies. Larger requested limits are capped without
+an error.
+
+- **Capped:** Root collections, local and cross-database array relationships
+  per parent (including arrays nested in mutation `returning`), table-valued
+  computed fields, and function roots, including mutation roots. Computed
+  fields and functions use the returned table's limit. A single-row function
+  root returns its row unless the cap is `0`. With a cap of `0`, function roots
+  return `[]` or `null` without calling the function, so a mutation function
+  makes no changes, as in Hasura. Live queries use the
+  same caps, and streams return at most the smaller of the validated
+  `batch_size` and the permission limit.
+- **Aggregates:** The cap applies to `nodes` on table, function, and relationship
+  aggregates, not values such as `count` or `sum`. Those values use the client's
+  own window. In cross-database aggregates, the cap applies per parent. If a
+  `SETOF` computed operand repeats rows, the cap counts the repeated `nodes`.
+- **Not capped:** `_by_pk`, object relationships,
+  mutation `returning` rows themselves, `where` and `_exists` predicates,
+  permission filters, and `order_by` terms. The cap never applies to `admin`.
+
+**Upgrade note:** Existing select-permission limits that Constellation used to
+ignore now take effect and can shrink responses.
 
 ### Insert permission
 
@@ -295,7 +334,7 @@ remote_relationships:
 
 | Field | Status | Notes |
 |---|---|---|
-| `definition.to_source` (`source`, `table`, `relationship_type`, `field_mapping`) | ✅ | Cross-database relationship, resolved post-execution by `controller/resolver`. Array `limit`, `offset` and `distinct_on` apply per parent row (see [SQLite](./sqlite.md) for SQLite targets). PostgreSQL scalar computed fields can be source keys (see below). |
+| `definition.to_source` (`source`, `table`, `relationship_type`, `field_mapping`) | ✅ | Cross-database relationship, resolved post-execution by `controller/resolver`. Array `limit`, `offset`, `distinct_on`, and the target's select-permission row limit apply per parent row (see [SQLite](./sqlite.md) for SQLite targets). Object relationships ignore the row limit. PostgreSQL scalar computed fields can be source keys (see below). |
 | `definition.to_remote_schema` (`remote_schema`, `lhs_fields`, `remote_field`) | ✅ | Database → remote-schema relationship. Column renames thread through `lhs_fields`/`remote_field` arguments. Text computed fields can be source keys; JSON/JSONB computed fields cannot. |
 
 A computed field can be a relationship source key only if it is a PostgreSQL scalar without user arguments that does not return `SETOF`. Relationships keyed by other computed fields are omitted for every role. The role needs a select grant on the computed field (admin is implicit), and a `to_source` relationship also needs select access to every mapped target column; otherwise the relationship is hidden from that role. These checks are stricter than Hasura's (see [known differences](../../KNOWN_DIFFERENCES.md#computed-fields)). Remote relationships cannot be selected in subscriptions.
@@ -412,10 +451,8 @@ what Constellation serves.
 
 ## Sharp edges, in one place
 
-- **Nothing is rejected.** Unsupported sections and ignored fields load silently.
-  If a permission `limit`, a `pool_settings` block, or an `actions` list seems to
-  have "no effect," that is expected — Constellation never read it.
-- **`limit` on select permissions does nothing.** Enforce row caps another way.
+- **Unsupported sections and ignored fields load silently.** Constellation
+  does not act on a `pool_settings` block or an `actions` list.
 - **Pool tuning goes in the connection URL,** not `pool_settings`.
 - **Composite `foreign_key_constraint_on` is supported** in both array and
   `{ columns, table }` object forms; see [Relationships](#relationships) for

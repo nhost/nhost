@@ -1,0 +1,13 @@
+[
+  {
+    "Name": "limit_items",
+    "SQL": "SELECT coalesce(json_agg(json_build_object('_join_key', \"__cs_array_keys\".\"__cs_array_key_0\", 'nodes', \"__cs_array_nodes\".\"nodes\")), '[]'::json) AS \"limit_items\" FROM unnest($1::text[]) AS \"__cs_array_keys\"(\"__cs_array_key_0\") LEFT JOIN LATERAL (SELECT coalesce(json_agg(\"_root\"), '[]') AS \"nodes\" FROM (WITH \"_root.base\" AS (SELECT * FROM \"public\".\"limit_items\" WHERE \"public\".\"limit_items\".\"owner\" = \"__cs_array_keys\".\"__cs_array_key_0\" AND \"public\".\"limit_items\".\"owner\"::text COLLATE \"C\" = \"__cs_array_keys\".\"__cs_array_key_0\"::text ORDER BY \"score\" DESC, \"id\" ASC LIMIT 2) SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root\" FROM \"_root.base\") AS \"_root\") AS \"__cs_array_nodes\" ON true",
+    "Parameters": [
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "StreamCursors": null
+  }
+]

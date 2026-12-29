@@ -491,16 +491,17 @@ func expandedAggregateOperands(
 // writeExpandedAggregateCTE produces one row source shared by all count,
 // column, computed and nodes projections. Grouped sources exclude the synthetic
 // LEFT JOIN row and apply the per-key window before invoking any function.
+// A grouped nodes cap also numbers the emitted rows per key.
 func (t *table) writeExpandedAggregateCTE(
 	b *strings.Builder, source, target, joinCol string, window groupedLimitOffset,
 	operands []aggregateColumnSelection, aliases map[*ast.Field]string,
 	variables, sessionVariables map[string]any, params []any, paramIndex int,
 ) ([]any, int, error) {
-	b.WriteString(`, "`)
-	b.WriteString(target)
-	b.WriteString(`" `)
+	numberingPrefix, numberingSuffix := expandedNodeNumbering(window)
+
+	b.WriteString(`, "` + target + `" `)
 	b.WriteString(t.dialect.MaterializedCTE())
-	b.WriteString(` (SELECT "__cs_parent".*`)
+	b.WriteString(` (` + numberingPrefix + `SELECT "__cs_parent".*`)
 
 	for _, operand := range operands {
 		b.WriteString(", ")
@@ -534,7 +535,7 @@ func (t *table) writeExpandedAggregateCTE(
 
 		if window.active() {
 			b.WriteString(` AND `)
-			core.WriteQualifiedColumn(b, `"__cs_parent"`, groupedAggregateRowNumberCol)
+			core.WriteQualifiedColumn(b, `"__cs_parent"`, window.rowNumberColumn)
 			b.WriteString(` > `)
 			b.WriteString(t.dialect.Placeholder(paramIndex))
 
@@ -543,19 +544,42 @@ func (t *table) writeExpandedAggregateCTE(
 			paramIndex++
 			if window.hasLimit {
 				b.WriteString(` AND `)
-				core.WriteQualifiedColumn(b, `"__cs_parent"`, groupedAggregateRowNumberCol)
+				core.WriteQualifiedColumn(b, `"__cs_parent"`, window.rowNumberColumn)
 				b.WriteString(` <= `)
 				b.WriteString(t.dialect.Placeholder(paramIndex))
 
-				params = append(params, window.effectiveOffset()+window.limit)
+				params = append(params, window.end(window.limit))
 				paramIndex++
 			}
 		}
 	}
 
-	b.WriteString(`) `)
+	b.WriteString(numberingSuffix + `) `)
 
 	return params, paramIndex, nil
+}
+
+// expandedNodeNumbering returns the SQL that encloses the expansion to number
+// its rows per join key in base-row order, or empty strings when no grouped
+// nodes cap needs it. A select list evaluates window functions before
+// set-returning functions, so the numbering cannot sit in the expansion's own
+// select list.
+func expandedNodeNumbering(window groupedLimitOffset) (string, string) {
+	if window.nodeNumberColumn == "" {
+		return "", ""
+	}
+
+	var b strings.Builder
+
+	b.WriteString(`SELECT "__cs_expanded".*, row_number() OVER (PARTITION BY `)
+	core.WriteQualifiedColumn(&b, `"__cs_expanded"`, groupedAggregateJoinKeyAlias)
+	b.WriteString(` ORDER BY `)
+	core.WriteQualifiedColumn(&b, `"__cs_expanded"`, window.rowNumberColumn)
+	b.WriteString(`) AS `)
+	core.WriteQuotedIdentifier(&b, window.nodeNumberColumn)
+	b.WriteString(` FROM (`)
+
+	return b.String(), `) AS "__cs_expanded"`
 }
 
 // aggregateFieldSelection is one `aggregate` field at the aggregate-root

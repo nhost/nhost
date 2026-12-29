@@ -1,0 +1,8 @@
+[
+  {
+    "Name": "limit_groups",
+    "SQL": "SELECT coalesce(json_agg(\"_root\"), '[]') AS \"_root\" FROM (WITH \"_root.base\" AS (SELECT * FROM \"public\".\"limit_groups\" ORDER BY \"id\" ASC) SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.base\".\"id\" AS \"id\", \"_root.r.items\".\"items\" AS \"items\") AS \"_e\")) AS \"_root\" FROM \"_root.base\" LEFT OUTER JOIN LATERAL (SELECT coalesce(json_agg(\"_root.r.items\"), '[]') AS \"items\" FROM (WITH \"_root.r.items.base\" AS (SELECT * FROM \"public\".\"limit_items\" WHERE \"owner\" = \"_root.base\".\"owner\" ORDER BY \"score\" DESC, \"id\" ASC LIMIT 2) SELECT row_to_json((SELECT \"_e\" FROM (SELECT \"_root.r.items.base\".\"id\" AS \"id\") AS \"_e\")) AS \"_root.r.items\" FROM \"_root.r.items.base\") AS \"_root.r.items\") AS \"_root.r.items\" ON ('true')) AS \"_root\"",
+    "Parameters": [],
+    "StreamCursors": null
+  }
+]

@@ -25,25 +25,22 @@ func (t *table) buildQueryFunctionOneSQL(
 		alias = field.Name
 	}
 
-	b := getBuilder()
-
-	// Parse function arguments
 	fnArgs, err := fn.parseFunctionArguments(field.Arguments, variables)
 	if err != nil {
-		putBuilder(b)
-
 		return core.SQLOperation{}, fmt.Errorf("failed to parse function arguments: %w", err)
 	}
 
-	// Build the function call FROM clause
 	fnCall, err := fn.buildFunctionFromClause(fnArgs, sessionVariables, []any{}, 1)
 	if err != nil {
-		putBuilder(b)
-
 		return core.SQLOperation{}, fmt.Errorf("failed to build function FROM clause: %w", err)
 	}
 
+	b := getBuilder()
+	defer putBuilder(b)
+
 	// Functions returning a single row are queried like by_pk; force LIMIT 1.
+	// Unlike by_pk, they keep the returned table's select-permission cap, as in
+	// Hasura: a cap of 0 returns null without calling the function.
 	params, _, err := t.buildQuerySQL(
 		b,
 		field,
@@ -62,19 +59,15 @@ func (t *table) buildQueryFunctionOneSQL(
 		func(whereClause where.Clause, modifiers []arguments.QueryModifier) (where.Clause, []arguments.QueryModifier) {
 			return whereClause, append(modifiers, &arguments.Limit{Value: 1})
 		},
+		t.selectLimitModifiers(role),
 	)
 	if err != nil {
-		putBuilder(b)
-
 		return core.SQLOperation{}, fmt.Errorf("failed to build function query SQL: %w", err)
 	}
 
-	sql := b.String()
-	putBuilder(b)
-
 	return core.SQLOperation{
 		Name:          alias,
-		SQL:           sql,
+		SQL:           b.String(),
 		Parameters:    params,
 		StreamCursors: nil,
 		Sequential:    nil,

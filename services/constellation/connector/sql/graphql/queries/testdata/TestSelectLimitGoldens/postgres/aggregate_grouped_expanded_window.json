@@ -1,0 +1,18 @@
+[
+  {
+    "Name": "grouped",
+    "SQL": "WITH \"_root.base\" AS MATERIALIZED (SELECT \"public\".\"limit_items\".*, \"__cs_grp_keys\".\"_join_key\" AS \"__cs_join_key\" FROM unnest($1::text[]) AS \"__cs_grp_keys\"(\"_join_key\") LEFT JOIN \"public\".\"limit_items\" ON \"public\".\"limit_items\".\"owner\" = \"__cs_grp_keys\".\"_join_key\") , \"_root.windowed\" AS MATERIALIZED (SELECT \"_root.base\".*, row_number() OVER (PARTITION BY \"__cs_join_key\" ORDER BY \"_root.base\".\"score\" DESC, \"_root.base\".\"id\" ASC) AS \"__cs_rn\" FROM \"_root.base\") , \"_root.expanded\" AS MATERIALIZED (SELECT \"__cs_expanded\".*, row_number() OVER (PARTITION BY \"__cs_expanded\".\"__cs_join_key\" ORDER BY \"__cs_expanded\".\"__cs_rn\") AS \"__cs_node_rn\" FROM (SELECT \"__cs_parent\".*, \"public\".\"limit_samples\"(\"i\" := ROW(\"__cs_parent\".\"id\", \"__cs_parent\".\"owner\", \"__cs_parent\".\"score\")::\"public\".\"limit_items\", \"extra\" := $2::\"pg_catalog\".\"int4\") AS \"__cs_setof_0\" FROM \"_root.windowed\" AS \"__cs_parent\" WHERE \"__cs_parent\".\"owner\" IS NOT NULL AND \"__cs_parent\".\"__cs_rn\" > $3 AND \"__cs_parent\".\"__cs_rn\" <= $4) AS \"__cs_expanded\") SELECT coalesce(json_agg(\"per_group\"), '[]'::json) AS \"grouped\" FROM (SELECT json_build_object('_join_key', \"_root.keys\".\"__cs_join_key\", 'aggregate', json_build_object('count', COUNT(\"_root.expanded\".\"owner\"), 'sum', json_build_object('score', SUM(\"_root.expanded\".\"score\"), 'limit_bonus', SUM(CASE WHEN \"_root.expanded\".\"owner\" IS NOT NULL THEN \"public\".\"limit_bonus\"(\"i\" := ROW(\"_root.expanded\".\"id\", \"_root.expanded\".\"owner\", \"_root.expanded\".\"score\")::\"public\".\"limit_items\") END), 'limit_samples', SUM(\"_root.expanded\".\"__cs_setof_0\"))), 'nodes', coalesce(json_agg(row_to_json((SELECT \"_e\" FROM (SELECT \"_root.expanded\".\"id\" AS \"id\") AS \"_e\")) ORDER BY \"_root.expanded\".\"score\" DESC, \"_root.expanded\".\"id\" ASC) FILTER (WHERE \"_root.expanded\".\"owner\" IS NOT NULL AND \"_root.expanded\".\"__cs_node_rn\" <= $5), '[]'::json)) AS \"per_group\" FROM (SELECT DISTINCT \"__cs_join_key\" FROM \"_root.base\") AS \"_root.keys\" LEFT JOIN \"_root.expanded\" ON \"_root.keys\".\"__cs_join_key\" = \"_root.expanded\".\"__cs_join_key\" GROUP BY \"_root.keys\".\"__cs_join_key\") AS \"_groups\"",
+    "Parameters": [
+      [
+        "a",
+        "b",
+        "missing"
+      ],
+      3,
+      1,
+      4,
+      2
+    ],
+    "StreamCursors": null
+  }
+]

@@ -322,12 +322,16 @@ func convertComputedFields(list hasura.ComputedFieldList) []ComputedField {
 func convertSelectPermissions(perms []hasura.SelectPermission) []SelectPermission {
 	result := make([]SelectPermission, len(perms))
 	for i, p := range perms {
+		limit, invalidLimit := convertSelectLimit(p.Permission.Limit)
+
 		config := SelectPermissionConfig{
 			Columns:                p.Permission.Columns,
 			ComputedFields:         nil,
 			InvalidComputedFields:  nil,
 			Filter:                 normalizePermissionMap(p.Permission.Filter),
 			AllowAggregations:      p.Permission.AllowAggregations,
+			Limit:                  limit,
+			InvalidLimit:           invalidLimit,
 			QueryRootFields:        p.Permission.QueryRootFields,
 			SubscriptionRootFields: p.Permission.SubscriptionRootFields,
 		}

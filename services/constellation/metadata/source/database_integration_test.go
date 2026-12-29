@@ -1,6 +1,7 @@
 package source_test
 
 import (
+	"bytes"
 	"fmt"
 	"log/slog"
 	"testing"
@@ -34,15 +35,18 @@ func seedV3Metadata(version int, sourceName string) string {
 	)
 }
 
-// updateMetadataSQL returns a SQL statement that bumps the resource_version
-// and swaps the source name, simulating a metadata reload in production.
+// updateMetadataSQL returns a SQL statement that bumps the resource_version,
+// renames the source, and adds a table with a select permission row limit.
 func updateMetadataSQL(version int, sourceName string) string {
 	return fmt.Sprintf(
 		`UPDATE hdb_catalog.hdb_metadata SET
 		 metadata = '{"version":3,"sources":[{"name":"%s","kind":"postgres",`+
 			`"configuration":{"connection_info":{"database_url":`+
-			`{"from_env":"HASURA_GRAPHQL_DATABASE_URL"}}},"tables":[]}]}'::json,
-		 resource_version = %d WHERE id = 1;`,
+			`{"from_env":"HASURA_GRAPHQL_DATABASE_URL"}}},"tables":[{
+			 "table":{"schema":"public","name":"items"},"select_permissions":[
+			 {"role":"reader","permission":{"columns":["id"],"filter":{},"limit":1e2}},
+			 {"role":"broken","permission":{"columns":["id"],"filter":{},"limit":true}}]
+			 }]}]}'::json, resource_version = %d WHERE id = 1;`,
 		sourceName, version,
 	)
 }
@@ -112,7 +116,7 @@ func TestDatabaseMetadataSource_Integration_BadURL(t *testing.T) {
 // drives Watch end-to-end against a real database: it seeds an initial row,
 // starts the poller with a short interval, mutates the resource_version and
 // metadata in the same backing database, and asserts that an Update arrives
-// reflecting the new source name.
+// reflecting the new source name and select permission limits.
 func TestDatabaseMetadataSource_Integration_Watch_DeliversUpdateOnRowChange(t *testing.T) {
 	t.Parallel()
 
@@ -163,8 +167,33 @@ func TestDatabaseMetadataSource_Integration_Watch_DeliversUpdateOnRowChange(t *t
 		if got, want := update.Metadata.Databases[0].Name, "renamed"; got != want {
 			t.Errorf("Databases[0].Name = %q, want %q", got, want)
 		}
+
+		permissions := update.Metadata.Databases[0].Tables[0].SelectPermissions
+		if limit := permissions[0].Permission.Limit; limit == nil || *limit != 100 {
+			t.Errorf("updated reader permission = %+v, want limit 100", permissions[0])
+		}
+
+		if reason := permissions[1].Permission.InvalidLimit; reason != "limit: expected an integer or null, got boolean" {
+			t.Errorf("updated broken permission = %+v, want invalid boolean limit", permissions[1])
+		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("timed out waiting for Watch update from real database")
+	}
+
+	assertUpdatedLimitSnapshot(t, src)
+}
+
+func assertUpdatedLimitSnapshot(t *testing.T, src *source.DatabaseMetadataSource) {
+	t.Helper()
+
+	raw, version := src.HasuraSnapshotJSON()
+	if version != 2 || !bytes.Contains(raw, []byte(`"limit":1e2`)) ||
+		!bytes.Contains(raw, []byte(`"limit":true`)) {
+		t.Errorf(
+			"Hasura snapshot version %d did not preserve the updated raw limits: %s",
+			version,
+			raw,
+		)
 	}
 }
 

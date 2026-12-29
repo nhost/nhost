@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
+	"github.com/nhost/nhost/services/constellation/connector/sql/pgtypes"
 )
 
 // WriteCollectionKeysFrom emits a typed, zipped PostgreSQL unnest or a SQLite
@@ -24,7 +25,14 @@ func WriteCollectionKeysFrom(
 				b.WriteString(", ")
 			}
 
-			b.WriteString(d.TypeCast(d.Placeholder(paramIndex), sqlTypes[col]+"[]"))
+			// pgx can bind projected GeoJSON objects as jsonb[], not PostGIS
+			// arrays. Keep that JSON in _join_key for the resolver to stitch.
+			sqlType := sqlTypes[col]
+			if pgtypes.IsSpatial(sqlType) {
+				sqlType = "jsonb"
+			}
+
+			b.WriteString(d.TypeCast(d.Placeholder(paramIndex), sqlType+"[]"))
 
 			values := make([]any, len(tuples))
 			for row, tuple := range tuples {
@@ -106,6 +114,56 @@ func CollectionKeyJSON(d Dialect, alias string, columns []string) string {
 	b.WriteByte(')')
 
 	return b.String()
+}
+
+// WriteCollectionKeyMatch keeps native equality for index lookups. When the
+// resolver rechecks projected keys, an exact comparison also excludes
+// collation-only matches before they consume a slot in the per-parent window.
+func WriteCollectionKeyMatch(
+	d Dialect, b *strings.Builder, source, column, keysSource, key, sqlType string,
+	matchProjected bool,
+) {
+	core.WriteQualifiedColumn(b, source, column)
+	b.WriteString(" = ")
+
+	if d.SupportsSpatialTypes() && pgtypes.IsSpatial(sqlType) {
+		b.WriteString(d.SpatialValueExpression(keysSource+"."+core.QuoteIdentifier(key), sqlType))
+
+		return
+	}
+
+	core.WriteQualifiedColumn(b, keysSource, key)
+
+	if !matchProjected {
+		return
+	}
+
+	if !d.SupportsLateral() {
+		b.WriteString(" AND ")
+		core.WriteQualifiedColumn(b, source, column)
+		b.WriteString(" COLLATE BINARY = ")
+		core.WriteQualifiedColumn(b, keysSource, key)
+
+		return
+	}
+
+	// Keep numeric equality independent of scale. Equal intervals, however,
+	// can project differently (e.g. "1 mon" and "30 days").
+	switch sqlType {
+	case "bpchar":
+		// Casting bpchar directly to text strips the padding retained in JSON.
+		b.WriteString(" AND to_json(")
+		core.WriteQualifiedColumn(b, source, column)
+		b.WriteString(`)::text COLLATE "C" = to_json(`)
+		core.WriteQualifiedColumn(b, keysSource, key)
+		b.WriteString(")::text")
+	case "text", "varchar", "character varying", "name", "citext", "interval":
+		b.WriteString(" AND ")
+		core.WriteQualifiedColumn(b, source, column)
+		b.WriteString(`::text COLLATE "C" = `)
+		core.WriteQualifiedColumn(b, keysSource, key)
+		b.WriteString("::text")
+	}
 }
 
 // CollectionKeyName is stable within a grouped-collection statement; the
