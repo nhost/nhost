@@ -18,7 +18,9 @@ import (
 func TestStartProject(t *testing.T) {
 	const (
 		startPrefix = "up -d --wait --remove-orphans "
-		engineBase  = startPrefix + "console engine graphql postgres"
+		engineBase  = startPrefix + "console engine graphql postgres traefik"
+		engineCore  = startPrefix + "engine graphql postgres traefik"
+		waitEngine  = "exec -T --interactive=false graphql timeout 180 sh -c"
 		startBase   = startPrefix + "auth graphql postgres"
 		startCore   = startBase + " storage"
 		withConsole = startPrefix + "auth console graphql postgres storage"
@@ -48,6 +50,14 @@ func TestStartProject(t *testing.T) {
 		projectCommands,
 		[]string{"restart engine", engineBase},
 	)
+	engineRunStack := []string{"postgres", "engine", "graphql", "console", "traefik", "run-example"}
+	engineBeforeRun := []string{stopRun, engineCore, waitEngine}
+	engineBeforeRunRestart := slices.Concat(
+		engineBeforeRun,
+		[]string{startRun},
+		engineCommands,
+		[]string{waitEngine},
+	)
 	runStack := []string{"postgres", "auth", "console", "graphql", "storage", "run-example"}
 	initializeRunStack := slices.Concat(
 		[]string{startCore, waitStorage, startRun, withConsole},
@@ -64,7 +74,7 @@ func TestStartProject(t *testing.T) {
 	}{
 		{
 			name:       "engine without Run",
-			services:   []string{"postgres", "engine", "graphql", "console"},
+			services:   []string{"postgres", "engine", "graphql", "console", "traefik"},
 			failOnLast: false,
 			want: slices.Concat(
 				engineCommands,
@@ -73,13 +83,24 @@ func TestStartProject(t *testing.T) {
 		},
 		{
 			name:       "engine with Run",
-			services:   []string{"postgres", "engine", "graphql", "console", "run-example"},
+			services:   engineRunStack,
 			failOnLast: false,
 			want: slices.Concat(
-				[]string{stopRun, startPrefix + "engine graphql postgres", startRun},
-				engineCommands,
+				engineBeforeRunRestart,
 				[]string{restartRun, startRun, reload},
 			),
+		},
+		{
+			name:       "skips Run and migrations when private routes fail before startup",
+			services:   engineRunStack,
+			failOnLast: true,
+			want:       engineBeforeRun,
+		},
+		{
+			name:       "skips Run restart when private routes fail after engine restart",
+			services:   engineRunStack,
+			failOnLast: true,
+			want:       engineBeforeRunRestart,
 		},
 		{
 			name:       "starts Run before project initialization and restarts it afterward without exporting metadata",
@@ -272,6 +293,8 @@ func prepareStartupFixture(
 	const docker = `#!/bin/sh
 set -e
 if [ "$1" = compose ]; then shift 7; fi
+# Keep one line per command. TestWaitForEngineRoutes runs the multiline script.
+if [ "$7" = sh ] && [ "$8" = -c ]; then set -- "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8"; fi
 printf '%s\n' "$*" >> "$DOCKER_LOG"
 if [ "$1" = ps ] && [ "$ENGINE_TRAEFIK_PRESENT" = true ]; then echo abc123; fi
 [ "$1" != image ] || [ "$ENGINE_IMAGE_PRESENT" = true ] || exit 1

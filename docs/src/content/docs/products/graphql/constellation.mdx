@@ -90,7 +90,15 @@ Run `nhost up` without `--auth-port` or `--storage-port`. The engine doesn't sup
 - Constellation proxies requests it doesn't handle to Hasura. Set `CONSTELLATION_HASURA_UPSTREAM_URL` as a global variable to change the destination, or set it to an empty string to disable the proxy.
 - Constellation metadata can't read variables the engine or its services use for settings, even on reload. It can still read project variables such as `NHOST_WEBHOOK_SECRET` and globals that don't supply settings.
 - If you set `ENGINE_SHUTDOWN_TIMEOUT` as a global variable, Docker gives the engine that long plus 10 seconds to stop.
-- The Docker hostnames `auth`, `storage`, `constellation`, `hasura-auth-service`, `hasura-storage-service`, and `constellation-service` no longer exist. Inside the Docker network, call Auth through the public Auth URL that the CLI prints, and use `http://engine:8000/storage/v1` for Storage. Nhost AI uses the Storage URL automatically.
+- Nhost AI calls Storage directly at `http://engine:8000/storage/v1`.
+
+### Private URLs on the Docker network
+
+In engine mode, Run services can keep using `http://hasura-auth-service:4000` and `http://hasura-storage-service:5000`. The CLI waits for both URLs to respond before it starts or restarts Run services.
+
+If you use a proxy, set the `Host` header to the private hostname from the URL, not the client's original host. The Docker hostnames `auth`, `storage`, `constellation`, and `constellation-service` don't exist in engine mode.
+
+With `--http-port 4000` or `--http-port 5000`, the private URL on that port shares the public listener. It accepts plain HTTP for the private hostname and applies the public limits, including a 60-second timeout for reading the request body.
 
 ### Switch back to standalone services
 

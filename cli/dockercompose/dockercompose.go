@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"slices"
@@ -106,6 +107,37 @@ func (dc *DockerCompose) WaitForStorage(ctx context.Context) error {
 		fmt.Sprintf("http://storage:%d/healthz", storagePort),
 	); err != nil {
 		return fmt.Errorf("failed to wait for Storage readiness: %w", err)
+	}
+
+	return nil
+}
+
+// WaitForEngineRoutes waits for Traefik to load both private routes after the
+// engine becomes healthy. Older Hasura images ship curl without retries for 404s.
+func (dc *DockerCompose) WaitForEngineRoutes(ctx context.Context) error {
+	const probe = `while :; do
+    ready=true
+    for url in "$@"; do
+        curl --fail --silent --output /dev/null --max-time 5 "$url" || ready=false
+    done
+    [ "$ready" = true ] && exit 0
+    sleep 2
+done`
+
+	routes := privateEngineRoutes()
+	urls := make([]string, len(routes))
+
+	for i, route := range routes {
+		addr := net.JoinHostPort(route.host, strconv.FormatUint(uint64(route.port), 10))
+		urls[i] = "http://" + addr + "/healthz"
+	}
+
+	args := slices.Concat([]string{
+		"exec", "-T", "--interactive=false", "graphql",
+		"timeout", "180", "sh", "-c", probe, "sh",
+	}, urls)
+	if err := dc.Wrapper(ctx, args...); err != nil {
+		return fmt.Errorf("failed to wait for private Auth and Storage routes: %w", err)
 	}
 
 	return nil
