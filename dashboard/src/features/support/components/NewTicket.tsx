@@ -349,7 +349,7 @@ function NewTicketForm() {
   }
 
   return (
-    <div className="space-y-6 p-5 pb-24 sm:p-8 sm:pb-24">
+    <div className="space-y-6 p-5 sm:p-8">
       <SupportBreadcrumb currentPage="New ticket" />
       <header>
         <h1 className="font-semibold text-2xl">New ticket</h1>

@@ -10,7 +10,7 @@ export default function OrgBillingPlan() {
   const { org } = useCurrentOrg();
 
   return (
-    <div className="flex flex-col gap-4 p-4 pb-24">
+    <div className="flex flex-col gap-4 p-4">
       <SubscriptionPlan />
       {!org.plan.isFree && <BillingEstimate />}
     </div>

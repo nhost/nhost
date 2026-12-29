@@ -77,7 +77,7 @@ export default function ChatComposer({ form, chat }: ChatComposerProps) {
 
   return (
     <form
-      className="m-4 flex items-end rounded-xl border p-2 focus-within:border-primary"
+      className="mx-4 my-2 flex flex-col items-end gap-1 rounded-xl border p-2 focus-within:border-primary"
       onSubmit={submit}
     >
       <Textarea
@@ -93,7 +93,7 @@ export default function ChatComposer({ form, chat }: ChatComposerProps) {
         // Disabling it would drop focus out of the chat and break Escape.
         readOnly={pending}
         rows={2}
-        className="max-h-48 min-h-12 resize-y border-0 px-2 py-1 read-only:cursor-not-allowed read-only:opacity-50"
+        className="max-h-48 min-h-12 resize-none border-0 px-1 py-1 [field-sizing:content] read-only:cursor-not-allowed read-only:opacity-50"
         onKeyDown={(event) => {
           if (
             event.key === 'Enter' &&

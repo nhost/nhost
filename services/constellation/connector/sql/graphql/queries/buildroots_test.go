@@ -102,6 +102,86 @@ func TestBuildRoots_NonPublicTableUsesSchemaQualifiedDefaultRootNames(t *testing
 	assertAbsentRoot(queries.OperationSubscription, "artists")
 }
 
+// Default function roots must use the names the GraphQL schema publishes.
+func TestBuildRoots_NonPublicFunctionUsesSchemaQualifiedDefaultRootNames(t *testing.T) {
+	t.Parallel()
+
+	returnsUsers := introspection.FunctionReturnType{
+		TableSchema: "public",
+		TableName:   "users",
+		IsSetOf:     true,
+	}
+	fn := func(volatility introspection.Volatility) *introspection.Function {
+		return &introspection.Function{
+			Arguments:  nil,
+			ReturnType: returnsUsers,
+			Volatility: volatility,
+		}
+	}
+
+	objects := buildObjectsWithUsersTable()
+	objects.Functions["public.touch"] = fn(introspection.VolatilityVolatile)
+	objects.Functions["staff.touch"] = fn(introspection.VolatilityVolatile)
+	objects.Functions["staff.users"] = fn(introspection.VolatilityStable)
+
+	md := &metadata.DatabaseMetadata{
+		Tables: []metadata.TableMetadata{tableMetaFor("users")},
+		Functions: []metadata.FunctionMetadata{
+			{Function: metadata.FunctionSource{Schema: "public", Name: "touch"}},
+			{Function: metadata.FunctionSource{Schema: "staff", Name: "touch"}},
+			{Function: metadata.FunctionSource{Schema: "staff", Name: "users"}},
+		},
+	}
+
+	roots, _, err := queries.BuildRoots(objects, md, &dialect.PostgresDialect{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	tests := []struct {
+		name       string
+		query      string
+		wantSource string
+	}{
+		{"public table", `query { users { id } }`, `"public"."users"`},
+		{
+			"public table aggregate",
+			`query { users_aggregate { aggregate { count } } }`,
+			`"public"."users"`,
+		},
+		{"public function", `mutation { touch { id } }`, `"public"."touch"(`},
+		{"non-public mutation", `mutation { staff_touch { id } }`, `"staff"."touch"(`},
+		{"non-public query", `query { staff_users { id } }`, `"staff"."users"(`},
+		{
+			"non-public aggregate",
+			`query { staff_users_aggregate { aggregate { count } } }`,
+			`"staff"."users"(`,
+		},
+		{
+			"non-public subscription",
+			`subscription { staff_users { id } }`,
+			`"staff"."users"(`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			op, _, _ := parseSingleField(t, tt.query)
+
+			ops, err := roots.BuildQuery(op, nil, nil, "admin", nil)
+			if err != nil {
+				t.Fatalf("BuildQuery: %v", err)
+			}
+
+			if len(ops) != 1 || !strings.Contains(ops[0].SQL, tt.wantSource) {
+				t.Errorf("operations = %+v, want one reading from %s", ops, tt.wantSource)
+			}
+		})
+	}
+}
+
 func TestBuildRoots_TableMissingFromIntrospection(t *testing.T) {
 	t.Parallel()
 

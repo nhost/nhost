@@ -4,13 +4,16 @@ import { FormSelect } from '@/components/form/FormSelect';
 import { FormTextarea } from '@/components/form/FormTextarea';
 import { SelectItem } from '@/components/ui/v3/select';
 import type { JWTSettingsFormValues } from '@/features/orgs/projects/jwt/settings/types';
-import { ASYMMETRIC_ALGORITHMS } from '@/features/orgs/projects/jwt/settings/utils/constants';
+import {
+  ASYMMETRIC_ALGORITHMS,
+  KEY_FIELDS_GRID,
+} from '@/features/orgs/projects/jwt/settings/utils/constants';
 
 export default function AsymmetricKeyFormSection() {
   const { control } = useFormContext<JWTSettingsFormValues>();
 
   return (
-    <div className="grid grid-cols-5 gap-4">
+    <div className={KEY_FIELDS_GRID}>
       <FormSelect
         control={control}
         name="type"
