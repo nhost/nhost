@@ -14,25 +14,9 @@ func (ctrl *Controller) postUserDeanonymizeSMSValidateRequest(
 	request api.DeanonymizeUserSmsRequestObject,
 	logger *slog.Logger,
 ) (uuid.UUID, *api.SignUpOptions, *APIError) {
-	jwtToken, ok := ctrl.wf.jwtGetter.FromContext(ctx)
-	if !ok {
-		logger.ErrorContext(
-			ctx,
-			"jwt token not found in context, this should not be possible due to middleware",
-		)
-
-		return uuid.UUID{}, nil, ErrInternalServerError
-	}
-
-	if !ctrl.wf.jwtGetter.IsAnonymous(jwtToken) {
-		logger.ErrorContext(ctx, "user is not anonymous")
-		return uuid.UUID{}, nil, ErrUserNotAnonymous
-	}
-
-	userID, err := ctrl.wf.jwtGetter.GetUserID(jwtToken)
-	if err != nil {
-		logger.ErrorContext(ctx, "error getting user id from jwt token", logError(err))
-		return uuid.UUID{}, nil, ErrInvalidRequest
+	userID, apiErr := anonymousSessionUserID(ctx, logger)
+	if apiErr != nil {
+		return uuid.UUID{}, nil, apiErr
 	}
 
 	if apiErr := ctrl.wf.validateUserIsAnonymous(ctx, userID, logger); apiErr != nil {

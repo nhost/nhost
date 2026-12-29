@@ -17,7 +17,6 @@ import (
 	sharedoapi "github.com/nhost/nhost/internal/lib/oapi"
 	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/api"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/internal/hasuraproxy"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
@@ -62,13 +61,8 @@ const testAdminSecret = "test-admin-secret"
 // production cap is sourced from --hasura-proxy-request-body-limit-bytes.
 const testMetadataBodyCap int64 = 1 * 1024 * 1024
 
-// buildMetadataRouter mirrors the production wiring for the metadata endpoint
-// in a test harness: gin engine + ClientHeadersToContext middleware (so the
-// handler can read X-Hasura-Admin-Secret out of the request context) + the
-// registered strict handler, with middleware.Session in front so that the
-// security middleware (which consumes SessionFromContext) has a resolved
-// session to inspect. A nil proxy means the "no upstream configured" branch
-// is exercised (unknown ops return not-supported instead of proxying).
+// buildMetadataRouter runs oapimw.Session before the metadata security check.
+// With a nil proxy, unknown operations return not-supported instead of proxying.
 func buildMetadataRouter(
 	t *testing.T,
 	proxy http.Handler,
@@ -90,7 +84,7 @@ func buildMetadataRouterWithSource(
 	router.ContextWithFallback = true
 
 	router.Use(
-		middleware.Session(testAdminSecret, middleware.NewNoOpJWTAuthenticator()),
+		oapimw.Session(testAdminSecret, oapimw.NewNoOpJWTAuthenticator()),
 	)
 
 	ctrl := &Controller{

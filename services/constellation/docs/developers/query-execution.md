@@ -8,7 +8,8 @@ This document traces a GraphQL request through Constellation, from HTTP arrival 
 ┌──────────────────────────────────────────────────────────────────────┐
 │  HTTP request → Gin handler (controller/handlers.go)                 │
 │  • Recovery, Tracing, Logger, CORS middleware (B3 id; no request-id) │
-│  • middleware.Session extracts session (admin / JWT / pub)           │
+│  • oapimw.Session extracts the session (admin / JWT / public)        │
+│  • requestcontext.ClientHeaders clones the request headers           │
 └──────────────────────────────────────────────────────────────────────┘
                                   │
                                   ▼
@@ -50,21 +51,14 @@ The interesting design choice is the split between **planner** and **connector**
 
 ## 1. Request handling
 
-The HTTP entry point is `Controller.HandlerPost` in `controller/handlers.go`. The Gin chain that wraps it is configured in `getRouter` (`cmd/serve.go`) and, except for `gin.Recovery()` and `middleware.Session`, uses shared helpers from `internal/lib/oapi/middleware`. In registration order:
+The HTTP entry point is `Controller.HandlerPost` in `controller/handlers.go`. `getRouter` in `cmd/serve.go` registers these Gin handlers in order. `oapimw` refers to `internal/lib/oapi/middleware` at the repository root:
 
 - `gin.Recovery()` recovers from panics in downstream handlers.
 - `Tracing` (oapimw) parses or generates the B3 identifiers, stashes the `Trace` on the request context, and writes the `X-B3-*` response headers at entry. There is no request-id middleware — the generated B3 trace id is the correlation id.
 - `Logger` (oapimw) enriches a `*slog.Logger` with request and trace attributes, stashes it on the request context (`LoggerToContext`/`LoggerFromContext`), and emits one completion record after the handlers finish.
 - `CORS` (oapimw) applies the fail-closed CORS policy built from the configured options.
-- `middleware.Session` (in `controller/middleware/`) extracts the session, stashes the client headers via `internal/requestcontext`, and enriches the request logger via `oapimw.AddLoggerAttrs`.
-
-Session extraction follows a strict precedence:
-
-1. `X-Hasura-Admin-Secret` matches the configured secret → admin role, all `X-Hasura-*` headers become session variables.
-2. JWT (when configured) is validated by `internal/jwt`; Hasura claims build the session.
-3. No credentials → fall back to the `public` role.
-
-The `Session` middleware stashes the resolved session on the request context (via the unexported `sessionToContext`, `controller/middleware/session.go:91`) and `Resolve` reads it back through the exported `middleware.SessionFromContext` (`controller/resolve.go:73`).
+- `oapimw.Session` [resolves the session](./architecture.md#authentication-precedence), stores it with `oapimw.SessionToContext` and adds the role to the request logger. `Resolve` reads the session with `oapimw.SessionFromContext`.
+- `requestcontext.ClientHeaders` saves a copy of the request headers for remote schemas.
 
 The request body is a `GraphQLRequest`:
 
@@ -284,7 +278,7 @@ See [architecture.md](./architecture.md) for the full reload contract.
 | `controller/resolve.go`                                       | `Resolve`, parsing/validation, planning, execution orchestration        |
 | `controller/remote_validation.go`                             | Pre-execution validation of database-backed remote relationship targets |
 | `controller/querycache.go`                                    | Per-state LRU for parsed queries                                        |
-| `controller/middleware/session.go`                            | Admin secret → JWT → public-role precedence                             |
+| `internal/lib/oapi/middleware/session.go` (repository root)    | Admin secret → JWT → public-role precedence                             |
 | `controller/introspection/introspection.go`                   | `__schema` / `__type` execution                                         |
 | `controller/planner/planner.go`                               | Per-connector planning, sub-operation building                          |
 | `controller/planner/analyzer.go`                              | Remote-relationship detection, phantom-field spec generation            |

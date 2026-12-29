@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/ai/agents/mock"
 	"github.com/nhost/nhost/services/ai/agents/provider"
 	providermock "github.com/nhost/nhost/services/ai/agents/provider/mock"
@@ -40,12 +41,19 @@ func (l *handlerLockRecorder) lock(_ context.Context, _ string) (func(), error) 
 	return func() { l.released++ }, nil
 }
 
-func newHandlerContext(body string, sessionID string) (*gin.Context, *httptest.ResponseRecorder) {
+func newHandlerContext(body, sessionID string) (*gin.Context, *httptest.ResponseRecorder) {
+	return newHandlerContextWithSecret(body, sessionID, handlerTestAdminSecret)
+}
+
+func newHandlerContextWithSecret(
+	body, sessionID, secret string,
+) (*gin.Context, *httptest.ResponseRecorder) {
 	rec := httptest.NewRecorder()
 	c := gin.CreateTestContextOnly(rec, gin.New())
 	c.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 	c.Request.Header.Set("Content-Type", "application/json")
-	c.Request.Header.Set("X-Hasura-Admin-Secret", handlerTestAdminSecret)
+	c.Request.Header.Set("X-Hasura-Admin-Secret", secret)
+	oapimw.Session(handlerTestAdminSecret, oapimw.NewNoOpJWTAuthenticator())(c)
 
 	if sessionID != "" {
 		c.Params = gin.Params{{Key: "sessionID", Value: sessionID}}
@@ -116,7 +124,6 @@ func handlerTestService(
 		providers:   provider.Registry{"openai": p},
 		tools:       ToolConfig{BraveKey: "", TavilyKey: ""},
 		baseURL:     "",
-		adminSecret: handlerTestAdminSecret,
 		graphqlURL:  "http://hasura.test/v1/graphql",
 		lockSession: lock.lock,
 	}
@@ -281,11 +288,9 @@ func TestHandleStreamMessageForbiddenBeforeLock(t *testing.T) {
 	t.Parallel()
 
 	svc := &Service{
-		hasuraAuth:  &mockAuthClient{resp: &hasura.GetAgentSession{AiAgentSession: nil}},
-		adminSecret: handlerTestAdminSecret,
+		hasuraAuth: &mockAuthClient{resp: &hasura.GetAgentSession{AiAgentSession: nil}},
 	}
-	c, rec := newHandlerContext(`{"message":"hello"}`, handlerTestSessionID)
-	c.Request.Header.Set("X-Hasura-Admin-Secret", "wrong")
+	c, rec := newHandlerContextWithSecret(`{"message":"hello"}`, handlerTestSessionID, "wrong")
 
 	svc.HandleStreamMessage(c)
 
@@ -460,8 +465,7 @@ func TestHandleApproveToolsForbiddenBeforeLock(t *testing.T) {
 		resp: &hasura.GetAgentSession{AiAgentSession: nil},
 	}
 	body := `{"decisions":[{"tool_call_id":"tc-1","approved":true}]}`
-	c, rec := newHandlerContext(body, handlerTestSessionID)
-	c.Request.Header.Set("X-Hasura-Admin-Secret", "wrong")
+	c, rec := newHandlerContextWithSecret(body, handlerTestSessionID, "wrong")
 
 	svc.HandleApproveTools(c)
 

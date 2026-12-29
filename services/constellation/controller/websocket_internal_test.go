@@ -11,10 +11,11 @@ import (
 	"testing"
 	"time"
 
+	gojwt "github.com/golang-jwt/jwt/v5"
 	"github.com/google/go-cmp/cmp"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/internal/lib/syncmap"
 	"github.com/nhost/nhost/services/constellation/connector/schemamerge"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/controller/websocket"
 	"github.com/nhost/nhost/services/constellation/subscription"
@@ -24,14 +25,73 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-// --- getConnectorForOperation tests ---------------------------------------
+func TestWebSocketHandlerJWTSession(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		expiresAt time.Time
+		wantErr   bool
+	}{
+		{name: "role override and expiry", expiresAt: time.Now().Add(time.Hour)},
+		{name: "expired token", expiresAt: time.Now().Add(-time.Hour), wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			exp := gojwt.NewNumericDate(tt.expiresAt)
+			token := gojwt.NewWithClaims(gojwt.SigningMethodHS256, gojwt.MapClaims{
+				"exp": exp,
+				"https://hasura.io/jwt/claims": map[string]any{
+					"x-hasura-allowed-roles": []string{"user", "editor"},
+					"x-hasura-default-role":  "user",
+					"x-hasura-user-id":       "123",
+				},
+			})
+
+			signed, err := token.SignedString([]byte(testHMACKey))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			h := &webSocketHandler{jwtAuth: testJWTAuthenticator(t), logger: slog.Default()}
+			payload := fmt.Sprintf(
+				`{"headers":{"Authorization":"Bearer %s","X-Hasura-Role":"editor"}}`,
+				signed,
+			)
+
+			err = h.OnConnectionInit(t.Context(), []byte(payload))
+			if tt.wantErr {
+				if err == nil || h.session != nil {
+					t.Fatal("expected rejection without a session")
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if h.session.Role != "editor" || h.session.Variables["x-hasura-user-id"] != "123" {
+				t.Errorf("unexpected session: %+v", h.session)
+			}
+
+			if got, ok := h.ConnectionExpiresAt(); !ok || !got.Equal(exp.Time) {
+				t.Errorf("connection expiry = %v, want %v", got, exp.Time)
+			}
+		})
+	}
+}
 
 func TestWebSocketHandlerConnectionExpiresAt(t *testing.T) {
 	t.Parallel()
 
 	expiresAt := time.Unix(1893456000, 0).UTC()
 	handler := &webSocketHandler{
-		session: &middleware.SessionVariables{ExpiresAt: &expiresAt},
+		session: &oapimw.SessionVariables{ExpiresAt: &expiresAt},
 	}
 
 	got, ok := handler.ConnectionExpiresAt()
@@ -43,7 +103,7 @@ func TestWebSocketHandlerConnectionExpiresAt(t *testing.T) {
 		t.Fatalf("expiration mismatch: want %s, got %s", expiresAt, got)
 	}
 
-	handler.session = &middleware.SessionVariables{}
+	handler.session = &oapimw.SessionVariables{}
 	if _, ok := handler.ConnectionExpiresAt(); ok {
 		t.Fatal("expected no expiration for non-JWT session")
 	}
@@ -64,7 +124,7 @@ func TestWebSocketHandlerOnSubscribeRejectsMissingRequiredDirectiveVariable(t *t
 		pollingInterval: defaultPollingInterval,
 		devMode:         false,
 		logger:          slog.New(slog.DiscardHandler),
-		session:         &middleware.SessionVariables{Role: "admin", Variables: nil},
+		session:         &oapimw.SessionVariables{Role: "admin", Variables: nil},
 		sendCh:          sendCh,
 		subs:            syncmap.New[string, *subscriptionState](),
 	}
@@ -148,7 +208,7 @@ func TestWebSocketHandlerOnSubscribeCoercesDefaultedDirectiveVariable(t *testing
 		pollingInterval: defaultPollingInterval,
 		devMode:         false,
 		logger:          slog.New(slog.DiscardHandler),
-		session:         &middleware.SessionVariables{Role: "admin", Variables: nil},
+		session:         &oapimw.SessionVariables{Role: "admin", Variables: nil},
 		sendCh:          sendCh,
 		subs:            syncmap.New[string, *subscriptionState](),
 	}
@@ -231,7 +291,7 @@ func TestWebSocketHandlerRejectsRemoteRelationships(t *testing.T) {
 			subHandlers:      map[string]subscription.Handler{"db": mockHandler},
 		},
 		logger:  slog.New(slog.DiscardHandler),
-		session: &middleware.SessionVariables{Role: "admin"},
+		session: &oapimw.SessionVariables{Role: "admin"},
 		sendCh:  sendCh, subs: syncmap.New[string, *subscriptionState](),
 	}
 
@@ -546,7 +606,7 @@ func TestStartSubscriptionStartErrorClassification(t *testing.T) {
 				pollingInterval: defaultPollingInterval,
 				devMode:         false,
 				logger:          slog.New(slog.DiscardHandler),
-				session:         &middleware.SessionVariables{Role: "user", Variables: nil},
+				session:         &oapimw.SessionVariables{Role: "user", Variables: nil},
 				sendCh:          sendCh,
 				subs:            syncmap.New[string, *subscriptionState](),
 			}
@@ -614,7 +674,7 @@ func TestStartSubscriptionQueryValidationErrorPreservesStructuredEnvelope(t *tes
 		pollingInterval: defaultPollingInterval,
 		devMode:         false,
 		logger:          slog.New(slog.DiscardHandler),
-		session:         &middleware.SessionVariables{Role: "user", Variables: nil},
+		session:         &oapimw.SessionVariables{Role: "user", Variables: nil},
 		sendCh:          sendCh,
 		subs:            syncmap.New[string, *subscriptionState](),
 	}
@@ -683,7 +743,7 @@ func TestStartSubscriptionNewRequestErrorClassification(t *testing.T) {
 		devMode:         false,
 		logger:          slog.New(slog.DiscardHandler),
 		// Empty role makes subscription.NewRequest return ErrInvalidRequest.
-		session: &middleware.SessionVariables{Role: "", Variables: nil},
+		session: &oapimw.SessionVariables{Role: "", Variables: nil},
 		sendCh:  sendCh,
 		subs:    syncmap.New[string, *subscriptionState](),
 	}
@@ -788,7 +848,7 @@ func TestForwardUpdatesErrorClassification(t *testing.T) {
 				pollingInterval: defaultPollingInterval,
 				devMode:         false,
 				logger:          slog.New(slog.DiscardHandler),
-				session:         &middleware.SessionVariables{Role: "user", Variables: nil},
+				session:         &oapimw.SessionVariables{Role: "user", Variables: nil},
 				sendCh:          sendCh,
 				subs:            syncmap.New[string, *subscriptionState](),
 			}
@@ -834,7 +894,7 @@ func TestForwardUpdatesQueryValidationErrorPreservesStructuredEnvelope(t *testin
 		pollingInterval: defaultPollingInterval,
 		devMode:         false,
 		logger:          slog.New(slog.DiscardHandler),
-		session:         &middleware.SessionVariables{Role: "user", Variables: nil},
+		session:         &oapimw.SessionVariables{Role: "user", Variables: nil},
 		sendCh:          sendCh,
 		subs:            syncmap.New[string, *subscriptionState](),
 	}

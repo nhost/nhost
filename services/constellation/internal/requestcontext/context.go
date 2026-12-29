@@ -17,6 +17,15 @@ import (
 // and read back by [ClientHeadersFromContext].
 type clientHeadersCtxKey struct{}
 
+// ClientHeaders saves a snapshot of the incoming headers for remote schema forwarding.
+func ClientHeaders() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		withHeaders := ClientHeadersToContext(ctx.Request.Context(), ctx.Request.Header.Clone())
+		ctx.Request = ctx.Request.WithContext(withHeaders)
+		ctx.Next()
+	}
+}
+
 // ClientHeadersFromContext retrieves the client HTTP headers from context.
 func ClientHeadersFromContext(
 	ctx context.Context, //nolint:contextcheck // gin.Context unwrap to request ctx is intentional; see package doc

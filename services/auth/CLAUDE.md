@@ -334,6 +334,15 @@ This generates:
 
 ### JWT Authentication
 
+Read the user from the shared session through `GetUserFromJWTInContext`.
+`JWTGetter.MiddlewareFunc` validates tokens for each OpenAPI security scheme.
+Only a verified session token supplies a user ID, from `sub`.
+OAuth2 userinfo and elevation checks still use the raw token.
+
+Never mount `oapimw.Session` in Auth. It rejects invalid tokens even on public routes.
+Replace the request context only in `verifiedTokenMiddleware` after body binding.
+The OpenAPI validator restores the body on the original request after the security callback.
+
 ```go
 // Get authenticated user
 user, apiErr := ctrl.wf.GetUserFromJWTInContext(ctx, logger)

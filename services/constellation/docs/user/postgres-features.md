@@ -280,7 +280,7 @@ delete_permissions:
 
 - `filter` is a pre-condition (applied as `WHERE`).
 - `check` is a post-condition (applied to the row after the operation; enforced via `RETURNING` and `constellation_throw_error`).
-- Session variables of the form `X-Hasura-*` are extracted from request headers or JWT Hasura claims by `controller/middleware/`.
+- Constellation reads `X-Hasura-*` session variables from request headers when the admin secret matches, or from Hasura claims in a valid JWT.
 - `_eq: X-Hasura-User-Id` substitutes the session variable as a parameterized SQL value.
 - `set` (insert/update) writes column presets — including session variables — on every affected row.
 - `query_root_fields` and `subscription_root_fields` control which of a table's generated root fields a role can use. Use Hasura operation names such as `select_by_pk`, even when the GraphQL field has a custom name. These lists do not restrict nested relationships or tracked functions that return the table. Control tracked function access with the function's own `permissions`; the table's select filter and column permissions still apply.

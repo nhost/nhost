@@ -10,8 +10,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/api"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 )
 
 type (
@@ -51,7 +51,7 @@ func NewCaptureRawBody(maxBodyBytes int64) gin.HandlerFunc {
 		// so the DoS-avoidance goal (never read/allocate an unauthenticated body)
 		// holds: the ContentLength comparison and io.ReadAll both run only after
 		// this check passes.
-		session := middleware.SessionFromContext(c.Request.Context())
+		session := oapimw.SessionFromContext(c.Request.Context())
 		if session == nil || !session.IsAdminSecret {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error":          "unauthorized",

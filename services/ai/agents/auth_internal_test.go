@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/go-cmp/cmp"
 	"github.com/gqlgo/gqlgenc/clientv2"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/ai/hasura"
 )
 
@@ -159,16 +160,44 @@ func TestAuthorizeRequest(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			svc := &Service{
-				adminSecret: tc.adminSecret,
-				hasuraAuth:  &tc.mock,
-			}
-
+			svc := &Service{hasuraAuth: &tc.mock}
 			c := ginContext(tc.headers)
+			oapimw.Session(tc.adminSecret, oapimw.NewNoOpJWTAuthenticator())(c)
 
 			err := svc.authorizeRequest(c, "session-id")
 			if diff := cmp.Diff(tc.wantErr, err, cmp.Comparer(errors.Is)); diff != "" {
 				t.Errorf("authorizeRequest() error mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestAuthorizeRequestRequiresAdminSecretSession(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		session *oapimw.SessionVariables
+	}{
+		{"no session", nil},
+		{"admin role without a secret", &oapimw.SessionVariables{Role: "admin"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			svc := &Service{hasuraAuth: &mockAuthClient{resp: &hasura.GetAgentSession{}}}
+
+			c := ginContext(http.Header{})
+			if tt.session != nil {
+				c.Request = c.Request.WithContext(
+					oapimw.SessionToContext(c.Request.Context(), tt.session),
+				)
+			}
+
+			if err := svc.authorizeRequest(c, "session-id"); !errors.Is(err, errForbidden) {
+				t.Errorf("authorizeRequest() = %v, want %v", err, errForbidden)
 			}
 		})
 	}

@@ -181,14 +181,17 @@ func TestSessionAudienceValidation(t *testing.T) {
 type emailChangeCapture struct {
 	api.StrictServerInterface
 
-	received *string
+	received string
+	session  *oapimw.SessionVariables
 }
 
-func (capture emailChangeCapture) ChangeUserEmail(
-	_ context.Context,
+func (capture *emailChangeCapture) ChangeUserEmail(
+	ctx context.Context,
 	request api.ChangeUserEmailRequestObject,
 ) (api.ChangeUserEmailResponseObject, error) {
-	*capture.received = string(request.Body.NewEmail)
+	capture.session = oapimw.SessionFromContext(ctx)
+	capture.received = string(request.Body.NewEmail)
+
 	return api.ChangeUserEmail200JSONResponse("OK"), nil
 }
 
@@ -199,14 +202,15 @@ func TestVerifiedSessionLogAndBody(t *testing.T) {
 
 	logger := slog.New(slog.NewJSONHandler(&logs, nil))
 	getter := newAudienceGetter(t, "project")
+	userID := uuid.New()
 	sessionID := uuid.New()
 
 	signed, _, err := getter.GetToken(
 		t.Context(),
-		uuid.New(),
+		userID,
 		sessionID,
 		false,
-		[]string{"user"},
+		[]string{"user", "admin"},
 		"user",
 		nil,
 		logger,
@@ -222,14 +226,9 @@ func TestVerifiedSessionLogAndBody(t *testing.T) {
 
 	jti := assertSessionClaims(t, token, sessionID, "project")
 
-	var received string
+	var capture emailChangeCapture
 
-	router := newLoggedAuthRouter(
-		t,
-		getter,
-		logger,
-		emailChangeCapture{StrictServerInterface: nil, received: &received},
-	)
+	router := newLoggedAuthRouter(t, getter, logger, &capture)
 
 	req := httptest.NewRequest(
 		http.MethodPost,
@@ -238,6 +237,8 @@ func TestVerifiedSessionLogAndBody(t *testing.T) {
 	)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+signed)
+	req.Header.Set("X-Hasura-Role", "admin")
+	req.Header.Set("X-Hasura-Admin-Secret", getConfig().HasuraAdminSecret)
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
@@ -246,8 +247,14 @@ func TestVerifiedSessionLogAndBody(t *testing.T) {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
 
-	if received != "new@example.com" {
-		t.Errorf("bound email = %q", received)
+	if capture.received != "new@example.com" {
+		t.Errorf("bound email = %q", capture.received)
+	}
+
+	session := capture.session
+	if session == nil || session.IsAdminSecret || session.Role != "user" ||
+		session.Variables["x-hasura-user-id"] != userID.String() {
+		t.Errorf("unexpected session: %+v", session)
 	}
 
 	var record map[string]any
@@ -297,7 +304,7 @@ func newLoggedAuthRouter(
 		t.Fatal(err)
 	}
 
-	strictHandler := controller.NewStrictHandler(handler)
+	strictHandler := controller.NewStrictHandler(handler, getter)
 	api.RegisterHandlersWithOptions(router, strictHandler, api.GinServerOptions{
 		BaseURL: "", Middlewares: []api.MiddlewareFunc{validator}, ErrorHandler: oapi.RecordError,
 	})

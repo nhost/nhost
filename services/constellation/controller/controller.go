@@ -15,7 +15,7 @@
 // connector resources open, and work outliving the drain can see closed connectors.
 //
 // Subpackages: planner (compile-time analysis), resolver (run-time stitching),
-// middleware (auth and session extraction), introspection (__schema/__type),
+// introspection (__schema/__type),
 // websocket (graphql-transport-ws protocol layer), relationships
 // (metadata→planner relationship translation).
 package controller
@@ -28,9 +28,9 @@ import (
 	"sync/atomic"
 	"time"
 
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector"
 	"github.com/nhost/nhost/services/constellation/connector/composer"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/controller/relationships"
 	"github.com/nhost/nhost/services/constellation/controller/resolver"
@@ -149,7 +149,7 @@ func (s *controllerState) closeConnectors() {
 type Controller struct {
 	state           atomic.Pointer[controllerState]
 	adminSecret     string
-	jwtAuth         middleware.JWTAuthenticator
+	jwtAuth         oapimw.JWTAuthenticator
 	pollingInterval time.Duration
 	logger          *slog.Logger
 	// devMode, when true, returns raw connector/database error detail to
@@ -177,7 +177,7 @@ func New(
 	subscriptionPollInterval time.Duration,
 	adminSecret string,
 	devMode bool,
-	jwtAuth middleware.JWTAuthenticator,
+	jwtAuth oapimw.JWTAuthenticator,
 	source metadata.Source,
 	logger *slog.Logger,
 	version string,
@@ -423,7 +423,7 @@ func NewFromConnectors(
 
 	ctrl := &Controller{
 		adminSecret:     adminSecret,
-		jwtAuth:         middleware.NewNoOpJWTAuthenticator(),
+		jwtAuth:         oapimw.NewNoOpJWTAuthenticator(),
 		pollingInterval: 0,
 		logger:          logger,
 		devMode:         false,

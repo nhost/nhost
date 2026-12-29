@@ -1,7 +1,6 @@
 package controller_test
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -215,14 +214,11 @@ func TestElevateWebauthn(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
 
-			c, _ := getController(t, ctrl, tc.config, tc.db, tc.getControllerOpts...)
+			c, getter := getController(t, ctrl, tc.config, tc.db, tc.getControllerOpts...)
 
-			// Set JWT context for authenticated endpoints
 			ctx := t.Context()
-
 			if tc.jwtTokenFn != nil {
-				token := tc.jwtTokenFn()
-				ctx = context.WithValue(ctx, controller.JWTContextKey, token) //nolint:staticcheck
+				ctx = getter.ToContext(ctx, tc.jwtTokenFn())
 			}
 
 			assertRequest(

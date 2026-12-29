@@ -208,10 +208,13 @@ func TestCreatePAT(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
 
-			c, _ := getController(t, ctrl, tc.config, tc.db)
+			c, getter := getController(t, ctrl, tc.config, tc.db)
 
-			ctx := sessionRequestContext(t.Context(), http.MethodPost, "/pat")
-			ctx.Set(controller.JWTContextKey, tc.jwtTokenFn())
+			ctx := sessionRequestContext(
+				getter.ToContext(t.Context(), tc.jwtTokenFn()),
+				http.MethodPost,
+				"/pat",
+			)
 
 			cmpopts := []cmp.Option{
 				cmpopts.IgnoreFields(

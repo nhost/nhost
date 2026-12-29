@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector"
 	"github.com/nhost/nhost/services/constellation/connector/memconnector"
 	"github.com/nhost/nhost/services/constellation/connector/remoteschema"
@@ -19,7 +20,6 @@ import (
 	argmock "github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/arguments/mock"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/core"
 	"github.com/nhost/nhost/services/constellation/controller"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	plannerpkg "github.com/nhost/nhost/services/constellation/controller/planner"
 	"github.com/nhost/nhost/services/constellation/graph"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -100,10 +100,7 @@ func negativeLimitValidationError(
 }
 
 // adminSessionContext returns a context with an admin SessionVariables populated
-// by running an HTTP request through the production Session middleware. We do
-// this rather than constructing a context directly because the session context
-// key is unexported in the middleware package — exercising the real middleware
-// is the only black-box way to install a session.
+// by running an HTTP request through the production Session middleware.
 func adminSessionContext(t *testing.T) context.Context {
 	t.Helper()
 
@@ -121,10 +118,7 @@ func publicSessionContext(t *testing.T) context.Context {
 }
 
 // runSessionMiddleware drives a single request through the production Session
-// middleware and returns the request context the middleware produced. We do
-// this rather than constructing a context directly because the session context
-// key is unexported in the middleware package — exercising the real middleware
-// is the only black-box way to install a session.
+// middleware and returns the request context the middleware produced.
 func runSessionMiddleware(t *testing.T, headers http.Header) context.Context {
 	t.Helper()
 
@@ -133,7 +127,7 @@ func runSessionMiddleware(t *testing.T, headers http.Header) context.Context {
 	capturedCh := make(chan context.Context, 1)
 
 	router := gin.New()
-	router.Use(middleware.Session(testAdminSecret, middleware.NewNoOpJWTAuthenticator()))
+	router.Use(oapimw.Session(testAdminSecret, oapimw.NewNoOpJWTAuthenticator()))
 	router.GET("/probe", func(ctx *gin.Context) {
 		capturedCh <- ctx.Request.Context()
 	})

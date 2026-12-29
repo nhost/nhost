@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"errors"
+	"flag"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -13,7 +14,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/go-cmp/cmp"
 	"github.com/gqlgo/gqlgenc/clientv2"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/ai/hasura"
+	"github.com/urfave/cli/v2"
 )
 
 var (
@@ -213,6 +216,7 @@ func TestSetupRouterRoutes(t *testing.T) {
 		"/v1",
 		"test-version",
 		"test-secret",
+		"test-admin",
 		[]string{"*"},
 		&webhookHandler{},
 		&agentHandlersStub{},
@@ -291,6 +295,7 @@ func TestSetupRouterAgentRoutes(t *testing.T) {
 				"/v1",
 				"test-version",
 				"test-secret",
+				"test-admin",
 				[]string{"*"},
 				&webhookHandler{},
 				agentHandlers,
@@ -313,6 +318,70 @@ func TestSetupRouterAgentRoutes(t *testing.T) {
 				t.Errorf("session ID = %q, want %q", gotSessionID, testCase.wantSessionID)
 			}
 		})
+	}
+}
+
+func TestGetRouterAgentSessions(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name            string
+		secret          string
+		role            string
+		wantAdminSecret bool
+		wantRole        string
+	}{
+		{"admin", "test-admin", "", true, "admin"},
+		{"impersonation", "test-admin", "user", true, "user"},
+		{"wrong secret", "test-webhook", "admin", false, "public"},
+	}
+
+	for _, route := range []string{"messages", "approve-tools"} {
+		for _, tt := range tests {
+			t.Run(route+"/"+tt.name, func(t *testing.T) {
+				t.Parallel()
+
+				flags := flag.NewFlagSet("test", flag.ContinueOnError)
+				flags.String(flagPathPrefix, "/v1", "")
+				flags.String(flagAIWebhookSecret, "test-webhook", "")
+				flags.String(flagHasuraGraphqlAdminSecret, "test-admin", "")
+				flags.Var(cli.NewStringSlice("*"), flagAllowCORSOrigin, "")
+
+				var session *oapimw.SessionVariables
+
+				capture := func(c *gin.Context) {
+					session = oapimw.SessionFromContext(c.Request.Context())
+				}
+				router := getRouter(
+					cli.NewContext(cli.NewApp(), flags, nil), nil, nil, nil,
+					&agentHandlersStub{handleStreamMessage: capture, handleApproveTools: capture},
+					slog.New(slog.DiscardHandler),
+				)
+
+				req := httptest.NewRequest(http.MethodPost, "/v1/agents/sessions/id/"+route, nil)
+				req.Header.Set("X-Hasura-Admin-Secret", tt.secret)
+
+				if tt.role != "" {
+					req.Header.Set("X-Hasura-Role", tt.role)
+				}
+
+				router.ServeHTTP(httptest.NewRecorder(), req)
+
+				if session == nil {
+					t.Fatal("agent handler did not receive a session")
+				}
+
+				if session.IsAdminSecret != tt.wantAdminSecret || session.Role != tt.wantRole {
+					t.Errorf(
+						"admin secret/role = %t/%q, want %t/%q",
+						session.IsAdminSecret,
+						session.Role,
+						tt.wantAdminSecret,
+						tt.wantRole,
+					)
+				}
+			})
+		}
 	}
 }
 
@@ -583,6 +652,7 @@ func TestSetupRouterResponses(t *testing.T) {
 				"/v1",
 				"test-version",
 				"test-secret",
+				"test-admin",
 				[]string{"*"},
 				webhooks,
 				&agentHandlersStub{},

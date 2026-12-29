@@ -10,11 +10,12 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 	"github.com/nhost/nhost/services/constellation/connector"
 	"github.com/nhost/nhost/services/constellation/connector/memconnector"
 	"github.com/nhost/nhost/services/constellation/controller"
-	"github.com/nhost/nhost/services/constellation/controller/middleware"
 	"github.com/nhost/nhost/services/constellation/graph"
+	"github.com/nhost/nhost/services/constellation/internal/requestcontext"
 	"github.com/urfave/cli/v3"
 )
 
@@ -85,7 +86,7 @@ func buildRealServeRouter(t *testing.T, ctrl *controller.Controller) *gin.Engine
 				ctx,
 				cmd,
 				ctrl,
-				middleware.NewNoOpJWTAuthenticator(),
+				oapimw.NewNoOpJWTAuthenticator(),
 				nil, // no hasura proxy: unhandled routes 404, validator-gated routes 401
 				slog.New(slog.DiscardHandler),
 			)
@@ -192,5 +193,26 @@ func TestGetRouter_MetadataGatedByValidator(t *testing.T) {
 				"status = %d, body = %s",
 			rec.Code, rec.Body.String(),
 		)
+	}
+}
+
+func TestGetRouter_ClientHeaders(t *testing.T) {
+	t.Parallel()
+
+	router := buildRealServeRouter(t, newRouterTestController(t))
+	router.GET("/probe", func(ctx *gin.Context) {
+		ctx.Request.Header["X-Test"][0] = "changed"
+		headers := requestcontext.ClientHeadersFromContext(ctx.Request.Context())
+		ctx.String(http.StatusOK, headers.Get("X-Test"))
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/probe", nil)
+	req.Header.Set("X-Test", "original")
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK || rec.Body.String() != "original" {
+		t.Fatalf("expected original client header, got %d %q", rec.Code, rec.Body.String())
 	}
 }

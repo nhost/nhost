@@ -1478,7 +1478,8 @@ func getGoServer(
 		return nil, err
 	}
 
-	handler := controller.NewStrictHandler(ctrl)
+	// Strict middleware uses the HTTP request context, not the server startup context.
+	handler := controller.NewStrictHandler(ctrl, jwtGetter) //nolint:contextcheck
 
 	swagger, err := api.GetSpec()
 	if err != nil {

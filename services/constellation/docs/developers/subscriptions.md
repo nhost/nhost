@@ -83,7 +83,7 @@ The package owns no business logic — see `controller/websocket/doc.go` for its
 `controller/websocket.go` is the bridge between the protocol layer and the subscription system. `webSocketHandler` is constructed per connection and holds:
 
 - `state` — a snapshot of `controllerState` taken at connection time, so every subscription on this connection sees the same schemas / connectors even if metadata reloads. The connection self-terminates if its `state.done` channel closes.
-- `session` — populated by `OnConnectionInit` through `middleware.ExtractSession` (admin secret → JWT → public role precedence).
+- `session` — `OnConnectionInit` passes the payload headers to `oapimw.ExtractSession` in `internal/lib/oapi/middleware`. It uses the [same precedence as HTTP](./architecture.md#authentication-precedence).
 - `subs` — a `syncmap.Map[string, *subscriptionState]` keyed by subscription ID. Each entry remembers which `subscription.Handler` owns the sub so `OnComplete` / `OnClose` stop on the correct (possibly old) handler.
 
 `OnSubscribe` does the per-subscription preflight:

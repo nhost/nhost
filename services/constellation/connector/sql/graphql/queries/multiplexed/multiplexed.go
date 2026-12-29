@@ -348,7 +348,7 @@ func buildResultVarsJSON(
 // writeSessionVarsJSON writes session variable key-value pairs as JSON into the builder.
 //
 // Keys (varName) originate from HTTP X-Hasura-* request headers
-// (controller/middleware/session.go) or from JWT claim names declared in
+// (internal/lib/oapi/middleware/session.go) or from JWT claim names declared in
 // metadata, neither of which is permitted to contain `"` or `\` by the
 // surrounding contract. As a belt-and-braces guard against an upstream
 // regression we fall back to json.Marshal for any key that contains those

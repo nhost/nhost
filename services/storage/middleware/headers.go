@@ -7,6 +7,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/nhost/nhost/internal/lib/oapi"
+	oapimw "github.com/nhost/nhost/internal/lib/oapi/middleware"
 )
 
 const HeadersContextKey = "request.headers"
@@ -44,10 +45,13 @@ func AuthenticationFunc(adminSecret string) openapi3filter.AuthenticationFunc {
 		input *openapi3filter.AuthenticationInput,
 	) error {
 		if input.SecuritySchemeName == "X-Hasura-Admin-Secret" {
-			adminSecretHeader := input.RequestValidationInput.Request.Header.Get(
-				"X-Hasura-Admin-Secret",
+			// Hasura validates user tokens, so only the admin secret is resolved here.
+			session, err := oapimw.ExtractSession(
+				adminSecret,
+				oapimw.NewNoOpJWTAuthenticator(),
+				input.RequestValidationInput.Request.Header,
 			)
-			if adminSecretHeader != adminSecret {
+			if err != nil || !session.IsAdminSecret {
 				return &oapi.AuthenticatorError{
 					Scheme:  input.SecuritySchemeName,
 					Code:    "unauthorized",

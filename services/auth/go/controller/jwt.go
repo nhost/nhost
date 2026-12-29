@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"reflect"
 	"slices"
 	"strconv"
@@ -682,8 +683,44 @@ func (j *JWTGetter) FromContext(ctx context.Context) (*jwt.Token, bool) {
 	return token, ok
 }
 
+// ToContext stores a verified token and resolves a session only for session tokens.
 func (j *JWTGetter) ToContext(ctx context.Context, jwtToken *jwt.Token) context.Context {
-	return context.WithValue(ctx, JWTContextKey, jwtToken) //nolint:revive,staticcheck
+	ctx = context.WithValue(ctx, JWTContextKey, jwtToken) //nolint:revive,staticcheck
+
+	return oapimw.SessionToContext(ctx, j.sessionFromToken(jwtToken))
+}
+
+func (j *JWTGetter) sessionFromToken(token *jwt.Token) *oapimw.SessionVariables {
+	if !token.Valid || !j.hasPurpose(token, tokenpurpose.Session) {
+		return nil
+	}
+
+	exp, err := token.Claims.GetExpirationTime()
+	if err != nil || exp == nil { // Validate requires exp.
+		return nil
+	}
+
+	claims, _ := token.Claims.(jwt.MapClaims)
+	custom, _ := claims[j.claimsNamespace].(map[string]any)
+	role, _ := custom["x-hasura-default-role"].(string)
+	variables := make(map[string]any, len(custom))
+	maps.Copy(variables, custom)
+	variables["x-hasura-role"] = role
+
+	// Auth authorizes on sub, never a custom claim. Let each handler reject a malformed ID.
+	sub, err := token.Claims.GetSubject()
+	if err != nil {
+		sub = ""
+	}
+
+	variables["x-hasura-user-id"] = sub
+
+	return &oapimw.SessionVariables{
+		Role:          role,
+		Variables:     variables,
+		ExpiresAt:     &exp.Time,
+		IsAdminSecret: false,
+	}
 }
 
 func (j *JWTGetter) verifyElevatedClaim(
@@ -893,10 +930,13 @@ func (j *JWTGetter) MiddlewareFunc(
 }
 
 // NewStrictHandler wraps ssi with the strict middleware every auth router registers.
-func NewStrictHandler(ssi api.StrictServerInterface) api.ServerInterface { //nolint:ireturn
+func NewStrictHandler( //nolint:ireturn // The generated concrete handler is private.
+	ssi api.StrictServerInterface,
+	getter *JWTGetter,
+) api.ServerInterface {
 	return api.NewStrictHandlerWithOptions(
 		ssi,
-		[]api.StrictMiddlewareFunc{verifiedTokenMiddleware()},
+		[]api.StrictMiddlewareFunc{verifiedTokenMiddleware(getter)},
 		api.StrictGinServerOptions{
 			RequestErrorHandlerFunc:  oapi.RecordRequestError,
 			HandlerErrorFunc:         oapi.RecordInternalError,
@@ -905,18 +945,20 @@ func NewStrictHandler(ssi api.StrictServerInterface) api.ServerInterface { //nol
 	)
 }
 
-// verifiedTokenMiddleware enriches completion logs after OpenAPI has bound the request body.
-func verifiedTokenMiddleware() api.StrictMiddlewareFunc {
+// Wait for body binding: kin-openapi restores the body on the original request after security.
+func verifiedTokenMiddleware(getter *JWTGetter) api.StrictMiddlewareFunc {
 	return func(f api.StrictHandlerFunc, _ string) api.StrictHandlerFunc {
 		return func(ctx *gin.Context, args any) (any, error) {
-			if raw, ok := ctx.Get(JWTContextKey); ok {
-				if token, ok := raw.(*jwt.Token); ok {
-					if attrs := verifiedTokenLogAttrs(token); len(attrs) > 0 {
-						ctx.Request = ctx.Request.WithContext(oapimw.AddLoggerAttrs(
-							ctx.Request.Context(), slog.Group("jwt", attrsToAny(attrs)...),
-						))
-					}
+			raw, _ := ctx.Get(JWTContextKey)
+			if token, ok := raw.(*jwt.Token); ok {
+				requestCtx := getter.ToContext(ctx.Request.Context(), token)
+				if attrs := verifiedTokenLogAttrs(token); len(attrs) > 0 {
+					requestCtx = oapimw.AddLoggerAttrs(
+						requestCtx, slog.Group("jwt", attrsToAny(attrs)...),
+					)
 				}
+
+				ctx.Request = ctx.Request.WithContext(requestCtx)
 			}
 
 			return f(ctx, args)
@@ -972,10 +1014,6 @@ func (j *JWTGetter) GetCustomClaim(token *jwt.Token, customClaim string) string 
 
 func (j *JWTGetter) Issuer() string {
 	return j.issuer
-}
-
-func (j *JWTGetter) IsAnonymous(token *jwt.Token) bool {
-	return j.GetCustomClaim(token, "x-hasura-user-is-anonymous") == "true"
 }
 
 func (j *JWTGetter) GetUserID(token *jwt.Token) (uuid.UUID, error) {
