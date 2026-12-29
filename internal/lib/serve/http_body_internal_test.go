@@ -7,10 +7,12 @@ import (
 	"io"
 	"log/slog"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -72,6 +74,19 @@ func TestNetHTTPUnreadBodyBehavior(t *testing.T) {
 	}
 }
 
+func (c *http1Client) expectClosingResponse(want int, within time.Duration) {
+	c.t.Helper()
+
+	resp := c.readResponse(within)
+	if resp.StatusCode != want || !resp.Close {
+		c.t.Errorf("status = %d, close = %t, want %d and close", resp.StatusCode, resp.Close, want)
+	}
+
+	if err := resp.Body.Close(); err != nil {
+		c.t.Fatalf("closing response body: %v", err)
+	}
+}
+
 func TestHTTP1EarlyResponsesBoundUnreadBodies(t *testing.T) {
 	t.Parallel()
 
@@ -110,7 +125,7 @@ func TestHTTP1EarlyResponsesBoundUnreadBodies(t *testing.T) {
 				started := time.Now()
 
 				client.send(headers + tc.partialBody)
-				client.expectStatus(http.StatusForbidden, promptResponse)
+				client.expectClosingResponse(http.StatusForbidden, promptResponse)
 				client.expectPeerClose(started.Add(abandonedBodyWindow + time.Second))
 			})
 		})
@@ -154,7 +169,7 @@ func TestHTTP1GeneralOptionsBoundsUnreadBody(t *testing.T) {
 		started := time.Now()
 
 		client.send("OPTIONS * HTTP/1.1\r\nHost: localhost\r\nContent-Length: 40\r\n\r\nabc")
-		client.expectStatus(http.StatusOK, promptResponse)
+		client.expectClosingResponse(http.StatusOK, promptResponse)
 		client.expectPeerClose(started.Add(2 * controlBodyWindow))
 	})
 }
@@ -219,6 +234,9 @@ func TestHTTP1SlowUploadKeepsConnectionReusable(t *testing.T) {
 				if err != nil || n != 3 {
 					t.Errorf("upload read = %d, %v", n, err)
 				}
+			} else if r.Context().Err() != nil {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
 			}
 
 			w.WriteHeader(http.StatusNoContent)
@@ -233,13 +251,148 @@ func TestHTTP1SlowUploadKeepsConnectionReusable(t *testing.T) {
 		client.send("c")
 		client.expectStatus(http.StatusNoContent, promptResponse)
 
-		// The drain deadline from the completed upload must not expire this connection.
+		// The completed upload must not leave a deadline on the connection.
 		client.expectSilence(pause)
-		client.send("OPTIONS * HTTP/1.1\r\nHost: localhost\r\nContent-Length: 1\r\n\r\na")
+		client.send("OPTIONS * HTTP/1.1\r\nHost: localhost\r\n\r\n")
 		client.expectStatus(http.StatusOK, promptResponse)
+
+		// Block net/http's final flush past the drain window. A read deadline
+		// here would cancel the connection context inherited by the GET.
+		conn, ok := client.conn.(interface{ SetReadBufferSize(size int) })
+		if !ok {
+			t.Fatal("expected an in-memory connection with a configurable read buffer")
+		}
+
+		conn.SetReadBufferSize(0)
+		client.send(
+			"POST /upload HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+		)
+		synctest.Sleep(pause)
+		conn.SetReadBufferSize(-1)
+		client.expectStatus(http.StatusNoContent, promptResponse)
 		client.send("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
 		client.expectStatus(http.StatusNoContent, promptResponse)
 	})
+}
+
+func TestHTTP1ResponseClosesOrKeepsConnection(t *testing.T) {
+	t.Parallel()
+
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/reject":
+			w.WriteHeader(http.StatusForbidden)
+		case "/implicit":
+			return
+		case "/duplex":
+			// Race the response with the read that reaches EOF.
+			if _, err := io.CopyN(io.Discard, r.Body, r.ContentLength-1); err != nil {
+				t.Error(err)
+			}
+
+			var wg sync.WaitGroup
+
+			wg.Go(func() {
+				w.WriteHeader(http.StatusNoContent)
+
+				if err := http.NewResponseController(w).Flush(); err != nil {
+					t.Error(err)
+				}
+			})
+
+			if _, err := io.Copy(io.Discard, r.Body); err != nil {
+				t.Error(err)
+			}
+
+			wg.Wait()
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	})
+	addr := startTestServer(t, testWait, testDefinition("upload", next)).addr(t)
+
+	for _, tc := range []struct {
+		path, upload string
+		status       int
+	}{
+		{"reject", "1048576\r\n\r\nx", http.StatusForbidden},
+		{"implicit", "1048576\r\n\r\nx", http.StatusOK},
+		{"duplex", "2\r\n\r\nxx", http.StatusNoContent},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			t.Parallel()
+
+			client := dialHTTP1(t, addr)
+			client.send(
+				"POST /" + tc.path + " HTTP/1.1\r\nHost: localhost\r\nContent-Length: " + tc.upload,
+			)
+
+			resp := client.readResponse(testWait)
+			if err := resp.Body.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			if resp.StatusCode != tc.status {
+				t.Errorf("status = %d, want %d", resp.StatusCode, tc.status)
+			}
+
+			if !resp.Close {
+				t.Log("no Connection: close; expecting a follow-up on the same connection")
+				client.send("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+				client.expectStatus(http.StatusNoContent, testWait)
+			}
+		})
+	}
+}
+
+func TestHTTP1HandlerCloseAfterUpload(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, err := io.Copy(io.Discard, r.Body); err != nil {
+				t.Error(err)
+			}
+
+			w.Header().Set("Connection", "close")
+			w.WriteHeader(http.StatusNoContent)
+		})
+		client := dialTestHTTP1(t, newRoutingTestServer(t, next, "/"))
+		client.send("POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 1\r\n\r\nx")
+		client.expectClosingResponse(http.StatusNoContent, promptResponse)
+	})
+}
+
+func TestHTTP1ShortUploadAnnouncesClose(t *testing.T) {
+	t.Parallel()
+
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := io.Copy(io.Discard, r.Body); !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Errorf("short upload: got %v, want unexpected EOF", err)
+		}
+
+		// A retry sees EOF even though the upload was cut short.
+		if _, err := r.Body.Read(make([]byte, 1)); err != io.EOF {
+			t.Errorf("retry: got %v, want EOF", err)
+		}
+
+		w.WriteHeader(http.StatusBadRequest)
+	})
+	run := startTestServer(t, testWait, testDefinition("upload", next))
+	client := dialHTTP1(t, run.addr(t))
+
+	conn, ok := client.conn.(*net.TCPConn)
+	if !ok {
+		t.Fatal("expected a TCP connection")
+	}
+
+	client.send("POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\nx")
+
+	if err := conn.CloseWrite(); err != nil {
+		t.Fatal(err)
+	}
+
+	client.expectClosingResponse(http.StatusBadRequest, testWait)
 }
 
 func TestMultipartSpillFilesAreRemoved(t *testing.T) { //nolint:tparallel // TMPDIR is process-wide.
