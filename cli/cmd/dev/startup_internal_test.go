@@ -416,14 +416,18 @@ version = 'nightly'
 func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides PATH.
 	tests := []struct {
 		name     string
-		port     uint
+		httpPort uint
+		authPort uint
 		extra    string
 		want     error
 		commands string
 	}{
-		{"direct port", 4000, "", dockercompose.ErrEngineUnsupported, ""},
+		{"direct Auth port", 1337, 4000, "", dockercompose.ErrEngineUnsupported, ""},
+		{"Auth HTTP port", 4000, 0, "", dockercompose.ErrEngineUnsupported, ""},
+		{"Storage HTTP port", 5000, 0, "", dockercompose.ErrEngineUnsupported, ""},
 		{
 			"global conflict",
+			1337,
 			0,
 			"[[global.environment]]\nname = 'ENGINE_BIND'\nvalue = 'conflict'\n",
 			dockercompose.ErrEngineUnsupported,
@@ -431,6 +435,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"invalid redirect origin",
+			1337,
 			0,
 			"[auth.redirections]\nallowedUrls = ['relative']\n",
 			dockercompose.ErrEngineUnsupported,
@@ -438,6 +443,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"invalid shutdown timeout",
+			1337,
 			0,
 			"[[global.environment]]\nname = 'ENGINE_SHUTDOWN_TIMEOUT'\nvalue = 'soon'\n",
 			dockercompose.ErrEngineUnsupported,
@@ -445,6 +451,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"missing image",
+			1337,
 			0,
 			"",
 			dockercompose.ErrEngineImageUnavailable,
@@ -459,13 +466,13 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 
 			var ports dockercompose.ExposePorts
 
-			ports.Auth = tt.port
+			ports.Auth = tt.authPort
 
 			err := Up(
 				t.Context(),
 				ce,
 				"dev",
-				1337,
+				tt.httpPort,
 				false,
 				5432,
 				true,

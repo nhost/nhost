@@ -189,26 +189,81 @@ func TestEngineServices(t *testing.T) {
 	}
 }
 
-func TestEngineSwitch(t *testing.T) {
+func renderEngineProject(
+	t *testing.T,
+	experimental *model.ConfigExperimental,
+	port uint,
+	tls bool,
+	dir, hostUser string,
+) (*ComposeFile, error) {
+	t.Helper()
+
+	cfg := engineConfig()
+	cfg.Experimental = experimental
+
+	return ComposeFileFromConfig(
+		t.Context(), cfg, "custom", "test", port, tls, 5432, dir, dir, dir,
+		ExposePorts{}, "main", "dashboard", "functions", "configserver", "app", true, hostUser, "",
+	)
+}
+
+func TestEngineReservedHTTPPorts(t *testing.T) {
 	tests := []struct {
-		port          uint
-		auth, storage string
+		port uint
+		host string
 	}{
-		{1337, "private-auth", "private-storage"},
-		{4000, "web", "private-storage"},
-		{5000, "private-auth", "web"},
+		{4000, "hasura-auth-service"},
+		{5000, "hasura-storage-service"},
 	}
 	for _, tt := range tests {
+		t.Run(tt.host, func(t *testing.T) {
+			t.Setenv("DOCKER_HOST", defaultDockerEndpoint)
+			dir := t.TempDir()
+			want := fmt.Sprintf(
+				"%s: HTTP port %d is reserved for %s; choose another port with --http-port or NHOST_HTTP_PORT",
+				ErrEngineUnsupported,
+				tt.port,
+				tt.host,
+			)
+
+			_, err := renderEngineProject(t, engineConfig().Experimental, tt.port, true, dir, "")
+			if !errors.Is(err, ErrEngineUnsupported) || err.Error() != want {
+				t.Fatalf("got %v, want %s", err, want)
+			}
+
+			for _, experimental := range []*model.ConfigExperimental{nil, configWithConstellation().Experimental} {
+				file, err := renderEngineProject(t, experimental, tt.port, true, dir, "")
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				traefik := file.Services["traefik"]
+				if diff := cmp.Diff(ports(tt.port, tt.port), traefik.Ports); diff != "" {
+					t.Errorf("standalone Traefik ports: %s", diff)
+				}
+
+				aliases := traefik.Networks["default"].Aliases
+				if slices.Contains(aliases, "hasura-auth-service") ||
+					slices.Contains(aliases, "hasura-storage-service") {
+					t.Errorf("unexpected private alias on standalone Traefik: %v", aliases)
+				}
+			}
+		})
+	}
+}
+
+func TestEngineSwitch(t *testing.T) {
+	for _, port := range []uint{443, 1337} {
 		for _, tls := range []bool{false, true} {
-			t.Run(fmt.Sprintf("port=%d/tls=%t", tt.port, tls), func(t *testing.T) {
+			t.Run(fmt.Sprintf("port=%d/tls=%t", port, tls), func(t *testing.T) {
 				t.Setenv("DOCKER_HOST", defaultDockerEndpoint)
-				testEngineSwitch(t, tt.port, tls, tt.auth, tt.storage)
+				testEngineSwitch(t, port, tls)
 			})
 		}
 	}
 }
 
-func testEngineSwitch(t *testing.T, port uint, tls bool, authEntry, storageEntry string) {
+func testEngineSwitch(t *testing.T, port uint, tls bool) {
 	t.Helper()
 
 	const hostUser = "1000:1000"
@@ -217,30 +272,7 @@ func testEngineSwitch(t *testing.T, port uint, tls bool, authEntry, storageEntry
 	render := func(experimental *model.ConfigExperimental) *ComposeFile {
 		t.Helper()
 
-		cfg := engineConfig()
-		cfg.Experimental = experimental
-
-		file, err := ComposeFileFromConfig(
-			t.Context(),
-			cfg,
-			"custom",
-			"test",
-			port,
-			tls,
-			5432,
-			dir,
-			dir,
-			dir,
-			ExposePorts{},
-			"main",
-			"dashboard",
-			"functions",
-			"configserver",
-			"app",
-			true,
-			hostUser,
-			"",
-		)
+		file, err := renderEngineProject(t, experimental, port, tls, dir, hostUser)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -305,22 +337,20 @@ func testEngineSwitch(t *testing.T, port uint, tls bool, authEntry, storageEntry
 		t.Error(diff)
 	}
 
-	checkEngineRoutes(t, legacy, constellationFile, file, tls, authEntry, storageEntry)
+	checkEngineRoutes(t, legacy, constellationFile, file, tls)
 }
 
 func checkEngineRoutes(
 	t *testing.T,
 	legacy, constellationFile, file *ComposeFile,
 	tls bool,
-	authEntry, storageEntry string,
 ) {
 	t.Helper()
 
-	wantLabels := expectedEngine("", tls).Labels
-	wantLabels["traefik.http.routers.private-auth.entrypoints"] = authEntry
-	wantLabels["traefik.http.routers.private-storage.entrypoints"] = storageEntry
-
-	if diff := cmp.Diff(wantLabels, file.Services["engine"].Labels); diff != "" {
+	if diff := cmp.Diff(
+		expectedEngine("", tls).Labels,
+		file.Services["engine"].Labels,
+	); diff != "" {
 		t.Errorf("engine routes: %s", diff)
 	}
 
@@ -333,21 +363,14 @@ func checkEngineRoutes(
 	network := want.Networks["default"]
 	network.Aliases = append(network.Aliases, "hasura-auth-service", "hasura-storage-service")
 
-	if authEntry != "web" {
-		want.Command = append(want.Command,
-			"--entrypoints.private-auth.address=:4000",
-			"--entrypoints.private-auth.transport.respondingtimeouts.readtimeout=0",
-			"--entrypoints.private-auth.forwardedheaders.insecure=true",
-		)
-	}
-
-	if storageEntry != "web" {
-		want.Command = append(want.Command,
-			"--entrypoints.private-storage.address=:5000",
-			"--entrypoints.private-storage.transport.respondingtimeouts.readtimeout=0",
-			"--entrypoints.private-storage.forwardedheaders.insecure=true",
-		)
-	}
+	want.Command = append(want.Command,
+		"--entrypoints.private-auth.address=:4000",
+		"--entrypoints.private-auth.transport.respondingtimeouts.readtimeout=0",
+		"--entrypoints.private-auth.forwardedheaders.insecure=true",
+		"--entrypoints.private-storage.address=:5000",
+		"--entrypoints.private-storage.transport.respondingtimeouts.readtimeout=0",
+		"--entrypoints.private-storage.forwardedheaders.insecure=true",
+	)
 
 	if diff := cmp.Diff(want, file.Services["traefik"]); diff != "" {
 		t.Errorf("engine Traefik: %s", diff)

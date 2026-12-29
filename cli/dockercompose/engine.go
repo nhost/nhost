@@ -91,6 +91,17 @@ func engine( //nolint:funlen // mostly the service literal
 	nhostFolder string,
 	hostUser string,
 ) (*Service, error) {
+	for _, route := range privateEngineRoutes() {
+		if httpPort == route.port {
+			return nil, fmt.Errorf(
+				"%w: HTTP port %d is reserved for %s; choose another port with --http-port or NHOST_HTTP_PORT",
+				ErrEngineUnsupported,
+				httpPort,
+				route.host,
+			)
+		}
+	}
+
 	// Generate each component without globals so flattening can't hide a conflict.
 	components := *cfg
 	global := deptr(cfg.Global)
@@ -144,7 +155,7 @@ func engine( //nolint:funlen // mostly the service literal
 			Interval:    "5s",
 			StartPeriod: "60s",
 		},
-		Labels:     engineLabels(httpPort, useTLS),
+		Labels:     engineLabels(useTLS),
 		Networks:   nil,
 		Ports:      nil,
 		Restart:    "always",
@@ -273,29 +284,15 @@ func privateEngineRoutes() []privateEngineRoute {
 	}
 }
 
-func (r privateEngineRoute) entrypoint(httpPort uint) string {
-	// Traefik can't bind two entrypoints to the same port.
-	if r.port == httpPort {
-		return "web"
-	}
-
-	return "private-" + r.mount
-}
-
-func addPrivateEngineRoutes(traefik *Service, httpPort uint) {
+func addPrivateEngineRoutes(traefik *Service) {
 	traefik.Labels = map[string]string{engineRoutesLabel: "true"}
 	network := traefik.Networks["default"]
 
 	for _, route := range privateEngineRoutes() {
 		network.Aliases = append(network.Aliases, route.host)
 
-		entrypoint := route.entrypoint(httpPort)
-		if entrypoint == "web" {
-			continue
-		}
-
 		// Only unpublished listeners get the standalone limits and forwarded headers.
-		prefix := "--entrypoints." + entrypoint
+		prefix := "--entrypoints.private-" + route.mount
 		traefik.Command = append(traefik.Command,
 			fmt.Sprintf("%s.address=:%d", prefix, route.port),
 			prefix+".transport.respondingtimeouts.readtimeout=0",
@@ -304,7 +301,7 @@ func addPrivateEngineRoutes(traefik *Service, httpPort uint) {
 	}
 }
 
-func engineLabels(httpPort uint, useTLS bool) map[string]string {
+func engineLabels(useTLS bool) map[string]string {
 	labels := map[string]string{
 		"traefik.enable": "true",
 		"traefik.http.middlewares.engine-ingress.headers.customrequestheaders.X-Nhost-Engine-Ingress": "1",
@@ -338,7 +335,7 @@ func engineLabels(httpPort uint, useTLS bool) map[string]string {
 		maps.Copy(labels, ingress.Labels())
 
 		router := "traefik.http.routers." + ingress.Name
-		labels[router+".entrypoints"] = route.entrypoint(httpPort)
+		labels[router+".entrypoints"] = ingress.Name
 		labels[router+".middlewares"] = route.mount + "-prefix,engine-ingress"
 	}
 

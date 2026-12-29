@@ -83,6 +83,8 @@ version = "my-build"
 
 Run `nhost up` without `--auth-port` or `--storage-port`. The engine doesn't support direct ports. Use the URLs the CLI prints and run `nhost logs engine` to see logs for all three services.
 
+The private Auth and Storage URLs use ports 4000 and 5000. In engine mode, you can't set `--http-port` or `NHOST_HTTP_PORT` to either port.
+
 ### What changes inside the engine
 
 - The engine image supplies Auth and Storage. The CLI ignores `auth.version` and `storage.version` in engine mode, but these settings determine which standalone services start when you switch back. Constellation uses its default settings, with CORS origins from the local dashboard URL and `auth.redirections`.
@@ -97,8 +99,6 @@ Run `nhost up` without `--auth-port` or `--storage-port`. The engine doesn't sup
 In engine mode, Run services can keep using `http://hasura-auth-service:4000` and `http://hasura-storage-service:5000`. The CLI waits for both URLs to respond before it starts or restarts Run services.
 
 If you use a proxy, set the `Host` header to the private hostname from the URL, not the client's original host. The Docker hostnames `auth`, `storage`, `constellation`, and `constellation-service` don't exist in engine mode.
-
-With `--http-port 4000` or `--http-port 5000`, the private URL on that port shares the public listener. It accepts plain HTTP for the private hostname and applies the public limits, including a 60-second timeout for reading the request body.
 
 ### Switch back to standalone services
 
