@@ -15,7 +15,7 @@ import (
 	"github.com/nhost/nhost/cli/dockercompose"
 )
 
-func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wide PATH override.
+func TestStartProject(t *testing.T) {
 	const (
 		startPrefix = "up -d --wait --remove-orphans "
 		engineBase  = startPrefix + "console engine graphql postgres"
@@ -25,6 +25,9 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 		startRun    = "up -d --wait --wait-timeout 180 --remove-orphans run-example"
 		stopRun     = "stop run-example"
 		restartRun  = "restart run-example"
+		lookup      = "ps --all --quiet --filter label=com.docker.compose.project=test " +
+			"--filter label=com.docker.compose.service=traefik --filter label=io.nhost.cli.engine-routes=true"
+		remove      = "rm --stop --force traefik"
 		waitStorage = "exec -T --interactive=false graphql curl --fail --silent --show-error --output /dev/null " +
 			"--retry 90 --retry-connrefused --retry-delay 2 --retry-max-time 180 --max-time 5 http://storage:5000/healthz"
 		hasura   = "exec -T --interactive=false console hasura-cli "
@@ -47,13 +50,15 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 	)
 	runStack := []string{"postgres", "auth", "console", "graphql", "storage", "run-example"}
 	initializeRunStack := slices.Concat(
-		[]string{stopRun, startCore, waitStorage, startRun, withConsole},
+		[]string{startCore, waitStorage, startRun, withConsole},
 		projectCommands,
 		[]string{"restart storage auth", withConsole},
 	)
+	runCommands := slices.Concat(initializeRunStack, []string{restartRun, startRun, reload})
 	tests := []struct {
 		name       string
 		services   []string
+		found      bool
 		failOnLast bool
 		want       []string
 	}{
@@ -80,7 +85,27 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 			name:       "starts Run before project initialization and restarts it afterward without exporting metadata",
 			services:   runStack,
 			failOnLast: false,
-			want:       slices.Concat(initializeRunStack, []string{restartRun, startRun, reload}),
+			want:       slices.Concat([]string{stopRun, lookup}, runCommands),
+		},
+		{
+			name:       "releases private aliases before starting standalone services",
+			services:   runStack,
+			found:      true,
+			failOnLast: false,
+			want:       slices.Concat([]string{stopRun, lookup, remove}, runCommands),
+		},
+		{
+			name:       "stops after engine Traefik lookup fails",
+			services:   runStack,
+			failOnLast: true,
+			want:       []string{stopRun, lookup},
+		},
+		{
+			name:       "stops after engine Traefik removal fails",
+			services:   runStack,
+			found:      true,
+			failOnLast: true,
+			want:       []string{stopRun, lookup, remove},
 		},
 		{
 			name:       "starts and restarts Run without Auth",
@@ -88,7 +113,11 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 			failOnLast: false,
 			want: slices.Concat(
 				[]string{
-					stopRun, startPrefix + "graphql postgres storage", waitStorage, startRun,
+					stopRun,
+					lookup,
+					startPrefix + "graphql postgres storage",
+					waitStorage,
+					startRun,
 					startPrefix + "console graphql postgres storage",
 				},
 				projectCommands,
@@ -105,37 +134,53 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 			name:       "skips Run and migrations after core readiness error",
 			services:   runStack,
 			failOnLast: true,
-			want:       []string{stopRun, startCore},
+			want:       []string{stopRun, lookup, startCore},
 		},
 		{
 			name:       "skips Run and migrations after Storage readiness error",
 			services:   runStack,
 			failOnLast: true,
-			want:       []string{stopRun, startCore, waitStorage},
+			want:       []string{stopRun, lookup, startCore, waitStorage},
 		},
 		{
 			name:       "skips migrations after Run readiness error",
 			services:   runStack,
 			failOnLast: true,
-			want:       []string{stopRun, startCore, waitStorage, startRun},
+			want:       []string{stopRun, lookup, startCore, waitStorage, startRun},
 		},
 		{
 			name:       "skips metadata and seeds after migration error",
 			services:   runStack,
 			failOnLast: true,
-			want:       []string{stopRun, startCore, waitStorage, startRun, withConsole, migrate},
+			want: []string{
+				stopRun,
+				lookup,
+				startCore,
+				waitStorage,
+				startRun,
+				withConsole,
+				migrate,
+			},
 		},
 		{
 			name:       "skips metadata reload after Run restart error",
 			services:   runStack,
 			failOnLast: true,
-			want:       slices.Concat(initializeRunStack, []string{restartRun}),
+			want: slices.Concat(
+				[]string{stopRun, lookup},
+				initializeRunStack,
+				[]string{restartRun},
+			),
 		},
 		{
 			name:       "skips metadata reload after restarted Run readiness error",
 			services:   runStack,
 			failOnLast: true,
-			want:       slices.Concat(initializeRunStack, []string{restartRun, startRun}),
+			want: slices.Concat(
+				[]string{stopRun, lookup},
+				initializeRunStack,
+				[]string{restartRun, startRun},
+			),
 		},
 		{
 			name:       "starts only the base stack without Run services",
@@ -154,8 +199,9 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 		},
 	}
 
-	for _, tt := range tests { //nolint:paralleltest // Uses a process-wide PATH override.
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("ENGINE_TRAEFIK_PRESENT", strconv.FormatBool(tt.found))
 			testStartProject(t, tt.services, tt.failOnLast, tt.want)
 		})
 	}
@@ -227,6 +273,7 @@ func prepareStartupFixture(
 set -e
 if [ "$1" = compose ]; then shift 7; fi
 printf '%s\n' "$*" >> "$DOCKER_LOG"
+if [ "$1" = ps ] && [ "$ENGINE_TRAEFIK_PRESENT" = true ]; then echo abc123; fi
 [ "$1" != image ] || [ "$ENGINE_IMAGE_PRESENT" = true ] || exit 1
 [ "$1" != pull ] || exit 1
 [ "$(wc -l < "$DOCKER_LOG")" -ne "$FAIL_AT" ]

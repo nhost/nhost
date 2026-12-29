@@ -1,6 +1,7 @@
 package dockercompose
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -62,6 +63,33 @@ func (dc *DockerCompose) Start(
 
 	if err := dc.Wrapper(ctx, args...); err != nil {
 		return fmt.Errorf("failed to start docker compose: %w", err)
+	}
+
+	return nil
+}
+
+// RemoveEngineTraefik releases the private aliases before standalone services start.
+// Check the project's containers because different projects can share a Compose file.
+func (dc *DockerCompose) RemoveEngineTraefik(ctx context.Context) error {
+	cmd := exec.CommandContext( //nolint:gosec // The project name is part of a single label filter.
+		ctx, "docker", "ps", "--all", "--quiet",
+		"--filter", "label=com.docker.compose.project="+dc.projectName,
+		"--filter", "label=com.docker.compose.service=traefik",
+		"--filter", "label="+engineRoutesLabel+"=true",
+	)
+	cmd.Stderr = os.Stderr
+
+	ids, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("looking up engine Traefik: %w", err)
+	}
+
+	if len(bytes.TrimSpace(ids)) == 0 {
+		return nil
+	}
+
+	if err := dc.Wrapper(ctx, "rm", "--stop", "--force", "traefik"); err != nil {
+		return fmt.Errorf("removing engine Traefik: %w", err)
 	}
 
 	return nil

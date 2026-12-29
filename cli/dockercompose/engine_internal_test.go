@@ -2,6 +2,7 @@ package dockercompose
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -62,6 +63,18 @@ func expectedEngine(folder string, tls bool) *Service {
 	labels := map[string]string{
 		"traefik.enable": "true",
 		"traefik.http.middlewares.engine-ingress.headers.customrequestheaders.X-Nhost-Engine-Ingress": "1",
+		"traefik.http.routers.private-auth.entrypoints":                                               "private-auth",
+		"traefik.http.routers.private-auth.service":                                                   "private-auth",
+		"traefik.http.routers.private-auth.rule":                                                      "Host(`hasura-auth-service`)",
+		"traefik.http.routers.private-auth.tls":                                                       "false",
+		"traefik.http.routers.private-auth.middlewares":                                               "auth-prefix,engine-ingress",
+		"traefik.http.services.private-auth.loadbalancer.server.port":                                 "8000",
+		"traefik.http.routers.private-storage.entrypoints":                                            "private-storage",
+		"traefik.http.routers.private-storage.service":                                                "private-storage",
+		"traefik.http.routers.private-storage.rule":                                                   "Host(`hasura-storage-service`)",
+		"traefik.http.routers.private-storage.tls":                                                    "false",
+		"traefik.http.routers.private-storage.middlewares":                                            "storage-prefix,engine-ingress",
+		"traefik.http.services.private-storage.loadbalancer.server.port":                              "8000",
 	}
 	for name, rule := range map[string]string{
 		"auth":    "(HostRegexp(`^.+\\.auth\\.local\\.nhost\\.run$`) || Host(`local.auth.nhost.run`))",
@@ -176,10 +189,27 @@ func TestEngineServices(t *testing.T) {
 	}
 }
 
-func TestEngineSwitch(
-	t *testing.T,
-) {
-	t.Setenv("DOCKER_HOST", defaultDockerEndpoint)
+func TestEngineSwitch(t *testing.T) {
+	tests := []struct {
+		port          uint
+		auth, storage string
+	}{
+		{1337, "private-auth", "private-storage"},
+		{4000, "web", "private-storage"},
+		{5000, "private-auth", "web"},
+	}
+	for _, tt := range tests {
+		for _, tls := range []bool{false, true} {
+			t.Run(fmt.Sprintf("port=%d/tls=%t", tt.port, tls), func(t *testing.T) {
+				t.Setenv("DOCKER_HOST", defaultDockerEndpoint)
+				testEngineSwitch(t, tt.port, tls, tt.auth, tt.storage)
+			})
+		}
+	}
+}
+
+func testEngineSwitch(t *testing.T, port uint, tls bool, authEntry, storageEntry string) {
+	t.Helper()
 
 	const hostUser = "1000:1000"
 
@@ -195,8 +225,8 @@ func TestEngineSwitch(
 			cfg,
 			"custom",
 			"test",
-			8472,
-			true,
+			port,
+			tls,
 			5432,
 			dir,
 			dir,
@@ -235,7 +265,8 @@ func TestEngineSwitch(
 		t.Errorf("standalone constellation user: %s", diff)
 	}
 
-	if got := file.Services["engine"].Environment["AUTH_SERVER_URL"]; got != "https://custom.auth.local.nhost.run:8472/v1" {
+	wantURL := URL("custom", "auth", port, tls) + "/v1"
+	if got := file.Services["engine"].Environment["AUTH_SERVER_URL"]; got != wantURL {
 		t.Errorf("unexpected URL %s", got)
 	}
 
@@ -272,6 +303,54 @@ func TestEngineSwitch(
 
 	if diff := cmp.Diff(constellationFile, render(standalone)); diff != "" {
 		t.Error(diff)
+	}
+
+	checkEngineRoutes(t, legacy, constellationFile, file, tls, authEntry, storageEntry)
+}
+
+func checkEngineRoutes(
+	t *testing.T,
+	legacy, constellationFile, file *ComposeFile,
+	tls bool,
+	authEntry, storageEntry string,
+) {
+	t.Helper()
+
+	wantLabels := expectedEngine("", tls).Labels
+	wantLabels["traefik.http.routers.private-auth.entrypoints"] = authEntry
+	wantLabels["traefik.http.routers.private-storage.entrypoints"] = storageEntry
+
+	if diff := cmp.Diff(wantLabels, file.Services["engine"].Labels); diff != "" {
+		t.Errorf("engine routes: %s", diff)
+	}
+
+	want := legacy.Services["traefik"]
+	if diff := cmp.Diff(want, constellationFile.Services["traefik"]); diff != "" {
+		t.Errorf("standalone Constellation Traefik: %s", diff)
+	}
+
+	want.Labels = map[string]string{"io.nhost.cli.engine-routes": "true"}
+	network := want.Networks["default"]
+	network.Aliases = append(network.Aliases, "hasura-auth-service", "hasura-storage-service")
+
+	if authEntry != "web" {
+		want.Command = append(want.Command,
+			"--entrypoints.private-auth.address=:4000",
+			"--entrypoints.private-auth.transport.respondingtimeouts.readtimeout=0",
+			"--entrypoints.private-auth.forwardedheaders.insecure=true",
+		)
+	}
+
+	if storageEntry != "web" {
+		want.Command = append(want.Command,
+			"--entrypoints.private-storage.address=:5000",
+			"--entrypoints.private-storage.transport.respondingtimeouts.readtimeout=0",
+			"--entrypoints.private-storage.forwardedheaders.insecure=true",
+		)
+	}
+
+	if diff := cmp.Diff(want, file.Services["traefik"]); diff != "" {
+		t.Errorf("engine Traefik: %s", diff)
 	}
 }
 

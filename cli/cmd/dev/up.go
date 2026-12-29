@@ -557,8 +557,14 @@ func startRunServices(
 	_, hasEngine := composeFile.Services["engine"]
 	if hasEngine {
 		core = []string{"engine", "graphql", "postgres"}
-	} else if _, ok := composeFile.Services["auth"]; ok {
-		core = append([]string{"auth"}, core...)
+	} else {
+		if err := dc.RemoveEngineTraefik(ctx); err != nil {
+			return fmt.Errorf("failed to release private service aliases: %w", err)
+		}
+
+		if _, ok := composeFile.Services["auth"]; ok {
+			core = append([]string{"auth"}, core...)
+		}
 	}
 
 	ce.Infoln("Waiting for core services before starting Run services...")

@@ -723,6 +723,10 @@ func getServices( //nolint:funlen
 		return nil, err
 	}
 
+	if _, ok := services["engine"]; ok {
+		addPrivateEngineRoutes(traefik, httpPort)
+	}
+
 	mailhogVolumeName := "mailhog_" + sanitizeBranch(branch)
 	mailhog := mailhog(mailhogVolumeName, useTLS)
 
