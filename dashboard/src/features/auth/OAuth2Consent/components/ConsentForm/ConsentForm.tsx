@@ -1,11 +1,20 @@
-import type { ErrorResponse } from '@nhost/nhost-js/auth';
-import type { FetchError } from '@nhost/nhost-js/fetch';
-import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 import { Badge } from '@/components/ui/v3/badge';
 import { Button } from '@/components/ui/v3/button';
+import { Form } from '@/components/ui/v3/form';
+import { Spinner } from '@/components/ui/v3/spinner';
+import { ProjectChoiceField } from '@/features/auth/OAuth2Consent/components/ProjectChoiceField';
+import { useAuthorize } from '@/features/auth/OAuth2Consent/hooks/useAuthorize';
 import type { AuthorizationRequest } from '@/features/auth/OAuth2Consent/types/authorizationRequest';
+import {
+  canChooseProjects,
+  getProjectChoice,
+  type ProjectChoice,
+  projectChoiceSchema,
+} from '@/features/auth/OAuth2Consent/utils/projectChoice';
+import { useGetMcpAccessQuery } from '@/generated/graphql';
 import { useAuth } from '@/providers/Auth';
-import { useNhostClient } from '@/providers/nhost';
 
 function clientDisplayName(info: AuthorizationRequest): string {
   try {
@@ -20,26 +29,22 @@ interface ConsentFormProps {
 }
 
 export default function ConsentForm({ authRequest }: ConsentFormProps) {
-  const nhost = useNhostClient();
   const { user } = useAuth();
-  const [isAuthorizing, setIsAuthorizing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleAuthorize() {
-    setIsAuthorizing(true);
-    setError(null);
-
-    try {
-      const consentResponse = await nhost.auth.oauth2LoginPost({
-        requestId: authRequest.requestId,
-      });
-      window.location.href = consentResponse.body.redirectUri;
-    } catch (err) {
-      const fetchErr = err as FetchError<ErrorResponse>;
-      setError(fetchErr.message || 'Authorization failed.');
-      setIsAuthorizing(false);
-    }
-  }
+  const { authorize, isAuthorizing, error } = useAuthorize(authRequest);
+  const choosesProjects = canChooseProjects(authRequest.scopes);
+  const options = useGetMcpAccessQuery({
+    variables: { clientID: authRequest.clientId, userID: user?.id },
+    skip: !choosesProjects || !user,
+    notifyOnNetworkStatusChange: true,
+  });
+  const form = useForm<ProjectChoice>({
+    defaultValues: { access: '', organizations: {} },
+    values: options.data && getProjectChoice(options.data),
+    resolver: zodResolver(projectChoiceSchema),
+  });
+  const handleAuthorize = choosesProjects
+    ? form.handleSubmit(authorize)
+    : () => authorize(null);
 
   function handleCancel() {
     const url = new URL(authRequest.redirectUri);
@@ -91,12 +96,37 @@ export default function ConsentForm({ authRequest }: ConsentFormProps) {
         </div>
       </div>
 
+      {options.loading && <Spinner size="small">Loading projects...</Spinner>}
+
+      {options.error && !options.loading && (
+        <div className="flex items-center justify-between gap-3">
+          <p role="alert" className="text-destructive text-sm">
+            Your projects could not be loaded.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => options.refetch()}>
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {options.data && (
+        <Form {...form}>
+          <fieldset disabled={isAuthorizing} className="min-w-0">
+            <ProjectChoiceField control={form.control} options={options.data} />
+          </fieldset>
+        </Form>
+      )}
+
       <p className="text-center text-amber-500 text-xs">
         If you didn&apos;t initiate this flow or don&apos;t recognize the client
         ID or the redirect URI, we recommend you click on Cancel.
       </p>
 
-      {error && <p className="text-center text-red-500">{error}</p>}
+      {error && (
+        <p role="alert" className="text-center text-red-500">
+          {error}
+        </p>
+      )}
 
       {user && (
         <p className="text-center text-muted-foreground text-sm">
@@ -106,7 +136,7 @@ export default function ConsentForm({ authRequest }: ConsentFormProps) {
 
       <div className="grid gap-2">
         <Button
-          disabled={isAuthorizing}
+          disabled={isAuthorizing || (choosesProjects && !options.data)}
           onClick={handleAuthorize}
           className="w-full"
         >

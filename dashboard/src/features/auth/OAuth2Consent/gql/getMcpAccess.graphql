@@ -1,0 +1,28 @@
+# What the user can choose, and their last choice for this app. A chosen project
+# includes its branch projects.
+query getMcpAccess($clientID: String!, $userID: uuid!) {
+  organizations(
+    order_by: { name: asc }
+    where: { members: { userID: { _eq: $userID } } }
+  ) {
+    id
+    name
+    apps(order_by: { name: asc }, where: { parentAppId: { _is_null: true } }) {
+      id
+      name
+    }
+  }
+  mcpSessions(
+    where: { clientID: { _eq: $clientID } }
+    order_by: { createdAt: desc }
+    limit: 1
+  ) {
+    allOrganizations
+    organizations {
+      organizationID
+    }
+    apps {
+      appID
+    }
+  }
+}

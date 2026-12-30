@@ -1,0 +1,12 @@
+# Replaces the choice, so that it can run again after an error.
+mutation saveMcpSession(
+  $sessionID: uuid!
+  $session: mcpSessions_insert_input!
+) {
+  deleteMcpSessions(where: { sessionID: { _eq: $sessionID } }) {
+    affected_rows
+  }
+  insertMcpSession(object: $session) {
+    sessionID
+  }
+}
