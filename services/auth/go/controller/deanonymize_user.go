@@ -37,6 +37,10 @@ func (ctrl *Controller) postUserDeanonymizeValidateRequest(
 		return uuid.UUID{}, "", nil, ErrInvalidRequest
 	}
 
+	if apiErr := ctrl.wf.validateUserIsAnonymous(ctx, userID, logger); apiErr != nil {
+		return uuid.UUID{}, "", nil, apiErr
+	}
+
 	var password string
 
 	if request.Body.SignInMethod == api.EmailPassword && request.Body.Password == nil {
