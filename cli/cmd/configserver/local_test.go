@@ -451,7 +451,10 @@ func checkLocalExperimentalEngine(t *testing.T, text string) {
 		{"switch", `{"constellation":{"version":"0.8.1"}}`, false},
 		{"restore", `{"engine":{"version":"nightly"}}`, false},
 	}
+	// The steps share one nhost.toml, so "restore" must follow "switch".
 	for _, tt := range tests {
+		t.Log(tt.name)
+
 		var payload map[string]any
 		check(toml.Unmarshal(before, &payload))
 		payload["experimental"] = json.RawMessage(tt.experimental)
