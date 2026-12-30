@@ -103,6 +103,8 @@ If you use a proxy, set the `Host` header to the private hostname from the URL, 
 
 ### Switch back to standalone services
 
+Before you roll back to a CLI version without engine support, run `nhost down`. This frees the private Auth and Storage hostnames without deleting your local data.
+
 Remove `[experimental.engine]` from `nhost.toml` or replace it with your saved `[experimental.constellation]` block and its settings. Then run `nhost up`.
 
 Switching between compatible builds keeps your data and volumes. For example, use images from the same release. If `auth.version` or `storage.version` (or the CLI default when unset) is older than your engine build, Nhost's usual migration and downgrade behavior applies. The service may roll back newer migrations or fail to start.
