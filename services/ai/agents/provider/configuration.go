@@ -8,6 +8,8 @@ import (
 	"io"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/nhost/nhost/services/ai/internal/bearertoken"
 )
 
 const (
@@ -38,8 +40,9 @@ type decodedProviderDeclaration struct {
 }
 
 type decodedProviderConfiguration struct {
-	baseURL string
-	headers map[string]string
+	baseURL         string
+	headers         map[string]string
+	bearerTokenFile *string
 }
 
 type agentProviderConfigurationError struct {
@@ -342,10 +345,8 @@ func decodeProviderConfiguration(
 		return decodedProviderConfiguration{}, err
 	}
 
-	configuration := decodedProviderConfiguration{
-		baseURL: "",
-		headers: map[string]string{},
-	}
+	var configuration decodedProviderConfiguration
+
 	seen := make(map[string]struct{})
 
 	for decoder.More() {
@@ -363,6 +364,8 @@ func decodeProviderConfiguration(
 			)
 		case "headers":
 			configuration.headers, err = decodeProviderHeaders(decoder, declarationIndex)
+		case "bearer_token_file":
+			configuration.bearerTokenFile, err = decodeTokenFile(decoder, declarationIndex)
 		default:
 			return decodedProviderConfiguration{}, newAgentProviderConfigurationError(
 				declarationIndex,
@@ -393,6 +396,15 @@ func decodeProviderConfiguration(
 	}
 
 	return configuration, nil
+}
+
+func decodeTokenFile(decoder *json.Decoder, index int) (*string, error) {
+	path, err := decodeString(decoder, index, "bearer_token_file must be a string")
+	if err != nil {
+		return nil, err
+	}
+
+	return &path, nil
 }
 
 func decodeProviderHeaders(
@@ -584,23 +596,9 @@ func validateProviderDeclarations(
 			)
 		}
 
-		configuration, err := typeDescriptor.newConfiguration(
-			declaration.configuration.baseURL,
-			declaration.configuration.headers,
-		)
+		configuration, err := declaration.endpoint(declarationIndex, typeDescriptor)
 		if err != nil {
-			rule := "invalid provider configuration"
-			if errors.Is(err, errInvalidProviderBaseURL) {
-				rule = "invalid base_url"
-			} else if errors.Is(err, errInvalidProviderHeaders) {
-				rule = "invalid headers"
-			}
-
-			return nil, newAgentProviderConfigurationError(
-				declarationIndex,
-				declaration.name,
-				rule,
-			)
+			return nil, err
 		}
 
 		declarations = append(declarations, providerDeclaration{
@@ -611,6 +609,49 @@ func validateProviderDeclarations(
 	}
 
 	return declarations, nil
+}
+
+func (d decodedProviderDeclaration) endpoint(
+	index int,
+	descriptor *providerTypeDescriptor,
+) (endpointConfiguration, error) {
+	configuration, err := descriptor.newConfiguration(
+		d.configuration.baseURL,
+		d.configuration.headers,
+	)
+	if err != nil {
+		rule := "invalid provider configuration"
+		if errors.Is(err, errInvalidProviderBaseURL) {
+			rule = "invalid base_url"
+		} else if errors.Is(err, errInvalidProviderHeaders) {
+			rule = "invalid headers"
+		}
+
+		return endpointConfiguration{}, newAgentProviderConfigurationError(index, d.name, rule)
+	}
+
+	if d.configuration.bearerTokenFile == nil {
+		return configuration, nil
+	}
+
+	for name := range configuration.headers {
+		if strings.EqualFold(name, "Authorization") {
+			return endpointConfiguration{}, newAgentProviderConfigurationError(
+				index, d.name, "bearer_token_file cannot be combined with an Authorization header",
+			)
+		}
+	}
+
+	configuration.bearerTokenFile, err = bearertoken.NewFile(*d.configuration.bearerTokenFile)
+	if err != nil {
+		return endpointConfiguration{}, newAgentProviderConfigurationError(
+			index,
+			d.name,
+			err.Error(),
+		)
+	}
+
+	return configuration, nil
 }
 
 func validProviderName(name string) bool {

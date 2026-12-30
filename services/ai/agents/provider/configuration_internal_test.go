@@ -1,8 +1,14 @@
 package provider
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -157,16 +163,187 @@ func TestBuildProviderRegistryRejectsUnsupportedProviderType(t *testing.T) {
 	}
 }
 
+func TestConfiguredProviderBearerTokenFile(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		adapter string
+		respond func(*testing.T, http.ResponseWriter)
+	}{
+		{providerTypeAnthropicMessages, writeAnthropicMessagesStream},
+		{providerTypeGoogleGemini, func(t *testing.T, w http.ResponseWriter) {
+			t.Helper()
+			writeGoogleGeminiStream(t, w, "hello")
+		}},
+		{providerTypeOpenAIChatCompletions, func(t *testing.T, w http.ResponseWriter) {
+			t.Helper()
+			writeChatCompletionsChunks(t, w, []string{
+				`{"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}`, `[DONE]`,
+			})
+		}},
+		{providerTypeOpenAIResponses, func(t *testing.T, w http.ResponseWriter) {
+			t.Helper()
+			writeResponsesEvents(t, w, []string{completedResponsesEvent()})
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.adapter, func(t *testing.T) {
+			t.Parallel()
+
+			path := filepath.Join(t.TempDir(), "token")
+			if err := os.WriteFile(path, []byte("first"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			headers := make(chan http.Header, 1)
+
+			server := httptest.NewServer(
+				http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					headers <- r.Header.Clone()
+
+					tt.respond(t, w)
+				}),
+			)
+			defer server.Close()
+
+			fields := fmt.Sprintf(`,"headers":{"X-Project":"test"},"bearer_token_file":%q`, path)
+			raw := "[" + providerDeclarationObjectOfType(
+				"gateway",
+				tt.adapter,
+				server.URL,
+				fields,
+			) + "]"
+
+			registry, _, err := BuildConfiguredProviders(t.Context(), raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			request := StreamRequest{
+				Model:    "model",
+				Messages: []Message{{Role: RoleUser, Content: "hello"}},
+			}
+			for _, token := range []string{"first", "rotated"} {
+				if err := os.WriteFile(path, []byte(token+"\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+
+				for event := range registry["gateway"].StreamResponse(t.Context(), request) {
+					if event.Error != nil {
+						t.Fatal(event.Error)
+					}
+				}
+
+				got := <-headers
+				if diff := cmp.Diff(
+					[]string{"Bearer " + token},
+					got.Values("Authorization"),
+				); diff != "" {
+					t.Errorf("authorization (-want +got):\n%s", diff)
+				}
+
+				if got.Get("X-Project") != "test" || got.Get(googleGeminiKeyHeader) != "" {
+					t.Errorf("unexpected provider headers: %v", got)
+				}
+			}
+		})
+	}
+}
+
+//nolint:paralleltest // Captures the process-wide logger.
+func TestProviderBearerTokenFileErrorsAreSanitized(t *testing.T) {
+	var logs bytes.Buffer
+
+	previous := slog.Default()
+
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	path := filepath.Join(t.TempDir(), "secret-path")
+	if err := os.WriteFile(path, []byte("initial"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer secret-rotated" {
+			t.Error("request did not use the rotated token")
+		}
+
+		writeResponsesEvents(t, w, []string{
+			fmt.Sprintf(`{"type":"error","message":%q}`, r.Header.Get("Authorization")),
+		})
+	}))
+	defer server.Close()
+
+	raw := "[" + providerDeclarationObjectOfType(
+		"gateway",
+		providerTypeOpenAIResponses,
+		server.URL,
+		fmt.Sprintf(`,"bearer_token_file":%q`, path),
+	) + "]"
+
+	registry, _, err := BuildConfiguredProviders(t.Context(), raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(path, []byte("secret-rotated"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	request := StreamRequest{
+		Model:    "model",
+		Messages: []Message{{Role: RoleUser, Content: "hello"}},
+	}
+
+	result := collectResponsesEvents(registry["gateway"].StreamResponse(t.Context(), request))
+	if result.err == nil || strings.Contains(result.err.Error(), "secret-") {
+		t.Errorf("expected sanitized provider failure, got %v", result.err)
+	}
+
+	if logs.Len() == 0 || strings.Contains(logs.String(), "secret-") {
+		t.Errorf("expected sanitized logs, got %q", logs.String())
+	}
+}
+
 func TestBuildConfiguredProvidersRejectsInvalidInput(t *testing.T) {
 	t.Parallel()
 
 	invalidUTF8 := string([]byte{'[', 0xff, ']'})
 	longName := strings.Repeat("a", 64)
 	valid := providerDeclarationObject("first", "https://example.com/v1", "")
+
+	path := filepath.Join(t.TempDir(), "secret-marker")
+	if err := os.WriteFile(path, []byte("secret-marker"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	withFile := func(fields string) string {
+		return providerDeclarationJSON(
+			"p",
+			"https://example.com/v1",
+			`,"bearer_token_file":`+fields,
+		)
+	}
+
 	tests := []struct {
 		name string
 		raw  string
 	}{
+		{name: "null token file", raw: withFile(`null`)},
+		{name: "non-string token file", raw: withFile(`123`)},
+		{name: "empty token file path", raw: withFile(`""`)},
+		{name: "relative token file", raw: withFile(`"secret-marker"`)},
+		{name: "missing token file", raw: withFile(fmt.Sprintf(`%q`, path+"-missing"))},
+		{
+			name: "duplicate token file",
+			raw:  withFile(fmt.Sprintf(`%q,"bearer_token_file":%q`, path, path)),
+		},
+		{
+			name: "static authorization and token file",
+			raw:  withFile(fmt.Sprintf(`%q,"headers":{"aUtHoRiZaTiOn":"secret-marker"}`, path)),
+		},
 		{name: "null root", raw: "null"},
 		{name: "object root", raw: "{}"},
 		{name: "null declaration", raw: "[null]"},

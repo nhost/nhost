@@ -532,7 +532,7 @@ func TestGoogleGeminiTransportClonesRequestAndHeaders(t *testing.T) {
 			}, nil
 		}),
 		scrubAPIKey:   true,
-		logRedactions: nil,
+		logRedactions: providerRedactions{},
 	}
 
 	request := httptest.NewRequest(http.MethodPost, "https://example.com", strings.NewReader("{}"))
@@ -593,7 +593,7 @@ func TestGoogleGeminiTransportFailuresAreLogged(t *testing.T) {
 			return nil, errGoogleGeminiTestTransportMarker
 		}),
 		scrubAPIKey:   false,
-		logRedactions: []string{credential},
+		logRedactions: providerRedactions{values: []string{credential}},
 	}
 
 	request := httptest.NewRequest(http.MethodPost, "https://example.com", nil)
@@ -723,7 +723,7 @@ func TestGoogleGeminiResponseBodyErrorsAreSafe(t *testing.T) {
 			closeErr: errGoogleGeminiTestCloseMarker,
 		},
 		done:          t.Context().Done(),
-		logRedactions: nil,
+		logRedactions: providerRedactions{},
 	}
 
 	bytesRead, readErr := body.Read(make([]byte, 1))

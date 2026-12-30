@@ -120,7 +120,7 @@ func buildOpenAIParams(
 func streamOpenAIResponse(
 	ctx context.Context,
 	completions *openai.ChatCompletionService,
-	logRedactions []string,
+	logRedactions providerRedactions,
 	request StreamRequest,
 ) <-chan Event {
 	if err := request.validate(); err != nil {
@@ -138,7 +138,7 @@ func streamOpenAIResponse(
 	return ch
 }
 
-func openAIProviderErrorLogValue(err error, redactions []string) string {
+func openAIProviderErrorLogValue(err error, redactions providerRedactions) string {
 	var apiError *openai.Error
 	if errors.As(err, &apiError) && apiError != nil {
 		statusCode := apiError.StatusCode
@@ -169,7 +169,7 @@ func logOpenAIProviderError(
 	ctx context.Context,
 	message string,
 	err error,
-	redactions []string,
+	redactions providerRedactions,
 ) {
 	slog.ErrorContext(
 		ctx,
@@ -182,7 +182,7 @@ func processOpenAIStream(
 	ctx context.Context,
 	ch chan<- Event,
 	completions *openai.ChatCompletionService,
-	logRedactions []string,
+	logRedactions providerRedactions,
 	request StreamRequest,
 ) {
 	var response *http.Response

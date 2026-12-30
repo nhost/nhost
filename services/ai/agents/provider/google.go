@@ -32,7 +32,7 @@ var (
 
 type googleGemini struct {
 	client        *genai.Client
-	logRedactions []string
+	logRedactions providerRedactions
 }
 
 func newGoogleGeminiConfiguration(
@@ -80,9 +80,9 @@ func newGoogleGemini(
 	configuration endpointConfiguration,
 ) (*googleGemini, error) {
 	headers, apiKey, scrubAPIKey := googleGeminiHeaders(configuration.headers)
-	logRedactions := providerLogRedactions(configuration.headers)
+	logRedactions := configuration.logRedactions()
 
-	httpClient, err := newGoogleGeminiHTTPClient(scrubAPIKey, logRedactions)
+	httpClient, err := configuration.newGoogleGeminiHTTPClient(scrubAPIKey, logRedactions)
 	if err != nil {
 		return nil, errGoogleGeminiClient
 	}
@@ -136,9 +136,9 @@ func googleGeminiHeaders(headers map[string]string) (http.Header, string, bool) 
 	return result, apiKey, scrubAPIKey
 }
 
-func newGoogleGeminiHTTPClient(
+func (c endpointConfiguration) newGoogleGeminiHTTPClient(
 	scrubAPIKey bool,
-	logRedactions []string,
+	logRedactions providerRedactions,
 ) (*http.Client, error) {
 	defaultTransport, ok := http.DefaultTransport.(*http.Transport)
 	if !ok {
@@ -151,13 +151,13 @@ func newGoogleGeminiHTTPClient(
 		logRedactions: logRedactions,
 	}
 
-	return newNoRedirectHTTPClientWithTransport(transport), nil
+	return c.newHTTPClient(transport), nil
 }
 
 type googleGeminiTransport struct {
 	base          http.RoundTripper
 	scrubAPIKey   bool
-	logRedactions []string
+	logRedactions providerRedactions
 }
 
 func (t *googleGeminiTransport) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -203,7 +203,7 @@ type googleGeminiResponseBody struct {
 	io.ReadCloser
 
 	done          <-chan struct{}
-	logRedactions []string
+	logRedactions providerRedactions
 }
 
 func (b *googleGeminiResponseBody) Read(buffer []byte) (int, error) {
@@ -380,7 +380,7 @@ func (g *googleGemini) StreamResponse(
 func streamGoogleGeminiResponse(
 	ctx context.Context,
 	client *genai.Client,
-	logRedactions []string,
+	logRedactions providerRedactions,
 	request StreamRequest,
 ) <-chan Event {
 	if err := request.validate(); err != nil {
@@ -402,7 +402,7 @@ func processGoogleGeminiStream(
 	ctx context.Context,
 	client *genai.Client,
 	ch chan<- Event,
-	logRedactions []string,
+	logRedactions providerRedactions,
 	request StreamRequest,
 ) {
 	config := &genai.GenerateContentConfig{} //nolint:exhaustruct

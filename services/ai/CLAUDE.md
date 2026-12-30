@@ -46,12 +46,13 @@ Tests that need PostgreSQL require the development environment. The full CI chec
 
 - `cmd/` — CLI commands, HTTP routing, auto-embeddings webhooks, and service startup.
 - `agents/` — multi-provider agent orchestration, SSE streaming, approval flow, and tools.
-- `agents/provider/` — strict aggregate configuration plus OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapters. Each instance owns one trusted startup endpoint and header set and never supplies auto-embedding configuration.
+- `agents/provider/` — strict aggregate configuration plus OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini adapters. Each instance owns its endpoint, static headers, and optional token file. Agent declarations never supply auto-embedding configuration.
 - `agents/tool/` — GraphQL, MCP, web search, and web fetch tools.
 - `autoai/` — auto-embeddings configuration and database functionality.
 - `autoai/embeddings/` — background embedding synchronization.
 - `openai/` — narrow OpenAI embedding client built on `github.com/openai/openai-go`. `NewCompatible` points the same client at an OpenAI-compatible server and sends `dimensions` for any model.
 - `gemini/` — narrow Gemini embedding client built on `google.golang.org/genai`, pinned to the production Gemini API endpoint and backend regardless of SDK environment variables.
+- `internal/bearertoken/` — shared HTTP transport for agent providers and custom OpenAI-compatible embedding providers. Reopen `bearer_token_file` on every attempt so projected Kubernetes tokens rotate without a restart. Never cache tokens or include tokens or file paths in errors.
 - `hasura/` — generated GraphQL client plus metadata helpers.
 - `migrations/` — PostgreSQL migrations and Hasura table, relationship, and event-trigger setup.
 
@@ -80,7 +81,7 @@ Migration integration tests create and drop an isolated, cryptographically rando
 - Handle errors with call-site context.
 - `AGENT_PROVIDERS` is the sole authority for agent-provider identity. Keep registry keys and persisted provider values as strings; do not add built-in identities, provider tables, foreign keys, or GraphQL/Go enums.
 - Construct configured provider clients once in `cmd.buildAgentProviders`, store them in `provider.Registry`, and keep per-agent models request-scoped in `provider.StreamRequest`; do not add models to reusable provider clients.
-- Agent adapters must use only declared endpoints and headers, refuse redirects, pin OpenAI and Anthropic retry counts explicitly, and sanitize SDK errors. Do not permit SDK ambient credentials, endpoints, backends, projects, locations, or ADC behavior to affect requests.
+- Agent adapters must use only declared endpoints, headers, and token files, refuse redirects, pin OpenAI and Anthropic retry counts explicitly, and sanitize SDK errors. Do not permit SDK ambient credentials, endpoints, backends, projects, locations, or ADC behavior to affect requests.
 - Build every Google instance from a fresh explicit client config. Preserve the private sentinel-removal transport, clone requests and headers before scrubbing the generated key, and never mutate `http.DefaultTransport`.
 - Before passing per-request options such as `option.WithResponseInto` to a shared `openai-go` service, clone the service's `Options` slice. The SDK appends request options and can otherwise mutate shared slice storage during concurrent streams.
 - Keep usage and execution metrics on `agents.messageRecord`, outside replayable `provider.Message` values. Adapters report cumulative `provider.EventUsage` snapshots. Drain the stream after `EventComplete` because Chat Completions can send usage in a trailing chunk. Record usage once per assistant invocation and reuse the turn ID across tool approval requests.

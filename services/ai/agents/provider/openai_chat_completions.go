@@ -46,7 +46,7 @@ func validateOpenAIChatCompletionsURL(baseURL string) error {
 
 type openAIChatCompletions struct {
 	completions   openai.ChatCompletionService
-	logRedactions []string
+	logRedactions providerRedactions
 }
 
 func newOpenAIChatCompletions(
@@ -61,7 +61,7 @@ func newOpenAIChatCompletions(
 
 	options := []option.RequestOption{
 		option.WithBaseURL(configuration.baseURL),
-		option.WithHTTPClient(newNoRedirectHTTPClient()),
+		option.WithHTTPClient(configuration.newHTTPClient(nil)),
 		option.WithMaxRetries(openAIChatCompletionsMaxRetries),
 	}
 	options = slices.Grow(options, len(headerNames))
@@ -72,7 +72,7 @@ func newOpenAIChatCompletions(
 
 	return &openAIChatCompletions{
 		completions:   openai.NewChatCompletionService(options...),
-		logRedactions: providerLogRedactions(configuration.headers),
+		logRedactions: configuration.logRedactions(),
 	}
 }
 

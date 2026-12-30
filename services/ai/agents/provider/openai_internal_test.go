@@ -330,7 +330,7 @@ func TestOpenAIStreamSanitizesNativeSDKError(t *testing.T) {
 			option.WithBaseURL(server.URL+"/"),
 			option.WithMaxRetries(0),
 		),
-		logRedactions: nil,
+		logRedactions: providerRedactions{},
 	}
 	got := collectOpenAIEvents(native.StreamResponse(
 		context.Background(),
@@ -434,7 +434,7 @@ func TestOpenAIProcessStream(t *testing.T) {
 					option.WithAPIKey("test"),
 					option.WithBaseURL(srv.URL+"/"),
 				),
-				logRedactions: nil,
+				logRedactions: providerRedactions{},
 			}
 
 			ch := provider.StreamResponse(

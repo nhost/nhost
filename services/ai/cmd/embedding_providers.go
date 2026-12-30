@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/nhost/nhost/services/ai/gemini"
+	"github.com/nhost/nhost/services/ai/internal/bearertoken"
 	"github.com/nhost/nhost/services/ai/openai"
 	"github.com/openai/openai-go/option"
 )
@@ -37,6 +38,8 @@ type embeddingProviderDeclaration struct {
 	Name    string `json:"name"`
 	APIKey  string `json:"api_key"`
 	BaseURL string `json:"base_url"`
+	// Distinguish an omitted credential from explicit null or an empty path.
+	BearerTokenFile json.RawMessage `json:"bearer_token_file"`
 }
 
 // buildEmbeddingProviders creates the embedding clients declared in raw, keyed
@@ -129,9 +132,8 @@ func parseEmbeddingProviders(raw string) ([]embeddingProviderDeclaration, error)
 	return declarations, nil
 }
 
-// newEmbeddingHTTPClient returns the client shared by all embedding providers
-// instead of the SDKs' default http.DefaultClient. It refuses redirects so
-// requests only reach the configured endpoint, like the agent providers.
+// newEmbeddingHTTPClient refuses redirects so credentials only reach the
+// configured endpoint. Providers with a token file get their own client.
 func newEmbeddingHTTPClient() *http.Client {
 	return &http.Client{
 		Transport: nil,
@@ -152,6 +154,14 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 	case embeddingProviderOpenAI, embeddingProviderGemini:
 	default:
 		return newCompatibleEmbeddingProvider(declaration, httpClient)
+	}
+
+	if declaration.BearerTokenFile != nil {
+		return nil, fmt.Errorf(
+			"%w: %q does not accept bearer_token_file",
+			errInvalidEmbeddingProviders,
+			declaration.Name,
+		)
 	}
 
 	if declaration.BaseURL != "" {
@@ -179,8 +189,8 @@ func newEmbeddingProvider( //nolint:ireturn // Each provider name selects a diff
 }
 
 // newCompatibleEmbeddingProvider requires an absolute http(s) base_url without
-// credentials, query, or fragment; api_key is optional for servers such as
-// Ollama that need none.
+// credentials, query, or fragment. Servers can use a static key, a rotating
+// bearer token, or no credentials.
 func newCompatibleEmbeddingProvider(
 	declaration embeddingProviderDeclaration,
 	httpClient *http.Client,
@@ -197,7 +207,7 @@ func newCompatibleEmbeddingProvider(
 	// SDK errors include the request URL, so it must not carry secrets.
 	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
 		return nil, fmt.Errorf(
-			"%w: %q base_url must not contain credentials, a query, or a fragment; use api_key",
+			"%w: %q base_url must not contain credentials, a query, or a fragment",
 			errInvalidEmbeddingProviders,
 			declaration.Name,
 		)
@@ -207,6 +217,37 @@ func newCompatibleEmbeddingProvider(
 	// needs a trailing slash.
 	if !strings.HasSuffix(parsed.Path, "/") {
 		parsed.Path += "/"
+	}
+
+	if declaration.BearerTokenFile != nil {
+		if declaration.APIKey != "" {
+			return nil, fmt.Errorf(
+				"%w: %q cannot combine api_key and bearer_token_file",
+				errInvalidEmbeddingProviders, declaration.Name,
+			)
+		}
+
+		var path string
+		if err := json.Unmarshal(declaration.BearerTokenFile, &path); err != nil {
+			return nil, fmt.Errorf(
+				"%w: %q bearer_token_file must be a string",
+				errInvalidEmbeddingProviders,
+				declaration.Name,
+			)
+		}
+
+		file, err := bearertoken.NewFile(path)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"%w: %q: %w",
+				errInvalidEmbeddingProviders,
+				declaration.Name,
+				err,
+			)
+		}
+
+		httpClient = newEmbeddingHTTPClient()
+		httpClient.Transport = file.Wrap(httpClient.Transport)
 	}
 
 	return openai.NewCompatible(

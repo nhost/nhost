@@ -12,6 +12,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/nhost/nhost/services/ai/internal/bearertoken"
 )
 
 var (
@@ -21,8 +23,9 @@ var (
 )
 
 type endpointConfiguration struct {
-	baseURL string
-	headers map[string]string
+	baseURL         string
+	headers         map[string]string
+	bearerTokenFile *bearertoken.File
 }
 
 func newEndpointConfiguration(
@@ -51,7 +54,7 @@ func newEndpointConfiguration(
 	headersCopy := make(map[string]string, len(headers))
 	maps.Copy(headersCopy, headers)
 
-	return endpointConfiguration{baseURL: baseURL, headers: headersCopy}, nil
+	return endpointConfiguration{baseURL: baseURL, headers: headersCopy, bearerTokenFile: nil}, nil
 }
 
 func validateProviderBaseURL(baseURL string) error {
@@ -160,10 +163,21 @@ func validProviderHeaderValue(value string) bool {
 	return true
 }
 
-func providerLogRedactions(headers map[string]string) []string {
-	redactions := make([]string, 0, len(headers)+1)
+type providerRedactions struct {
+	values      []string
+	omitDetails bool
+}
 
-	for name, value := range headers {
+func (c endpointConfiguration) logRedactions() providerRedactions {
+	// An SDK error can echo a token from any attempt. A startup redaction
+	// list cannot cover rotating credentials, so omit free-form details.
+	if c.bearerTokenFile != nil {
+		return providerRedactions{values: nil, omitDetails: true}
+	}
+
+	redactions := make([]string, 0, len(c.headers)+1)
+
+	for name, value := range c.headers {
 		if value == "" {
 			continue
 		}
@@ -181,13 +195,21 @@ func providerLogRedactions(headers map[string]string) []string {
 		return cmp.Compare(len(b), len(a))
 	})
 
-	return slices.Compact(redactions)
+	return providerRedactions{values: slices.Compact(redactions), omitDetails: false}
 }
 
-func providerErrorLogValue(err error, redactions []string) string {
+func providerErrorLogValue(err error, redactions providerRedactions) string {
+	if redactions.omitDetails {
+		if errors.Is(err, bearertoken.ErrTokenFile) {
+			return bearertoken.ErrTokenFile.Error()
+		}
+
+		return "provider request failed"
+	}
+
 	result := err.Error()
 
-	for _, redaction := range redactions {
+	for _, redaction := range redactions.values {
 		result = strings.ReplaceAll(result, redaction, "[REDACTED]")
 	}
 
@@ -198,7 +220,7 @@ func logProviderError(
 	ctx context.Context,
 	message string,
 	err error,
-	redactions []string,
+	redactions providerRedactions,
 ) {
 	slog.ErrorContext(
 		ctx,
@@ -207,11 +229,11 @@ func logProviderError(
 	)
 }
 
-func newNoRedirectHTTPClient() *http.Client {
-	return newNoRedirectHTTPClientWithTransport(nil)
-}
+func (c endpointConfiguration) newHTTPClient(transport http.RoundTripper) *http.Client {
+	if c.bearerTokenFile != nil {
+		transport = c.bearerTokenFile.Wrap(transport)
+	}
 
-func newNoRedirectHTTPClientWithTransport(transport http.RoundTripper) *http.Client {
 	return &http.Client{
 		Transport: transport,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {

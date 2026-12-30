@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -253,6 +257,133 @@ func TestBuildEmbeddingProvidersWarnsWhenOpenAIOrgIsIgnored(t *testing.T) {
 
 	if !strings.Contains(logs.String(), "OPENAI_API_KEY and OPENAI_ORG are ignored") {
 		t.Errorf("logs = %s, want the ignored OPENAI_ORG warning", logs.String())
+	}
+}
+
+func TestEmbeddingProviderRejectsInvalidBearerTokenFile(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "secret-marker")
+	if err := os.WriteFile(path, []byte("secret-marker"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	file := fmt.Sprintf(`%q`, path)
+
+	const custom = `"name":"custom","base_url":"https://example.com/v1"`
+
+	tests := []struct {
+		name   string
+		fields string
+		value  string
+	}{
+		{"openai", `"name":"openai","api_key":"key"`, file},
+		{"gemini", `"name":"gemini","api_key":"key"`, file},
+		{"conflicting key", custom + `,"api_key":"key"`, file},
+		{"null", custom, `null`},
+		{"empty", custom, `""`},
+		{"non-string", custom, `true`},
+		{"missing", custom, fmt.Sprintf(`%q`, path+"-missing")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			raw := `[{` + tt.fields + `,"bearer_token_file":` + tt.value + `}]`
+
+			providers, err := buildEmbeddingProviders(
+				t.Context(),
+				slog.New(slog.DiscardHandler),
+				raw,
+				"",
+				"",
+			)
+			if providers != nil || !errors.Is(err, errInvalidEmbeddingProviders) {
+				t.Fatalf("got %v, %v; want invalid embedding providers", providers, err)
+			}
+
+			if strings.Contains(err.Error(), "secret-marker") {
+				t.Errorf("error exposed a token or path: %v", err)
+			}
+		})
+	}
+}
+
+func TestEmbeddingProviderBearerTokenFileRetryAndIsolation(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "token")
+	if err := os.WriteFile(path, []byte("initial\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var calls atomic.Int32
+
+	want := [][]string{{"Bearer initial"}, {"Bearer rotated"}, {"Bearer static"}, nil}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		i := int(calls.Add(1)) - 1
+		if i >= len(want) {
+			t.Errorf("unexpected request %d", i)
+			w.WriteHeader(http.StatusBadRequest)
+
+			return
+		}
+
+		if diff := cmp.Diff(want[i], r.Header.Values("Authorization")); diff != "" {
+			t.Errorf("request %d authorization (-want +got):\n%s", i, diff)
+		}
+
+		if i == 0 {
+			if err := os.WriteFile(path, []byte("rotated"), 0o600); err != nil {
+				t.Error(err)
+			}
+
+			w.Header().Set("Retry-After-Ms", "1")
+			w.WriteHeader(http.StatusServiceUnavailable)
+
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		if _, err := fmt.Fprint(w, `{"data":[{"embedding":[0.25]}]}`); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+
+	raw := fmt.Sprintf(`[
+		{"name":"rotating","base_url":%[1]q,"bearer_token_file":%[2]q},
+		{"name":"static","base_url":%[1]q,"api_key":"static"},
+		{"name":"anonymous","base_url":%[1]q}
+	]`, server.URL, path)
+
+	providers, err := buildEmbeddingProviders(
+		t.Context(),
+		slog.New(slog.DiscardHandler),
+		raw,
+		"",
+		"",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"rotating", "static", "anonymous"} {
+		if _, err := providers[name].EmbeddingsGenerate(
+			t.Context(),
+			"hello",
+			"model",
+			nil,
+		); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+
+	if got := int(calls.Load()); got != len(want) {
+		t.Errorf("requests = %d, want %d", got, len(want))
 	}
 }
 

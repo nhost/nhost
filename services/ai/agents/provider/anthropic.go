@@ -49,7 +49,7 @@ func toStringSlice(v any) ([]string, bool) {
 
 type anthropicMessages struct {
 	messages      anthropic.MessageService
-	logRedactions []string
+	logRedactions providerRedactions
 }
 
 func newAnthropicMessagesConfiguration(
@@ -98,7 +98,7 @@ func newAnthropicMessages(configuration endpointConfiguration) *anthropicMessage
 
 	options := []option.RequestOption{
 		option.WithBaseURL(configuration.baseURL),
-		option.WithHTTPClient(newNoRedirectHTTPClient()),
+		option.WithHTTPClient(configuration.newHTTPClient(nil)),
 		option.WithMaxRetries(anthropicMessagesMaxRetries),
 	}
 	options = slices.Grow(options, len(headerNames))
@@ -109,13 +109,13 @@ func newAnthropicMessages(configuration endpointConfiguration) *anthropicMessage
 
 	return newAnthropicMessagesWithOptions(
 		options,
-		providerLogRedactions(configuration.headers),
+		configuration.logRedactions(),
 	)
 }
 
 func newAnthropicMessagesWithOptions(
 	options []option.RequestOption,
-	logRedactions []string,
+	logRedactions providerRedactions,
 ) *anthropicMessages {
 	return &anthropicMessages{
 		messages:      anthropic.NewMessageService(options...),

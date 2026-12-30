@@ -57,7 +57,7 @@ func validateOpenAIResponsesURL(baseURL string) error {
 
 type openAIResponses struct {
 	service       responses.ResponseService
-	logRedactions []string
+	logRedactions providerRedactions
 }
 
 func newOpenAIResponses(configuration endpointConfiguration) *openAIResponses {
@@ -70,7 +70,7 @@ func newOpenAIResponses(configuration endpointConfiguration) *openAIResponses {
 
 	options := []option.RequestOption{
 		option.WithBaseURL(configuration.baseURL),
-		option.WithHTTPClient(newNoRedirectHTTPClient()),
+		option.WithHTTPClient(configuration.newHTTPClient(nil)),
 		option.WithMaxRetries(openAIResponsesMaxRetries),
 	}
 	options = slices.Grow(options, len(headerNames))
@@ -81,7 +81,7 @@ func newOpenAIResponses(configuration endpointConfiguration) *openAIResponses {
 
 	return &openAIResponses{
 		service:       responses.NewResponseService(options...),
-		logRedactions: providerLogRedactions(configuration.headers),
+		logRedactions: configuration.logRedactions(),
 	}
 }
 
@@ -285,7 +285,7 @@ func processOpenAIResponsesStream(
 	ctx context.Context,
 	ch chan<- Event,
 	service *responses.ResponseService,
-	logRedactions []string,
+	logRedactions providerRedactions,
 	request StreamRequest,
 ) {
 	var response *http.Response
@@ -355,7 +355,7 @@ func handleOpenAIResponsesEvent(
 	ch chan<- Event,
 	event responses.ResponseStreamEventUnion,
 	state *openAIResponsesStreamState,
-	logRedactions []string,
+	logRedactions providerRedactions,
 ) bool {
 	switch event.Type {
 	case "response.output_text.delta":
@@ -613,7 +613,7 @@ func mapOpenAIResponsesIncompleteReason(reason string) string {
 func logOpenAIResponsesEventError(
 	ctx context.Context,
 	event responses.ResponseStreamEventUnion,
-	logRedactions []string,
+	logRedactions providerRedactions,
 ) {
 	code := event.Code
 

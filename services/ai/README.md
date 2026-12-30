@@ -23,11 +23,18 @@ If you index the vector column with HNSW or IVFFlat, pgvector limits indexed vec
   { "name": "openai", "api_key": "sk-..." },
   { "name": "gemini", "api_key": "..." },
   { "name": "ollama", "base_url": "http://ollama:11434/v1" },
-  { "name": "vllm", "base_url": "https://vllm.internal/v1", "api_key": "..." }
+  { "name": "vllm", "base_url": "https://vllm.internal/v1", "api_key": "..." },
+  {
+    "name": "gateway",
+    "base_url": "https://gateway.internal/v1",
+    "bearer_token_file": "/var/run/secrets/kubernetes.io/serviceaccount/token"
+  }
 ]
 ```
 
-`openai` and `gemini` use their production endpoints, require `api_key`, and do not accept `base_url`. Any other name is an OpenAI-compatible server such as Ollama or vLLM: it requires an absolute HTTP or HTTPS `base_url` without credentials, a query, or a fragment (requests go to `<base_url>/embeddings`), `api_key` is optional and is the only place for credentials, and `dimensions` is sent whenever the configuration sets it. Invalid declarations stop the service at startup.
+`openai` and `gemini` use their production endpoints, require `api_key`, and reject `base_url` and `bearer_token_file`.
+
+For any other name, set `base_url` to the absolute HTTP or HTTPS URL of an OpenAI-compatible server such as Ollama or vLLM. Omit credentials, queries, and fragments from the URL. The service sends requests to `<base_url>/embeddings` and includes `dimensions` when the configuration sets it. To authenticate, set either `api_key` or [`bearer_token_file`](#bearer-tokens-from-files), not both. Omit both for a server that needs no credentials. Invalid declarations stop the service at startup.
 
 When no `openai` entry is declared, `OPENAI_API_KEY` and `OPENAI_ORG` (or `--openai-key` and `--openai-org`) still register `openai` as before. A declared `openai` entry replaces both `OPENAI_API_KEY` and `OPENAI_ORG`, and the service logs a warning when either is set. Declarations cannot set an organization, so keep the legacy variables if you need one. All of these configure **auto-embeddings only**. They never register or authenticate an agent provider.
 
@@ -284,6 +291,28 @@ The equivalent direct CLI form is supported but is less private:
 ai serve --agent-providers='[{"name":"openai","type":"openai_chat_completions","configuration":{"base_url":"https://api.openai.com/v1","headers":{"Authorization":"Bearer secret"}}}]'
 ```
 
+### Bearer tokens from files
+
+All four agent adapters support `configuration.bearer_token_file`. You can still set other headers, but you can't set `Authorization` in `headers` alongside a token file. For example, to authenticate with a gateway that trusts your Kubernetes service account, set `AGENT_PROVIDERS` to:
+
+```json
+[
+  {
+    "name": "gateway",
+    "type": "openai_chat_completions",
+    "configuration": {
+      "base_url": "https://gateway.internal/v1",
+      "bearer_token_file": "/var/run/secrets/kubernetes.io/serviceaccount/token",
+      "headers": { "X-Project": "example" }
+    }
+  }
+]
+```
+
+For agents and custom embedding providers, use an absolute path to a file of at most 16 KiB containing only the token, without the `Bearer` prefix. The service checks the file at startup. Before each HTTP request, including retries, it reopens the file, trims surrounding whitespace, and sets `Authorization: Bearer <token>`. If the file becomes unreadable, empty, or malformed, the service sends no request for that attempt. It never falls back to a previous token.
+
+Kubernetes rotates the mounted token. You don't need to restart the service. Only send the token to a trusted HTTPS endpoint that verifies its issuer and audience. The default service account token usually targets the Kubernetes API. If the gateway expects a different audience, mount a projected `serviceAccountToken` volume with that `audience` and point `bearer_token_file` to its token. Mount the volume directly, without `subPath`, so the service sees updates.
+
 ### Validation and wire behavior
 
 - Parsing is strict and atomic. All required fields, duplicate keys, unknown fields, adapter types, names, URLs, and headers are validated before any provider is published or PostgreSQL is opened.
@@ -292,7 +321,7 @@ ai serve --agent-providers='[{"name":"openai","type":"openai_chat_completions","
 - Supply a base, not a complete operation URL. The service appends the canonical operation shown above and fixes Gemini's API version to `v1beta`.
 - Common transport-owned headers and adapter SDK-owned headers are rejected. Explicit authentication headers such as `Authorization`, `x-api-key`, and `x-goog-api-key` are allowed.
 - Redirects are refused so configured credentials cannot be forwarded to another location. Both OpenAI adapters and Anthropic Messages use two explicit retries.
-- The adapters use only the declared endpoint and headers. Ambient SDK credentials, endpoints, Google ADC/Vertex project and location settings, and OpenAI/Anthropic environment settings cannot alter agent requests.
+- The adapters use only the configured endpoint, headers, and token file. Ambient SDK credentials, endpoints, Google ADC/Vertex project and location settings, and OpenAI/Anthropic environment settings cannot alter agent requests.
 - Configuration and upstream errors are sanitized: raw JSON, complete configured URLs, header values, credentials, response bodies, and SDK configuration are not emitted in events or logs.
 
 Every replica must receive an identical `AGENT_PROVIDERS` value. There is no provider discovery endpoint or cross-replica synchronization; changing declarations requires updating and restarting every replica consistently. Removing a declaration does not mutate or delete stored agents.
