@@ -120,6 +120,17 @@ func engine( //nolint:funlen // mostly the service literal
 		return nil, fmt.Errorf("%w: building engine Constellation: %w", ErrEngineUnsupported, err)
 	}
 
+	// Constellation allows credentials, so it rejects origins that match every site.
+	for origin := range strings.SplitSeq(graph.Environment["CONSTELLATION_CORS_ALLOWED_ORIGINS"], ",") {
+		if origin != "" && strings.Trim(origin, "*") == "" {
+			return nil, fmt.Errorf(
+				"%w: a CORS origin in auth.redirections can't consist only of '*'; "+
+					"use an explicit URL or a pattern such as https://*.example.com",
+				ErrEngineUnsupported,
+			)
+		}
+	}
+
 	env, err := engineEnvironment(
 		cfg,
 		authService.Environment,
