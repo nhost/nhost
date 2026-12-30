@@ -3359,17 +3359,49 @@ input ConfigConstellationUpdateInput {
   version: String
 }
 scalar ConfigEmail
+"""
+The experimental engine includes Auth, Storage, and Constellation in one binary.
+Mutually exclusive with experimental.constellation.
+"""
+type ConfigEngine {
+  """
+  Required engine image tag: 1-128 ASCII letters, digits, `_`, `.` or `-`,
+  not starting with `.` or `-`. No default is provided.
+  """
+  version: String
+}
+input ConfigEngineUpdateInput {
+  """
+  Required engine image tag: 1-128 ASCII letters, digits, `_`, `.` or `-`,
+  not starting with `.` or `-`. No default is provided.
+  """
+  version: String
+}
 type ConfigExperimental {
   """
   Constellation GraphQL engine settings.
   """
   constellation: ConfigConstellation
+  """
+  Opt in to the experimental engine, which includes Constellation.
+  Requires an explicit version and is mutually exclusive with experimental.constellation.
+  Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation
+  with this setting switches GraphQL back to Hasura on the next deployment.
+  """
+  engine: ConfigEngine
 }
 input ConfigExperimentalUpdateInput {
   """
   Constellation GraphQL engine settings.
   """
   constellation: ConfigConstellationUpdateInput
+  """
+  Opt in to the experimental engine, which includes Constellation.
+  Requires an explicit version and is mutually exclusive with experimental.constellation.
+  Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation
+  with this setting switches GraphQL back to Hasura on the next deployment.
+  """
+  engine: ConfigEngineUpdateInput
 }
 """
 Configuration for functions service
