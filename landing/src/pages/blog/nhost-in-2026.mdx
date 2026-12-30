@@ -34,23 +34,19 @@ So we pulled together some interesting numbers from our development work and the
 
 Nhost had 165 releases in 2026. That's too many to list here, so we picked the most interesting ones.
 
-### February: Nhost Auth became an OAuth2 provider
+### February: OAuth2 provider
 
-Nhost Auth has always handled sign-ins for your own app. In February it also became an [OAuth2 and OpenID Connect provider](https://docs.nhost.io/products/auth/oauth2-provider), so other apps could sign people in with the accounts they already had in yours, the same way "Sign in with Google" works.
+In February we released the [OAuth2 provider](https://docs.nhost.io/products/auth/oauth2-provider). It turns your Nhost project into an OpenID Connect identity provider, so third-party apps can authenticate your existing users. It supports public and confidential clients, PKCE, and Client ID Metadata Documents for MCP clients.
 
-That opened the door to a single login across several products, and to connecting wikis, dashboards and internal tools to the same user base.
+### March: Backend MCP Server
 
-### March: apps on Nhost connected to AI assistants
-
-The OAuth2 work paid off in March, when we released the [Backend MCP Server](/blog/mcp-service). It uses the same sign-in to connect an app built on Nhost to assistants like Claude and Cursor.
-
-Before that, connecting an app to an assistant meant building the integration yourself. With the server running next to your project, your users could work with their data from the assistant they already used, under the same permissions as in the app.
+In March we released the [Backend MCP Server](/blog/mcp-service), an open-source service you deploy alongside your project. It exposes your GraphQL API to MCP clients like Claude and Cursor. Users sign in through the OAuth2 provider, and every request runs with their existing permissions.
 
 ### May: we released our own GraphQL engine
 
-For years, Nhost projects have run on Hasura, the engine that turns your Postgres database into an API. In May we released Constellation, our own open-source engine, written in Go. It works with the same metadata as Hasura and keeps the permissions you've set for each role.
+For years, Nhost projects have run on Hasura, the engine that turns your Postgres database into a GraphQL API. In May we released Constellation, our own open-source engine, written in Go. It reads the same metadata as Hasura and serves queries, mutations and subscriptions with your role-based permissions.
 
-We built it to make Nhost projects lighter and to own a key part of the platform. When we compared it with Hasura on the same production traffic, Constellation used [about 90% less memory](/blog/introducing-constellation). It went through 14 releases and closed the year at version 0.9.1, still in alpha. If you're curious, you can [turn it on](https://docs.nhost.io/products/graphql/constellation) next to Hasura.
+We built it to make Nhost projects lighter and to own a key part of the platform. When we compared it with Hasura on the same production traffic, Constellation used [about 90% less memory](/blog/introducing-constellation). It went through 14 releases and closed the year at version 0.9.1, still in alpha. You can [turn it on](https://docs.nhost.io/products/graphql/constellation) next to Hasura, which still handles event triggers, Actions and inherited roles.
 
 ### August to October: three new regions
 
@@ -62,13 +58,13 @@ For teams with users in those places, it meant faster apps and a database closer
 
 ### October: the Nhost Dashboard got a new design
 
-We spent the months before October rebuilding the interface piece by piece. On October 14 it all came together: new navigation, a new header and redesigned pages across the whole Nhost Dashboard. The [final update](https://github.com/nhost/nhost/pull/5137) changed 652 files.
+We spent the months before October rebuilding the interface piece by piece. On October 14 we merged the new design, with new navigation, a new header and redesigned pages. That [pull request](https://github.com/nhost/nhost/pull/5137) changed 652 files. We kept going after that and redesigned the organization settings, account settings and GraphQL playground by December.
 
-Our designer Rui looked back at that work in [his own post](/blog/a-designer-walks-into-your-codebase), including what changed for him once he started using AI tools.
+Our designer Rui wrote about [how AI changed the way he works](/blog/a-designer-walks-into-your-codebase), including cleaning up our design system.
 
 ![Project overview in the redesigned Nhost Dashboard](/images/blog/nhost-in-2026/dashboard-overview.png)
 
-### December: Ask AI moved into the Nhost Dashboard
+### December: Ask AI in the Nhost Dashboard
 
 We ended the year with Ask AI, a chat built into the Nhost Dashboard. It went live on December 24, right before the holidays.
 
@@ -88,7 +84,7 @@ Apart from the redesign, a lot of that work went into moving everyday tasks into
 - **April:** create and manage storage buckets, plus a page for your serverless functions
 - **May:** a visual diagram of your database schema
 - **July:** a command palette, so you can press `Cmd+K` or `Ctrl+K` and jump anywhere
-- **August:** restore a database backup from another project
+- **August:** import a daily database backup from another project in the same organization and region
 - **September:** [native queries](https://docs.nhost.io/products/database/native-queries), for when you want to write the SQL yourself and still get it in your API
 - **November:** [deploy any branch, tag or commit](https://docs.nhost.io/platform/cloud/deployments), manage Postgres extensions, and check your resource usage
 
@@ -98,7 +94,7 @@ Here's the schema diagram we added in May:
 
 ## More ways to protect sensitive actions
 
-Nhost Auth already had [step-up authentication](https://docs.nhost.io/products/auth/elevated-permissions), which asks a signed-in user to confirm who they are before something sensitive, such as changing payout details or deleting an account. At the start of the year it worked only with security keys.
+Nhost Auth already had [step-up authentication](https://docs.nhost.io/products/auth/elevated-permissions), which lets you ask a signed-in user to confirm who they are before something sensitive, such as changing payout details or deleting an account. At the start of the year it worked only with security keys.
 
 By November, users could also confirm with a code from an authenticator app, an email or an SMS.
 
@@ -106,7 +102,9 @@ By November, users could also confirm with a code from an authenticator app, an 
 
 If you build with Claude Code, Cursor or Codex, two updates in 2026 were for you.
 
-In January we added the full Nhost documentation to the [Nhost CLI](https://docs.nhost.io/platform/cli). Agents could search and read it through the CLI's [MCP server](https://docs.nhost.io/platform/cli/mcp) and write code based on current docs. In December we gave them access to the Nhost Cloud API with [`nhost cloud graphql`](https://docs.nhost.io/platform/cli/cloud-api), so an agent could check logs, see how much egress a project used this month or invite a teammate. Changes run without a confirmation step, so set your agent to ask you before it sends a request.
+In January we built the full Nhost documentation into the [Nhost CLI](https://docs.nhost.io/platform/cli), so agents could search and read it with CLI commands or through its [MCP server](https://docs.nhost.io/platform/cli/mcp).
+
+The MCP server already gave agents access to the Nhost Cloud API. In December we added [`nhost cloud graphql`](https://docs.nhost.io/platform/cli/cloud-api), which sends requests to the same API straight from the terminal, with no MCP server needed. An agent can use it to check logs, see how much egress a project used this month or invite a teammate. Changes run without a confirmation step, so set your agent to ask you before it sends a request.
 
 ## 159,951 lines deleted
 
@@ -124,7 +122,7 @@ A few more numbers from our repository:
 
 ## 29 contributors who made Nhost better
 
-29 people from outside the team got their code merged into Nhost in 2026. They fixed mobile layouts, broken links and edge cases we had missed. They also built real features: pagination in the SQL editor, a button to refresh materialized views, and support for maps data (PostGIS) in the database view.
+29 people from outside the team got their code merged into Nhost in 2026. They fixed mobile layouts, broken links and edge cases we had missed. They also built real features: pagination in the SQL editor, a button to refresh materialized views, and support for PostGIS columns in the database data grid.
 
 Thank you:
 
