@@ -33,8 +33,8 @@ func hasAuthJWT(cfg *model.ConfigConfig) bool {
 	return len(secrets) > 0 && IsJWTSecretCompatibleWithHasuraAuth(secrets[0])
 }
 
-// ValidateEngine checks whether the engine can replace the standalone services.
-func ValidateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
+// validateEngine checks whether the engine can replace the standalone services.
+func validateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
 	switch {
 	case cfg.GetExperimental().GetEngine() == nil:
 		return nil
@@ -79,7 +79,7 @@ func PrepareEngine(
 		return nil
 	}
 
-	if err := ValidateEngine(cfg, ports); err != nil {
+	if err := validateEngine(cfg, ports); err != nil {
 		return err
 	}
 
@@ -88,7 +88,7 @@ func PrepareEngine(
 		return err
 	}
 
-	return EnsureEngineImage(ctx, svc.Image)
+	return ensureEngineImage(ctx, svc.Image)
 }
 
 func engine( //nolint:funlen // mostly the service literal
