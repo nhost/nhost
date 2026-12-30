@@ -11,7 +11,6 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/getkin/kin-openapi/routers"
-	"github.com/getkin/kin-openapi/routers/gorillamux"
 	"github.com/gin-gonic/gin"
 )
 
@@ -55,7 +54,7 @@ func handleError(c *gin.Context, err error) {
 	}
 }
 
-// newRequestValidator returns a gin middleware that validates each incoming
+// requestValidator returns a gin middleware that validates each incoming
 // request against the OpenAPI spec (body, params, headers) and drives the
 // per-operation `security:` block by invoking authFn once per declared scheme.
 // AND/OR/anonymous semantics come from openapi3filter; the supplied
@@ -65,22 +64,17 @@ func handleError(c *gin.Context, err error) {
 // NewRouter exposes this as a per-route middleware so callers mount it through
 // RegisterHandlersWithOptions and leave routes registered directly on the gin
 // engine outside spec validation.
-func newRequestValidator(
-	swagger *openapi3.T,
+func requestValidator(
+	router routers.Router,
 	authFn openapi3filter.AuthenticationFunc,
-) (gin.HandlerFunc, error) {
-	router, err := gorillamux.NewRouter(swagger)
-	if err != nil {
-		return nil, fmt.Errorf("building request router: %w", err)
-	}
-
+) func(*gin.Context) {
 	return func(c *gin.Context) {
 		if err := validateRequestFromContext(c, router, authFn); err != nil {
 			handleError(c, err)
 		}
 
 		c.Next()
-	}, nil
+	}
 }
 
 func validateRequestFromContext(

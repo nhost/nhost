@@ -651,7 +651,7 @@ Configuration for observability service
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `constellation?` | [`Constellation`](#constellation) |  | Constellation GraphQL engine settings. |
-| `engine?` | [`Engine`](#engine) |  | Opt in to the experimental engine, which includes Constellation. Requires an explicit version and is mutually exclusive with experimental.constellation. |
+| `engine?` | [`Engine`](#engine) |  | Opt in to the experimental engine, which includes Constellation. Requires an explicit version and is mutually exclusive with experimental.constellation. Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation with this setting switches GraphQL back to Hasura on the next deployment. |
 
 ## branching
 

@@ -36,7 +36,7 @@ const rawSecrets = `someSecret = 'asdasd'
 // placeholderSecretValue mirrors the constant in package configserver; we
 // duplicate it here because it is unexported. Tests assert on this exact
 // string to verify GetApps redacts real values at load time.
-const placeholderSecretValue = "<placeholder-from-local-configserver-substituted-for-real-secret>"
+const placeholderSecretValue = "placeholder-from-local-configserver-substituted-for-the-real-secret"
 
 func newApp() *graph.App {
 	return &graph.App{
@@ -338,19 +338,33 @@ func TestLocalUpdateSecrets(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // CUE schema compilation writes shared builtin state.
 func TestLocalExperimentalEngine(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	configFile, secretsFile := filepath.Join(dir, "nhost.toml"), filepath.Join(dir, ".secrets")
-
 	const ref = "{{ secrets.someSecret }}"
 
-	text := strings.Replace(rawConfig, "hasuraAdminSecret", ref, 1) + `
+	base := strings.Replace(rawConfig, "hasuraAdminSecret", ref, 1) + `
 [postgres.resources.storage]
 capacity = 1
 [experimental.engine]
-version = 'nightly'
 `
+
+	tests := []struct{ name, version string }{
+		{"literal version", "nightly"},
+		{"templated version", ref},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			checkLocalExperimentalEngine(t, base+"version = '"+tt.version+"'\n")
+		})
+	}
+}
+
+func checkLocalExperimentalEngine(t *testing.T, text string) {
+	t.Helper()
+
+	dir := t.TempDir()
+	configFile, secretsFile := filepath.Join(dir, "nhost.toml"), filepath.Join(dir, ".secrets")
+
 	check := func(err error) {
 		t.Helper()
 
@@ -415,6 +429,17 @@ version = 'nightly'
 
 	verify(want)
 
+	_, err = resolver.Mutation().InsertSecret(
+		ctx,
+		configserver.ZeroUUID,
+		model.ConfigEnvironmentVariableInsertInput{Name: "unrelated", Value: "fixture"},
+	)
+	check(err)
+
+	onDisk, err := os.ReadFile(secretsFile)
+	check(err)
+	assert.Contains(t, string(onDisk), rawSecrets)
+
 	before := read()
 
 	tests := []struct {
@@ -426,7 +451,10 @@ version = 'nightly'
 		{"switch", `{"constellation":{"version":"0.8.1"}}`, false},
 		{"restore", `{"engine":{"version":"nightly"}}`, false},
 	}
+	// The steps share one nhost.toml, so "restore" must follow "switch".
 	for _, tt := range tests {
+		t.Log(tt.name)
+
 		var payload map[string]any
 		check(toml.Unmarshal(before, &payload))
 		payload["experimental"] = json.RawMessage(tt.experimental)

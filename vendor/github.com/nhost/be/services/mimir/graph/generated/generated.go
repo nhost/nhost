@@ -7699,6 +7699,8 @@ type ConfigExperimental {
     """
     Opt in to the experimental engine, which includes Constellation.
     Requires an explicit version and is mutually exclusive with experimental.constellation.
+    Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation
+    with this setting switches GraphQL back to Hasura on the next deployment.
     """
     engine: ConfigEngine
 }
@@ -7711,6 +7713,8 @@ input ConfigExperimentalUpdateInput {
     """
     Opt in to the experimental engine, which includes Constellation.
     Requires an explicit version and is mutually exclusive with experimental.constellation.
+    Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation
+    with this setting switches GraphQL back to Hasura on the next deployment.
     """
     engine: ConfigEngineUpdateInput
 }
@@ -7723,6 +7727,8 @@ input ConfigExperimentalInsertInput {
     """
     Opt in to the experimental engine, which includes Constellation.
     Requires an explicit version and is mutually exclusive with experimental.constellation.
+    Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation
+    with this setting switches GraphQL back to Hasura on the next deployment.
     """
     engine: ConfigEngineInsertInput
 }
