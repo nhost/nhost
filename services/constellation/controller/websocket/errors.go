@@ -2,6 +2,9 @@ package websocket
 
 import "errors"
 
+// ErrServerShutdown is the cancellation cause for a server draining connections.
+var ErrServerShutdown = errors.New("server shutting down")
+
 var (
 	errConnectionInitTimeout     = errors.New("connection_init timeout")
 	errConnectionInitFailed      = errors.New("connection_init failed")

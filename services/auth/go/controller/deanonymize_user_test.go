@@ -1,6 +1,7 @@
 package controller_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -55,6 +56,10 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
 
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
+
 				mock.EXPECT().GetUserByEmail(
 					gomock.Any(),
 					sql.Text("jane@acme.com"),
@@ -107,6 +112,10 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
 
 				mock.EXPECT().GetUserByEmail(
 					gomock.Any(),
@@ -174,6 +183,10 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			},
 			db: func(ctrl *gomock.Controller) controller.DBClient { //nolint:dupl
 				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
 
 				mock.EXPECT().GetUserByEmail(
 					gomock.Any(),
@@ -264,6 +277,10 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient { //nolint:dupl
 				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
 
 				mock.EXPECT().GetUserByEmail(
 					gomock.Any(),
@@ -358,6 +375,10 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			db: func(ctrl *gomock.Controller) controller.DBClient { //nolint:dupl
 				mock := mock.NewMockDBClient(ctrl)
 
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
+
 				mock.EXPECT().GetUserByEmail(
 					gomock.Any(),
 					sql.Text("jane@acme.com"),
@@ -449,6 +470,10 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			db: func(ctrl *gomock.Controller) controller.DBClient { //nolint:dupl
 				mock := mock.NewMockDBClient(ctrl)
 
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
+
 				mock.EXPECT().GetUserByEmail(
 					gomock.Any(),
 					sql.Text("jane@acme.com"),
@@ -537,6 +562,11 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
+
 				return mock
 			},
 			jwtTokenFn: jwtTokenFn,
@@ -563,6 +593,11 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
+
 				return mock
 			},
 			jwtTokenFn: jwtTokenFn,
@@ -618,10 +653,138 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 		},
 
 		{
+			name:   "jwt claims anonymous but database user is not anonymous",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				user := getAnonymousUser(userID)
+				user.IsAnonymous = false
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(user, nil)
+
+				return mock
+			},
+			jwtTokenFn: jwtTokenFn,
+			request: api.DeanonymizeUserRequestObject{
+				Body: &api.UserDeanonymizeRequest{
+					Connection:   nil,
+					Email:        "jane@acme.com",
+					Options:      nil,
+					Password:     new("password"),
+					SignInMethod: "email-password",
+				},
+			},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "user-not-anonymous",
+				Message: "Logged in user is not anonymous",
+				Status:  400,
+			},
+			expectedJWT:       nil,
+			getControllerOpts: []getControllerOptsFunc{},
+		},
+
+		{
+			name:   "jwt claims anonymous but database user is disabled",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				user := getAnonymousUser(userID)
+				user.Disabled = true
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(user, nil)
+
+				return mock
+			},
+			jwtTokenFn: jwtTokenFn,
+			request: api.DeanonymizeUserRequestObject{
+				Body: &api.UserDeanonymizeRequest{
+					Connection:   nil,
+					Email:        "jane@acme.com",
+					Options:      nil,
+					Password:     new("password"),
+					SignInMethod: "email-password",
+				},
+			},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "disabled-user",
+				Message: "User is disabled",
+				Status:  401,
+			},
+			expectedJWT:       nil,
+			getControllerOpts: []getControllerOptsFunc{},
+		},
+
+		{
+			name:   "jwt claims anonymous but database user not found",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					sql.AuthUser{}, pgx.ErrNoRows,
+				)
+
+				return mock
+			},
+			jwtTokenFn: jwtTokenFn,
+			request: api.DeanonymizeUserRequestObject{
+				Body: &api.UserDeanonymizeRequest{
+					Connection:   nil,
+					Email:        "jane@acme.com",
+					Options:      nil,
+					Password:     new("password"),
+					SignInMethod: "email-password",
+				},
+			},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "invalid-email-password",
+				Message: "Incorrect email or password",
+				Status:  401,
+			},
+			expectedJWT:       nil,
+			getControllerOpts: []getControllerOptsFunc{},
+		},
+
+		{
+			name:   "database error getting user",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					sql.AuthUser{}, errors.New("database error"), //nolint:err113
+				)
+
+				return mock
+			},
+			jwtTokenFn: jwtTokenFn,
+			request: api.DeanonymizeUserRequestObject{
+				Body: &api.UserDeanonymizeRequest{
+					Connection:   nil,
+					Email:        "jane@acme.com",
+					Options:      nil,
+					Password:     new("password"),
+					SignInMethod: "email-password",
+				},
+			},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "internal-server-error",
+				Message: "Internal server error",
+				Status:  500,
+			},
+			expectedJWT:       nil,
+			getControllerOpts: []getControllerOptsFunc{},
+		},
+
+		{
 			name:   "email already exists",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
 
 				mock.EXPECT().GetUserByEmail(
 					gomock.Any(),
@@ -659,6 +822,11 @@ func TestDeanonymizeUser(t *testing.T) { //nolint:maintidx
 			},
 			db: func(ctrl *gomock.Controller) controller.DBClient {
 				mock := mock.NewMockDBClient(ctrl)
+
+				mock.EXPECT().GetUser(gomock.Any(), userID).Return(
+					getAnonymousUser(userID), nil,
+				)
+
 				return mock
 			},
 			jwtTokenFn: jwtTokenFn,
