@@ -1051,6 +1051,20 @@ type ConfigConstellationUpdateInput struct {
 	Version *string `json:"version,omitempty"`
 }
 
+// The experimental engine includes Auth, Storage, and Constellation in one binary.
+// Mutually exclusive with experimental.constellation.
+type ConfigEngine struct {
+	// Required engine image tag: 1-128 ASCII letters, digits, `_`, `.` or `-`,
+	// not starting with `.` or `-`. No default is provided.
+	Version *string `json:"version,omitempty"`
+}
+
+type ConfigEngineUpdateInput struct {
+	// Required engine image tag: 1-128 ASCII letters, digits, `_`, `.` or `-`,
+	// not starting with `.` or `-`. No default is provided.
+	Version *string `json:"version,omitempty"`
+}
+
 type ConfigEnvironmentVariable struct {
 	// Name of the environment variable
 	Name string `json:"name"`
@@ -1075,11 +1089,21 @@ type ConfigEnvironmentVariableUpdateInput struct {
 type ConfigExperimental struct {
 	// Constellation GraphQL engine settings.
 	Constellation *ConfigConstellation `json:"constellation,omitempty"`
+	// Opt in to the experimental engine, which includes Constellation.
+	// Requires an explicit version and is mutually exclusive with experimental.constellation.
+	// Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation
+	// with this setting switches GraphQL back to Hasura on the next deployment.
+	Engine *ConfigEngine `json:"engine,omitempty"`
 }
 
 type ConfigExperimentalUpdateInput struct {
 	// Constellation GraphQL engine settings.
 	Constellation *ConfigConstellationUpdateInput `json:"constellation,omitempty"`
+	// Opt in to the experimental engine, which includes Constellation.
+	// Requires an explicit version and is mutually exclusive with experimental.constellation.
+	// Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation
+	// with this setting switches GraphQL back to Hasura on the next deployment.
+	Engine *ConfigEngineUpdateInput `json:"engine,omitempty"`
 }
 
 // Configuration for functions service
