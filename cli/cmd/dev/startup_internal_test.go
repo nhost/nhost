@@ -369,15 +369,19 @@ func TestParseRunServiceHealthChecks(t *testing.T) {
 	}
 }
 
-func prepareEngineStartup(t *testing.T, extra string, existing bool) (*clienv.CliEnv, string) {
+func prepareEngineStartup(
+	t *testing.T,
+	jwtType, extra string,
+	existing bool,
+) (*clienv.CliEnv, string) {
 	t.Helper()
 
-	const config = `[hasura]
+	config := `[hasura]
 version = 'v2.25.0'
 adminSecret = 'local-test'
 webhookSecret = 'local-test'
 [[hasura.jwtSecrets]]
-type = 'HS256'
+type = '` + jwtType + `'
 key = 'local-test-local-test-local-test-local-test'
 [postgres.resources.storage]
 capacity = 1
@@ -418,17 +422,20 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		name     string
 		httpPort uint
 		authPort uint
+		jwtType  string
 		extra    string
 		want     error
 		commands string
 	}{
-		{"direct Auth port", 1337, 4000, "", dockercompose.ErrEngineUnsupported, ""},
-		{"Auth HTTP port", 4000, 0, "", dockercompose.ErrEngineUnsupported, ""},
-		{"Storage HTTP port", 5000, 0, "", dockercompose.ErrEngineUnsupported, ""},
+		{"direct Auth port", 1337, 4000, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{"Auth HTTP port", 4000, 0, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{"Storage HTTP port", 5000, 0, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{"RSA without signing key", 1337, 0, "RS256", "", dockercompose.ErrEngineUnsupported, ""},
 		{
 			"global conflict",
 			1337,
 			0,
+			"HS256",
 			"[[global.environment]]\nname = 'ENGINE_BIND'\nvalue = 'conflict'\n",
 			dockercompose.ErrEngineUnsupported,
 			"",
@@ -437,7 +444,26 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 			"invalid redirect origin",
 			1337,
 			0,
+			"HS256",
 			"[auth.redirections]\nallowedUrls = ['relative']\n",
+			dockercompose.ErrEngineUnsupported,
+			"",
+		},
+		{
+			"wildcard redirect origin",
+			1337,
+			0,
+			"HS256",
+			"[auth.redirections]\nallowedUrls = ['*']\n",
+			dockercompose.ErrEngineUnsupported,
+			"",
+		},
+		{
+			"wildcard origin after comma",
+			1337,
+			0,
+			"HS256",
+			"[auth.redirections]\nallowedUrls = ['https://example.com,**']\n",
 			dockercompose.ErrEngineUnsupported,
 			"",
 		},
@@ -445,15 +471,17 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 			"invalid shutdown timeout",
 			1337,
 			0,
+			"HS256",
 			"[[global.environment]]\nname = 'ENGINE_SHUTDOWN_TIMEOUT'\nvalue = 'soon'\n",
 			dockercompose.ErrEngineUnsupported,
 			"",
 		},
 		{
-			"missing image",
+			"missing image with valid redirect patterns",
 			1337,
 			0,
-			"",
+			"HS256",
+			"[auth.redirections]\nallowedUrls = ['https://*.vercel.app', 'myapp://callback']\n",
 			dockercompose.ErrEngineImageUnavailable,
 			"image inspect nhost/engine:nightly\npull nhost/engine:nightly\n",
 		},
@@ -462,7 +490,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		check := func(t *testing.T, existing bool) {
 			t.Helper()
 
-			ce, log := prepareEngineStartup(t, tt.extra, existing)
+			ce, log := prepareEngineStartup(t, tt.jwtType, tt.extra, existing)
 
 			var ports dockercompose.ExposePorts
 
@@ -521,7 +549,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 }
 
 func TestEngineStartupRetrySeeds(t *testing.T) {
-	ce, log := prepareEngineStartup(t, "", false)
+	ce, log := prepareEngineStartup(t, "HS256", "", false)
 	run := func(wantErr error, wantSeeds int) {
 		t.Helper()
 

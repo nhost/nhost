@@ -14084,6 +14084,8 @@ type ConfigExperimental struct {
 	Constellation *ConfigConstellation `json:"constellation,omitempty" toml:"constellation,omitempty"`
 	// Opt in to the experimental engine, which includes Constellation.
 	// Requires an explicit version and is mutually exclusive with experimental.constellation.
+	// Nhost Cloud does not yet deploy the engine. Replacing experimental.constellation
+	// with this setting switches GraphQL back to Hasura on the next deployment.
 	Engine *ConfigEngine `json:"engine,omitempty" toml:"engine,omitempty"`
 }
 

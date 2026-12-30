@@ -24,11 +24,10 @@ const ZeroUUID = "00000000-0000-0000-0000-000000000000"
 // persisting mutations and only writes through values that differ from this
 // placeholder.
 //
-// The value is intentionally long (>= 64 characters) so that resolved-config
-// validation rules with minimum-length constraints (e.g. HS512 JWT keys) still
-// pass when an unrelated secret is being updated and the others resolve to
-// this placeholder.
-const placeholderSecretValue = "<placeholder-from-local-configserver-substituted-for-real-secret>"
+// Even unrelated updates validate the resolved config. The placeholder must
+// be at least 64 characters long for HS512 keys and a valid image tag when
+// experimental.engine.version references a secret.
+const placeholderSecretValue = "placeholder-from-local-configserver-substituted-for-the-real-secret"
 
 var ErrNotImpl = errors.New("not implemented")
 

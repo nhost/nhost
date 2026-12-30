@@ -134,8 +134,8 @@ func (d *Docker) HasuraWrapper( //nolint:funlen
 	return nil
 }
 
-// EnsureEngineImage prefers a locally built image, including for the latest tag.
-func EnsureEngineImage(ctx context.Context, image string) error {
+// ensureEngineImage prefers a locally built image, including for the latest tag.
+func ensureEngineImage(ctx context.Context, image string) error {
 	if err := exec.CommandContext(ctx, "docker", "image", "inspect", image).Run(); err == nil {
 		return nil
 	}

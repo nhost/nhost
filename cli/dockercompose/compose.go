@@ -664,7 +664,7 @@ func getServices( //nolint:funlen
 	hostUser string,
 	runServices ...*RunService,
 ) (map[string]*Service, error) {
-	if err := ValidateEngine(cfg, ports); err != nil {
+	if err := validateEngine(cfg, ports); err != nil {
 		return nil, err
 	}
 

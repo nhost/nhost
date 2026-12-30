@@ -9,6 +9,110 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AiAgent struct {
+	ID            uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	UserID        pgtype.UUID
+	Name          string
+	Description   string
+	Instructions  string
+	Provider      string
+	Model         string
+	ToolsConfig   []byte
+	ContextConfig []byte
+}
+
+type AiAgentContextCheckpoint struct {
+	SessionID       uuid.UUID
+	ContextRevision int64
+	ThroughID       uuid.UUID
+	ThroughAt       pgtype.Timestamptz
+	ThroughSeq      int64
+	PolicyHash      string
+	Summary         []byte
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type AiAgentMessage struct {
+	ID                   uuid.UUID
+	CreatedAt            pgtype.Timestamptz
+	SessionID            uuid.UUID
+	Role                 string
+	Content              string
+	ToolCalls            []byte
+	ToolCallID           pgtype.Text
+	ToolName             pgtype.Text
+	Seq                  int64
+	TurnID               pgtype.UUID
+	Provider             pgtype.Text
+	Model                pgtype.Text
+	ProviderResponseID   pgtype.Text
+	InputTokens          pgtype.Int8
+	OutputTokens         pgtype.Int8
+	TotalTokens          pgtype.Int8
+	CacheReadTokens      pgtype.Int8
+	CacheWriteTokens     pgtype.Int8
+	ReasoningTokens      pgtype.Int8
+	UsageDetails         []byte
+	CostUsd              pgtype.Numeric
+	CostSource           pgtype.Text
+	StopReason           pgtype.Text
+	Status               pgtype.Text
+	DurationMs           pgtype.Int8
+	TimeToFirstTokenMs   pgtype.Int8
+	ContextWindow        pgtype.Int4
+	EstimatedInputTokens pgtype.Int4
+	ReservedOutputTokens pgtype.Int4
+	AvailableTokens      pgtype.Int4
+	ContextCompaction    []byte
+}
+
+type AiAgentSession struct {
+	ID              uuid.UUID
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	AgentID         uuid.UUID
+	UserID          pgtype.UUID
+	ContextRevision int64
+}
+
+type AiAutoEmbeddingsConfiguration struct {
+	ID         uuid.UUID
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+	Name       string
+	SchemaName string
+	TableName  string
+	ColumnName string
+	LastRun    pgtype.Timestamptz
+	Query      pgtype.Text
+	Mutation   pgtype.Text
+	Model      string
+	Provider   string
+	Dimensions pgtype.Int4
+}
+
+type AiSchemaMigration struct {
+	Version int64
+	Dirty   bool
+}
+
+type AiSchemaMigrationCatalog struct {
+	ID             uuid.UUID
+	Version        int64
+	PreviousID     pgtype.UUID
+	Identifier     string
+	UpSql          []byte
+	DownSql        []byte
+	UpSha256       []byte
+	DownSha256     []byte
+	FormatVersion  int32
+	RegisteredAt   pgtype.Timestamptz
+	ArchivedAt     pgtype.Timestamptz
+	ArchiveBatchID pgtype.UUID
+}
+
 // Platform notices. Check expiration and the current user’s read receipts when displaying them.
 type Announcement struct {
 	ID        uuid.UUID

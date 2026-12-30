@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/nhost/be/services/mimir/model"
@@ -33,8 +34,8 @@ func hasAuthJWT(cfg *model.ConfigConfig) bool {
 	return len(secrets) > 0 && IsJWTSecretCompatibleWithHasuraAuth(secrets[0])
 }
 
-// ValidateEngine checks whether the engine can replace the standalone services.
-func ValidateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
+// validateEngine checks whether the engine can replace the standalone services.
+func validateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
 	switch {
 	case cfg.GetExperimental().GetEngine() == nil:
 		return nil
@@ -50,9 +51,17 @@ func ValidateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
 			"%w: Auth requires a compatible JWT secret in hasura.jwtSecrets[0]",
 			ErrEngineUnsupported,
 		)
-	default:
-		return nil
 	}
+
+	secret := cfg.GetHasura().GetJwtSecrets()[0]
+	if strings.HasPrefix(*secret.Type, "RS") && deptr(secret.SigningKey) == "" {
+		return fmt.Errorf(
+			"%w: Auth requires hasura.jwtSecrets[0].signingKey for RSA secrets",
+			ErrEngineUnsupported,
+		)
+	}
+
+	return nil
 }
 
 // PrepareEngine validates the configured engine and ensures its image is available
@@ -71,7 +80,7 @@ func PrepareEngine(
 		return nil
 	}
 
-	if err := ValidateEngine(cfg, ports); err != nil {
+	if err := validateEngine(cfg, ports); err != nil {
 		return err
 	}
 
@@ -80,7 +89,7 @@ func PrepareEngine(
 		return err
 	}
 
-	return EnsureEngineImage(ctx, svc.Image)
+	return ensureEngineImage(ctx, svc.Image)
 }
 
 func engine( //nolint:funlen // mostly the service literal
@@ -121,6 +130,17 @@ func engine( //nolint:funlen // mostly the service literal
 	graph, err := constellation(&components, subdomain, useTLS, httpPort, nhostFolder, "", "")
 	if err != nil {
 		return nil, fmt.Errorf("%w: building engine Constellation: %w", ErrEngineUnsupported, err)
+	}
+
+	// Constellation allows credentials, so it rejects origins that match every site.
+	for origin := range strings.SplitSeq(graph.Environment["CONSTELLATION_CORS_ALLOWED_ORIGINS"], ",") {
+		if origin != "" && strings.Trim(origin, "*") == "" {
+			return nil, fmt.Errorf(
+				"%w: a CORS origin in auth.redirections can't consist only of '*'; "+
+					"use an explicit URL or a pattern such as https://*.example.com",
+				ErrEngineUnsupported,
+			)
+		}
 	}
 
 	env, err := engineEnvironment(
