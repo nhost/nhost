@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/nhost/be/services/mimir/model"
@@ -49,9 +50,17 @@ func ValidateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
 			"%w: Auth requires a compatible JWT secret in hasura.jwtSecrets[0]",
 			ErrEngineUnsupported,
 		)
-	default:
-		return nil
 	}
+
+	secret := cfg.GetHasura().GetJwtSecrets()[0]
+	if strings.HasPrefix(*secret.Type, "RS") && deptr(secret.SigningKey) == "" {
+		return fmt.Errorf(
+			"%w: Auth requires hasura.jwtSecrets[0].signingKey for RSA secrets",
+			ErrEngineUnsupported,
+		)
+	}
+
+	return nil
 }
 
 // PrepareEngine validates the configured engine and ensures its image is available

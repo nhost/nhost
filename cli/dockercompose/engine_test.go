@@ -19,16 +19,22 @@ func TestValidateEngine(t *testing.T) {
 		legacy        bool
 		auth, storage uint
 		jwt           string
+		signingKey    *string
 		hook          bool
 		want          string
 	}{
-		{"legacy", true, 4000, 5000, "", true, ""},
-		{"supported", false, 0, 0, "HS256", false, ""},
-		{"auth port", false, 4000, 0, "HS256", false, "--auth-port"},
-		{"storage port", false, 0, 5000, "HS256", false, "--storage-port"},
-		{"missing JWT", false, 0, 0, "", false, "hasura.jwtSecrets"},
-		{"incompatible JWT", false, 0, 0, "ES256", false, "hasura.jwtSecrets"},
-		{"auth hook", false, 0, 0, "HS256", true, "hasura.authHook"},
+		{"legacy", true, 4000, 5000, "", nil, true, ""},
+		{"legacy RSA without signing key", true, 0, 0, "RS256", nil, false, ""},
+		{"supported", false, 0, 0, "HS256", nil, false, ""},
+		{"auth port", false, 4000, 0, "HS256", nil, false, "--auth-port"},
+		{"storage port", false, 0, 5000, "HS256", nil, false, "--storage-port"},
+		{"missing JWT", false, 0, 0, "", nil, false, "hasura.jwtSecrets"},
+		{"incompatible JWT", false, 0, 0, "ES256", nil, false, "hasura.jwtSecrets"},
+		{"unknown HS algorithm", false, 0, 0, "HS999", nil, false, "hasura.jwtSecrets"},
+		{"RSA without signing key", false, 0, 0, "RS256", nil, false, "signingKey"},
+		{"RSA with empty signing key", false, 0, 0, "RS384", new(""), false, "signingKey"},
+		{"RSA with signing key", false, 0, 0, "RS256", new("signing"), false, ""},
+		{"auth hook", false, 0, 0, "HS256", nil, true, "hasura.authHook"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -41,6 +47,7 @@ func TestValidateEngine(t *testing.T) {
 				secret := new(model.ConfigJWTSecret)
 				secret.Type = &tt.jwt
 				secret.Key = new("test")
+				secret.SigningKey = tt.signingKey
 				cfg.Hasura.JwtSecrets = []*model.ConfigJWTSecret{secret}
 			}
 

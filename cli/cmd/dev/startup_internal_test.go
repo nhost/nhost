@@ -299,15 +299,19 @@ func TestParseRunServiceHealthChecks(t *testing.T) {
 	}
 }
 
-func prepareEngineStartup(t *testing.T, extra string, existing bool) (*clienv.CliEnv, string) {
+func prepareEngineStartup(
+	t *testing.T,
+	jwtType, extra string,
+	existing bool,
+) (*clienv.CliEnv, string) {
 	t.Helper()
 
-	const config = `[hasura]
+	config := `[hasura]
 version = 'v2.25.0'
 adminSecret = 'local-test'
 webhookSecret = 'local-test'
 [[hasura.jwtSecrets]]
-type = 'HS256'
+type = '` + jwtType + `'
 key = 'local-test-local-test-local-test-local-test'
 [postgres.resources.storage]
 capacity = 1
@@ -347,14 +351,17 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 	tests := []struct {
 		name     string
 		port     uint
+		jwtType  string
 		extra    string
 		want     error
 		commands string
 	}{
-		{"direct port", 4000, "", dockercompose.ErrEngineUnsupported, ""},
+		{"direct port", 4000, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{"RSA without signing key", 0, "RS256", "", dockercompose.ErrEngineUnsupported, ""},
 		{
 			"global conflict",
 			0,
+			"HS256",
 			"[[global.environment]]\nname = 'ENGINE_BIND'\nvalue = 'conflict'\n",
 			dockercompose.ErrEngineUnsupported,
 			"",
@@ -362,6 +369,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		{
 			"invalid redirect origin",
 			0,
+			"HS256",
 			"[auth.redirections]\nallowedUrls = ['relative']\n",
 			dockercompose.ErrEngineUnsupported,
 			"",
@@ -369,6 +377,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		{
 			"invalid shutdown timeout",
 			0,
+			"HS256",
 			"[[global.environment]]\nname = 'ENGINE_SHUTDOWN_TIMEOUT'\nvalue = 'soon'\n",
 			dockercompose.ErrEngineUnsupported,
 			"",
@@ -376,6 +385,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		{
 			"missing image",
 			0,
+			"HS256",
 			"",
 			dockercompose.ErrEngineImageUnavailable,
 			"image inspect nhost/engine:nightly\npull nhost/engine:nightly\n",
@@ -385,7 +395,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		check := func(t *testing.T, existing bool) {
 			t.Helper()
 
-			ce, log := prepareEngineStartup(t, tt.extra, existing)
+			ce, log := prepareEngineStartup(t, tt.jwtType, tt.extra, existing)
 
 			var ports dockercompose.ExposePorts
 
@@ -444,7 +454,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 }
 
 func TestEngineStartupRetrySeeds(t *testing.T) {
-	ce, log := prepareEngineStartup(t, "", false)
+	ce, log := prepareEngineStartup(t, "HS256", "", false)
 	run := func(wantErr error, wantSeeds int) {
 		t.Helper()
 
