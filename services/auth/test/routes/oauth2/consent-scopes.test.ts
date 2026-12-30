@@ -190,6 +190,7 @@ describe('consent scope selection', () => {
         'x-hasura-default-role': 'user',
         'x-hasura-allowed-roles': ['user', 'me'],
         'x-hasura-user-is-anonymous': 'false',
+        'x-hasura-oauth2-session-id': requestId,
       });
       const identity = jose.decodeJwt(required(token.id_token));
       expect(identity.sub).toBe(userId);

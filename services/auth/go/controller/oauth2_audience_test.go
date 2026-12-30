@@ -44,7 +44,7 @@ func TestSignedOAuth2Grants(
 				context.Background(),
 				&oauth2.ValidatedCodeExchange{
 					UserID: userID, CodeHash: "code", AuthReq: sql.AuthOauth2AuthRequest{
-						ClientID: clientID, Scopes: []string{"openid"},
+						ID: sessionID, ClientID: clientID, Scopes: []string{"openid"},
 					},
 				},
 				nil,

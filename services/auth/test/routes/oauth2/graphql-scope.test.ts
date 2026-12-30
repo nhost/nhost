@@ -153,6 +153,7 @@ describe('oauth2-scope-claims', () => {
         'x-hasura-default-role': 'user',
         'x-hasura-allowed-roles': expect.arrayContaining(['user']),
         'x-hasura-user-is-anonymous': 'false',
+        'x-hasura-oauth2-session-id': payload.sid,
         'x-hasura-displayname': DEMO_DISPLAY_NAME,
       },
     });
@@ -296,6 +297,7 @@ describe('oauth2-scope-claims', () => {
       'x-hasura-default-role': 'user',
       'x-hasura-allowed-roles': expect.arrayContaining(['user']),
       'x-hasura-user-is-anonymous': 'false',
+      'x-hasura-oauth2-session-id': atPayload.sid,
       'x-hasura-displayname': DEMO_DISPLAY_NAME,
     });
   });
@@ -359,6 +361,7 @@ describe('oauth2-scope-claims', () => {
       'x-hasura-default-role': 'user',
       'x-hasura-allowed-roles': expect.arrayContaining(['user']),
       'x-hasura-user-is-anonymous': 'false',
+      'x-hasura-oauth2-session-id': payload.sid,
       'x-hasura-displayname': DEMO_DISPLAY_NAME,
     });
   });
@@ -419,6 +422,7 @@ describe('oauth2-scope-claims', () => {
         'x-hasura-default-role': 'user',
         'x-hasura-allowed-roles': ['user'],
         'x-hasura-user-is-anonymous': 'false',
+        'x-hasura-oauth2-session-id': payload.sid,
         'x-hasura-displayname': DEMO_DISPLAY_NAME,
       });
 
@@ -463,6 +467,7 @@ describe('oauth2-scope-claims', () => {
         'x-hasura-default-role': 'user',
         'x-hasura-allowed-roles': ['user'],
         'x-hasura-user-is-anonymous': 'false',
+        'x-hasura-oauth2-session-id': payload.sid,
         'x-hasura-displayname': DEMO_DISPLAY_NAME,
       });
     });
@@ -478,6 +483,7 @@ describe('oauth2-scope-claims', () => {
         'x-hasura-default-role': 'user',
         'x-hasura-allowed-roles': ['user'],
         'x-hasura-user-is-anonymous': 'false',
+        'x-hasura-oauth2-session-id': payload.sid,
         'x-hasura-displayname': DEMO_DISPLAY_NAME,
       });
     });

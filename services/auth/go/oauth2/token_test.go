@@ -1143,6 +1143,7 @@ func TestIssueTokensFromRefresh(t *testing.T) { //nolint:maintidx,gocognit,gocyc
 
 	logger := slog.Default()
 	userID := uuid.MustParse("db477732-48fa-4289-b694-2886a646b6eb")
+	sessionID := uuid.New()
 	clientID := "test-client"
 	tokenHash := "test-token-hash"
 
@@ -1344,6 +1345,8 @@ func TestIssueTokensFromRefresh(t *testing.T) { //nolint:maintidx,gocognit,gocyc
 					"x-hasura-user-id":       userID.String(),
 					"x-hasura-default-role":  "user",
 					"x-hasura-allowed-roles": []string{"user", "editor"},
+					// A custom claim of the project can't replace the session.
+					"x-hasura-oauth2-session-id": "custom",
 				}, nil)
 
 				var capturedClaims map[string]any
@@ -1378,6 +1381,11 @@ func TestIssueTokensFromRefresh(t *testing.T) { //nolint:maintidx,gocognit,gocyc
 						t.Errorf("expected x-hasura-user-id %q, got %q",
 							userID.String(), hc["x-hasura-user-id"])
 					}
+
+					if hc["x-hasura-oauth2-session-id"] != sessionID.String() {
+						t.Errorf("expected x-hasura-oauth2-session-id %q, got %q",
+							sessionID, hc["x-hasura-oauth2-session-id"])
+					}
 				})
 
 				return m
@@ -1386,6 +1394,7 @@ func TestIssueTokensFromRefresh(t *testing.T) { //nolint:maintidx,gocognit,gocyc
 				UserID:    userID,
 				TokenHash: tokenHash,
 				RefreshToken: sql.AuthOauth2RefreshToken{
+					ID:       sessionID,
 					ClientID: clientID,
 					UserID:   userID,
 					Scopes:   []string{"graphql"},

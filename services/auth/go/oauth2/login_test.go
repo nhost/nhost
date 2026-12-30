@@ -107,6 +107,26 @@ func TestGetLoginRequest(t *testing.T) {
 			},
 		},
 		{
+			name: "error - auth request already completed",
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				m := mock.NewMockDBClient(ctrl)
+
+				completedAuthReq := validAuthReq
+				completedAuthReq.Done = true
+
+				m.EXPECT().GetOAuth2AuthRequest(gomock.Any(), requestID).
+					Return(completedAuthReq, nil)
+
+				return m
+			},
+			signer:           mock.NewMockSigner,
+			expectedResponse: nil,
+			expectedErr: &oauth2.Error{
+				Err:         "invalid_request",
+				Description: "Authorization request already completed",
+			},
+		},
+		{
 			name: "error - database error getting client",
 			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
 				m := mock.NewMockDBClient(ctrl)

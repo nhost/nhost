@@ -56,7 +56,7 @@ func TestAccessTokenClaimsAtBothGrants(
 					context.Background(),
 					&oauth2.ValidatedCodeExchange{
 						UserID: userID, CodeHash: "hash", AuthReq: sql.AuthOauth2AuthRequest{
-							ClientID: clientID, Scopes: []string{"profile"},
+							ID: sessionID, ClientID: clientID, Scopes: []string{"profile"},
 						},
 					},
 					nil,
