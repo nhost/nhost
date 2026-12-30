@@ -7,34 +7,74 @@ head:
     content: "Microsoft Entra ID OAuth Setup | Nhost Docs"
 ---
 
-## Set up Entra ID
+:::caution[Review account access before upgrading]
+If your app registration sends the [`xms_edov` claim](#request-the-optional-id-token-claims), Nhost Auth automatically trusts Microsoft Entra ID's proof of email **domain ownership** for signup and the first Entra link. It doesn't prove that the user controls the mailbox. If an administrator reassigns an address, the new holder could sign in to the previous holder's existing verified account if no Entra identity is linked to it yet. This includes accounts with [multi-factor authentication](/products/auth/mfa), because Auth asks for a TOTP code only when a user signs in with email and password. Links from the deprecated Azure AD (`azuread`) provider don't count, so an account that users reach only through Azure AD is also exposed.
 
-1. Visit the Azure Portal and create an account if needed.
-2. Navigate to "Microsoft Entra ID".
-3. Under "Manage", select "App Registrations".
-4. Click "+ New Registration" and fill out the form:
-   * Name: Choose a descriptive name
-   * Supported Account Type: Select based on your needs
-   * Redirect URI: Choose "Web" and enter your Auth service's callback URL (e.g., https://&lt;subdomain&gt;.auth.&lt;region&gt;.nhost.run/v1/signin/provider/azuread/callback)
-   * Click "Register"
-
-:::note
-Find the Redirect URL in your project's **Auth -> Settings -> Sign-In Methods** after enabling Entra ID
+If your app registration already sends the claim, this behavior starts as soon as you upgrade. To keep it off, remove `xms_edov` from the registration first. Otherwise, review which tenants you accept and any application or Hasura permissions that depend on `emailVerified`. If your project is an [OAuth2 provider](/products/auth/oauth2-provider), its clients receive the same value as `email_verified`, so check how they use it.
 :::
 
-5. Copy the "Application (client) ID" for later use.
-6. Create a new client secret:
-   * Click "Add a certificate or secret"
-   * Select "New client secret"
-   * Set a description and expiration time
-   * Copy the secret's "Value" (not the ID)
+## Set up Entra ID
+
+1. In the Microsoft Entra admin center, open **App registrations → New registration**. Enter a name and choose the supported account types.
+2. For **Redirect URI**, select **Web** and enter `https://<subdomain>.auth.<region>.nhost.run/v1/signin/provider/entraid/callback`. To copy the exact URL, open **Auth → Settings → Sign-In Methods** in the Nhost dashboard, turn on **Entra ID**, and copy **Redirect URL**. You can save the settings later, once you have the client ID and secret.
+3. Select **Register**. Copy the **Application (client) ID** and **Directory (tenant) ID** from the app's overview.
+4. Open **Certificates & secrets → New client secret**. Set a description and expiration, select **Add**, and copy the secret's **Value**, not its ID.
+
+### Request the optional ID token claims
+
+Auth uses these claims to trust an organization's email domain when Microsoft Graph doesn't say whether the address is verified. To keep domain trust off, don't request `xms_edov`. Auth then treats an email as verified only when Graph returns `email_verified: true`.
+
+In the app registration, open **Manifest**. Add the missing entries to `optionalClaims.idToken` and save. Keep any existing claims and other manifest properties.
+
+```json
+{
+  "optionalClaims": {
+    "idToken": [
+      { "name": "email", "essential": false },
+      { "name": "xms_edov", "essential": false }
+    ]
+  }
+}
+```
+
+Keep Microsoft's filtering of unverified email addresses in place. Requesting the claims doesn't guarantee that Microsoft will return an address or confirm its domain. These claims belong in the ID token, not the access token.
 
 ## Configure Nhost
 
-1. Go to your project's **Auth -> Settings -> Sign-In Methods**.
-2. Find Entra ID, enable it, and enter the client ID and secret.
-3. Save your changes.
+1. Open **Auth → Settings → Sign-In Methods** in your project. Enable **Entra ID** and enter the client ID and secret.
+2. Set **Tenant ID** to match your app registration. To restrict sign-in to one organization, use its **Directory (tenant) ID** (a GUID), not a domain alias.
+3. Save your changes. Use `entraid` as the provider in the [OAuth sign-in flow](/products/auth/providers/sign-in-provider).
 
-## User Sign-In
+The default `common` accepts all qualifying organizations. `organizations` excludes direct personal Microsoft accounts. Guests can qualify on the same terms as members of the issuing organization, even when you specify its GUID. Direct personal accounts never qualify for domain trust.
 
-Once you've configured Entra ID as an OAuth provider in Nhost, you can sign in users using the Entra ID provider. See the [OAuth Provider Sign-In Guide](/products/auth/providers/sign-in-provider) for detailed implementation instructions including the complete OAuth flow, error handling, and session management.
+Auth requests the `email`, `profile`, `openid`, and `offline_access` scopes. If you host Auth yourself and set `AUTH_PROVIDER_ENTRAID_SCOPE`, keep all of them.
+
+Existing settings such as `consumers`, the personal account tenant GUID, and domain aliases still work through Microsoft Graph UserInfo without domain checks.
+
+## How Auth decides whether to trust an email
+
+Auth takes the subject (`sub`) and email from Microsoft Graph UserInfo. A returning Entra identity keeps its existing link even if the email changes. Auth skips domain checks for returning identities and [authenticated connections](/products/auth/providers/connect).
+
+For signup or a first automatic link, Graph's `email_verified: true` is sufficient on its own. An explicit `false` or `null` blocks domain trust. If Graph omits `email_verified` and the tenant setting supports domain checks, Auth checks the ID token:
+
+| What Microsoft returns | What Auth does |
+| --- | --- |
+| A malformed token or one that conflicts with the app, tenant, or Graph profile | Rejects the callback. |
+| No ID token, a token without an email, or a token where `xms_edov` isn't the Boolean `true` | Treats the email as unverified. |
+| A valid organization token with `xms_edov: true` and an exact match for Graph's `sub` and `email` | Trusts the email domain. |
+
+If Auth can't fetch Microsoft's signing keys, it treats the email as unverified. If the keys are available but none matches the token or the token fails validation, Auth rejects the callback.
+
+Auth logs these rejections as `rejecting Entra domain evidence`, with a reason. If the reason is `signing_key_mismatch`, your app might use an app-specific signing key. To stop these rejections, remove `xms_edov` from the optional ID token claims. This disables domain trust for the app. Auth still rejects malformed tokens and identity mismatches.
+
+Project signup restrictions, email access rules, and disabled accounts still apply.
+
+- **New account:** With either form of verification, explicit signup and permitted automatic signup on sign-in return a PKCE code or session immediately. Auth sends no confirmation email and creates no verification ticket. It stores `emailVerified: true` even if your project doesn't require confirmation.
+- **Existing account:** Sign-in can automatically link only the first Entra identity to a matching, already verified, enabled, non-anonymous account. Neither form of verification marks an existing account as verified or moves a link. Explicit signup rejects existing accounts. If the account already has a different Entra identity, Auth returns the `provider-account-already-linked` error. The user must sign in another way and [connect the new identity](/products/auth/providers/connect). Microsoft gives the same user a different subject in each app registration, so changing the client ID also makes your existing Entra users look like new identities.
+- **Unverified email:** Auth won't link an existing account, even if your project skips confirmation. New users start with `emailVerified: false`. If your project requires confirmation, they must confirm their email before signing in. Otherwise they can sign in immediately.
+
+## Upgrade and rollback
+
+Test the change on an isolated project first. If you host Auth yourself, avoid running different versions for the same project during an upgrade or rollback.
+
+Rolling back doesn't undo email verification, remove links, or revoke sessions. Keep your audit logs so you can review affected accounts.

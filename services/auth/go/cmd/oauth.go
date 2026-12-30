@@ -200,13 +200,7 @@ func getOauth2Providers(
 	}
 
 	if cmd.Bool(flagEntraIDEnabled) {
-		providersMap["entraid"] = providers.NewEntraIDProvider(
-			cmd.String(flagEntraIDClientID),
-			cmd.String(flagEntraIDClientSecret),
-			cmd.String(flagServerURL),
-			cmd.String(flagEntraIDTenant),
-			getScopes(api.SignInProviderEntraid, cmd.StringSlice(flagEntraIDScope)),
-		)
+		providersMap["entraid"] = newEntraIDProvider(cmd, logger)
 	}
 
 	if cmd.Bool(flagFacebookEnabled) {
@@ -245,4 +239,21 @@ func getOauth2Providers(
 	}
 
 	return providersMap, nil
+}
+
+// The service logger keeps request attributes, such as the raw callback URL,
+// out of signing-key refresh records.
+func newEntraIDProvider(cmd *cli.Command, logger *slog.Logger) *providers.Provider {
+	provider := providers.NewEntraIDProvider(
+		cmd.String(flagEntraIDClientID),
+		cmd.String(flagEntraIDClientSecret),
+		cmd.String(flagServerURL),
+		cmd.String(flagEntraIDTenant),
+		getScopes(api.SignInProviderEntraid, cmd.StringSlice(flagEntraIDScope)),
+	)
+	if adapter, ok := provider.Oauth2().(*providers.EntraID); ok {
+		adapter.SetLogger(logger)
+	}
+
+	return provider
 }

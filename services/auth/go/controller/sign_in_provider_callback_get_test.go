@@ -2,6 +2,7 @@ package controller_test
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"testing"
@@ -155,6 +156,65 @@ func TestProviderCallbackStateAudience(t *testing.T) {
 				if got := location.Query().Get("state"); got != "some-random-state" {
 					t.Errorf("decoded callback state = %q", got)
 				}
+			}
+		})
+	}
+}
+
+func TestProviderCallbackLinkFailure(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		challenge *string
+	}{
+		{name: "immediate"},
+		{name: "PKCE", challenge: new(s256Challenge("test-verifier"))},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			db := mock.NewMockDBClient(ctrl)
+			c, signer := getController(t, ctrl, getConfig,
+				func(*gomock.Controller) controller.DBClient { return db })
+
+			// With project verification off, a verified non-Entra provider can
+			// still link a pending target, but a failed insert stops sign-in.
+			user := getSigninUser(uuid.New())
+			user.Email = sql.Text("user1@fake.com")
+			user.EmailVerified = false
+
+			db.EXPECT().GetUserByProviderID(gomock.Any(), sql.GetUserByProviderIDParams{
+				ProviderID: "fake", ProviderUserID: "1234567890",
+			}).Return(sql.AuthUser{}, pgx.ErrNoRows)
+			db.EXPECT().GetUserByEmail(gomock.Any(), user.Email).Return(user, nil)
+			db.EXPECT().InsertUserProvider(gomock.Any(), sql.InsertUserProviderParams{
+				UserID: user.ID, ProviderID: "fake", ProviderUserID: "1234567890",
+			}).Return(sql.AuthUserProvider{}, io.ErrUnexpectedEOF)
+
+			resp, err := c.SignInProviderCallbackGet(
+				t.Context(),
+				api.SignInProviderCallbackGetRequestObject{
+					Provider: "fake",
+					Params: api.SignInProviderCallbackGetParams{
+						Code:  new("valid-code-1"),
+						State: getStateWithPKCE(t, signer, nil, api.SignUpOptions{}, tt.challenge),
+					},
+				},
+			)
+
+			redirect, ok := resp.(controller.ErrorRedirectResponse)
+			if err != nil || !ok {
+				t.Fatal("expected link failure redirect")
+			}
+
+			location, err := url.Parse(redirect.Headers.Location)
+			if err != nil || location.Query().Get("error") != string(api.InternalServerError) ||
+				location.Query().Has("code") || location.Query().Has("refreshToken") {
+				t.Error("failed provider link did not stop sign-in")
 			}
 		})
 	}

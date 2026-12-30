@@ -791,6 +791,33 @@ INSERT INTO auth.user_providers (user_id, provider_id, provider_user_id, access_
 VALUES ($1, $2, $3, 'unset')
 RETURNING *;
 
+-- name: lockEntraIDUser :one
+SELECT * FROM auth.users
+WHERE id = @user_id AND email = @email
+  AND email_verified AND NOT disabled AND NOT is_anonymous
+FOR UPDATE;
+
+-- name: insertFirstEntraID :execrows
+-- Run after lockEntraIDUser in a separate statement: its snapshot must include
+-- links committed while waiting for the user lock.
+INSERT INTO auth.user_providers (user_id, provider_id, provider_user_id, access_token)
+SELECT @user_id::uuid, 'entraid', @provider_user_id::text, 'unset'
+WHERE NOT EXISTS (
+    SELECT 1 FROM auth.user_providers
+    WHERE user_id = @user_id AND provider_id = 'entraid'
+)
+ON CONFLICT (provider_id, provider_user_id) DO NOTHING;
+
+-- name: ConnectEntraID :one
+-- Lock the user before claiming the subject in the unique index. Waiting for
+-- the foreign key check instead can deadlock with an automatic link.
+INSERT INTO auth.user_providers (user_id, provider_id, provider_user_id, access_token)
+SELECT users.id, 'entraid', @provider_user_id::text, 'unset'
+FROM auth.users AS users
+WHERE users.id = @user_id
+FOR KEY SHARE
+RETURNING *;
+
 -- name: UpdateUserTotpSecret :exec
 UPDATE auth.users
 SET totp_secret = $2

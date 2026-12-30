@@ -67,6 +67,38 @@ func (q *Queries) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg Comp
 	return i, err
 }
 
+const connectEntraID = `-- name: ConnectEntraID :one
+INSERT INTO auth.user_providers (user_id, provider_id, provider_user_id, access_token)
+SELECT users.id, 'entraid', $1::text, 'unset'
+FROM auth.users AS users
+WHERE users.id = $2
+FOR KEY SHARE
+RETURNING id, created_at, updated_at, user_id, access_token, refresh_token, provider_id, provider_user_id
+`
+
+type ConnectEntraIDParams struct {
+	ProviderUserID string
+	UserID         uuid.UUID
+}
+
+// Lock the user before claiming the subject in the unique index. Waiting for
+// the foreign key check instead can deadlock with an automatic link.
+func (q *Queries) ConnectEntraID(ctx context.Context, arg ConnectEntraIDParams) (AuthUserProvider, error) {
+	row := q.db.QueryRow(ctx, connectEntraID, arg.ProviderUserID, arg.UserID)
+	var i AuthUserProvider
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UserID,
+		&i.AccessToken,
+		&i.RefreshToken,
+		&i.ProviderID,
+		&i.ProviderUserID,
+	)
+	return i, err
+}
+
 const consumeOAuth2CodeAndInsertRefreshToken = `-- name: ConsumeOAuth2CodeAndInsertRefreshToken :one
 WITH deleted_code AS (
     DELETE FROM auth.oauth2_authorization_codes
@@ -2676,4 +2708,77 @@ func (q *Queries) VerifySMSOTPAndPromotePhoneNumber(ctx context.Context, arg Ver
 	var status string
 	err := row.Scan(&status)
 	return status, err
+}
+
+const insertFirstEntraID = `-- name: insertFirstEntraID :execrows
+INSERT INTO auth.user_providers (user_id, provider_id, provider_user_id, access_token)
+SELECT $1::uuid, 'entraid', $2::text, 'unset'
+WHERE NOT EXISTS (
+    SELECT 1 FROM auth.user_providers
+    WHERE user_id = $1 AND provider_id = 'entraid'
+)
+ON CONFLICT (provider_id, provider_user_id) DO NOTHING
+`
+
+type insertFirstEntraIDParams struct {
+	UserID         uuid.UUID
+	ProviderUserID string
+}
+
+// Run after lockEntraIDUser in a separate statement: its snapshot must include
+// links committed while waiting for the user lock.
+func (q *Queries) insertFirstEntraID(ctx context.Context, arg insertFirstEntraIDParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertFirstEntraID, arg.UserID, arg.ProviderUserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const lockEntraIDUser = `-- name: lockEntraIDUser :one
+SELECT id, created_at, updated_at, last_seen, disabled, display_name, avatar_url, locale, email, phone_number, password_hash, email_verified, phone_number_verified, new_email, otp_method_last_used, otp_hash, otp_hash_expires_at, default_role, is_anonymous, totp_secret, active_mfa_type, ticket, ticket_expires_at, metadata, webauthn_current_challenge, otp_attempts, new_phone_number, pending_sms_deanonymize_options FROM auth.users
+WHERE id = $1 AND email = $2
+  AND email_verified AND NOT disabled AND NOT is_anonymous
+FOR UPDATE
+`
+
+type lockEntraIDUserParams struct {
+	UserID uuid.UUID
+	Email  pgtype.Text
+}
+
+func (q *Queries) lockEntraIDUser(ctx context.Context, arg lockEntraIDUserParams) (AuthUser, error) {
+	row := q.db.QueryRow(ctx, lockEntraIDUser, arg.UserID, arg.Email)
+	var i AuthUser
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LastSeen,
+		&i.Disabled,
+		&i.DisplayName,
+		&i.AvatarUrl,
+		&i.Locale,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.PasswordHash,
+		&i.EmailVerified,
+		&i.PhoneNumberVerified,
+		&i.NewEmail,
+		&i.OtpMethodLastUsed,
+		&i.OtpHash,
+		&i.OtpHashExpiresAt,
+		&i.DefaultRole,
+		&i.IsAnonymous,
+		&i.TotpSecret,
+		&i.ActiveMfaType,
+		&i.Ticket,
+		&i.TicketExpiresAt,
+		&i.Metadata,
+		&i.WebauthnCurrentChallenge,
+		&i.OtpAttempts,
+		&i.NewPhoneNumber,
+		&i.PendingSmsDeanonymizeOptions,
+	)
+	return i, err
 }

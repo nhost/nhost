@@ -147,21 +147,34 @@ func tokenToProviderSession(token *oauth2.Token) api.ProviderSession {
 	}
 }
 
+const entraProviderID = string(api.SignInProviderEntraid)
+
+// Only an Entra code exchange carries a resolver. Keep it request-local and
+// separate from both the provider session and the original profile.
+type providerIdentity struct {
+	providerID    string
+	profile       oidc.Profile
+	resolveDomain providers.EntraDomainResolver
+}
+
 func (ctrl *Controller) signinProviderProviderCallbackOauthFlow(
 	ctx context.Context,
 	req providerCallbackData,
 	logger *slog.Logger,
-) (oidc.Profile, api.ProviderSession, *APIError) {
+) (providerIdentity, api.ProviderSession, *APIError) {
 	p := ctrl.Providers.Get(req.Provider)
 	if p == nil {
 		logger.ErrorContext(ctx, "provider not enabled")
-		return oidc.Profile{}, api.ProviderSession{}, ErrDisabledEndpoint
+		return providerIdentity{}, api.ProviderSession{}, ErrDisabledEndpoint
 	}
 
 	var (
-		profile         oidc.Profile
+		identity        providerIdentity
 		providerSession api.ProviderSession
 	)
+
+	identity.providerID = req.Provider
+
 	switch {
 	case p.IsOauth1():
 		accessTokenValue, accessTokenSecret, err := p.Oauth1().AccessToken(
@@ -169,38 +182,44 @@ func (ctrl *Controller) signinProviderProviderCallbackOauthFlow(
 		)
 		if err != nil {
 			logger.ErrorContext(ctx, "failed to request token", logError(err))
-			return oidc.Profile{}, api.ProviderSession{}, ErrOauthProfileFetchFailed
+			return providerIdentity{}, api.ProviderSession{}, ErrOauthProfileFetchFailed
 		}
 
-		profile, err = p.Oauth1().GetProfile(ctx, accessTokenValue, accessTokenSecret)
+		identity.profile, err = p.Oauth1().GetProfile(ctx, accessTokenValue, accessTokenSecret)
 		if err != nil {
 			logger.ErrorContext(ctx, "failed to get user info", logError(err))
-			return oidc.Profile{}, api.ProviderSession{}, ErrOauthProfileFetchFailed
+			return providerIdentity{}, api.ProviderSession{}, ErrOauthProfileFetchFailed
 		}
 
 		providerSession.AccessToken = accessTokenValue
 	default:
-		token, err := p.Oauth2().Exchange(ctx, deptr(req.Code))
+		adapter := p.Oauth2()
+
+		token, err := adapter.Exchange(ctx, deptr(req.Code))
 		if err != nil {
 			logger.ErrorContext(ctx, "failed to exchange token", logError(err))
-			return oidc.Profile{}, api.ProviderSession{}, ErrOauthTokenExchangeFailed
+			return providerIdentity{}, api.ProviderSession{}, ErrOauthTokenExchangeFailed
 		}
 
-		profile, err = p.Oauth2().GetProfile(ctx, token.AccessToken, req.IDToken, req.Extras)
+		identity.profile, err = adapter.GetProfile(ctx, token.AccessToken, req.IDToken, req.Extras)
 		if err != nil {
 			logger.ErrorContext(ctx, "failed to get user info", logError(err))
-			return oidc.Profile{}, api.ProviderSession{}, ErrOauthProfileFetchFailed
+			return providerIdentity{}, api.ProviderSession{}, ErrOauthProfileFetchFailed
+		}
+
+		if entra, ok := adapter.(*providers.EntraID); ok && req.Provider == entraProviderID {
+			identity.resolveDomain = entra.DomainTrustResolver(token, identity.profile)
 		}
 
 		providerSession = tokenToProviderSession(token)
 	}
 
-	if profile.ProviderUserID == "" {
+	if identity.profile.ProviderUserID == "" {
 		logger.ErrorContext(ctx, "provider user id is empty")
-		return oidc.Profile{}, api.ProviderSession{}, ErrOauthProfileFetchFailed
+		return providerIdentity{}, api.ProviderSession{}, ErrOauthProfileFetchFailed
 	}
 
-	return profile, providerSession, nil
+	return identity, providerSession, nil
 }
 
 func encryptProviderSession(
@@ -226,24 +245,23 @@ func encryptProviderSession(
 
 func (ctrl *Controller) signinProviderProviderCallbackSession(
 	ctx context.Context,
-	req providerCallbackData,
+	identity providerIdentity,
 	connnect *string,
 	signupIntent bool,
 	codeChallenge *string,
-	profile oidc.Profile,
 	options *api.SignUpOptions,
 	redirectTo *url.URL,
 	logger *slog.Logger,
 ) (*url.URL, *APIError) {
 	if connnect != nil {
 		return redirectTo, ctrl.signinProviderProviderCallbackConnect(
-			ctx, *connnect, req.Provider, profile, logger,
+			ctx, *connnect, identity.providerID, identity.profile, logger,
 		)
 	}
 
 	if codeChallenge != nil && *codeChallenge != "" {
 		userID, apiErr := ctrl.providerResolveUser(
-			ctx, profile, req.Provider, options, signupIntent, logger,
+			ctx, identity, options, signupIntent, logger,
 		)
 		if apiErr != nil {
 			return redirectTo, apiErr
@@ -264,9 +282,9 @@ func (ctrl *Controller) signinProviderProviderCallbackSession(
 	)
 
 	if signupIntent {
-		session, apiErr = ctrl.providerSignUpFlow(ctx, profile, req.Provider, options, logger)
+		session, apiErr = ctrl.providerSignUpFlow(ctx, identity, options, logger)
 	} else {
-		session, apiErr = ctrl.providerSignInFlow(ctx, profile, req.Provider, options, logger)
+		session, apiErr = ctrl.providerSignInFlow(ctx, identity, options, logger)
 	}
 
 	if apiErr != nil {
@@ -299,7 +317,7 @@ func (ctrl *Controller) signinProviderProviderCallback(
 		return redirectTo, apiErr
 	}
 
-	profile, providerSession, apiErr := ctrl.signinProviderProviderCallbackOauthFlow(
+	identity, providerSession, apiErr := ctrl.signinProviderProviderCallbackOauthFlow(
 		ctx,
 		req,
 		logger,
@@ -309,7 +327,7 @@ func (ctrl *Controller) signinProviderProviderCallback(
 	}
 
 	redirectTo, apiErr = ctrl.signinProviderProviderCallbackSession(
-		ctx, req, connnect, signupIntent, codeChallenge, profile, options, redirectTo, logger,
+		ctx, identity, connnect, signupIntent, codeChallenge, options, redirectTo, logger,
 	)
 	if apiErr != nil {
 		return redirectTo, apiErr
@@ -323,8 +341,8 @@ func (ctrl *Controller) signinProviderProviderCallback(
 	}
 
 	if err := ctrl.wf.db.UpdateProviderSession(ctx, sql.UpdateProviderSessionParams{
-		ProviderID:     req.Provider,
-		ProviderUserID: profile.ProviderUserID,
+		ProviderID:     identity.providerID,
+		ProviderUserID: identity.profile.ProviderUserID,
 		AccessToken:    providerSessionEnc,
 	}); err != nil {
 		logger.ErrorContext(ctx, "failed to update provider tokens", logError(err))
@@ -393,7 +411,13 @@ func (ctrl *Controller) signinProviderProviderCallbackConnect(
 		return apiError
 	}
 
-	// Insert user provider
+	if provider == entraProviderID {
+		return ctrl.wf.connectEntraID(ctx, sql.ConnectEntraIDParams{
+			UserID:         userID,
+			ProviderUserID: profile.ProviderUserID,
+		}, ctrl.AuditLogger)
+	}
+
 	if _, apiErr := ctrl.wf.InsertUserProvider(
 		ctx,
 		userID,

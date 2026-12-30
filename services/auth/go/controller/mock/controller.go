@@ -611,6 +611,36 @@ func (m *MockDBClientUserProvider) EXPECT() *MockDBClientUserProviderMockRecorde
 	return m.recorder
 }
 
+// AutoLinkEntraID mocks base method.
+func (m *MockDBClientUserProvider) AutoLinkEntraID(ctx context.Context, arg sql.AutoLinkEntraIDParams) (sql.AuthUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AutoLinkEntraID", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AutoLinkEntraID indicates an expected call of AutoLinkEntraID.
+func (mr *MockDBClientUserProviderMockRecorder) AutoLinkEntraID(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AutoLinkEntraID", reflect.TypeOf((*MockDBClientUserProvider)(nil).AutoLinkEntraID), ctx, arg)
+}
+
+// ConnectEntraID mocks base method.
+func (m *MockDBClientUserProvider) ConnectEntraID(ctx context.Context, arg sql.ConnectEntraIDParams) (sql.AuthUserProvider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConnectEntraID", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUserProvider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConnectEntraID indicates an expected call of ConnectEntraID.
+func (mr *MockDBClientUserProviderMockRecorder) ConnectEntraID(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConnectEntraID", reflect.TypeOf((*MockDBClientUserProvider)(nil).ConnectEntraID), ctx, arg)
+}
+
 // FindUserProviderByProviderId mocks base method.
 func (m *MockDBClientUserProvider) FindUserProviderByProviderId(ctx context.Context, arg sql.FindUserProviderByProviderIdParams) (sql.AuthUserProvider, error) {
 	m.ctrl.T.Helper()
@@ -710,6 +740,21 @@ func (m *MockDBClient) EXPECT() *MockDBClientMockRecorder {
 	return m.recorder
 }
 
+// AutoLinkEntraID mocks base method.
+func (m *MockDBClient) AutoLinkEntraID(ctx context.Context, arg sql.AutoLinkEntraIDParams) (sql.AuthUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AutoLinkEntraID", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AutoLinkEntraID indicates an expected call of AutoLinkEntraID.
+func (mr *MockDBClientMockRecorder) AutoLinkEntraID(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AutoLinkEntraID", reflect.TypeOf((*MockDBClient)(nil).AutoLinkEntraID), ctx, arg)
+}
+
 // ClearThrottle mocks base method.
 func (m *MockDBClient) ClearThrottle(ctx context.Context, arg sql.ClearThrottleParams) error {
 	m.ctrl.T.Helper()
@@ -737,6 +782,21 @@ func (m *MockDBClient) CompleteOAuth2LoginAndInsertCode(ctx context.Context, arg
 func (mr *MockDBClientMockRecorder) CompleteOAuth2LoginAndInsertCode(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CompleteOAuth2LoginAndInsertCode", reflect.TypeOf((*MockDBClient)(nil).CompleteOAuth2LoginAndInsertCode), ctx, arg)
+}
+
+// ConnectEntraID mocks base method.
+func (m *MockDBClient) ConnectEntraID(ctx context.Context, arg sql.ConnectEntraIDParams) (sql.AuthUserProvider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConnectEntraID", ctx, arg)
+	ret0, _ := ret[0].(sql.AuthUserProvider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConnectEntraID indicates an expected call of ConnectEntraID.
+func (mr *MockDBClientMockRecorder) ConnectEntraID(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConnectEntraID", reflect.TypeOf((*MockDBClient)(nil).ConnectEntraID), ctx, arg)
 }
 
 // ConsumeOAuth2CodeAndInsertRefreshToken mocks base method.
