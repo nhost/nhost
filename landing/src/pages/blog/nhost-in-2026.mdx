@@ -1,0 +1,143 @@
+import { BlogPostLayout } from '@/components/blog/BlogPostLayout'
+
+export const article = {
+  title: 'Nhost in 2026: what changed, in numbers',
+  description:
+    '165 releases, three new regions, a redesigned Nhost Dashboard, a new engine and 159,951 deleted lines of code. Our 2026, straight from GitHub.',
+  image: '/images/blog/nhost-in-2026/cover.png',
+  date: '2027-01-05',
+  seoTitle: 'Nhost in 2026: What Changed, in Numbers',
+  seoDescription:
+    'A look back at Nhost in 2026: 165 releases, a redesigned Nhost Dashboard, three new regions, step-up authentication, better tools for coding agents and more.',
+  authors: [
+    {
+      name: 'Max Serdiukov',
+      title: 'Product Marketer',
+      avatarUrl: '/images/avatars/max.jpeg',
+      url: 'https://twitter.com/true_marketer',
+    },
+  ],
+  tags: ['Company', 'Product'],
+}
+
+export default (props) => <BlogPostLayout article={article} {...props} />
+
+Hey builder! We hope 2026 was good to you, and that you're heading into 2027 in good spirits.
+
+It was a busy year for the Nhost team, both for the company and for the product.
+
+Our small team almost doubled in size, we had our first offsite in a couple of years, and decided where the product is headed over the next few years.
+
+So we pulled together some interesting numbers from our development work and the major updates we shipped in 2026.
+
+## The biggest launches of the year
+
+Nhost had 165 releases in 2026. That's too many to list here, so we picked the most interesting ones.
+
+### February: Nhost Auth became an OAuth2 provider
+
+Nhost Auth has always handled sign-ins for your own app. In February it also became an [OAuth2 and OpenID Connect provider](https://docs.nhost.io/products/auth/oauth2-provider), so other apps could sign people in with the accounts they already had in yours, the same way "Sign in with Google" works.
+
+That opened the door to a single login across several products, and to connecting wikis, dashboards and internal tools to the same user base.
+
+### March: apps on Nhost connected to AI assistants
+
+The OAuth2 work paid off in March, when we released the [Backend MCP Server](/blog/mcp-service). It uses the same sign-in to connect an app built on Nhost to assistants like Claude and Cursor.
+
+Before that, connecting an app to an assistant meant building the integration yourself. With the server running next to your project, your users could work with their data from the assistant they already used, under the same permissions as in the app.
+
+### May: we released our own GraphQL engine
+
+For years, Nhost projects have run on Hasura, the engine that turns your Postgres database into an API. In May we released Constellation, our own open-source engine, written in Go. It works with the same metadata as Hasura and keeps the permissions you've set for each role.
+
+We built it to make Nhost projects lighter and to own a key part of the platform. When we compared it with Hasura on the same production traffic, Constellation used [about 90% less memory](/blog/introducing-constellation). It went through 14 releases and closed the year at version 0.9.1, still in alpha. If you're curious, you can [turn it on](https://docs.nhost.io/products/graphql/constellation) next to Hasura.
+
+### August to October: three new regions
+
+We started the year without a region in Scandinavia, Australia or Canada. Stockholm and Sydney joined in August, and Montreal followed in October, which brought the total to ten.
+
+For teams with users in those places, it meant faster apps and a database closer to home.
+
+![The create project page with all ten Nhost regions and a globe](/images/blog/nhost-in-2026/regions.png)
+
+### October: the Nhost Dashboard got a new design
+
+We spent the months before October rebuilding the interface piece by piece. On October 14 it all came together: new navigation, a new header and redesigned pages across the whole Nhost Dashboard. The [final update](https://github.com/nhost/nhost/pull/5137) changed 652 files.
+
+Our designer Rui looked back at that work in [his own post](/blog/a-designer-walks-into-your-codebase), including what changed for him once he started using AI tools.
+
+![Project overview in the redesigned Nhost Dashboard](/images/blog/nhost-in-2026/dashboard-overview.png)
+
+### December: Ask AI moved into the Nhost Dashboard
+
+We ended the year with Ask AI, a chat built into the Nhost Dashboard. It went live on December 24, right before the holidays.
+
+It's an assistant for your whole project. It knows which project and page you have open, so you can ask how a feature works, check how your project is doing or change a setting without looking for the right page. For example, if sign-ups stop working, it can go through your logs and settings, find the cause and suggest a fix.
+
+Before it changes anything, it shows you exactly what will run and waits for your approval. Ask AI is still in beta.
+
+![Ask AI showing a proposed settings change with Deny and Approve buttons](/images/blog/nhost-in-2026/ask-ai.png)
+
+## 57 releases of the Nhost Dashboard
+
+The first Nhost Dashboard release of 2026 was version 2.45, and the last one was 3.18. More than a third of everything we shipped was a new version of it.
+
+Apart from the redesign, a lot of that work went into moving everyday tasks into the Nhost Dashboard, so you don't have to leave it to get something done:
+
+- **January and February:** cron triggers and one-off scheduled events
+- **April:** create and manage storage buckets, plus a page for your serverless functions
+- **May:** a visual diagram of your database schema
+- **July:** a command palette, so you can press `Cmd+K` or `Ctrl+K` and jump anywhere
+- **August:** restore a database backup from another project
+- **September:** [native queries](https://docs.nhost.io/products/database/native-queries), for when you want to write the SQL yourself and still get it in your API
+- **November:** [deploy any branch, tag or commit](https://docs.nhost.io/platform/cloud/deployments), manage Postgres extensions, and check your resource usage
+
+Here's the schema diagram we added in May:
+
+![Schema Navigator in the Nhost Dashboard, showing tables and how they are connected](/images/blog/nhost-in-2026/schema-navigator.png)
+
+## More ways to protect sensitive actions
+
+Nhost Auth already had [step-up authentication](https://docs.nhost.io/products/auth/elevated-permissions), which asks a signed-in user to confirm who they are before something sensitive, such as changing payout details or deleting an account. At the start of the year it worked only with security keys.
+
+By November, users could also confirm with a code from an authenticator app, an email or an SMS.
+
+## A better year for coding agents
+
+If you build with Claude Code, Cursor or Codex, two updates in 2026 were for you.
+
+In January we added the full Nhost documentation to the [Nhost CLI](https://docs.nhost.io/platform/cli). Agents could search and read it through the CLI's [MCP server](https://docs.nhost.io/platform/cli/mcp) and write code based on current docs. In December we gave them access to the Nhost Cloud API with [`nhost cloud graphql`](https://docs.nhost.io/platform/cli/cloud-api), so an agent could check logs, see how much egress a project used this month or invite a teammate. Changes run without a confirmation step, so set your agent to ask you before it sends a request.
+
+## 159,951 lines deleted
+
+That's how much old code we removed from our GitHub repository in [a single pull request](https://github.com/nhost/nhost/pull/4054) on March 25. It was 2,660 files, mostly deprecated packages, templates and examples that we no longer maintained.
+
+Now people and their AI agents won't copy those outdated examples by mistake.
+
+A few more numbers from our repository:
+
+- **243 features and 574 fixes** across the whole platform, from the Nhost Dashboard and Nhost Auth to the CLI and the docs.
+- **About 3,800 automated tests for the Nhost Dashboard.** They check that a new release doesn't break what already works. At the start of the year there were about 550.
+- **8 releases in one day.** September 30 was our busiest day of 2026.
+
+![Bar chart of Nhost releases per month in 2026: 165 in total, from 6 in August to 23 in March](/images/blog/nhost-in-2026/releases-by-month.png)
+
+## 29 contributors who made Nhost better
+
+29 people from outside the team got their code merged into Nhost in 2026. They fixed mobile layouts, broken links and edge cases we had missed. They also built real features: pagination in the SQL editor, a button to refresh materialized views, and support for maps data (PostGIS) in the database view.
+
+Thank you:
+
+[@AnityaLab](https://github.com/AnityaLab), [@Antoniodeoliveirasegura](https://github.com/Antoniodeoliveirasegura), [@Ayush7614](https://github.com/Ayush7614), [@BBBmau](https://github.com/BBBmau), [@CaspianChaharom](https://github.com/CaspianChaharom), [@chiliec](https://github.com/chiliec), [@codeCraft-Ritik](https://github.com/codeCraft-Ritik), CyberneticX-Tech, [@Dakshx07](https://github.com/Dakshx07), [@dannyward630](https://github.com/dannyward630), [@deepanshupal](https://github.com/deepanshupal), [@GHX5T-SOL](https://github.com/GHX5T-SOL), [@Godefroy](https://github.com/Godefroy), [@HirenGajjar](https://github.com/HirenGajjar), [@hugomn](https://github.com/hugomn), [@JeffreyUrban](https://github.com/JeffreyUrban), [@Kidkender](https://github.com/Kidkender), [@knightazura](https://github.com/knightazura), [@lakshitsoni26](https://github.com/lakshitsoni26), [@Nikhil-42](https://github.com/Nikhil-42), [@PrinzKenny1](https://github.com/PrinzKenny1), [@shubhamkapoor01](https://github.com/shubhamkapoor01), [@sidgaikwad](https://github.com/sidgaikwad), [@singhvishalkr](https://github.com/singhvishalkr), [@sodiqscript111](https://github.com/sodiqscript111), [@TaichKarna](https://github.com/TaichKarna), [@toyeshhm](https://github.com/toyeshhm), [@Tyagiquamar](https://github.com/Tyagiquamar) and [@47th](https://github.com/47th).
+
+If you want to be on this list next year, [the repository is open](https://github.com/nhost/nhost).
+
+## What's next for Nhost in 2027
+
+Unfortunately, we can't share any spoilers, but we promise 2027 will be a loud year for Nhost, in a good way.
+
+And you won't have to wait long. Let's just say: Q1 2027. Stay tuned.
+
+We're working hard on something big, and the whole team is excited.
+
+Until then, everything in this post is live. Open the [Nhost Dashboard](https://app.nhost.io) and have a look around.
