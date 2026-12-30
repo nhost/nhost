@@ -941,15 +941,17 @@ WHERE ac.code_hash = $1 AND ac.expires_at > now()
 LIMIT 1;
 
 -- name: ConsumeOAuth2CodeAndInsertRefreshToken :one
+-- The session takes the ID of the approved request. So a consent page can save its own
+-- rules for the session before the session exists.
 WITH deleted_code AS (
     DELETE FROM auth.oauth2_authorization_codes
     WHERE code_hash = $1 AND expires_at > now()
     RETURNING auth_request_id
 )
 INSERT INTO auth.oauth2_refresh_tokens (
-    token_hash, auth_request_id, client_id, user_id, scopes, expires_at, metadata
+    id, token_hash, auth_request_id, client_id, user_id, scopes, expires_at, metadata
 )
-SELECT $2, dc.auth_request_id, $3, $4, $5, $6, sqlc.narg(metadata)::jsonb
+SELECT dc.auth_request_id, $2, dc.auth_request_id, $3, $4, $5, $6, sqlc.narg(metadata)::jsonb
 FROM deleted_code dc
 RETURNING *;
 

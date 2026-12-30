@@ -267,6 +267,19 @@ describe('login-userinfo', () => {
     }
   });
 
+  it('should not show a completed request again', async () => {
+    const requestId = await getRequestId(clientId);
+    await nhost.auth.oauth2LoginPost(
+      { requestId },
+      { headers: { Authorization: `Bearer ${jwt}` } },
+    );
+
+    await expect(nhost.auth.oauth2LoginGet({ request_id: requestId })).rejects.toMatchObject({
+      status: 400,
+      body: { message: 'Authorization request already completed' },
+    });
+  });
+
   // --- Userinfo POST tests ---
 
   it('should return userinfo via POST method', async () => {

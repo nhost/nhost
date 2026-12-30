@@ -42,6 +42,16 @@ func (p *Provider) getAndValidateAuthRequest(
 		}
 	}
 
+	// A consent page that opens it again could change its rules for the live session.
+	if authReq.Done {
+		logger.WarnContext(ctx, "OAuth2 auth request already completed")
+
+		return authReq, &Error{
+			Err:         "invalid_request",
+			Description: "Authorization request already completed",
+		}
+	}
+
 	return authReq, nil
 }
 
@@ -86,15 +96,6 @@ func (p *Provider) CompleteLogin(
 	authReq, oauthErr := p.getAndValidateAuthRequest(ctx, requestID, logger)
 	if oauthErr != nil {
 		return nil, oauthErr
-	}
-
-	if authReq.Done {
-		logger.WarnContext(ctx, "OAuth2 auth request already completed")
-
-		return nil, &Error{
-			Err:         "invalid_request",
-			Description: "Authorization request already completed",
-		}
 	}
 
 	scopes, oauthErr := grantedScopes(authReq.Scopes, selectedScopes)
