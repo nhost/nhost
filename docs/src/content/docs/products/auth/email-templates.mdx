@@ -128,6 +128,12 @@ Variables can be referenced by enclosing them with `${}` as in the following exa
 </p>
 ```
 
+In folder-based templates, values are HTML-escaped in `body.html` and inserted as plain text in `subject.txt`.
+
+:::caution
+In `body.html`, use variables only in HTML text or quoted attributes, as in the example above. Don't use them inside `<script>` or `<style>`: escaped values aren't decoded there, so a URL such as `${link}` stops working. To add Gmail actions, use microdata instead of JSON-LD.
+:::
+
 # Postmark Integration
 
 Alternatively, you can use postmark's native integration and leverage postmark's templates. To do so, you need to:
