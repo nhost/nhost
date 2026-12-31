@@ -46,7 +46,7 @@ func TestServeRouter_SupportedRoutesDoNotHitProxy(t *testing.T) {
 	))
 	defer upstream.Close()
 
-	proxy, err := hasuraproxy.New(upstream.URL, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream.URL, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("hasuraproxy.New: %v", err)
 	}
@@ -121,7 +121,7 @@ func TestServeRouter_UnsupportedRoutesProxiedToHasura(t *testing.T) {
 	))
 	defer upstream.Close()
 
-	proxy, err := hasuraproxy.New(upstream.URL, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream.URL, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("hasuraproxy.New: %v", err)
 	}
@@ -236,11 +236,30 @@ func TestServeRouter_RoutesListed(t *testing.T) {
 func TestDefinition_ProxyAndRequestLimits(t *testing.T) {
 	t.Parallel()
 
+	for _, tt := range []struct{ name, base string }{
+		{"root", ""},
+		{"service path", "/graphql"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			testProxyAndRequestLimits(t, tt.base)
+		})
+	}
+}
+
+func testProxyAndRequestLimits(t *testing.T, basePath string) {
+	t.Helper()
+
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Only echo complete bodies. The capped fallback may abort the upstream read.
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
 			return
+		}
+
+		if r.URL.Path != "/v1/metadata" && r.URL.Path != "/v2/query" {
+			t.Errorf("unexpected Hasura path %q", r.URL.Path)
 		}
 
 		w.WriteHeader(http.StatusAccepted)
@@ -251,6 +270,7 @@ func TestDefinition_ProxyAndRequestLimits(t *testing.T) {
 	}))
 	t.Cleanup(upstream.Close)
 	cfg := testConfig(t)
+	cfg.BasePath = basePath
 	cfg.AdminSecret = routerTestAdminSecret
 	cfg.HasuraUpstreamURL = upstream.URL
 	cfg.GraphQLRequestBodyLimitBytes = 64
@@ -299,7 +319,7 @@ func TestDefinition_ProxyAndRequestLimits(t *testing.T) {
 			req := httptest.NewRequestWithContext(
 				t.Context(),
 				http.MethodPost,
-				tc.path,
+				basePath+tc.path,
 				strings.NewReader(tc.body),
 			)
 			req.Header.Set("Content-Type", "application/json")

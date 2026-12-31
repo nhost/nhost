@@ -21,12 +21,12 @@ import (
 
 const waitLimit = 10 * time.Second
 
-// serveRoutes mounts Auth like the standalone command and requires a clean stop.
+// serveRoutes mounts Auth at its configured base path and requires a clean stop.
 func serveRoutes(t *testing.T, cfg server.Config) string {
 	t.Helper()
 
 	def := server.Definition(cfg)
-	def.Patterns = []string{"/"}
+	def.Patterns = []string{cfg.BasePath + "/"}
 	logs := boundAddress{Handler: slog.DiscardHandler, addr: make(chan string, 1)}
 	opts := serve.Options{Logger: slog.New(logs), ShutdownTimeout: time.Second}
 	ctx, cancel := context.WithCancel(t.Context())

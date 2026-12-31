@@ -14,7 +14,7 @@ import (
 func TestRouterExposesRetryAfter(t *testing.T) {
 	t.Parallel()
 
-	matcher, _, err := validatePrefix("")
+	matcher, _, err := validatePrefix("", "")
 	checkError(t, err)
 
 	router, _, err := newRouter(matcher, new(controller.JWTGetter), slog.New(slog.DiscardHandler))

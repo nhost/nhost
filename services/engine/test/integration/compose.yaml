@@ -1,0 +1,131 @@
+x-database: &database ${DATABASE_URL:?}
+x-hasura: &hasura
+  HASURA_GRAPHQL_DATABASE_URL: *database
+  HASURA_GRAPHQL_ADMIN_SECRET: ${ADMIN_SECRET:?}
+  HASURA_GRAPHQL_JWT_SECRET: ${JWT_SECRET:?}
+
+x-service-settings: &service-settings
+  AUTH_ENCRYPTION_KEY: ${AUTH_KEY:?}
+  AUTH_JWT_CUSTOM_CLAIMS: '{"account-id":"id"}'
+  AUTH_API_PREFIX: /v1
+  AUTH_CLIENT_URL: http://localhost:3000
+  AUTH_SERVER_URL: http://auth.localhost/v1
+  AUTH_EMAIL_SIGNIN_EMAIL_VERIFIED_REQUIRED: 'false'
+  AUTH_PASSWORD_HIBP_ENABLED: 'false'
+  AUTH_GRAVATAR_ENABLED: 'false'
+  AUTH_CONCEAL_ERRORS: 'false'
+  AUTH_USER_DEFAULT_ALLOWED_ROLES: user,me
+  AUTH_USER_DEFAULT_ROLE: user
+  AUTH_RATE_LIMIT_ENABLE: 'false'
+  CONSTELLATION_JWT_SECRET: ${JWT_SECRET:?}
+  CONSTELLATION_METADATA_DATABASE_URL: *database
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 1s
+      retries: 60
+
+  hasura:
+    image: nhost/graphql-engine:v2.48.10-ce
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      <<: *hasura
+      HASURA_GRAPHQL_ENABLE_TELEMETRY: 'false'
+      HASURA_GRAPHQL_UNAUTHORIZED_ROLE: public
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8080/healthz]
+      interval: 1s
+      retries: 90
+
+  minio:
+    image: nhost/minio:RELEASE.2025-02-28T09-55-16Z
+    entrypoint: [/bin/sh, -c]
+    command: ['mkdir -p /data/nhost && exec /usr/bin/minio server /data']
+    environment:
+      MINIO_ROOT_USER: ${S3_USER:?}
+      MINIO_ROOT_PASSWORD: ${S3_PASSWORD:?}
+
+  engine:
+    image: ${ENGINE_IMAGE:?}
+    command: [serve]
+    user: ${ENGINE_USER:-}
+    stop_grace_period: 40s
+    depends_on:
+      hasura: {condition: service_healthy}
+      minio: {condition: service_started}
+    ports: ['127.0.0.1::8000']
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8000/auth/healthz]
+      interval: 1s
+      retries: 90
+    environment:
+      <<: *service-settings
+      ENGINE_ADMIN_SECRET: ${ADMIN_SECRET:?}
+      ENGINE_HASURA_URL: http://hasura:8080
+      HASURA_GRAPHQL_DATABASE_URL: *database
+      ENGINE_SHUTDOWN_TIMEOUT: ${IT_SHUTDOWN_TIMEOUT:-30s}
+      ENGINE_SHUTDOWN_CLEANUP_RESERVE: ${IT_CLEANUP_RESERVE:-5s}
+      ENGINE_BIND: ':8000'
+      ENGINE_METRICS_ENABLED: 'true'
+      AUTH_DATABASE_URL: *database
+      AUTH_MIGRATIONS_DATABASE_URL: *database
+      AUTH_JWT_SECRET: ${JWT_SECRET:?}
+      STORAGE_MIGRATIONS_DATABASE_URL: *database
+      STORAGE_POSTGRES_MIGRATIONS: '1'
+      STORAGE_HASURA_METADATA: '1'
+      STORAGE_PUBLIC_URL: http://storage.localhost
+      STORAGE_S3_ACCESS_KEY: ${S3_USER:?}
+      STORAGE_S3_SECRET_KEY: ${S3_PASSWORD:?}
+      STORAGE_S3_BUCKET: nhost
+      STORAGE_S3_ENDPOINT: http://minio:9000
+
+  auth:
+    profiles: [standalone]
+    image: ${AUTH_IMAGE:-auth}
+    command: [serve, --port, '8000']
+    ports: ['127.0.0.1::8000']
+    environment: &standalone-env
+      <<: [*hasura, *service-settings]
+      POSTGRES_MIGRATIONS_SOURCE: *database
+      POSTGRES_MIGRATIONS_CONNECTION: *database
+      POSTGRES_MIGRATIONS: '1'
+      HASURA_METADATA: '1'
+      PUBLIC_URL: http://storage.localhost
+      S3_ACCESS_KEY: ${S3_USER:?}
+      S3_SECRET_KEY: ${S3_PASSWORD:?}
+      S3_BUCKET: nhost
+      S3_ENDPOINT: http://minio:9000
+      HASURA_ENDPOINT: http://hasura:8080/v1
+      HASURA_GRAPHQL_GRAPHQL_URL: http://hasura:8080/v1/graphql
+      CONSTELLATION_ADMIN_SECRET: ${ADMIN_SECRET:?}
+      CONSTELLATION_HASURA_UPSTREAM_URL: http://hasura:8080/
+
+  storage:
+    profiles: [standalone]
+    image: ${STORAGE_IMAGE:-storage}
+    command: [serve]
+    ports: ['127.0.0.1::8000']
+    environment: *standalone-env
+
+  constellation:
+    profiles: [standalone]
+    image: ${CONSTELLATION_IMAGE:-constellation}
+    command: [serve]
+    ports: ['127.0.0.1::8000']
+    environment: *standalone-env
+
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --providers.file.filename=/routes.yaml
+      - --entrypoints.web.address=:80
+    volumes: ['./traefik.yaml:/routes.yaml:ro']
+    ports: ['127.0.0.1::80']

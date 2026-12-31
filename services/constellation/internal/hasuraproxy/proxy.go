@@ -22,7 +22,7 @@ var (
 )
 
 // New constructs a reverse proxy for forwarding Hasura compatibility requests.
-func New(rawURL string, logger *slog.Logger) (*httputil.ReverseProxy, error) {
+func New(rawURL, basePath string, logger *slog.Logger) (*httputil.ReverseProxy, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -60,6 +60,9 @@ func New(rawURL string, logger *slog.Logger) (*httputil.ReverseProxy, error) {
 		xForwardedProto := headerValues(req.In.Header, "X-Forwarded-Proto")
 		inboundRawQuery := req.In.URL.RawQuery
 
+		// Hasura serves from its own root. Adjust only the outbound request.
+		req.Out.URL.Path = strings.TrimPrefix(req.Out.URL.Path, basePath)
+		req.Out.URL.RawPath = strings.TrimPrefix(req.Out.URL.RawPath, basePath)
 		req.SetURL(target)
 		req.Out.Host = target.Host
 		req.Out.URL.RawQuery = joinRawQuery(target.RawQuery, inboundRawQuery)

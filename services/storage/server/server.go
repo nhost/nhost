@@ -19,10 +19,13 @@ import (
 )
 
 // Config contains the resolved Storage settings, independent of its listener.
-// APIRootPrefix is registered in its canonical form, cleaned and without a
-// trailing slash, which is also the form presigned URLs use. PublicURL is the
-// public base URL for those links and is used as provided.
+// API routes use BasePath followed by APIRootPrefix, cleaned and without a
+// trailing slash. Presigned URLs use PublicURL as provided followed by the
+// same canonical API prefix, without adding BasePath.
 type Config struct {
+	// BasePath prefixes every route, including /healthz, but not public links.
+	// The engine sets it to "/storage". Standalone Storage leaves it empty.
+	BasePath                 string
 	PublicURL                string
 	APIRootPrefix            string
 	HasuraEndpoint           string
@@ -99,7 +102,7 @@ func build(ctx context.Context, cfg Config, logger *slog.Logger) (*serve.Service
 		cfg.PublicURL, prefix, cfg.HasuraAdminSecret,
 		md, content, transformer, av, logger,
 	)
-	registerHandlers(router, ctrl, prefix, validator)
+	registerHandlers(router, ctrl, cfg.BasePath+prefix, validator)
 
 	return &serve.Service{
 		Handler: router,

@@ -29,6 +29,11 @@ var errPollInterval = errors.New("must be >= 0 (0 uses the default)")
 // Config contains the resolved service settings. An empty MetadataDatabaseURL
 // selects file metadata. An empty HasuraUpstreamURL disables the proxy.
 type Config struct {
+	// BasePath is the engine's service path. Standalone serving uses the root.
+	BasePath string
+	// PlaygroundOmitBasePath reports whether the browser reaches GraphQL without
+	// BasePath. If nil, the playground always includes BasePath.
+	PlaygroundOmitBasePath           func(*http.Request) bool
 	MetadataPath                     string
 	MetadataDatabaseURL              string
 	AdminSecret                      string
@@ -166,7 +171,7 @@ func newController(
 	// A single proxy serves both unhandled paths and unsupported metadata operations.
 	var hasuraProxy http.Handler
 	if cfg.HasuraUpstreamURL != "" {
-		proxy, err := hasuraproxy.New(cfg.HasuraUpstreamURL, logger)
+		proxy, err := hasuraproxy.New(cfg.HasuraUpstreamURL, cfg.BasePath, logger)
 		if err != nil {
 			return nil, nil, fmt.Errorf("invalid %s: %w", flagHasuraUpstreamURL, err)
 		}

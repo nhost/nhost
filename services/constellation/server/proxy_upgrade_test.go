@@ -173,12 +173,13 @@ func TestSharedProxyShutdownUnblocksWriteAfterHalfClose(t *testing.T) {
 	t.Cleanup(upstream.Close)
 
 	def := server.Definition(server.Config{
+		BasePath:     "/graphql",
 		MetadataPath: sqliteMetadata(t), AdminSecret: nativeAdmin,
 		JWTSecret:         "{\"type\":\"HS256\",\"key\":\"test-jwt-secret-32-bytes-long-1234\"}",
 		HasuraUpstreamURL: upstream.URL, HasuraProxyRequestBodyLimitBytes: 1024,
 		GraphQLRequestBodyLimitBytes: 1024,
 	})
-	def.Patterns = []string{"/"}
+	def.Patterns = []string{"/graphql/"}
 
 	addr, stop := runTestListener(t, func(ctx context.Context, logger *slog.Logger) error {
 		return serve.Run(ctx, &http.Server{Addr: "127.0.0.1:0"}, serve.Options{
@@ -199,7 +200,7 @@ func TestSharedProxyShutdownUnblocksWriteAfterHalfClose(t *testing.T) {
 
 	if _, err := fmt.Fprintf(
 		conn,
-		"GET /apis/upgrade HTTP/1.1\r\nHost: %s\r\nConnection: Upgrade\r\nUpgrade: test-stream\r\n\r\n",
+		"GET /graphql/apis/upgrade HTTP/1.1\r\nHost: %s\r\nConnection: Upgrade\r\nUpgrade: test-stream\r\n\r\n",
 		"graphql.example.test",
 	); err != nil {
 		t.Fatal(err)

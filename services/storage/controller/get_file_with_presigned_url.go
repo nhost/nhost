@@ -201,6 +201,7 @@ func (ctrl *Controller) GetFileWithPresignedURL( //nolint:ireturn
 	}
 
 	processedFile, apiErr := ctrl.processFileToDownload(
+		ctx,
 		downloadFunc,
 		fileMetadata,
 		fmt.Sprintf("max-age=%d", expires),

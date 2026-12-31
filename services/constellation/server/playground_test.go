@@ -26,13 +26,35 @@ var playgroundEndpointPattern = regexp.MustCompile(
 func TestPlaygroundRenderedEndpoint(t *testing.T) {
 	t.Parallel()
 
-	cfg := server.Config{
-		MetadataPath:                 sqliteMetadata(t),
-		AdminSecret:                  playgroundAdminSecret,
-		JWTSecret:                    `{"type":"HS256","key":"test-jwt-secret-32-bytes-long-1234"}`,
-		GraphQLRequestBodyLimitBytes: 1024,
-		EnablePlayground:             true,
+	tests := []struct {
+		name, basePath string
+		omitBasePath   func(*http.Request) bool
+		want           string
+	}{
+		{"standalone", "", nil, "/v1/graphql"},
+		{"mounted", "/graphql", nil, "/graphql/v1/graphql"},
+		{"public", "/graphql", func(*http.Request) bool { return true }, "/v1/graphql"},
 	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			cfg := server.Config{
+				BasePath:                     tt.basePath,
+				PlaygroundOmitBasePath:       tt.omitBasePath,
+				MetadataPath:                 sqliteMetadata(t),
+				AdminSecret:                  playgroundAdminSecret,
+				JWTSecret:                    `{"type":"HS256","key":"test-jwt-secret-32-bytes-long-1234"}`,
+				GraphQLRequestBodyLimitBytes: 1024,
+				EnablePlayground:             true,
+			}
+			checkPlaygroundEndpoint(t, cfg, tt.want)
+		})
+	}
+}
+
+func checkPlaygroundEndpoint(t *testing.T, cfg server.Config, want string) {
+	t.Helper()
+
 	run := func(ctx context.Context, logger *slog.Logger) error {
 		return runStandaloneTestServer(
 			ctx,
@@ -49,9 +71,9 @@ func TestPlaygroundRenderedEndpoint(t *testing.T) {
 	}
 	t.Cleanup(client.CloseIdleConnections)
 
-	status, page := playgroundRequest(t, client, http.MethodGet, origin+"/", "")
+	status, page := playgroundRequest(t, client, http.MethodGet, origin+cfg.BasePath+"/", "")
 	if status != http.StatusOK {
-		t.Fatalf("GET / = %d; want 200 without redirect", status)
+		t.Fatalf("GET playground = %d; want 200 without redirect", status)
 	}
 
 	match := playgroundEndpointPattern.FindSubmatch(page)
@@ -64,8 +86,13 @@ func TestPlaygroundRenderedEndpoint(t *testing.T) {
 		t.Fatalf("decoding playground endpoint: %v", err)
 	}
 
-	if endpoint != "/v1/graphql" {
-		t.Errorf("rendered endpoint = %q; want /v1/graphql", endpoint)
+	if endpoint != want {
+		t.Fatalf("rendered endpoint = %q; want %q", endpoint, want)
+	}
+
+	// A proxy restores the mount before forwarding the browser's request.
+	if cfg.PlaygroundOmitBasePath != nil {
+		endpoint = cfg.BasePath + endpoint
 	}
 
 	status, body := playgroundRequest(

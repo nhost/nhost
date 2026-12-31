@@ -35,7 +35,7 @@ jobs:
 
           VALID_TYPES="feat|fix|chore|release"
           VALID_PKGS="ai|auth|ci|cli|codegen|constellation|dashboard|deps|docs|"
-          VALID_PKGS+="examples|functions|ghactivity|govulncheck-wrapper|"
+          VALID_PKGS+="engine|examples|functions|ghactivity|govulncheck-wrapper|"
           VALID_PKGS+="internal\/lib|landing|mcp|nhost-js|nixops|"
           VALID_PKGS+="postgres|storage|observability|stripe-graphql-js|"
           VALID_PKGS+="templates"
@@ -54,7 +54,7 @@ jobs:
             echo ""
             echo "Valid PKGs:"
             echo "  - ai, auth, ci, cli, codegen, constellation, dashboard,"
-            echo "  - deps, docs, examples, functions,"
+            echo "  - deps, docs, engine, examples, functions,"
             echo "  - ghactivity, govulncheck-wrapper, landing, mcp, nhost-js,"
             echo "  - nixops, postgres, storage, observability, internal/lib,"
             echo "  - stripe-graphql-js, templates"
@@ -79,6 +79,11 @@ jobs:
               || context.sha;
             const THIS_CHECK_NAME = 'ci: final status check';
             const SAFE_TO_TEST = '.github/workflows/ci_safe_to_test.yaml';
+
+            const ADVISORY = new Set([
+              SAFE_TO_TEST,
+              '.github/workflows/engine_integration.yaml',
+            ]);
 
             const POLL_INTERVAL_S = 30;
             // After all currently-known checks are complete, wait this long
@@ -128,10 +133,10 @@ jobs:
               }
             }
 
-            // Ignore 'ci: safe to test' runs: a failed approval leaves the
-            // gated checks red anyway, and a later label never supersedes it.
+            // Exclude advisory suites before counting pending or failed checks.
+            // A failed approval still leaves the gated checks red.
             const workflowSuites = new Set();
-            const safeToTestSuites = new Set();
+            const advisorySuites = new Set();
 
             async function loadSuites(checkRuns) {
               const known = checkRuns.every(
@@ -144,8 +149,8 @@ jobs:
               );
               for (const r of runs) {
                 workflowSuites.add(r.check_suite_id);
-                if (r.path.split('@')[0] === SAFE_TO_TEST) {
-                  safeToTestSuites.add(r.check_suite_id);
+                if (ADVISORY.has(r.path.split('@')[0])) {
+                  advisorySuites.add(r.check_suite_id);
                 }
               }
             }
@@ -170,7 +175,7 @@ jobs:
               const others = allRuns.filter((r) => r.name !== THIS_CHECK_NAME);
               await loadSuites(others);
               return others.filter(
-                (r) => !safeToTestSuites.has(r.check_suite?.id),
+                (r) => !advisorySuites.has(r.check_suite?.id),
               );
             }
 

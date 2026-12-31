@@ -1,9 +1,48 @@
 package cmd
 
 import (
+	"fmt"
+
+	"github.com/nhost/nhost/internal/lib/clienv"
 	"github.com/nhost/nhost/services/auth/go/server"
 	"github.com/urfave/cli/v3"
 )
+
+// ConfigFromEnv loads Auth's service settings and reports which variables supplied them.
+// The engine supplies the Hasura URL and admin secret.
+func ConfigFromEnv() (server.Config, []string, error) {
+	command := CommandServe()
+
+	for _, flag := range command.Flags {
+		f, ok := flag.(*cli.StringFlag)
+		if !ok {
+			continue
+		}
+
+		switch f.Name {
+		case flagPostgresConnection:
+			f.Sources = cli.EnvVars("AUTH_DATABASE_URL")
+		case flagPostgresMigrationsConnection:
+			f.Sources = cli.EnvVars("AUTH_MIGRATIONS_DATABASE_URL")
+		case flagHasuraGraphqlJWTSecret:
+			f.Sources = cli.EnvVars("AUTH_JWT_SECRET")
+		default:
+			continue
+		}
+
+		f.Required = true
+	}
+
+	names, err := clienv.Load(
+		command, flagPort, flagDebug, flagLogFormatTEXT,
+		flagGraphqlURL, flagHasuraAdminSecret,
+	)
+	if err != nil {
+		return server.Config{}, nil, fmt.Errorf("loading Auth config: %w", err)
+	}
+
+	return configFromCommand(command), names, nil
+}
 
 // configFromCommand snapshots service settings after CLI and environment resolution.
 //
@@ -11,6 +50,7 @@ import (
 func configFromCommand(cmd *cli.Command) server.Config {
 	return server.Config{
 		Version:       cmd.Root().Version,
+		BasePath:      "",
 		APIPrefix:     cmd.String(flagAPIPrefix),
 		EncryptionKey: cmd.String(flagEncryptionKey),
 		Postgres: server.PostgresConfig{

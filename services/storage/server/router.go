@@ -18,6 +18,8 @@ import (
 	"github.com/nhost/nhost/services/storage/middleware/securityheaders"
 )
 
+var errRelativePrefix = errors.New("nonempty prefix must start with a slash")
+
 func getCORSOptions(cfg Config) oapimw.CORSOptions {
 	return oapimw.CORSOptions{
 		AllowOriginFunc:  nil,
@@ -76,18 +78,24 @@ func configureMiddleware(ctx context.Context, cfg Config, router *gin.Engine, lo
 	}
 }
 
-// newRouter builds the Gin router and OpenAPI request validator for the API
-// root prefix, compiling the request matcher once. It returns the canonical
-// prefix the API routes are registered under. Gin cleans each route before
-// registering it, so the OpenAPI matcher, route registration and presigned
-// URLs all use that same form. Only prefixes Gin or the OpenAPI router reject
-// at construction produce a prefix error naming the configured value. Some
-// accepted prefixes (such as /a%20b) are registered but unreachable due to
-// inherited Gin behavior. A failure in the embedded schema is a schema error.
+// newRouter builds the Gin router and compiles the OpenAPI request matcher.
+// The matcher and API routes use cfg.BasePath plus the canonical API prefix.
+// The health check lives at cfg.BasePath + "/healthz". The returned prefix
+// omits cfg.BasePath because ingress adds the service path to requests for
+// presigned URLs.
+//
+// With a nonempty cfg.BasePath, the canonical prefix must be absolute or empty.
+// Prefix errors name the configured value. Some accepted prefixes (such as
+// /a%20b) are registered but unreachable due to inherited Gin behavior.
+// A failure in the embedded schema is a schema error.
 func newRouter(
 	ctx context.Context, cfg Config, logger *slog.Logger,
 ) (*gin.Engine, api.MiddlewareFunc, string, error) {
 	prefix := oapi.CanonicalPrefix(cfg.APIRootPrefix)
+	if cfg.BasePath != "" && prefix != "" && prefix[0] != '/' {
+		return nil, nil, "", prefixError(cfg.APIRootPrefix, errRelativePrefix)
+	}
+
 	if err := oapi.CheckGinPrefix(prefix); err != nil {
 		return nil, nil, "", prefixError(cfg.APIRootPrefix, err)
 	}
@@ -100,7 +108,7 @@ func newRouter(
 	//nolint:contextcheck // Middleware uses the request context, not the build context.
 	router, mw, err := oapi.NewRouter(
 		swagger,
-		prefix,
+		cfg.BasePath+prefix,
 		middleware.AuthenticationFunc(cfg.HasuraAdminSecret),
 		getCORSOptions(cfg),
 		logger,
@@ -117,7 +125,7 @@ func newRouter(
 		return nil, nil, "", fmt.Errorf("embedded OpenAPI schema: %w", err)
 	}
 
-	router.GET("/healthz", func(c *gin.Context) {
+	router.GET(cfg.BasePath+"/healthz", func(c *gin.Context) {
 		c.String(http.StatusOK, "ok")
 	})
 

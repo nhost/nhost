@@ -28,17 +28,20 @@ func TestDefinitionRoutes(t *testing.T) {
 	t.Parallel()
 
 	// served is the path prefix used by the health and version requests below.
-	for _, tt := range []struct{ name, prefix, served string }{
-		{"empty", "", ""},
-		{"prefixed", "/v1", "/v1"},
-		{"colon prefix", "/v1:beta", "/v1:beta"},
-		{"trailing slash", "/v1/", "/v1"},
-		{"dot segments", "/x/../v1", "/v1"},
+	for _, tt := range []struct{ name, prefix, base, served string }{
+		{"empty", "", "", ""},
+		{"prefixed", "/v1", "", "/v1"},
+		{"colon prefix", "/v1:beta", "", "/v1:beta"},
+		{"trailing slash", "/v1/", "", "/v1"},
+		{"dot segments", "/x/../v1", "", "/v1"},
+		{"service path", "/v1/", "/auth", "/auth/v1"},
+		{"service path without API prefix", "", "/auth", "/auth"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			cfg := testConfig(t, tt.prefix)
+			cfg.BasePath = tt.base
 
 			base := serveRoutes(t, cfg)
 			client := &http.Client{
@@ -54,7 +57,7 @@ func TestDefinitionRoutes(t *testing.T) {
 				rootHealth = `{"status":"ok"}`
 			}
 
-			checkHealth(t, client, base, rootHealth)
+			checkHealth(t, client, base+tt.base, rootHealth)
 
 			if tt.prefix != "" {
 				checkHealth(t, client, apiRoot, `"OK"`)
@@ -85,14 +88,16 @@ func TestDefinitionRoutes(t *testing.T) {
 func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 	t.Parallel()
 
-	for _, tt := range []struct{ name, apiPrefix string }{
-		{"canonical", "/v1"},
-		{"trailing slash", "/v1/"},
+	for _, tt := range []struct{ name, apiPrefix, basePath string }{
+		{"canonical", "/v1", ""},
+		{"trailing slash", "/v1/", ""},
+		{"service path", "/v1/", "/auth"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			cfg := testConfig(t, tt.apiPrefix)
+			cfg.BasePath = tt.basePath
 			cfg.TurnstileSecret = "fixture-turnstile"
 			cfg.RateLimit.Enabled = true
 			// Every enabled bucket needs an interval; only the global one is exercised.
@@ -101,7 +106,7 @@ func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 			cfg.RateLimit.Email, cfg.RateLimit.SMS, cfg.RateLimit.BruteForce = other, other, other
 			cfg.RateLimit.Signups, cfg.RateLimit.OAuth2Server = other, other
 
-			base := serveRoutes(t, cfg)
+			base := serveRoutes(t, cfg) + cfg.BasePath
 			client := &http.Client{
 				Timeout: waitLimit,
 			}
@@ -128,21 +133,23 @@ func TestTurnstileRunsBeforeRateLimiting(t *testing.T) {
 func TestDefinitionEndpointRateLimiting(t *testing.T) {
 	t.Parallel()
 
-	for _, tt := range []struct{ name, apiPrefix string }{
-		{"canonical", "/v1"},
-		{"trailing slash", "/v1/"},
+	for _, tt := range []struct{ name, apiPrefix, basePath string }{
+		{"canonical", "/v1", ""},
+		{"trailing slash", "/v1/", ""},
+		{"service path", "/v1/", "/auth"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			cfg := testConfig(t, tt.apiPrefix)
+			cfg.BasePath = tt.basePath
 			cfg.RateLimit.Enabled = true // No Memcached server or Turnstile secret.
 			roomy := server.RateLimitBucket{Burst: 100, Interval: time.Minute}
 			cfg.RateLimit.Global, cfg.RateLimit.Email, cfg.RateLimit.SMS = roomy, roomy, roomy
 			cfg.RateLimit.Signups, cfg.RateLimit.OAuth2Server = roomy, roomy
 			cfg.RateLimit.BruteForce = server.RateLimitBucket{Burst: 1, Interval: time.Minute}
 
-			base := serveRoutes(t, cfg) + "/v1"
+			base := serveRoutes(t, cfg) + cfg.BasePath + "/v1"
 			client := &http.Client{
 				CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 				Timeout:       waitLimit,

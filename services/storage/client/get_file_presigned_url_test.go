@@ -54,7 +54,7 @@ func TestGetFilePresignedURL(t *testing.T) {
 			expectedStatusCode: http.StatusOK,
 			expected: &client.PresignedURLResponse{
 				Expiration: 30,
-				Url:        "http://localhost:8000/v1/files/.*/presignedurl/content?.*",
+				Url:        `http://localhost:8000/v1/files/.*/presignedurl/contents\?.*`,
 			},
 			expectedHeaders: http.Header{
 				"Content-Length": {"470"},
@@ -71,7 +71,7 @@ func TestGetFilePresignedURL(t *testing.T) {
 			expectedStatusCode: http.StatusOK,
 			expected: &client.PresignedURLResponse{
 				Expiration: 30,
-				Url:        "http://localhost:8000/v1/files/.*/presignedurl/content?.*",
+				Url:        `http://localhost:8000/v1/files/.*/presignedurl/contents\?.*`,
 			},
 			expectedHeaders: http.Header{
 				"Content-Length": {"470"},

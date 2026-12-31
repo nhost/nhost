@@ -193,7 +193,7 @@ func (ctrl *Controller) getFileMetadataHeaders( //nolint:ireturn
 		var object io.ReadCloser
 
 		object, fileMetadata.Size, apiErr = ctrl.manipulateImage(
-			download.Body, uint64(fileMetadata.Size), opts, //nolint:gosec
+			ctx, download.Body, uint64(fileMetadata.Size), opts, //nolint:gosec
 		)
 		if apiErr != nil {
 			return nil, apiErr

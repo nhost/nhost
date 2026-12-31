@@ -11,9 +11,11 @@ import (
 	"net"
 	"net/http"
 	_ "net/http/pprof" //nolint:gosec // pprof is gated behind a CLI flag
+	"net/url"
 	"os"
 	"time"
 
+	"github.com/nhost/nhost/internal/lib/clienv"
 	serveutil "github.com/nhost/nhost/internal/lib/serve"
 	"github.com/nhost/nhost/services/constellation/controller"
 	"github.com/nhost/nhost/services/constellation/server"
@@ -63,7 +65,12 @@ const (
 	shutdownTimeout          = 30 * time.Second
 )
 
-var errFlagMustBeGreaterThanZero = errors.New("must be greater than 0")
+var (
+	errFlagMustBeGreaterThanZero = errors.New("must be greater than 0")
+	errInvalidUpstream           = errors.New(
+		"CONSTELLATION_HASURA_UPSTREAM_URL must be an absolute HTTP or HTTPS URL",
+	)
+)
 
 func generalFlags() []cli.Flag {
 	return []cli.Flag{
@@ -269,8 +276,40 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
+// ConfigFromEnv loads Constellation's service settings for the engine and reports
+// which variables supplied them. An explicit empty upstream disables the proxy.
+// The engine supplies the admin secret.
+func ConfigFromEnv(defaultUpstream string) (server.Config, []string, error) {
+	command := CommandServe()
+
+	names, err := clienv.Load(
+		command, flagBindAddress, flagDebug, flagLogFormatTEXT, flagProfileAddress,
+		flagAdminSecret, flagHTTPReadTimeout, flagHTTPWriteTimeout, flagHTTPIdleTimeout,
+	)
+	if err != nil {
+		return server.Config{}, nil, fmt.Errorf("loading Constellation config: %w", err)
+	}
+
+	cfg := serviceConfig(command)
+	if !command.IsSet(flagHasuraUpstreamURL) {
+		cfg.HasuraUpstreamURL = defaultUpstream
+	} else if cfg.HasuraUpstreamURL != "" {
+		// The proxy's validation error includes the supplied URL.
+		u, err := url.Parse(cfg.HasuraUpstreamURL)
+		if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+			return server.Config{}, nil, fmt.Errorf(
+				"loading Constellation config: %w",
+				errInvalidUpstream,
+			)
+		}
+	}
+
+	return cfg, names, nil
+}
+
 func serviceConfig(cmd *cli.Command) server.Config {
 	return server.Config{
+		BasePath:                         "",
 		MetadataPath:                     cmd.String(flagMetadataPath),
 		MetadataDatabaseURL:              cmd.String(flagMetadataDatabaseURL),
 		AdminSecret:                      cmd.String(flagAdminSecret),
@@ -279,6 +318,7 @@ func serviceConfig(cmd *cli.Command) server.Config {
 		SubscriptionPollInterval:         cmd.Duration(flagSubscriptionPollInterval),
 		DevMode:                          cmd.Bool(flagDevMode),
 		EnablePlayground:                 cmd.Bool(flagEnablePlayground),
+		PlaygroundOmitBasePath:           nil,
 		CORSAllowedOrigins:               cmd.StringSlice(flagCORSAllowedOrigins),
 		GraphQLRequestBodyLimitBytes:     cmd.Int64(flagGraphQLRequestBodyLimitBytes),
 		HasuraUpstreamURL:                cmd.String(flagHasuraUpstreamURL),

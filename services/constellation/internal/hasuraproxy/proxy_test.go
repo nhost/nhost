@@ -19,7 +19,7 @@ func TestNewRejectsInvalidURL(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 
 	for _, raw := range []string{"", "not-a-url", "/relative/only", "ftp://hasura:8080"} {
-		if _, err := hasuraproxy.New(raw, logger); err == nil {
+		if _, err := hasuraproxy.New(raw, "", logger); err == nil {
 			t.Errorf("New(%q) = nil error; want error", raw)
 		}
 	}
@@ -47,7 +47,7 @@ func TestNewForwardsRequest(t *testing.T) {
 	))
 	defer upstream.Close()
 
-	proxy, err := hasuraproxy.New(upstream.URL, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream.URL, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("New error: %v", err)
 	}
@@ -112,11 +112,12 @@ func TestNewPreservesRawQuery(t *testing.T) {
 		inboundRawQuery = "ok=1&bad=%zz&next=2"
 	)
 
-	var gotRawQuery string
+	var gotRawQuery, gotPath string
 
 	upstream := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			gotRawQuery = r.URL.RawQuery
+			gotPath = r.URL.EscapedPath()
 
 			w.WriteHeader(http.StatusNoContent)
 		},
@@ -124,7 +125,8 @@ func TestNewPreservesRawQuery(t *testing.T) {
 	defer upstream.Close()
 
 	proxy, err := hasuraproxy.New(
-		upstream.URL+"?"+targetRawQuery,
+		upstream.URL+"/backend?"+targetRawQuery,
+		"/graphql",
 		slog.New(slog.DiscardHandler),
 	)
 	if err != nil {
@@ -135,7 +137,7 @@ func TestNewPreservesRawQuery(t *testing.T) {
 	defer front.Close()
 
 	req, err := http.NewRequestWithContext(
-		context.Background(), http.MethodGet, front.URL+"/v1/metadata", nil,
+		context.Background(), http.MethodGet, front.URL+"/graphql/v1/metadata%2Fnext", nil,
 	)
 	if err != nil {
 		t.Fatalf("building request: %v", err)
@@ -151,6 +153,10 @@ func TestNewPreservesRawQuery(t *testing.T) {
 
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("status = %d; want %d", resp.StatusCode, http.StatusNoContent)
+	}
+
+	if gotPath != "/backend/v1/metadata%2Fnext" {
+		t.Errorf("outbound escaped path = %q", gotPath)
 	}
 
 	wantRawQuery := targetRawQuery + "&" + inboundRawQuery
@@ -192,7 +198,7 @@ func TestNewPreservesForwardedHeaders(t *testing.T) {
 	))
 	defer upstream.Close()
 
-	proxy, err := hasuraproxy.New(upstream.URL, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream.URL, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("New error: %v", err)
 	}
@@ -259,7 +265,7 @@ func TestNewReturns413OnOversizedBody(t *testing.T) {
 	))
 	defer upstream.Close()
 
-	proxy, err := hasuraproxy.New(upstream.URL, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream.URL, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -344,7 +350,7 @@ func TestNewStripsUpstreamCORSHeaders(t *testing.T) {
 	))
 	defer upstream.Close()
 
-	proxy, err := hasuraproxy.New(upstream.URL, slog.New(slog.DiscardHandler))
+	proxy, err := hasuraproxy.New(upstream.URL, "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
