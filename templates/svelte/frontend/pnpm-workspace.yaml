@@ -4,7 +4,9 @@ allowBuilds: {}
 minimumReleaseAgeExclude:
   - "@sveltejs/adapter-vercel@7.0.5"
   - "@sveltejs/kit@3.4.0"
-# adapter-vercel's file tracer pulls in node-pre-gyp, which still asks for
-# tar 7. Every tar 7 release has advisories fixed only in tar 8.
+# adapter-vercel's file tracer still asks for glob 14, and pulls in node-pre-gyp,
+# which still asks for tar 7. Both have advisories fixed only in the next major.
 overrides:
   "@mapbox/node-pre-gyp>tar": ^8.0.2
+  # GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3
+  "@vercel/nft>glob": ^15.0.14
