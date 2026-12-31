@@ -261,7 +261,9 @@ async function rebuildContext(functionsPath) {
     ],
   });
 
-  await ctx.rebuild();
+  // Keep going when the build fails (the plugin above logs the errors), so that
+  // watch() picks up the fix without a restart.
+  await ctx.rebuild().catch(() => {});
   await ctx.watch();
   buildContext = ctx;
 }
