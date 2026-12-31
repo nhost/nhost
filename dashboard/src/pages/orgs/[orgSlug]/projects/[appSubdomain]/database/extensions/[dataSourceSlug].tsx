@@ -19,7 +19,7 @@ DatabaseExtensionsPage.getLayout = function getLayout(page: ReactElement) {
       <ProjectScope>
         <DatabaseArea>
           <div className="flex h-full">
-            <div className="box flex w-full flex-auto flex-col overflow-y-auto">
+            <div className="box relative flex w-full flex-auto flex-col overflow-y-auto">
               {page}
             </div>
           </div>

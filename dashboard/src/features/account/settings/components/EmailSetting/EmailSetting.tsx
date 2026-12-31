@@ -182,7 +182,7 @@ export default function EmailSetting() {
               type="email"
               spellCheck={false}
               autoCapitalize="none"
-              containerClassName="w-full sm:w-96"
+              containerClassName="w-full max-w-sm"
             />
           </SettingsCardHeader>
         </form>

@@ -37,23 +37,21 @@ export default function OneOffsView() {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-background">
-      <div className="sticky top-0 z-10 border-b-1 bg-background">
-        <div className="flex flex-col items-start justify-between gap-4 px-6 py-4 lg:flex-row lg:items-center">
-          <h1 className="w-full">One-Off Scheduled Events</h1>
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b-1 bg-background p-4">
+        <h1>One-Off Scheduled Events</h1>
 
-          <div className="flex w-full flex-row items-center gap-4">
-            <PaginationControls
-              className="px-0 py-0"
-              offset={offset}
-              limit={limit}
-              hasNoPreviousPage={hasNoPreviousPage}
-              hasNoNextPage={hasNoNextPage}
-              onPrev={goPrev}
-              onNext={() => !hasNoNextPage && goNext()}
-              onChangeLimit={setLimitAndReset}
-            />
-            <CreateOneOffForm />
-          </div>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+          <PaginationControls
+            className="w-auto p-0"
+            offset={offset}
+            limit={limit}
+            hasNoPreviousPage={hasNoPreviousPage}
+            hasNoNextPage={hasNoNextPage}
+            onPrev={goPrev}
+            onNext={() => !hasNoNextPage && goNext()}
+            onChangeLimit={setLimitAndReset}
+          />
+          <CreateOneOffForm />
         </div>
       </div>
       <OneOffEventsDataTable

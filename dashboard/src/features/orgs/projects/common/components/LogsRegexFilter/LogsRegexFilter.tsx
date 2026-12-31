@@ -79,7 +79,8 @@ function LogsRegexFilter({
         ref={ref}
         placeholder="Search logs with a regular expression"
         autoComplete="off"
-        className="min-w-[20rem] pl-9"
+        wrapperClassName="w-full min-w-0"
+        className="min-w-0 pl-9"
       />
     </div>
   );

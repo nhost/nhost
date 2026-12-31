@@ -1,3 +1,10 @@
+## [constellation@0.9.1] - 2026-12-24
+
+### 🐛 Bug Fixes
+
+- *(constellation)* Bound GraphQL WebSocket message size (#5607)
+- *(constellation)* Run permission check for result-less mutations (#5642)
+
 ## [constellation@0.9.0] - 2026-12-22
 
 ### 🚀 Features
