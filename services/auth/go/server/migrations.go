@@ -1,25 +1,26 @@
-package cmd
+package server
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 
 	crypto "github.com/nhost/nhost/services/auth/go/cryto"
 	"github.com/nhost/nhost/services/auth/go/migrations"
 	"github.com/nhost/nhost/services/auth/go/sql"
-	"github.com/urfave/cli/v3"
 )
 
 func insertRoles(
-	ctx context.Context, cmd *cli.Command, db *sql.Queries, logger *slog.Logger,
+	ctx context.Context, cfg *UsersConfig, db *sql.Queries, logger *slog.Logger,
 ) error {
 	logger.InfoContext(ctx, "inserting default roles into the database if needed")
 
 	defaultRoles := append(
-		cmd.StringSlice(flagDefaultAllowedRoles),
-		cmd.String(flagDefaultRole),
+		slices.Clone(cfg.DefaultAllowedRoles),
+		cfg.DefaultRole,
 	)
 
 	roleSet := make(map[string]bool)
@@ -49,17 +50,18 @@ func insertRoles(
 	return nil
 }
 
+func migrationsURL(cfg PostgresConfig) string {
+	return cmp.Or(cfg.MigrationsURL, cfg.URL)
+}
+
 func applyMigrations(
 	ctx context.Context,
-	cmd *cli.Command,
+	cfg *Config,
 	db *sql.Queries,
 	encrypter *crypto.Encrypter,
 	logger *slog.Logger,
 ) error {
-	postgresURL := cmd.String(flagPostgresMigrationsConnection)
-	if postgresURL == "" {
-		postgresURL = cmd.String(flagPostgresConnection)
-	}
+	postgresURL := migrationsURL(cfg.Postgres)
 
 	if err := migrations.ApplyPostgresMigration(ctx, postgresURL, logger); err != nil {
 		logger.ErrorContext(ctx, "failed to apply migrations", slog.String("error", err.Error()))
@@ -68,8 +70,8 @@ func applyMigrations(
 
 	if err := migrations.ApplyHasuraMetadata(
 		ctx,
-		strings.Replace(cmd.String(flagGraphqlURL), "/v1/graphql", "/v1/metadata", 1),
-		cmd.String(flagHasuraAdminSecret),
+		strings.Replace(cfg.Hasura.GraphQLURL, "/v1/graphql", "/v1/metadata", 1),
+		cfg.Hasura.AdminSecret,
 		logger,
 	); err != nil {
 		logger.ErrorContext(
@@ -89,5 +91,5 @@ func applyMigrations(
 		return fmt.Errorf("failed to encrypt TOTP secrets: %w", err)
 	}
 
-	return insertRoles(ctx, cmd, db, logger)
+	return insertRoles(ctx, &cfg.Users, db, logger)
 }
