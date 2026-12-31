@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"fmt"
+	"html"
 	"io/fs"
 	"log/slog"
 	"maps"
@@ -184,6 +185,20 @@ func (data TemplateData) ToMap(extra map[string]any) map[string]any {
 	return m
 }
 
+// escapeHTML returns a copy of m with its string values escaped for HTML.
+func escapeHTML(m map[string]any) map[string]any {
+	escaped := make(map[string]any, len(m))
+	for k, v := range m {
+		if s, ok := v.(string); ok {
+			v = html.EscapeString(s)
+		}
+
+		escaped[k] = v
+	}
+
+	return escaped
+}
+
 func (t *Templates) Render(
 	ctx context.Context,
 	locale string,
@@ -196,8 +211,8 @@ func (t *Templates) Render(
 	}
 
 	m := data.ToMap(map[string]any{"locale": locale})
-	body := found[0].ExecuteString(m)
 	subject := found[1].ExecuteString(m)
+	body := found[0].ExecuteString(escapeHTML(m))
 
 	return body, subject, nil
 }

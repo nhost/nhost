@@ -1,4 +1,4 @@
-package cmd
+package server
 
 import (
 	"context"
@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/urfave/cli/v3"
 )
 
 const (
@@ -17,8 +16,8 @@ const (
 	poolMinHealthCheckPeriod = time.Minute
 )
 
-func getDBPool(ctx context.Context, cmd *cli.Command) (*pgxpool.Pool, error) {
-	config, err := pgxpool.ParseConfig(cmd.String(flagPostgresConnection))
+func newPool(ctx context.Context, cfg PostgresConfig) (*pgxpool.Pool, error) {
+	config, err := pgxpool.ParseConfig(cfg.URL)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse database config: %w", err)
 	}

@@ -11,8 +11,8 @@ allowBuilds:
 # 3.x. react-native-svg gets css-select 7, the first release built on the
 # patched majors of css-what and domutils.
 overrides:
-  # GHSA-3g3m-2fjr-6pw4
-  "glob@>=9.0.0 <14.0.2": ^14.0.2
+  # GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3
+  "glob@>=9.0.0 <15.0.14": ^15.0.14
   # GHSA-g3hv-75wg-m249
   "@expo/fingerprint>minimatch": ^11.0.4
   "test-exclude@7>minimatch": ^11.0.4
