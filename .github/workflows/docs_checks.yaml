@@ -32,8 +32,9 @@ on:
       # prose: the Vale styles, shared with the blog and repository Markdown
       - .vale/styles/**
 
-      # nhost-js
+      # SDK references
       - packages/nhost-js/**
+      - packages/nhost-swift/**
 
       # apis
       - "services/auth/docs/openapi.yaml"
@@ -77,6 +78,7 @@ jobs:
         services/postgres/plugins.md
         .vale/styles/**
         packages/nhost-js/**
+        packages/nhost-swift/**
         services/auth/docs/openapi.yaml
         services/storage/controller/openapi.yaml
         cli/**

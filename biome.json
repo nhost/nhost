@@ -11,6 +11,7 @@
       "!**/*.yaml",
       "!**/*.yml",
       "!packages/nhost-js/build",
+      "!packages/nhost-swift",
       "!packages/stripe-graphql-js/dev",
       "!services/functions/example-*"
     ]

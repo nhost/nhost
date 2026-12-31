@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "generate": "./gen.sh",
+    "generate:swift": "node scripts/swift-reference.mjs",
     "lint": "pnpm lint:code",
     "lint:code": "biome check",
     "lint:prose": "vale src/content/docs/",
@@ -16,7 +17,7 @@
     "format": "biome format --write",
     "test": "pnpm test:gen && pnpm build && pnpm test:markdown-urls && pnpm lint && pnpm test:prose && pnpm test:check-links",
     "test:check-links": "./check_broken_links.sh",
-    "test:gen": "./gen_test.sh",
+    "test:gen": "./gen_test.sh && node --test scripts/swift-reference.test.mjs",
     "test:markdown-urls": "./check_markdown_urls.sh",
     "test:prose": "vale --minAlertLevel=error src/content/docs/"
   },

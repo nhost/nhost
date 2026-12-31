@@ -99,6 +99,7 @@ let
       zip
     ])
     ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      pkgs.nhost.swift_6
     ]
     ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
       pkgs.apple-sdk_14
@@ -170,6 +171,10 @@ in
         overlay = self.overlays.default;
       })
     ];
+  };
+
+  swiftToolchainCheck = nixops-lib.swift.check {
+    src = ./testdata/swift-smoke;
   };
 
   devShell = pkgs.mkShell {

@@ -162,7 +162,7 @@ export default defineConfig({
             '- The GraphQL API is generated from your Postgres schema, with role-based permissions declared as metadata rather than written in application code.',
             "- Two engines can serve that API. Constellation is Nhost's own GraphQL engine, a Hasura-compatible drop-in replacement that runs the same traffic on around 90% less memory. It is alpha and opt-in today: enabled per project through an `[experimental.constellation]` block in `nhost.toml`, running alongside Hasura rather than replacing it, and set to become the default over time. Both engines expose the same API, so these docs say 'the GraphQL API' rather than naming an engine.",
             "- Nhost has two MCP servers. The Backend MCP Server exposes a project's own GraphQL API to assistants, authenticating end users through Nhost Auth so every operation runs with that user's permissions. The CLI MCP server runs locally, authenticates as you, and manages local and Nhost Cloud projects; its Cloud schema is linked below.",
-            '- The `@nhost/nhost-js` SDK is the primary client and wraps auth, storage, GraphQL and functions in a single client.',
+            '- The JavaScript (`@nhost/nhost-js`) and Swift (`Nhost`) SDKs each wrap Auth, Storage, GraphQL, and Functions in a single client.',
             '- The Auth and Storage REST APIs have machine-readable OpenAPI specs; see the optional links below rather than inferring endpoints from prose.',
           ].join('\n'),
           // `minify` only strips asides and collapses whitespace, it never drops
@@ -897,6 +897,40 @@ export default defineConfig({
                             { slug: 'reference/javascript/nhost-js/storage' },
                             { slug: 'reference/javascript/nhost-js/session' },
                             { slug: 'reference/javascript/nhost-js/fetch' },
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      label: 'Swift',
+                      collapsed: true,
+                      items: [
+                        {
+                          label: 'nhost-swift',
+                          collapsed: true,
+                          items: [
+                            { slug: 'reference/swift/nhost-swift/main' },
+                            { slug: 'reference/swift/nhost-swift/auth' },
+                            { slug: 'reference/swift/nhost-swift/functions' },
+                            { slug: 'reference/swift/nhost-swift/graphql' },
+                            {
+                              slug: 'reference/swift/nhost-swift/graphql-cache',
+                            },
+                            { slug: 'reference/swift/nhost-swift/storage' },
+                            { slug: 'reference/swift/nhost-swift/session' },
+                            { slug: 'reference/swift/nhost-swift/fetch' },
+                            {
+                              label: 'API reference',
+                              collapsed: true,
+                              items: [
+                                {
+                                  autogenerate: {
+                                    directory:
+                                      'reference/swift/nhost-swift/api',
+                                  },
+                                },
+                              ],
+                            },
                           ],
                         },
                       ],

@@ -267,9 +267,9 @@ Clear the session from storage.
 
 This method removes the current authentication session, effectively logging out the user.
 Note that this is a client-side operation and doesn't invalidate the refresh token on
-the server, which can be done with `nhost.auth.signOut({refreshToken: session.refreshTokenId})`.
-If the middle `updateSessionFromResponseMiddleware` is used, the session will be removed
-from the storage automatically and calling this method is not necessary.
+the server, which can be done with `nhost.auth.signOut({ refreshToken: session.refreshToken })`.
+With the default middleware, sign-out clears the targeted local session even if the
+request fails. The error still propagates because server-side revocation is unconfirmed.
 
 ##### Returns
 

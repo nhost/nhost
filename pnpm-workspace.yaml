@@ -3,6 +3,8 @@ packages:
   - docs
   - landing
   - packages/**
+  - "!packages/nhost-swift"
+  - "!packages/nhost-swift/**"
   - examples/demos/**
   - examples/guides/**
   - examples/quickstarts/**

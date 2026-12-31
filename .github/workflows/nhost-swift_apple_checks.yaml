@@ -1,0 +1,134 @@
+---
+name: 'nhost-swift: Apple checks'
+on:
+  pull_request_target:
+    paths:
+      - '.github/workflows/wf_detect_changes.yaml'
+      - '.github/actions/check-permissions/**'
+      - '.github/workflows/nhost-swift_apple_checks.yaml'
+      - 'packages/nhost-swift/**'
+      - 'docs/scripts/swift-reference.mjs'
+      - 'docs/src/content/docs/reference/swift/nhost-swift/api/**'
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{
+      startsWith(github.event_name, 'pull_request')
+      && format('pr-{0}', github.event.pull_request.number)
+      || format('push-{0}', github.sha)
+    }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
+jobs:
+  detect-changes:
+    uses: ./.github/workflows/wf_detect_changes.yaml
+    with:
+      patterns: |
+        .github/workflows/wf_detect_changes.yaml
+        .github/actions/check-permissions/**
+        .github/workflows/nhost-swift_apple_checks.yaml
+        packages/nhost-swift/**
+        docs/scripts/swift-reference.mjs
+        docs/src/content/docs/reference/swift/nhost-swift/api/**
+
+  check-permissions:
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: nhost-aarch64-1c1g
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check-permissions
+
+  swiftpm:
+    name: SwiftPM build, test, and Keychain
+    needs: [detect-changes, check-permissions]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: blacksmith-6vcpu-macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: packages/nhost-swift
+    steps:
+      - name: Check out approved revision
+        uses: actions/checkout@v7
+        with:
+          ref: >-
+            ${{ github.event_name == 'pull_request_target' &&
+            github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Build package
+        run: swift build
+
+      # Linux cannot see declarations guarded by Darwin or Security.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check Swift API reference including Apple-only symbols
+        run: node ../../docs/scripts/swift-reference.mjs --check
+
+      - name: Run package tests
+        # integration tests need the local backend, which only the Linux
+        # check (wf_check.yaml + dev-env-up) provides
+        run: swift test --skip NhostIntegrationTests
+
+      - name: Run real-Keychain atomicity and corruption stress tests
+        run: >-
+          NHOST_SWIFT_RUN_KEYCHAIN_TESTS=1
+          swift test --filter KeychainSessionStorageTests
+
+  xcodebuild:
+    name: Xcode build (${{ matrix.name }})
+    needs: [detect-changes, check-permissions]
+    if: needs.detect-changes.outputs.should_run == 'true'
+    runs-on: blacksmith-6vcpu-macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            destination: generic/platform=macOS
+          - name: iOS Simulator
+            destination: generic/platform=iOS Simulator
+          - name: tvOS Simulator
+            destination: generic/platform=tvOS Simulator
+          - name: watchOS Simulator
+            destination: generic/platform=watchOS Simulator
+    defaults:
+      run:
+        working-directory: packages/nhost-swift
+    steps:
+      - name: Check out approved revision
+        uses: actions/checkout@v7
+        with:
+          ref: >-
+            ${{ github.event_name == 'pull_request_target' &&
+            github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build destination
+        run: >-
+          xcodebuild
+          -scheme Nhost
+          -destination '${{ matrix.destination }}'
+          CODE_SIGNING_ALLOWED=NO
+          build

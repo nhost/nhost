@@ -65,6 +65,10 @@ out/
 .envrc
 .direnv/
 
+# SwiftPM
+**/.build/
+**/.swiftpm/
+
 /.vscode/
 
 result
@@ -73,6 +77,8 @@ result
 .vitest
 
 **/.claude/settings.local.json
+.pi/PLAN_*
+.pi/JUDGEMENT*
 
 letsencrypt/*
 

@@ -64,6 +64,32 @@ class ContractsTests(unittest.TestCase):
                     )
                     self.assertNotIn("refs/pull/", job["with"]["GIT_REF"])
 
+    def test_swift_apple_jobs_check_out_only_the_approved_revision(self):
+        workflow = load(WORKFLOWS / "nhost-swift_apple_checks.yaml")
+        jobs = workflow["jobs"]
+        paths = triggers(workflow)["pull_request_target"]["paths"]
+        self.assertIn("merge_group", triggers(workflow))
+        self.assertIn("packages/nhost-swift/**", paths)
+        self.assertEqual(
+            set(paths), set(jobs["detect-changes"]["with"]["patterns"].splitlines())
+        )
+        self.assertIn(
+            {"uses": "./.github/actions/check-permissions"},
+            jobs["check-permissions"]["steps"],
+        )
+        for name in ("swiftpm", "xcodebuild"):
+            with self.subTest(job=name):
+                job = jobs[name]
+                self.assertIn("check-permissions", job["needs"])
+                checkout = next(
+                    step for step in job["steps"]
+                    if step.get("uses", "").startswith("actions/checkout@")
+                )
+                ref = checkout["with"]["ref"]
+                self.assertIn("github.event.pull_request.head.sha", ref)
+                self.assertNotIn("refs/pull/", ref)
+                self.assertIs(checkout["with"]["persist-credentials"], False)
+
     def test_runner_and_artifact_contracts(self):
         labels = load(REPO / ".github/actionlint.yaml")["self-hosted-runner"]["labels"]
         for path in WORKFLOWS.glob("*"):

@@ -325,6 +325,7 @@ A middleware function that can be used in the fetch chain
 ```ts
 function updateSessionFromResponseMiddleware(
   storage: SessionStorage,
+  authBaseURL?: string,
 ): ChainFunction;
 ```
 
@@ -335,16 +336,17 @@ This middleware:
 1. Monitors responses from authentication-related endpoints
 2. Extracts session information when present
 3. Stores the session in the provided storage implementation
-4. Handles session removal on sign-out
+4. Removes the targeted session on sign-out, even if the request fails
 
 This ensures that session data is always up-to-date in storage after operations
 that create or invalidate sessions.
 
 ### Parameters
 
-| Parameter | Type                                          | Description                                        |
-| --------- | --------------------------------------------- | -------------------------------------------------- |
-| `storage` | [`SessionStorage`](./session#sessionstorage) | Storage implementation for persisting session data |
+| Parameter      | Type                                          | Description                                                       |
+| -------------- | --------------------------------------------- | ----------------------------------------------------------------- |
+| `storage`      | [`SessionStorage`](./session#sessionstorage) | Storage implementation for persisting session data                |
+| `authBaseURL?` | `string`                                      | Auth base URL to distinguish sign-out from other services' routes |
 
 ### Returns
 

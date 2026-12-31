@@ -64,11 +64,24 @@ let
     ];
   };
 
-  checkDeps = with pkgs; [
-    self.packages.${pkgs.stdenv.hostPlatform.system}.cli
-    vale
-    jq # check_broken_links.sh parses the linkinator JSON report with it
-  ];
+  # SwiftPM validates the test target paths even when building just Nhost.
+  swiftSrc = fs.toSource {
+    root = ../packages/nhost-swift;
+    fileset = fs.unions [
+      ../packages/nhost-swift/Package.swift
+      ../packages/nhost-swift/Sources
+      ../packages/nhost-swift/Tests
+    ];
+  };
+
+  checkDeps =
+    with pkgs;
+    [
+      self.packages.${pkgs.stdenv.hostPlatform.system}.cli
+      vale
+      jq # check_broken_links.sh parses the linkinator JSON report with it
+    ]
+    ++ lib.optionals stdenv.hostPlatform.isLinux [ nixops-lib.swift.toolchain ];
 
   buildInputs = with pkgs; [
     nhost.nodejs
@@ -97,6 +110,11 @@ rec {
   devShell = nixops-lib.js.devShell {
     inherit node_modules;
 
+    # Match the Swift dev shell: use the host Xcode SDK with its compiler.
+    shellHook = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+      unset DEVELOPER_DIR SDKROOT
+    '';
+
     buildInputs = [
     ]
     ++ checkDeps
@@ -116,6 +134,7 @@ rec {
 
     preCheck = ''
       mkdir -p packages/nhost-js
+      cp -r ${swiftSrc} packages/nhost-swift
       cp -r ${self.packages.${pkgs.stdenv.hostPlatform.system}.nhost-js}/dist packages/nhost-js/dist
       cp -r ${
         self.packages.${pkgs.stdenv.hostPlatform.system}.nhost-js

@@ -6,7 +6,7 @@
  * without requiring manual token refresh by the application.
  */
 
-import type { Client } from '../auth';
+import type { Client, SignOutRequest } from '../auth';
 import { refreshSession } from '../session/refreshSession';
 import type { SessionStorage } from '../session/storage';
 import type { ChainFunction, FetchFunction } from './fetch';
@@ -44,10 +44,24 @@ export const sessionRefreshMiddleware = (
         return next(url, options);
       }
 
+      const signingOut =
+        options.method === 'POST' && url === `${auth.baseURL}/signout`;
+      if (signingOut && typeof options.body === 'string') {
+        const request: SignOutRequest = JSON.parse(options.body);
+        // Single-session sign-out revokes the token in the request body.
+        // Rotating it first would leave the new credential active on the server.
+        if (!request.all && request.refreshToken) {
+          return next(url, options);
+        }
+      }
+      const target = signingOut ? storage.get()?.refreshTokenId : undefined;
       try {
         await refreshSession(auth, storage, marginSeconds);
       } catch {
         // do nothing, we still want to call the next function
+      }
+      if (signingOut && target !== storage.get()?.refreshTokenId) {
+        throw new Error('Session changed before sign-out');
       }
       return next(url, options);
     };

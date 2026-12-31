@@ -6,9 +6,32 @@
  * that new sessions are properly stored after sign-in operations.
  */
 
-import type { Session, SessionPayload } from '../auth';
+import type { Session, SessionPayload, SignOutRequest } from '../auth';
 import type { SessionStorage } from '../session/storage';
 import type { ChainFunction } from './fetch';
+
+function signOutSessionId(
+  storage: SessionStorage,
+  body: RequestInit['body'],
+): string | undefined {
+  try {
+    const session = storage.get();
+    if (typeof body === 'string') {
+      const request: SignOutRequest = JSON.parse(body);
+      if (
+        !request.all &&
+        request.refreshToken !== undefined &&
+        request.refreshToken !== session?.refreshToken
+      ) {
+        return undefined;
+      }
+    }
+    return session?.refreshTokenId;
+  } catch {
+    // If the target cannot be identified, leave storage alone.
+    return undefined;
+  }
+}
 
 /**
  * Creates a fetch middleware that automatically extracts and stores session data from API responses.
@@ -17,16 +40,18 @@ import type { ChainFunction } from './fetch';
  * 1. Monitors responses from authentication-related endpoints
  * 2. Extracts session information when present
  * 3. Stores the session in the provided storage implementation
- * 4. Handles session removal on sign-out
+ * 4. Removes the targeted session on sign-out, even if the request fails
  *
  * This ensures that session data is always up-to-date in storage after operations
  * that create or invalidate sessions.
  *
  * @param storage - Storage implementation for persisting session data
+ * @param authBaseURL - Auth base URL to distinguish sign-out from other services' routes
  * @returns A middleware function that can be used in the fetch chain
  */
 export const updateSessionFromResponseMiddleware = (
   storage: SessionStorage,
+  authBaseURL?: string,
 ): ChainFunction => {
   /**
    * Helper function to extract session data from various response formats
@@ -56,17 +81,33 @@ export const updateSessionFromResponseMiddleware = (
 
   return (next: (url: string, options?: RequestInit) => Promise<Response>) =>
     async (url: string, options?: RequestInit) => {
-      // Call the next middleware in the chain
+      if (
+        options?.method === 'POST' &&
+        (authBaseURL === undefined
+          ? url.endsWith('/signout')
+          : url === `${authBaseURL}/signout`)
+      ) {
+        // Refresh rotates the token but retains its ID. A new sign-in gets a new ID.
+        const sessionId = signOutSessionId(storage, options.body);
+        try {
+          return await next(url, options);
+        } finally {
+          try {
+            if (sessionId && storage.get()?.refreshTokenId === sessionId) {
+              storage.remove();
+            }
+          } catch {
+            console.warn('Could not clear the local session on sign-out');
+          }
+        }
+      }
+
+      // A late rotation must not restore a signed-out or replaced session.
+      const rotating = url.endsWith('/token');
+      const originalToken = rotating ? storage.get()?.refreshToken : undefined;
       const response = await next(url, options);
 
       try {
-        // Check if this is a logout request
-        if (url.endsWith('/signout')) {
-          // Remove session on sign-out
-          storage.remove();
-          return response;
-        }
-
         // A successful password change revokes every refresh token for the
         // user on the server (including the caller's), so the locally stored
         // session is no longer valid. Clear it so the user is treated as
@@ -85,7 +126,7 @@ export const updateSessionFromResponseMiddleware = (
         // `/elevate/otp/sms` only an OK, so the extractor below finds no session for
         // them and nothing is stored.
         if (
-          url.endsWith('/token') ||
+          rotating ||
           url.includes('/token/exchange') ||
           url.includes('/signin/') ||
           url.includes('/signup/') ||
@@ -104,7 +145,11 @@ export const updateSessionFromResponseMiddleware = (
             const session = sessionExtractor(body);
 
             // If session data is found, store it
-            if (session?.accessToken && session.refreshToken) {
+            if (
+              session?.accessToken &&
+              session.refreshToken &&
+              (!rotating || storage.get()?.refreshToken === originalToken)
+            ) {
               storage.set(session);
             }
           }

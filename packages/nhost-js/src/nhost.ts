@@ -55,8 +55,9 @@ export const withClientSideSessionMiddleware: ClientConfigurationFn = ({
   sessionStorage,
 }) => {
   const mwChain: ChainFunction[] = [
+    // Capture the session being signed out before refresh can yield to another sign-in.
+    updateSessionFromResponseMiddleware(sessionStorage, auth.baseURL),
     sessionRefreshMiddleware(auth, sessionStorage),
-    updateSessionFromResponseMiddleware(sessionStorage),
     attachAccessTokenMiddleware(sessionStorage),
   ];
 
@@ -81,7 +82,7 @@ export const withServerSideSessionMiddleware: ClientConfigurationFn = ({
   sessionStorage,
 }) => {
   const mwChain: ChainFunction[] = [
-    updateSessionFromResponseMiddleware(sessionStorage),
+    updateSessionFromResponseMiddleware(sessionStorage, auth.baseURL),
     attachAccessTokenMiddleware(sessionStorage),
   ];
 
@@ -244,9 +245,9 @@ export class NhostClient {
    *
    * This method removes the current authentication session, effectively logging out the user.
    * Note that this is a client-side operation and doesn't invalidate the refresh token on
-   * the server, which can be done with `nhost.auth.signOut({refreshToken: session.refreshTokenId})`.
-   * If the middle `updateSessionFromResponseMiddleware` is used, the session will be removed
-   * from the storage automatically and calling this method is not necessary.
+   * the server, which can be done with `nhost.auth.signOut({ refreshToken: session.refreshToken })`.
+   * With the default middleware, sign-out clears the targeted local session even if the
+   * request fails. The error still propagates because server-side revocation is unconfirmed.
    *
    * @example
    * ```ts
