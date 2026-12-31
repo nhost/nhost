@@ -83,6 +83,8 @@ version = "my-build"
 
 Run `nhost up` without `--auth-port` or `--storage-port`. The engine doesn't support direct ports. Use the URLs the CLI prints and run `nhost logs engine` to see logs for all three services.
 
+The private Auth and Storage URLs use ports 4000 and 5000. In engine mode, you can't set `--http-port` or `NHOST_HTTP_PORT` to either port.
+
 ### What changes inside the engine
 
 - The engine image supplies Auth and Storage. The CLI ignores `auth.version` and `storage.version` in engine mode, but these settings determine which standalone services start when you switch back.
@@ -91,9 +93,17 @@ Run `nhost up` without `--auth-port` or `--storage-port`. The engine doesn't sup
 - Constellation proxies requests it doesn't handle to Hasura. Set `CONSTELLATION_HASURA_UPSTREAM_URL` as a global variable to change the destination, or set it to an empty string to disable the proxy.
 - Constellation metadata can't read variables the engine or its services use for settings, even on reload. It can still read project variables such as `NHOST_WEBHOOK_SECRET` and globals that don't supply settings.
 - If you set `ENGINE_SHUTDOWN_TIMEOUT` as a global variable, Docker gives the engine that long plus 10 seconds to stop.
-- The Docker hostnames `auth`, `storage`, `constellation`, `hasura-auth-service`, `hasura-storage-service`, and `constellation-service` no longer exist. Inside the Docker network, call Auth through the public Auth URL that the CLI prints, and use `http://engine:8000/storage/v1` for Storage. Nhost AI uses the Storage URL automatically.
+- Nhost AI calls Storage directly at `http://engine:8000/storage/v1`.
+
+### Private URLs on the Docker network
+
+In engine mode, Run services can keep using `http://hasura-auth-service:4000` and `http://hasura-storage-service:5000`. The CLI waits for both URLs to respond before it starts or restarts Run services.
+
+If you use a proxy, set the `Host` header to the private hostname from the URL, not the client's original host. The Docker hostnames `auth`, `storage`, `constellation`, and `constellation-service` don't exist in engine mode.
 
 ### Switch back to standalone services
+
+Before you roll back to a CLI version without engine support, run `nhost down`. This frees the private Auth and Storage hostnames without deleting your local data.
 
 Remove `[experimental.engine]` from `nhost.toml` or replace it with your saved `[experimental.constellation]` block and its settings. Then run `nhost up`.
 

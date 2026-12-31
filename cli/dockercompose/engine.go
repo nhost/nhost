@@ -18,7 +18,8 @@ import (
 )
 
 const (
-	enginePort = 8000
+	enginePort        = 8000
+	engineRoutesLabel = "io.nhost.cli.engine-routes"
 
 	// Engine shutdown defaults, matching its serve command, and the extra time
 	// Docker waits after the shutdown timeout before killing the container.
@@ -184,6 +185,17 @@ func engine( //nolint:funlen // mostly the service literal
 	nhostFolder string,
 	hostUser string,
 ) (*Service, error) {
+	for _, route := range privateEngineRoutes() {
+		if httpPort == route.port {
+			return nil, fmt.Errorf(
+				"%w: HTTP port %d is reserved for %s; choose another port with --http-port or NHOST_HTTP_PORT",
+				ErrEngineUnsupported,
+				httpPort,
+				route.host,
+			)
+		}
+	}
+
 	// Generate each component without globals so flattening can't hide a conflict.
 	components := *cfg
 	global := deptr(cfg.Global)
@@ -364,6 +376,36 @@ func engineStopGracePeriod(env Environment) (string, error) {
 	return strconv.FormatInt(seconds+int64(engineStopMargin/time.Second), 10) + "s", nil
 }
 
+type privateEngineRoute struct {
+	mount string
+	host  string
+	port  uint
+}
+
+func privateEngineRoutes() []privateEngineRoute {
+	return []privateEngineRoute{
+		{mount: "auth", host: "hasura-auth-service", port: authPort},
+		{mount: "storage", host: "hasura-storage-service", port: storagePort},
+	}
+}
+
+func addPrivateEngineRoutes(traefik *Service) {
+	traefik.Labels = map[string]string{engineRoutesLabel: "true"}
+	network := traefik.Networks["default"]
+
+	for _, route := range privateEngineRoutes() {
+		network.Aliases = append(network.Aliases, route.host)
+
+		// Only unpublished listeners get the standalone limits and forwarded headers.
+		prefix := "--entrypoints.private-" + route.mount
+		traefik.Command = append(traefik.Command,
+			fmt.Sprintf("%s.address=:%d", prefix, route.port),
+			prefix+".transport.respondingtimeouts.readtimeout=0",
+			prefix+".forwardedheaders.insecure=true",
+		)
+	}
+}
+
 func engineLabels(useTLS bool) map[string]string {
 	labels := map[string]string{
 		"traefik.enable": "true",
@@ -385,6 +427,21 @@ func engineLabels(useTLS bool) map[string]string {
 		maps.Copy(labels, ingress.Labels())
 		labels["traefik.http.middlewares."+name+"-prefix.addprefix.prefix"] = "/" + name
 		labels["traefik.http.routers."+ingress.Name+".middlewares"] = name + "-prefix,engine-ingress"
+	}
+
+	for _, route := range privateEngineRoutes() {
+		ingress := Ingress{
+			Name:    "private-" + route.mount,
+			TLS:     false,
+			Rule:    "Host(`" + route.host + "`)",
+			Port:    enginePort,
+			Rewrite: nil,
+		}
+		maps.Copy(labels, ingress.Labels())
+
+		router := "traefik.http.routers." + ingress.Name
+		labels[router+".entrypoints"] = ingress.Name
+		labels[router+".middlewares"] = route.mount + "-prefix,engine-ingress"
 	}
 
 	return labels

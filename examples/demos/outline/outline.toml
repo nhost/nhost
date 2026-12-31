@@ -49,11 +49,11 @@ value = "https://local.auth.local.nhost.run/v1/oauth2/authorize"
 
 [[environment]]
 name = "OIDC_TOKEN_URI"
-value = "http://auth:4000/v1/oauth2/token"
+value = "http://hasura-auth-service:4000/v1/oauth2/token"
 
 [[environment]]
 name = "OIDC_USERINFO_URI"
-value = "http://auth:4000/v1/oauth2/userinfo"
+value = "http://hasura-auth-service:4000/v1/oauth2/userinfo"
 
 [[environment]]
 name = "OIDC_DISPLAY_NAME"

@@ -312,6 +312,12 @@ func restart(
 		return nil
 	}
 
+	if _, hasEngine := composeFile.Services["engine"]; hasEngine {
+		if err := dc.WaitForEngineRoutes(ctx); err != nil {
+			return fmt.Errorf("before restarting Run services: %w", err)
+		}
+	}
+
 	// Restore Run services' startup registrations after applying project metadata.
 	ce.Infoln("Restarting Run services after project initialization...")
 
@@ -556,9 +562,15 @@ func startRunServices(
 
 	_, hasEngine := composeFile.Services["engine"]
 	if hasEngine {
-		core = []string{"engine", "graphql", "postgres"}
-	} else if _, ok := composeFile.Services["auth"]; ok {
-		core = append([]string{"auth"}, core...)
+		core = []string{"engine", "graphql", "postgres", "traefik"}
+	} else {
+		if err := dc.RemoveEngineTraefik(ctx); err != nil {
+			return fmt.Errorf("failed to release private service aliases: %w", err)
+		}
+
+		if _, ok := composeFile.Services["auth"]; ok {
+			core = append([]string{"auth"}, core...)
+		}
 	}
 
 	ce.Infoln("Waiting for core services before starting Run services...")
@@ -567,10 +579,12 @@ func startRunServices(
 		return fmt.Errorf("failed to start core services: %w", err)
 	}
 
-	if !hasEngine {
-		if err := dc.WaitForStorage(ctx); err != nil {
-			return err //nolint:wrapcheck // WaitForStorage provides context.
+	if hasEngine {
+		if err := dc.WaitForEngineRoutes(ctx); err != nil {
+			return fmt.Errorf("before starting Run services: %w", err)
 		}
+	} else if err := dc.WaitForStorage(ctx); err != nil {
+		return err //nolint:wrapcheck // WaitForStorage provides context.
 	}
 
 	ce.Infoln("Starting Run services before project migrations and metadata...")

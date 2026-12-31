@@ -15,16 +15,21 @@ import (
 	"github.com/nhost/nhost/cli/dockercompose"
 )
 
-func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wide PATH override.
+func TestStartProject(t *testing.T) {
 	const (
 		startPrefix = "up -d --wait --remove-orphans "
-		engineBase  = startPrefix + "console engine graphql postgres"
+		engineBase  = startPrefix + "console engine graphql postgres traefik"
+		engineCore  = startPrefix + "engine graphql postgres traefik"
+		waitEngine  = "exec -T --interactive=false graphql timeout 180 sh -c"
 		startBase   = startPrefix + "auth graphql postgres"
 		startCore   = startBase + " storage"
 		withConsole = startPrefix + "auth console graphql postgres storage"
 		startRun    = "up -d --wait --wait-timeout 180 --remove-orphans run-example"
 		stopRun     = "stop run-example"
 		restartRun  = "restart run-example"
+		lookup      = "ps --all --quiet --filter label=com.docker.compose.project=test " +
+			"--filter label=com.docker.compose.service=traefik --filter label=io.nhost.cli.engine-routes=true"
+		remove      = "rm --stop --force traefik"
 		waitStorage = "exec -T --interactive=false graphql curl --fail --silent --show-error --output /dev/null " +
 			"--retry 90 --retry-connrefused --retry-delay 2 --retry-max-time 180 --max-time 5 http://storage:5000/healthz"
 		hasura   = "exec -T --interactive=false console hasura-cli "
@@ -45,21 +50,31 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 		projectCommands,
 		[]string{"restart engine", engineBase},
 	)
+	engineRunStack := []string{"postgres", "engine", "graphql", "console", "traefik", "run-example"}
+	engineBeforeRun := []string{stopRun, engineCore, waitEngine}
+	engineBeforeRunRestart := slices.Concat(
+		engineBeforeRun,
+		[]string{startRun},
+		engineCommands,
+		[]string{waitEngine},
+	)
 	runStack := []string{"postgres", "auth", "console", "graphql", "storage", "run-example"}
 	initializeRunStack := slices.Concat(
-		[]string{stopRun, startCore, waitStorage, startRun, withConsole},
+		[]string{startCore, waitStorage, startRun, withConsole},
 		projectCommands,
 		[]string{"restart storage auth", withConsole},
 	)
+	runCommands := slices.Concat(initializeRunStack, []string{restartRun, startRun, reload})
 	tests := []struct {
 		name       string
 		services   []string
+		found      bool
 		failOnLast bool
 		want       []string
 	}{
 		{
 			name:       "engine without Run",
-			services:   []string{"postgres", "engine", "graphql", "console"},
+			services:   []string{"postgres", "engine", "graphql", "console", "traefik"},
 			failOnLast: false,
 			want: slices.Concat(
 				engineCommands,
@@ -68,19 +83,50 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 		},
 		{
 			name:       "engine with Run",
-			services:   []string{"postgres", "engine", "graphql", "console", "run-example"},
+			services:   engineRunStack,
 			failOnLast: false,
 			want: slices.Concat(
-				[]string{stopRun, startPrefix + "engine graphql postgres", startRun},
-				engineCommands,
+				engineBeforeRunRestart,
 				[]string{restartRun, startRun, reload},
 			),
+		},
+		{
+			name:       "skips Run and migrations when private routes fail before startup",
+			services:   engineRunStack,
+			failOnLast: true,
+			want:       engineBeforeRun,
+		},
+		{
+			name:       "skips Run restart when private routes fail after engine restart",
+			services:   engineRunStack,
+			failOnLast: true,
+			want:       engineBeforeRunRestart,
 		},
 		{
 			name:       "starts Run before project initialization and restarts it afterward without exporting metadata",
 			services:   runStack,
 			failOnLast: false,
-			want:       slices.Concat(initializeRunStack, []string{restartRun, startRun, reload}),
+			want:       slices.Concat([]string{stopRun, lookup}, runCommands),
+		},
+		{
+			name:       "releases private aliases before starting standalone services",
+			services:   runStack,
+			found:      true,
+			failOnLast: false,
+			want:       slices.Concat([]string{stopRun, lookup, remove}, runCommands),
+		},
+		{
+			name:       "stops after engine Traefik lookup fails",
+			services:   runStack,
+			failOnLast: true,
+			want:       []string{stopRun, lookup},
+		},
+		{
+			name:       "stops after engine Traefik removal fails",
+			services:   runStack,
+			found:      true,
+			failOnLast: true,
+			want:       []string{stopRun, lookup, remove},
 		},
 		{
 			name:       "starts and restarts Run without Auth",
@@ -88,7 +134,11 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 			failOnLast: false,
 			want: slices.Concat(
 				[]string{
-					stopRun, startPrefix + "graphql postgres storage", waitStorage, startRun,
+					stopRun,
+					lookup,
+					startPrefix + "graphql postgres storage",
+					waitStorage,
+					startRun,
 					startPrefix + "console graphql postgres storage",
 				},
 				projectCommands,
@@ -105,37 +155,53 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 			name:       "skips Run and migrations after core readiness error",
 			services:   runStack,
 			failOnLast: true,
-			want:       []string{stopRun, startCore},
+			want:       []string{stopRun, lookup, startCore},
 		},
 		{
 			name:       "skips Run and migrations after Storage readiness error",
 			services:   runStack,
 			failOnLast: true,
-			want:       []string{stopRun, startCore, waitStorage},
+			want:       []string{stopRun, lookup, startCore, waitStorage},
 		},
 		{
 			name:       "skips migrations after Run readiness error",
 			services:   runStack,
 			failOnLast: true,
-			want:       []string{stopRun, startCore, waitStorage, startRun},
+			want:       []string{stopRun, lookup, startCore, waitStorage, startRun},
 		},
 		{
 			name:       "skips metadata and seeds after migration error",
 			services:   runStack,
 			failOnLast: true,
-			want:       []string{stopRun, startCore, waitStorage, startRun, withConsole, migrate},
+			want: []string{
+				stopRun,
+				lookup,
+				startCore,
+				waitStorage,
+				startRun,
+				withConsole,
+				migrate,
+			},
 		},
 		{
 			name:       "skips metadata reload after Run restart error",
 			services:   runStack,
 			failOnLast: true,
-			want:       slices.Concat(initializeRunStack, []string{restartRun}),
+			want: slices.Concat(
+				[]string{stopRun, lookup},
+				initializeRunStack,
+				[]string{restartRun},
+			),
 		},
 		{
 			name:       "skips metadata reload after restarted Run readiness error",
 			services:   runStack,
 			failOnLast: true,
-			want:       slices.Concat(initializeRunStack, []string{restartRun, startRun}),
+			want: slices.Concat(
+				[]string{stopRun, lookup},
+				initializeRunStack,
+				[]string{restartRun, startRun},
+			),
 		},
 		{
 			name:       "starts only the base stack without Run services",
@@ -154,8 +220,9 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 		},
 	}
 
-	for _, tt := range tests { //nolint:paralleltest // Uses a process-wide PATH override.
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("ENGINE_TRAEFIK_PRESENT", strconv.FormatBool(tt.found))
 			testStartProject(t, tt.services, tt.failOnLast, tt.want)
 		})
 	}
@@ -226,7 +293,10 @@ func prepareStartupFixture(
 	const docker = `#!/bin/sh
 set -e
 if [ "$1" = compose ]; then shift 7; fi
+# Keep one line per command. TestWaitForEngineRoutes runs the multiline script.
+if [ "$7" = sh ] && [ "$8" = -c ]; then set -- "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8"; fi
 printf '%s\n' "$*" >> "$DOCKER_LOG"
+if [ "$1" = ps ] && [ "$ENGINE_TRAEFIK_PRESENT" = true ]; then echo abc123; fi
 [ "$1" != image ] || [ "$ENGINE_IMAGE_PRESENT" = true ] || exit 1
 [ "$1" != pull ] || exit 1
 [ "$(wc -l < "$DOCKER_LOG")" -ne "$FAIL_AT" ]
@@ -352,17 +422,29 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 
 	tests := []struct {
 		name     string
-		port     uint
+		httpPort uint
+		authPort uint
 		jwtType  string
 		extra    string
 		want     error
 		commands string
 	}{
-		{"direct port", 4000, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
-		{"RSA without signing key", 0, "RS256", "", dockercompose.ErrEngineUnsupported, ""},
-		{"empty JWT header", 0, "HS256", "header = ''\n", dockercompose.ErrEngineUnsupported, ""},
+		{"direct Auth port", 1337, 4000, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{"Auth HTTP port", 4000, 0, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{"Storage HTTP port", 5000, 0, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{"RSA without signing key", 1337, 0, "RS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{
+			"empty JWT header",
+			1337,
+			0,
+			"HS256",
+			"header = ''\n",
+			dockercompose.ErrEngineUnsupported,
+			"",
+		},
 		{
 			"claims_map with claims_format",
+			1337,
 			0,
 			"HS256",
 			claimsMap + "claims_format = 'json'\n",
@@ -371,6 +453,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"missing image with claims_map alone",
+			1337,
 			0,
 			"HS256",
 			claimsMap,
@@ -379,6 +462,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"global conflict",
+			1337,
 			0,
 			"HS256",
 			"[[global.environment]]\nname = 'ENGINE_BIND'\nvalue = 'conflict'\n",
@@ -387,6 +471,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"invalid redirect origin",
+			1337,
 			0,
 			"HS256",
 			"[auth.redirections]\nallowedUrls = ['relative']\n",
@@ -395,6 +480,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"wildcard redirect origin",
+			1337,
 			0,
 			"HS256",
 			"[auth.redirections]\nallowedUrls = ['*']\n",
@@ -403,6 +489,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"wildcard origin after comma",
+			1337,
 			0,
 			"HS256",
 			"[auth.redirections]\nallowedUrls = ['https://example.com,**']\n",
@@ -411,6 +498,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"invalid shutdown timeout",
+			1337,
 			0,
 			"HS256",
 			"[[global.environment]]\nname = 'ENGINE_SHUTDOWN_TIMEOUT'\nvalue = 'soon'\n",
@@ -419,6 +507,7 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		},
 		{
 			"missing image with valid redirect patterns",
+			1337,
 			0,
 			"HS256",
 			"[auth.redirections]\nallowedUrls = ['https://*.vercel.app', 'myapp://callback']\n",
@@ -434,13 +523,13 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 
 			var ports dockercompose.ExposePorts
 
-			ports.Auth = tt.port
+			ports.Auth = tt.authPort
 
 			err := Up(
 				t.Context(),
 				ce,
 				"dev",
-				1337,
+				tt.httpPort,
 				false,
 				5432,
 				true,

@@ -1,8 +1,10 @@
 package dockercompose
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"slices"
@@ -67,6 +69,33 @@ func (dc *DockerCompose) Start(
 	return nil
 }
 
+// RemoveEngineTraefik releases the private aliases before standalone services start.
+// Check the project's containers because different projects can share a Compose file.
+func (dc *DockerCompose) RemoveEngineTraefik(ctx context.Context) error {
+	cmd := exec.CommandContext( //nolint:gosec // The project name is part of a single label filter.
+		ctx, "docker", "ps", "--all", "--quiet",
+		"--filter", "label=com.docker.compose.project="+dc.projectName,
+		"--filter", "label=com.docker.compose.service=traefik",
+		"--filter", "label="+engineRoutesLabel+"=true",
+	)
+	cmd.Stderr = os.Stderr
+
+	ids, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("looking up engine Traefik: %w", err)
+	}
+
+	if len(bytes.TrimSpace(ids)) == 0 {
+		return nil
+	}
+
+	if err := dc.Wrapper(ctx, "rm", "--stop", "--force", "traefik"); err != nil {
+		return fmt.Errorf("removing engine Traefik: %w", err)
+	}
+
+	return nil
+}
+
 // WaitForStorage checks HTTP readiness because Storage images do not always
 // have a Docker health check or even a shell. Hasura already includes curl.
 func (dc *DockerCompose) WaitForStorage(ctx context.Context) error {
@@ -78,6 +107,37 @@ func (dc *DockerCompose) WaitForStorage(ctx context.Context) error {
 		fmt.Sprintf("http://storage:%d/healthz", storagePort),
 	); err != nil {
 		return fmt.Errorf("failed to wait for Storage readiness: %w", err)
+	}
+
+	return nil
+}
+
+// WaitForEngineRoutes waits for Traefik to load both private routes after the
+// engine becomes healthy. Older Hasura images ship curl without retries for 404s.
+func (dc *DockerCompose) WaitForEngineRoutes(ctx context.Context) error {
+	const probe = `while :; do
+    ready=true
+    for url in "$@"; do
+        curl --fail --silent --output /dev/null --max-time 5 "$url" || ready=false
+    done
+    [ "$ready" = true ] && exit 0
+    sleep 2
+done`
+
+	routes := privateEngineRoutes()
+	urls := make([]string, len(routes))
+
+	for i, route := range routes {
+		addr := net.JoinHostPort(route.host, strconv.FormatUint(uint64(route.port), 10))
+		urls[i] = "http://" + addr + "/healthz"
+	}
+
+	args := slices.Concat([]string{
+		"exec", "-T", "--interactive=false", "graphql",
+		"timeout", "180", "sh", "-c", probe, "sh",
+	}, urls)
+	if err := dc.Wrapper(ctx, args...); err != nil {
+		return fmt.Errorf("failed to wait for private Auth and Storage routes: %w", err)
 	}
 
 	return nil
