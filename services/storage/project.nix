@@ -40,6 +40,8 @@ let
           ./storage/testdata
 
           ../../internal/lib/oapi
+          ../../internal/lib/serve
+          ../../internal/lib/clidocs
           ../../internal/lib/hasura/metadata
           (fs.fileFilter (f: f.hasExt "go") ../../internal/lib/pgmigrate)
         ])
@@ -156,6 +158,10 @@ rec {
         ${src}/${submodule}/controller/openapi.yaml
     '';
 
+    extraCheck = ''
+      echo "➜ Running the service lifecycle tests with the race detector"
+      go test -race -v ./services/storage/server ./services/storage/cmd
+    '';
   };
 
   devShell = nixops-lib.go.devShell {
