@@ -797,6 +797,31 @@ func TestValidateEngine(t *testing.T) {
 		})
 	}
 
+	const badHeader = "hasura.jwtSecrets[0].header"
+
+	headerTests := []struct {
+		name, header, want string
+	}{
+		{"authorization header", `{"type":"Authorization"}`, ""},
+		{"named cookie", `{"type":"Cookie","name":"session"}`, ""},
+		{"named custom header", `{"type":"CustomHeader","name":"X-Token"}`, ""},
+		{"empty header", "", badHeader},
+		{"cookie without name", `{"type":"Cookie"}`, badHeader},
+		{"custom header with empty name", `{"type":"CustomHeader","name":""}`, badHeader},
+		{"unsupported header type", `{"type":"do-not-print"}`, badHeader},
+		{"wrong case for type", `{"Type":"Authorization"}`, badHeader},
+		{"duplicate type", `{"type":"Cookie","type":"Cookie","name":"x"}`, badHeader},
+	}
+	for _, tt := range headerTests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := engineConfig()
+			cfg.Hasura.JwtSecrets[0].Header = &tt.header
+			check(t, cfg, ExposePorts{}, tt.want)
+		})
+	}
+
 	claims := []*model.ConfigClaimMap{{Claim: "x-hasura-user-id", Path: new("$.sub")}}
 	namespace, path, format := new("https://hasura.io/jwt/claims"), new("$.claims"), new("json")
 

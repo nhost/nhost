@@ -434,6 +434,15 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 		{"Storage HTTP port", 5000, 0, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
 		{"RSA without signing key", 1337, 0, "RS256", "", dockercompose.ErrEngineUnsupported, ""},
 		{
+			"empty JWT header",
+			1337,
+			0,
+			"HS256",
+			"header = ''\n",
+			dockercompose.ErrEngineUnsupported,
+			"",
+		},
+		{
 			"claims_map with claims_format",
 			1337,
 			0,
