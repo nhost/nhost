@@ -124,7 +124,10 @@ func TestBeforeRouting(t *testing.T) {
 
 		w.WriteHeader(http.StatusNoContent)
 	})
-	addr := runServer(t.Context(), t, &http.Server{}, before, route("upload", nil, handler))
+	// With a read timeout, the runner doesn't replace the Connection header. If
+	// BeforeRouting ran after the unread-body check, the client would see a close.
+	server := &http.Server{ReadTimeout: 5 * time.Second}
+	addr := runServer(t.Context(), t, server, before, route("upload", nil, handler))
 
 	tests := []struct {
 		method, target, body string
