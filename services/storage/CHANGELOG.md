@@ -1,3 +1,17 @@
+## [storage@0.18.0] - 2026-12-31
+
+### 🚀 Features
+
+- *(dashboard)* Automate documentation screenshot checks (#5516)
+- *(storage)* Run storage through the shared service runner (#5502)
+- *(engine)* Ship Auth, Storage and Constellation in one engine image (#5614)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(storage)* Fix clamd image build (#5439)
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [storage@0.17.0] - 2026-11-23
 
 ### 🚀 Features
