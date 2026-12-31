@@ -14,7 +14,7 @@ func graphql( //nolint:funlen
 	useTLS bool,
 	httpPort, port uint,
 ) (*Service, error) {
-	constellationEnabled := cfg.GetExperimental().GetConstellation() != nil
+	constellationEnabled := constellationServesGraphQL(cfg)
 
 	envars, err := appconfig.HasuraEnv(
 		cfg,

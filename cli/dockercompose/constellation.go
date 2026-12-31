@@ -85,3 +85,8 @@ func constellation( //nolint:funlen
 		WorkingDir: nil,
 	}, nil
 }
+
+func constellationServesGraphQL(cfg *model.ConfigConfig) bool {
+	return cfg.GetExperimental().GetConstellation() != nil ||
+		cfg.GetExperimental().GetEngine() != nil
+}
