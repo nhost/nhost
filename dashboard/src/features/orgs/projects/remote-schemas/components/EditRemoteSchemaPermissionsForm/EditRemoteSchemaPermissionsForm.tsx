@@ -212,8 +212,8 @@ export default function EditRemoteSchemaPermissionsForm({
 
   return (
     <div className="box flex flex-auto flex-col content-between overflow-hidden border-t-1">
-      <div className="flex-auto">
-        <div className="box grid grid-flow-row content-start gap-6 overflow-y-auto border-b-1 p-6">
+      <div className="flex-auto overflow-y-auto">
+        <div className="box grid grid-flow-row content-start gap-6 border-b-1 p-6">
           <div className="grid grid-flow-row gap-2">
             <h2 className="!font-bold">Remote Schema: {schema}</h2>
 

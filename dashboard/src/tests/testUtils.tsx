@@ -183,6 +183,17 @@ export const mockScrollIntoViewAndPointerCapture = () => {
   window.HTMLElement.prototype.hasPointerCapture = vi.fn();
 };
 
+// jsdom has no pointer capture, which drag handles need.
+export function mockPointerCapture() {
+  let captured: Element | undefined;
+  window.HTMLElement.prototype.setPointerCapture = function capture() {
+    captured = this;
+  };
+  window.HTMLElement.prototype.hasPointerCapture = function hasCapture() {
+    return captured === this;
+  };
+}
+
 export class TestUserEvent {
   private user: UserEvent;
 

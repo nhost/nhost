@@ -162,6 +162,60 @@ func TestValidateRedirectTo(t *testing.T) {
 			redirectTos: []string{"https://localhost:3000"},
 			allowed:     true,
 		},
+		{
+			name:        "control characters",
+			allowedURLs: []string{"http://localhost:3000"},
+			redirectTos: []string{
+				"http://localhost:3000/a\rb",
+				"http://localhost:3000/a\nb",
+				"http://localhost:3000/a\x00b",
+				"http://localhost:3000/?a\r\nBcc: evil@example.com",
+				"http://localhost:3000/?a\rb",
+				"http://localhost:3000/?a\nb",
+				"http://localhost:3000/?a\x00b",
+				"http://localhost:3000/#a\r\nBcc: evil@example.com",
+				"http://localhost:3000/#a\rb",
+				"http://localhost:3000/#a\nb",
+				"http://localhost:3000/#a\x00b",
+			},
+			allowed: false,
+		},
+		{
+			name:        "control characters with empty allowlist",
+			allowedURLs: []string{},
+			redirectTos: []string{
+				"http://localhost:3000/a\rb",
+				"http://localhost:3000/a\nb",
+				"http://localhost:3000/a\x00b",
+				"http://localhost:3000/?a\r\nBcc: evil@example.com",
+				"http://localhost:3000/?a\rb",
+				"http://localhost:3000/?a\nb",
+				"http://localhost:3000/?a\x00b",
+				"http://localhost:3000/#a\r\nBcc: evil@example.com",
+				"http://localhost:3000/#a\rb",
+				"http://localhost:3000/#a\nb",
+				"http://localhost:3000/#a\x00b",
+			},
+			allowed: false,
+		},
+		{
+			name:        "percent-encoded control characters and non-ASCII",
+			allowedURLs: []string{"http://localhost:3000"},
+			redirectTos: []string{
+				"http://localhost:3000/a%0D%0Ab?c=%0D%0A#%0D%0A",
+				"http://localhost:3000/é?name=ñ#ü",
+			},
+			allowed: true,
+		},
+		{
+			name:        "percent-encoded control characters and non-ASCII with empty allowlist",
+			allowedURLs: []string{},
+			redirectTos: []string{
+				"http://localhost:3000/a%0D%0Ab?c=%0D%0A#%0D%0A",
+				"http://localhost:3000/é?name=ñ#ü",
+			},
+			allowed: true,
+		},
 	}
 
 	for _, tc := range cases {
@@ -176,7 +230,7 @@ func TestValidateRedirectTo(t *testing.T) {
 			for _, redirectTo := range tc.redirectTos {
 				got := fn(redirectTo)
 				if diff := cmp.Diff(got, tc.allowed); diff != "" {
-					t.Errorf("unexpected result for %s (-want +got):\n%s", redirectTo, diff)
+					t.Errorf("unexpected result for %q (-want +got):\n%s", redirectTo, diff)
 				}
 			}
 		})

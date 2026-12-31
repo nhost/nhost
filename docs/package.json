@@ -33,7 +33,7 @@
     "asciinema-player": "^3.19.0",
     "astro": "^7.5.2",
     "github-slugger": "^2.0.0",
-    "glob": "^14.0.9",
+    "glob": "^15.0.14",
     "gray-matter": "^4.0.3",
     "hast-util-select": "^6.0.5",
     "js-yaml": "^4.3.3",

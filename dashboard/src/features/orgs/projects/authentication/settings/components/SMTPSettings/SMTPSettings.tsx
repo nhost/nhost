@@ -140,19 +140,18 @@ export default function SMTPSettings() {
   return (
     <FormProvider {...form}>
       <Form onSubmit={handleEditSMTPSettings}>
-        <SettingsCard>
+        <SettingsCard className="[container-type:inline-size]">
           <SettingsCardHeader
             title="SMTP Settings"
             description="Configure your SMTP settings to send emails from your email domain."
           />
 
-          <SettingsCardContent className="mt-2 grid-cols-1 lg:grid-cols-9">
+          <SettingsCardContent className="mt-2 grid-cols-1 [@container(min-width:36rem)]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem]">
             <FormInput
               control={form.control}
               name="sender"
               label="From Email"
               placeholder="noreply@nhost.app"
-              containerClassName="lg:col-span-4"
             />
 
             <FormInput
@@ -160,7 +159,6 @@ export default function SMTPSettings() {
               name="host"
               label="SMTP Host"
               placeholder="e.g. smtp.sendgrid.net"
-              containerClassName="lg:col-span-4"
             />
 
             <FormInput
@@ -169,7 +167,6 @@ export default function SMTPSettings() {
               type="number"
               label="Port"
               placeholder="587"
-              containerClassName="lg:col-span-1"
               transform={{
                 in: (value) => value ?? '',
                 out: (event) => event,
@@ -181,7 +178,6 @@ export default function SMTPSettings() {
               name="user"
               label="SMTP Username"
               placeholder="SMTP Username"
-              containerClassName="lg:col-span-4"
             />
 
             <FormInput
@@ -190,7 +186,7 @@ export default function SMTPSettings() {
               type="password"
               label="SMTP Password"
               placeholder="Enter SMTP password"
-              containerClassName="lg:col-span-5"
+              containerClassName="[@container(min-width:36rem)]:col-span-2"
             />
 
             <FormInput
@@ -198,14 +194,13 @@ export default function SMTPSettings() {
               name="method"
               label="SMTP Auth Method"
               placeholder="LOGIN"
-              containerClassName="lg:col-span-4"
             />
 
             <FormCheckbox
               control={form.control}
               name="secure"
               label="Use SSL"
-              containerClassName="lg:col-span-9"
+              containerClassName="[@container(min-width:36rem)]:col-span-3"
             />
           </SettingsCardContent>
 

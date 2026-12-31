@@ -136,7 +136,7 @@ export default function BaseRecordForm({
       className="flex flex-auto flex-col content-between overflow-hidden border-t-1"
       onSubmit={handleSubmit}
     >
-      <div className="flex-auto overflow-y-auto">
+      <div className="relative flex-auto overflow-y-auto">
         {requiredColumns.length > 0 && (
           <DatabaseRecordInputGroup
             columns={requiredColumns}

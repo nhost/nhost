@@ -63,6 +63,13 @@
     "GHSA-qxr8-q827-836c|*>@expo/metro-config>glob",
     "GHSA-qxr8-q827-836c|*>@expo/config>sucrase>glob",
     "GHSA-qxr8-q827-836c|*>expo-modules-autolinking>glob",
+    // Expo CLI and expo-modules-autolinking stream glob results. glob 15 removes
+    // that API and the only fix is in 15.0.5, so pnpm-workspace.yaml keeps both
+    // on v14. The advisory needs `includeChildMatches: false`, which neither
+    // sets. Remove when the React Native examples upgrade to Expo SDK 58.1 or
+    // later, where neither depends on glob.
+    "GHSA-ph72-6qx5-m2gq|*>@expo/cli>glob",
+    "GHSA-ph72-6qx5-m2gq|*>expo-modules-autolinking>glob",
     // React Native below 0.86 (Expo SDK 53 and 55 in the examples) depends on
     // glob 7 directly, through its codegen, through babel-jest 29's
     // test-exclude 6, and through chromium-edge-launcher's rimraf 3. glob 7
