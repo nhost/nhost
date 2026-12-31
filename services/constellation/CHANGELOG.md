@@ -1,3 +1,15 @@
+## [constellation@0.10.0] - 2026-12-31
+
+### 🚀 Features
+
+- *(constellation)* Move HTTP startup and shutdown into a shared runner (#5494)
+- *(engine)* Ship Auth, Storage and Constellation in one engine image (#5614)
+
+
+### 🐛 Bug Fixes
+
+- *(constellation)* Qualify non-public function roots (#5651)
+
 ## [constellation@0.9.1] - 2026-12-24
 
 ### 🐛 Bug Fixes
