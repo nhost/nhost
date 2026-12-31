@@ -59,6 +59,7 @@ const (
 	defaultPostgresPort          = 5432
 	defaultFunctionsVersion      = "2.3.3"
 	runServiceWaitTimeoutSeconds = 180
+	metadataExportTimeout        = time.Minute
 )
 
 func CommandUp() *cli.Command { //nolint:funlen
@@ -509,6 +510,7 @@ func startProject(
 	dc *dockercompose.DockerCompose,
 	composeFile *dockercompose.ComposeFile,
 	applySeeds bool,
+	exportTimeout time.Duration,
 ) error {
 	baseServices, runServiceNames := developmentServiceGroups(composeFile.Services)
 
@@ -543,13 +545,37 @@ func startProject(
 	if len(runServiceNames) == 0 {
 		ce.Infoln("Downloading metadata...")
 
-		if err := dc.ExportMetadata(ctx, "http://graphql:8080"); err != nil {
-			return fmt.Errorf("failed to export metadata: %w", err)
+		if err := exportMetadata(ctx, dc, exportTimeout); err != nil {
+			return err
 		}
 	}
 
 	if err := reload(ctx, ce, dc); err != nil {
 		return err
+	}
+
+	return nil
+}
+
+func exportMetadata(
+	ctx context.Context,
+	dc *dockercompose.DockerCompose,
+	timeout time.Duration,
+) error {
+	exportCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	if err := dc.ExportMetadata(exportCtx, "http://graphql:8080"); err != nil {
+		if ctx.Err() == nil && errors.Is(exportCtx.Err(), context.DeadlineExceeded) {
+			return fmt.Errorf(
+				"timed out exporting metadata after %s: %w: %w",
+				timeout,
+				context.DeadlineExceeded,
+				err,
+			)
+		}
+
+		return fmt.Errorf("failed to export metadata: %w", err)
 	}
 
 	return nil
@@ -685,7 +711,14 @@ func up( //nolint:funlen
 		return fmt.Errorf("failed to write docker-compose.yaml: %w", err)
 	}
 
-	if err := startProject(ctx, ce, dc, composeFile, applySeeds); err != nil {
+	if err := startProject(
+		ctx,
+		ce,
+		dc,
+		composeFile,
+		applySeeds,
+		metadataExportTimeout,
+	); err != nil {
 		return err
 	}
 
