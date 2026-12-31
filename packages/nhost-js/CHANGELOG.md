@@ -1,3 +1,11 @@
+## [@nhost/nhost-js@4.11.1] - 2026-12-31
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5600)
+- *(deps)* Update vulnerable dependencies (#5639)
+- *(deps)* Update vulnerable dependencies (#5668)
+
 ## [@nhost/nhost-js@4.11.0] - 2026-12-21
 
 ### 🚀 Features
