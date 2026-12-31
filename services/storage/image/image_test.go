@@ -7,12 +7,21 @@ import (
 	"errors"
 	"io"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/services/storage/image"
 )
+
+func TestDefaultWorkers(t *testing.T) {
+	t.Parallel()
+
+	if got, want := image.DefaultWorkers(), 2*runtime.GOMAXPROCS(0); got != want {
+		t.Errorf("DefaultWorkers() = %d; want %d", got, want)
+	}
+}
 
 func TestManipulate(t *testing.T) {
 	t.Parallel()

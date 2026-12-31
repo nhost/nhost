@@ -4,10 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
+	"sync/atomic"
 	"time"
+
+	"github.com/felixge/httpsnoop"
 )
 
 const (
@@ -123,17 +127,62 @@ func requestHandler(
 		}
 
 		if boundBodyDrain {
-			// Go drains after the response and resets the deadline before reuse.
 			ctx := req.Context()
+			body := &trackedBody{ReadCloser: req.Body, ended: atomic.Bool{}}
+			req.Body = body
+			w = announceClose(ctx, w, body)
 
+			// Go drains an unread body after the response. After a full read, this
+			// deadline would instead cancel the connection's context.
 			defer func() {
-				if ctx.Err() == nil {
+				if !body.ended.Load() {
 					setReadDeadline(ctx, controller, logger, bodyWindow)
 				}
 			}()
 		}
 
 		next.ServeHTTP(w, req)
+	})
+}
+
+// One goroutine may read the body while another writes the response.
+type trackedBody struct {
+	io.ReadCloser
+
+	ended atomic.Bool
+}
+
+func (b *trackedBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if err == io.EOF {
+		b.ended.Store(true)
+	}
+
+	return n, err //nolint:wrapcheck // Readers compare io.EOF.
+}
+
+// In full duplex, net/http sends the headers before it drains the body.
+// Announce the close up front, even if the handler never calls WriteHeader.
+func announceClose(
+	ctx context.Context, w http.ResponseWriter, body *trackedBody,
+) http.ResponseWriter {
+	header := w.Header()
+	announced := []string{"close"}
+	header["Connection"] = announced
+
+	return httpsnoop.Wrap(w, httpsnoop.Hooks{ //nolint:exhaustruct // Other methods pass through.
+		WriteHeader: func(next httpsnoop.WriteHeaderFunc) httpsnoop.WriteHeaderFunc {
+			return func(status int) {
+				// A read error cancels ctx. Header.Set gives the handler's own close a new slice.
+				current := header["Connection"]
+				if body.ended.Load() && ctx.Err() == nil && len(current) > 0 &&
+					&current[0] == &announced[0] {
+					header.Del("Connection")
+				}
+
+				next(status)
+			}
+		},
 	})
 }
 

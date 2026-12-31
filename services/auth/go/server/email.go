@@ -1,4 +1,4 @@
-package cmd
+package server
 
 import (
 	"encoding/base64"
@@ -17,7 +17,6 @@ import (
 	"github.com/nhost/nhost/services/auth/go/notifications/postmark"
 	"github.com/nhost/nhost/services/auth/go/notifications/sms"
 	"github.com/nhost/nhost/services/auth/go/sql"
-	"github.com/urfave/cli/v3"
 )
 
 // providerTimeoutDefault matches the timeout the legacy Modica client used and
@@ -25,21 +24,21 @@ import (
 const providerTimeoutDefault = 30 * time.Second
 
 func getSMTPEmailer(
-	cmd *cli.Command,
+	cfg SMTPConfig,
 	templates *notifications.Templates,
 ) (*notifications.Email, error) {
 	headers := make(map[string]string)
-	if cmd.String(flagSMTPAPIHedaer) != "" {
-		headers["X-SMTPAPI"] = cmd.String(flagSMTPAPIHedaer)
+	if cfg.APIHeader != "" {
+		headers["X-SMTPAPI"] = cfg.APIHeader
 	}
 
-	host := cmd.String(flagSMTPHost)
-	user := cmd.String(flagSMTPUser)
-	password := cmd.String(flagSMTPPassword)
+	host := cfg.Host
+	user := cfg.User
+	password := cfg.Password
 
 	var auth smtp.Auth
 
-	switch cmd.String(flagSMTPAuthMethod) {
+	switch cfg.AuthMethod {
 	case "LOGIN":
 		auth = notifications.LoginAuth(user, password, host)
 	case "PLAIN":
@@ -51,20 +50,20 @@ func getSMTPEmailer(
 	}
 
 	return notifications.NewEmail(
-		cmd.String(flagSMTPHost),
-		uint16(cmd.Uint(flagSMTPPort)), //nolint:gosec
-		cmd.Bool(flagSMTPSecure),
+		cfg.Host,
+		uint16(cfg.Port), //nolint:gosec
+		cfg.Secure,
 		auth,
-		cmd.String(flagSMTPSender),
+		cfg.Sender,
 		headers,
 		templates,
 	), nil
 }
 
-func getTemplates(cmd *cli.Command, logger *slog.Logger) (*notifications.Templates, error) {
+func getTemplates(cfg *Config, logger *slog.Logger) (*notifications.Templates, error) {
 	var templatesPath string
 	for _, p := range []string{
-		cmd.String(flagEmailTemplatesPath),
+		cfg.SMTP.TemplatesPath,
 		"email-templates",
 		filepath.Join("share", "email-templates"),
 	} {
@@ -83,7 +82,7 @@ func getTemplates(cmd *cli.Command, logger *slog.Logger) (*notifications.Templat
 
 	templates, err := notifications.NewTemplatesFromFilesystem(
 		templatesPath,
-		cmd.String(flagDefaultLocale),
+		cfg.Users.DefaultLocale,
 		logger,
 	)
 	if err != nil {
@@ -94,47 +93,47 @@ func getTemplates(cmd *cli.Command, logger *slog.Logger) (*notifications.Templat
 }
 
 func getEmailer( //nolint:ireturn
-	cmd *cli.Command,
+	cfg *Config,
 	logger *slog.Logger,
 ) (controller.Emailer, *notifications.Templates, error) {
-	if cmd.String(flagSMTPHost) == "postmark" {
-		return postmark.New(cmd.String(flagSMTPSender), cmd.String(flagSMTPPassword)), nil, nil
+	if cfg.SMTP.Host == "postmark" {
+		return postmark.New(cfg.SMTP.Sender, cfg.SMTP.Password), nil, nil
 	}
 
-	templates, err := getTemplates(cmd, logger)
+	templates, err := getTemplates(cfg, logger)
 	if err != nil {
 		return nil, nil, fmt.Errorf("problem creating templates: %w", err)
 	}
 
-	emailer, err := getSMTPEmailer(cmd, templates)
+	emailer, err := getSMTPEmailer(cfg.SMTP, templates)
 
 	return emailer, templates, err
 }
 
 func getSMS( //nolint:ireturn
-	cmd *cli.Command,
+	cfg *Config,
 	templates *notifications.Templates,
 	db *sql.Queries,
 	logger *slog.Logger,
 ) (controller.SMSer, error) {
-	if !cmd.Bool(flagOTPSmsEnabled) {
+	if !cfg.OTP.SMSEnabled {
 		return nil, nil //nolint:nilnil // SMS disabled, return nil client
 	}
 
-	provider := strings.ToLower(cmd.String(flagSMSProvider))
+	provider := strings.ToLower(cfg.SMS.Provider)
 	if provider == "" {
 		provider = "twilio" // Default to Twilio for backward compatibility
 	}
 
 	switch provider {
 	case "modica":
-		return getModicaSMS(cmd, templates, db, logger)
+		return getModicaSMS(cfg, templates, db, logger)
 	case "twilio":
-		return getTwilioSMS(cmd, templates, db, logger)
+		return getTwilioSMS(cfg, templates, db, logger)
 	case "generic":
-		return getGenericSMS(cmd, templates, db, logger)
+		return getGenericSMS(cfg, templates, db, logger)
 	case "dev":
-		return sms.NewDev(templates, db, cmd.String(flagSMSDevOutputDir), logger), nil
+		return sms.NewDev(templates, db, cfg.SMS.DevOutputDir, logger), nil
 	default:
 		return nil, fmt.Errorf("unsupported SMS provider: %s", provider) //nolint:err113
 	}
@@ -145,14 +144,14 @@ func getSMS( //nolint:ireturn
 // are no longer supported — operators must switch to a Messaging Service or
 // a From phone number.
 func getTwilioSMS( //nolint:ireturn
-	cmd *cli.Command,
+	cfg *Config,
 	templates *notifications.Templates,
 	db *sql.Queries,
 	logger *slog.Logger,
 ) (controller.SMSer, error) {
-	accountSid := cmd.String(flagSMSTwilioAccountSid)
-	authToken := cmd.String(flagSMSTwilioAuthToken)
-	messagingServiceID := cmd.String(flagSMSTwilioMessagingServiceID)
+	accountSid := cfg.SMS.Twilio.AccountSID
+	authToken := cfg.SMS.Twilio.AuthToken
+	messagingServiceID := cfg.SMS.Twilio.MessagingServiceID
 
 	if accountSid == "" || authToken == "" || messagingServiceID == "" {
 		return nil, errors.New("SMS is enabled but Twilio credentials are missing") //nolint:err113
@@ -175,7 +174,7 @@ func getTwilioSMS( //nolint:ireturn
 	if templates == nil {
 		var err error
 
-		templates, err = getTemplates(cmd, logger)
+		templates, err = getTemplates(cfg, logger)
 		if err != nil {
 			return nil, fmt.Errorf("problem creating templates: %w", err)
 		}
@@ -216,13 +215,13 @@ func getTwilioSMS( //nolint:ireturn
 
 // getModicaSMS configures the generic SMS provider for Modica's REST API.
 func getModicaSMS( //nolint:ireturn
-	cmd *cli.Command,
+	cfg *Config,
 	templates *notifications.Templates,
 	db *sql.Queries,
 	logger *slog.Logger,
 ) (controller.SMSer, error) {
-	username := cmd.String(flagSMSModicaUsername)
-	password := cmd.String(flagSMSModicaPassword)
+	username := cfg.SMS.Modica.Username
+	password := cfg.SMS.Modica.Password
 
 	if username == "" || password == "" {
 		return nil, errors.New("SMS is enabled but Modica credentials are missing") //nolint:err113
@@ -231,7 +230,7 @@ func getModicaSMS( //nolint:ireturn
 	if templates == nil {
 		var err error
 
-		templates, err = getTemplates(cmd, logger)
+		templates, err = getTemplates(cfg, logger)
 		if err != nil {
 			return nil, fmt.Errorf("problem creating templates: %w", err)
 		}
@@ -282,7 +281,7 @@ func jsonBodyTemplate(fields map[string]string) (string, error) {
 }
 
 func getGenericSMS( //nolint:ireturn
-	cmd *cli.Command,
+	cfg *Config,
 	templates *notifications.Templates,
 	db *sql.Queries,
 	logger *slog.Logger,
@@ -290,7 +289,7 @@ func getGenericSMS( //nolint:ireturn
 	if templates == nil {
 		var err error
 
-		templates, err = getTemplates(cmd, logger)
+		templates, err = getTemplates(cfg, logger)
 		if err != nil {
 			return nil, fmt.Errorf("problem creating templates: %w", err)
 		}
@@ -298,7 +297,7 @@ func getGenericSMS( //nolint:ireturn
 
 	headers := make(map[string]string)
 
-	headersJSON := cmd.String(flagSMSGenericHeaders)
+	headersJSON := cfg.SMS.Generic.Headers
 	if headersJSON != "" {
 		if err := json.Unmarshal([]byte(headersJSON), &headers); err != nil {
 			return nil, fmt.Errorf("failed to parse generic SMS headers: %w", err)
@@ -306,11 +305,11 @@ func getGenericSMS( //nolint:ireturn
 	}
 
 	provider, err := sms.NewGenericSMSProvider(
-		cmd.String(flagSMSGenericURL),
-		cmd.String(flagSMSGenericContentType),
-		cmd.String(flagSMSGenericBodyTemplate),
+		cfg.SMS.Generic.URL,
+		cfg.SMS.Generic.ContentType,
+		cfg.SMS.Generic.BodyTemplate,
 		headers,
-		cmd.Duration(flagSMSGenericTimeout),
+		cfg.SMS.Generic.Timeout,
 		templates,
 		db,
 	)
