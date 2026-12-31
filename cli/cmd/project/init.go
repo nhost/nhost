@@ -54,7 +54,8 @@ func writeFS(srcFS fs.FS, srcRoot, dstRoot string) error {
 				return fmt.Errorf("failed to read file %s: %w", p, err)
 			}
 
-			if err := os.WriteFile(dst, data, 0o600); err != nil { //nolint:mnd
+			//nolint:gosec,mnd // G306: Non-root containers need to read these public templates.
+			if err := os.WriteFile(dst, data, 0o644); err != nil {
 				return fmt.Errorf("failed to write file %s: %w", dst, err)
 			}
 

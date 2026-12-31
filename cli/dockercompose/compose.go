@@ -864,8 +864,8 @@ const osLinux = "linux"
 
 // hostUserSpec returns the `user: <uid>:<gid>` value resolved by
 // ResolveHostUser, or nil to keep the image's default user. Console and
-// Constellation write bind-mounted files as the caller. Engine needs the
-// caller's identity to read owner-only email templates created by nhost init.
+// Constellation write bind-mounted files as the caller. The engine uses
+// the caller's identity to read owner-only email templates.
 //
 // The `functions` service must not: its Nix-built image ships a
 // read-only /tmp (mode 0555) and relies on root's DAC_OVERRIDE to
