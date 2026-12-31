@@ -38,6 +38,7 @@ pkgs.runCommand "check-ci"
       findutils
       gnugrep
       gnumake
+      git
       gnused
       jq
       (python3.withPackages (p: [

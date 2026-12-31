@@ -1,0 +1,119 @@
+---
+name: "gen: external triage"
+on:
+  workflow_dispatch:
+    inputs:
+      number:
+        description: External issue or PR number
+        type: string
+        required: true
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  triage:
+    if: >-
+      github.repository == 'nhost/nhost' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.comment.user.type == 'User' &&
+        contains(github.event.issue.labels.*.name, 'external') &&
+        (github.event.comment.body == '/nhost-start' ||
+         github.event.comment.body == '/nhost-triage' ||
+         github.event.comment.user.id == github.event.issue.user.id)))
+    concurrency:
+      group: external-triage-${{ inputs.number || github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: nhost-aarch64-4c8g
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    env:
+      NUMBER: ${{ inputs.number || github.event.issue.number }}
+      TRIAGE: .github/skills/nhost-triage
+      # Cached aarch64-linux build including nhost-push-code.
+      NHOST_CODE: /nix/store/hs8hn807yfmvsbm0rhq49lgvgwlwjmj4-nhost-code-1.10.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Check the external label, actor and current revision
+        id: intake
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          nix shell --inputs-from . nixpkgs#python3 -c python3 "$TRIAGE/triage.py" intake
+
+      - name: Classify the report without tools
+        if: steps.intake.outputs.ready == 'true'
+        id: classify
+        env:
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_GATEWAY: ${{ secrets.CLOUDFLARE_GATEWAY_ID }}
+          CF_KEY: ${{ secrets.CLOUDFLARE_AI_GATEWAY_LLM_CODING_API_TOKEN }}
+        run: |
+          nix shell --inputs-from . nixpkgs#python3 -c python3 "$TRIAGE/triage.py" classify
+
+      - name: Setup Nix with Cache
+        if: steps.classify.outputs.work == 'true'
+        uses: ./.github/actions/setup-nix
+        with:
+          NAME: nixops
+          NIX_CACHE_PUB_KEY: ${{ secrets.NIX_CACHE_PUB_KEY }}
+          NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Fetch trusted tools and Git objects
+        if: steps.classify.outputs.work == 'true'
+        env:
+          BASE_SHA: ${{ steps.intake.outputs.base }}
+          HEAD_SHA: ${{ steps.intake.outputs.head }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          nix build --no-link "$NHOST_CODE"
+          nix build --no-link --inputs-from . --print-out-paths \
+            nixpkgs#bash nixpkgs#coreutils nixpkgs#git nixpkgs#python3 \
+            nixpkgs#socat nixpkgs#bubblewrap nixpkgs#gnugrep nixpkgs#gnused \
+            nixpkgs#gawk nixpkgs#findutils nixpkgs#diffutils nixpkgs#jq \
+            > "$RUNNER_TEMP/triage-tools"
+          # Fetch by immutable SHA only. Only the sandbox materializes a PR tree.
+          git fetch --unshallow --no-tags --no-recurse-submodules origin "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Run Nhost Code in an isolated worktree
+        id: agent
+        if: steps.classify.outputs.work == 'true'
+        env:
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_GATEWAY: ${{ secrets.CLOUDFLARE_GATEWAY_ID }}
+          CF_KEY: ${{ secrets.CLOUDFLARE_AI_GATEWAY_LLM_CODING_API_TOKEN }}
+        run: |
+          nix shell --inputs-from . nixpkgs#python3 -c python3 "$TRIAGE/agent.py"
+
+      - name: Mint a repository token for draft creation only
+        if: steps.agent.outputs.patch == 'true'
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.NHOST_BOT_APP_ID }}
+          private-key: ${{ secrets.NHOST_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Recheck the revision and publish the result
+        if: steps.intake.outputs.ready == 'true' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          nix shell --inputs-from . nixpkgs#python3 -c python3 "$TRIAGE/triage.py" publish
