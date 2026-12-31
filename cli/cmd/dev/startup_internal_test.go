@@ -310,15 +310,15 @@ func prepareEngineStartup(
 version = 'v2.25.0'
 adminSecret = 'local-test'
 webhookSecret = 'local-test'
-[[hasura.jwtSecrets]]
-type = '` + jwtType + `'
-key = 'local-test-local-test-local-test-local-test'
 [postgres.resources.storage]
 capacity = 1
 [observability.grafana]
 adminPassword = "local-test"
 [experimental.engine]
 version = 'nightly'
+[[hasura.jwtSecrets]]
+type = '` + jwtType + `'
+key = 'local-test-local-test-local-test-local-test'
 `
 
 	ce, _, log := prepareStartupFixture(t, 0)
@@ -348,6 +348,8 @@ version = 'nightly'
 }
 
 func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides PATH.
+	const claimsMap = "claims_map = [{claim = 'x-hasura-user-id', path = '$.sub'}]\n"
+
 	tests := []struct {
 		name     string
 		port     uint
@@ -358,6 +360,22 @@ func TestEngineStartupErrors(t *testing.T) { //nolint:paralleltest // Overrides 
 	}{
 		{"direct port", 4000, "HS256", "", dockercompose.ErrEngineUnsupported, ""},
 		{"RSA without signing key", 0, "RS256", "", dockercompose.ErrEngineUnsupported, ""},
+		{
+			"claims_map with claims_format",
+			0,
+			"HS256",
+			claimsMap + "claims_format = 'json'\n",
+			dockercompose.ErrEngineUnsupported,
+			"",
+		},
+		{
+			"missing image with claims_map alone",
+			0,
+			"HS256",
+			claimsMap,
+			dockercompose.ErrEngineImageUnavailable,
+			"image inspect nhost/engine:nightly\npull nhost/engine:nightly\n",
+		},
 		{
 			"global conflict",
 			0,
