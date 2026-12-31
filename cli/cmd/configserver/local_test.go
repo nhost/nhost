@@ -36,7 +36,7 @@ const rawSecrets = `someSecret = 'asdasd'
 // placeholderSecretValue mirrors the constant in package configserver; we
 // duplicate it here because it is unexported. Tests assert on this exact
 // string to verify GetApps redacts real values at load time.
-const placeholderSecretValue = "placeholder-from-local-configserver-substituted-for-the-real-secret"
+const placeholderSecretValue = "placeholder-from-local-configserver-for-the-real-secret"
 
 func newApp() *graph.App {
 	return &graph.App{
@@ -348,13 +348,25 @@ capacity = 1
 [experimental.engine]
 `
 
-	tests := []struct{ name, version string }{
-		{"literal version", "nightly"},
-		{"templated version", ref},
+	literal := base + "version = 'nightly'\n"
+
+	tests := []struct{ name, config string }{
+		{"literal version", literal},
+		{"templated version", base + "version = '" + ref + "'\n"},
+		{"templated SMTP host", literal + `
+[provider.smtp]
+host = '{{ secrets.someSecret }}'
+port = 587
+user = 'mailer'
+password = '{{ secrets.someSecret }}'
+sender = 'mailer@example.com'
+secure = true
+method = 'PLAIN'
+`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			checkLocalExperimentalEngine(t, base+"version = '"+tt.version+"'\n")
+			checkLocalExperimentalEngine(t, tt.config)
 		})
 	}
 }
@@ -438,7 +450,8 @@ func checkLocalExperimentalEngine(t *testing.T, text string) {
 
 	onDisk, err := os.ReadFile(secretsFile)
 	check(err)
-	assert.Contains(t, string(onDisk), rawSecrets)
+	assert.Equal(t, rawSecrets+"unrelated = 'fixture'\n", string(onDisk))
+	verify(want)
 
 	before := read()
 

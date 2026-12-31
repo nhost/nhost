@@ -2,6 +2,9 @@ package dockercompose
 
 import (
 	"context"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"maps"
@@ -9,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/nhost/be/services/mimir/model"
 )
 
@@ -54,14 +58,62 @@ func validateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
 	}
 
 	secret := cfg.GetHasura().GetJwtSecrets()[0]
-	if strings.HasPrefix(*secret.Type, "RS") && deptr(secret.SigningKey) == "" {
-		return fmt.Errorf(
-			"%w: Auth requires hasura.jwtSecrets[0].signingKey for RSA secrets",
-			ErrEngineUnsupported,
-		)
+	if strings.HasPrefix(*secret.Type, "RS") {
+		if _, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(deptr(secret.SigningKey))); err != nil {
+			return fmt.Errorf(
+				"%w: Auth requires a PEM-encoded RSA private key in hasura.jwtSecrets[0].signingKey",
+				ErrEngineUnsupported,
+			)
+		}
+
+		if !validEngineRSAPublicKey(*secret.Key) {
+			return fmt.Errorf(
+				"%w: hasura.jwtSecrets[0].key must be a PEM-encoded RSA public key (PKIX or PKCS1); "+
+					"to extract it from a certificate, use openssl x509 -pubkey -noout",
+				ErrEngineUnsupported,
+			)
+		}
 	}
 
-	return nil
+	// Constellation's jwtconfig.validateClaimsConfig treats empty settings as unset.
+	if len(secret.ClaimsMap) == 0 {
+		return nil
+	}
+
+	var conflict string
+	switch {
+	case deptr(secret.ClaimsNamespace) != "":
+		conflict = "claims_namespace"
+	case deptr(secret.ClaimsNamespacePath) != "":
+		conflict = "claims_namespace_path"
+	case deptr(secret.ClaimsFormat) != "":
+		conflict = "claims_format"
+	default:
+		return nil
+	}
+
+	return fmt.Errorf(
+		"%w: hasura.jwtSecrets[0] cannot have both claims_map and %s",
+		ErrEngineUnsupported,
+		conflict,
+	)
+}
+
+func validEngineRSAPublicKey(key string) bool {
+	// Auth also accepts certificates, but Constellation doesn't.
+	block, _ := pem.Decode([]byte(key))
+	if block == nil {
+		return false
+	}
+
+	if public, err := x509.ParsePKIXPublicKey(block.Bytes); err == nil {
+		_, ok := public.(*rsa.PublicKey)
+		return ok
+	}
+
+	_, err := x509.ParsePKCS1PublicKey(block.Bytes)
+
+	return err == nil
 }
 
 // PrepareEngine validates the configured engine and ensures its image is available

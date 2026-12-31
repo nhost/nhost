@@ -88,7 +88,7 @@ The private Auth and Storage URLs use ports 4000 and 5000. In engine mode, you c
 ### What changes inside the engine
 
 - The engine image supplies Auth and Storage. The CLI ignores `auth.version` and `storage.version` in engine mode, but these settings determine which standalone services start when you switch back.
-- Constellation uses its default settings, with CORS origins from the local dashboard URL and `auth.redirections`. The engine rejects origins that consist only of asterisks, such as `*` or `**`. Use an explicit URL or a pattern such as `https://*.example.com`.
+- Constellation uses its default settings, with CORS origins from the local dashboard URL and `auth.redirections`. The engine rejects origins that consist only of asterisks, such as `*` or `**`. Use an explicit URL or a pattern such as `https://*.example.com`. In engine mode or with standalone Constellation's default CORS settings, `nhost up` rejects wildcard ports such as `http://localhost:*` and hostname patterns with `{}` or `[]`. List each URL separately in `auth.redirections` instead.
 - The engine reads shared settings from `ENGINE_*`. Each service reads its own settings from `AUTH_*`, `STORAGE_*`, or `CONSTELLATION_*`. If a global variable in `nhost.toml` conflicts with a value the CLI generates for the same name, `nhost up` fails. Remove the global variable or use the same value.
 - Constellation proxies requests it doesn't handle to Hasura. Set `CONSTELLATION_HASURA_UPSTREAM_URL` as a global variable to change the destination, or set it to an empty string to disable the proxy.
 - Constellation metadata can't read variables the engine or its services use for settings, even on reload. It can still read project variables such as `NHOST_WEBHOOK_SECRET` and globals that don't supply settings.
@@ -115,7 +115,7 @@ Don't run `nhost down --volumes` to switch modes. It deletes your local data.
 
 - **`experimental engine image unavailable`**: The CLI looks for `nhost/engine:<tag>` locally, then tries `docker pull` if it's missing. Check that your local tag matches `experimental.engine.version`. Image and configuration checks run before the CLI changes your running environment.
 - **Auth returns `401` after switching**: The engine and Auth `0.46` or later default to the Auth URL for the JWT issuer (`iss`). Earlier versions use `hasura-auth`, and `--auth-port` changes the URL. If the issuer changed, Auth endpoints such as `/v1/user` can reject an existing access token even when GraphQL and Storage accept it. Refresh the session, or set the same explicit `issuer` in the JWT secret in both modes.
-- **`body.html: permission denied`**: `nhost init` creates email templates that only your user can read, and the engine can run as a different user. Run `chmod -R a+rX nhost/emails` to make them readable by all users, then retry `nhost up`. To keep them private on rootless Docker, run `nhost up --user 0:0` instead, because root inside the container is your own user on the host. On a regular Docker daemon, use `nhost up --user "$(id -u):$(id -g)"` if the engine isn't running as your user.
+- **`body.html: permission denied`**: If you ran `nhost init` with an older CLI or a restrictive umask, the engine might not be able to read your email templates. Run `chmod -R a+rX nhost/emails` to let all users read them, then retry `nhost up`. To keep them private on rootless Docker, run `nhost up --user 0:0` instead.
 
 ## What Constellation serves
 

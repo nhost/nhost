@@ -1,9 +1,15 @@
 package dockercompose
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"maps"
+	"math/big"
 	"os"
 	"path/filepath"
 	"slices"
@@ -638,73 +644,188 @@ func TestEngineEnvironment(t *testing.T) {
 	}
 }
 
+type engineRSAKeys struct {
+	pkix, pkcs1Public, pkcs1Private, pkcs8, certificate, nonRSA string
+}
+
+func generateEngineRSAKeys(t *testing.T) engineRSAKeys {
+	t.Helper()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	private, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	template := &x509.Certificate{SerialNumber: big.NewInt(1)}
+
+	cert, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encode := func(kind string, der []byte) string {
+		return string(pem.EncodeToMemory(&pem.Block{Type: kind, Bytes: der}))
+	}
+	pkix := func(public any) string {
+		t.Helper()
+
+		der, err := x509.MarshalPKIXPublicKey(public)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return encode("PUBLIC KEY", der)
+	}
+
+	return engineRSAKeys{
+		pkix:         pkix(&key.PublicKey),
+		pkcs1Public:  encode("RSA PUBLIC KEY", x509.MarshalPKCS1PublicKey(&key.PublicKey)),
+		pkcs1Private: encode("RSA PRIVATE KEY", x509.MarshalPKCS1PrivateKey(key)),
+		pkcs8:        encode("PRIVATE KEY", private),
+		certificate:  encode("CERTIFICATE", cert),
+		nonRSA:       pkix(make(ed25519.PublicKey, ed25519.PublicKeySize)),
+	}
+}
+
 func TestValidateEngine(t *testing.T) {
 	t.Parallel()
+
+	check := func(t *testing.T, cfg *model.ConfigConfig, ports ExposePorts, want string) {
+		t.Helper()
+
+		err := validateEngine(cfg, ports)
+		if err != nil &&
+			(strings.Contains(err.Error(), "do-not-print") || strings.Contains(err.Error(), "-----BEGIN")) {
+			t.Fatal("error included key material")
+		}
+
+		if want == "" {
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			return
+		}
+
+		if !errors.Is(err, ErrEngineUnsupported) || !strings.Contains(err.Error(), want) {
+			t.Errorf("expected unsupported config mentioning %s, got %v", want, err)
+		}
+	}
 
 	tests := []struct {
 		name          string
 		legacy        bool
 		auth, storage uint
 		jwt           string
-		signingKey    *string
 		hook          bool
 		want          string
 	}{
-		{"legacy", true, 4000, 5000, "", nil, true, ""},
-		{"legacy RSA without signing key", true, 0, 0, "RS256", nil, false, ""},
-		{"supported", false, 0, 0, "HS256", nil, false, ""},
-		{"auth port", false, 4000, 0, "HS256", nil, false, "--auth-port"},
-		{"storage port", false, 0, 5000, "HS256", nil, false, "--storage-port"},
-		{"missing JWT", false, 0, 0, "", nil, false, "hasura.jwtSecrets"},
-		{"incompatible JWT", false, 0, 0, "ES256", nil, false, "hasura.jwtSecrets"},
-		{"unknown HS algorithm", false, 0, 0, "HS999", nil, false, "hasura.jwtSecrets"},
-		{"RSA without signing key", false, 0, 0, "RS256", nil, false, "signingKey"},
-		{"RSA with empty signing key", false, 0, 0, "RS384", new(""), false, "signingKey"},
-		{"RSA with signing key", false, 0, 0, "RS256", new("signing"), false, ""},
-		{"auth hook", false, 0, 0, "HS256", nil, true, "hasura.authHook"},
+		{"legacy", true, 4000, 5000, "", true, ""},
+		{"legacy RSA without signing key", true, 0, 0, "RS256", false, ""},
+		{"supported", false, 0, 0, "HS256", false, ""},
+		{"supported HS384", false, 0, 0, "HS384", false, ""},
+		{"supported HS512", false, 0, 0, "HS512", false, ""},
+		{"auth port", false, 4000, 0, "HS256", false, "--auth-port"},
+		{"storage port", false, 0, 5000, "HS256", false, "--storage-port"},
+		{"missing JWT", false, 0, 0, "", false, "hasura.jwtSecrets"},
+		{"incompatible JWT", false, 0, 0, "ES256", false, "hasura.jwtSecrets"},
+		{"unknown HS algorithm", false, 0, 0, "HS999", false, "hasura.jwtSecrets"},
+		{"auth hook", false, 0, 0, "HS256", true, "hasura.authHook"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := new(model.ConfigConfig)
+			cfg := engineConfig()
+			if tt.legacy {
+				cfg.Experimental = nil
+			}
 
-			cfg.Hasura = new(model.ConfigHasura)
-			if tt.jwt != "" {
-				secret := new(model.ConfigJWTSecret)
-				secret.Type = &tt.jwt
-				secret.Key = new("test")
-				secret.SigningKey = tt.signingKey
-				cfg.Hasura.JwtSecrets = []*model.ConfigJWTSecret{secret}
+			if tt.jwt == "" {
+				cfg.Hasura.JwtSecrets = nil
+			} else {
+				cfg.Hasura.JwtSecrets[0].Type = &tt.jwt
 			}
 
 			if tt.hook {
 				cfg.Hasura.AuthHook = new(model.ConfigHasuraAuthHook)
 			}
 
-			if !tt.legacy {
-				cfg.Experimental = &model.ConfigExperimental{
-					Engine: &model.ConfigEngine{Version: new("latest")},
-				}
+			check(t, cfg, ExposePorts{Auth: tt.auth, Storage: tt.storage}, tt.want)
+		})
+	}
+
+	const (
+		badKey        = "hasura.jwtSecrets[0].key"
+		badSigningKey = "hasura.jwtSecrets[0].signingKey"
+	)
+
+	keys := generateEngineRSAKeys(t)
+	escaped := strings.ReplaceAll(keys.pkix, "\n", `\n`)
+
+	rsaTests := []struct {
+		name, algorithm, key string
+		signingKey           *string
+		want                 string
+	}{
+		{"RSA without signing key", "RS256", keys.pkix, nil, badSigningKey},
+		{"RSA with empty signing key", "RS384", keys.pkix, new(""), badSigningKey},
+		{"RSA malformed signing key", "RS512", keys.pkix, new("do-not-print"), badSigningKey},
+		{"RSA malformed key", "RS256", "do-not-print", &keys.pkcs8, badKey},
+		{"RSA escaped newlines", "RS256", escaped, &keys.pkcs8, badKey},
+		{"RSA certificate", "RS256", keys.certificate, &keys.pkcs8, badKey},
+		{"non-RSA PKIX key", "RS384", keys.nonRSA, &keys.pkcs8, badKey},
+		{"unknown RS algorithm", "RS999", keys.pkix, &keys.pkcs8, "hasura.jwtSecrets"},
+		{"RSA PKIX and PKCS8", "RS256", keys.pkix, &keys.pkcs8, ""},
+		{"RSA PKCS1", "RS384", keys.pkcs1Public, &keys.pkcs1Private, ""},
+		{"RSA PKIX and PKCS1", "RS512", keys.pkix, &keys.pkcs1Private, ""},
+	}
+	for _, tt := range rsaTests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := engineConfig()
+			cfg.Hasura.JwtSecrets[0] = &model.ConfigJWTSecret{
+				Type: &tt.algorithm, Key: &tt.key, SigningKey: tt.signingKey,
 			}
+			check(t, cfg, ExposePorts{}, tt.want)
+		})
+	}
 
-			var ports ExposePorts
+	claims := []*model.ConfigClaimMap{{Claim: "x-hasura-user-id", Path: new("$.sub")}}
+	namespace, path, format := new("https://hasura.io/jwt/claims"), new("$.claims"), new("json")
 
-			ports.Auth, ports.Storage = tt.auth, tt.storage
+	claimTests := []struct {
+		name                    string
+		claims                  []*model.ConfigClaimMap
+		namespace, path, format *string
+		want                    string
+	}{
+		{"map only", claims, nil, nil, nil, ""},
+		{"namespace only", nil, namespace, nil, nil, ""},
+		{"path only", nil, nil, path, nil, ""},
+		{"format only", nil, nil, nil, format, ""},
+		{"empty settings", claims, new(""), new(""), new(""), ""},
+		{"map and namespace", claims, namespace, nil, nil, "claims_map and claims_namespace"},
+		{"map and path", claims, nil, path, nil, "claims_map and claims_namespace_path"},
+		{"map and format", claims, nil, nil, format, "claims_map and claims_format"},
+	}
+	for _, tt := range claimTests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-			err := validateEngine(cfg, ports)
-			if tt.want == "" {
-				if err != nil {
-					t.Fatal(err)
-				}
-
-				return
-			}
-
-			if !errors.Is(err, ErrEngineUnsupported) ||
-				!strings.Contains(err.Error(), tt.want) {
-				t.Errorf("expected unsupported config mentioning %s, got %v", tt.want, err)
-			}
+			cfg := engineConfig()
+			secret := cfg.Hasura.JwtSecrets[0]
+			secret.ClaimsMap = tt.claims
+			secret.ClaimsNamespace = tt.namespace
+			secret.ClaimsNamespacePath = tt.path
+			secret.ClaimsFormat = tt.format
+			check(t, cfg, ExposePorts{}, tt.want)
 		})
 	}
 }
