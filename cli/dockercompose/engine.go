@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rsa"
 	"crypto/x509"
+	json "encoding/json/v2"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -74,6 +75,14 @@ func validateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
 		}
 	}
 
+	if !validEngineJWTHeader(secret.Header) {
+		return fmt.Errorf(
+			"%w: hasura.jwtSecrets[0].header must be a JSON object with type Authorization, Cookie or CustomHeader; "+
+				"Cookie and CustomHeader require a nonempty name",
+			ErrEngineUnsupported,
+		)
+	}
+
 	// Constellation's jwtconfig.validateClaimsConfig treats empty settings as unset.
 	if len(secret.ClaimsMap) == 0 {
 		return nil
@@ -96,6 +105,30 @@ func validateEngine(cfg *model.ConfigConfig, ports ExposePorts) error {
 		ErrEngineUnsupported,
 		conflict,
 	)
+}
+
+func validEngineJWTHeader(raw *string) bool {
+	if raw == nil {
+		return true
+	}
+
+	var header struct {
+		Type string `json:"type"`
+		Name string `json:"name"`
+	}
+	// Decode as Constellation does: json/v2 matches names by exact case and rejects duplicates.
+	if err := json.Unmarshal([]byte(*raw), &header); err != nil {
+		return false
+	}
+
+	switch header.Type {
+	case "Authorization":
+		return true
+	case "Cookie", "CustomHeader":
+		return header.Name != ""
+	default:
+		return false
+	}
 }
 
 func validEngineRSAPublicKey(key string) bool {
