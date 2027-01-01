@@ -3,6 +3,7 @@ package queries
 import (
 	"strings"
 
+	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/arguments"
 	"github.com/nhost/nhost/services/constellation/connector/sql/graphql/queries/permissions"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
@@ -67,6 +68,18 @@ func (t *table) InitializePermissions(md metadata.TableMetadata) error {
 
 // hasRowLevelPermissions and writeRowLevelPermissions stay as unexported
 // methods on *table so the per-query builders keep their existing call sites.
+
+// capSelectLimit applies the role's select-permission row limit to modifiers.
+func (t *table) capSelectLimit(
+	role string, modifiers []arguments.QueryModifier,
+) []arguments.QueryModifier {
+	limit, ok := t.permissions.SelectLimit(role)
+	if !ok {
+		return modifiers
+	}
+
+	return arguments.CapLimit(modifiers, limit)
+}
 
 func (t *table) hasRowLevelPermissions(role string) bool {
 	return t.permissions.HasRowLevel(role)

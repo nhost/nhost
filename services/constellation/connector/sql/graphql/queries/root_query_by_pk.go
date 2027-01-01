@@ -213,6 +213,8 @@ func (t *table) buildQueryCTE(
 		whereClause, modifiers = qm(whereClause, modifiers)
 	}
 
+	modifiers = t.capSelectLimit(role, modifiers)
+
 	b.WriteString(`WITH "`)
 	b.WriteString(baseAlias)
 	b.WriteString(`" AS (SELECT `)
