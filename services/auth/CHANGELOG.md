@@ -1,3 +1,22 @@
+## [auth@0.56.0] - 2026-12-31
+
+### 🚀 Features
+
+- *(auth)* Run auth through the shared service runner (#5511)
+- *(engine)* Ship Auth, Storage and Constellation in one engine image (#5614)
+
+
+### 🐛 Bug Fixes
+
+- *(auth)* Copy the parsed path when resolving custom claims (#5660)
+- *(auth)* Validate live user state before email deanonymization (#5649)
+- *(auth)* Improve email handling and redirect validation (#5638)
+
+
+### ⚙️ Miscellaneous Tasks
+
+- *(nixos)* Bump nixpkgs and go mod (#5602)
+
 ## [auth@0.55.0] - 2026-12-17
 
 ### 🚀 Features
