@@ -20,7 +20,7 @@ import (
 // minimalSpec exercises every validator branch the unit tests below probe: a
 // path with no security (validation-only), a path requiring the FakeAuth scheme
 // (auth-only), a path requiring a JSON body with a required field (body-shape
-// error), and an anonymous-allowed path.
+// error), a secured upload, and an anonymous-allowed path.
 const minimalSpec = `
 openapi: 3.0.0
 info:
@@ -61,7 +61,22 @@ paths:
                 name: { type: string }
       responses:
         "200": { description: ok }
+  /upload:
+    post:
+      operationId: upload
+      security:
+        - FakeAuth: []
+      requestBody:
+        $ref: '#/components/requestBodies/Upload'
+      responses:
+        "204": { description: ok }
 components:
+  requestBodies:
+    Upload:
+      required: true
+      content:
+        multipart/form-data:
+          schema: { type: object }
   securitySchemes:
     FakeAuth:
       type: apiKey
@@ -304,6 +319,76 @@ func TestNewRouterValidator_BodySchemaError(t *testing.T) {
 
 	if body["reason"] == "" {
 		t.Error(`body["reason"] is empty; expected a schema-error reason`)
+	}
+}
+
+const multipartWithBoundary = "Multipart/Form-Data; boundary=test"
+
+func TestNewRouterValidator_MultipartContentType(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, method, path, contentType string
+		wantStatus                      int
+	}{
+		{"JSON only", http.MethodPost, "/echo", "multipart/form-data", http.StatusBadRequest},
+		{"mixed case", http.MethodPost, "/echo", multipartWithBoundary, http.StatusBadRequest},
+		{"no request body declared", http.MethodGet, "/ping", "multipart/form-data", http.StatusOK},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			router, reached := newRouter(t, nil)
+			headers := http.Header{"Content-Type": {tt.contentType}}
+			rec := do(t, router, tt.method, tt.path, headers, `{}`)
+
+			if rec.Code != tt.wantStatus || *reached != (tt.wantStatus == http.StatusOK) {
+				t.Fatalf("status = %d, reached = %t, body = %s", rec.Code, *reached, rec.Body)
+			}
+
+			if tt.wantStatus == http.StatusBadRequest {
+				var body map[string]string
+				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+					t.Fatal(err)
+				}
+
+				if body["error"] != "request-validation-error" {
+					t.Errorf(`body["error"] = %q; want "request-validation-error"`, body["error"])
+				}
+			}
+		})
+	}
+}
+
+func TestNewRouterValidator_MultipartUploadStreams(t *testing.T) {
+	t.Parallel()
+
+	authCalled := false
+	router, _ := newRouter(t, func(context.Context, *openapi3filter.AuthenticationInput) error {
+		authCalled = true
+
+		return nil
+	})
+
+	body := strings.NewReader("--test--\r\n")
+	req := httptest.NewRequest(http.MethodPost, "/upload", body)
+	req.Header.Set("Content-Type", multipartWithBoundary)
+	original := req.Body
+
+	router.POST("/upload", func(c *gin.Context) {
+		if c.Request.Body != original || int64(body.Len()) != body.Size() {
+			t.Error("handler did not receive the original unread body")
+		}
+
+		c.Status(http.StatusNoContent)
+	})
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent || !authCalled {
+		t.Fatalf("status = %d, auth called = %t, body = %s", rec.Code, authCalled, rec.Body)
 	}
 }
 

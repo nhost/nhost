@@ -93,12 +93,13 @@ func validateRequestFromContext(
 		}
 	}
 
-	// For multipart requests, temporarily nil out the body before validation
-	// to prevent kin-openapi's validateSecurityRequirement from reading the
-	// entire body into memory (it does io.ReadAll unconditionally).
+	// Hide declared uploads so kin-openapi's security checks don't buffer them.
 	var savedBody io.ReadCloser
 
-	isMultipart := isMultipartFormData(c.Request)
+	body := route.Operation.RequestBody
+
+	isMultipart := body != nil && body.Value != nil &&
+		body.Value.Content["multipart/form-data"] != nil && isMultipartFormData(c.Request)
 	if isMultipart {
 		savedBody = c.Request.Body
 		c.Request.Body = http.NoBody

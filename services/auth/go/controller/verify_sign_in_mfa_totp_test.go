@@ -384,6 +384,28 @@ func TestVerifySignInMfaTotp(t *testing.T) { //nolint:maintidx
 		},
 
 		{
+			name:   "wrong ticket type",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				return mock.NewMockDBClient(ctrl)
+			},
+			request: api.VerifySignInMfaTotpRequestObject{
+				Body: &api.VerifySignInMfaTotpJSONRequestBody{
+					Otp:    "123456",
+					Ticket: "passwordReset:ticket",
+				},
+			},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "invalid-ticket",
+				Message: "Invalid ticket",
+				Status:  401,
+			},
+			jwtTokenFn:        nil,
+			expectedJWT:       nil,
+			getControllerOpts: []getControllerOptsFunc{},
+		},
+
+		{
 			name:   "user not found",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {

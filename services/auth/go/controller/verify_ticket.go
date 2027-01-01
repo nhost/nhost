@@ -47,7 +47,7 @@ func (ctrl *Controller) getVerifyHandleTicketType(
 		// this isn't great, but it is for historical reasons.
 	case TicketTypeVerifyEmail:
 		apiErr = ctrl.getVerifyEmail(ctx, user, logger)
-	case TicketTypeOTP:
+	case TicketTypeOTP, TicketTypeMfaTotp:
 		logger.ErrorContext(ctx, "OTP verification is not supported in this context")
 
 		apiErr = ErrInvalidRequest

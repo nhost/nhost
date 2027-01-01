@@ -90,6 +90,28 @@ func TestChangeUserPassword(t *testing.T) { //nolint:maintidx
 		},
 
 		{
+			name:   "wrong ticket type",
+			config: getConfig,
+			db: func(ctrl *gomock.Controller) controller.DBClient {
+				return mock.NewMockDBClient(ctrl)
+			},
+			jwtTokenFn: nil,
+			request: api.ChangeUserPasswordRequestObject{
+				Body: &api.ChangeUserPasswordJSONRequestBody{
+					NewPassword: "password",
+					Ticket:      new("mfaTotp:ticket"),
+				},
+			},
+			expectedResponse: controller.ErrorResponse{
+				Error:   "invalid-ticket",
+				Message: "Invalid ticket",
+				Status:  401,
+			},
+			expectedJWT:       nil,
+			getControllerOpts: []getControllerOptsFunc{},
+		},
+
+		{
 			name:   "ticket - user not found",
 			config: getConfig,
 			db: func(ctrl *gomock.Controller) controller.DBClient {

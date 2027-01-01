@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,10 +23,15 @@ const (
 	TicketTypeVerifyEmail        TicketType = "verifyEmail"
 	TicketTypePasswordReset      TicketType = "passwordReset"
 	TicketTypeOTP                TicketType = "otp"
+	TicketTypeMfaTotp            TicketType = "mfaTotp"
 )
 
 func generateTicket(ticketType TicketType) string {
 	return fmt.Sprintf("%s:%s", ticketType, uuid.NewString())
+}
+
+func hasTicketType(ticket string, ticketType TicketType) bool {
+	return strings.HasPrefix(ticket, string(ticketType)+":")
 }
 
 func (wf *Workflows) SetTicket(
