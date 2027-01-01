@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/uuid"
@@ -61,6 +62,31 @@ func TestValidateAuthorizeRequest(t *testing.T) { //nolint:maintidx
 		Nonce:               nil,
 		Prompt:              nil,
 		Resource:            nil,
+	}
+
+	nativeParams := baseParams
+	nativeParams.RedirectUri = "myapp://callback"
+	nativeParams.CodeChallenge = new("challenge123")
+	nativeParams.CodeChallengeMethod = new("S256")
+
+	cimdParams := nativeParams
+	cimdParams.ClientId = "https://client.example.com/oauth/metadata.json"
+	cimdParams.RedirectUri = "custom://localhost/callback"
+	storedCIMDClient := func(ctrl *gomock.Controller) *mock.MockDBClient {
+		m := mock.NewMockDBClient(ctrl)
+		m.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), cimdParams.ClientId).
+			Return(sql.AuthOauth2Client{
+				ClientID: cimdParams.ClientId,
+				Type:     sql.OAuth2ClientTypeCIMD,
+				RedirectUris: []string{
+					"http://localhost/callback",
+					cimdParams.RedirectUri,
+				},
+				Scopes:                    []string{"openid"},
+				MetadataDocumentFetchedAt: sql.TimestampTz(time.Now()),
+			}, nil)
+
+		return m
 	}
 
 	authReqResult := sql.AuthOauth2AuthRequest{
@@ -194,6 +220,63 @@ func TestValidateAuthorizeRequest(t *testing.T) { //nolint:maintidx
 			},
 			expectedURL: loginBase + "?request_id=" + authReqID.String(),
 			expectedErr: nil,
+		},
+		{
+			name:   "success - registered client with custom redirect scheme",
+			config: oauth2.Config{ClientURL: "https://app.example.com", CIMDEnabled: true},
+			params: nativeParams,
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				m := mock.NewMockDBClient(ctrl)
+				client := publicClient
+				client.Type = sql.OAuth2ClientTypeRegistered
+				client.RedirectUris = []string{nativeParams.RedirectUri}
+				m.EXPECT().GetOAuth2ClientByClientID(gomock.Any(), clientID).Return(client, nil)
+				m.EXPECT().InsertOAuth2AuthRequest(gomock.Any(), gomock.Any()).
+					Return(authReqResult, nil)
+
+				return m
+			},
+			expectedURL: loginBase + "?request_id=" + authReqID.String(),
+			expectedErr: nil,
+		},
+		{
+			name: "success - cached CIMD client with HTTP loopback redirect on a different port",
+			config: oauth2.Config{
+				ClientURL:                  "https://app.example.com",
+				CIMDEnabled:                true,
+				CIMDAllowInsecureTransport: true,
+			},
+			params: func() api.Oauth2AuthorizePostFormdataBody {
+				p := cimdParams
+				p.RedirectUri = "http://localhost:3000/callback"
+
+				return p
+			}(),
+			db: func(ctrl *gomock.Controller) *mock.MockDBClient {
+				m := storedCIMDClient(ctrl)
+				m.EXPECT().InsertOAuth2AuthRequest(gomock.Any(), gomock.Any()).
+					Return(authReqResult, nil)
+
+				return m
+			},
+			expectedURL: loginBase + "?request_id=" + authReqID.String(),
+			expectedErr: nil,
+		},
+		{
+			name:        "error - cached CIMD client with custom redirect scheme",
+			config:      oauth2.Config{CIMDEnabled: true, CIMDAllowInsecureTransport: true},
+			params:      cimdParams,
+			db:          storedCIMDClient,
+			expectedURL: "",
+			expectedErr: &oauth2.Error{Err: "invalid_request", Description: "Invalid redirect_uri"},
+		},
+		{
+			name:        "error - stored client with custom redirect scheme and CIMD disabled",
+			config:      oauth2.Config{CIMDEnabled: false},
+			params:      cimdParams,
+			db:          storedCIMDClient,
+			expectedURL: "",
+			expectedErr: &oauth2.Error{Err: "invalid_request", Description: "Invalid redirect_uri"},
 		},
 		{
 			name:   "error - client not found",
