@@ -17,6 +17,10 @@ func (ctrl *Controller) VerifySignInMfaTotp( //nolint:ireturn
 		return ctrl.sendError(ErrDisabledEndpoint), nil
 	}
 
+	if !hasTicketType(req.Body.Ticket, TicketTypeMfaTotp) {
+		return ctrl.sendError(ErrInvalidTicket), nil
+	}
+
 	// Don't consume the ticket yet so a mistyped code can be retried.
 	user, apiErr := ctrl.wf.GetUserByActiveTicket(ctx, req.Body.Ticket, logger)
 	if apiErr != nil {

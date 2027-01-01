@@ -50,6 +50,10 @@ func (ctrl *Controller) postUserPasswordUnauthenticated( //nolint:ireturn
 		return ctrl.sendError(ErrInvalidRequest), nil
 	}
 
+	if !hasTicketType(*request.Body.Ticket, TicketTypePasswordReset) {
+		return ctrl.sendError(ErrInvalidTicket), nil
+	}
+
 	user, apiErr := ctrl.wf.GetUserByTicket(ctx, *request.Body.Ticket, logger)
 	if apiErr != nil {
 		return ctrl.sendError(apiErr), nil

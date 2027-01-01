@@ -15,7 +15,7 @@ func (ctrl *Controller) postSigninEmailPasswordWithTOTP( //nolint:ireturn
 	userID uuid.UUID,
 	logger *slog.Logger,
 ) (api.SignInEmailPasswordResponseObject, error) {
-	ticket := "mfaTotp:" + uuid.NewString()
+	ticket := generateTicket(TicketTypeMfaTotp)
 	expiresAt := time.Now().Add(ShortCodeValidity)
 
 	if apiErr := ctrl.wf.SetTicket(ctx, userID, ticket, expiresAt, logger); apiErr != nil {
