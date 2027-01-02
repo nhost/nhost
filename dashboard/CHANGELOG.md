@@ -1,3 +1,10 @@
+## [@nhost/dashboard@3.18.1] - 2026-12-31
+
+### Chore
+
+- *(deps)* Update vulnerable dependencies (#5639)
+- *(deps)* Update vulnerable dependencies (#5668)
+
 ## [@nhost/dashboard@3.18.0] - 2026-12-28
 
 ### 🚀 Features
