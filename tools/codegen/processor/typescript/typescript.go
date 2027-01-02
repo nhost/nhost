@@ -14,6 +14,8 @@ import (
 // nullable function types therefore need parentheses in the extension value.
 const extCustomType = "x-ts-type"
 
+const extRequiredURLParams = "x-ts-required-url-params"
+
 //go:embed templates/*.tmpl
 var templatesFS embed.FS
 
@@ -31,9 +33,25 @@ func quotePropertyIfNeeded(name string) string {
 	return name
 }
 
+func hasOperationFlag(method *processor.Method, name string) bool {
+	if method.Operation.Extensions == nil {
+		return false
+	}
+
+	value, ok := method.Operation.Extensions.Get(name)
+
+	return ok && value != nil && value.Tag == "!!bool" && value.Value == "true"
+}
+
+func requiresURLParams(method *processor.Method) bool {
+	return hasOperationFlag(method, extRequiredURLParams) && method.IsRedirect()
+}
+
 func (t *Typescript) GetFuncMap() map[string]any {
 	return map[string]any{
+		"hasOperationFlag":      hasOperationFlag,
 		"quotePropertyIfNeeded": quotePropertyIfNeeded,
+		"requiresURLParams":     requiresURLParams,
 	}
 }
 

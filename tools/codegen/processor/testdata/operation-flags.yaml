@@ -1,0 +1,66 @@
+openapi: "3.0.0"
+
+paths:
+  /verify:
+    get:
+      operationId: verifyTicket
+      description: Redirect after verifying the ticket.
+      x-ts-required-url-params: true
+      parameters:
+        - name: ticket
+          in: query
+          required: true
+          description: Ticket to verify.
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to the application.
+
+    post:
+      operationId: confirmTicket
+      description: Verify the ticket without redirecting.
+      x-ts-required-url-params: true
+      x-ts-normalize-headers: "true"
+      parameters:
+        - name: locale
+          in: query
+          description: Language for the confirmation email.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketRequest"
+      responses:
+        "204":
+          description: Ticket verified.
+
+  /revoke:
+    post:
+      operationId: revokeTicket
+      description: Revoke a ticket.
+      x-ts-normalize-headers: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketRequest"
+      responses:
+        "204":
+          description: Ticket revoked.
+
+components:
+  schemas:
+    TicketRequest:
+      type: object
+      description: Ticket to verify or revoke.
+      properties:
+        ticket:
+          type: string
+          description: Ticket identifier.
+      required:
+        - ticket
