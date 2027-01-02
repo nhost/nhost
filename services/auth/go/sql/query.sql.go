@@ -74,9 +74,9 @@ WITH deleted_code AS (
     RETURNING auth_request_id
 )
 INSERT INTO auth.oauth2_refresh_tokens (
-    token_hash, auth_request_id, client_id, user_id, scopes, expires_at, metadata
+    id, token_hash, auth_request_id, client_id, user_id, scopes, expires_at, metadata
 )
-SELECT $2, dc.auth_request_id, $3, $4, $5, $6, $7::jsonb
+SELECT dc.auth_request_id, $2, dc.auth_request_id, $3, $4, $5, $6, $7::jsonb
 FROM deleted_code dc
 RETURNING id, token_hash, auth_request_id, client_id, user_id, scopes, created_at, expires_at, metadata
 `
@@ -91,6 +91,8 @@ type ConsumeOAuth2CodeAndInsertRefreshTokenParams struct {
 	Metadata  []byte
 }
 
+// The session takes the ID of the approved request. So a consent page can save its own
+// rules for the session before the session exists.
 func (q *Queries) ConsumeOAuth2CodeAndInsertRefreshToken(ctx context.Context, arg ConsumeOAuth2CodeAndInsertRefreshTokenParams) (AuthOauth2RefreshToken, error) {
 	row := q.db.QueryRow(ctx, consumeOAuth2CodeAndInsertRefreshToken,
 		arg.CodeHash,

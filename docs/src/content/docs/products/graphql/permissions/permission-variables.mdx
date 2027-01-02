@@ -19,6 +19,10 @@ Session variables use the `x-hasura-` prefix (for example `x-hasura-user-id` and
 
 `x-hasura-user-id` is a permission variable used to create permission rules. Permission variables come from the session's access token. You can add custom permission variables (see below) to create more complex rules unique to your project.
 
+## What is `x-hasura-oauth2-session-id`?
+
+OAuth2 access tokens with a GraphQL scope also have `x-hasura-oauth2-session-id`, the ID of the app's connection. Session tokens don't have it. Use it to give [each connection different access](/products/auth/oauth2-provider/tokens-and-scopes#different-access-for-each-connection). Don't use this name for a custom permission variable.
+
 ## Read session variables in PostgreSQL triggers
 
 When the GraphQL API runs a PostgreSQL mutation, it makes the request's session variables available as JSON in the transaction-local setting `hasura.user`. A database trigger can read that setting to record who changed a row, without asking the client to send a user ID in the mutation input. No extra GraphQL configuration is required.

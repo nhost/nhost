@@ -169,7 +169,7 @@ func (p *Provider) IssueTokensFromRefresh( //nolint:funlen
 	refreshTokenTTL := time.Duration(p.config.RefreshTokenTTL) * time.Second
 
 	claims, err := p.buildAccessTokenClaims(
-		ctx, rt.UserID, rt.ClientID, rt.Scopes, logger,
+		ctx, rt.ID, rt.UserID, rt.ClientID, rt.Scopes, logger,
 	)
 	if err != nil {
 		if errors.Is(err, errUserLacksRequestedRole) {
@@ -186,7 +186,7 @@ func (p *Provider) IssueTokensFromRefresh( //nolint:funlen
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
 	}
 
-	accessToken, err := p.signAccessToken(claims, rt.ID, accessTokenTTL)
+	accessToken, err := p.signAccessToken(claims, accessTokenTTL)
 	if err != nil {
 		logger.ErrorContext(ctx, "error signing OAuth2 access token", logError(err))
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
@@ -255,8 +255,9 @@ func (p *Provider) issueTokens( //nolint:funlen
 	accessTokenTTL := time.Duration(p.config.AccessTokenTTL) * time.Second
 	refreshTokenTTL := time.Duration(p.config.RefreshTokenTTL) * time.Second
 
+	// The session gets the ID of the request when it is inserted.
 	claims, err := p.buildAccessTokenClaims(
-		ctx, userID, authReq.ClientID, authReq.Scopes, logger,
+		ctx, authReq.ID, userID, authReq.ClientID, authReq.Scopes, logger,
 	)
 	if err != nil {
 		if errors.Is(err, errUserLacksRequestedRole) {
@@ -276,7 +277,7 @@ func (p *Provider) issueTokens( //nolint:funlen
 	refreshToken := uuid.NewString()
 	refreshTokenHash := HashToken(refreshToken)
 
-	rt, err := p.db.ConsumeOAuth2CodeAndInsertRefreshToken(
+	_, err = p.db.ConsumeOAuth2CodeAndInsertRefreshToken(
 		ctx,
 		sql.ConsumeOAuth2CodeAndInsertRefreshTokenParams{
 			CodeHash:  codeHash,
@@ -298,7 +299,7 @@ func (p *Provider) issueTokens( //nolint:funlen
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
 	}
 
-	accessToken, err := p.signAccessToken(claims, rt.ID, accessTokenTTL)
+	accessToken, err := p.signAccessToken(claims, accessTokenTTL)
 	if err != nil {
 		logger.ErrorContext(ctx, "error signing OAuth2 access token", logError(err))
 		return nil, &Error{Err: "server_error", Description: "Internal server error"}
@@ -340,6 +341,7 @@ func (p *Provider) issueTokens( //nolint:funlen
 
 func (p *Provider) buildAccessTokenClaims(
 	ctx context.Context,
+	sessionID uuid.UUID,
 	userID uuid.UUID,
 	clientID string,
 	scopes []string,
@@ -355,9 +357,10 @@ func (p *Provider) buildAccessTokenClaims(
 		"aud":       audience,
 		"client_id": clientID,
 		"scope":     strings.Join(scopes, " "),
+		"sid":       sessionID.String(),
 	}
 
-	if err := p.addGraphQLClaims(ctx, claims, scopes, userID, logger); err != nil {
+	if err := p.addGraphQLClaims(ctx, claims, scopes, sessionID, userID, logger); err != nil {
 		return nil, err
 	}
 
@@ -366,10 +369,8 @@ func (p *Provider) buildAccessTokenClaims(
 
 func (p *Provider) signAccessToken(
 	claims jwt.MapClaims,
-	sessionID uuid.UUID,
 	ttl time.Duration,
 ) (string, error) {
-	claims["sid"] = sessionID.String()
 	claims["jti"] = uuid.NewString()
 
 	raw, err := p.signer.SignTokenWithClaims(
@@ -392,6 +393,7 @@ func (p *Provider) addGraphQLClaims(
 	ctx context.Context,
 	claims jwt.MapClaims,
 	scopes []string,
+	sessionID uuid.UUID,
 	userID uuid.UUID,
 	logger *slog.Logger,
 ) error {
@@ -432,6 +434,7 @@ func (p *Provider) addGraphQLClaims(
 		return fmt.Errorf("error creating GraphQL claims: %w", err)
 	}
 
+	c["x-hasura-oauth2-session-id"] = sessionID.String()
 	claims[ns] = c
 
 	return nil

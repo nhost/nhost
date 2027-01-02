@@ -284,7 +284,7 @@ The table below compares their headers and claims. `typ` is a JWT header field; 
 | `jti` | Unique access-token ID | Unique access-token ID | — | — |
 | `exp` | `iat` plus `auth.session.accessToken.expiresIn` | `iat` plus `auth.oauth2Provider.accessToken.expiresIn` | Same as the OAuth2 access token | `iat` plus one minute |
 | `scope` | — | Granted scopes as a space-separated string | — | — |
-| `https://hasura.io/jwt/claims` (default namespace) | User ID, allowed and default roles, anonymous status, custom claims, and `x-hasura-auth-elevated` after elevation | Included for `graphql` or `graphql:role:…`; roles follow the granted scopes | — | — |
+| `https://hasura.io/jwt/claims` (default namespace) | User ID, allowed and default roles, anonymous status, custom claims, and `x-hasura-auth-elevated` after elevation | Included for `graphql` or `graphql:role:…`, with `sid` as `x-hasura-oauth2-session-id`; roles follow the granted scopes | — | — |
 | Other claims | — | — | Identity claims; see [ID Token](/products/auth/oauth2-provider/tokens-and-scopes#id-token) | Internal sign-in state, not meant to be read by your code |
 
 Refresh tokens and personal access tokens (PATs) are opaque credentials with no JWT headers or claims. Signing in with a PAT creates a first-party session token.

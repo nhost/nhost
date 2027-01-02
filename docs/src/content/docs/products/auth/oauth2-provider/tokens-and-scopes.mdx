@@ -42,7 +42,7 @@ Access tokens are RSA-signed JWTs. The following example shows their claims:
 |-------|-------------|
 | `aud` | Project audience when configured; otherwise the OAuth2 client ID (unlike session tokens, OAuth2 access tokens still include `aud` when unset). |
 | `client_id` | Client to which the access token was issued. Introspection uses this claim to bind the token to the authenticated client, rather than treating the project audience as a client ID. |
-| `sid` | `auth.oauth2_refresh_tokens.id`, stable across refresh-token rotations within the OAuth2 session. This is not the refresh-token value. |
+| `sid` | `auth.oauth2_refresh_tokens.id`, stable across refresh-token rotations within the OAuth2 session. It is also the `requestId` of the authorization request that the user approved. This is not the refresh-token value. |
 | `jti` | New random UUID for each access token, including tokens obtained by refresh. |
 
 The JWT header includes `typ: at+jwt` ([RFC 9068](https://datatracker.ietf.org/doc/html/rfc9068)) and `kid` identifying the signing key. The signing algorithm depends on your RSA key configuration (RS256, RS384, or RS512). See [Verify a JWT](/products/auth/jwt#verify-a-jwt) for how to verify tokens using the JWKS endpoint.
@@ -70,6 +70,7 @@ When the `graphql` scope is granted, the access token includes GraphQL-compatibl
     "x-hasura-user-id": "f5765cb0-1c45-4b6e-8a30-0b2abc1a2f3d",
     "x-hasura-default-role": "user",
     "x-hasura-allowed-roles": ["user", "me"],
+    "x-hasura-oauth2-session-id": "3fb25293-8b81-44eb-b5c9-465741e54148",
     "x-hasura-my-custom-claim": "custom value"
   }
 }
@@ -107,7 +108,8 @@ Example: a client with `scopes: ["openid", "graphql:role:viewer"]` requesting `s
   "https://hasura.io/jwt/claims": {
     "x-hasura-user-id": "f5765cb0-1c45-4b6e-8a30-0b2abc1a2f3d",
     "x-hasura-default-role": "viewer",
-    "x-hasura-allowed-roles": ["viewer"]
+    "x-hasura-allowed-roles": ["viewer"],
+    "x-hasura-oauth2-session-id": "3fb25293-8b81-44eb-b5c9-465741e54148"
   }
 }
 ```
@@ -119,10 +121,44 @@ With multiple roles (`scope=openid graphql:role:viewer graphql:role:editor`):
   "https://hasura.io/jwt/claims": {
     "x-hasura-user-id": "f5765cb0-1c45-4b6e-8a30-0b2abc1a2f3d",
     "x-hasura-default-role": "viewer",
-    "x-hasura-allowed-roles": ["viewer", "editor"]
+    "x-hasura-allowed-roles": ["viewer", "editor"],
+    "x-hasura-oauth2-session-id": "3fb25293-8b81-44eb-b5c9-465741e54148"
   }
 }
 ```
+
+### Different Access for Each Connection
+
+`x-hasura-oauth2-session-id` has the same value as `sid`. Use it in your [permissions](/products/graphql/permissions) to give each connected app different access, even if the apps share a role. If a user connects the same app on two devices, each connection has its own ID.
+
+For example, save the projects that a user chose for each connection in your own table `app_access`, with the columns `user_id`, `session_id`, and `project_id`. Add an array relationship named `app_access` from `projects` to that table. Then give connected apps their own role, such as `user_mcp`, and add this rule to its permissions on `projects`. It also repeats the rule that already limits the user, such as being a member of the project:
+
+```json
+{
+  "_and": [
+    { "members": { "user_id": { "_eq": "X-Hasura-User-Id" } } },
+    {
+      "app_access": {
+        "user_id": { "_eq": "X-Hasura-User-Id" },
+        "session_id": { "_eq": "X-Hasura-OAuth2-Session-Id" }
+      }
+    }
+  ]
+}
+```
+
+**Don't add this rule to the `user` role.** Session tokens don't have `x-hasura-oauth2-session-id`, so your own app's requests would fail.
+
+**Always keep the user's own rule.** Without it, an app could still read a project after the user loses access to it.
+
+Your [consent page](/products/auth/oauth2-provider/authorization-flow#what-you-build-the-consent-page) can save the choice with the user's session before it approves the request. Use the `requestId` of the request as `session_id`. The connection doesn't exist yet, so `session_id` can't have a foreign key.
+
+Get the request again right before you save. This fails if the user already approved it, for example in another tab, so the page can't change a live connection by mistake. Then delete the old rows of the same `session_id` and insert the new ones in one mutation. Otherwise, if the user tries again after an error, the app also gets the projects that they left out the second time.
+
+- **Check what users save.** In the insert permission of `app_access`, set `user_id` from the session, and accept only projects that the user can open. In the select and delete permissions, let users access only their own rows.
+- **Limit connected apps to their role**, and don't let that role change `app_access`. The only GraphQL scope they should get is the one for this role, such as `graphql:role:user_mcp`. With the scope `graphql`, an app gets all of the user's roles and could extend its own access.
+  - For clients that you register, set this in their allowed scopes. See [Restricting Clients](/products/auth/oauth2-provider/restricting-clients).
+  - CIMD clients choose their own scopes, so limit them in your consent page: always approve with an explicit list of scopes that leaves out `graphql`. See [Limiting What CIMD Clients Can Access](/products/auth/oauth2-provider/cimd-clients#limiting-what-cimd-clients-can-access).
 
 ## ID Token
 
