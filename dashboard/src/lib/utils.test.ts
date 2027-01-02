@@ -1,4 +1,32 @@
-import { areStrArraysEqualOrdered, isEmptyValue, isJSONString } from './utils';
+import {
+  areStrArraysEqualOrdered,
+  cn,
+  isEmptyValue,
+  isJSONString,
+} from './utils';
+
+describe('cn', () => {
+  it.each(['text-xs-', 'text-sm-', 'text-sm+'])(
+    'keeps %s and the text color in either order',
+    (size) => {
+      expect(cn(size, 'text-primary')).toBe(`${size} text-primary`);
+      expect(cn('text-primary', size)).toBe(`text-primary ${size}`);
+    },
+  );
+
+  it.each([
+    ['text-xs', 'text-xs-'],
+    ['text-xs-', 'text-xs'],
+    ['text-sm', 'text-sm-'],
+    ['text-sm-', 'text-sm'],
+    ['text-sm', 'text-sm+'],
+    ['text-sm+', 'text-sm'],
+    ['rounded-md', 'rounded-sm+'],
+    ['rounded-sm+', 'rounded-md'],
+  ])('lets %s be overridden by %s', (initial, override) => {
+    expect(cn(initial, override)).toBe(override);
+  });
+});
 
 it('returns true when the value is undefined or "undefined"', () => {
   expect(isEmptyValue(undefined)).toBe(true);
