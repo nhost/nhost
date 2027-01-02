@@ -4,7 +4,9 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { cn } from '@/lib/utils';
 import GroupNodeRenderer from './GroupNodeRenderer';
 import TableComboBox from './TableComboBox';
-import { CustomCheckEditorContext } from './useCustomCheckEditor';
+import useCustomCheckEditor, {
+  CustomCheckEditorContext,
+} from './useCustomCheckEditor';
 
 interface ExistsNodeRendererProps {
   name: string;
@@ -17,6 +19,12 @@ export default function ExistsNodeRenderer({
   onRemove,
   depth = 0,
 }: ExistsNodeRendererProps) {
+  const {
+    schema: parentSchema,
+    table: parentTable,
+    rootSchema,
+    rootTable,
+  } = useCustomCheckEditor();
   const { setValue, getFieldState, formState } = useFormContext();
 
   const schema: string = useWatch({ name: `${name}.schema` }) ?? '';
@@ -30,8 +38,11 @@ export default function ExistsNodeRenderer({
     () => ({
       schema,
       table,
+      rootSchema: rootSchema ?? parentSchema,
+      rootTable: rootTable ?? parentTable,
+      isNested: true,
     }),
-    [schema, table],
+    [schema, table, rootSchema, rootTable, parentSchema, parentTable],
   );
 
   function handleTableChange(value: { schema: string; table: string }) {

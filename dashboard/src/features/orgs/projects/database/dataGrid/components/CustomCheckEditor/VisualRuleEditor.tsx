@@ -49,6 +49,9 @@ export default function VisualRuleEditor({
     () => ({
       schema,
       table,
+      rootSchema: schema,
+      rootTable: table,
+      isNested: false,
     }),
     [schema, table],
   );
