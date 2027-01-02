@@ -29,6 +29,13 @@
  *
  * {@includeCode ./__tests__/docstrings.test.ts:142-201}
  *
+ * ## Community integrations
+ *
+ * [NestJS Nhost][nestjs-nhost] is a community-maintained integration for NestJS.
+ * Use it to inject the Nhost client into services and protect routes with authentication and role guards.
+ *
+ * [nestjs-nhost]: https://github.com/ali-master/nestjs-nhost#installation
+ *
  * @packageDocumentation
  */
 
