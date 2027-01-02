@@ -1,0 +1,69 @@
+import { MdxLayout } from '@/components/common/MdxLayout'
+
+export default (props) => (
+  <MdxLayout
+    {...props}
+    slotProps={{
+      nextSeo: {
+        title: 'Subprocessors',
+        description:
+          'The third parties Nhost uses to process customer data, what each one does, and where the data is located.',
+      },
+    }}
+  />
+)
+
+# Subprocessors
+
+Date of last revision: 2026-12-04
+
+Nhost AB uses the subprocessors below to process personal data that customers
+store in, or send to, their Nhost projects. Their use is governed by our
+[Data Processing Agreement](/legal/data-processing-agreement) (DPA).
+
+| Subprocessor | Purpose | Location of the data |
+| --- | --- | --- |
+| Amazon Web Services EMEA SARL (Luxembourg) | Hosting of projects: compute, databases, file storage and backups | The AWS region you select for each project. Nhost's control plane, support tickets and platform metrics run in eu-central-1 (Frankfurt). |
+| Cloudflare, Inc. (USA) | Content delivery and proxy for Storage (file uploads and downloads) | Cloudflare's global network. Files may be cached at the location closest to the user requesting them. |
+| Raintank, Inc. d/b/a Grafana Labs (USA) | Storage and search of project logs | European Union (Grafana Cloud EU region, in Belgium) |
+| AC PM LLC, operator of Postmark (USA) | Delivery of Auth emails (such as verification, magic link and password reset emails) for projects that do not use their own SMTP server, and of support ticket notifications | United States |
+
+Each subprocessor processes customer data only as our processor, under a
+written contract that allows it to use the data only to provide its service to
+us.
+
+Where a subprocessor processes data outside the European Economic Area, the
+transfer is covered by the European Commission's standard contractual clauses
+and, where available, by an adequacy decision: the EU-U.S. Data Privacy
+Framework for certified subprocessors.
+
+## Nhost's team
+
+Our employees and contractors with access to production systems work from the
+European Economic Area, India and Egypt. They aren't subprocessors, but access
+from India and Egypt is a transfer outside the European Economic Area, covered by
+the standard contractual clauses we have signed with each of them. We update
+this list before anyone in a new country gets access.
+
+## Changes
+
+We notify customers at least 30 days before adding or replacing a subprocessor,
+by email to the administrators of each Nhost organization, and update this page.
+Customers can object as described in the DPA.
+
+## Services you control
+
+The following are not Nhost subprocessors, because you decide whether to use
+them:
+
+- Providers you configure in your project, such as your own SMTP or SMS
+  provider, OAuth identity providers, external databases and APIs called from
+  your functions. For example, Nhost AI calls OpenAI using your own OpenAI API
+  key, under your agreement with OpenAI.
+- Gravatar. By default, Nhost Auth sets new users' avatar URL to Gravatar
+  (Automattic Inc., USA), based on a hash of the user's email address. The
+  image is loaded by the user's browser when your application displays it. You
+  can disable this in your project's Auth settings.
+
+Personal data that Nhost processes as a controller, such as account, billing
+and website data, is covered by our [Privacy Policy](/legal/privacy-policy).

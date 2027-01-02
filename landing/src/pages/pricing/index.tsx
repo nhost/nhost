@@ -1223,7 +1223,7 @@ export default function PricingPage() {
                 />
 
                 <PricingListItem
-                  title="24x7x365 support with SLA"
+                  title="24/7 support for urgent issues"
                   starterIcon="x"
                   proIcon="x"
                   teamIcon="x"
@@ -1527,7 +1527,7 @@ export default function PricingPage() {
                   enterpriseIcon="check"
                 />
                 <SelfHostedPricingListItem
-                  title="24x7x365 support with SLA"
+                  title="24/7 support for urgent issues"
                   ossIcon="x"
                   enterpriseIcon="check"
                 />

@@ -15,9 +15,11 @@ export default (props) => (
 
 # Cookies Policy
 
-This website uses cookies and similar technologies to provide its service, as well as to allow us to improve it through obtaining usage statistics, and other purposes.
+Date of last revision: 2026-12-04
 
-Browsing this website necessarily implies the use of cookies and similar technologies as long as it is necessary for its operation. Likewise, for certain purposes, cookies and local storage will be subject to your prior consent. You can accept or reject cookies through the established configuration system, and it is also possible to configure the browser to prevent their use.
+This website (nhost.io and the Nhost dashboard at app.nhost.io) uses cookies and similar technologies to provide its service, as well as to allow us to improve it through obtaining usage statistics, and other purposes.
+
+Browsing this website necessarily implies the use of cookies and similar technologies as long as it is necessary for its operation. Likewise, for certain purposes, cookies and local storage will be subject to your prior consent. You can accept or reject these cookies through the cookie banner, and it is also possible to configure the browser to prevent their use.
 
 This policy is part of our privacy policy and includes the following:
 
@@ -68,11 +70,15 @@ The vast majority of third-party functions involve the access to or collection o
 
 ## What third-party functions and features do we use on our website?
 
-Below is a summary table of the functions and features provided by third parties on our website that involve the use of cookies.
+Below is a summary table of the functions and features provided by third parties on our website that involve the use of cookies or similar technologies.
 
-| Website function or feature | Third party providing the function or feature | Involves international data transfer |     Privacy policy and safeguards of the third party      |
-| :-------------------------: | :-------------------------------------------: | :----------------------------------: | :-------------------------------------------------------: |
-|      Google Analytics       |                  Google, Inc                  |                 Yes                  | https://support.google.com/analytics/answer/6004245?hl=en |
+| Website function or feature | Third party providing the function or feature | Involves international data transfer | Privacy policy and safeguards of the third party |
+| :-------------------------: | :-------------------------------------------: | :----------------------------------: | :----------------------------------------------: |
+| Usage analytics (nhost.io and app.nhost.io), only with your consent | Segment (Twilio Inc., USA) | Yes (EU-U.S. Data Privacy Framework) | https://www.twilio.com/en-us/legal/privacy |
+| Advertising conversion measurement (nhost.io and app.nhost.io), only with your consent | Google Ads (Google Ireland Limited) | Yes (EU-U.S. Data Privacy Framework) | https://policies.google.com/privacy |
+| Embedded videos and posts on some pages | YouTube (Google Ireland Limited), X | Yes | https://policies.google.com/privacy, https://x.com/en/privacy |
+| Payment form (app.nhost.io billing) | Stripe | Yes (EU-U.S. Data Privacy Framework) | https://stripe.com/privacy |
+| Bot protection on sign-up and password pages (app.nhost.io) | Cloudflare Turnstile (Cloudflare, Inc., USA) | Yes (EU-U.S. Data Privacy Framework) | https://www.cloudflare.com/privacypolicy/ |
 
 ## How long are cookies or similar technologies active?
 
@@ -82,7 +88,8 @@ Depending on their permanence or activity time, we can differentiate between:
 - Persistent cookies; they remain on the navigation device and the website reads them every time the user makes a new visit. These cookies are automatically deleted after a certain period of time, which can be short or very long.
 
 This policy includes information on the duration of first-party cookies; For more information, see our privacy policy, as well as the information provided in the privacy policies of third-party web function providers.
-Use of browsers with private browsing mode
+
+## Use of browsers with private browsing mode
 
 If you wish to use this website with a greater degree of privacy and by limiting cookies being stored for long periods of time, we recommend that you use a web browser that includes a "private" browsing mode. You can obtain information about this possibility in the help pages of the most common browsers:
 
@@ -97,8 +104,7 @@ If you wish to use this website with a greater degree of privacy and by limiting
 
 ## How do I block or delete the cookies?
 
-You can configure your preferences at any time through the cookie configuration system integrated into this website. With it it you can activate / deactivate the use of cookies for different purposes.
-You can access the configuration system through the link at the bottom of the home page.
+You can accept or reject cookies that require your consent through the cookie banner shown on your first visit. Your choice applies to both nhost.io and the Nhost dashboard and is kept for 6 months. You can change it at any time through "Cookie settings" at the bottom of nhost.io, or in the account menu of the Nhost dashboard.
 Most browsers allow you to globally disable cookies. Many browsers also allow you to delete the cookies associated with specific websites / domains. For this, the user must consult the help of their browser. Below are links to the help pages of the most common browsers to learn about the cookie settings in each one:
 
 - Chrome: https://support.google.com/chrome/answer/95647?hl=en
@@ -110,23 +116,26 @@ Most browsers allow you to globally disable cookies. Many browsers also allow yo
 - Opera: http://www.opera.com/help/tutorials/security/cookies/
 
 To delete the data saved in the local storage of the browser the user can delete the browsing history.
-For other browsers as well as for any clarification or question about the cookies on this website, you can contact us by email, writing to hello@nhost.io
+For other browsers as well as for any clarification or question about the cookies on this website, you can contact us by email, writing to privacy@nhost.io
 Important notice: in case of blocking cookies it is possible that certain services or features of the web will not work correctly.
 
 ## Detailed information about the cookies used by this website
 
-Information on first-party cookies:
+Information on first-party cookies and local storage:
 
-|                        Feature                         |           Cookies technology            | Website domain | How long information is stored |                   Purpose types                   |
-| :----------------------------------------------------: | :-------------------------------------: | :------------: | :----------------------------: | :-----------------------------------------------: |
-|        Maintain user session and browsing flow         |            Temporary cookies            |    nhost.io    |  During the browsing session   |            Essential technical cookies            |
-| Cookies necessary to remember certain user preferences | Persistent cookies and/or local storage |    nhost.io    |             Months             | Essential technical cookies Customization cookies |
-|           Cookies to keep the user logged in           | Persistent cookies and/or local storage |    nhost.io    |             Months             | Essential technical cookies Customization cookies |
+| Feature | Cookies technology | Website domain | How long information is stored | Purpose types |
+| :-----: | :----------------: | :------------: | :----------------------------: | :-----------: |
+| Keep the user logged in (`nhostSession`) | Local storage | app.nhost.io | Until the user signs out | Essential technical |
+| Complete the sign-in flow (`nhost_pkce_verifier`, `postSignInRedirect`) | Local storage and session storage | app.nhost.io | During the sign-in flow | Essential technical |
+| Remember your cookie choice for nhost.io and the dashboard (`nhost-cookie-consent`) | Persistent cookie | nhost.io (shared with app.nhost.io) | 6 months | Essential technical |
+| Remember user preferences (theme, layout, table settings, last organization, last sign-in method) | Local storage | app.nhost.io | Until deleted by the user | Customization |
 
 Information on third-party cookies:
 
-| Feature (and third party providing the feature) |                                                    Cookies technology                                                     | Website domain | How long information is stored | Purpose types |
-| :---------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------: | :------------: | :----------------------------: | :-----------: |
-|         Google Analytics (Google, Inc.)         | Cookies technology Persistent and temporary cookies (**utma, **utmb, **utmc, **utmz, \__utmv, _ ga) Browser local storage |    nhost.io    |             Years              |   Analytics   |
+| Feature (and third party providing the feature) | Cookies technology | Website domain | How long information is stored | Purpose types |
+| :---------------------------------------------: | :----------------: | :------------: | :----------------------------: | :-----------: |
+| Segment (Twilio Inc.) | Persistent cookies and local storage (`ajs_anonymous_id`, `ajs_user_id`, `ajs_group_id`) | nhost.io, app.nhost.io | 1 year | Analytics |
+| Google Ads (Google Ireland Limited) | Persistent cookies (`_gcl_au` and Google advertising cookies) | nhost.io, app.nhost.io | Up to 13 months | Advertising |
+| YouTube and X embeds | Cookies set by the embedded content | youtube.com, x.com | Set by the third party | Third-party content |
 
-NOTE: the information provided is as of september-2021 and we inform you that over time it may not be exhaustive, although this cookie policy is periodically
+NOTE: the information provided is as of 2026-11-07. Over time it may not be exhaustive, although this cookie policy is periodically reviewed and updated.
