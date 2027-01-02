@@ -32,15 +32,15 @@ export type Scalars = {
   citext: any;
   float64: any;
   jsonb: any;
-  /** A map of string keys to string values. */
   labels: any;
-  /** Map of string keys to arbitrary values. */
   map: any;
+  numeric: any;
   smallint: any;
   timestamptz: any;
   uuid: any;
 };
 
+/** Anyone holding this URL can download the backup before expires_at. */
 export type BackupPresignedUrl = {
   __typename?: 'BackupPresignedURL';
   expires_at: Scalars['Timestamp'];
@@ -101,10 +101,12 @@ export type ConfigAiAutoEmbeddingsComparisonExp = {
 };
 
 export type ConfigAiAutoEmbeddingsInsertInput = {
+  /** How often, in minutes, embeddings are synchronized. */
   synchPeriodMinutes?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigAiAutoEmbeddingsUpdateInput = {
+  /** How often, in minutes, embeddings are synchronized. */
   synchPeriodMinutes?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
@@ -120,10 +122,15 @@ export type ConfigAiComparisonExp = {
 };
 
 export type ConfigAiInsertInput = {
+  /** Automatic embeddings generation settings. */
   autoEmbeddings?: InputMaybe<ConfigAiAutoEmbeddingsInsertInput>;
+  /** OpenAI API configuration. */
   openai: ConfigAiOpenaiInsertInput;
+  /** Compute resources and scaling for the service. */
   resources: ConfigAiResourcesInsertInput;
+  /** Version of the service image to deploy. */
   version?: InputMaybe<Scalars['String']>;
+  /** Secret used to authenticate webhook calls. */
   webhookSecret: Scalars['String'];
 };
 
@@ -145,12 +152,16 @@ export type ConfigAiOpenaiComparisonExp = {
 };
 
 export type ConfigAiOpenaiInsertInput = {
+  /** API key used to authenticate with the service. */
   apiKey: Scalars['String'];
+  /** Organization identifier for the provider. */
   organization?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAiOpenaiUpdateInput = {
+  /** API key used to authenticate with the service. */
   apiKey?: InputMaybe<Scalars['String']>;
+  /** Organization identifier for the provider. */
   organization?: InputMaybe<Scalars['String']>;
 };
 
@@ -169,18 +180,25 @@ export type ConfigAiResourcesComparisonExp = {
 };
 
 export type ConfigAiResourcesInsertInput = {
+  /** CPU and memory allocation. */
   compute: ConfigComputeResourcesInsertInput;
 };
 
 export type ConfigAiResourcesUpdateInput = {
+  /** CPU and memory allocation. */
   compute?: InputMaybe<ConfigComputeResourcesUpdateInput>;
 };
 
 export type ConfigAiUpdateInput = {
+  /** Automatic embeddings generation settings. */
   autoEmbeddings?: InputMaybe<ConfigAiAutoEmbeddingsUpdateInput>;
+  /** OpenAI API configuration. */
   openai?: InputMaybe<ConfigAiOpenaiUpdateInput>;
+  /** Compute resources and scaling for the service. */
   resources?: InputMaybe<ConfigAiResourcesUpdateInput>;
+  /** Version of the service image to deploy. */
   version?: InputMaybe<Scalars['String']>;
+  /** Secret used to authenticate webhook calls. */
   webhookSecret?: InputMaybe<Scalars['String']>;
 };
 
@@ -275,25 +293,46 @@ export type ConfigAuthElevatedPrivilegesComparisonExp = {
 };
 
 export type ConfigAuthElevatedPrivilegesInsertInput = {
+  /** How elevated privileges are granted. */
   mode?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthElevatedPrivilegesUpdateInput = {
+  /** How elevated privileges are granted. */
   mode?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthInsertInput = {
+  /** Settings for elevated-privilege operations. */
   elevatedPrivileges?: InputMaybe<ConfigAuthElevatedPrivilegesInsertInput>;
+  /** Available authentication methods. */
   method?: InputMaybe<ConfigAuthMethodInsertInput>;
+  /** Miscellaneous authentication settings. */
   misc?: InputMaybe<ConfigAuthMiscInsertInput>;
+  /** Settings for acting as an OAuth 2.0 provider. */
   oauth2Provider?: InputMaybe<ConfigAuthOauth2ProviderInsertInput>;
+  /** Rate limiting applied to the service. */
   rateLimit?: InputMaybe<ConfigAuthRateLimitInsertInput>;
+  /** Allowed post-authentication redirect URLs. */
   redirections?: InputMaybe<ConfigAuthRedirectionsInsertInput>;
+  /** Resources for the service */
   resources?: InputMaybe<ConfigResourcesInsertInput>;
+  /** Access and refresh token settings. */
   session?: InputMaybe<ConfigAuthSessionInsertInput>;
+  /** User sign-up settings. */
   signUp?: InputMaybe<ConfigAuthSignUpInsertInput>;
+  /** Time-based one-time password (TOTP) authentication. */
   totp?: InputMaybe<ConfigAuthTotpInsertInput>;
+  /** Default settings applied to users. */
   user?: InputMaybe<ConfigAuthUserInsertInput>;
+  /**
+   * Version of auth, you can see available versions in the URL below:
+   * https://hub.docker.com/r/nhost/hasura-auth/tags
+   *
+   * Releases:
+   *
+   * https://github.com/nhost/hasura-auth/releases
+   */
   version?: InputMaybe<Scalars['String']>;
 };
 
@@ -336,10 +375,12 @@ export type ConfigAuthMethodAnonymousComparisonExp = {
 };
 
 export type ConfigAuthMethodAnonymousInsertInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodAnonymousUpdateInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
@@ -377,14 +418,20 @@ export type ConfigAuthMethodEmailPasswordComparisonExp = {
 };
 
 export type ConfigAuthMethodEmailPasswordInsertInput = {
+  /** Require users to verify their email before signing in. */
   emailVerificationRequired?: InputMaybe<Scalars['Boolean']>;
+  /** Reject passwords found in known data breaches (Have I Been Pwned). */
   hibpEnabled?: InputMaybe<Scalars['Boolean']>;
+  /** Minimum allowed password length. */
   passwordMinLength?: InputMaybe<Scalars['ConfigUint8']>;
 };
 
 export type ConfigAuthMethodEmailPasswordUpdateInput = {
+  /** Require users to verify their email before signing in. */
   emailVerificationRequired?: InputMaybe<Scalars['Boolean']>;
+  /** Reject passwords found in known data breaches (Have I Been Pwned). */
   hibpEnabled?: InputMaybe<Scalars['Boolean']>;
+  /** Minimum allowed password length. */
   passwordMinLength?: InputMaybe<Scalars['ConfigUint8']>;
 };
 
@@ -403,20 +450,34 @@ export type ConfigAuthMethodEmailPasswordlessComparisonExp = {
 };
 
 export type ConfigAuthMethodEmailPasswordlessInsertInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodEmailPasswordlessUpdateInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodInsertInput = {
+  /** Anonymous (guest) sign-in. */
   anonymous?: InputMaybe<ConfigAuthMethodAnonymousInsertInput>;
+  /** Email and password sign-in. */
   emailPassword?: InputMaybe<ConfigAuthMethodEmailPasswordInsertInput>;
+  /** Passwordless sign-in via email magic link. */
   emailPasswordless?: InputMaybe<ConfigAuthMethodEmailPasswordlessInsertInput>;
+  /** OAuth social sign-in providers. */
   oauth?: InputMaybe<ConfigAuthMethodOauthInsertInput>;
+  /** One-time password (OTP) sign-in. */
   otp?: InputMaybe<ConfigAuthMethodOtpInsertInput>;
+  /**
+   * Passwordless sign-in via SMS.
+   * Deprecated: use otp.sms instead. The two flags remain independent in
+   * config; their values are OR-ed only when generating hasura-auth environment
+   * variables.
+   */
   smsPasswordless?: InputMaybe<ConfigAuthMethodSmsPasswordlessInsertInput>;
+  /** WebAuthn / passkey sign-in. */
   webauthn?: InputMaybe<ConfigAuthMethodWebauthnInsertInput>;
 };
 
@@ -490,22 +551,36 @@ export type ConfigAuthMethodOauthAppleComparisonExp = {
 };
 
 export type ConfigAuthMethodOauthAppleInsertInput = {
+  /** Expected audience claim for the provider's tokens. */
   audience?: InputMaybe<Scalars['String']>;
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Apple key ID. */
   keyId?: InputMaybe<Scalars['String']>;
+  /** Apple private key. */
   privateKey?: InputMaybe<Scalars['String']>;
+  /** OAuth scopes requested from the provider. */
   scope?: InputMaybe<Array<Scalars['String']>>;
+  /** Apple team ID. */
   teamId?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthMethodOauthAppleUpdateInput = {
+  /** Expected audience claim for the provider's tokens. */
   audience?: InputMaybe<Scalars['String']>;
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Apple key ID. */
   keyId?: InputMaybe<Scalars['String']>;
+  /** Apple private key. */
   privateKey?: InputMaybe<Scalars['String']>;
+  /** OAuth scopes requested from the provider. */
   scope?: InputMaybe<Array<Scalars['String']>>;
+  /** Apple team ID. */
   teamId?: InputMaybe<Scalars['String']>;
 };
 
@@ -533,16 +608,24 @@ export type ConfigAuthMethodOauthAzureadComparisonExp = {
 };
 
 export type ConfigAuthMethodOauthAzureadInsertInput = {
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Directory (tenant) ID for the provider. */
   tenant?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthMethodOauthAzureadUpdateInput = {
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Directory (tenant) ID for the provider. */
   tenant?: InputMaybe<Scalars['String']>;
 };
 
@@ -592,35 +675,59 @@ export type ConfigAuthMethodOauthEntraidComparisonExp = {
 };
 
 export type ConfigAuthMethodOauthEntraidInsertInput = {
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Directory (tenant) ID for the provider. */
   tenant?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthMethodOauthEntraidUpdateInput = {
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Directory (tenant) ID for the provider. */
   tenant?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthMethodOauthInsertInput = {
+  /** Apple OAuth provider. */
   apple?: InputMaybe<ConfigAuthMethodOauthAppleInsertInput>;
+  /** Azure AD OAuth provider. */
   azuread?: InputMaybe<ConfigAuthMethodOauthAzureadInsertInput>;
+  /** Bitbucket OAuth provider. */
   bitbucket?: InputMaybe<ConfigStandardOauthProviderInsertInput>;
+  /** Discord OAuth provider. */
   discord?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** Microsoft Entra ID OAuth provider. */
   entraid?: InputMaybe<ConfigAuthMethodOauthEntraidInsertInput>;
+  /** Facebook OAuth provider. */
   facebook?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** GitHub OAuth provider. */
   github?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** GitLab OAuth provider. */
   gitlab?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** Google OAuth provider. */
   google?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** LinkedIn OAuth provider. */
   linkedin?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** Spotify OAuth provider. */
   spotify?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** Strava OAuth provider. */
   strava?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** Twitch OAuth provider. */
   twitch?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** Twitter (X) OAuth provider. */
   twitter?: InputMaybe<ConfigAuthMethodOauthTwitterInsertInput>;
+  /** Microsoft account (Windows Live) OAuth provider. */
   windowslive?: InputMaybe<ConfigStandardOauthProviderWithScopeInsertInput>;
+  /** WorkOS OAuth provider. */
   workos?: InputMaybe<ConfigAuthMethodOauthWorkosInsertInput>;
 };
 
@@ -645,33 +752,55 @@ export type ConfigAuthMethodOauthTwitterComparisonExp = {
 };
 
 export type ConfigAuthMethodOauthTwitterInsertInput = {
+  /** Twitter (X) consumer key. */
   consumerKey?: InputMaybe<Scalars['String']>;
+  /** Twitter (X) consumer secret. */
   consumerSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodOauthTwitterUpdateInput = {
+  /** Twitter (X) consumer key. */
   consumerKey?: InputMaybe<Scalars['String']>;
+  /** Twitter (X) consumer secret. */
   consumerSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodOauthUpdateInput = {
+  /** Apple OAuth provider. */
   apple?: InputMaybe<ConfigAuthMethodOauthAppleUpdateInput>;
+  /** Azure AD OAuth provider. */
   azuread?: InputMaybe<ConfigAuthMethodOauthAzureadUpdateInput>;
+  /** Bitbucket OAuth provider. */
   bitbucket?: InputMaybe<ConfigStandardOauthProviderUpdateInput>;
+  /** Discord OAuth provider. */
   discord?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** Microsoft Entra ID OAuth provider. */
   entraid?: InputMaybe<ConfigAuthMethodOauthEntraidUpdateInput>;
+  /** Facebook OAuth provider. */
   facebook?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** GitHub OAuth provider. */
   github?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** GitLab OAuth provider. */
   gitlab?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** Google OAuth provider. */
   google?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** LinkedIn OAuth provider. */
   linkedin?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** Spotify OAuth provider. */
   spotify?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** Strava OAuth provider. */
   strava?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** Twitch OAuth provider. */
   twitch?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** Twitter (X) OAuth provider. */
   twitter?: InputMaybe<ConfigAuthMethodOauthTwitterUpdateInput>;
+  /** Microsoft account (Windows Live) OAuth provider. */
   windowslive?: InputMaybe<ConfigStandardOauthProviderWithScopeUpdateInput>;
+  /** WorkOS OAuth provider. */
   workos?: InputMaybe<ConfigAuthMethodOauthWorkosUpdateInput>;
 };
 
@@ -702,18 +831,28 @@ export type ConfigAuthMethodOauthWorkosComparisonExp = {
 };
 
 export type ConfigAuthMethodOauthWorkosInsertInput = {
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Specific connection to use for the provider. */
   connection?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Organization identifier for the provider. */
   organization?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthMethodOauthWorkosUpdateInput = {
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Specific connection to use for the provider. */
   connection?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Organization identifier for the provider. */
   organization?: InputMaybe<Scalars['String']>;
 };
 
@@ -752,15 +891,22 @@ export type ConfigAuthMethodOtpEmailComparisonExp = {
 };
 
 export type ConfigAuthMethodOtpEmailInsertInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodOtpEmailUpdateInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodOtpInsertInput = {
+  /** Enable one-time-password sign-in over email. */
   email?: InputMaybe<ConfigAuthMethodOtpEmailInsertInput>;
+  /**
+   * Enable one-time-password over SMS, for passwordless sign-in and
+   * session elevation.
+   */
   sms?: InputMaybe<ConfigAuthMethodOtpSmsInsertInput>;
 };
 
@@ -782,15 +928,22 @@ export type ConfigAuthMethodOtpSmsComparisonExp = {
 };
 
 export type ConfigAuthMethodOtpSmsInsertInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodOtpSmsUpdateInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodOtpUpdateInput = {
+  /** Enable one-time-password sign-in over email. */
   email?: InputMaybe<ConfigAuthMethodOtpEmailUpdateInput>;
+  /**
+   * Enable one-time-password over SMS, for passwordless sign-in and
+   * session elevation.
+   */
   sms?: InputMaybe<ConfigAuthMethodOtpSmsUpdateInput>;
 };
 
@@ -814,20 +967,34 @@ export type ConfigAuthMethodSmsPasswordlessComparisonExp = {
 };
 
 export type ConfigAuthMethodSmsPasswordlessInsertInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodSmsPasswordlessUpdateInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMethodUpdateInput = {
+  /** Anonymous (guest) sign-in. */
   anonymous?: InputMaybe<ConfigAuthMethodAnonymousUpdateInput>;
+  /** Email and password sign-in. */
   emailPassword?: InputMaybe<ConfigAuthMethodEmailPasswordUpdateInput>;
+  /** Passwordless sign-in via email magic link. */
   emailPasswordless?: InputMaybe<ConfigAuthMethodEmailPasswordlessUpdateInput>;
+  /** OAuth social sign-in providers. */
   oauth?: InputMaybe<ConfigAuthMethodOauthUpdateInput>;
+  /** One-time password (OTP) sign-in. */
   otp?: InputMaybe<ConfigAuthMethodOtpUpdateInput>;
+  /**
+   * Passwordless sign-in via SMS.
+   * Deprecated: use otp.sms instead. The two flags remain independent in
+   * config; their values are OR-ed only when generating hasura-auth environment
+   * variables.
+   */
   smsPasswordless?: InputMaybe<ConfigAuthMethodSmsPasswordlessUpdateInput>;
+  /** WebAuthn / passkey sign-in. */
   webauthn?: InputMaybe<ConfigAuthMethodWebauthnUpdateInput>;
 };
 
@@ -857,10 +1024,12 @@ export type ConfigAuthMethodWebauthnAttestationComparisonExp = {
 };
 
 export type ConfigAuthMethodWebauthnAttestationInsertInput = {
+  /** Timeout, in milliseconds, for WebAuthn ceremonies. */
   timeout?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigAuthMethodWebauthnAttestationUpdateInput = {
+  /** Timeout, in milliseconds, for WebAuthn ceremonies. */
   timeout?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
@@ -874,8 +1043,11 @@ export type ConfigAuthMethodWebauthnComparisonExp = {
 };
 
 export type ConfigAuthMethodWebauthnInsertInput = {
+  /** WebAuthn attestation conveyance settings. */
   attestation?: InputMaybe<ConfigAuthMethodWebauthnAttestationInsertInput>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** WebAuthn relying party settings. */
   relyingParty?: InputMaybe<ConfigAuthMethodWebauthnRelyingPartyInsertInput>;
 };
 
@@ -900,20 +1072,29 @@ export type ConfigAuthMethodWebauthnRelyingPartyComparisonExp = {
 };
 
 export type ConfigAuthMethodWebauthnRelyingPartyInsertInput = {
+  /** Relying party identifier (typically your domain). */
   id?: InputMaybe<Scalars['String']>;
+  /** Human-readable relying party name. */
   name?: InputMaybe<Scalars['String']>;
+  /** Allowed origins for WebAuthn ceremonies. */
   origins?: InputMaybe<Array<Scalars['ConfigUrl']>>;
 };
 
 export type ConfigAuthMethodWebauthnRelyingPartyUpdateInput = {
+  /** Relying party identifier (typically your domain). */
   id?: InputMaybe<Scalars['String']>;
+  /** Human-readable relying party name. */
   name?: InputMaybe<Scalars['String']>;
+  /** Allowed origins for WebAuthn ceremonies. */
   origins?: InputMaybe<Array<Scalars['ConfigUrl']>>;
 };
 
 export type ConfigAuthMethodWebauthnUpdateInput = {
+  /** WebAuthn attestation conveyance settings. */
   attestation?: InputMaybe<ConfigAuthMethodWebauthnAttestationUpdateInput>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** WebAuthn relying party settings. */
   relyingParty?: InputMaybe<ConfigAuthMethodWebauthnRelyingPartyUpdateInput>;
 };
 
@@ -932,10 +1113,12 @@ export type ConfigAuthMiscComparisonExp = {
 };
 
 export type ConfigAuthMiscInsertInput = {
+  /** Hide detailed error messages from API responses. */
   concealErrors?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthMiscUpdateInput = {
+  /** Hide detailed error messages from API responses. */
   concealErrors?: InputMaybe<Scalars['Boolean']>;
 };
 
@@ -969,10 +1152,12 @@ export type ConfigAuthOauth2ProviderAccessTokenComparisonExp = {
 };
 
 export type ConfigAuthOauth2ProviderAccessTokenInsertInput = {
+  /** Token lifetime, in seconds. */
   expiresIn?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigAuthOauth2ProviderAccessTokenUpdateInput = {
+  /** Token lifetime, in seconds. */
   expiresIn?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
@@ -991,10 +1176,12 @@ export type ConfigAuthOauth2ProviderClientIdMetadataDocumentComparisonExp = {
 };
 
 export type ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigAuthOauth2ProviderClientIdMetadataDocumentUpdateInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
@@ -1010,10 +1197,15 @@ export type ConfigAuthOauth2ProviderComparisonExp = {
 };
 
 export type ConfigAuthOauth2ProviderInsertInput = {
+  /** Access token settings. */
   accessToken?: InputMaybe<ConfigAuthOauth2ProviderAccessTokenInsertInput>;
+  /** Client ID metadata document settings. */
   clientIdMetadataDocument?: InputMaybe<ConfigAuthOauth2ProviderClientIdMetadataDocumentInsertInput>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** URL of your login page for the OAuth 2.0 authorization flow. */
   loginURL?: InputMaybe<Scalars['String']>;
+  /** Refresh token settings. */
   refreshToken?: InputMaybe<ConfigAuthOauth2ProviderRefreshTokenInsertInput>;
 };
 
@@ -1032,18 +1224,25 @@ export type ConfigAuthOauth2ProviderRefreshTokenComparisonExp = {
 };
 
 export type ConfigAuthOauth2ProviderRefreshTokenInsertInput = {
+  /** Token lifetime, in seconds. */
   expiresIn?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigAuthOauth2ProviderRefreshTokenUpdateInput = {
+  /** Token lifetime, in seconds. */
   expiresIn?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigAuthOauth2ProviderUpdateInput = {
+  /** Access token settings. */
   accessToken?: InputMaybe<ConfigAuthOauth2ProviderAccessTokenUpdateInput>;
+  /** Client ID metadata document settings. */
   clientIdMetadataDocument?: InputMaybe<ConfigAuthOauth2ProviderClientIdMetadataDocumentUpdateInput>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** URL of your login page for the OAuth 2.0 authorization flow. */
   loginURL?: InputMaybe<Scalars['String']>;
+  /** Refresh token settings. */
   refreshToken?: InputMaybe<ConfigAuthOauth2ProviderRefreshTokenUpdateInput>;
 };
 
@@ -1076,20 +1275,32 @@ export type ConfigAuthRateLimitComparisonExp = {
 };
 
 export type ConfigAuthRateLimitInsertInput = {
+  /** Rate limit to mitigate brute-force attacks. */
   bruteForce?: InputMaybe<ConfigRateLimitInsertInput>;
+  /** Rate limit for outgoing emails. */
   emails?: InputMaybe<ConfigRateLimitInsertInput>;
+  /** Global rate limit applied across all auth endpoints. */
   global?: InputMaybe<ConfigRateLimitInsertInput>;
+  /** Rate limit for OAuth 2.0 server endpoints. */
   oauth2Server?: InputMaybe<ConfigRateLimitInsertInput>;
+  /** Rate limit for new sign-ups. */
   signups?: InputMaybe<ConfigRateLimitInsertInput>;
+  /** Rate limit for outgoing SMS messages. */
   sms?: InputMaybe<ConfigRateLimitInsertInput>;
 };
 
 export type ConfigAuthRateLimitUpdateInput = {
+  /** Rate limit to mitigate brute-force attacks. */
   bruteForce?: InputMaybe<ConfigRateLimitUpdateInput>;
+  /** Rate limit for outgoing emails. */
   emails?: InputMaybe<ConfigRateLimitUpdateInput>;
+  /** Global rate limit applied across all auth endpoints. */
   global?: InputMaybe<ConfigRateLimitUpdateInput>;
+  /** Rate limit for OAuth 2.0 server endpoints. */
   oauth2Server?: InputMaybe<ConfigRateLimitUpdateInput>;
+  /** Rate limit for new sign-ups. */
   signups?: InputMaybe<ConfigRateLimitUpdateInput>;
+  /** Rate limit for outgoing SMS messages. */
   sms?: InputMaybe<ConfigRateLimitUpdateInput>;
 };
 
@@ -1111,12 +1322,16 @@ export type ConfigAuthRedirectionsComparisonExp = {
 };
 
 export type ConfigAuthRedirectionsInsertInput = {
+  /** Additional URLs permitted as post-authentication redirect targets. */
   allowedUrls?: InputMaybe<Array<Scalars['String']>>;
+  /** URL of your frontend application, used for post-authentication redirects. */
   clientUrl?: InputMaybe<Scalars['ConfigUrl']>;
 };
 
 export type ConfigAuthRedirectionsUpdateInput = {
+  /** Additional URLs permitted as post-authentication redirect targets. */
   allowedUrls?: InputMaybe<Array<Scalars['String']>>;
+  /** URL of your frontend application, used for post-authentication redirects. */
   clientUrl?: InputMaybe<Scalars['ConfigUrl']>;
 };
 
@@ -1147,12 +1362,16 @@ export type ConfigAuthSessionAccessTokenComparisonExp = {
 };
 
 export type ConfigAuthSessionAccessTokenInsertInput = {
+  /** Custom claims added to the JWT, mapped from the session and database. */
   customClaims?: InputMaybe<Array<ConfigAuthsessionaccessTokenCustomClaimsInsertInput>>;
+  /** Lifetime of an access token, in seconds. */
   expiresIn?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigAuthSessionAccessTokenUpdateInput = {
+  /** Custom claims added to the JWT, mapped from the session and database. */
   customClaims?: InputMaybe<Array<ConfigAuthsessionaccessTokenCustomClaimsUpdateInput>>;
+  /** Lifetime of an access token, in seconds. */
   expiresIn?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
@@ -1165,7 +1384,9 @@ export type ConfigAuthSessionComparisonExp = {
 };
 
 export type ConfigAuthSessionInsertInput = {
+  /** Access token settings. */
   accessToken?: InputMaybe<ConfigAuthSessionAccessTokenInsertInput>;
+  /** Refresh token settings. */
   refreshToken?: InputMaybe<ConfigAuthSessionRefreshTokenInsertInput>;
 };
 
@@ -1184,15 +1405,19 @@ export type ConfigAuthSessionRefreshTokenComparisonExp = {
 };
 
 export type ConfigAuthSessionRefreshTokenInsertInput = {
+  /** Lifetime of a refresh token, in seconds. */
   expiresIn?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigAuthSessionRefreshTokenUpdateInput = {
+  /** Lifetime of a refresh token, in seconds. */
   expiresIn?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigAuthSessionUpdateInput = {
+  /** Access token settings. */
   accessToken?: InputMaybe<ConfigAuthSessionAccessTokenUpdateInput>;
+  /** Refresh token settings. */
   refreshToken?: InputMaybe<ConfigAuthSessionRefreshTokenUpdateInput>;
 };
 
@@ -1220,9 +1445,13 @@ export type ConfigAuthSignUpComparisonExp = {
 };
 
 export type ConfigAuthSignUpInsertInput = {
+  /** Require explicit account creation instead of signing users up on first login. */
   disableAutoSignup?: InputMaybe<Scalars['Boolean']>;
+  /** Block newly registered users from signing in until activated. */
   disableNewUsers?: InputMaybe<Scalars['Boolean']>;
+  /** Allow new users to sign up. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Cloudflare Turnstile bot-protection settings. */
   turnstile?: InputMaybe<ConfigAuthSignUpTurnstileInsertInput>;
 };
 
@@ -1241,17 +1470,23 @@ export type ConfigAuthSignUpTurnstileComparisonExp = {
 };
 
 export type ConfigAuthSignUpTurnstileInsertInput = {
+  /** Secret key used to verify Turnstile tokens. */
   secretKey: Scalars['String'];
 };
 
 export type ConfigAuthSignUpTurnstileUpdateInput = {
+  /** Secret key used to verify Turnstile tokens. */
   secretKey?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthSignUpUpdateInput = {
+  /** Require explicit account creation instead of signing users up on first login. */
   disableAutoSignup?: InputMaybe<Scalars['Boolean']>;
+  /** Block newly registered users from signing in until activated. */
   disableNewUsers?: InputMaybe<Scalars['Boolean']>;
+  /** Allow new users to sign up. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Cloudflare Turnstile bot-protection settings. */
   turnstile?: InputMaybe<ConfigAuthSignUpTurnstileUpdateInput>;
 };
 
@@ -1273,27 +1508,50 @@ export type ConfigAuthTotpComparisonExp = {
 };
 
 export type ConfigAuthTotpInsertInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** TOTP issuer name shown in authenticator apps. */
   issuer?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthTotpUpdateInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** TOTP issuer name shown in authenticator apps. */
   issuer?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthUpdateInput = {
+  /** Settings for elevated-privilege operations. */
   elevatedPrivileges?: InputMaybe<ConfigAuthElevatedPrivilegesUpdateInput>;
+  /** Available authentication methods. */
   method?: InputMaybe<ConfigAuthMethodUpdateInput>;
+  /** Miscellaneous authentication settings. */
   misc?: InputMaybe<ConfigAuthMiscUpdateInput>;
+  /** Settings for acting as an OAuth 2.0 provider. */
   oauth2Provider?: InputMaybe<ConfigAuthOauth2ProviderUpdateInput>;
+  /** Rate limiting applied to the service. */
   rateLimit?: InputMaybe<ConfigAuthRateLimitUpdateInput>;
+  /** Allowed post-authentication redirect URLs. */
   redirections?: InputMaybe<ConfigAuthRedirectionsUpdateInput>;
+  /** Resources for the service */
   resources?: InputMaybe<ConfigResourcesUpdateInput>;
+  /** Access and refresh token settings. */
   session?: InputMaybe<ConfigAuthSessionUpdateInput>;
+  /** User sign-up settings. */
   signUp?: InputMaybe<ConfigAuthSignUpUpdateInput>;
+  /** Time-based one-time password (TOTP) authentication. */
   totp?: InputMaybe<ConfigAuthTotpUpdateInput>;
+  /** Default settings applied to users. */
   user?: InputMaybe<ConfigAuthUserUpdateInput>;
+  /**
+   * Version of auth, you can see available versions in the URL below:
+   * https://hub.docker.com/r/nhost/hasura-auth/tags
+   *
+   * Releases:
+   *
+   * https://github.com/nhost/hasura-auth/releases
+   */
   version?: InputMaybe<Scalars['String']>;
 };
 
@@ -1358,22 +1616,30 @@ export type ConfigAuthUserEmailDomainsComparisonExp = {
 };
 
 export type ConfigAuthUserEmailDomainsInsertInput = {
+  /** Email domains permitted to sign up. */
   allowed?: InputMaybe<Array<Scalars['String']>>;
+  /** Email domains blocked from signing up. */
   blocked?: InputMaybe<Array<Scalars['String']>>;
 };
 
 export type ConfigAuthUserEmailDomainsUpdateInput = {
+  /** Email domains permitted to sign up. */
   allowed?: InputMaybe<Array<Scalars['String']>>;
+  /** Email domains blocked from signing up. */
   blocked?: InputMaybe<Array<Scalars['String']>>;
 };
 
 export type ConfigAuthUserEmailInsertInput = {
+  /** Email addresses permitted to sign up. */
   allowed?: InputMaybe<Array<Scalars['ConfigEmail']>>;
+  /** Email addresses blocked from signing up. */
   blocked?: InputMaybe<Array<Scalars['ConfigEmail']>>;
 };
 
 export type ConfigAuthUserEmailUpdateInput = {
+  /** Email addresses permitted to sign up. */
   allowed?: InputMaybe<Array<Scalars['ConfigEmail']>>;
+  /** Email addresses blocked from signing up. */
   blocked?: InputMaybe<Array<Scalars['ConfigEmail']>>;
 };
 
@@ -1398,22 +1664,33 @@ export type ConfigAuthUserGravatarComparisonExp = {
 };
 
 export type ConfigAuthUserGravatarInsertInput = {
+  /** Fallback Gravatar image used when a user has none. */
   default?: InputMaybe<Scalars['String']>;
+  /** Use Gravatar to provide default user avatars. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Maximum Gravatar content rating to allow. */
   rating?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthUserGravatarUpdateInput = {
+  /** Fallback Gravatar image used when a user has none. */
   default?: InputMaybe<Scalars['String']>;
+  /** Use Gravatar to provide default user avatars. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** Maximum Gravatar content rating to allow. */
   rating?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigAuthUserInsertInput = {
+  /** Restrictions on which email addresses may sign up. */
   email?: InputMaybe<ConfigAuthUserEmailInsertInput>;
+  /** Allowed and blocked email domains for sign-up. */
   emailDomains?: InputMaybe<ConfigAuthUserEmailDomainsInsertInput>;
+  /** Gravatar avatar settings. */
   gravatar?: InputMaybe<ConfigAuthUserGravatarInsertInput>;
+  /** Default and allowed locales for users. */
   locale?: InputMaybe<ConfigAuthUserLocaleInsertInput>;
+  /** Default and allowed roles for users. */
   roles?: InputMaybe<ConfigAuthUserRolesInsertInput>;
 };
 
@@ -1435,12 +1712,16 @@ export type ConfigAuthUserLocaleComparisonExp = {
 };
 
 export type ConfigAuthUserLocaleInsertInput = {
+  /** Locales users are allowed to select. */
   allowed?: InputMaybe<Array<Scalars['ConfigLocale']>>;
+  /** Default locale used for emails and messages. */
   default?: InputMaybe<Scalars['ConfigLocale']>;
 };
 
 export type ConfigAuthUserLocaleUpdateInput = {
+  /** Locales users are allowed to select. */
   allowed?: InputMaybe<Array<Scalars['ConfigLocale']>>;
+  /** Default locale used for emails and messages. */
   default?: InputMaybe<Scalars['ConfigLocale']>;
 };
 
@@ -1462,20 +1743,29 @@ export type ConfigAuthUserRolesComparisonExp = {
 };
 
 export type ConfigAuthUserRolesInsertInput = {
+  /** Roles a user is allowed to assume. */
   allowed?: InputMaybe<Array<Scalars['ConfigUserRole']>>;
+  /** Default role assigned to new users. */
   default?: InputMaybe<Scalars['ConfigUserRole']>;
 };
 
 export type ConfigAuthUserRolesUpdateInput = {
+  /** Roles a user is allowed to assume. */
   allowed?: InputMaybe<Array<Scalars['ConfigUserRole']>>;
+  /** Default role assigned to new users. */
   default?: InputMaybe<Scalars['ConfigUserRole']>;
 };
 
 export type ConfigAuthUserUpdateInput = {
+  /** Restrictions on which email addresses may sign up. */
   email?: InputMaybe<ConfigAuthUserEmailUpdateInput>;
+  /** Allowed and blocked email domains for sign-up. */
   emailDomains?: InputMaybe<ConfigAuthUserEmailDomainsUpdateInput>;
+  /** Gravatar avatar settings. */
   gravatar?: InputMaybe<ConfigAuthUserGravatarUpdateInput>;
+  /** Default and allowed locales for users. */
   locale?: InputMaybe<ConfigAuthUserLocaleUpdateInput>;
+  /** Default and allowed roles for users. */
   roles?: InputMaybe<ConfigAuthUserRolesUpdateInput>;
 };
 
@@ -1522,10 +1812,12 @@ export type ConfigAutoscalerComparisonExp = {
 };
 
 export type ConfigAutoscalerInsertInput = {
+  /** Maximum number of replicas the autoscaler may create. */
   maxReplicas: Scalars['ConfigUint8'];
 };
 
 export type ConfigAutoscalerUpdateInput = {
+  /** Maximum number of replicas the autoscaler may create. */
   maxReplicas?: InputMaybe<Scalars['ConfigUint8']>;
 };
 
@@ -1586,19 +1878,23 @@ export type ConfigComputeResourcesComparisonExp = {
 };
 
 export type ConfigComputeResourcesInsertInput = {
+  /** milicpus, 1000 milicpus = 1 cpu */
   cpu: Scalars['ConfigUint32'];
+  /** MiB: 128MiB to 30GiB */
   memory: Scalars['ConfigUint32'];
 };
 
 export type ConfigComputeResourcesUpdateInput = {
+  /** milicpus, 1000 milicpus = 1 cpu */
   cpu?: InputMaybe<Scalars['ConfigUint32']>;
+  /** MiB: 128MiB to 30GiB */
   memory?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
-/** main entrypoint to the configuration */
+/** Project service settings. Read unresolved values before changing configuration. */
 export type ConfigConfig = {
   __typename?: 'ConfigConfig';
-  /** Configuration for graphite service */
+  /** AI service settings for agents and automatic embeddings. */
   ai?: Maybe<ConfigAi>;
   /** Configuration for auth service */
   auth?: Maybe<ConfigAuth>;
@@ -1640,30 +1936,52 @@ export type ConfigConfigComparisonExp = {
 };
 
 export type ConfigConfigInsertInput = {
+  /** AI service settings for agents and automatic embeddings. */
   ai?: InputMaybe<ConfigAiInsertInput>;
+  /** Configuration for auth service */
   auth?: InputMaybe<ConfigAuthInsertInput>;
+  /** Experimental configuration for unreleased services. Subject to breaking changes. */
   experimental?: InputMaybe<ConfigExperimentalInsertInput>;
+  /** Configuration for functions service */
   functions?: InputMaybe<ConfigFunctionsInsertInput>;
+  /** Global configuration that applies to all services */
   global?: InputMaybe<ConfigGlobalInsertInput>;
+  /** Advanced configuration for GraphQL */
   graphql?: InputMaybe<ConfigGraphqlInsertInput>;
+  /** Configuration for hasura */
   hasura: ConfigHasuraInsertInput;
+  /** Configuration for observability service */
   observability: ConfigObservabilityInsertInput;
+  /** Configuration for postgres service */
   postgres: ConfigPostgresInsertInput;
+  /** Configuration for third party providers like SMTP, SMS, etc. */
   provider?: InputMaybe<ConfigProviderInsertInput>;
+  /** Configuration for storage service */
   storage?: InputMaybe<ConfigStorageInsertInput>;
 };
 
 export type ConfigConfigUpdateInput = {
+  /** AI service settings for agents and automatic embeddings. */
   ai?: InputMaybe<ConfigAiUpdateInput>;
+  /** Configuration for auth service */
   auth?: InputMaybe<ConfigAuthUpdateInput>;
+  /** Experimental configuration for unreleased services. Subject to breaking changes. */
   experimental?: InputMaybe<ConfigExperimentalUpdateInput>;
+  /** Configuration for functions service */
   functions?: InputMaybe<ConfigFunctionsUpdateInput>;
+  /** Global configuration that applies to all services */
   global?: InputMaybe<ConfigGlobalUpdateInput>;
+  /** Advanced configuration for GraphQL */
   graphql?: InputMaybe<ConfigGraphqlUpdateInput>;
+  /** Configuration for hasura */
   hasura?: InputMaybe<ConfigHasuraUpdateInput>;
+  /** Configuration for observability service */
   observability?: InputMaybe<ConfigObservabilityUpdateInput>;
+  /** Configuration for postgres service */
   postgres?: InputMaybe<ConfigPostgresUpdateInput>;
+  /** Configuration for third party providers like SMTP, SMS, etc. */
   provider?: InputMaybe<ConfigProviderUpdateInput>;
+  /** Configuration for storage service */
   storage?: InputMaybe<ConfigStorageUpdateInput>;
 };
 
@@ -1687,7 +2005,12 @@ export type ConfigConstellationComparisonExp = {
 };
 
 export type ConfigConstellationInsertInput = {
+  /** Advanced configuration settings for the service. */
   settings?: InputMaybe<ConfigConstellationSettingsInsertInput>;
+  /**
+   * Version of constellation, you can see available versions in the URL below:
+   * https://hub.docker.com/r/nhost/constellation/tags
+   */
   version?: InputMaybe<Scalars['String']>;
 };
 
@@ -1723,21 +2046,50 @@ export type ConfigConstellationSettingsComparisonExp = {
 };
 
 export type ConfigConstellationSettingsInsertInput = {
+  /**
+   * CORS allowed origins. If set, these are used as-is.
+   * If unset, origins are derived from auth.redirections.clientUrl and
+   * auth.redirections.allowedUrls (paths/queries/fragments stripped).
+   */
   corsAllowedOrigins?: InputMaybe<Array<Scalars['String']>>;
+  /** Enable debug logging. */
   debug?: InputMaybe<Scalars['Boolean']>;
+  /**
+   * Return raw connector/database error detail to clients instead of
+   * the sanitized generic message. For development only — never enable
+   * in production, as it leaks internal schema and data values.
+   */
   devMode?: InputMaybe<Scalars['Boolean']>;
+  /** Polling interval for GraphQL subscriptions. */
   subscriptionPollInterval?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigConstellationSettingsUpdateInput = {
+  /**
+   * CORS allowed origins. If set, these are used as-is.
+   * If unset, origins are derived from auth.redirections.clientUrl and
+   * auth.redirections.allowedUrls (paths/queries/fragments stripped).
+   */
   corsAllowedOrigins?: InputMaybe<Array<Scalars['String']>>;
+  /** Enable debug logging. */
   debug?: InputMaybe<Scalars['Boolean']>;
+  /**
+   * Return raw connector/database error detail to clients instead of
+   * the sanitized generic message. For development only — never enable
+   * in production, as it leaks internal schema and data values.
+   */
   devMode?: InputMaybe<Scalars['Boolean']>;
+  /** Polling interval for GraphQL subscriptions. */
   subscriptionPollInterval?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigConstellationUpdateInput = {
+  /** Advanced configuration settings for the service. */
   settings?: InputMaybe<ConfigConstellationSettingsUpdateInput>;
+  /**
+   * Version of constellation, you can see available versions in the URL below:
+   * https://hub.docker.com/r/nhost/constellation/tags
+   */
   version?: InputMaybe<Scalars['String']>;
 };
 
@@ -1765,12 +2117,16 @@ export type ConfigEnvironmentVariableComparisonExp = {
 };
 
 export type ConfigEnvironmentVariableInsertInput = {
+  /** Name of the environment variable */
   name: Scalars['String'];
+  /** Value of the environment variable */
   value: Scalars['String'];
 };
 
 export type ConfigEnvironmentVariableUpdateInput = {
+  /** Name of the environment variable */
   name?: InputMaybe<Scalars['String']>;
+  /** Value of the environment variable */
   value?: InputMaybe<Scalars['String']>;
 };
 
@@ -1788,10 +2144,12 @@ export type ConfigExperimentalComparisonExp = {
 };
 
 export type ConfigExperimentalInsertInput = {
+  /** Constellation GraphQL engine settings. */
   constellation?: InputMaybe<ConfigConstellationInsertInput>;
 };
 
 export type ConfigExperimentalUpdateInput = {
+  /** Constellation GraphQL engine settings. */
   constellation?: InputMaybe<ConfigConstellationUpdateInput>;
 };
 
@@ -1823,8 +2181,11 @@ export type ConfigFunctionsComparisonExp = {
 };
 
 export type ConfigFunctionsInsertInput = {
+  /** Node.js runtime configuration for functions. */
   node?: InputMaybe<ConfigFunctionsNodeInsertInput>;
+  /** Rate limiting applied to the service. */
   rateLimit?: InputMaybe<ConfigRateLimitInsertInput>;
+  /** Networking configuration for the functions service. */
   resources?: InputMaybe<ConfigFunctionsResourcesInsertInput>;
 };
 
@@ -1843,10 +2204,12 @@ export type ConfigFunctionsNodeComparisonExp = {
 };
 
 export type ConfigFunctionsNodeInsertInput = {
+  /** Node.js major version used to run functions. */
   version?: InputMaybe<Scalars['Int']>;
 };
 
 export type ConfigFunctionsNodeUpdateInput = {
+  /** Node.js major version used to run functions. */
   version?: InputMaybe<Scalars['Int']>;
 };
 
@@ -1865,16 +2228,21 @@ export type ConfigFunctionsResourcesComparisonExp = {
 };
 
 export type ConfigFunctionsResourcesInsertInput = {
+  /** Network exposure and ingress configuration. */
   networking?: InputMaybe<ConfigNetworkingInsertInput>;
 };
 
 export type ConfigFunctionsResourcesUpdateInput = {
+  /** Network exposure and ingress configuration. */
   networking?: InputMaybe<ConfigNetworkingUpdateInput>;
 };
 
 export type ConfigFunctionsUpdateInput = {
+  /** Node.js runtime configuration for functions. */
   node?: InputMaybe<ConfigFunctionsNodeUpdateInput>;
+  /** Rate limiting applied to the service. */
   rateLimit?: InputMaybe<ConfigRateLimitUpdateInput>;
+  /** Networking configuration for the functions service. */
   resources?: InputMaybe<ConfigFunctionsResourcesUpdateInput>;
 };
 
@@ -1909,20 +2277,26 @@ export type ConfigGlobalEnvironmentVariableComparisonExp = {
 };
 
 export type ConfigGlobalEnvironmentVariableInsertInput = {
+  /** Name of the environment variable */
   name: Scalars['String'];
+  /** Value of the environment variable */
   value: Scalars['String'];
 };
 
 export type ConfigGlobalEnvironmentVariableUpdateInput = {
+  /** Name of the environment variable */
   name?: InputMaybe<Scalars['String']>;
+  /** Value of the environment variable */
   value?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigGlobalInsertInput = {
+  /** User-defined environment variables that are spread over all services */
   environment?: InputMaybe<Array<ConfigGlobalEnvironmentVariableInsertInput>>;
 };
 
 export type ConfigGlobalUpdateInput = {
+  /** User-defined environment variables that are spread over all services */
   environment?: InputMaybe<Array<ConfigGlobalEnvironmentVariableUpdateInput>>;
 };
 
@@ -1953,10 +2327,12 @@ export type ConfigGrafanaAlertingComparisonExp = {
 };
 
 export type ConfigGrafanaAlertingInsertInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigGrafanaAlertingUpdateInput = {
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
@@ -1997,25 +2373,39 @@ export type ConfigGrafanaContactsComparisonExp = {
 };
 
 export type ConfigGrafanaContactsInsertInput = {
+  /** Discord alert contact. */
   discord?: InputMaybe<Array<ConfigGrafanacontactsDiscordInsertInput>>;
+  /** Email addresses to send alerts to. */
   emails?: InputMaybe<Array<Scalars['String']>>;
+  /** PagerDuty alert contact. */
   pagerduty?: InputMaybe<Array<ConfigGrafanacontactsPagerdutyInsertInput>>;
+  /** Slack alert contact. */
   slack?: InputMaybe<Array<ConfigGrafanacontactsSlackInsertInput>>;
+  /** Webhook alert contact. */
   webhook?: InputMaybe<Array<ConfigGrafanacontactsWebhookInsertInput>>;
 };
 
 export type ConfigGrafanaContactsUpdateInput = {
+  /** Discord alert contact. */
   discord?: InputMaybe<Array<ConfigGrafanacontactsDiscordUpdateInput>>;
+  /** Email addresses to send alerts to. */
   emails?: InputMaybe<Array<Scalars['String']>>;
+  /** PagerDuty alert contact. */
   pagerduty?: InputMaybe<Array<ConfigGrafanacontactsPagerdutyUpdateInput>>;
+  /** Slack alert contact. */
   slack?: InputMaybe<Array<ConfigGrafanacontactsSlackUpdateInput>>;
+  /** Webhook alert contact. */
   webhook?: InputMaybe<Array<ConfigGrafanacontactsWebhookUpdateInput>>;
 };
 
 export type ConfigGrafanaInsertInput = {
+  /** Admin password for Grafana. */
   adminPassword: Scalars['String'];
+  /** Grafana alerting configuration. */
   alerting?: InputMaybe<ConfigGrafanaAlertingInsertInput>;
+  /** Contact points for Grafana alerts. */
   contacts?: InputMaybe<ConfigGrafanaContactsInsertInput>;
+  /** SMTP server used to send emails. */
   smtp?: InputMaybe<ConfigGrafanaSmtpInsertInput>;
 };
 
@@ -2046,25 +2436,39 @@ export type ConfigGrafanaSmtpComparisonExp = {
 };
 
 export type ConfigGrafanaSmtpInsertInput = {
+  /** SMTP server hostname. */
   host: Scalars['String'];
+  /** Password for SMTP authentication. */
   password: Scalars['String'];
+  /** SMTP server port. */
   port: Scalars['ConfigPort'];
+  /** From address for outgoing emails. */
   sender: Scalars['String'];
+  /** Username for SMTP authentication. */
   user: Scalars['String'];
 };
 
 export type ConfigGrafanaSmtpUpdateInput = {
+  /** SMTP server hostname. */
   host?: InputMaybe<Scalars['String']>;
+  /** Password for SMTP authentication. */
   password?: InputMaybe<Scalars['String']>;
+  /** SMTP server port. */
   port?: InputMaybe<Scalars['ConfigPort']>;
+  /** From address for outgoing emails. */
   sender?: InputMaybe<Scalars['String']>;
+  /** Username for SMTP authentication. */
   user?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigGrafanaUpdateInput = {
+  /** Admin password for Grafana. */
   adminPassword?: InputMaybe<Scalars['String']>;
+  /** Grafana alerting configuration. */
   alerting?: InputMaybe<ConfigGrafanaAlertingUpdateInput>;
+  /** Contact points for Grafana alerts. */
   contacts?: InputMaybe<ConfigGrafanaContactsUpdateInput>;
+  /** SMTP server used to send emails. */
   smtp?: InputMaybe<ConfigGrafanaSmtpUpdateInput>;
 };
 
@@ -2246,6 +2650,7 @@ export type ConfigGraphqlComparisonExp = {
 };
 
 export type ConfigGraphqlInsertInput = {
+  /** Security controls for the GraphQL API. */
   security?: InputMaybe<ConfigGraphqlSecurityInsertInput>;
 };
 
@@ -2266,16 +2671,21 @@ export type ConfigGraphqlSecurityComparisonExp = {
 };
 
 export type ConfigGraphqlSecurityInsertInput = {
+  /** Reject requests authenticated with the admin secret. */
   forbidAminSecret?: InputMaybe<Scalars['Boolean']>;
+  /** Maximum allowed depth of a GraphQL query. */
   maxDepthQueries?: InputMaybe<Scalars['ConfigUint']>;
 };
 
 export type ConfigGraphqlSecurityUpdateInput = {
+  /** Reject requests authenticated with the admin secret. */
   forbidAminSecret?: InputMaybe<Scalars['Boolean']>;
+  /** Maximum allowed depth of a GraphQL query. */
   maxDepthQueries?: InputMaybe<Scalars['ConfigUint']>;
 };
 
 export type ConfigGraphqlUpdateInput = {
+  /** Security controls for the GraphQL API. */
   security?: InputMaybe<ConfigGraphqlSecurityUpdateInput>;
 };
 
@@ -2338,14 +2748,20 @@ export type ConfigHasuraAuthHookComparisonExp = {
 };
 
 export type ConfigHasuraAuthHookInsertInput = {
+  /** HTTP method used to call the auth webhook (GET or POST). */
   mode?: InputMaybe<Scalars['String']>;
+  /** Forward the request body to the auth webhook. */
   sendRequestBody?: InputMaybe<Scalars['Boolean']>;
+  /** URL of the webhook used to authenticate requests. */
   url: Scalars['String'];
 };
 
 export type ConfigHasuraAuthHookUpdateInput = {
+  /** HTTP method used to call the auth webhook (GET or POST). */
   mode?: InputMaybe<Scalars['String']>;
+  /** Forward the request body to the auth webhook. */
   sendRequestBody?: InputMaybe<Scalars['Boolean']>;
+  /** URL of the webhook used to authenticate requests. */
   url?: InputMaybe<Scalars['String']>;
 };
 
@@ -2380,23 +2796,41 @@ export type ConfigHasuraEventsComparisonExp = {
 };
 
 export type ConfigHasuraEventsInsertInput = {
+  /** Maximum number of concurrent HTTP connections used to deliver events. */
   httpPoolSize?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigHasuraEventsUpdateInput = {
+  /** Maximum number of concurrent HTTP connections used to deliver events. */
   httpPoolSize?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigHasuraInsertInput = {
+  /** Admin secret */
   adminSecret: Scalars['String'];
+  /** Webhook used to authenticate GraphQL requests. */
   authHook?: InputMaybe<ConfigHasuraAuthHookInsertInput>;
+  /** Event delivery configuration. */
   events?: InputMaybe<ConfigHasuraEventsInsertInput>;
+  /** JWT Secrets configuration */
   jwtSecrets?: InputMaybe<Array<ConfigJwtSecretInsertInput>>;
+  /** Logging configuration for the service. */
   logs?: InputMaybe<ConfigHasuraLogsInsertInput>;
+  /** Rate limiting applied to the service. */
   rateLimit?: InputMaybe<ConfigRateLimitInsertInput>;
+  /** Resources for the service */
   resources?: InputMaybe<ConfigResourcesInsertInput>;
+  /**
+   * Configuration for hasura services
+   * Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+   */
   settings?: InputMaybe<ConfigHasuraSettingsInsertInput>;
+  /**
+   * Version of hasura, you can see available versions in the URL below:
+   * https://hub.docker.com/r/hasura/graphql-engine/tags
+   */
   version?: InputMaybe<Scalars['String']>;
+  /** Webhook secret */
   webhookSecret: Scalars['String'];
 };
 
@@ -2415,10 +2849,12 @@ export type ConfigHasuraLogsComparisonExp = {
 };
 
 export type ConfigHasuraLogsInsertInput = {
+  /** Minimum severity of log messages to emit. */
   level?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigHasuraLogsUpdateInput = {
+  /** Minimum severity of log messages to emit. */
   level?: InputMaybe<Scalars['String']>;
 };
 
@@ -2464,39 +2900,73 @@ export type ConfigHasuraSettingsComparisonExp = {
 };
 
 export type ConfigHasuraSettingsInsertInput = {
+  /** Comma-separated list of domains allowed to make cross-origin requests. */
   corsDomain?: InputMaybe<Array<Scalars['ConfigUrl']>>;
+  /** Include detailed error messages in API responses (development only). */
   devMode?: InputMaybe<Scalars['Boolean']>;
+  /** Restrict execution to queries in the allowlist. */
   enableAllowList?: InputMaybe<Scalars['Boolean']>;
+  /** Serve the web console for managing the GraphQL API. */
   enableConsole?: InputMaybe<Scalars['Boolean']>;
+  /** Enforce role-based permissions on remote schemas. */
   enableRemoteSchemaPermissions?: InputMaybe<Scalars['Boolean']>;
+  /** Comma-separated list of APIs to expose (e.g. metadata, graphql). */
   enabledAPIs?: InputMaybe<Array<Scalars['ConfigHasuraAPIs']>>;
+  /** Automatically infer permissions for custom SQL functions. */
   inferFunctionPermissions?: InputMaybe<Scalars['Boolean']>;
+  /** How often, in milliseconds, live queries are refetched. */
   liveQueriesMultiplexedRefetchInterval?: InputMaybe<Scalars['ConfigUint32']>;
+  /** Return numeric and bigint values as strings to avoid precision loss. */
   stringifyNumericTypes?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigHasuraSettingsUpdateInput = {
+  /** Comma-separated list of domains allowed to make cross-origin requests. */
   corsDomain?: InputMaybe<Array<Scalars['ConfigUrl']>>;
+  /** Include detailed error messages in API responses (development only). */
   devMode?: InputMaybe<Scalars['Boolean']>;
+  /** Restrict execution to queries in the allowlist. */
   enableAllowList?: InputMaybe<Scalars['Boolean']>;
+  /** Serve the web console for managing the GraphQL API. */
   enableConsole?: InputMaybe<Scalars['Boolean']>;
+  /** Enforce role-based permissions on remote schemas. */
   enableRemoteSchemaPermissions?: InputMaybe<Scalars['Boolean']>;
+  /** Comma-separated list of APIs to expose (e.g. metadata, graphql). */
   enabledAPIs?: InputMaybe<Array<Scalars['ConfigHasuraAPIs']>>;
+  /** Automatically infer permissions for custom SQL functions. */
   inferFunctionPermissions?: InputMaybe<Scalars['Boolean']>;
+  /** How often, in milliseconds, live queries are refetched. */
   liveQueriesMultiplexedRefetchInterval?: InputMaybe<Scalars['ConfigUint32']>;
+  /** Return numeric and bigint values as strings to avoid precision loss. */
   stringifyNumericTypes?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigHasuraUpdateInput = {
+  /** Admin secret */
   adminSecret?: InputMaybe<Scalars['String']>;
+  /** Webhook used to authenticate GraphQL requests. */
   authHook?: InputMaybe<ConfigHasuraAuthHookUpdateInput>;
+  /** Event delivery configuration. */
   events?: InputMaybe<ConfigHasuraEventsUpdateInput>;
+  /** JWT Secrets configuration */
   jwtSecrets?: InputMaybe<Array<ConfigJwtSecretUpdateInput>>;
+  /** Logging configuration for the service. */
   logs?: InputMaybe<ConfigHasuraLogsUpdateInput>;
+  /** Rate limiting applied to the service. */
   rateLimit?: InputMaybe<ConfigRateLimitUpdateInput>;
+  /** Resources for the service */
   resources?: InputMaybe<ConfigResourcesUpdateInput>;
+  /**
+   * Configuration for hasura services
+   * Reference: https://hasura.io/docs/latest/deployment/graphql-engine-flags/reference/
+   */
   settings?: InputMaybe<ConfigHasuraSettingsUpdateInput>;
+  /**
+   * Version of hasura, you can see available versions in the URL below:
+   * https://hub.docker.com/r/hasura/graphql-engine/tags
+   */
   version?: InputMaybe<Scalars['String']>;
+  /** Webhook secret */
   webhookSecret?: InputMaybe<Scalars['String']>;
 };
 
@@ -2545,7 +3015,9 @@ export type ConfigIngressComparisonExp = {
 };
 
 export type ConfigIngressInsertInput = {
+  /** Fully-qualified domain names for the ingress. */
   fqdn?: InputMaybe<Array<Scalars['String']>>;
+  /** TLS configuration for the ingress. */
   tls?: InputMaybe<ConfigIngressTlsInsertInput>;
 };
 
@@ -2564,15 +3036,19 @@ export type ConfigIngressTlsComparisonExp = {
 };
 
 export type ConfigIngressTlsInsertInput = {
+  /** Client certificate authority for mutual TLS. */
   clientCA?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigIngressTlsUpdateInput = {
+  /** Client certificate authority for mutual TLS. */
   clientCA?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigIngressUpdateInput = {
+  /** Fully-qualified domain names for the ingress. */
   fqdn?: InputMaybe<Array<Scalars['String']>>;
+  /** TLS configuration for the ingress. */
   tls?: InputMaybe<ConfigIngressTlsUpdateInput>;
 };
 
@@ -2690,10 +3166,12 @@ export type ConfigNetworkingComparisonExp = {
 };
 
 export type ConfigNetworkingInsertInput = {
+  /** Ingress rules exposing the service. */
   ingresses?: InputMaybe<Array<ConfigIngressInsertInput>>;
 };
 
 export type ConfigNetworkingUpdateInput = {
+  /** Ingress rules exposing the service. */
   ingresses?: InputMaybe<Array<ConfigIngressUpdateInput>>;
 };
 
@@ -2711,10 +3189,12 @@ export type ConfigObservabilityComparisonExp = {
 };
 
 export type ConfigObservabilityInsertInput = {
+  /** Grafana dashboards and alerting configuration. */
   grafana: ConfigGrafanaInsertInput;
 };
 
 export type ConfigObservabilityUpdateInput = {
+  /** Grafana dashboards and alerting configuration. */
   grafana?: InputMaybe<ConfigGrafanaUpdateInput>;
 };
 
@@ -2752,9 +3232,16 @@ export type ConfigPostgresComparisonExp = {
 };
 
 export type ConfigPostgresInsertInput = {
+  /** Point-in-time recovery settings. */
   pitr?: InputMaybe<ConfigPostgresPitrInsertInput>;
+  /** Resources for the service */
   resources: ConfigPostgresResourcesInsertInput;
+  /** Advanced configuration settings for the service. */
   settings?: InputMaybe<ConfigPostgresSettingsInsertInput>;
+  /**
+   * Version of postgres, you can see available versions in the URL below:
+   * https://hub.docker.com/r/nhost/postgres/tags
+   */
   version?: InputMaybe<Scalars['String']>;
 };
 
@@ -2773,10 +3260,12 @@ export type ConfigPostgresPitrComparisonExp = {
 };
 
 export type ConfigPostgresPitrInsertInput = {
+  /** Number of days to retain backups. */
   retention?: InputMaybe<Scalars['ConfigUint8']>;
 };
 
 export type ConfigPostgresPitrUpdateInput = {
+  /** Number of days to retain backups. */
   retention?: InputMaybe<Scalars['ConfigUint8']>;
 };
 
@@ -2819,10 +3308,20 @@ export type ConfigPostgresResourcesComparisonExp = {
 };
 
 export type ConfigPostgresResourcesInsertInput = {
+  /**
+   * CIDR prefixes for IP-based access control.
+   * When set, only connections from these CIDRs are allowed.
+   * When unset, all IPs are allowed.
+   * Only effective when enablePublicAccess is true.
+   */
   allowedCIDRs?: InputMaybe<Array<Scalars['String']>>;
+  /** CPU and memory allocation. */
   compute?: InputMaybe<ConfigResourcesComputeInsertInput>;
+  /** Expose the database on a public endpoint. */
   enablePublicAccess?: InputMaybe<Scalars['Boolean']>;
+  /** Number of service replicas to run. */
   replicas?: InputMaybe<Scalars['Int']>;
+  /** Persistent disk storage. */
   storage: ConfigPostgresResourcesStorageInsertInput;
 };
 
@@ -2841,18 +3340,30 @@ export type ConfigPostgresResourcesStorageComparisonExp = {
 };
 
 export type ConfigPostgresResourcesStorageInsertInput = {
+  /** Storage capacity, in gigabytes. */
   capacity: Scalars['ConfigUint32'];
 };
 
 export type ConfigPostgresResourcesStorageUpdateInput = {
+  /** Storage capacity, in gigabytes. */
   capacity?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigPostgresResourcesUpdateInput = {
+  /**
+   * CIDR prefixes for IP-based access control.
+   * When set, only connections from these CIDRs are allowed.
+   * When unset, all IPs are allowed.
+   * Only effective when enablePublicAccess is true.
+   */
   allowedCIDRs?: InputMaybe<Array<Scalars['String']>>;
+  /** CPU and memory allocation. */
   compute?: InputMaybe<ConfigResourcesComputeUpdateInput>;
+  /** Expose the database on a public endpoint. */
   enablePublicAccess?: InputMaybe<Scalars['Boolean']>;
+  /** Number of service replicas to run. */
   replicas?: InputMaybe<Scalars['Int']>;
+  /** Persistent disk storage. */
   storage?: InputMaybe<ConfigPostgresResourcesStorageUpdateInput>;
 };
 
@@ -2999,14 +3510,20 @@ export type ConfigPostgresSettingsExtensionsCronComparisonExp = {
 };
 
 export type ConfigPostgresSettingsExtensionsCronInsertInput = {
+  /** Record job runs. */
   logRun?: InputMaybe<Scalars['String']>;
+  /** Maximum concurrent jobs. */
   maxRunningJobs?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Time zone used for job schedules. */
   timezone?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigPostgresSettingsExtensionsCronUpdateInput = {
+  /** Record job runs. */
   logRun?: InputMaybe<Scalars['String']>;
+  /** Maximum concurrent jobs. */
   maxRunningJobs?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Time zone used for job schedules. */
   timezone?: InputMaybe<Scalars['String']>;
 };
 
@@ -3043,18 +3560,28 @@ export type ConfigPostgresSettingsExtensionsPgDurableComparisonExp = {
 };
 
 export type ConfigPostgresSettingsExtensionsPgDurableInsertInput = {
+  /** Allowed HTTP host patterns. An empty list denies all hosts in restricted mode. */
   httpAllowedDomains?: InputMaybe<Array<Scalars['String']>>;
+  /** HTTP egress policy. Unrestricted permits private-network destinations. */
   httpSecurity?: InputMaybe<Scalars['String']>;
+  /** Log substituted workflow SQL, which may contain secrets. */
   logWorkflowSql?: InputMaybe<Scalars['String']>;
+  /** Maximum concurrent workflow SQL connections. */
   maxUserConnections?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Days to retain completed workflow instances. */
   retentionDays?: InputMaybe<Scalars['ConfigInt32']>;
 };
 
 export type ConfigPostgresSettingsExtensionsPgDurableUpdateInput = {
+  /** Allowed HTTP host patterns. An empty list denies all hosts in restricted mode. */
   httpAllowedDomains?: InputMaybe<Array<Scalars['String']>>;
+  /** HTTP egress policy. Unrestricted permits private-network destinations. */
   httpSecurity?: InputMaybe<Scalars['String']>;
+  /** Log substituted workflow SQL, which may contain secrets. */
   logWorkflowSql?: InputMaybe<Scalars['String']>;
+  /** Maximum concurrent workflow SQL connections. */
   maxUserConnections?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Days to retain completed workflow instances. */
   retentionDays?: InputMaybe<Scalars['ConfigInt32']>;
 };
 
@@ -3078,14 +3605,20 @@ export type ConfigPostgresSettingsExtensionsPgStatStatementsComparisonExp = {
 };
 
 export type ConfigPostgresSettingsExtensionsPgStatStatementsInsertInput = {
+  /** Maximum distinct statements tracked. */
   max?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Which statements to track. */
   track?: InputMaybe<Scalars['String']>;
+  /** Track planning time. */
   trackPlanning?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigPostgresSettingsExtensionsPgStatStatementsUpdateInput = {
+  /** Maximum distinct statements tracked. */
   max?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Which statements to track. */
   track?: InputMaybe<Scalars['String']>;
+  /** Track planning time. */
   trackPlanning?: InputMaybe<Scalars['String']>;
 };
 
@@ -3103,10 +3636,12 @@ export type ConfigPostgresSettingsExtensionsTimescaledbComparisonExp = {
 };
 
 export type ConfigPostgresSettingsExtensionsTimescaledbInsertInput = {
+  /** Maximum number of background workers. */
   maxBackgroundWorkers?: InputMaybe<Scalars['ConfigInt32']>;
 };
 
 export type ConfigPostgresSettingsExtensionsTimescaledbUpdateInput = {
+  /** Maximum number of background workers. */
   maxBackgroundWorkers?: InputMaybe<Scalars['ConfigInt32']>;
 };
 
@@ -3118,77 +3653,146 @@ export type ConfigPostgresSettingsExtensionsUpdateInput = {
 };
 
 export type ConfigPostgresSettingsInsertInput = {
+  /** Force a WAL segment switch after this many seconds. */
   archiveTimeout?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Target fraction of the checkpoint interval over which to spread writes. */
   checkpointCompletionTarget?: InputMaybe<Scalars['Float']>;
+  /** Maximum time between automatic checkpoints (PostgreSQL accepts time units). */
   checkpointTimeout?: InputMaybe<Scalars['String']>;
+  /** Default sample size for table statistics. */
   defaultStatisticsTarget?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Planner estimate of memory available for disk caching. */
   effectiveCacheSize?: InputMaybe<Scalars['String']>;
+  /** Number of concurrent disk I/O operations the planner expects. */
   effectiveIOConcurrency?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Settings for PostgreSQL extensions. */
   extensions?: InputMaybe<ConfigPostgresSettingsExtensionsInsertInput>;
+  /** Whether to use huge memory pages. */
   hugePages?: InputMaybe<Scalars['String']>;
+  /** Enable just-in-time compilation of queries. */
   jit?: InputMaybe<Scalars['String']>;
+  /** Minimum autovacuum duration to log; -1 disables logging. */
   logAutovacuumMinDuration?: InputMaybe<Scalars['String']>;
+  /** Minimum statement duration to log; -1 disables logging. */
   logMinDurationStatement?: InputMaybe<Scalars['String']>;
+  /** Minimum temporary file size to log; -1 disables logging. */
   logTempFiles?: InputMaybe<Scalars['String']>;
+  /** Memory used for maintenance operations such as VACUUM. */
   maintenanceWorkMem?: InputMaybe<Scalars['String']>;
+  /** Maximum number of concurrent database connections. */
   maxConnections?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum parallel workers for maintenance operations. */
   maxParallelMaintenanceWorkers?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum parallel workers across the system. */
   maxParallelWorkers?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum parallel workers per Gather node. */
   maxParallelWorkersPerGather?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum number of replication slots. */
   maxReplicationSlots?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum WAL retained by replication slots; -1 disables the limit. */
   maxSlotWalKeepSize?: InputMaybe<Scalars['String']>;
+  /** Maximum number of concurrent WAL sender processes. */
   maxWalSenders?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum write-ahead log size before a checkpoint is triggered. */
   maxWalSize?: InputMaybe<Scalars['String']>;
+  /** Maximum number of background worker processes. */
   maxWorkerProcesses?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Minimum size to shrink the write-ahead log to. */
   minWalSize?: InputMaybe<Scalars['String']>;
+  /** Planner's estimated cost of a non-sequential disk page fetch. */
   randomPageCost?: InputMaybe<Scalars['Float']>;
+  /** Memory dedicated to the shared buffer cache. */
   sharedBuffers?: InputMaybe<Scalars['String']>;
+  /** Libraries to load, in order, when PostgreSQL starts. */
   sharedPreloadLibraries?: InputMaybe<Array<Scalars['ConfigPostgresPreloadLibrary']>>;
+  /** Collect timing statistics for disk I/O. */
   trackIoTiming?: InputMaybe<Scalars['String']>;
+  /** Memory used for write-ahead log buffers. */
   walBuffers?: InputMaybe<Scalars['String']>;
+  /** Compress full-page images in the write-ahead log. */
   walCompression?: InputMaybe<Scalars['String']>;
+  /** Amount of information written to the write-ahead log. */
   walLevel?: InputMaybe<Scalars['String']>;
+  /** Memory used per query operation before spilling to disk. */
   workMem?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigPostgresSettingsUpdateInput = {
+  /** Force a WAL segment switch after this many seconds. */
   archiveTimeout?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Target fraction of the checkpoint interval over which to spread writes. */
   checkpointCompletionTarget?: InputMaybe<Scalars['Float']>;
+  /** Maximum time between automatic checkpoints (PostgreSQL accepts time units). */
   checkpointTimeout?: InputMaybe<Scalars['String']>;
+  /** Default sample size for table statistics. */
   defaultStatisticsTarget?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Planner estimate of memory available for disk caching. */
   effectiveCacheSize?: InputMaybe<Scalars['String']>;
+  /** Number of concurrent disk I/O operations the planner expects. */
   effectiveIOConcurrency?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Settings for PostgreSQL extensions. */
   extensions?: InputMaybe<ConfigPostgresSettingsExtensionsUpdateInput>;
+  /** Whether to use huge memory pages. */
   hugePages?: InputMaybe<Scalars['String']>;
+  /** Enable just-in-time compilation of queries. */
   jit?: InputMaybe<Scalars['String']>;
+  /** Minimum autovacuum duration to log; -1 disables logging. */
   logAutovacuumMinDuration?: InputMaybe<Scalars['String']>;
+  /** Minimum statement duration to log; -1 disables logging. */
   logMinDurationStatement?: InputMaybe<Scalars['String']>;
+  /** Minimum temporary file size to log; -1 disables logging. */
   logTempFiles?: InputMaybe<Scalars['String']>;
+  /** Memory used for maintenance operations such as VACUUM. */
   maintenanceWorkMem?: InputMaybe<Scalars['String']>;
+  /** Maximum number of concurrent database connections. */
   maxConnections?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum parallel workers for maintenance operations. */
   maxParallelMaintenanceWorkers?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum parallel workers across the system. */
   maxParallelWorkers?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum parallel workers per Gather node. */
   maxParallelWorkersPerGather?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum number of replication slots. */
   maxReplicationSlots?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum WAL retained by replication slots; -1 disables the limit. */
   maxSlotWalKeepSize?: InputMaybe<Scalars['String']>;
+  /** Maximum number of concurrent WAL sender processes. */
   maxWalSenders?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Maximum write-ahead log size before a checkpoint is triggered. */
   maxWalSize?: InputMaybe<Scalars['String']>;
+  /** Maximum number of background worker processes. */
   maxWorkerProcesses?: InputMaybe<Scalars['ConfigInt32']>;
+  /** Minimum size to shrink the write-ahead log to. */
   minWalSize?: InputMaybe<Scalars['String']>;
+  /** Planner's estimated cost of a non-sequential disk page fetch. */
   randomPageCost?: InputMaybe<Scalars['Float']>;
+  /** Memory dedicated to the shared buffer cache. */
   sharedBuffers?: InputMaybe<Scalars['String']>;
+  /** Libraries to load, in order, when PostgreSQL starts. */
   sharedPreloadLibraries?: InputMaybe<Array<Scalars['ConfigPostgresPreloadLibrary']>>;
+  /** Collect timing statistics for disk I/O. */
   trackIoTiming?: InputMaybe<Scalars['String']>;
+  /** Memory used for write-ahead log buffers. */
   walBuffers?: InputMaybe<Scalars['String']>;
+  /** Compress full-page images in the write-ahead log. */
   walCompression?: InputMaybe<Scalars['String']>;
+  /** Amount of information written to the write-ahead log. */
   walLevel?: InputMaybe<Scalars['String']>;
+  /** Memory used per query operation before spilling to disk. */
   workMem?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigPostgresUpdateInput = {
+  /** Point-in-time recovery settings. */
   pitr?: InputMaybe<ConfigPostgresPitrUpdateInput>;
+  /** Resources for the service */
   resources?: InputMaybe<ConfigPostgresResourcesUpdateInput>;
+  /** Advanced configuration settings for the service. */
   settings?: InputMaybe<ConfigPostgresSettingsUpdateInput>;
+  /**
+   * Version of postgres, you can see available versions in the URL below:
+   * https://hub.docker.com/r/nhost/postgres/tags
+   */
   version?: InputMaybe<Scalars['String']>;
 };
 
@@ -3209,12 +3813,16 @@ export type ConfigProviderComparisonExp = {
 };
 
 export type ConfigProviderInsertInput = {
+  /** SMS provider configuration. */
   sms?: InputMaybe<ConfigSmsInsertInput>;
+  /** SMTP server used to send emails. */
   smtp?: InputMaybe<ConfigSmtpInsertInput>;
 };
 
 export type ConfigProviderUpdateInput = {
+  /** SMS provider configuration. */
   sms?: InputMaybe<ConfigSmsUpdateInput>;
+  /** SMTP server used to send emails. */
   smtp?: InputMaybe<ConfigSmtpUpdateInput>;
 };
 
@@ -3235,12 +3843,16 @@ export type ConfigRateLimitComparisonExp = {
 };
 
 export type ConfigRateLimitInsertInput = {
+  /** Length of the rate-limit window. */
   interval: Scalars['String'];
+  /** Maximum number of requests allowed per interval. */
   limit: Scalars['ConfigUint32'];
 };
 
 export type ConfigRateLimitUpdateInput = {
+  /** Length of the rate-limit window. */
   interval?: InputMaybe<Scalars['String']>;
+  /** Maximum number of requests allowed per interval. */
   limit?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
@@ -3284,26 +3896,38 @@ export type ConfigResourcesComputeComparisonExp = {
 };
 
 export type ConfigResourcesComputeInsertInput = {
+  /** milicpus, 1000 milicpus = 1 cpu */
   cpu: Scalars['ConfigUint32'];
+  /** MiB: 128MiB to 30GiB */
   memory: Scalars['ConfigUint32'];
 };
 
 export type ConfigResourcesComputeUpdateInput = {
+  /** milicpus, 1000 milicpus = 1 cpu */
   cpu?: InputMaybe<Scalars['ConfigUint32']>;
+  /** MiB: 128MiB to 30GiB */
   memory?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigResourcesInsertInput = {
+  /** Automatic replica scaling settings. */
   autoscaler?: InputMaybe<ConfigAutoscalerInsertInput>;
+  /** CPU and memory allocation. */
   compute?: InputMaybe<ConfigResourcesComputeInsertInput>;
+  /** Network exposure and ingress configuration. */
   networking?: InputMaybe<ConfigNetworkingInsertInput>;
+  /** Number of replicas for a service */
   replicas?: InputMaybe<Scalars['ConfigUint8']>;
 };
 
 export type ConfigResourcesUpdateInput = {
+  /** Automatic replica scaling settings. */
   autoscaler?: InputMaybe<ConfigAutoscalerUpdateInput>;
+  /** CPU and memory allocation. */
   compute?: InputMaybe<ConfigResourcesComputeUpdateInput>;
+  /** Network exposure and ingress configuration. */
   networking?: InputMaybe<ConfigNetworkingUpdateInput>;
+  /** Number of replicas for a service */
   replicas?: InputMaybe<Scalars['ConfigUint8']>;
 };
 
@@ -3374,11 +3998,13 @@ export type ConfigRunServiceImageComparisonExp = {
 
 export type ConfigRunServiceImageInsertInput = {
   image: Scalars['String'];
+  /** content of "auths", i.e., { "auths": $THIS } */
   pullCredentials?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigRunServiceImageUpdateInput = {
   image?: InputMaybe<Scalars['String']>;
+  /** content of "auths", i.e., { "auths": $THIS } */
   pullCredentials?: InputMaybe<Scalars['String']>;
 };
 
@@ -3448,6 +4074,7 @@ export type ConfigRunServiceResourcesComparisonExp = {
 export type ConfigRunServiceResourcesInsertInput = {
   autoscaler?: InputMaybe<ConfigAutoscalerInsertInput>;
   compute: ConfigComputeResourcesInsertInput;
+  /** Number of replicas for a service */
   replicas: Scalars['ConfigUint8'];
   storage?: InputMaybe<Array<ConfigRunServiceResourcesStorageInsertInput>>;
 };
@@ -3471,13 +4098,17 @@ export type ConfigRunServiceResourcesStorageComparisonExp = {
 };
 
 export type ConfigRunServiceResourcesStorageInsertInput = {
+  /** GiB */
   capacity: Scalars['ConfigUint32'];
+  /** name of the volume, changing it will cause data loss */
   name: Scalars['ConfigRunServiceName'];
   path: Scalars['String'];
 };
 
 export type ConfigRunServiceResourcesStorageUpdateInput = {
+  /** GiB */
   capacity?: InputMaybe<Scalars['ConfigUint32']>;
+  /** name of the volume, changing it will cause data loss */
   name?: InputMaybe<Scalars['ConfigRunServiceName']>;
   path?: InputMaybe<Scalars['String']>;
 };
@@ -3485,6 +4116,7 @@ export type ConfigRunServiceResourcesStorageUpdateInput = {
 export type ConfigRunServiceResourcesUpdateInput = {
   autoscaler?: InputMaybe<ConfigAutoscalerUpdateInput>;
   compute?: InputMaybe<ConfigComputeResourcesUpdateInput>;
+  /** Number of replicas for a service */
   replicas?: InputMaybe<Scalars['ConfigUint8']>;
   storage?: InputMaybe<Array<ConfigRunServiceResourcesStorageUpdateInput>>;
 };
@@ -3512,16 +4144,24 @@ export type ConfigSmsComparisonExp = {
 };
 
 export type ConfigSmsInsertInput = {
+  /** Provider account SID. */
   accountSid: Scalars['String'];
+  /** Provider auth token. */
   authToken: Scalars['String'];
+  /** Provider messaging service ID. */
   messagingServiceId: Scalars['String'];
+  /** SMS provider to use. */
   provider?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigSmsUpdateInput = {
+  /** Provider account SID. */
   accountSid?: InputMaybe<Scalars['String']>;
+  /** Provider auth token. */
   authToken?: InputMaybe<Scalars['String']>;
+  /** Provider messaging service ID. */
   messagingServiceId?: InputMaybe<Scalars['String']>;
+  /** SMS provider to use. */
   provider?: InputMaybe<Scalars['String']>;
 };
 
@@ -3557,6 +4197,7 @@ export type ConfigSmtpInsertInput = {
   port?: InputMaybe<Scalars['ConfigPort']>;
   secure?: InputMaybe<Scalars['Boolean']>;
   sender?: InputMaybe<Scalars['String']>;
+  /** these are needed for backwards compatibility, they're actually ignored */
   user?: InputMaybe<Scalars['String']>;
 };
 
@@ -3567,6 +4208,7 @@ export type ConfigSmtpUpdateInput = {
   port?: InputMaybe<Scalars['ConfigPort']>;
   secure?: InputMaybe<Scalars['Boolean']>;
   sender?: InputMaybe<Scalars['String']>;
+  /** these are needed for backwards compatibility, they're actually ignored */
   user?: InputMaybe<Scalars['String']>;
 };
 
@@ -3590,14 +4232,20 @@ export type ConfigStandardOauthProviderComparisonExp = {
 };
 
 export type ConfigStandardOauthProviderInsertInput = {
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigStandardOauthProviderUpdateInput = {
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
 };
 
@@ -3627,18 +4275,28 @@ export type ConfigStandardOauthProviderWithScopeComparisonExp = {
 };
 
 export type ConfigStandardOauthProviderWithScopeInsertInput = {
+  /** Expected audience claim for the provider's tokens. */
   audience?: InputMaybe<Scalars['String']>;
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** OAuth scopes requested from the provider. */
   scope?: InputMaybe<Array<Scalars['String']>>;
 };
 
 export type ConfigStandardOauthProviderWithScopeUpdateInput = {
+  /** Expected audience claim for the provider's tokens. */
   audience?: InputMaybe<Scalars['String']>;
+  /** OAuth client ID. */
   clientId?: InputMaybe<Scalars['String']>;
+  /** OAuth client secret. */
   clientSecret?: InputMaybe<Scalars['String']>;
+  /** Enable this feature. */
   enabled?: InputMaybe<Scalars['Boolean']>;
+  /** OAuth scopes requested from the provider. */
   scope?: InputMaybe<Array<Scalars['String']>>;
 };
 
@@ -3686,10 +4344,12 @@ export type ConfigStorageAntivirusComparisonExp = {
 };
 
 export type ConfigStorageAntivirusInsertInput = {
+  /** Address of the antivirus (ClamAV) server. */
   server?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigStorageAntivirusUpdateInput = {
+  /** Address of the antivirus (ClamAV) server. */
   server?: InputMaybe<Scalars['String']>;
 };
 
@@ -3726,28 +4386,70 @@ export type ConfigStorageImageTransformerComparisonExp = {
 };
 
 export type ConfigStorageImageTransformerInsertInput = {
+  /** Maximum Gaussian blur sigma that may be applied to an image. */
   maxBlurSigma?: InputMaybe<Scalars['ConfigUint32']>;
+  /** Maximum width or height, in pixels, an image may be resized to. */
   maxImageOutputDimension?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigStorageImageTransformerUpdateInput = {
+  /** Maximum Gaussian blur sigma that may be applied to an image. */
   maxBlurSigma?: InputMaybe<Scalars['ConfigUint32']>;
+  /** Maximum width or height, in pixels, an image may be resized to. */
   maxImageOutputDimension?: InputMaybe<Scalars['ConfigUint32']>;
 };
 
 export type ConfigStorageInsertInput = {
+  /** Antivirus scanning for uploaded files. */
   antivirus?: InputMaybe<ConfigStorageAntivirusInsertInput>;
+  /**
+   * Bounds applied to on-the-fly image transformations to keep a single
+   * request from exhausting the service's memory/CPU. Omit to use the
+   * storage service's built-in defaults.
+   */
   imageTransformer?: InputMaybe<ConfigStorageImageTransformerInsertInput>;
+  /** Rate limiting applied to the service. */
   rateLimit?: InputMaybe<ConfigRateLimitInsertInput>;
+  /**
+   * Networking (custom domains at the moment) are not allowed as we need to do further
+   * configurations in the CDN. We will enable it again in the future.
+   */
   resources?: InputMaybe<ConfigResourcesInsertInput>;
+  /**
+   * Version of storage service, you can see available versions in the URL below:
+   * https://hub.docker.com/r/nhost/hasura-storage/tags
+   *
+   * Releases:
+   *
+   * https://github.com/nhost/hasura-storage/releases
+   */
   version?: InputMaybe<Scalars['String']>;
 };
 
 export type ConfigStorageUpdateInput = {
+  /** Antivirus scanning for uploaded files. */
   antivirus?: InputMaybe<ConfigStorageAntivirusUpdateInput>;
+  /**
+   * Bounds applied to on-the-fly image transformations to keep a single
+   * request from exhausting the service's memory/CPU. Omit to use the
+   * storage service's built-in defaults.
+   */
   imageTransformer?: InputMaybe<ConfigStorageImageTransformerUpdateInput>;
+  /** Rate limiting applied to the service. */
   rateLimit?: InputMaybe<ConfigRateLimitUpdateInput>;
+  /**
+   * Networking (custom domains at the moment) are not allowed as we need to do further
+   * configurations in the CDN. We will enable it again in the future.
+   */
   resources?: InputMaybe<ConfigResourcesUpdateInput>;
+  /**
+   * Version of storage service, you can see available versions in the URL below:
+   * https://hub.docker.com/r/nhost/hasura-storage/tags
+   *
+   * Releases:
+   *
+   * https://github.com/nhost/hasura-storage/releases
+   */
   version?: InputMaybe<Scalars['String']>;
 };
 
@@ -3853,10 +4555,18 @@ export type ConfigSystemConfigGraphqlComparisonExp = {
 };
 
 export type ConfigSystemConfigGraphqlInsertInput = {
+  /**
+   * manually enable graphi on a per-service basis
+   * by default it follows the plan
+   */
   featureAdvancedGraphql?: InputMaybe<Scalars['Boolean']>;
 };
 
 export type ConfigSystemConfigGraphqlUpdateInput = {
+  /**
+   * manually enable graphi on a per-service basis
+   * by default it follows the plan
+   */
   featureAdvancedGraphql?: InputMaybe<Scalars['Boolean']>;
 };
 
@@ -4095,6 +4805,7 @@ export type FunctionsMetricValue = {
   value: Scalars['float64'];
 };
 
+/** Created Run service and validated settings. The serviceID identifies it within the project. */
 export type InsertRunServiceConfigResponse = {
   __typename?: 'InsertRunServiceConfigResponse';
   config: ConfigRunServiceConfig;
@@ -4120,8 +4831,10 @@ export type InvoiceItem = {
   Description: Scalars['String'];
 };
 
+/** An upcoming invoice estimate with individual line items and the end of the billing period. */
 export type InvoiceSummary = {
   __typename?: 'InvoiceSummary';
+  /** Estimated amount due in US dollars, not cents. */
   AmountDue: Scalars['float64'];
   PeriodEnd: Scalars['Timestamp'];
   items: Array<InvoiceItem>;
@@ -4134,6 +4847,7 @@ export type LastError = {
   reason: Scalars['String'];
 };
 
+/** One timestamped log line and its originating service. Logs may contain sensitive data. */
 export type Log = {
   __typename?: 'Log';
   log: Scalars['String'];
@@ -4155,6 +4869,7 @@ export type PiTrBaseBackup = {
   timeline: Scalars['Int'];
 };
 
+/** Output from one task in a deployment pipeline run. */
 export type PipelineRunLog = {
   __typename?: 'PipelineRunLog';
   log: Scalars['String'];
@@ -4162,8 +4877,10 @@ export type PipelineRunLog = {
   timestamp: Scalars['Timestamp'];
 };
 
+/** Checkout result. Use Status to decide whether to continue checkout or open the organization. */
 export type PostOrganizationRequestResponse = {
   __typename?: 'PostOrganizationRequestResponse';
+  /** Sensitive checkout client secret for an open session. Do not log or publish it. */
   ClientSecret?: Maybe<Scalars['String']>;
   Slug: Scalars['String'];
   Status: CheckoutStatus;
@@ -4252,6 +4969,10 @@ export type String_Comparison_Exp = {
   _similar?: InputMaybe<Scalars['String']>;
 };
 
+/**
+ * Egress (bytes), LambdaUsageSeconds (seconds), requests and invocations are totals over the
+ * selected window. PostgresVolumeUsage is a snapshot of used bytes at the end of the window.
+ */
 export type UsageSummary = {
   __typename?: 'UsageSummary';
   Egress: Scalars['float64'];
@@ -4268,7 +4989,7 @@ export type VerifySubscriptionsResponse = {
   SubscriptionsWithoutCustomer: Array<Scalars['String']>;
 };
 
-/** columns and relationships of "announcements" */
+/** Platform notices. Check expiration and the current user’s read receipts when displaying them. */
 export type Announcements = {
   __typename?: 'announcements';
   content: Scalars['String'];
@@ -4284,7 +5005,7 @@ export type Announcements = {
 };
 
 
-/** columns and relationships of "announcements" */
+/** Platform notices. Check expiration and the current user’s read receipts when displaying them. */
 export type AnnouncementsReadArgs = {
   distinct_on?: InputMaybe<Array<Announcements_Read_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -4294,7 +5015,7 @@ export type AnnouncementsReadArgs = {
 };
 
 
-/** columns and relationships of "announcements" */
+/** Platform notices. Check expiration and the current user’s read receipts when displaying them. */
 export type AnnouncementsRead_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Announcements_Read_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -4411,7 +5132,7 @@ export type Announcements_Pk_Columns_Input = {
   id: Scalars['uuid'];
 };
 
-/** columns and relationships of "announcements_read" */
+/** Read receipt for an announcement. Insert to mark as read and delete the receipt to mark as unread. */
 export type Announcements_Read = {
   __typename?: 'announcements_read';
   announcementID: Scalars['uuid'];
@@ -4679,7 +5400,7 @@ export type Announcements_Updates = {
   where: Announcements_Bool_Exp;
 };
 
-/** columns and relationships of "app_state_history" */
+/** Observed project transitions. Read the newest event first (order_by: {createdAt: desc}, limit: 1) and compare stateId to the requested desiredState. No events means no observation yet. */
 export type AppStateHistory = {
   __typename?: 'appStateHistory';
   /** An object relationship */
@@ -4689,7 +5410,9 @@ export type AppStateHistory = {
   appState: AppStates;
   createdAt: Scalars['timestamptz'];
   id: Scalars['uuid'];
+  /** Optional transition details or failure reason. Check this when stateId is 8. */
   message?: Maybe<Scalars['String']>;
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId: Scalars['Int'];
 };
 
@@ -4759,11 +5482,13 @@ export type AppStateHistory_Arr_Rel_Insert_Input = {
 /** aggregate avg on columns */
 export type AppStateHistory_Avg_Fields = {
   __typename?: 'appStateHistory_avg_fields';
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Float']>;
 };
 
 /** order by avg() on columns of table "app_state_history" */
 export type AppStateHistory_Avg_Order_By = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
@@ -4789,6 +5514,7 @@ export enum AppStateHistory_Constraint {
 
 /** input type for incrementing numeric columns in table "app_state_history" */
 export type AppStateHistory_Inc_Input = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Scalars['Int']>;
 };
 
@@ -4799,7 +5525,9 @@ export type AppStateHistory_Insert_Input = {
   appState?: InputMaybe<AppStates_Obj_Rel_Insert_Input>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Optional transition details or failure reason. Check this when stateId is 8. */
   message?: InputMaybe<Scalars['String']>;
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Scalars['Int']>;
 };
 
@@ -4809,7 +5537,9 @@ export type AppStateHistory_Max_Fields = {
   appId?: Maybe<Scalars['uuid']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
+  /** Optional transition details or failure reason. Check this when stateId is 8. */
   message?: Maybe<Scalars['String']>;
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Int']>;
 };
 
@@ -4818,7 +5548,9 @@ export type AppStateHistory_Max_Order_By = {
   appId?: InputMaybe<Order_By>;
   createdAt?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
+  /** Optional transition details or failure reason. Check this when stateId is 8. */
   message?: InputMaybe<Order_By>;
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
@@ -4828,7 +5560,9 @@ export type AppStateHistory_Min_Fields = {
   appId?: Maybe<Scalars['uuid']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
+  /** Optional transition details or failure reason. Check this when stateId is 8. */
   message?: Maybe<Scalars['String']>;
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Int']>;
 };
 
@@ -4837,7 +5571,9 @@ export type AppStateHistory_Min_Order_By = {
   appId?: InputMaybe<Order_By>;
   createdAt?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
+  /** Optional transition details or failure reason. Check this when stateId is 8. */
   message?: InputMaybe<Order_By>;
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
@@ -4892,40 +5628,48 @@ export type AppStateHistory_Set_Input = {
   appId?: InputMaybe<Scalars['uuid']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Optional transition details or failure reason. Check this when stateId is 8. */
   message?: InputMaybe<Scalars['String']>;
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Scalars['Int']>;
 };
 
 /** aggregate stddev on columns */
 export type AppStateHistory_Stddev_Fields = {
   __typename?: 'appStateHistory_stddev_fields';
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev() on columns of table "app_state_history" */
 export type AppStateHistory_Stddev_Order_By = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
 /** aggregate stddev_pop on columns */
 export type AppStateHistory_Stddev_Pop_Fields = {
   __typename?: 'appStateHistory_stddev_pop_fields';
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev_pop() on columns of table "app_state_history" */
 export type AppStateHistory_Stddev_Pop_Order_By = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
 /** aggregate stddev_samp on columns */
 export type AppStateHistory_Stddev_Samp_Fields = {
   __typename?: 'appStateHistory_stddev_samp_fields';
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev_samp() on columns of table "app_state_history" */
 export type AppStateHistory_Stddev_Samp_Order_By = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
@@ -4942,18 +5686,22 @@ export type AppStateHistory_Stream_Cursor_Value_Input = {
   appId?: InputMaybe<Scalars['uuid']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Optional transition details or failure reason. Check this when stateId is 8. */
   message?: InputMaybe<Scalars['String']>;
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Scalars['Int']>;
 };
 
 /** aggregate sum on columns */
 export type AppStateHistory_Sum_Fields = {
   __typename?: 'appStateHistory_sum_fields';
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Int']>;
 };
 
 /** order by sum() on columns of table "app_state_history" */
 export type AppStateHistory_Sum_Order_By = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
@@ -4983,37 +5731,43 @@ export type AppStateHistory_Updates = {
 /** aggregate var_pop on columns */
 export type AppStateHistory_Var_Pop_Fields = {
   __typename?: 'appStateHistory_var_pop_fields';
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Float']>;
 };
 
 /** order by var_pop() on columns of table "app_state_history" */
 export type AppStateHistory_Var_Pop_Order_By = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
 /** aggregate var_samp on columns */
 export type AppStateHistory_Var_Samp_Fields = {
   __typename?: 'appStateHistory_var_samp_fields';
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Float']>;
 };
 
 /** order by var_samp() on columns of table "app_state_history" */
 export type AppStateHistory_Var_Samp_Order_By = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
 /** aggregate variance on columns */
 export type AppStateHistory_Variance_Fields = {
   __typename?: 'appStateHistory_variance_fields';
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: Maybe<Scalars['Float']>;
 };
 
 /** order by variance() on columns of table "app_state_history" */
 export type AppStateHistory_Variance_Order_By = {
+  /** Observed state: 1 provisioning, 2 pausing, 3 resuming, 5 live, 6 paused, 8 errored (check message), 9 updating, 10 restoring, 11 migrating. 4 deleting and 7 deleted are reserved. */
   stateId?: InputMaybe<Order_By>;
 };
 
-/** columns and relationships of "app_states" */
+/** Lifecycle state catalog. Only 5 (live) and 6 (paused) are normal requested states. */
 export type AppStates = {
   __typename?: 'appStates';
   /** An array relationship */
@@ -5029,7 +5783,7 @@ export type AppStates = {
 };
 
 
-/** columns and relationships of "app_states" */
+/** Lifecycle state catalog. Only 5 (live) and 6 (paused) are normal requested states. */
 export type AppStatesAppStatesArgs = {
   distinct_on?: InputMaybe<Array<AppStateHistory_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5039,7 +5793,7 @@ export type AppStatesAppStatesArgs = {
 };
 
 
-/** columns and relationships of "app_states" */
+/** Lifecycle state catalog. Only 5 (live) and 6 (paused) are normal requested states. */
 export type AppStatesAppStates_AggregateArgs = {
   distinct_on?: InputMaybe<Array<AppStateHistory_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5049,7 +5803,7 @@ export type AppStatesAppStates_AggregateArgs = {
 };
 
 
-/** columns and relationships of "app_states" */
+/** Lifecycle state catalog. Only 5 (live) and 6 (paused) are normal requested states. */
 export type AppStatesAppsArgs = {
   distinct_on?: InputMaybe<Array<Apps_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5059,7 +5813,7 @@ export type AppStatesAppsArgs = {
 };
 
 
-/** columns and relationships of "app_states" */
+/** Lifecycle state catalog. Only 5 (live) and 6 (paused) are normal requested states. */
 export type AppStatesApps_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Apps_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5275,7 +6029,11 @@ export type AppStates_Variance_Fields = {
   id?: Maybe<Scalars['Float']>;
 };
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type Apps = {
   __typename?: 'apps';
   appSecrets: Array<ConfigEnvironmentVariable>;
@@ -5283,6 +6041,7 @@ export type Apps = {
   appStates: Array<AppStateHistory>;
   /** An aggregate relationship */
   appStates_aggregate: AppStateHistory_Aggregate;
+  /** Whether pushes to the configured branch automatically trigger deployments. */
   automaticDeploys: Scalars['Boolean'];
   /** An array relationship */
   backups: Array<Backups>;
@@ -5292,12 +6051,13 @@ export type Apps = {
   billingTimeBasedUsages: Array<Billing_Time_Based_Usage>;
   /** An aggregate relationship */
   billingTimeBasedUsages_aggregate: Billing_Time_Based_Usage_Aggregate;
-  /** main entrypoint to the configuration */
+  /** Project service settings. Read unresolved values before changing configuration. */
   config?: Maybe<ConfigConfig>;
   createdAt: Scalars['timestamptz'];
   /** An object relationship */
   creator?: Maybe<Users>;
   creatorUserId?: Maybe<Scalars['uuid']>;
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Int']>;
   /** An array relationship */
   deployments: Array<Deployments>;
@@ -5305,6 +6065,7 @@ export type Apps = {
   deployments_aggregate: Deployments_Aggregate;
   /** An object relationship */
   desiredAppState: AppStates;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState: Scalars['Int'];
   /** An array relationship */
   featureFlags: Array<FeatureFlags>;
@@ -5312,40 +6073,58 @@ export type Apps = {
   featureFlags_aggregate: FeatureFlags_Aggregate;
   /** An object relationship */
   githubRepository?: Maybe<GithubRepositories>;
+  /** Linked GitHub repository record. Use connectGithubRepo to link a repository. */
   githubRepositoryId?: Maybe<Scalars['uuid']>;
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id: Scalars['uuid'];
+  /** Locked projects cannot be changed or deleted. Check isLockedReason before retrying. */
   isLocked?: Maybe<Scalars['Boolean']>;
+  /** Explanation of a project restriction. A reason alone does not establish that the project is locked. */
   isLockedReason?: Maybe<Scalars['String']>;
   metadataFunctions: Scalars['jsonb'];
   mimirConfigEnc?: Maybe<Scalars['String']>;
   mimirSecretsEnc?: Maybe<Scalars['String']>;
   mimirSystemConfigEnc?: Maybe<Scalars['String']>;
+  /** Display name of the project (1–32 characters). Renaming does not change the subdomain. */
   name: Scalars['String'];
+  /** Repository-relative project directory containing the nhost folder. Defaults to the repository root. */
   nhostBaseFolder: Scalars['String'];
   /** An object relationship */
   organization: Organizations;
+  /** Owning organization. Use billingTransferApp for a transfer, not a row update. */
   organizationID: Scalars['uuid'];
+  /** Parent project for a branch project. Null for a standalone project. */
+  parentAppId?: Maybe<Scalars['uuid']>;
   /** An array relationship */
   pipelineRuns: Array<PipelineRuns>;
   /** An aggregate relationship */
   pipelineRuns_aggregate: PipelineRuns_Aggregate;
   /** An object relationship */
   region: Regions;
+  /** Deployment region. Choose an available region ID when creating the project. */
   regionId: Scalars['uuid'];
+  /** Git branch to deploy from the linked repository. Defaults to main. */
   repositoryProductionBranch: Scalars['String'];
   /** An array relationship */
   runServices: Array<Run_Service>;
   /** An aggregate relationship */
   runServices_aggregate: Run_Service_Aggregate;
+  /** Project label (1–32 characters). Not unique. Identify the project by subdomain or ID. */
   slug: Scalars['String'];
+  /** Whether observed and desired states agree. Null before an observation; not a health check. */
   stateMatch?: Maybe<Scalars['Boolean']>;
+  /** Unique project identifier in service URLs. This is not the project UUID, name or slug. */
   subdomain: Scalars['String'];
   systemConfig?: Maybe<ConfigSystemConfig>;
   updatedAt: Scalars['timestamptz'];
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsAppStatesArgs = {
   distinct_on?: InputMaybe<Array<AppStateHistory_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5355,7 +6134,11 @@ export type AppsAppStatesArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsAppStates_AggregateArgs = {
   distinct_on?: InputMaybe<Array<AppStateHistory_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5365,7 +6148,11 @@ export type AppsAppStates_AggregateArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsBackupsArgs = {
   distinct_on?: InputMaybe<Array<Backups_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5375,7 +6162,11 @@ export type AppsBackupsArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsBackups_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Backups_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5385,7 +6176,11 @@ export type AppsBackups_AggregateArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsBillingTimeBasedUsagesArgs = {
   distinct_on?: InputMaybe<Array<Billing_Time_Based_Usage_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5395,7 +6190,11 @@ export type AppsBillingTimeBasedUsagesArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsBillingTimeBasedUsages_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Billing_Time_Based_Usage_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5405,13 +6204,21 @@ export type AppsBillingTimeBasedUsages_AggregateArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsConfigArgs = {
   resolve: Scalars['Boolean'];
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsDeploymentsArgs = {
   distinct_on?: InputMaybe<Array<Deployments_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5421,7 +6228,11 @@ export type AppsDeploymentsArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsDeployments_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Deployments_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5431,7 +6242,11 @@ export type AppsDeployments_AggregateArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsFeatureFlagsArgs = {
   distinct_on?: InputMaybe<Array<FeatureFlags_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5441,7 +6256,11 @@ export type AppsFeatureFlagsArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsFeatureFlags_AggregateArgs = {
   distinct_on?: InputMaybe<Array<FeatureFlags_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5451,13 +6270,21 @@ export type AppsFeatureFlags_AggregateArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsMetadataFunctionsArgs = {
   path?: InputMaybe<Scalars['String']>;
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsPipelineRunsArgs = {
   distinct_on?: InputMaybe<Array<PipelineRuns_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5467,7 +6294,11 @@ export type AppsPipelineRunsArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsPipelineRuns_AggregateArgs = {
   distinct_on?: InputMaybe<Array<PipelineRuns_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5477,7 +6308,11 @@ export type AppsPipelineRuns_AggregateArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsRunServicesArgs = {
   distinct_on?: InputMaybe<Array<Run_Service_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5487,7 +6322,11 @@ export type AppsRunServicesArgs = {
 };
 
 
-/** columns and relationships of "apps" */
+/**
+ * An Nhost project (app) belongs to one organization and runs in one region. Find it by subdomain or ID. Use its ID as appID in project operations.
+ * Where available, create with insertApp, rename with updateApp, and delete permanently with billingDeleteApp. For infrastructure settings use updateConfig.
+ * To pause or resume, change desiredState. Follow progress with appStates(order_by: {createdAt: desc}, limit: 1) { stateId message } when history is visible.
+ */
 export type AppsRunServices_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Run_Service_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -5583,13 +6422,17 @@ export type Apps_Arr_Rel_Insert_Input = {
 /** aggregate avg on columns */
 export type Apps_Avg_Fields = {
   __typename?: 'apps_avg_fields';
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Float']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Float']>;
 };
 
 /** order by avg() on columns of table "apps" */
 export type Apps_Avg_Order_By = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
 };
 
@@ -5628,6 +6471,7 @@ export type Apps_Bool_Exp = {
   nhostBaseFolder?: InputMaybe<String_Comparison_Exp>;
   organization?: InputMaybe<Organizations_Bool_Exp>;
   organizationID?: InputMaybe<Uuid_Comparison_Exp>;
+  parentAppId?: InputMaybe<Uuid_Comparison_Exp>;
   pipelineRuns?: InputMaybe<PipelineRuns_Bool_Exp>;
   pipelineRuns_aggregate?: InputMaybe<PipelineRuns_Aggregate_Bool_Exp>;
   region?: InputMaybe<Regions_Bool_Exp>;
@@ -5666,43 +6510,61 @@ export type Apps_Delete_Key_Input = {
 
 /** input type for incrementing numeric columns in table "apps" */
 export type Apps_Inc_Input = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Scalars['Int']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Scalars['Int']>;
 };
 
 /** input type for inserting data into table "apps" */
 export type Apps_Insert_Input = {
   appStates?: InputMaybe<AppStateHistory_Arr_Rel_Insert_Input>;
+  /** Whether pushes to the configured branch automatically trigger deployments. */
   automaticDeploys?: InputMaybe<Scalars['Boolean']>;
   backups?: InputMaybe<Backups_Arr_Rel_Insert_Input>;
   billingTimeBasedUsages?: InputMaybe<Billing_Time_Based_Usage_Arr_Rel_Insert_Input>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   creator?: InputMaybe<Users_Obj_Rel_Insert_Input>;
   creatorUserId?: InputMaybe<Scalars['uuid']>;
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Scalars['Int']>;
   deployments?: InputMaybe<Deployments_Arr_Rel_Insert_Input>;
   desiredAppState?: InputMaybe<AppStates_Obj_Rel_Insert_Input>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Scalars['Int']>;
   featureFlags?: InputMaybe<FeatureFlags_Arr_Rel_Insert_Input>;
   githubRepository?: InputMaybe<GithubRepositories_Obj_Rel_Insert_Input>;
+  /** Linked GitHub repository record. Use connectGithubRepo to link a repository. */
   githubRepositoryId?: InputMaybe<Scalars['uuid']>;
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id?: InputMaybe<Scalars['uuid']>;
+  /** Locked projects cannot be changed or deleted. Check isLockedReason before retrying. */
   isLocked?: InputMaybe<Scalars['Boolean']>;
+  /** Explanation of a project restriction. A reason alone does not establish that the project is locked. */
   isLockedReason?: InputMaybe<Scalars['String']>;
   metadataFunctions?: InputMaybe<Scalars['jsonb']>;
   mimirConfigEnc?: InputMaybe<Scalars['String']>;
   mimirSecretsEnc?: InputMaybe<Scalars['String']>;
   mimirSystemConfigEnc?: InputMaybe<Scalars['String']>;
+  /** Display name of the project (1–32 characters). Renaming does not change the subdomain. */
   name?: InputMaybe<Scalars['String']>;
+  /** Repository-relative project directory containing the nhost folder. Defaults to the repository root. */
   nhostBaseFolder?: InputMaybe<Scalars['String']>;
   organization?: InputMaybe<Organizations_Obj_Rel_Insert_Input>;
+  /** Owning organization. Use billingTransferApp for a transfer, not a row update. */
   organizationID?: InputMaybe<Scalars['uuid']>;
+  /** Parent project for a branch project. Null for a standalone project. */
+  parentAppId?: InputMaybe<Scalars['uuid']>;
   pipelineRuns?: InputMaybe<PipelineRuns_Arr_Rel_Insert_Input>;
   region?: InputMaybe<Regions_Obj_Rel_Insert_Input>;
+  /** Deployment region. Choose an available region ID when creating the project. */
   regionId?: InputMaybe<Scalars['uuid']>;
+  /** Git branch to deploy from the linked repository. Defaults to main. */
   repositoryProductionBranch?: InputMaybe<Scalars['String']>;
   runServices?: InputMaybe<Run_Service_Arr_Rel_Insert_Input>;
+  /** Project label (1–32 characters). Not unique. Identify the project by subdomain or ID. */
   slug?: InputMaybe<Scalars['String']>;
+  /** Unique project identifier in service URLs. This is not the project UUID, name or slug. */
   subdomain?: InputMaybe<Scalars['String']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -5712,20 +6574,34 @@ export type Apps_Max_Fields = {
   __typename?: 'apps_max_fields';
   createdAt?: Maybe<Scalars['timestamptz']>;
   creatorUserId?: Maybe<Scalars['uuid']>;
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Int']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Int']>;
+  /** Linked GitHub repository record. Use connectGithubRepo to link a repository. */
   githubRepositoryId?: Maybe<Scalars['uuid']>;
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id?: Maybe<Scalars['uuid']>;
+  /** Explanation of a project restriction. A reason alone does not establish that the project is locked. */
   isLockedReason?: Maybe<Scalars['String']>;
   mimirConfigEnc?: Maybe<Scalars['String']>;
   mimirSecretsEnc?: Maybe<Scalars['String']>;
   mimirSystemConfigEnc?: Maybe<Scalars['String']>;
+  /** Display name of the project (1–32 characters). Renaming does not change the subdomain. */
   name?: Maybe<Scalars['String']>;
+  /** Repository-relative project directory containing the nhost folder. Defaults to the repository root. */
   nhostBaseFolder?: Maybe<Scalars['String']>;
+  /** Owning organization. Use billingTransferApp for a transfer, not a row update. */
   organizationID?: Maybe<Scalars['uuid']>;
+  /** Parent project for a branch project. Null for a standalone project. */
+  parentAppId?: Maybe<Scalars['uuid']>;
+  /** Deployment region. Choose an available region ID when creating the project. */
   regionId?: Maybe<Scalars['uuid']>;
+  /** Git branch to deploy from the linked repository. Defaults to main. */
   repositoryProductionBranch?: Maybe<Scalars['String']>;
+  /** Project label (1–32 characters). Not unique. Identify the project by subdomain or ID. */
   slug?: Maybe<Scalars['String']>;
+  /** Unique project identifier in service URLs. This is not the project UUID, name or slug. */
   subdomain?: Maybe<Scalars['String']>;
   updatedAt?: Maybe<Scalars['timestamptz']>;
 };
@@ -5734,20 +6610,34 @@ export type Apps_Max_Fields = {
 export type Apps_Max_Order_By = {
   createdAt?: InputMaybe<Order_By>;
   creatorUserId?: InputMaybe<Order_By>;
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
+  /** Linked GitHub repository record. Use connectGithubRepo to link a repository. */
   githubRepositoryId?: InputMaybe<Order_By>;
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id?: InputMaybe<Order_By>;
+  /** Explanation of a project restriction. A reason alone does not establish that the project is locked. */
   isLockedReason?: InputMaybe<Order_By>;
   mimirConfigEnc?: InputMaybe<Order_By>;
   mimirSecretsEnc?: InputMaybe<Order_By>;
   mimirSystemConfigEnc?: InputMaybe<Order_By>;
+  /** Display name of the project (1–32 characters). Renaming does not change the subdomain. */
   name?: InputMaybe<Order_By>;
+  /** Repository-relative project directory containing the nhost folder. Defaults to the repository root. */
   nhostBaseFolder?: InputMaybe<Order_By>;
+  /** Owning organization. Use billingTransferApp for a transfer, not a row update. */
   organizationID?: InputMaybe<Order_By>;
+  /** Parent project for a branch project. Null for a standalone project. */
+  parentAppId?: InputMaybe<Order_By>;
+  /** Deployment region. Choose an available region ID when creating the project. */
   regionId?: InputMaybe<Order_By>;
+  /** Git branch to deploy from the linked repository. Defaults to main. */
   repositoryProductionBranch?: InputMaybe<Order_By>;
+  /** Project label (1–32 characters). Not unique. Identify the project by subdomain or ID. */
   slug?: InputMaybe<Order_By>;
+  /** Unique project identifier in service URLs. This is not the project UUID, name or slug. */
   subdomain?: InputMaybe<Order_By>;
   updatedAt?: InputMaybe<Order_By>;
 };
@@ -5757,20 +6647,34 @@ export type Apps_Min_Fields = {
   __typename?: 'apps_min_fields';
   createdAt?: Maybe<Scalars['timestamptz']>;
   creatorUserId?: Maybe<Scalars['uuid']>;
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Int']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Int']>;
+  /** Linked GitHub repository record. Use connectGithubRepo to link a repository. */
   githubRepositoryId?: Maybe<Scalars['uuid']>;
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id?: Maybe<Scalars['uuid']>;
+  /** Explanation of a project restriction. A reason alone does not establish that the project is locked. */
   isLockedReason?: Maybe<Scalars['String']>;
   mimirConfigEnc?: Maybe<Scalars['String']>;
   mimirSecretsEnc?: Maybe<Scalars['String']>;
   mimirSystemConfigEnc?: Maybe<Scalars['String']>;
+  /** Display name of the project (1–32 characters). Renaming does not change the subdomain. */
   name?: Maybe<Scalars['String']>;
+  /** Repository-relative project directory containing the nhost folder. Defaults to the repository root. */
   nhostBaseFolder?: Maybe<Scalars['String']>;
+  /** Owning organization. Use billingTransferApp for a transfer, not a row update. */
   organizationID?: Maybe<Scalars['uuid']>;
+  /** Parent project for a branch project. Null for a standalone project. */
+  parentAppId?: Maybe<Scalars['uuid']>;
+  /** Deployment region. Choose an available region ID when creating the project. */
   regionId?: Maybe<Scalars['uuid']>;
+  /** Git branch to deploy from the linked repository. Defaults to main. */
   repositoryProductionBranch?: Maybe<Scalars['String']>;
+  /** Project label (1–32 characters). Not unique. Identify the project by subdomain or ID. */
   slug?: Maybe<Scalars['String']>;
+  /** Unique project identifier in service URLs. This is not the project UUID, name or slug. */
   subdomain?: Maybe<Scalars['String']>;
   updatedAt?: Maybe<Scalars['timestamptz']>;
 };
@@ -5779,20 +6683,34 @@ export type Apps_Min_Fields = {
 export type Apps_Min_Order_By = {
   createdAt?: InputMaybe<Order_By>;
   creatorUserId?: InputMaybe<Order_By>;
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
+  /** Linked GitHub repository record. Use connectGithubRepo to link a repository. */
   githubRepositoryId?: InputMaybe<Order_By>;
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id?: InputMaybe<Order_By>;
+  /** Explanation of a project restriction. A reason alone does not establish that the project is locked. */
   isLockedReason?: InputMaybe<Order_By>;
   mimirConfigEnc?: InputMaybe<Order_By>;
   mimirSecretsEnc?: InputMaybe<Order_By>;
   mimirSystemConfigEnc?: InputMaybe<Order_By>;
+  /** Display name of the project (1–32 characters). Renaming does not change the subdomain. */
   name?: InputMaybe<Order_By>;
+  /** Repository-relative project directory containing the nhost folder. Defaults to the repository root. */
   nhostBaseFolder?: InputMaybe<Order_By>;
+  /** Owning organization. Use billingTransferApp for a transfer, not a row update. */
   organizationID?: InputMaybe<Order_By>;
+  /** Parent project for a branch project. Null for a standalone project. */
+  parentAppId?: InputMaybe<Order_By>;
+  /** Deployment region. Choose an available region ID when creating the project. */
   regionId?: InputMaybe<Order_By>;
+  /** Git branch to deploy from the linked repository. Defaults to main. */
   repositoryProductionBranch?: InputMaybe<Order_By>;
+  /** Project label (1–32 characters). Not unique. Identify the project by subdomain or ID. */
   slug?: InputMaybe<Order_By>;
+  /** Unique project identifier in service URLs. This is not the project UUID, name or slug. */
   subdomain?: InputMaybe<Order_By>;
   updatedAt?: InputMaybe<Order_By>;
 };
@@ -5847,6 +6765,7 @@ export type Apps_Order_By = {
   nhostBaseFolder?: InputMaybe<Order_By>;
   organization?: InputMaybe<Organizations_Order_By>;
   organizationID?: InputMaybe<Order_By>;
+  parentAppId?: InputMaybe<Order_By>;
   pipelineRuns_aggregate?: InputMaybe<PipelineRuns_Aggregate_Order_By>;
   region?: InputMaybe<Regions_Order_By>;
   regionId?: InputMaybe<Order_By>;
@@ -5860,6 +6779,7 @@ export type Apps_Order_By = {
 
 /** primary key columns input for table: apps */
 export type Apps_Pk_Columns_Input = {
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id: Scalars['uuid'];
 };
 
@@ -5938,25 +6858,41 @@ export enum Apps_Select_Column_Apps_Aggregate_Bool_Exp_Bool_Or_Arguments_Columns
 
 /** input type for updating data in table "apps" */
 export type Apps_Set_Input = {
+  /** Whether pushes to the configured branch automatically trigger deployments. */
   automaticDeploys?: InputMaybe<Scalars['Boolean']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   creatorUserId?: InputMaybe<Scalars['uuid']>;
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Scalars['Int']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Scalars['Int']>;
+  /** Linked GitHub repository record. Use connectGithubRepo to link a repository. */
   githubRepositoryId?: InputMaybe<Scalars['uuid']>;
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id?: InputMaybe<Scalars['uuid']>;
+  /** Locked projects cannot be changed or deleted. Check isLockedReason before retrying. */
   isLocked?: InputMaybe<Scalars['Boolean']>;
+  /** Explanation of a project restriction. A reason alone does not establish that the project is locked. */
   isLockedReason?: InputMaybe<Scalars['String']>;
   metadataFunctions?: InputMaybe<Scalars['jsonb']>;
   mimirConfigEnc?: InputMaybe<Scalars['String']>;
   mimirSecretsEnc?: InputMaybe<Scalars['String']>;
   mimirSystemConfigEnc?: InputMaybe<Scalars['String']>;
+  /** Display name of the project (1–32 characters). Renaming does not change the subdomain. */
   name?: InputMaybe<Scalars['String']>;
+  /** Repository-relative project directory containing the nhost folder. Defaults to the repository root. */
   nhostBaseFolder?: InputMaybe<Scalars['String']>;
+  /** Owning organization. Use billingTransferApp for a transfer, not a row update. */
   organizationID?: InputMaybe<Scalars['uuid']>;
+  /** Parent project for a branch project. Null for a standalone project. */
+  parentAppId?: InputMaybe<Scalars['uuid']>;
+  /** Deployment region. Choose an available region ID when creating the project. */
   regionId?: InputMaybe<Scalars['uuid']>;
+  /** Git branch to deploy from the linked repository. Defaults to main. */
   repositoryProductionBranch?: InputMaybe<Scalars['String']>;
+  /** Project label (1–32 characters). Not unique. Identify the project by subdomain or ID. */
   slug?: InputMaybe<Scalars['String']>;
+  /** Unique project identifier in service URLs. This is not the project UUID, name or slug. */
   subdomain?: InputMaybe<Scalars['String']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -5964,39 +6900,51 @@ export type Apps_Set_Input = {
 /** aggregate stddev on columns */
 export type Apps_Stddev_Fields = {
   __typename?: 'apps_stddev_fields';
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Float']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev() on columns of table "apps" */
 export type Apps_Stddev_Order_By = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
 };
 
 /** aggregate stddev_pop on columns */
 export type Apps_Stddev_Pop_Fields = {
   __typename?: 'apps_stddev_pop_fields';
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Float']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev_pop() on columns of table "apps" */
 export type Apps_Stddev_Pop_Order_By = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
 };
 
 /** aggregate stddev_samp on columns */
 export type Apps_Stddev_Samp_Fields = {
   __typename?: 'apps_stddev_samp_fields';
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Float']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev_samp() on columns of table "apps" */
 export type Apps_Stddev_Samp_Order_By = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
 };
 
@@ -6010,26 +6958,43 @@ export type Apps_Stream_Cursor_Input = {
 
 /** Initial value of the column from where the streaming should start */
 export type Apps_Stream_Cursor_Value_Input = {
+  /** Whether pushes to the configured branch automatically trigger deployments. */
   automaticDeploys?: InputMaybe<Scalars['Boolean']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   creatorUserId?: InputMaybe<Scalars['uuid']>;
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Scalars['Int']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Scalars['Int']>;
+  /** Linked GitHub repository record. Use connectGithubRepo to link a repository. */
   githubRepositoryId?: InputMaybe<Scalars['uuid']>;
+  /** Project UUID, used as appID by configuration, logs, backups and billing operations. */
   id?: InputMaybe<Scalars['uuid']>;
+  /** Locked projects cannot be changed or deleted. Check isLockedReason before retrying. */
   isLocked?: InputMaybe<Scalars['Boolean']>;
+  /** Explanation of a project restriction. A reason alone does not establish that the project is locked. */
   isLockedReason?: InputMaybe<Scalars['String']>;
   metadataFunctions?: InputMaybe<Scalars['jsonb']>;
   mimirConfigEnc?: InputMaybe<Scalars['String']>;
   mimirSecretsEnc?: InputMaybe<Scalars['String']>;
   mimirSystemConfigEnc?: InputMaybe<Scalars['String']>;
+  /** Display name of the project (1–32 characters). Renaming does not change the subdomain. */
   name?: InputMaybe<Scalars['String']>;
+  /** Repository-relative project directory containing the nhost folder. Defaults to the repository root. */
   nhostBaseFolder?: InputMaybe<Scalars['String']>;
+  /** Owning organization. Use billingTransferApp for a transfer, not a row update. */
   organizationID?: InputMaybe<Scalars['uuid']>;
+  /** Parent project for a branch project. Null for a standalone project. */
+  parentAppId?: InputMaybe<Scalars['uuid']>;
+  /** Deployment region. Choose an available region ID when creating the project. */
   regionId?: InputMaybe<Scalars['uuid']>;
+  /** Git branch to deploy from the linked repository. Defaults to main. */
   repositoryProductionBranch?: InputMaybe<Scalars['String']>;
+  /** Project label (1–32 characters). Not unique. Identify the project by subdomain or ID. */
   slug?: InputMaybe<Scalars['String']>;
+  /** Whether observed and desired states agree. Null before an observation; not a health check. */
   stateMatch?: InputMaybe<Scalars['Boolean']>;
+  /** Unique project identifier in service URLs. This is not the project UUID, name or slug. */
   subdomain?: InputMaybe<Scalars['String']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -6037,13 +7002,17 @@ export type Apps_Stream_Cursor_Value_Input = {
 /** aggregate sum on columns */
 export type Apps_Sum_Fields = {
   __typename?: 'apps_sum_fields';
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Int']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Int']>;
 };
 
 /** order by sum() on columns of table "apps" */
 export type Apps_Sum_Order_By = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
 };
 
@@ -6115,39 +7084,51 @@ export type Apps_Updates = {
 /** aggregate var_pop on columns */
 export type Apps_Var_Pop_Fields = {
   __typename?: 'apps_var_pop_fields';
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Float']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Float']>;
 };
 
 /** order by var_pop() on columns of table "apps" */
 export type Apps_Var_Pop_Order_By = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
 };
 
 /** aggregate var_samp on columns */
 export type Apps_Var_Samp_Fields = {
   __typename?: 'apps_var_samp_fields';
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Float']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Float']>;
 };
 
 /** order by var_samp() on columns of table "apps" */
 export type Apps_Var_Samp_Order_By = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
 };
 
 /** aggregate variance on columns */
 export type Apps_Variance_Fields = {
   __typename?: 'apps_variance_fields';
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: Maybe<Scalars['Float']>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: Maybe<Scalars['Float']>;
 };
 
 /** order by variance() on columns of table "apps" */
 export type Apps_Variance_Order_By = {
+  /** Observed lifecycle state copied from history. Null before the first event. Request transitions via desiredState instead. */
   currentState?: InputMaybe<Order_By>;
+  /** Requested project state, not observed status. Where updateApp is available, use _set: {desiredState: 6} to pause or _set: {desiredState: 5} to resume (live). Changes are asynchronous. Wait for paused before resuming; free organizations can request only one live project. */
   desiredState?: InputMaybe<Order_By>;
 };
 
@@ -9235,7 +10216,7 @@ export type AuthUserSecurityKeys_Variance_Order_By = {
   counter?: InputMaybe<Order_By>;
 };
 
-/** columns and relationships of "backups" */
+/** Logical database backups. Select a completed backup of the source project, then use getBackupPresignedURL to download or restoreApplicationDatabase to restore. For physical recovery use getPiTRBaseBackups instead. */
 export type Backups = {
   __typename?: 'backups';
   /** An object relationship */
@@ -9246,8 +10227,11 @@ export type Backups = {
   expireCondition?: Maybe<Scalars['String']>;
   expiresAt?: Maybe<Scalars['timestamptz']>;
   failureReason?: Maybe<Scalars['String']>;
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id: Scalars['uuid'];
+  /** Backup size in bytes. */
   size: Scalars['bigint'];
+  /** Check for successful completion before restoring. Inspect failureReason on failure. */
   status?: Maybe<Scalars['String']>;
 };
 
@@ -9317,11 +10301,13 @@ export type Backups_Arr_Rel_Insert_Input = {
 /** aggregate avg on columns */
 export type Backups_Avg_Fields = {
   __typename?: 'backups_avg_fields';
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['Float']>;
 };
 
 /** order by avg() on columns of table "backups" */
 export type Backups_Avg_Order_By = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
 };
 
@@ -9350,6 +10336,7 @@ export enum Backups_Constraint {
 
 /** input type for incrementing numeric columns in table "backups" */
 export type Backups_Inc_Input = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Scalars['bigint']>;
 };
 
@@ -9362,8 +10349,11 @@ export type Backups_Insert_Input = {
   expireCondition?: InputMaybe<Scalars['String']>;
   expiresAt?: InputMaybe<Scalars['timestamptz']>;
   failureReason?: InputMaybe<Scalars['String']>;
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id?: InputMaybe<Scalars['uuid']>;
+  /** Backup size in bytes. */
   size?: InputMaybe<Scalars['bigint']>;
+  /** Check for successful completion before restoring. Inspect failureReason on failure. */
   status?: InputMaybe<Scalars['String']>;
 };
 
@@ -9376,8 +10366,11 @@ export type Backups_Max_Fields = {
   expireCondition?: Maybe<Scalars['String']>;
   expiresAt?: Maybe<Scalars['timestamptz']>;
   failureReason?: Maybe<Scalars['String']>;
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id?: Maybe<Scalars['uuid']>;
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['bigint']>;
+  /** Check for successful completion before restoring. Inspect failureReason on failure. */
   status?: Maybe<Scalars['String']>;
 };
 
@@ -9389,8 +10382,11 @@ export type Backups_Max_Order_By = {
   expireCondition?: InputMaybe<Order_By>;
   expiresAt?: InputMaybe<Order_By>;
   failureReason?: InputMaybe<Order_By>;
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id?: InputMaybe<Order_By>;
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
+  /** Check for successful completion before restoring. Inspect failureReason on failure. */
   status?: InputMaybe<Order_By>;
 };
 
@@ -9403,8 +10399,11 @@ export type Backups_Min_Fields = {
   expireCondition?: Maybe<Scalars['String']>;
   expiresAt?: Maybe<Scalars['timestamptz']>;
   failureReason?: Maybe<Scalars['String']>;
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id?: Maybe<Scalars['uuid']>;
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['bigint']>;
+  /** Check for successful completion before restoring. Inspect failureReason on failure. */
   status?: Maybe<Scalars['String']>;
 };
 
@@ -9416,8 +10415,11 @@ export type Backups_Min_Order_By = {
   expireCondition?: InputMaybe<Order_By>;
   expiresAt?: InputMaybe<Order_By>;
   failureReason?: InputMaybe<Order_By>;
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id?: InputMaybe<Order_By>;
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
+  /** Check for successful completion before restoring. Inspect failureReason on failure. */
   status?: InputMaybe<Order_By>;
 };
 
@@ -9453,6 +10455,7 @@ export type Backups_Order_By = {
 
 /** primary key columns input for table: backups */
 export type Backups_Pk_Columns_Input = {
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id: Scalars['uuid'];
 };
 
@@ -9486,41 +10489,50 @@ export type Backups_Set_Input = {
   expireCondition?: InputMaybe<Scalars['String']>;
   expiresAt?: InputMaybe<Scalars['timestamptz']>;
   failureReason?: InputMaybe<Scalars['String']>;
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id?: InputMaybe<Scalars['uuid']>;
+  /** Backup size in bytes. */
   size?: InputMaybe<Scalars['bigint']>;
+  /** Check for successful completion before restoring. Inspect failureReason on failure. */
   status?: InputMaybe<Scalars['String']>;
 };
 
 /** aggregate stddev on columns */
 export type Backups_Stddev_Fields = {
   __typename?: 'backups_stddev_fields';
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev() on columns of table "backups" */
 export type Backups_Stddev_Order_By = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
 };
 
 /** aggregate stddev_pop on columns */
 export type Backups_Stddev_Pop_Fields = {
   __typename?: 'backups_stddev_pop_fields';
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev_pop() on columns of table "backups" */
 export type Backups_Stddev_Pop_Order_By = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
 };
 
 /** aggregate stddev_samp on columns */
 export type Backups_Stddev_Samp_Fields = {
   __typename?: 'backups_stddev_samp_fields';
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['Float']>;
 };
 
 /** order by stddev_samp() on columns of table "backups" */
 export type Backups_Stddev_Samp_Order_By = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
 };
 
@@ -9540,19 +10552,24 @@ export type Backups_Stream_Cursor_Value_Input = {
   expireCondition?: InputMaybe<Scalars['String']>;
   expiresAt?: InputMaybe<Scalars['timestamptz']>;
   failureReason?: InputMaybe<Scalars['String']>;
+  /** Logical backup UUID. Pass it as backupID, not appID or a point-in-time base backup name. */
   id?: InputMaybe<Scalars['uuid']>;
+  /** Backup size in bytes. */
   size?: InputMaybe<Scalars['bigint']>;
+  /** Check for successful completion before restoring. Inspect failureReason on failure. */
   status?: InputMaybe<Scalars['String']>;
 };
 
 /** aggregate sum on columns */
 export type Backups_Sum_Fields = {
   __typename?: 'backups_sum_fields';
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['bigint']>;
 };
 
 /** order by sum() on columns of table "backups" */
 export type Backups_Sum_Order_By = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
 };
 
@@ -9590,33 +10607,39 @@ export type Backups_Updates = {
 /** aggregate var_pop on columns */
 export type Backups_Var_Pop_Fields = {
   __typename?: 'backups_var_pop_fields';
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['Float']>;
 };
 
 /** order by var_pop() on columns of table "backups" */
 export type Backups_Var_Pop_Order_By = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
 };
 
 /** aggregate var_samp on columns */
 export type Backups_Var_Samp_Fields = {
   __typename?: 'backups_var_samp_fields';
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['Float']>;
 };
 
 /** order by var_samp() on columns of table "backups" */
 export type Backups_Var_Samp_Order_By = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
 };
 
 /** aggregate variance on columns */
 export type Backups_Variance_Fields = {
   __typename?: 'backups_variance_fields';
+  /** Backup size in bytes. */
   size?: Maybe<Scalars['Float']>;
 };
 
 /** order by variance() on columns of table "backups" */
 export type Backups_Variance_Order_By = {
+  /** Backup size in bytes. */
   size?: InputMaybe<Order_By>;
 };
 
@@ -9633,7 +10656,7 @@ export type Bigint_Comparison_Exp = {
   _nin?: InputMaybe<Array<Scalars['bigint']>>;
 };
 
-/** columns and relationships of "billing.report_resource_type" */
+/** Resource categories for organization usage reports. */
 export type Billing_Report_Resource_Type = {
   __typename?: 'billing_report_resource_type';
   comment: Scalars['String'];
@@ -9787,7 +10810,7 @@ export type Billing_Report_Resource_Type_Updates = {
   where: Billing_Report_Resource_Type_Bool_Exp;
 };
 
-/** columns and relationships of "billing.report_type" */
+/** Usage categories for project billing reports. */
 export type Billing_Report_Type = {
   __typename?: 'billing_report_type';
   comment?: Maybe<Scalars['String']>;
@@ -9939,7 +10962,7 @@ export type Billing_Report_Type_Updates = {
   where: Billing_Report_Type_Bool_Exp;
 };
 
-/** columns and relationships of "billing.reports" */
+/** Usage reported for a project and billing interval. Interpret quantities by report type; use billingGetNextInvoice for estimated charges. */
 export type Billing_Reports = {
   __typename?: 'billing_reports';
   appID: Scalars['uuid'];
@@ -9948,6 +10971,7 @@ export type Billing_Reports = {
   /** An object relationship */
   organization?: Maybe<Organizations>;
   organizationID?: Maybe<Scalars['uuid']>;
+  /** True while usage is awaiting submission to the billing provider. */
   pending: Scalars['Boolean'];
   reportEnds: Scalars['timestamptz'];
   reportStarts: Scalars['timestamptz'];
@@ -10030,6 +11054,7 @@ export type Billing_Reports_Insert_Input = {
   id?: InputMaybe<Scalars['uuid']>;
   organization?: InputMaybe<Organizations_Obj_Rel_Insert_Input>;
   organizationID?: InputMaybe<Scalars['uuid']>;
+  /** True while usage is awaiting submission to the billing provider. */
   pending?: InputMaybe<Scalars['Boolean']>;
   reportEnds?: InputMaybe<Scalars['timestamptz']>;
   reportStarts?: InputMaybe<Scalars['timestamptz']>;
@@ -10104,7 +11129,7 @@ export type Billing_Reports_Pk_Columns_Input = {
   id: Scalars['uuid'];
 };
 
-/** columns and relationships of "billing.reports_resources" */
+/** Organization-level resource usage for a reporting period, including the contributing project IDs. */
 export type Billing_Reports_Resources = {
   __typename?: 'billing_reports_resources';
   app_ids: Array<Scalars['uuid']>;
@@ -10437,6 +11462,7 @@ export type Billing_Reports_Set_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
   organizationID?: InputMaybe<Scalars['uuid']>;
+  /** True while usage is awaiting submission to the billing provider. */
   pending?: InputMaybe<Scalars['Boolean']>;
   reportEnds?: InputMaybe<Scalars['timestamptz']>;
   reportStarts?: InputMaybe<Scalars['timestamptz']>;
@@ -10478,6 +11504,7 @@ export type Billing_Reports_Stream_Cursor_Value_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
   organizationID?: InputMaybe<Scalars['uuid']>;
+  /** True while usage is awaiting submission to the billing provider. */
   pending?: InputMaybe<Scalars['Boolean']>;
   reportEnds?: InputMaybe<Scalars['timestamptz']>;
   reportStarts?: InputMaybe<Scalars['timestamptz']>;
@@ -10546,7 +11573,7 @@ export type Billing_Reports_Variance_Fields = {
   value?: Maybe<Scalars['Float']>;
 };
 
-/** columns and relationships of "billing.resources" */
+/** Project resource allocations for billing. Use configuration operations to change resources, not billing records. */
 export type Billing_Resources = {
   __typename?: 'billing_resources';
   appID: Scalars['uuid'];
@@ -10861,7 +11888,7 @@ export type Billing_Resources_Variance_Fields = {
   pitr?: Maybe<Scalars['Float']>;
 };
 
-/** columns and relationships of "billing.subscription_items" */
+/** Billing provider subscription item identifiers for each resource category. */
 export type Billing_Subscription_Items = {
   __typename?: 'billing_subscription_items';
   created_at: Scalars['timestamptz'];
@@ -11103,7 +12130,7 @@ export type Billing_Subscription_Items_Updates = {
   where: Billing_Subscription_Items_Bool_Exp;
 };
 
-/** columns and relationships of "billing.time_based_usage" */
+/** Current billable allocations by project and product. Not historical consumption or a quoted price. */
 export type Billing_Time_Based_Usage = {
   __typename?: 'billing_time_based_usage';
   /** An object relationship */
@@ -11320,7 +12347,7 @@ export type Billing_Time_Based_Usage_Pk_Columns_Input = {
   id: Scalars['uuid'];
 };
 
-/** columns and relationships of "billing.time_based_usage_product_type" */
+/** Products billed by allocation over time. Units depend on the product. */
 export type Billing_Time_Based_Usage_Product_Type = {
   __typename?: 'billing_time_based_usage_product_type';
   comment?: Maybe<Scalars['String']>;
@@ -12033,7 +13060,7 @@ export type Citext_Comparison_Exp = {
   _similar?: InputMaybe<Scalars['citext']>;
 };
 
-/** columns and relationships of "cli_tokens" */
+/** CLI authorization records for the signed-in user. Treat tokens as credentials, not project identifiers. */
 export type CliTokens = {
   __typename?: 'cliTokens';
   createdAt: Scalars['timestamptz'];
@@ -12251,7 +13278,7 @@ export type CliTokens_Updates = {
   where: CliTokens_Bool_Exp;
 };
 
-/** columns and relationships of "continents" */
+/** Geographic grouping for countries in the region catalog. */
 export type Continents = {
   __typename?: 'continents';
   /** Continent code */
@@ -12265,7 +13292,7 @@ export type Continents = {
 };
 
 
-/** columns and relationships of "continents" */
+/** Geographic grouping for countries in the region catalog. */
 export type ContinentsCountriesArgs = {
   distinct_on?: InputMaybe<Array<Countries_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -12275,7 +13302,7 @@ export type ContinentsCountriesArgs = {
 };
 
 
-/** columns and relationships of "continents" */
+/** Geographic grouping for countries in the region catalog. */
 export type ContinentsCountries_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Countries_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -12433,7 +13460,7 @@ export type Continents_Updates = {
   where: Continents_Bool_Exp;
 };
 
-/** columns and relationships of "countries" */
+/** Country codes and names for hosting locations. Join to regions by country code. */
 export type Countries = {
   __typename?: 'countries';
   /** Two-letter country code (ISO 3166-1 alpha-2) */
@@ -12457,7 +13484,7 @@ export type Countries = {
 };
 
 
-/** columns and relationships of "countries" */
+/** Country codes and names for hosting locations. Join to regions by country code. */
 export type CountriesLocationsArgs = {
   distinct_on?: InputMaybe<Array<Regions_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -12467,7 +13494,7 @@ export type CountriesLocationsArgs = {
 };
 
 
-/** columns and relationships of "countries" */
+/** Country codes and names for hosting locations. Join to regions by country code. */
 export type CountriesLocations_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Regions_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -12891,7 +13918,7 @@ export enum Cursor_Ordering {
   Desc = 'DESC'
 }
 
-/** columns and relationships of "deployment_logs" */
+/** Log messages for legacy deployments. Filter by deployment ID and order by creation time to follow execution. */
 export type DeploymentLogs = {
   __typename?: 'deploymentLogs';
   createdAt: Scalars['timestamptz'];
@@ -13095,7 +14122,7 @@ export type DeploymentLogs_Updates = {
   where: DeploymentLogs_Bool_Exp;
 };
 
-/** Table that keeps track of deployments done by watchtower */
+/** Legacy Git deployment records with separate migration, metadata and function stages. See unifiedDeployments for history including pipeline runs. */
 export type Deployments = {
   __typename?: 'deployments';
   /** An object relationship */
@@ -13126,7 +14153,7 @@ export type Deployments = {
 };
 
 
-/** Table that keeps track of deployments done by watchtower */
+/** Legacy Git deployment records with separate migration, metadata and function stages. See unifiedDeployments for history including pipeline runs. */
 export type DeploymentsDeploymentLogsArgs = {
   distinct_on?: InputMaybe<Array<DeploymentLogs_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -13136,7 +14163,7 @@ export type DeploymentsDeploymentLogsArgs = {
 };
 
 
-/** Table that keeps track of deployments done by watchtower */
+/** Legacy Git deployment records with separate migration, metadata and function stages. See unifiedDeployments for history including pipeline runs. */
 export type DeploymentsDeploymentLogs_AggregateArgs = {
   distinct_on?: InputMaybe<Array<DeploymentLogs_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -13544,7 +14571,7 @@ export type Deployments_Updates = {
   where: Deployments_Bool_Exp;
 };
 
-/** columns and relationships of "feature_flags" */
+/** Project-specific feature switches. Check each description before enabling a feature. */
 export type FeatureFlags = {
   __typename?: 'featureFlags';
   /** An object relationship */
@@ -14248,7 +15275,7 @@ export type Files_Variance_Order_By = {
   size?: InputMaybe<Order_By>;
 };
 
-/** columns and relationships of "github_app_installations" */
+/** GitHub App installations linked to an account. Install the GitHub App and grant repository access before connecting a project. */
 export type GithubAppInstallations = {
   __typename?: 'githubAppInstallations';
   accountAvatarUrl?: Maybe<Scalars['String']>;
@@ -14270,13 +15297,13 @@ export type GithubAppInstallations = {
 };
 
 
-/** columns and relationships of "github_app_installations" */
+/** GitHub App installations linked to an account. Install the GitHub App and grant repository access before connecting a project. */
 export type GithubAppInstallationsGithubDataArgs = {
   path?: InputMaybe<Scalars['String']>;
 };
 
 
-/** columns and relationships of "github_app_installations" */
+/** GitHub App installations linked to an account. Install the GitHub App and grant repository access before connecting a project. */
 export type GithubAppInstallationsGithubRepositoriesArgs = {
   distinct_on?: InputMaybe<Array<GithubRepositories_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -14286,7 +15313,7 @@ export type GithubAppInstallationsGithubRepositoriesArgs = {
 };
 
 
-/** columns and relationships of "github_app_installations" */
+/** GitHub App installations linked to an account. Install the GitHub App and grant repository access before connecting a project. */
 export type GithubAppInstallationsGithubRepositories_AggregateArgs = {
   distinct_on?: InputMaybe<Array<GithubRepositories_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -14721,7 +15748,7 @@ export type GithubAppInstallations_Variance_Order_By = {
   externalGithubAppInstallationId?: InputMaybe<Order_By>;
 };
 
-/** columns and relationships of "github_repositories" */
+/** Repositories accessible via the GitHub App. Match fullName (owner/repository). For connectGithubRepo, pass the GitHub repository node ID (REST node_id or GraphQL Repository.id from GitHub) as githubNodeID, not the local UUID. */
 export type GithubRepositories = {
   __typename?: 'githubRepositories';
   /** An array relationship */
@@ -14729,6 +15756,7 @@ export type GithubRepositories = {
   /** An aggregate relationship */
   apps_aggregate: Apps_Aggregate;
   createdAt: Scalars['timestamptz'];
+  /** GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier. */
   externalGithubAppRepositoryNodeId: Scalars['String'];
   fullName: Scalars['String'];
   /** An object relationship */
@@ -14741,7 +15769,7 @@ export type GithubRepositories = {
 };
 
 
-/** columns and relationships of "github_repositories" */
+/** Repositories accessible via the GitHub App. Match fullName (owner/repository). For connectGithubRepo, pass the GitHub repository node ID (REST node_id or GraphQL Repository.id from GitHub) as githubNodeID, not the local UUID. */
 export type GithubRepositoriesAppsArgs = {
   distinct_on?: InputMaybe<Array<Apps_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -14751,7 +15779,7 @@ export type GithubRepositoriesAppsArgs = {
 };
 
 
-/** columns and relationships of "github_repositories" */
+/** Repositories accessible via the GitHub App. Match fullName (owner/repository). For connectGithubRepo, pass the GitHub repository node ID (REST node_id or GraphQL Repository.id from GitHub) as githubNodeID, not the local UUID. */
 export type GithubRepositoriesApps_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Apps_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -14851,6 +15879,7 @@ export enum GithubRepositories_Constraint {
 export type GithubRepositories_Insert_Input = {
   apps?: InputMaybe<Apps_Arr_Rel_Insert_Input>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier. */
   externalGithubAppRepositoryNodeId?: InputMaybe<Scalars['String']>;
   fullName?: InputMaybe<Scalars['String']>;
   githubAppInstallation?: InputMaybe<GithubAppInstallations_Obj_Rel_Insert_Input>;
@@ -14865,6 +15894,7 @@ export type GithubRepositories_Insert_Input = {
 export type GithubRepositories_Max_Fields = {
   __typename?: 'githubRepositories_max_fields';
   createdAt?: Maybe<Scalars['timestamptz']>;
+  /** GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier. */
   externalGithubAppRepositoryNodeId?: Maybe<Scalars['String']>;
   fullName?: Maybe<Scalars['String']>;
   githubAppInstallationId?: Maybe<Scalars['uuid']>;
@@ -14876,6 +15906,7 @@ export type GithubRepositories_Max_Fields = {
 /** order by max() on columns of table "github_repositories" */
 export type GithubRepositories_Max_Order_By = {
   createdAt?: InputMaybe<Order_By>;
+  /** GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier. */
   externalGithubAppRepositoryNodeId?: InputMaybe<Order_By>;
   fullName?: InputMaybe<Order_By>;
   githubAppInstallationId?: InputMaybe<Order_By>;
@@ -14888,6 +15919,7 @@ export type GithubRepositories_Max_Order_By = {
 export type GithubRepositories_Min_Fields = {
   __typename?: 'githubRepositories_min_fields';
   createdAt?: Maybe<Scalars['timestamptz']>;
+  /** GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier. */
   externalGithubAppRepositoryNodeId?: Maybe<Scalars['String']>;
   fullName?: Maybe<Scalars['String']>;
   githubAppInstallationId?: Maybe<Scalars['uuid']>;
@@ -14899,6 +15931,7 @@ export type GithubRepositories_Min_Fields = {
 /** order by min() on columns of table "github_repositories" */
 export type GithubRepositories_Min_Order_By = {
   createdAt?: InputMaybe<Order_By>;
+  /** GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier. */
   externalGithubAppRepositoryNodeId?: InputMaybe<Order_By>;
   fullName?: InputMaybe<Order_By>;
   githubAppInstallationId?: InputMaybe<Order_By>;
@@ -14984,6 +16017,7 @@ export enum GithubRepositories_Select_Column_GithubRepositories_Aggregate_Bool_E
 /** input type for updating data in table "github_repositories" */
 export type GithubRepositories_Set_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier. */
   externalGithubAppRepositoryNodeId?: InputMaybe<Scalars['String']>;
   fullName?: InputMaybe<Scalars['String']>;
   githubAppInstallationId?: InputMaybe<Scalars['uuid']>;
@@ -15004,6 +16038,7 @@ export type GithubRepositories_Stream_Cursor_Input = {
 /** Initial value of the column from where the streaming should start */
 export type GithubRepositories_Stream_Cursor_Value_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** GitHub node ID for connectGithubRepo. The local repository UUID is a different identifier. */
   externalGithubAppRepositoryNodeId?: InputMaybe<Scalars['String']>;
   fullName?: InputMaybe<Scalars['String']>;
   githubAppInstallationId?: InputMaybe<Scalars['uuid']>;
@@ -15068,30 +16103,797 @@ export type Jsonb_Comparison_Exp = {
   _nin?: InputMaybe<Array<Scalars['jsonb']>>;
 };
 
+/** Single projects that a user chose for a connection. It also reaches their branch projects. */
+export type McpSessionApps = {
+  __typename?: 'mcpSessionApps';
+  /** An object relationship */
+  app: Apps;
+  /** Project that the user chose. */
+  appID: Scalars['uuid'];
+  /** ID of the OAuth2 session. */
+  sessionID: Scalars['uuid'];
+  /** User who chose. */
+  userID: Scalars['uuid'];
+};
+
+/** aggregated selection of "mcp_session_apps" */
+export type McpSessionApps_Aggregate = {
+  __typename?: 'mcpSessionApps_aggregate';
+  aggregate?: Maybe<McpSessionApps_Aggregate_Fields>;
+  nodes: Array<McpSessionApps>;
+};
+
+export type McpSessionApps_Aggregate_Bool_Exp = {
+  count?: InputMaybe<McpSessionApps_Aggregate_Bool_Exp_Count>;
+};
+
+export type McpSessionApps_Aggregate_Bool_Exp_Count = {
+  arguments?: InputMaybe<Array<McpSessionApps_Select_Column>>;
+  distinct?: InputMaybe<Scalars['Boolean']>;
+  filter?: InputMaybe<McpSessionApps_Bool_Exp>;
+  predicate: Int_Comparison_Exp;
+};
+
+/** aggregate fields of "mcp_session_apps" */
+export type McpSessionApps_Aggregate_Fields = {
+  __typename?: 'mcpSessionApps_aggregate_fields';
+  count: Scalars['Int'];
+  max?: Maybe<McpSessionApps_Max_Fields>;
+  min?: Maybe<McpSessionApps_Min_Fields>;
+};
+
+
+/** aggregate fields of "mcp_session_apps" */
+export type McpSessionApps_Aggregate_FieldsCountArgs = {
+  columns?: InputMaybe<Array<McpSessionApps_Select_Column>>;
+  distinct?: InputMaybe<Scalars['Boolean']>;
+};
+
+/** order by aggregate values of table "mcp_session_apps" */
+export type McpSessionApps_Aggregate_Order_By = {
+  count?: InputMaybe<Order_By>;
+  max?: InputMaybe<McpSessionApps_Max_Order_By>;
+  min?: InputMaybe<McpSessionApps_Min_Order_By>;
+};
+
+/** input type for inserting array relation for remote table "mcp_session_apps" */
+export type McpSessionApps_Arr_Rel_Insert_Input = {
+  data: Array<McpSessionApps_Insert_Input>;
+  /** upsert condition */
+  on_conflict?: InputMaybe<McpSessionApps_On_Conflict>;
+};
+
+/** Boolean expression to filter rows from the table "mcp_session_apps". All fields are combined with a logical 'AND'. */
+export type McpSessionApps_Bool_Exp = {
+  _and?: InputMaybe<Array<McpSessionApps_Bool_Exp>>;
+  _not?: InputMaybe<McpSessionApps_Bool_Exp>;
+  _or?: InputMaybe<Array<McpSessionApps_Bool_Exp>>;
+  app?: InputMaybe<Apps_Bool_Exp>;
+  appID?: InputMaybe<Uuid_Comparison_Exp>;
+  sessionID?: InputMaybe<Uuid_Comparison_Exp>;
+  userID?: InputMaybe<Uuid_Comparison_Exp>;
+};
+
+/** unique or primary key constraints on table "mcp_session_apps" */
+export enum McpSessionApps_Constraint {
+  /** unique or primary key constraint on columns "user_id", "app_id", "session_id" */
+  McpSessionAppsPkey = 'mcp_session_apps_pkey'
+}
+
+/** input type for inserting data into table "mcp_session_apps" */
+export type McpSessionApps_Insert_Input = {
+  app?: InputMaybe<Apps_Obj_Rel_Insert_Input>;
+  /** Project that the user chose. */
+  appID?: InputMaybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** aggregate max on columns */
+export type McpSessionApps_Max_Fields = {
+  __typename?: 'mcpSessionApps_max_fields';
+  /** Project that the user chose. */
+  appID?: Maybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: Maybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: Maybe<Scalars['uuid']>;
+};
+
+/** order by max() on columns of table "mcp_session_apps" */
+export type McpSessionApps_Max_Order_By = {
+  /** Project that the user chose. */
+  appID?: InputMaybe<Order_By>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Order_By>;
+  /** User who chose. */
+  userID?: InputMaybe<Order_By>;
+};
+
+/** aggregate min on columns */
+export type McpSessionApps_Min_Fields = {
+  __typename?: 'mcpSessionApps_min_fields';
+  /** Project that the user chose. */
+  appID?: Maybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: Maybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: Maybe<Scalars['uuid']>;
+};
+
+/** order by min() on columns of table "mcp_session_apps" */
+export type McpSessionApps_Min_Order_By = {
+  /** Project that the user chose. */
+  appID?: InputMaybe<Order_By>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Order_By>;
+  /** User who chose. */
+  userID?: InputMaybe<Order_By>;
+};
+
+/** response of any mutation on the table "mcp_session_apps" */
+export type McpSessionApps_Mutation_Response = {
+  __typename?: 'mcpSessionApps_mutation_response';
+  /** number of rows affected by the mutation */
+  affected_rows: Scalars['Int'];
+  /** data from the rows affected by the mutation */
+  returning: Array<McpSessionApps>;
+};
+
+/** on_conflict condition type for table "mcp_session_apps" */
+export type McpSessionApps_On_Conflict = {
+  constraint: McpSessionApps_Constraint;
+  update_columns?: Array<McpSessionApps_Update_Column>;
+  where?: InputMaybe<McpSessionApps_Bool_Exp>;
+};
+
+/** Ordering options when selecting data from "mcp_session_apps". */
+export type McpSessionApps_Order_By = {
+  app?: InputMaybe<Apps_Order_By>;
+  appID?: InputMaybe<Order_By>;
+  sessionID?: InputMaybe<Order_By>;
+  userID?: InputMaybe<Order_By>;
+};
+
+/** primary key columns input for table: mcp_session_apps */
+export type McpSessionApps_Pk_Columns_Input = {
+  /** Project that the user chose. */
+  appID: Scalars['uuid'];
+  /** ID of the OAuth2 session. */
+  sessionID: Scalars['uuid'];
+  /** User who chose. */
+  userID: Scalars['uuid'];
+};
+
+/** select columns of table "mcp_session_apps" */
+export enum McpSessionApps_Select_Column {
+  /** column name */
+  AppId = 'appID',
+  /** column name */
+  SessionId = 'sessionID',
+  /** column name */
+  UserId = 'userID'
+}
+
+/** input type for updating data in table "mcp_session_apps" */
+export type McpSessionApps_Set_Input = {
+  /** Project that the user chose. */
+  appID?: InputMaybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** Streaming cursor of the table "mcpSessionApps" */
+export type McpSessionApps_Stream_Cursor_Input = {
+  /** Stream column input with initial value */
+  initial_value: McpSessionApps_Stream_Cursor_Value_Input;
+  /** cursor ordering */
+  ordering?: InputMaybe<Cursor_Ordering>;
+};
+
+/** Initial value of the column from where the streaming should start */
+export type McpSessionApps_Stream_Cursor_Value_Input = {
+  /** Project that the user chose. */
+  appID?: InputMaybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** update columns of table "mcp_session_apps" */
+export enum McpSessionApps_Update_Column {
+  /** column name */
+  AppId = 'appID',
+  /** column name */
+  SessionId = 'sessionID',
+  /** column name */
+  UserId = 'userID'
+}
+
+export type McpSessionApps_Updates = {
+  /** sets the columns of the filtered rows to the given values */
+  _set?: InputMaybe<McpSessionApps_Set_Input>;
+  /** filter the rows which have to be updated */
+  where: McpSessionApps_Bool_Exp;
+};
+
+/** Whole organizations that a user chose for a connection. It reaches all their projects that the user can open, including new ones. */
+export type McpSessionOrganizations = {
+  __typename?: 'mcpSessionOrganizations';
+  /** An object relationship */
+  organization: Organizations;
+  /** Organization that the user chose. */
+  organizationID: Scalars['uuid'];
+  /** ID of the OAuth2 session. */
+  sessionID: Scalars['uuid'];
+  /** User who chose. */
+  userID: Scalars['uuid'];
+};
+
+/** aggregated selection of "mcp_session_organizations" */
+export type McpSessionOrganizations_Aggregate = {
+  __typename?: 'mcpSessionOrganizations_aggregate';
+  aggregate?: Maybe<McpSessionOrganizations_Aggregate_Fields>;
+  nodes: Array<McpSessionOrganizations>;
+};
+
+export type McpSessionOrganizations_Aggregate_Bool_Exp = {
+  count?: InputMaybe<McpSessionOrganizations_Aggregate_Bool_Exp_Count>;
+};
+
+export type McpSessionOrganizations_Aggregate_Bool_Exp_Count = {
+  arguments?: InputMaybe<Array<McpSessionOrganizations_Select_Column>>;
+  distinct?: InputMaybe<Scalars['Boolean']>;
+  filter?: InputMaybe<McpSessionOrganizations_Bool_Exp>;
+  predicate: Int_Comparison_Exp;
+};
+
+/** aggregate fields of "mcp_session_organizations" */
+export type McpSessionOrganizations_Aggregate_Fields = {
+  __typename?: 'mcpSessionOrganizations_aggregate_fields';
+  count: Scalars['Int'];
+  max?: Maybe<McpSessionOrganizations_Max_Fields>;
+  min?: Maybe<McpSessionOrganizations_Min_Fields>;
+};
+
+
+/** aggregate fields of "mcp_session_organizations" */
+export type McpSessionOrganizations_Aggregate_FieldsCountArgs = {
+  columns?: InputMaybe<Array<McpSessionOrganizations_Select_Column>>;
+  distinct?: InputMaybe<Scalars['Boolean']>;
+};
+
+/** order by aggregate values of table "mcp_session_organizations" */
+export type McpSessionOrganizations_Aggregate_Order_By = {
+  count?: InputMaybe<Order_By>;
+  max?: InputMaybe<McpSessionOrganizations_Max_Order_By>;
+  min?: InputMaybe<McpSessionOrganizations_Min_Order_By>;
+};
+
+/** input type for inserting array relation for remote table "mcp_session_organizations" */
+export type McpSessionOrganizations_Arr_Rel_Insert_Input = {
+  data: Array<McpSessionOrganizations_Insert_Input>;
+  /** upsert condition */
+  on_conflict?: InputMaybe<McpSessionOrganizations_On_Conflict>;
+};
+
+/** Boolean expression to filter rows from the table "mcp_session_organizations". All fields are combined with a logical 'AND'. */
+export type McpSessionOrganizations_Bool_Exp = {
+  _and?: InputMaybe<Array<McpSessionOrganizations_Bool_Exp>>;
+  _not?: InputMaybe<McpSessionOrganizations_Bool_Exp>;
+  _or?: InputMaybe<Array<McpSessionOrganizations_Bool_Exp>>;
+  organization?: InputMaybe<Organizations_Bool_Exp>;
+  organizationID?: InputMaybe<Uuid_Comparison_Exp>;
+  sessionID?: InputMaybe<Uuid_Comparison_Exp>;
+  userID?: InputMaybe<Uuid_Comparison_Exp>;
+};
+
+/** unique or primary key constraints on table "mcp_session_organizations" */
+export enum McpSessionOrganizations_Constraint {
+  /** unique or primary key constraint on columns "user_id", "organization_id", "session_id" */
+  McpSessionOrganizationsPkey = 'mcp_session_organizations_pkey'
+}
+
+/** input type for inserting data into table "mcp_session_organizations" */
+export type McpSessionOrganizations_Insert_Input = {
+  organization?: InputMaybe<Organizations_Obj_Rel_Insert_Input>;
+  /** Organization that the user chose. */
+  organizationID?: InputMaybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** aggregate max on columns */
+export type McpSessionOrganizations_Max_Fields = {
+  __typename?: 'mcpSessionOrganizations_max_fields';
+  /** Organization that the user chose. */
+  organizationID?: Maybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: Maybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: Maybe<Scalars['uuid']>;
+};
+
+/** order by max() on columns of table "mcp_session_organizations" */
+export type McpSessionOrganizations_Max_Order_By = {
+  /** Organization that the user chose. */
+  organizationID?: InputMaybe<Order_By>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Order_By>;
+  /** User who chose. */
+  userID?: InputMaybe<Order_By>;
+};
+
+/** aggregate min on columns */
+export type McpSessionOrganizations_Min_Fields = {
+  __typename?: 'mcpSessionOrganizations_min_fields';
+  /** Organization that the user chose. */
+  organizationID?: Maybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: Maybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: Maybe<Scalars['uuid']>;
+};
+
+/** order by min() on columns of table "mcp_session_organizations" */
+export type McpSessionOrganizations_Min_Order_By = {
+  /** Organization that the user chose. */
+  organizationID?: InputMaybe<Order_By>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Order_By>;
+  /** User who chose. */
+  userID?: InputMaybe<Order_By>;
+};
+
+/** response of any mutation on the table "mcp_session_organizations" */
+export type McpSessionOrganizations_Mutation_Response = {
+  __typename?: 'mcpSessionOrganizations_mutation_response';
+  /** number of rows affected by the mutation */
+  affected_rows: Scalars['Int'];
+  /** data from the rows affected by the mutation */
+  returning: Array<McpSessionOrganizations>;
+};
+
+/** on_conflict condition type for table "mcp_session_organizations" */
+export type McpSessionOrganizations_On_Conflict = {
+  constraint: McpSessionOrganizations_Constraint;
+  update_columns?: Array<McpSessionOrganizations_Update_Column>;
+  where?: InputMaybe<McpSessionOrganizations_Bool_Exp>;
+};
+
+/** Ordering options when selecting data from "mcp_session_organizations". */
+export type McpSessionOrganizations_Order_By = {
+  organization?: InputMaybe<Organizations_Order_By>;
+  organizationID?: InputMaybe<Order_By>;
+  sessionID?: InputMaybe<Order_By>;
+  userID?: InputMaybe<Order_By>;
+};
+
+/** primary key columns input for table: mcp_session_organizations */
+export type McpSessionOrganizations_Pk_Columns_Input = {
+  /** Organization that the user chose. */
+  organizationID: Scalars['uuid'];
+  /** ID of the OAuth2 session. */
+  sessionID: Scalars['uuid'];
+  /** User who chose. */
+  userID: Scalars['uuid'];
+};
+
+/** select columns of table "mcp_session_organizations" */
+export enum McpSessionOrganizations_Select_Column {
+  /** column name */
+  OrganizationId = 'organizationID',
+  /** column name */
+  SessionId = 'sessionID',
+  /** column name */
+  UserId = 'userID'
+}
+
+/** input type for updating data in table "mcp_session_organizations" */
+export type McpSessionOrganizations_Set_Input = {
+  /** Organization that the user chose. */
+  organizationID?: InputMaybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** Streaming cursor of the table "mcpSessionOrganizations" */
+export type McpSessionOrganizations_Stream_Cursor_Input = {
+  /** Stream column input with initial value */
+  initial_value: McpSessionOrganizations_Stream_Cursor_Value_Input;
+  /** cursor ordering */
+  ordering?: InputMaybe<Cursor_Ordering>;
+};
+
+/** Initial value of the column from where the streaming should start */
+export type McpSessionOrganizations_Stream_Cursor_Value_Input = {
+  /** Organization that the user chose. */
+  organizationID?: InputMaybe<Scalars['uuid']>;
+  /** ID of the OAuth2 session. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** update columns of table "mcp_session_organizations" */
+export enum McpSessionOrganizations_Update_Column {
+  /** column name */
+  OrganizationId = 'organizationID',
+  /** column name */
+  SessionId = 'sessionID',
+  /** column name */
+  UserId = 'userID'
+}
+
+export type McpSessionOrganizations_Updates = {
+  /** sets the columns of the filtered rows to the given values */
+  _set?: InputMaybe<McpSessionOrganizations_Set_Input>;
+  /** filter the rows which have to be updated */
+  where: McpSessionOrganizations_Bool_Exp;
+};
+
+/** What a user chose for one connection of an MCP client, such as Claude on a laptop. Without a row, the connection reaches all projects of the user, so delete a row only in the same mutation as insertMcpSession. Deleting it does not disconnect the client. */
+export type McpSessions = {
+  __typename?: 'mcpSessions';
+  /** Whether the connection reaches all projects of the user, including future organizations. If false, it reaches only what organizations and apps list. */
+  allOrganizations: Scalars['Boolean'];
+  /** An array relationship */
+  apps: Array<McpSessionApps>;
+  /** An aggregate relationship */
+  apps_aggregate: McpSessionApps_Aggregate;
+  /** OAuth2 client ID, to find the last choice for the same client. It does not limit anything. */
+  clientID: Scalars['String'];
+  /** When the user chose. */
+  createdAt: Scalars['timestamptz'];
+  /** An array relationship */
+  organizations: Array<McpSessionOrganizations>;
+  /** An aggregate relationship */
+  organizations_aggregate: McpSessionOrganizations_Aggregate;
+  /** ID of the OAuth2 session. It is the requestId of the authorization request that the consent page approves. */
+  sessionID: Scalars['uuid'];
+  /** User who chose. */
+  userID: Scalars['uuid'];
+};
+
+
+/** What a user chose for one connection of an MCP client, such as Claude on a laptop. Without a row, the connection reaches all projects of the user, so delete a row only in the same mutation as insertMcpSession. Deleting it does not disconnect the client. */
+export type McpSessionsAppsArgs = {
+  distinct_on?: InputMaybe<Array<McpSessionApps_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessionApps_Order_By>>;
+  where?: InputMaybe<McpSessionApps_Bool_Exp>;
+};
+
+
+/** What a user chose for one connection of an MCP client, such as Claude on a laptop. Without a row, the connection reaches all projects of the user, so delete a row only in the same mutation as insertMcpSession. Deleting it does not disconnect the client. */
+export type McpSessionsApps_AggregateArgs = {
+  distinct_on?: InputMaybe<Array<McpSessionApps_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessionApps_Order_By>>;
+  where?: InputMaybe<McpSessionApps_Bool_Exp>;
+};
+
+
+/** What a user chose for one connection of an MCP client, such as Claude on a laptop. Without a row, the connection reaches all projects of the user, so delete a row only in the same mutation as insertMcpSession. Deleting it does not disconnect the client. */
+export type McpSessionsOrganizationsArgs = {
+  distinct_on?: InputMaybe<Array<McpSessionOrganizations_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessionOrganizations_Order_By>>;
+  where?: InputMaybe<McpSessionOrganizations_Bool_Exp>;
+};
+
+
+/** What a user chose for one connection of an MCP client, such as Claude on a laptop. Without a row, the connection reaches all projects of the user, so delete a row only in the same mutation as insertMcpSession. Deleting it does not disconnect the client. */
+export type McpSessionsOrganizations_AggregateArgs = {
+  distinct_on?: InputMaybe<Array<McpSessionOrganizations_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessionOrganizations_Order_By>>;
+  where?: InputMaybe<McpSessionOrganizations_Bool_Exp>;
+};
+
+/** aggregated selection of "mcp_sessions" */
+export type McpSessions_Aggregate = {
+  __typename?: 'mcpSessions_aggregate';
+  aggregate?: Maybe<McpSessions_Aggregate_Fields>;
+  nodes: Array<McpSessions>;
+};
+
+/** aggregate fields of "mcp_sessions" */
+export type McpSessions_Aggregate_Fields = {
+  __typename?: 'mcpSessions_aggregate_fields';
+  count: Scalars['Int'];
+  max?: Maybe<McpSessions_Max_Fields>;
+  min?: Maybe<McpSessions_Min_Fields>;
+};
+
+
+/** aggregate fields of "mcp_sessions" */
+export type McpSessions_Aggregate_FieldsCountArgs = {
+  columns?: InputMaybe<Array<McpSessions_Select_Column>>;
+  distinct?: InputMaybe<Scalars['Boolean']>;
+};
+
+/** Boolean expression to filter rows from the table "mcp_sessions". All fields are combined with a logical 'AND'. */
+export type McpSessions_Bool_Exp = {
+  _and?: InputMaybe<Array<McpSessions_Bool_Exp>>;
+  _not?: InputMaybe<McpSessions_Bool_Exp>;
+  _or?: InputMaybe<Array<McpSessions_Bool_Exp>>;
+  allOrganizations?: InputMaybe<Boolean_Comparison_Exp>;
+  apps?: InputMaybe<McpSessionApps_Bool_Exp>;
+  apps_aggregate?: InputMaybe<McpSessionApps_Aggregate_Bool_Exp>;
+  clientID?: InputMaybe<String_Comparison_Exp>;
+  createdAt?: InputMaybe<Timestamptz_Comparison_Exp>;
+  organizations?: InputMaybe<McpSessionOrganizations_Bool_Exp>;
+  organizations_aggregate?: InputMaybe<McpSessionOrganizations_Aggregate_Bool_Exp>;
+  sessionID?: InputMaybe<Uuid_Comparison_Exp>;
+  userID?: InputMaybe<Uuid_Comparison_Exp>;
+};
+
+/** unique or primary key constraints on table "mcp_sessions" */
+export enum McpSessions_Constraint {
+  /** unique or primary key constraint on columns "user_id", "session_id" */
+  McpSessionsPkey = 'mcp_sessions_pkey'
+}
+
+/** input type for inserting data into table "mcp_sessions" */
+export type McpSessions_Insert_Input = {
+  /** Whether the connection reaches all projects of the user, including future organizations. If false, it reaches only what organizations and apps list. */
+  allOrganizations?: InputMaybe<Scalars['Boolean']>;
+  apps?: InputMaybe<McpSessionApps_Arr_Rel_Insert_Input>;
+  /** OAuth2 client ID, to find the last choice for the same client. It does not limit anything. */
+  clientID?: InputMaybe<Scalars['String']>;
+  /** When the user chose. */
+  createdAt?: InputMaybe<Scalars['timestamptz']>;
+  organizations?: InputMaybe<McpSessionOrganizations_Arr_Rel_Insert_Input>;
+  /** ID of the OAuth2 session. It is the requestId of the authorization request that the consent page approves. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** aggregate max on columns */
+export type McpSessions_Max_Fields = {
+  __typename?: 'mcpSessions_max_fields';
+  /** OAuth2 client ID, to find the last choice for the same client. It does not limit anything. */
+  clientID?: Maybe<Scalars['String']>;
+  /** When the user chose. */
+  createdAt?: Maybe<Scalars['timestamptz']>;
+  /** ID of the OAuth2 session. It is the requestId of the authorization request that the consent page approves. */
+  sessionID?: Maybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: Maybe<Scalars['uuid']>;
+};
+
+/** aggregate min on columns */
+export type McpSessions_Min_Fields = {
+  __typename?: 'mcpSessions_min_fields';
+  /** OAuth2 client ID, to find the last choice for the same client. It does not limit anything. */
+  clientID?: Maybe<Scalars['String']>;
+  /** When the user chose. */
+  createdAt?: Maybe<Scalars['timestamptz']>;
+  /** ID of the OAuth2 session. It is the requestId of the authorization request that the consent page approves. */
+  sessionID?: Maybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: Maybe<Scalars['uuid']>;
+};
+
+/** response of any mutation on the table "mcp_sessions" */
+export type McpSessions_Mutation_Response = {
+  __typename?: 'mcpSessions_mutation_response';
+  /** number of rows affected by the mutation */
+  affected_rows: Scalars['Int'];
+  /** data from the rows affected by the mutation */
+  returning: Array<McpSessions>;
+};
+
+/** on_conflict condition type for table "mcp_sessions" */
+export type McpSessions_On_Conflict = {
+  constraint: McpSessions_Constraint;
+  update_columns?: Array<McpSessions_Update_Column>;
+  where?: InputMaybe<McpSessions_Bool_Exp>;
+};
+
+/** Ordering options when selecting data from "mcp_sessions". */
+export type McpSessions_Order_By = {
+  allOrganizations?: InputMaybe<Order_By>;
+  apps_aggregate?: InputMaybe<McpSessionApps_Aggregate_Order_By>;
+  clientID?: InputMaybe<Order_By>;
+  createdAt?: InputMaybe<Order_By>;
+  organizations_aggregate?: InputMaybe<McpSessionOrganizations_Aggregate_Order_By>;
+  sessionID?: InputMaybe<Order_By>;
+  userID?: InputMaybe<Order_By>;
+};
+
+/** primary key columns input for table: mcp_sessions */
+export type McpSessions_Pk_Columns_Input = {
+  /** ID of the OAuth2 session. It is the requestId of the authorization request that the consent page approves. */
+  sessionID: Scalars['uuid'];
+  /** User who chose. */
+  userID: Scalars['uuid'];
+};
+
+/** select columns of table "mcp_sessions" */
+export enum McpSessions_Select_Column {
+  /** column name */
+  AllOrganizations = 'allOrganizations',
+  /** column name */
+  ClientId = 'clientID',
+  /** column name */
+  CreatedAt = 'createdAt',
+  /** column name */
+  SessionId = 'sessionID',
+  /** column name */
+  UserId = 'userID'
+}
+
+/** input type for updating data in table "mcp_sessions" */
+export type McpSessions_Set_Input = {
+  /** Whether the connection reaches all projects of the user, including future organizations. If false, it reaches only what organizations and apps list. */
+  allOrganizations?: InputMaybe<Scalars['Boolean']>;
+  /** OAuth2 client ID, to find the last choice for the same client. It does not limit anything. */
+  clientID?: InputMaybe<Scalars['String']>;
+  /** When the user chose. */
+  createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** ID of the OAuth2 session. It is the requestId of the authorization request that the consent page approves. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** Streaming cursor of the table "mcpSessions" */
+export type McpSessions_Stream_Cursor_Input = {
+  /** Stream column input with initial value */
+  initial_value: McpSessions_Stream_Cursor_Value_Input;
+  /** cursor ordering */
+  ordering?: InputMaybe<Cursor_Ordering>;
+};
+
+/** Initial value of the column from where the streaming should start */
+export type McpSessions_Stream_Cursor_Value_Input = {
+  /** Whether the connection reaches all projects of the user, including future organizations. If false, it reaches only what organizations and apps list. */
+  allOrganizations?: InputMaybe<Scalars['Boolean']>;
+  /** OAuth2 client ID, to find the last choice for the same client. It does not limit anything. */
+  clientID?: InputMaybe<Scalars['String']>;
+  /** When the user chose. */
+  createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** ID of the OAuth2 session. It is the requestId of the authorization request that the consent page approves. */
+  sessionID?: InputMaybe<Scalars['uuid']>;
+  /** User who chose. */
+  userID?: InputMaybe<Scalars['uuid']>;
+};
+
+/** update columns of table "mcp_sessions" */
+export enum McpSessions_Update_Column {
+  /** column name */
+  AllOrganizations = 'allOrganizations',
+  /** column name */
+  ClientId = 'clientID',
+  /** column name */
+  CreatedAt = 'createdAt',
+  /** column name */
+  SessionId = 'sessionID',
+  /** column name */
+  UserId = 'userID'
+}
+
+export type McpSessions_Updates = {
+  /** sets the columns of the filtered rows to the given values */
+  _set?: InputMaybe<McpSessions_Set_Input>;
+  /** filter the rows which have to be updated */
+  where: McpSessions_Bool_Exp;
+};
+
 /** mutation root */
 export type Mutation_Root = {
   __typename?: 'mutation_root';
+  /**
+   * Create a logical project database backup. Use the backup ID for downloads or logical restores,
+   * not for point-in-time recovery.
+   */
   backupApplicationDatabase: BackupResult;
-  /** Triggers a backup of the application database with PiTR */
+  /** Request a physical backup for point-in-time recovery. Check getPiTRBaseBackups for available backups. */
   backupApplicationDatabasePiTR: Scalars['Boolean'];
+  /**
+   * Change an existing paid subscription to a public plan as an administrator. This affects charges.
+   * For a free organization use billingUpgradeFreeOrganization instead.
+   */
   billingChangeOrganizationPlan: Scalars['Boolean'];
+  /**
+   * Create an organization on a public plan. Free creation returns an empty string. For paid plans
+   * use the returned client secret for checkout, then pass the checkout session ID to
+   * billingPostOrganizationRequest. Use an allowed redirect URL.
+   */
   billingCreateOrganizationRequest: Scalars['String'];
+  /**
+   * Permanently delete the project and all its branch projects, including their data. Requires
+   * organization admin access. Locked projects block deletion. Back up first, or pause instead
+   * to stop the project temporarily.
+   */
   billingDeleteApp: Scalars['Boolean'];
+  /**
+   * Permanently delete the organization, all its projects and branch projects, their data,
+   * memberships and API keys. Requires organization admin access. Any locked project blocks
+   * deletion. Transfer projects with billingTransferApp or back them up first. For paid plans,
+   * subscription cancellation is scheduled for four hours after deletion.
+   */
   billingDeleteOrganization: Scalars['Boolean'];
+  /** Repair missing subscription items before reporting usage. */
   billingFixSubscriptionItems: Scalars['Boolean'];
+  /**
+   * Repair subscription items, calculate usage reports, upload them to Stripe and refresh usage
+   * thresholds. Threshold changes can notify organization administrators by email.
+   */
   billingFullReportWorkflow: Scalars['Boolean'];
+  /**
+   * Check the checkout session and finalize the organization request. Inspect Status: OPEN needs
+   * checkout, EXPIRED needs a new request and COMPLETED returns the organization slug.
+   */
   billingPostOrganizationRequest: PostOrganizationRequestResponse;
+  /**
+   * Move a project and its billing to another organization. Requires admin access on both sides and
+   * healthy organizations. Pause before moving to a free organization. Remove branch projects before
+   * moving their parent.
+   */
   billingTransferApp: Scalars['Boolean'];
+  /**
+   * Record custom domain use for billing. Any positive amount enables the charge; zero disables
+   * it. This does not configure DNS.
+   */
   billingUpdateCustomDomains: Scalars['Boolean'];
+  /**
+   * Record the configured dedicated CPU allocation in millicores for billing. Does not resize
+   * services.
+   */
   billingUpdateDedicatedCompute: Scalars['Boolean'];
+  /** Record the project Functions allocation for billing. Does not deploy functions. */
   billingUpdateFunctionsAmount: Scalars['Boolean'];
+  /**
+   * Refresh organization usage thresholds from current billing information. Threshold changes
+   * can notify organization administrators by email.
+   */
   billingUpdateOrganizationThresholds: Scalars['Boolean'];
+  /**
+   * Record point-in-time recovery for billing. Any positive amount enables the charge; zero
+   * disables it. This does not configure backups.
+   */
   billingUpdatePITR: Scalars['Boolean'];
+  /** Record persistent volume allocation for billing. Does not resize a volume. */
   billingUpdatePersistentVolume: Scalars['Boolean'];
+  /** Recalculate usage reports without uploading them to Stripe. */
   billingUpdateReports: Scalars['Boolean'];
+  /**
+   * Start paid checkout for a free organization as an administrator. Use the returned client secret
+   * for checkout and billingPostOrganizationRequest to check the session. Paused projects do not
+   * automatically resume.
+   */
   billingUpgradeFreeOrganization: Scalars['String'];
+  /** Send pending usage reports to Stripe. This affects billing. */
   billingUploadReports: Scalars['Boolean'];
+  /**
+   * Use this instead of updateConfig for a PostgreSQL major upgrade on a live project. Back up
+   * first and plan for downtime. Other services stop while the database is backed up, upgraded
+   * and restored. Monitor appStates for live or errored. There is no automatic rollback.
+   */
   changeDatabaseVersion: Scalars['Boolean'];
+  /**
+   * Connect a repository listed in githubRepositories through the Nhost GitHub App. For
+   * githubNodeID use GitHub's REST node_id or GraphQL Repository.id, not the local UUID. Specify
+   * the base folder and production branch. Configure automaticDeploys on the project to control
+   * deployments on push.
+   */
   connectGithubRepo: Scalars['Boolean'];
   /** delete single row from the table: "announcements_read" */
   deleteAnnouncementRead?: Maybe<Announcements_Read>;
@@ -15181,6 +16983,7 @@ export type Mutation_Root = {
   deleteCliToken?: Maybe<CliTokens>;
   /** delete data from the table: "cli_tokens" */
   deleteCliTokens?: Maybe<CliTokens_Mutation_Response>;
+  /** Remove the stored configuration of a project. This is not a request to pause the project. */
   deleteConfig?: Maybe<ConfigConfig>;
   /** delete single row from the table: "deployments" */
   deleteDeployment?: Maybe<Deployments>;
@@ -15206,6 +17009,18 @@ export type Mutation_Root = {
   deleteGithubRepositories?: Maybe<GithubRepositories_Mutation_Response>;
   /** delete single row from the table: "github_repositories" */
   deleteGithubRepository?: Maybe<GithubRepositories>;
+  /** delete single row from the table: "mcp_sessions" */
+  deleteMcpSession?: Maybe<McpSessions>;
+  /** delete single row from the table: "mcp_session_apps" */
+  deleteMcpSessionApp?: Maybe<McpSessionApps>;
+  /** delete data from the table: "mcp_session_apps" */
+  deleteMcpSessionApps?: Maybe<McpSessionApps_Mutation_Response>;
+  /** delete single row from the table: "mcp_session_organizations" */
+  deleteMcpSessionOrganization?: Maybe<McpSessionOrganizations>;
+  /** delete data from the table: "mcp_session_organizations" */
+  deleteMcpSessionOrganizations?: Maybe<McpSessionOrganizations_Mutation_Response>;
+  /** delete data from the table: "mcp_sessions" */
+  deleteMcpSessions?: Maybe<McpSessions_Mutation_Response>;
   /** delete single row from the table: "organizations" */
   deleteOrganization?: Maybe<Organizations>;
   /** delete single row from the table: "organization_members" */
@@ -15236,9 +17051,17 @@ export type Mutation_Root = {
   deleteRegionsAllowedOrganizations?: Maybe<Regions_Allowed_Organization_Mutation_Response>;
   /** delete single row from the table: "run_service" */
   deleteRunService?: Maybe<Run_Service>;
+  /**
+   * Remove the configuration of one Run service by project and service UUID. This is destructive.
+   * Check the service ID before deleting.
+   */
   deleteRunServiceConfig?: Maybe<ConfigRunServiceConfig>;
   /** delete data from the table: "run_service" */
   deleteRunServices?: Maybe<Run_Service_Mutation_Response>;
+  /**
+   * Remove a secret by key. Remove references in project and Run service configurations first or
+   * validation can reject the deletion.
+   */
   deleteSecret?: Maybe<ConfigEnvironmentVariable>;
   /** delete single row from the table: "software_type" */
   deleteSoftwareType?: Maybe<Software_Type>;
@@ -15440,6 +17263,7 @@ export type Mutation_Root = {
   insertCliToken?: Maybe<CliTokens>;
   /** insert data into the table: "cli_tokens" */
   insertCliTokens?: Maybe<CliTokens_Mutation_Response>;
+  /** Initialize settings, platform configuration and secrets for a new project. */
   insertConfig: ConfigInsertConfigResponse;
   /** insert a single row into the table: "deployments" */
   insertDeployment?: Maybe<Deployments>;
@@ -15465,6 +17289,18 @@ export type Mutation_Root = {
   insertGithubRepositories?: Maybe<GithubRepositories_Mutation_Response>;
   /** insert a single row into the table: "github_repositories" */
   insertGithubRepository?: Maybe<GithubRepositories>;
+  /** insert a single row into the table: "mcp_sessions" */
+  insertMcpSession?: Maybe<McpSessions>;
+  /** insert a single row into the table: "mcp_session_apps" */
+  insertMcpSessionApp?: Maybe<McpSessionApps>;
+  /** insert data into the table: "mcp_session_apps" */
+  insertMcpSessionApps?: Maybe<McpSessionApps_Mutation_Response>;
+  /** insert a single row into the table: "mcp_session_organizations" */
+  insertMcpSessionOrganization?: Maybe<McpSessionOrganizations>;
+  /** insert data into the table: "mcp_session_organizations" */
+  insertMcpSessionOrganizations?: Maybe<McpSessionOrganizations_Mutation_Response>;
+  /** insert data into the table: "mcp_sessions" */
+  insertMcpSessions?: Maybe<McpSessions_Mutation_Response>;
   /** insert a single row into the table: "organizations" */
   insertOrganization?: Maybe<Organizations>;
   /** insert a single row into the table: "organization_members" */
@@ -15495,9 +17331,18 @@ export type Mutation_Root = {
   insertRegionsAllowedOrganizations?: Maybe<Regions_Allowed_Organization_Mutation_Response>;
   /** insert a single row into the table: "run_service" */
   insertRunService?: Maybe<Run_Service>;
+  /**
+   * Create a Run service on a live project. Choose a unique service name and provide its
+   * container image. Save serviceID for configuration changes. For logs, pass the service name
+   * from getServiceLabelValues to the service filter of logs.
+   */
   insertRunServiceConfig: InsertRunServiceConfigResponse;
   /** insert data into the table: "run_service" */
   insertRunServices?: Maybe<Run_Service_Mutation_Response>;
+  /**
+   * Add a named project secret. Reference it as {{ secrets.NAME }} in configuration. Pass sensitive
+   * values as variables; do not log the response.
+   */
   insertSecret: ConfigEnvironmentVariable;
   /** insert a single row into the table: "software_type" */
   insertSoftwareType?: Maybe<Software_Type>;
@@ -15613,22 +17458,58 @@ export type Mutation_Root = {
   insert_sla_level_one?: Maybe<Sla_Level>;
   /** execute VOLATILE function "organization_member_invite_accept" which returns "organization_members" */
   organizationMemberInviteAccept: Array<Organization_Members>;
+  /** Request pauses for inactive free projects under the platform inactivity policy. */
   pauseInactiveApps: Array<Scalars['String']>;
+  /** Apply the free usage policy to over-limit organizations and their projects. */
   pauseOrganizationsExceedUsage: Array<Scalars['String']>;
+  /**
+   * Replace the entire project configuration. Omitted settings can reset to defaults. Use
+   * updateConfig for partial edits.
+   */
   replaceConfig: ConfigConfig;
+  /**
+   * Replace the entire project configuration from a JSON string, not a patch. Read configRawJSON
+   * with resolve: false first to preserve secret references. Omitted settings can reset to defaults.
+   */
   replaceConfigRawJSON: Scalars['String'];
+  /**
+   * Replace all settings for a Run service. Omitting a resources.storage entry can delete the
+   * volume and its data. Use updateRunServiceConfig to keep unspecified fields.
+   */
   replaceRunServiceConfig: ConfigRunServiceConfig;
+  /**
+   * Rotate the project database password. Update connection strings that use the old password. Pass
+   * the secret as a variable and do not log it.
+   */
   resetPostgresPassword: Scalars['Boolean'];
+  /**
+   * This replaces data in the target database. Back up the target before proceeding.
+   * Schedules a logical restore of the application database from `backupID`, a
+   * completed backup of `fromAppID` when set, otherwise of `appID`.
+   * Returns `true` once the restore is accepted, not when it finishes. Progress
+   * and the outcome are reported through the app state (Restoring, then Live or
+   * Errored). A restore or backup already running for the app is rejected.
+   */
   restoreApplicationDatabase: Scalars['Boolean'];
   /**
-   * Triggers a restore of the application database with PiTR
-   * If `baseBackupName` is not provided, we will attempt to determine the base backup
-   * by using the newest backup that is older than `recoveryTarget`
+   * Restore the target database to recoveryTarget using point-in-time recovery. This replaces
+   * data. For a different source, set fromAppID. The source must have PiTR enabled and share the
+   * target's organization, region and PostgreSQL version. Choose baseBackupName from
+   * getPiTRBaseBackups on the source (fromAppID), not the target. Omit it to select the latest
+   * backup at or before recoveryTarget. A true result means scheduled, not completed. Follow the
+   * target's appStates.
    */
   restoreApplicationDatabasePiTR: Scalars['Boolean'];
+  /**
+   * Send the email for an existing organization invitation. Creating the invitation triggers this
+   * automatically.
+   */
   sendEmailInvite: Scalars['Boolean'];
+  /** Notify an organization of a change from oldStatus to newStatus. */
   sendEmailOrganizationStatusChange: Scalars['Boolean'];
+  /** Notify an organization that it reached a usage threshold. */
   sendEmailOrganizationThreshold: Scalars['Boolean'];
+  /** Send a platform email with the specified template and model. */
   sendEmailTemplate: Scalars['Boolean'];
   /** update single row of the table: "announcements_read" */
   updateAnnouncementRead?: Maybe<Announcements_Read>;
@@ -15720,6 +17601,12 @@ export type Mutation_Root = {
   updateCliToken?: Maybe<CliTokens>;
   /** update data of the table: "cli_tokens" */
   updateCliTokens?: Maybe<CliTokens_Mutation_Response>;
+  /**
+   * Read config with resolve: false before patching. Nested objects merge and omitted fields
+   * keep their values. Each supplied list replaces the whole list: include every item to keep.
+   * Explicit null clears an optional setting so its default can apply. The result must validate.
+   * Changes can redeploy services and incur charges.
+   */
   updateConfig: ConfigConfig;
   /** update single row of the table: "deployments" */
   updateDeployment?: Maybe<Deployments>;
@@ -15753,6 +17640,18 @@ export type Mutation_Root = {
   updateManySoftwareType?: Maybe<Array<Maybe<Software_Type_Mutation_Response>>>;
   /** update multiples rows of table: "software_versions" */
   updateManySoftwareVersions?: Maybe<Array<Maybe<Software_Versions_Mutation_Response>>>;
+  /** update single row of the table: "mcp_sessions" */
+  updateMcpSession?: Maybe<McpSessions>;
+  /** update single row of the table: "mcp_session_apps" */
+  updateMcpSessionApp?: Maybe<McpSessionApps>;
+  /** update data of the table: "mcp_session_apps" */
+  updateMcpSessionApps?: Maybe<McpSessionApps_Mutation_Response>;
+  /** update single row of the table: "mcp_session_organizations" */
+  updateMcpSessionOrganization?: Maybe<McpSessionOrganizations>;
+  /** update data of the table: "mcp_session_organizations" */
+  updateMcpSessionOrganizations?: Maybe<McpSessionOrganizations_Mutation_Response>;
+  /** update data of the table: "mcp_sessions" */
+  updateMcpSessions?: Maybe<McpSessions_Mutation_Response>;
   /** update single row of the table: "organizations" */
   updateOrganization?: Maybe<Organizations>;
   /** update single row of the table: "organization_members" */
@@ -15793,9 +17692,19 @@ export type Mutation_Root = {
   updateRegionsAllowedOrganizationsMany?: Maybe<Array<Maybe<Regions_Allowed_Organization_Mutation_Response>>>;
   /** update single row of the table: "run_service" */
   updateRunService?: Maybe<Run_Service>;
+  /**
+   * Read runServiceConfig with resolve: false before patching. Nested objects merge and omitted
+   * fields keep their values. Each supplied list replaces the whole list: include every item to
+   * keep. Explicit null clears an optional setting so its default can apply. Removing a
+   * resources.storage entry can delete the volume and its data. Changes can restart the service.
+   */
   updateRunServiceConfig: ConfigRunServiceConfig;
   /** update data of the table: "run_service" */
   updateRunServices?: Maybe<Run_Service_Mutation_Response>;
+  /**
+   * Rotate an existing secret by name. Project and Run service settings must still validate after
+   * substitution. Do not log the returned value.
+   */
   updateSecret: ConfigEnvironmentVariable;
   /** update single row of the table: "software_type" */
   updateSoftwareType?: Maybe<Software_Type>;
@@ -15857,6 +17766,7 @@ export type Mutation_Root = {
   updateSupportTickets?: Maybe<SupportTickets_Mutation_Response>;
   /** update multiples rows of table: "support.tickets" */
   updateSupportTicketsMany?: Maybe<Array<Maybe<SupportTickets_Mutation_Response>>>;
+  /** Patch platform-managed settings. User service settings belong in updateConfig. */
   updateSystemConfig: ConfigSystemConfig;
   /** update single row of the table: "auth.users" */
   updateUser?: Maybe<Users>;
@@ -15964,6 +17874,12 @@ export type Mutation_Root = {
   update_githubAppInstallations_many?: Maybe<Array<Maybe<GithubAppInstallations_Mutation_Response>>>;
   /** update multiples rows of table: "github_repositories" */
   update_githubRepositories_many?: Maybe<Array<Maybe<GithubRepositories_Mutation_Response>>>;
+  /** update multiples rows of table: "mcp_session_apps" */
+  update_mcpSessionApps_many?: Maybe<Array<Maybe<McpSessionApps_Mutation_Response>>>;
+  /** update multiples rows of table: "mcp_session_organizations" */
+  update_mcpSessionOrganizations_many?: Maybe<Array<Maybe<McpSessionOrganizations_Mutation_Response>>>;
+  /** update multiples rows of table: "mcp_sessions" */
+  update_mcpSessions_many?: Maybe<Array<Maybe<McpSessions_Mutation_Response>>>;
   /** update data of the table: "organization_costs_thresholds" */
   update_organization_costs_thresholds?: Maybe<Organization_Costs_Thresholds_Mutation_Response>;
   /** update single row of the table: "organization_costs_thresholds" */
@@ -16478,6 +18394,47 @@ export type Mutation_RootDeleteGithubRepositoriesArgs = {
 /** mutation root */
 export type Mutation_RootDeleteGithubRepositoryArgs = {
   id: Scalars['uuid'];
+};
+
+
+/** mutation root */
+export type Mutation_RootDeleteMcpSessionArgs = {
+  sessionID: Scalars['uuid'];
+  userID: Scalars['uuid'];
+};
+
+
+/** mutation root */
+export type Mutation_RootDeleteMcpSessionAppArgs = {
+  appID: Scalars['uuid'];
+  sessionID: Scalars['uuid'];
+  userID: Scalars['uuid'];
+};
+
+
+/** mutation root */
+export type Mutation_RootDeleteMcpSessionAppsArgs = {
+  where: McpSessionApps_Bool_Exp;
+};
+
+
+/** mutation root */
+export type Mutation_RootDeleteMcpSessionOrganizationArgs = {
+  organizationID: Scalars['uuid'];
+  sessionID: Scalars['uuid'];
+  userID: Scalars['uuid'];
+};
+
+
+/** mutation root */
+export type Mutation_RootDeleteMcpSessionOrganizationsArgs = {
+  where: McpSessionOrganizations_Bool_Exp;
+};
+
+
+/** mutation root */
+export type Mutation_RootDeleteMcpSessionsArgs = {
+  where: McpSessions_Bool_Exp;
 };
 
 
@@ -17326,6 +19283,48 @@ export type Mutation_RootInsertGithubRepositoriesArgs = {
 export type Mutation_RootInsertGithubRepositoryArgs = {
   object: GithubRepositories_Insert_Input;
   on_conflict?: InputMaybe<GithubRepositories_On_Conflict>;
+};
+
+
+/** mutation root */
+export type Mutation_RootInsertMcpSessionArgs = {
+  object: McpSessions_Insert_Input;
+  on_conflict?: InputMaybe<McpSessions_On_Conflict>;
+};
+
+
+/** mutation root */
+export type Mutation_RootInsertMcpSessionAppArgs = {
+  object: McpSessionApps_Insert_Input;
+  on_conflict?: InputMaybe<McpSessionApps_On_Conflict>;
+};
+
+
+/** mutation root */
+export type Mutation_RootInsertMcpSessionAppsArgs = {
+  objects: Array<McpSessionApps_Insert_Input>;
+  on_conflict?: InputMaybe<McpSessionApps_On_Conflict>;
+};
+
+
+/** mutation root */
+export type Mutation_RootInsertMcpSessionOrganizationArgs = {
+  object: McpSessionOrganizations_Insert_Input;
+  on_conflict?: InputMaybe<McpSessionOrganizations_On_Conflict>;
+};
+
+
+/** mutation root */
+export type Mutation_RootInsertMcpSessionOrganizationsArgs = {
+  objects: Array<McpSessionOrganizations_Insert_Input>;
+  on_conflict?: InputMaybe<McpSessionOrganizations_On_Conflict>;
+};
+
+
+/** mutation root */
+export type Mutation_RootInsertMcpSessionsArgs = {
+  objects: Array<McpSessions_Insert_Input>;
+  on_conflict?: InputMaybe<McpSessions_On_Conflict>;
 };
 
 
@@ -18446,6 +20445,48 @@ export type Mutation_RootUpdateManySoftwareVersionsArgs = {
 
 
 /** mutation root */
+export type Mutation_RootUpdateMcpSessionArgs = {
+  _set?: InputMaybe<McpSessions_Set_Input>;
+  pk_columns: McpSessions_Pk_Columns_Input;
+};
+
+
+/** mutation root */
+export type Mutation_RootUpdateMcpSessionAppArgs = {
+  _set?: InputMaybe<McpSessionApps_Set_Input>;
+  pk_columns: McpSessionApps_Pk_Columns_Input;
+};
+
+
+/** mutation root */
+export type Mutation_RootUpdateMcpSessionAppsArgs = {
+  _set?: InputMaybe<McpSessionApps_Set_Input>;
+  where: McpSessionApps_Bool_Exp;
+};
+
+
+/** mutation root */
+export type Mutation_RootUpdateMcpSessionOrganizationArgs = {
+  _set?: InputMaybe<McpSessionOrganizations_Set_Input>;
+  pk_columns: McpSessionOrganizations_Pk_Columns_Input;
+};
+
+
+/** mutation root */
+export type Mutation_RootUpdateMcpSessionOrganizationsArgs = {
+  _set?: InputMaybe<McpSessionOrganizations_Set_Input>;
+  where: McpSessionOrganizations_Bool_Exp;
+};
+
+
+/** mutation root */
+export type Mutation_RootUpdateMcpSessionsArgs = {
+  _set?: InputMaybe<McpSessions_Set_Input>;
+  where: McpSessions_Bool_Exp;
+};
+
+
+/** mutation root */
 export type Mutation_RootUpdateOrganizationArgs = {
   _inc?: InputMaybe<Organizations_Inc_Input>;
   _set?: InputMaybe<Organizations_Set_Input>;
@@ -19192,6 +21233,24 @@ export type Mutation_RootUpdate_GithubRepositories_ManyArgs = {
 
 
 /** mutation root */
+export type Mutation_RootUpdate_McpSessionApps_ManyArgs = {
+  updates: Array<McpSessionApps_Updates>;
+};
+
+
+/** mutation root */
+export type Mutation_RootUpdate_McpSessionOrganizations_ManyArgs = {
+  updates: Array<McpSessionOrganizations_Updates>;
+};
+
+
+/** mutation root */
+export type Mutation_RootUpdate_McpSessions_ManyArgs = {
+  updates: Array<McpSessions_Updates>;
+};
+
+
+/** mutation root */
 export type Mutation_RootUpdate_Organization_Costs_ThresholdsArgs = {
   _set?: InputMaybe<Organization_Costs_Thresholds_Set_Input>;
   where: Organization_Costs_Thresholds_Bool_Exp;
@@ -19386,7 +21445,7 @@ export type OrganizationMemberInviteAccept_Args = {
   id?: InputMaybe<Scalars['uuid']>;
 };
 
-/** columns and relationships of "organization_costs_thresholds" */
+/** Cost notification thresholds, not a hard cap on charges. */
 export type Organization_Costs_Thresholds = {
   __typename?: 'organization_costs_thresholds';
   comment?: Maybe<Scalars['String']>;
@@ -19540,7 +21599,7 @@ export type Organization_Costs_Thresholds_Updates = {
   where: Organization_Costs_Thresholds_Bool_Exp;
 };
 
-/** columns and relationships of "organization_member_invites" */
+/** Pending invitations do not grant access. A paid organization admin uses insertOrganizationMemberInvite with organizationID, email and role. The recipient accepts with organizationMemberInviteAccept(args: {id: $inviteID}) using the invited email. Delete the invitation to decline or cancel. */
 export type Organization_Member_Invites = {
   __typename?: 'organization_member_invites';
   createdAt: Scalars['timestamptz'];
@@ -19775,13 +21834,14 @@ export type Organization_Member_Invites_Updates = {
   where: Organization_Member_Invites_Bool_Exp;
 };
 
-/** columns and relationships of "organization_members" */
+/** Current organization memberships. Where available, use updateOrganizationMember to change a role or deleteOrganizationMember to remove a member. Paid organizations must keep an administrator. Removing the last member of a Starter organization deletes the organization and its projects. */
 export type Organization_Members = {
   __typename?: 'organization_members';
   createdAt: Scalars['timestamptz'];
   id: Scalars['uuid'];
   /** An object relationship */
   organization: Organizations;
+  /** Organization UUID. The GraphQL field is spelled organizatonID on membership records. */
   organizatonID: Scalars['uuid'];
   role: Organization_Members_Role_Enum;
   updatedAt: Scalars['timestamptz'];
@@ -19865,6 +21925,7 @@ export type Organization_Members_Insert_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
   organization?: InputMaybe<Organizations_Obj_Rel_Insert_Input>;
+  /** Organization UUID. The GraphQL field is spelled organizatonID on membership records. */
   organizatonID?: InputMaybe<Scalars['uuid']>;
   role?: InputMaybe<Organization_Members_Role_Enum>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
@@ -19877,6 +21938,7 @@ export type Organization_Members_Max_Fields = {
   __typename?: 'organization_members_max_fields';
   createdAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
+  /** Organization UUID. The GraphQL field is spelled organizatonID on membership records. */
   organizatonID?: Maybe<Scalars['uuid']>;
   updatedAt?: Maybe<Scalars['timestamptz']>;
   userID?: Maybe<Scalars['uuid']>;
@@ -19886,6 +21948,7 @@ export type Organization_Members_Max_Fields = {
 export type Organization_Members_Max_Order_By = {
   createdAt?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
+  /** Organization UUID. The GraphQL field is spelled organizatonID on membership records. */
   organizatonID?: InputMaybe<Order_By>;
   updatedAt?: InputMaybe<Order_By>;
   userID?: InputMaybe<Order_By>;
@@ -19896,6 +21959,7 @@ export type Organization_Members_Min_Fields = {
   __typename?: 'organization_members_min_fields';
   createdAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
+  /** Organization UUID. The GraphQL field is spelled organizatonID on membership records. */
   organizatonID?: Maybe<Scalars['uuid']>;
   updatedAt?: Maybe<Scalars['timestamptz']>;
   userID?: Maybe<Scalars['uuid']>;
@@ -19905,6 +21969,7 @@ export type Organization_Members_Min_Fields = {
 export type Organization_Members_Min_Order_By = {
   createdAt?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
+  /** Organization UUID. The GraphQL field is spelled organizatonID on membership records. */
   organizatonID?: InputMaybe<Order_By>;
   updatedAt?: InputMaybe<Order_By>;
   userID?: InputMaybe<Order_By>;
@@ -19943,7 +22008,7 @@ export type Organization_Members_Pk_Columns_Input = {
   id: Scalars['uuid'];
 };
 
-/** columns and relationships of "organization_members_role" */
+/** Organization membership role, distinct from the GraphQL role used to make requests. */
 export type Organization_Members_Role = {
   __typename?: 'organization_members_role';
   comment: Scalars['String'];
@@ -20113,6 +22178,7 @@ export enum Organization_Members_Select_Column {
 export type Organization_Members_Set_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Organization UUID. The GraphQL field is spelled organizatonID on membership records. */
   organizatonID?: InputMaybe<Scalars['uuid']>;
   role?: InputMaybe<Organization_Members_Role_Enum>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
@@ -20131,6 +22197,7 @@ export type Organization_Members_Stream_Cursor_Input = {
 export type Organization_Members_Stream_Cursor_Value_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Organization UUID. The GraphQL field is spelled organizatonID on membership records. */
   organizatonID?: InputMaybe<Scalars['uuid']>;
   role?: InputMaybe<Organization_Members_Role_Enum>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
@@ -20160,7 +22227,7 @@ export type Organization_Members_Updates = {
   where: Organization_Members_Bool_Exp;
 };
 
-/** columns and relationships of "organization_new_request" */
+/** Pending checkout for organization creation or upgrade. Pass the session ID to billingPostOrganizationRequest to check progress. */
 export type Organization_New_Request = {
   __typename?: 'organization_new_request';
   createdAt: Scalars['timestamptz'];
@@ -20366,7 +22433,7 @@ export type Organization_New_Request_Updates = {
   where: Organization_New_Request_Bool_Exp;
 };
 
-/** columns and relationships of "organization_status" */
+/** Organization restrictions affect all its projects; this is not project lifecycle status. */
 export type Organization_Status = {
   __typename?: 'organization_status';
   comment: Scalars['String'];
@@ -20522,7 +22589,7 @@ export type Organization_Status_Updates = {
   where: Organization_Status_Bool_Exp;
 };
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type Organizations = {
   __typename?: 'organizations';
   /** An array relationship */
@@ -20547,8 +22614,10 @@ export type Organizations = {
   name: Scalars['String'];
   /** An object relationship */
   plan: Plans;
+  /** Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization. */
   planID: Scalars['uuid'];
   slug: Scalars['String'];
+  /** Organization-wide operating status. Restrictions can prevent project creation, transfer or resume. */
   status: Organization_Status_Enum;
   status_comment?: Maybe<Scalars['String']>;
   stripeCustomerID?: Maybe<Scalars['String']>;
@@ -20558,7 +22627,7 @@ export type Organizations = {
 };
 
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type OrganizationsAllowedPrivateRegionsArgs = {
   distinct_on?: InputMaybe<Array<Regions_Allowed_Organization_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -20568,7 +22637,7 @@ export type OrganizationsAllowedPrivateRegionsArgs = {
 };
 
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type OrganizationsAllowedPrivateRegions_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Regions_Allowed_Organization_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -20578,7 +22647,7 @@ export type OrganizationsAllowedPrivateRegions_AggregateArgs = {
 };
 
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type OrganizationsAppsArgs = {
   distinct_on?: InputMaybe<Array<Apps_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -20588,7 +22657,7 @@ export type OrganizationsAppsArgs = {
 };
 
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type OrganizationsApps_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Apps_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -20598,7 +22667,7 @@ export type OrganizationsApps_AggregateArgs = {
 };
 
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type OrganizationsInvitesArgs = {
   distinct_on?: InputMaybe<Array<Organization_Member_Invites_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -20608,7 +22677,7 @@ export type OrganizationsInvitesArgs = {
 };
 
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type OrganizationsInvites_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Organization_Member_Invites_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -20618,7 +22687,7 @@ export type OrganizationsInvites_AggregateArgs = {
 };
 
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type OrganizationsMembersArgs = {
   distinct_on?: InputMaybe<Array<Organization_Members_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -20628,7 +22697,7 @@ export type OrganizationsMembersArgs = {
 };
 
 
-/** columns and relationships of "organizations" */
+/** Organization that owns projects and manages membership and billing. Use its UUID, not the dashboard slug, as organizationID. Check the plan for shared limits and members for access. Where available, create an organization with billingCreateOrganizationRequest. */
 export type OrganizationsMembers_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Organization_Members_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -20763,8 +22832,10 @@ export type Organizations_Insert_Input = {
   members?: InputMaybe<Organization_Members_Arr_Rel_Insert_Input>;
   name?: InputMaybe<Scalars['String']>;
   plan?: InputMaybe<Plans_Obj_Rel_Insert_Input>;
+  /** Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization. */
   planID?: InputMaybe<Scalars['uuid']>;
   slug?: InputMaybe<Scalars['String']>;
+  /** Organization-wide operating status. Restrictions can prevent project creation, transfer or resume. */
   status?: InputMaybe<Organization_Status_Enum>;
   status_comment?: InputMaybe<Scalars['String']>;
   stripeCustomerID?: InputMaybe<Scalars['String']>;
@@ -20779,6 +22850,7 @@ export type Organizations_Max_Fields = {
   createdAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
   name?: Maybe<Scalars['String']>;
+  /** Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization. */
   planID?: Maybe<Scalars['uuid']>;
   slug?: Maybe<Scalars['String']>;
   status_comment?: Maybe<Scalars['String']>;
@@ -20793,6 +22865,7 @@ export type Organizations_Max_Order_By = {
   createdAt?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
   name?: InputMaybe<Order_By>;
+  /** Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization. */
   planID?: InputMaybe<Order_By>;
   slug?: InputMaybe<Order_By>;
   status_comment?: InputMaybe<Order_By>;
@@ -20808,6 +22881,7 @@ export type Organizations_Min_Fields = {
   createdAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
   name?: Maybe<Scalars['String']>;
+  /** Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization. */
   planID?: Maybe<Scalars['uuid']>;
   slug?: Maybe<Scalars['String']>;
   status_comment?: Maybe<Scalars['String']>;
@@ -20822,6 +22896,7 @@ export type Organizations_Min_Order_By = {
   createdAt?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
   name?: InputMaybe<Order_By>;
+  /** Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization. */
   planID?: InputMaybe<Order_By>;
   slug?: InputMaybe<Order_By>;
   status_comment?: InputMaybe<Order_By>;
@@ -20914,8 +22989,10 @@ export type Organizations_Set_Input = {
   current_threshold?: InputMaybe<Organization_Costs_Thresholds_Enum>;
   id?: InputMaybe<Scalars['uuid']>;
   name?: InputMaybe<Scalars['String']>;
+  /** Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization. */
   planID?: InputMaybe<Scalars['uuid']>;
   slug?: InputMaybe<Scalars['String']>;
+  /** Organization-wide operating status. Restrictions can prevent project creation, transfer or resume. */
   status?: InputMaybe<Organization_Status_Enum>;
   status_comment?: InputMaybe<Scalars['String']>;
   stripeCustomerID?: InputMaybe<Scalars['String']>;
@@ -20971,8 +23048,10 @@ export type Organizations_Stream_Cursor_Value_Input = {
   current_threshold?: InputMaybe<Organization_Costs_Thresholds_Enum>;
   id?: InputMaybe<Scalars['uuid']>;
   name?: InputMaybe<Scalars['String']>;
+  /** Current plan. Where available, organization admins use billingChangeOrganizationPlan for paid plans or billingUpgradeFreeOrganization to start checkout for a free organization. */
   planID?: InputMaybe<Scalars['uuid']>;
   slug?: InputMaybe<Scalars['String']>;
+  /** Organization-wide operating status. Restrictions can prevent project creation, transfer or resume. */
   status?: InputMaybe<Organization_Status_Enum>;
   status_comment?: InputMaybe<Scalars['String']>;
   stripeCustomerID?: InputMaybe<Scalars['String']>;
@@ -21062,7 +23141,7 @@ export type Organizations_Variance_Order_By = {
   threshold?: InputMaybe<Order_By>;
 };
 
-/** columns and relationships of "pipeline_run_status" */
+/** Execution state of a pipeline run, not the lifecycle state of its project. */
 export type PipelineRunStatus = {
   __typename?: 'pipelineRunStatus';
   comment?: Maybe<Scalars['String']>;
@@ -21218,7 +23297,7 @@ export type PipelineRunStatus_Updates = {
   where: PipelineRunStatus_Bool_Exp;
 };
 
-/** columns and relationships of "pipeline_runs" */
+/** Deployment and branch automation jobs. Order by createdAt descending for recent runs. Follow status and fetch getPipelineRunLogs with the project and run IDs. Where available, use insertPipelineRun for a backend build. */
 export type PipelineRuns = {
   __typename?: 'pipelineRuns';
   /** An object relationship */
@@ -21227,29 +23306,31 @@ export type PipelineRuns = {
   createdAt: Scalars['timestamptz'];
   endedAt?: Maybe<Scalars['timestamptz']>;
   id: Scalars['uuid'];
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input: Scalars['jsonb'];
   metadata?: Maybe<Scalars['jsonb']>;
   name: Scalars['String'];
   startedAt?: Maybe<Scalars['timestamptz']>;
   status: PipelineRunStatus_Enum;
+  /** Progress details within the current pipeline status. */
   substatus?: Maybe<Scalars['jsonb']>;
   updatedAt: Scalars['timestamptz'];
 };
 
 
-/** columns and relationships of "pipeline_runs" */
+/** Deployment and branch automation jobs. Order by createdAt descending for recent runs. Follow status and fetch getPipelineRunLogs with the project and run IDs. Where available, use insertPipelineRun for a backend build. */
 export type PipelineRunsInputArgs = {
   path?: InputMaybe<Scalars['String']>;
 };
 
 
-/** columns and relationships of "pipeline_runs" */
+/** Deployment and branch automation jobs. Order by createdAt descending for recent runs. Follow status and fetch getPipelineRunLogs with the project and run IDs. Where available, use insertPipelineRun for a backend build. */
 export type PipelineRunsMetadataArgs = {
   path?: InputMaybe<Scalars['String']>;
 };
 
 
-/** columns and relationships of "pipeline_runs" */
+/** Deployment and branch automation jobs. Order by createdAt descending for recent runs. Follow status and fetch getPipelineRunLogs with the project and run IDs. Where available, use insertPipelineRun for a backend build. */
 export type PipelineRunsSubstatusArgs = {
   path?: InputMaybe<Scalars['String']>;
 };
@@ -21296,8 +23377,10 @@ export type PipelineRuns_Aggregate_Order_By = {
 
 /** append existing jsonb value of filtered columns with new jsonb value */
 export type PipelineRuns_Append_Input = {
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input?: InputMaybe<Scalars['jsonb']>;
   metadata?: InputMaybe<Scalars['jsonb']>;
+  /** Progress details within the current pipeline status. */
   substatus?: InputMaybe<Scalars['jsonb']>;
 };
 
@@ -21335,22 +23418,28 @@ export enum PipelineRuns_Constraint {
 
 /** delete the field or element with specified path (for JSON arrays, negative integers count from the end) */
 export type PipelineRuns_Delete_At_Path_Input = {
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input?: InputMaybe<Array<Scalars['String']>>;
   metadata?: InputMaybe<Array<Scalars['String']>>;
+  /** Progress details within the current pipeline status. */
   substatus?: InputMaybe<Array<Scalars['String']>>;
 };
 
 /** delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array */
 export type PipelineRuns_Delete_Elem_Input = {
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input?: InputMaybe<Scalars['Int']>;
   metadata?: InputMaybe<Scalars['Int']>;
+  /** Progress details within the current pipeline status. */
   substatus?: InputMaybe<Scalars['Int']>;
 };
 
 /** delete key/value pair or string element. key/value pairs are matched based on their key value */
 export type PipelineRuns_Delete_Key_Input = {
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input?: InputMaybe<Scalars['String']>;
   metadata?: InputMaybe<Scalars['String']>;
+  /** Progress details within the current pipeline status. */
   substatus?: InputMaybe<Scalars['String']>;
 };
 
@@ -21360,10 +23449,12 @@ export type PipelineRuns_Insert_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   endedAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input?: InputMaybe<Scalars['jsonb']>;
   metadata?: InputMaybe<Scalars['jsonb']>;
   startedAt?: InputMaybe<Scalars['timestamptz']>;
   status?: InputMaybe<PipelineRunStatus_Enum>;
+  /** Progress details within the current pipeline status. */
   substatus?: InputMaybe<Scalars['jsonb']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -21453,8 +23544,10 @@ export type PipelineRuns_Pk_Columns_Input = {
 
 /** prepend existing jsonb value of filtered columns with new jsonb value */
 export type PipelineRuns_Prepend_Input = {
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input?: InputMaybe<Scalars['jsonb']>;
   metadata?: InputMaybe<Scalars['jsonb']>;
+  /** Progress details within the current pipeline status. */
   substatus?: InputMaybe<Scalars['jsonb']>;
 };
 
@@ -21489,10 +23582,12 @@ export type PipelineRuns_Set_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   endedAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input?: InputMaybe<Scalars['jsonb']>;
   metadata?: InputMaybe<Scalars['jsonb']>;
   startedAt?: InputMaybe<Scalars['timestamptz']>;
   status?: InputMaybe<PipelineRunStatus_Enum>;
+  /** Progress details within the current pipeline status. */
   substatus?: InputMaybe<Scalars['jsonb']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -21511,11 +23606,13 @@ export type PipelineRuns_Stream_Cursor_Value_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   endedAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Manual deployment input is JSON with name: nhost-backend-build, app_id: the project UUID and commit_sha: the Git commit to build. Keys use snake_case. */
   input?: InputMaybe<Scalars['jsonb']>;
   metadata?: InputMaybe<Scalars['jsonb']>;
   name?: InputMaybe<Scalars['String']>;
   startedAt?: InputMaybe<Scalars['timestamptz']>;
   status?: InputMaybe<PipelineRunStatus_Enum>;
+  /** Progress details within the current pipeline status. */
   substatus?: InputMaybe<Scalars['jsonb']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -21559,7 +23656,7 @@ export type PipelineRuns_Updates = {
   where: PipelineRuns_Bool_Exp;
 };
 
-/** columns and relationships of "plans" */
+/** Organization subscription plans and project entitlements. Pick a current public plan ID for checkout. A deprecated plan can still apply to existing organizations. */
 export type Plans = {
   __typename?: 'plans';
   createdAt: Scalars['timestamptz'];
@@ -21570,7 +23667,7 @@ export type Plans = {
   featureCustomDomainsEnabled: Scalars['Boolean'];
   featureCustomEmailTemplatesEnabled: Scalars['Boolean'];
   featureCustomResources: Scalars['Boolean'];
-  /** Weather or not to deploy email templates for git deployments */
+  /** Whether deployments can publish custom email templates. */
   featureDeployEmailTemplates: Scalars['Boolean'];
   /** Function execution timeout in seconds */
   featureFunctionExecutionTimeout: Scalars['Int'];
@@ -21580,6 +23677,7 @@ export type Plans = {
   featureMaxNumberOfFunctionsPerDeployment: Scalars['Int'];
   id: Scalars['uuid'];
   isDefault: Scalars['Boolean'];
+  /** Free organizations can request at most one live project at a time. */
   isFree: Scalars['Boolean'];
   isPublic: Scalars['Boolean'];
   name: Scalars['String'];
@@ -21598,12 +23696,13 @@ export type Plans = {
   stripePriceIDPersistentVolumesGB: Scalars['String'];
   stripePriceId: Scalars['String'];
   stripe_price_id_pitr: Scalars['String'];
+  /** Ticket severities available to this organization. Match values to supportSeverities before submitting. */
   supportAllowedSeverities: Array<Scalars['String']>;
   upatedAt: Scalars['timestamptz'];
 };
 
 
-/** columns and relationships of "plans" */
+/** Organization subscription plans and project entitlements. Pick a current public plan ID for checkout. A deprecated plan can still apply to existing organizations. */
 export type PlansOrganizationsArgs = {
   distinct_on?: InputMaybe<Array<Organizations_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -21613,7 +23712,7 @@ export type PlansOrganizationsArgs = {
 };
 
 
-/** columns and relationships of "plans" */
+/** Organization subscription plans and project entitlements. Pick a current public plan ID for checkout. A deprecated plan can still apply to existing organizations. */
 export type PlansOrganizations_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Organizations_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -21735,7 +23834,7 @@ export type Plans_Insert_Input = {
   featureCustomDomainsEnabled?: InputMaybe<Scalars['Boolean']>;
   featureCustomEmailTemplatesEnabled?: InputMaybe<Scalars['Boolean']>;
   featureCustomResources?: InputMaybe<Scalars['Boolean']>;
-  /** Weather or not to deploy email templates for git deployments */
+  /** Whether deployments can publish custom email templates. */
   featureDeployEmailTemplates?: InputMaybe<Scalars['Boolean']>;
   /** Function execution timeout in seconds */
   featureFunctionExecutionTimeout?: InputMaybe<Scalars['Int']>;
@@ -21745,6 +23844,7 @@ export type Plans_Insert_Input = {
   featureMaxNumberOfFunctionsPerDeployment?: InputMaybe<Scalars['Int']>;
   id?: InputMaybe<Scalars['uuid']>;
   isDefault?: InputMaybe<Scalars['Boolean']>;
+  /** Free organizations can request at most one live project at a time. */
   isFree?: InputMaybe<Scalars['Boolean']>;
   isPublic?: InputMaybe<Scalars['Boolean']>;
   name?: InputMaybe<Scalars['String']>;
@@ -21760,6 +23860,7 @@ export type Plans_Insert_Input = {
   stripePriceIDPersistentVolumesGB?: InputMaybe<Scalars['String']>;
   stripePriceId?: InputMaybe<Scalars['String']>;
   stripe_price_id_pitr?: InputMaybe<Scalars['String']>;
+  /** Ticket severities available to this organization. Match values to supportSeverities before submitting. */
   supportAllowedSeverities?: InputMaybe<Array<Scalars['String']>>;
   upatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -21787,6 +23888,7 @@ export type Plans_Max_Fields = {
   stripePriceIDPersistentVolumesGB?: Maybe<Scalars['String']>;
   stripePriceId?: Maybe<Scalars['String']>;
   stripe_price_id_pitr?: Maybe<Scalars['String']>;
+  /** Ticket severities available to this organization. Match values to supportSeverities before submitting. */
   supportAllowedSeverities?: Maybe<Array<Scalars['String']>>;
   upatedAt?: Maybe<Scalars['timestamptz']>;
 };
@@ -21814,6 +23916,7 @@ export type Plans_Min_Fields = {
   stripePriceIDPersistentVolumesGB?: Maybe<Scalars['String']>;
   stripePriceId?: Maybe<Scalars['String']>;
   stripe_price_id_pitr?: Maybe<Scalars['String']>;
+  /** Ticket severities available to this organization. Match values to supportSeverities before submitting. */
   supportAllowedSeverities?: Maybe<Array<Scalars['String']>>;
   upatedAt?: Maybe<Scalars['timestamptz']>;
 };
@@ -21958,7 +24061,7 @@ export type Plans_Set_Input = {
   featureCustomDomainsEnabled?: InputMaybe<Scalars['Boolean']>;
   featureCustomEmailTemplatesEnabled?: InputMaybe<Scalars['Boolean']>;
   featureCustomResources?: InputMaybe<Scalars['Boolean']>;
-  /** Weather or not to deploy email templates for git deployments */
+  /** Whether deployments can publish custom email templates. */
   featureDeployEmailTemplates?: InputMaybe<Scalars['Boolean']>;
   /** Function execution timeout in seconds */
   featureFunctionExecutionTimeout?: InputMaybe<Scalars['Int']>;
@@ -21968,6 +24071,7 @@ export type Plans_Set_Input = {
   featureMaxNumberOfFunctionsPerDeployment?: InputMaybe<Scalars['Int']>;
   id?: InputMaybe<Scalars['uuid']>;
   isDefault?: InputMaybe<Scalars['Boolean']>;
+  /** Free organizations can request at most one live project at a time. */
   isFree?: InputMaybe<Scalars['Boolean']>;
   isPublic?: InputMaybe<Scalars['Boolean']>;
   name?: InputMaybe<Scalars['String']>;
@@ -21982,6 +24086,7 @@ export type Plans_Set_Input = {
   stripePriceIDPersistentVolumesGB?: InputMaybe<Scalars['String']>;
   stripePriceId?: InputMaybe<Scalars['String']>;
   stripe_price_id_pitr?: InputMaybe<Scalars['String']>;
+  /** Ticket severities available to this organization. Match values to supportSeverities before submitting. */
   supportAllowedSeverities?: InputMaybe<Array<Scalars['String']>>;
   upatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -22046,7 +24151,7 @@ export type Plans_Stream_Cursor_Value_Input = {
   featureCustomDomainsEnabled?: InputMaybe<Scalars['Boolean']>;
   featureCustomEmailTemplatesEnabled?: InputMaybe<Scalars['Boolean']>;
   featureCustomResources?: InputMaybe<Scalars['Boolean']>;
-  /** Weather or not to deploy email templates for git deployments */
+  /** Whether deployments can publish custom email templates. */
   featureDeployEmailTemplates?: InputMaybe<Scalars['Boolean']>;
   /** Function execution timeout in seconds */
   featureFunctionExecutionTimeout?: InputMaybe<Scalars['Int']>;
@@ -22056,6 +24161,7 @@ export type Plans_Stream_Cursor_Value_Input = {
   featureMaxNumberOfFunctionsPerDeployment?: InputMaybe<Scalars['Int']>;
   id?: InputMaybe<Scalars['uuid']>;
   isDefault?: InputMaybe<Scalars['Boolean']>;
+  /** Free organizations can request at most one live project at a time. */
   isFree?: InputMaybe<Scalars['Boolean']>;
   isPublic?: InputMaybe<Scalars['Boolean']>;
   name?: InputMaybe<Scalars['String']>;
@@ -22070,6 +24176,7 @@ export type Plans_Stream_Cursor_Value_Input = {
   stripePriceIDPersistentVolumesGB?: InputMaybe<Scalars['String']>;
   stripePriceId?: InputMaybe<Scalars['String']>;
   stripe_price_id_pitr?: InputMaybe<Scalars['String']>;
+  /** Ticket severities available to this organization. Match values to supportSeverities before submitting. */
   supportAllowedSeverities?: InputMaybe<Array<Scalars['String']>>;
   upatedAt?: InputMaybe<Scalars['timestamptz']>;
 };
@@ -22221,6 +24328,10 @@ export type Query_Root = {
   announcements_by_pk?: Maybe<Announcements>;
   /** fetch data from the table: "apps" using primary key columns */
   app?: Maybe<Apps>;
+  /**
+   * Read project secrets. Select names only unless values are required. Do not print secret values
+   * or include them in logs.
+   */
   appSecrets: Array<ConfigEnvironmentVariable>;
   /** fetch data from the table: "app_states" using primary key columns */
   appState?: Maybe<AppStates>;
@@ -22238,6 +24349,7 @@ export type Query_Root = {
   apps: Array<Apps>;
   /** fetch aggregated fields from the table: "apps" */
   appsAggregate: Apps_Aggregate;
+  /** Read secrets grouped by project. Sensitive: avoid collecting values when only names are needed. */
   appsSecrets?: Maybe<Array<ConfigAppSecrets>>;
   /** fetch data from the table: "auth.oauth2_auth_requests" using primary key columns */
   authOauth2AuthRequest?: Maybe<AuthOauth2AuthRequests>;
@@ -22317,7 +24429,16 @@ export type Query_Root = {
   backups: Array<Backups>;
   /** fetch aggregated fields from the table: "backups" */
   backupsAggregate: Backups_Aggregate;
+  /**
+   * Preview the next invoice for a paid organization as an administrator. This is an estimate, not a
+   * payment or a finalized bill.
+   */
   billingGetNextInvoice?: Maybe<InvoiceSummary>;
+  /**
+   * Create a temporary Stripe portal URL for a paid organization's administrator. Open it
+   * privately to manage payment details and invoices. For a free organization, start checkout
+   * with billingUpgradeFreeOrganization instead.
+   */
   billingOrganizationCustomePortal: Scalars['String'];
   /** fetch data from the table: "billing.reports" using primary key columns */
   billingReport?: Maybe<Billing_Reports>;
@@ -22337,6 +24458,7 @@ export type Query_Root = {
   billingTimeBasedUsageAggregate: Billing_Time_Based_Usage_Aggregate;
   /** An array relationship */
   billingTimeBasedUsages: Array<Billing_Time_Based_Usage>;
+  /** Audit subscription links and return unmatched organizations and subscriptions without customers. */
   billingVerifySubscriptions: VerifySubscriptionsResponse;
   /** fetch data from the table: "billing.report_resource_type" */
   billing_report_resource_type: Array<Billing_Report_Resource_Type>;
@@ -22380,8 +24502,17 @@ export type Query_Root = {
   cliTokens: Array<CliTokens>;
   /** fetch aggregated fields from the table: "cli_tokens" */
   cliTokensAggregate: CliTokens_Aggregate;
+  /**
+   * Read project settings. Start with resolve: false to keep secret placeholders. Resolving can
+   * expose credentials. Use updateConfig to patch selected settings.
+   */
   config?: Maybe<ConfigConfig>;
+  /**
+   * Read the project configuration as a JSON string. Use resolve: false to preserve secret
+   * references before editing. Prefer config for selected fields.
+   */
   configRawJSON: Scalars['String'];
+  /** Find stored project configurations matching the filter. Resolved values can include secrets. */
   configs: Array<ConfigAppConfig>;
   /** fetch data from the table: "continents" */
   continents: Array<Continents>;
@@ -22424,9 +24555,22 @@ export type Query_Root = {
   files: Array<Files>;
   /** fetch aggregated fields from the table: "storage.files" */
   filesAggregate: Files_Aggregate;
+  /**
+   * Get a temporary download URL for a logical backup belonging to this project. The default
+   * lifetime is 15 minutes. Treat the URL as a secret.
+   */
   getBackupPresignedURL: BackupPresignedUrl;
+  /**
+   * Total CPU seconds consumed by the project in the selected time window, not CPU utilization as a
+   * percentage.
+   */
   getCPUSecondsUsage: Metrics;
+  /**
+   * Outbound traffic in bytes over the window. Supply both the UUID and the subdomain of the same
+   * project.
+   */
   getEgressVolume: Metrics;
+  /** Total project function execution time in seconds across calls in the selected window. */
   getFunctionsDuration: Metrics;
   /**
    * Returns a time series of the given `percentile` of `metric` over the
@@ -22454,6 +24598,10 @@ export type Query_Root = {
    * is rejected (always evaluates to 1).
    */
   getFunctionsInstantMetric: Array<FunctionsMetricValue>;
+  /**
+   * Count calls to project functions in the time window. Use getFunctionsRangeMetric for a time
+   * series.
+   */
   getFunctionsInvocations: Metrics;
   /**
    * Returns functions logs for a given application, filtered by function path.
@@ -22477,24 +24625,50 @@ export type Query_Root = {
    * panel to render an identical series.
    */
   getFunctionsRangeMetric: Array<FunctionsMetricSeries>;
+  /**
+   * Volume of project logs in bytes over the selected time window. To read individual lines use
+   * logs.
+   */
   getLogsVolume: Metrics;
+  /**
+   * List physical base backups for point-in-time recovery. Query the source project and use the
+   * returned name, not a logical backup ID, as baseBackupName when restoring.
+   */
   getPiTRBaseBackups: Array<PiTrBaseBackup>;
   /**
    * Returns pipeline run logs for a given application and pipeline run.
    * If `from` and `to` are not provided, they default to an hour ago and now, respectively.
    */
   getPipelineRunLogs: Array<PipelineRunLog>;
+  /** Provisioned PostgreSQL disk capacity in bytes at time t, not remaining free space. */
   getPostgresVolumeCapacity: Metrics;
-  getPostgresVolumeUsage: Metrics;
-  getProjectStatus: ProjectStatusResponse;
   /**
-   * Returns list of label values for a given label within a range of time.
-   *
-   * If `from` and `to` are not provided, they default to 6 hour ago and now, respectively.
+   * Used PostgreSQL disk space in bytes at time t. Compare with getPostgresVolumeCapacity at the
+   * same time.
    */
+  getPostgresVolumeUsage: Metrics;
+  /**
+   * Inspect service health for a project. Check replica readiness and container errors. This is
+   * distinct from the lifecycle state in appStates.
+   */
+  getProjectStatus: ProjectStatusResponse;
+  /** List service names with recent logs for this project. Pass a name as the service filter to logs. */
   getServiceLabelValues: Array<Scalars['String']>;
+  /**
+   * Count project requests in the time window, excluding Functions. Use getFunctionsInvocations for
+   * those.
+   */
   getTotalRequests: Metrics;
+  /**
+   * Read project usage over a time window. Requires privileged access. For organization usage
+   * and its storage limitations, see getUsageForOrganization.
+   */
   getUsageForApp: UsageSummary;
+  /**
+   * Read organization usage, not prices. PostgresVolumeUsage reflects one project at the end of
+   * the window, not the organization total. For total disk usage, sum getPostgresVolumeUsage for
+   * each project at the same time.
+   */
   getUsageForOrganization: UsageSummary;
   /** fetch data from the table: "github_app_installations" using primary key columns */
   githubAppInstallation?: Maybe<GithubAppInstallations>;
@@ -22513,6 +24687,24 @@ export type Query_Root = {
    * If `from` and `to` are not provided, they default to an hour ago and now, respectively.
    */
   logs: Array<Log>;
+  /** fetch data from the table: "mcp_sessions" using primary key columns */
+  mcpSession?: Maybe<McpSessions>;
+  /** fetch data from the table: "mcp_session_apps" using primary key columns */
+  mcpSessionApp?: Maybe<McpSessionApps>;
+  /** fetch data from the table: "mcp_session_apps" */
+  mcpSessionApps: Array<McpSessionApps>;
+  /** fetch aggregated fields from the table: "mcp_session_apps" */
+  mcpSessionAppsAggregate: McpSessionApps_Aggregate;
+  /** fetch data from the table: "mcp_session_organizations" using primary key columns */
+  mcpSessionOrganization?: Maybe<McpSessionOrganizations>;
+  /** fetch data from the table: "mcp_session_organizations" */
+  mcpSessionOrganizations: Array<McpSessionOrganizations>;
+  /** fetch aggregated fields from the table: "mcp_session_organizations" */
+  mcpSessionOrganizationsAggregate: McpSessionOrganizations_Aggregate;
+  /** fetch data from the table: "mcp_sessions" */
+  mcpSessions: Array<McpSessions>;
+  /** fetch aggregated fields from the table: "mcp_sessions" */
+  mcpSessionsAggregate: McpSessions_Aggregate;
   /** fetch data from the table: "organizations" using primary key columns */
   organization?: Maybe<Organizations>;
   /** fetch data from the table: "organization_members" using primary key columns */
@@ -22593,9 +24785,25 @@ export type Query_Root = {
   regions_by_pk?: Maybe<Regions>;
   /** fetch data from the table: "run_service" using primary key columns */
   runService?: Maybe<Run_Service>;
+  /**
+   * Read a Run service by project UUID and service UUID. Use resolve: false to keep secret
+   * references. Discover service IDs with runServiceConfigs.
+   */
   runServiceConfig?: Maybe<ConfigRunServiceConfig>;
+  /**
+   * Read one Run service configuration as a JSON string. Use resolve: false when editing to retain
+   * secret placeholders.
+   */
   runServiceConfigRawJSON: Scalars['String'];
+  /**
+   * List a project’s Run service IDs and settings. Use resolve: false to avoid exposing secret
+   * values.
+   */
   runServiceConfigs: Array<ConfigRunServiceConfigWithId>;
+  /**
+   * List Run service configurations across all projects. Resolved configurations can contain
+   * credentials.
+   */
   runServiceConfigsAll: Array<ConfigRunServiceConfigWithId>;
   /** An array relationship */
   runServices: Array<Run_Service>;
@@ -22620,7 +24828,7 @@ export type Query_Root = {
   /** fetch aggregated fields from the table: "software_versions" */
   softwareVersionsAggregate: Software_Versions_Aggregate;
   /**
-   * Returns lists of apps that have some live traffic in the give time range.
+   * List projects with live traffic in the given time range.
    * From defaults to 24 hours ago and to defaults to now.
    *
    * Requests that returned a 4xx or 5xx status code are not counted as live traffic.
@@ -22680,7 +24888,12 @@ export type Query_Root = {
   supportTickets: Array<SupportTickets>;
   /** fetch aggregated fields from the table: "support.tickets" */
   supportTicketsAggregate: SupportTickets_Aggregate;
+  /**
+   * Read platform-managed settings for a project. For user-configurable service settings use config
+   * instead.
+   */
   systemConfig?: Maybe<ConfigSystemConfig>;
+  /** Filter platform-managed settings across projects. */
   systemConfigs: Array<ConfigAppSystemConfig>;
   /** Returns system logs for a given application */
   systemLogs: Array<Log>;
@@ -23725,6 +25938,80 @@ export type Query_RootLogsArgs = {
 };
 
 
+export type Query_RootMcpSessionArgs = {
+  sessionID: Scalars['uuid'];
+  userID: Scalars['uuid'];
+};
+
+
+export type Query_RootMcpSessionAppArgs = {
+  appID: Scalars['uuid'];
+  sessionID: Scalars['uuid'];
+  userID: Scalars['uuid'];
+};
+
+
+export type Query_RootMcpSessionAppsArgs = {
+  distinct_on?: InputMaybe<Array<McpSessionApps_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessionApps_Order_By>>;
+  where?: InputMaybe<McpSessionApps_Bool_Exp>;
+};
+
+
+export type Query_RootMcpSessionAppsAggregateArgs = {
+  distinct_on?: InputMaybe<Array<McpSessionApps_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessionApps_Order_By>>;
+  where?: InputMaybe<McpSessionApps_Bool_Exp>;
+};
+
+
+export type Query_RootMcpSessionOrganizationArgs = {
+  organizationID: Scalars['uuid'];
+  sessionID: Scalars['uuid'];
+  userID: Scalars['uuid'];
+};
+
+
+export type Query_RootMcpSessionOrganizationsArgs = {
+  distinct_on?: InputMaybe<Array<McpSessionOrganizations_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessionOrganizations_Order_By>>;
+  where?: InputMaybe<McpSessionOrganizations_Bool_Exp>;
+};
+
+
+export type Query_RootMcpSessionOrganizationsAggregateArgs = {
+  distinct_on?: InputMaybe<Array<McpSessionOrganizations_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessionOrganizations_Order_By>>;
+  where?: InputMaybe<McpSessionOrganizations_Bool_Exp>;
+};
+
+
+export type Query_RootMcpSessionsArgs = {
+  distinct_on?: InputMaybe<Array<McpSessions_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessions_Order_By>>;
+  where?: InputMaybe<McpSessions_Bool_Exp>;
+};
+
+
+export type Query_RootMcpSessionsAggregateArgs = {
+  distinct_on?: InputMaybe<Array<McpSessions_Select_Column>>;
+  limit?: InputMaybe<Scalars['Int']>;
+  offset?: InputMaybe<Scalars['Int']>;
+  order_by?: InputMaybe<Array<McpSessions_Order_By>>;
+  where?: InputMaybe<McpSessions_Bool_Exp>;
+};
+
+
 export type Query_RootOrganizationArgs = {
   id: Scalars['uuid'];
 };
@@ -24437,7 +26724,7 @@ export type Query_RootVirusesAggregateArgs = {
   where?: InputMaybe<Virus_Bool_Exp>;
 };
 
-/** columns and relationships of "region_type" */
+/** Whether a region is public or requires an organization-specific grant. */
 export type Region_Type = {
   __typename?: 'region_type';
   comment: Scalars['String'];
@@ -24449,7 +26736,7 @@ export type Region_Type = {
 };
 
 
-/** columns and relationships of "region_type" */
+/** Whether a region is public or requires an organization-specific grant. */
 export type Region_TypeRegionsArgs = {
   distinct_on?: InputMaybe<Array<Regions_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -24459,7 +26746,7 @@ export type Region_TypeRegionsArgs = {
 };
 
 
-/** columns and relationships of "region_type" */
+/** Whether a region is public or requires an organization-specific grant. */
 export type Region_TypeRegions_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Regions_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -24622,9 +26909,10 @@ export type Region_Type_Updates = {
   where: Region_Type_Bool_Exp;
 };
 
-/** columns and relationships of "regions" */
+/** Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name. */
 export type Regions = {
   __typename?: 'regions';
+  /** Whether the region is open for provisioning new projects. */
   active: Scalars['Boolean'];
   /** An array relationship */
   allowedOrganizations: Array<Regions_Allowed_Organization>;
@@ -24641,6 +26929,7 @@ export type Regions = {
   countryCode: Scalars['String'];
   createdAt: Scalars['timestamptz'];
   description?: Maybe<Scalars['String']>;
+  /** Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region. */
   domain: Scalars['String'];
   id: Scalars['uuid'];
   isGdprCompliant: Scalars['Boolean'];
@@ -24652,7 +26941,7 @@ export type Regions = {
 };
 
 
-/** columns and relationships of "regions" */
+/** Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name. */
 export type RegionsAllowedOrganizationsArgs = {
   distinct_on?: InputMaybe<Array<Regions_Allowed_Organization_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -24662,7 +26951,7 @@ export type RegionsAllowedOrganizationsArgs = {
 };
 
 
-/** columns and relationships of "regions" */
+/** Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name. */
 export type RegionsAllowedOrganizations_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Regions_Allowed_Organization_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -24672,7 +26961,7 @@ export type RegionsAllowedOrganizations_AggregateArgs = {
 };
 
 
-/** columns and relationships of "regions" */
+/** Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name. */
 export type RegionsAppsArgs = {
   distinct_on?: InputMaybe<Array<Apps_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -24682,7 +26971,7 @@ export type RegionsAppsArgs = {
 };
 
 
-/** columns and relationships of "regions" */
+/** Project hosting locations. Filter on active and check eligibility for private regions. Where insertApp is available, pass the region UUID as regionId, not the provider region name. */
 export type RegionsApps_AggregateArgs = {
   distinct_on?: InputMaybe<Array<Apps_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -24747,7 +27036,7 @@ export type Regions_Aggregate_Order_By = {
   min?: InputMaybe<Regions_Min_Order_By>;
 };
 
-/** columns and relationships of "regions_allowed_organization" */
+/** Grants an organization access to a private hosting region. */
 export type Regions_Allowed_Organization = {
   __typename?: 'regions_allowed_organization';
   createdAt: Scalars['timestamptz'];
@@ -25026,6 +27315,7 @@ export enum Regions_Constraint {
 
 /** input type for inserting data into table "regions" */
 export type Regions_Insert_Input = {
+  /** Whether the region is open for provisioning new projects. */
   active?: InputMaybe<Scalars['Boolean']>;
   allowedOrganizations?: InputMaybe<Regions_Allowed_Organization_Arr_Rel_Insert_Input>;
   apps?: InputMaybe<Apps_Arr_Rel_Insert_Input>;
@@ -25035,6 +27325,7 @@ export type Regions_Insert_Input = {
   countryCode?: InputMaybe<Scalars['String']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   description?: InputMaybe<Scalars['String']>;
+  /** Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region. */
   domain?: InputMaybe<Scalars['String']>;
   id?: InputMaybe<Scalars['uuid']>;
   isGdprCompliant?: InputMaybe<Scalars['Boolean']>;
@@ -25052,6 +27343,7 @@ export type Regions_Max_Fields = {
   countryCode?: Maybe<Scalars['String']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
   description?: Maybe<Scalars['String']>;
+  /** Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region. */
   domain?: Maybe<Scalars['String']>;
   id?: Maybe<Scalars['uuid']>;
   name?: Maybe<Scalars['String']>;
@@ -25065,6 +27357,7 @@ export type Regions_Max_Order_By = {
   countryCode?: InputMaybe<Order_By>;
   createdAt?: InputMaybe<Order_By>;
   description?: InputMaybe<Order_By>;
+  /** Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region. */
   domain?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
   name?: InputMaybe<Order_By>;
@@ -25079,6 +27372,7 @@ export type Regions_Min_Fields = {
   countryCode?: Maybe<Scalars['String']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
   description?: Maybe<Scalars['String']>;
+  /** Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region. */
   domain?: Maybe<Scalars['String']>;
   id?: Maybe<Scalars['uuid']>;
   name?: Maybe<Scalars['String']>;
@@ -25092,6 +27386,7 @@ export type Regions_Min_Order_By = {
   countryCode?: InputMaybe<Order_By>;
   createdAt?: InputMaybe<Order_By>;
   description?: InputMaybe<Order_By>;
+  /** Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region. */
   domain?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
   name?: InputMaybe<Order_By>;
@@ -25192,12 +27487,14 @@ export enum Regions_Select_Column_Regions_Aggregate_Bool_Exp_Bool_Or_Arguments_C
 
 /** input type for updating data in table "regions" */
 export type Regions_Set_Input = {
+  /** Whether the region is open for provisioning new projects. */
   active?: InputMaybe<Scalars['Boolean']>;
   awsName?: InputMaybe<Scalars['String']>;
   city?: InputMaybe<Scalars['String']>;
   countryCode?: InputMaybe<Scalars['String']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   description?: InputMaybe<Scalars['String']>;
+  /** Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region. */
   domain?: InputMaybe<Scalars['String']>;
   id?: InputMaybe<Scalars['uuid']>;
   isGdprCompliant?: InputMaybe<Scalars['Boolean']>;
@@ -25216,12 +27513,14 @@ export type Regions_Stream_Cursor_Input = {
 
 /** Initial value of the column from where the streaming should start */
 export type Regions_Stream_Cursor_Value_Input = {
+  /** Whether the region is open for provisioning new projects. */
   active?: InputMaybe<Scalars['Boolean']>;
   awsName?: InputMaybe<Scalars['String']>;
   city?: InputMaybe<Scalars['String']>;
   countryCode?: InputMaybe<Scalars['String']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   description?: InputMaybe<Scalars['String']>;
+  /** Base domain for service URLs: https://<subdomain>.<service>.<region name>.<domain>. Use the project subdomain and the name of its region. */
   domain?: InputMaybe<Scalars['String']>;
   id?: InputMaybe<Scalars['uuid']>;
   isGdprCompliant?: InputMaybe<Scalars['Boolean']>;
@@ -25265,7 +27564,7 @@ export type Regions_Updates = {
   where: Regions_Bool_Exp;
 };
 
-/** columns and relationships of "run_service" */
+/** A Run service belongs to one project. Read its settings with runServiceConfig. Where available, create with insertRunServiceConfig or patch with updateRunServiceConfig. Review the service and its data before deleting. */
 export type Run_Service = {
   __typename?: 'run_service';
   /** An object relationship */
@@ -25273,6 +27572,7 @@ export type Run_Service = {
   appID: Scalars['uuid'];
   config?: Maybe<ConfigRunServiceConfig>;
   createdAt: Scalars['timestamptz'];
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id: Scalars['uuid'];
   mimirConfigEnc?: Maybe<Scalars['String']>;
   subdomain: Scalars['String'];
@@ -25280,7 +27580,7 @@ export type Run_Service = {
 };
 
 
-/** columns and relationships of "run_service" */
+/** A Run service belongs to one project. Read its settings with runServiceConfig. Where available, create with insertRunServiceConfig or patch with updateRunServiceConfig. Review the service and its data before deleting. */
 export type Run_ServiceConfigArgs = {
   resolve: Scalars['Boolean'];
 };
@@ -25359,6 +27659,7 @@ export type Run_Service_Insert_Input = {
   app?: InputMaybe<Apps_Obj_Rel_Insert_Input>;
   appID?: InputMaybe<Scalars['uuid']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id?: InputMaybe<Scalars['uuid']>;
   mimirConfigEnc?: InputMaybe<Scalars['String']>;
   subdomain?: InputMaybe<Scalars['String']>;
@@ -25370,6 +27671,7 @@ export type Run_Service_Max_Fields = {
   __typename?: 'run_service_max_fields';
   appID?: Maybe<Scalars['uuid']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id?: Maybe<Scalars['uuid']>;
   mimirConfigEnc?: Maybe<Scalars['String']>;
   subdomain?: Maybe<Scalars['String']>;
@@ -25380,6 +27682,7 @@ export type Run_Service_Max_Fields = {
 export type Run_Service_Max_Order_By = {
   appID?: InputMaybe<Order_By>;
   createdAt?: InputMaybe<Order_By>;
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id?: InputMaybe<Order_By>;
   mimirConfigEnc?: InputMaybe<Order_By>;
   subdomain?: InputMaybe<Order_By>;
@@ -25391,6 +27694,7 @@ export type Run_Service_Min_Fields = {
   __typename?: 'run_service_min_fields';
   appID?: Maybe<Scalars['uuid']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id?: Maybe<Scalars['uuid']>;
   mimirConfigEnc?: Maybe<Scalars['String']>;
   subdomain?: Maybe<Scalars['String']>;
@@ -25401,6 +27705,7 @@ export type Run_Service_Min_Fields = {
 export type Run_Service_Min_Order_By = {
   appID?: InputMaybe<Order_By>;
   createdAt?: InputMaybe<Order_By>;
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id?: InputMaybe<Order_By>;
   mimirConfigEnc?: InputMaybe<Order_By>;
   subdomain?: InputMaybe<Order_By>;
@@ -25436,6 +27741,7 @@ export type Run_Service_Order_By = {
 
 /** primary key columns input for table: run_service */
 export type Run_Service_Pk_Columns_Input = {
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id: Scalars['uuid'];
 };
 
@@ -25459,6 +27765,7 @@ export enum Run_Service_Select_Column {
 export type Run_Service_Set_Input = {
   appID?: InputMaybe<Scalars['uuid']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id?: InputMaybe<Scalars['uuid']>;
   mimirConfigEnc?: InputMaybe<Scalars['String']>;
   subdomain?: InputMaybe<Scalars['String']>;
@@ -25477,6 +27784,7 @@ export type Run_Service_Stream_Cursor_Input = {
 export type Run_Service_Stream_Cursor_Value_Input = {
   appID?: InputMaybe<Scalars['uuid']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** Service UUID. Pass as serviceID alongside the owning appID, not the service name or subdomain. */
   id?: InputMaybe<Scalars['uuid']>;
   mimirConfigEnc?: InputMaybe<Scalars['String']>;
   subdomain?: InputMaybe<Scalars['String']>;
@@ -25506,7 +27814,7 @@ export type Run_Service_Updates = {
   where: Run_Service_Bool_Exp;
 };
 
-/** columns and relationships of "sla_level" */
+/** Support service level attached to the organization plan. */
 export type Sla_Level = {
   __typename?: 'sla_level';
   comment?: Maybe<Scalars['String']>;
@@ -25862,7 +28170,7 @@ export type Software_Type_Updates = {
   where: Software_Type_Bool_Exp;
 };
 
-/** columns and relationships of "software_versions" */
+/** Available version tags by software component. Use a supported version, not the row ID, when configuring a service. */
 export type Software_Versions = {
   __typename?: 'software_versions';
   id: Scalars['uuid'];
@@ -28554,7 +30862,7 @@ export type Subscription_RootVirusesAggregateArgs = {
   where?: InputMaybe<Virus_Bool_Exp>;
 };
 
-/** columns and relationships of "support.attachment_drafts" */
+/** Before creating a ticket, use insertSupportAttachmentDraft for the organization. Reserve uploads against its ID. Unsubmitted drafts expire after 48 hours. */
 export type SupportAttachmentDrafts = {
   __typename?: 'supportAttachmentDrafts';
   /** An array relationship */
@@ -28575,7 +30883,7 @@ export type SupportAttachmentDrafts = {
 };
 
 
-/** columns and relationships of "support.attachment_drafts" */
+/** Before creating a ticket, use insertSupportAttachmentDraft for the organization. Reserve uploads against its ID. Unsubmitted drafts expire after 48 hours. */
 export type SupportAttachmentDraftsAttachmentsArgs = {
   distinct_on?: InputMaybe<Array<SupportAttachmentUploads_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -28585,7 +30893,7 @@ export type SupportAttachmentDraftsAttachmentsArgs = {
 };
 
 
-/** columns and relationships of "support.attachment_drafts" */
+/** Before creating a ticket, use insertSupportAttachmentDraft for the organization. Reserve uploads against its ID. Unsubmitted drafts expire after 48 hours. */
 export type SupportAttachmentDraftsAttachments_AggregateArgs = {
   distinct_on?: InputMaybe<Array<SupportAttachmentUploads_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -28595,7 +30903,7 @@ export type SupportAttachmentDraftsAttachments_AggregateArgs = {
 };
 
 
-/** columns and relationships of "support.attachment_drafts" */
+/** Before creating a ticket, use insertSupportAttachmentDraft for the organization. Reserve uploads against its ID. Unsubmitted drafts expire after 48 hours. */
 export type SupportAttachmentDraftsUploadsArgs = {
   distinct_on?: InputMaybe<Array<SupportAttachmentUploads_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -28605,7 +30913,7 @@ export type SupportAttachmentDraftsUploadsArgs = {
 };
 
 
-/** columns and relationships of "support.attachment_drafts" */
+/** Before creating a ticket, use insertSupportAttachmentDraft for the organization. Reserve uploads against its ID. Unsubmitted drafts expire after 48 hours. */
 export type SupportAttachmentDraftsUploads_AggregateArgs = {
   distinct_on?: InputMaybe<Array<SupportAttachmentUploads_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -28792,11 +31100,12 @@ export type SupportAttachmentDrafts_Updates = {
   where: SupportAttachmentDrafts_Bool_Exp;
 };
 
-/** columns and relationships of "support.attachment_uploads" */
+/** Reserve a file with insertSupportAttachmentUpload using exactly one of draftID or ticketID. Upload through Storage to support_tickets_attachments with the reservation ID as the file ID and the same role. Complete or discard every draft upload before submitting. */
 export type SupportAttachmentUploads = {
   __typename?: 'supportAttachmentUploads';
   claimedAt?: Maybe<Scalars['timestamptz']>;
   createdAt: Scalars['timestamptz'];
+  /** Discarded reservations are excluded from submission. Use a new reservation to replace a file. */
   discardedAt?: Maybe<Scalars['timestamptz']>;
   /** An object relationship */
   draft?: Maybe<SupportAttachmentDrafts>;
@@ -28888,6 +31197,7 @@ export enum SupportAttachmentUploads_Constraint {
 export type SupportAttachmentUploads_Insert_Input = {
   claimedAt?: InputMaybe<Scalars['timestamptz']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** Discarded reservations are excluded from submission. Use a new reservation to replace a file. */
   discardedAt?: InputMaybe<Scalars['timestamptz']>;
   draft?: InputMaybe<SupportAttachmentDrafts_Obj_Rel_Insert_Input>;
   draftID?: InputMaybe<Scalars['uuid']>;
@@ -28905,6 +31215,7 @@ export type SupportAttachmentUploads_Max_Fields = {
   __typename?: 'supportAttachmentUploads_max_fields';
   claimedAt?: Maybe<Scalars['timestamptz']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
+  /** Discarded reservations are excluded from submission. Use a new reservation to replace a file. */
   discardedAt?: Maybe<Scalars['timestamptz']>;
   draftID?: Maybe<Scalars['uuid']>;
   id?: Maybe<Scalars['uuid']>;
@@ -28918,6 +31229,7 @@ export type SupportAttachmentUploads_Max_Fields = {
 export type SupportAttachmentUploads_Max_Order_By = {
   claimedAt?: InputMaybe<Order_By>;
   createdAt?: InputMaybe<Order_By>;
+  /** Discarded reservations are excluded from submission. Use a new reservation to replace a file. */
   discardedAt?: InputMaybe<Order_By>;
   draftID?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
@@ -28932,6 +31244,7 @@ export type SupportAttachmentUploads_Min_Fields = {
   __typename?: 'supportAttachmentUploads_min_fields';
   claimedAt?: Maybe<Scalars['timestamptz']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
+  /** Discarded reservations are excluded from submission. Use a new reservation to replace a file. */
   discardedAt?: Maybe<Scalars['timestamptz']>;
   draftID?: Maybe<Scalars['uuid']>;
   id?: Maybe<Scalars['uuid']>;
@@ -28945,6 +31258,7 @@ export type SupportAttachmentUploads_Min_Fields = {
 export type SupportAttachmentUploads_Min_Order_By = {
   claimedAt?: InputMaybe<Order_By>;
   createdAt?: InputMaybe<Order_By>;
+  /** Discarded reservations are excluded from submission. Use a new reservation to replace a file. */
   discardedAt?: InputMaybe<Order_By>;
   draftID?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
@@ -29024,6 +31338,7 @@ export enum SupportAttachmentUploads_Select_Column {
 export type SupportAttachmentUploads_Set_Input = {
   claimedAt?: InputMaybe<Scalars['timestamptz']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** Discarded reservations are excluded from submission. Use a new reservation to replace a file. */
   discardedAt?: InputMaybe<Scalars['timestamptz']>;
   draftID?: InputMaybe<Scalars['uuid']>;
   id?: InputMaybe<Scalars['uuid']>;
@@ -29045,6 +31360,7 @@ export type SupportAttachmentUploads_Stream_Cursor_Input = {
 export type SupportAttachmentUploads_Stream_Cursor_Value_Input = {
   claimedAt?: InputMaybe<Scalars['timestamptz']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
+  /** Discarded reservations are excluded from submission. Use a new reservation to replace a file. */
   discardedAt?: InputMaybe<Scalars['timestamptz']>;
   draftID?: InputMaybe<Scalars['uuid']>;
   id?: InputMaybe<Scalars['uuid']>;
@@ -29083,7 +31399,7 @@ export type SupportAttachmentUploads_Updates = {
   where: SupportAttachmentUploads_Bool_Exp;
 };
 
-/** columns and relationships of "support.comments" */
+/** Public ticket conversation. Reply with insertSupportComment using ticketID and body. A customer reply returns an active ticket to support. Do not include credentials. */
 export type SupportComments = {
   __typename?: 'supportComments';
   authorID: Scalars['uuid'];
@@ -29329,7 +31645,7 @@ export type SupportComments_Updates = {
   where: SupportComments_Bool_Exp;
 };
 
-/** columns and relationships of "support.severities" */
+/** Impact levels for support requests. The organization plan determines which levels are available. */
 export type SupportSeverities = {
   __typename?: 'supportSeverities';
   description: Scalars['String'];
@@ -29483,7 +31799,7 @@ export type SupportSeverities_Updates = {
   where: SupportSeverities_Bool_Exp;
 };
 
-/** columns and relationships of "support.ticket_event_kinds" */
+/** Kinds of changes visible in ticket activity. */
 export type SupportTicketEventKinds = {
   __typename?: 'supportTicketEventKinds';
   description: Scalars['String'];
@@ -29637,7 +31953,7 @@ export type SupportTicketEventKinds_Updates = {
   where: SupportTicketEventKinds_Bool_Exp;
 };
 
-/** columns and relationships of "support.ticket_events" */
+/** Ticket activity history. Order by creation time to follow status, assignment and other changes. */
 export type SupportTicketEvents = {
   __typename?: 'supportTicketEvents';
   actorID: Scalars['uuid'];
@@ -29893,7 +32209,7 @@ export type SupportTicketEvents_Updates = {
   where: SupportTicketEvents_Bool_Exp;
 };
 
-/** columns and relationships of "support.ticket_statuses" */
+/** Workflow states of a support ticket. See supportTicketTransitions for allowed changes. */
 export type SupportTicketStatuses = {
   __typename?: 'supportTicketStatuses';
   description: Scalars['String'];
@@ -30051,7 +32367,7 @@ export type SupportTicketStatuses_Updates = {
   where: SupportTicketStatuses_Bool_Exp;
 };
 
-/** columns and relationships of "support.ticket_transitions" */
+/** Allowed ticket status changes. For customers, customerAllowed transitions happen automatically on a reply with insertSupportComment. Only support staff can set the status directly. */
 export type SupportTicketTransitions = {
   __typename?: 'supportTicketTransitions';
   customerAllowed: Scalars['Boolean'];
@@ -30180,11 +32496,12 @@ export type SupportTicketTransitions_Updates = {
   where: SupportTicketTransitions_Bool_Exp;
 };
 
-/** columns and relationships of "support.tickets" */
+/** Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final. */
 export type SupportTickets = {
   __typename?: 'supportTickets';
   assigneeID?: Maybe<Scalars['uuid']>;
   assigneeName?: Maybe<Scalars['String']>;
+  /** Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying. */
   attachmentDraftID?: Maybe<Scalars['uuid']>;
   /** An array relationship */
   attachments: Array<SupportAttachmentUploads>;
@@ -30202,6 +32519,7 @@ export type SupportTickets = {
   /** An aggregate relationship */
   events_aggregate: SupportTicketEvents_Aggregate;
   id: Scalars['uuid'];
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number: Scalars['bigint'];
   /** An object relationship */
   organization: Organizations;
@@ -30216,16 +32534,18 @@ export type SupportTickets = {
   resolvedAt?: Maybe<Scalars['timestamptz']>;
   services: Array<Scalars['String']>;
   severity: SupportSeverities_Enum;
+  /** Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution. */
   status: SupportTicketStatuses_Enum;
   title: Scalars['String'];
   updatedAt: Scalars['timestamptz'];
   updatedByID: Scalars['uuid'];
   updatedByRole: Scalars['String'];
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version: Scalars['Int'];
 };
 
 
-/** columns and relationships of "support.tickets" */
+/** Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final. */
 export type SupportTicketsAttachmentsArgs = {
   distinct_on?: InputMaybe<Array<SupportAttachmentUploads_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -30235,7 +32555,7 @@ export type SupportTicketsAttachmentsArgs = {
 };
 
 
-/** columns and relationships of "support.tickets" */
+/** Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final. */
 export type SupportTicketsAttachments_AggregateArgs = {
   distinct_on?: InputMaybe<Array<SupportAttachmentUploads_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -30245,7 +32565,7 @@ export type SupportTicketsAttachments_AggregateArgs = {
 };
 
 
-/** columns and relationships of "support.tickets" */
+/** Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final. */
 export type SupportTicketsCommentsArgs = {
   distinct_on?: InputMaybe<Array<SupportComments_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -30255,7 +32575,7 @@ export type SupportTicketsCommentsArgs = {
 };
 
 
-/** columns and relationships of "support.tickets" */
+/** Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final. */
 export type SupportTicketsComments_AggregateArgs = {
   distinct_on?: InputMaybe<Array<SupportComments_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -30265,7 +32585,7 @@ export type SupportTicketsComments_AggregateArgs = {
 };
 
 
-/** columns and relationships of "support.tickets" */
+/** Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final. */
 export type SupportTicketsEventsArgs = {
   distinct_on?: InputMaybe<Array<SupportTicketEvents_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -30275,7 +32595,7 @@ export type SupportTicketsEventsArgs = {
 };
 
 
-/** columns and relationships of "support.tickets" */
+/** Open a support request with insertSupportTicket using organizationID, title, description and services. Choose a severity allowed by the plan. Use the returned id, not number, for replies and uploads. Closed tickets are final. */
 export type SupportTicketsEvents_AggregateArgs = {
   distinct_on?: InputMaybe<Array<SupportTicketEvents_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']>;
@@ -30317,7 +32637,9 @@ export type SupportTickets_Aggregate_FieldsCountArgs = {
 /** aggregate avg on columns */
 export type SupportTickets_Avg_Fields = {
   __typename?: 'supportTickets_avg_fields';
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['Float']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Float']>;
 };
 
@@ -30371,6 +32693,7 @@ export enum SupportTickets_Constraint {
 
 /** input type for incrementing numeric columns in table "support.tickets" */
 export type SupportTickets_Inc_Input = {
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: InputMaybe<Scalars['Int']>;
 };
 
@@ -30378,6 +32701,7 @@ export type SupportTickets_Inc_Input = {
 export type SupportTickets_Insert_Input = {
   assigneeID?: InputMaybe<Scalars['uuid']>;
   assigneeName?: InputMaybe<Scalars['String']>;
+  /** Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying. */
   attachmentDraftID?: InputMaybe<Scalars['uuid']>;
   attachments?: InputMaybe<SupportAttachmentUploads_Arr_Rel_Insert_Input>;
   closedAt?: InputMaybe<Scalars['timestamptz']>;
@@ -30397,11 +32721,13 @@ export type SupportTickets_Insert_Input = {
   resolvedAt?: InputMaybe<Scalars['timestamptz']>;
   services?: InputMaybe<Array<Scalars['String']>>;
   severity?: InputMaybe<SupportSeverities_Enum>;
+  /** Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution. */
   status?: InputMaybe<SupportTicketStatuses_Enum>;
   title?: InputMaybe<Scalars['String']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
   updatedByID?: InputMaybe<Scalars['uuid']>;
   updatedByRole?: InputMaybe<Scalars['String']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: InputMaybe<Scalars['Int']>;
 };
 
@@ -30410,11 +32736,13 @@ export type SupportTickets_Max_Fields = {
   __typename?: 'supportTickets_max_fields';
   assigneeID?: Maybe<Scalars['uuid']>;
   assigneeName?: Maybe<Scalars['String']>;
+  /** Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying. */
   attachmentDraftID?: Maybe<Scalars['uuid']>;
   closedAt?: Maybe<Scalars['timestamptz']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
   description?: Maybe<Scalars['String']>;
   id?: Maybe<Scalars['uuid']>;
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['bigint']>;
   organizationID?: Maybe<Scalars['uuid']>;
   organizationName?: Maybe<Scalars['String']>;
@@ -30428,6 +32756,7 @@ export type SupportTickets_Max_Fields = {
   updatedAt?: Maybe<Scalars['timestamptz']>;
   updatedByID?: Maybe<Scalars['uuid']>;
   updatedByRole?: Maybe<Scalars['String']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Int']>;
 };
 
@@ -30436,11 +32765,13 @@ export type SupportTickets_Min_Fields = {
   __typename?: 'supportTickets_min_fields';
   assigneeID?: Maybe<Scalars['uuid']>;
   assigneeName?: Maybe<Scalars['String']>;
+  /** Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying. */
   attachmentDraftID?: Maybe<Scalars['uuid']>;
   closedAt?: Maybe<Scalars['timestamptz']>;
   createdAt?: Maybe<Scalars['timestamptz']>;
   description?: Maybe<Scalars['String']>;
   id?: Maybe<Scalars['uuid']>;
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['bigint']>;
   organizationID?: Maybe<Scalars['uuid']>;
   organizationName?: Maybe<Scalars['String']>;
@@ -30454,6 +32785,7 @@ export type SupportTickets_Min_Fields = {
   updatedAt?: Maybe<Scalars['timestamptz']>;
   updatedByID?: Maybe<Scalars['uuid']>;
   updatedByRole?: Maybe<Scalars['String']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Int']>;
 };
 
@@ -30571,6 +32903,7 @@ export enum SupportTickets_Select_Column {
 export type SupportTickets_Set_Input = {
   assigneeID?: InputMaybe<Scalars['uuid']>;
   assigneeName?: InputMaybe<Scalars['String']>;
+  /** Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying. */
   attachmentDraftID?: InputMaybe<Scalars['uuid']>;
   closedAt?: InputMaybe<Scalars['timestamptz']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
@@ -30585,32 +32918,40 @@ export type SupportTickets_Set_Input = {
   resolvedAt?: InputMaybe<Scalars['timestamptz']>;
   services?: InputMaybe<Array<Scalars['String']>>;
   severity?: InputMaybe<SupportSeverities_Enum>;
+  /** Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution. */
   status?: InputMaybe<SupportTicketStatuses_Enum>;
   title?: InputMaybe<Scalars['String']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
   updatedByID?: InputMaybe<Scalars['uuid']>;
   updatedByRole?: InputMaybe<Scalars['String']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: InputMaybe<Scalars['Int']>;
 };
 
 /** aggregate stddev on columns */
 export type SupportTickets_Stddev_Fields = {
   __typename?: 'supportTickets_stddev_fields';
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['Float']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Float']>;
 };
 
 /** aggregate stddev_pop on columns */
 export type SupportTickets_Stddev_Pop_Fields = {
   __typename?: 'supportTickets_stddev_pop_fields';
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['Float']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Float']>;
 };
 
 /** aggregate stddev_samp on columns */
 export type SupportTickets_Stddev_Samp_Fields = {
   __typename?: 'supportTickets_stddev_samp_fields';
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['Float']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Float']>;
 };
 
@@ -30626,11 +32967,13 @@ export type SupportTickets_Stream_Cursor_Input = {
 export type SupportTickets_Stream_Cursor_Value_Input = {
   assigneeID?: InputMaybe<Scalars['uuid']>;
   assigneeName?: InputMaybe<Scalars['String']>;
+  /** Submit the completed attachment draft once. After a lost response, look up the ticket by attachmentDraftID before retrying. */
   attachmentDraftID?: InputMaybe<Scalars['uuid']>;
   closedAt?: InputMaybe<Scalars['timestamptz']>;
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   description?: InputMaybe<Scalars['String']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: InputMaybe<Scalars['bigint']>;
   organizationID?: InputMaybe<Scalars['uuid']>;
   organizationName?: InputMaybe<Scalars['String']>;
@@ -30641,18 +32984,22 @@ export type SupportTickets_Stream_Cursor_Value_Input = {
   resolvedAt?: InputMaybe<Scalars['timestamptz']>;
   services?: InputMaybe<Array<Scalars['String']>>;
   severity?: InputMaybe<SupportSeverities_Enum>;
+  /** Reply while waiting_for_customer. Unanswered tickets can resolve after 72 hours and close seven days after resolution. */
   status?: InputMaybe<SupportTicketStatuses_Enum>;
   title?: InputMaybe<Scalars['String']>;
   updatedAt?: InputMaybe<Scalars['timestamptz']>;
   updatedByID?: InputMaybe<Scalars['uuid']>;
   updatedByRole?: InputMaybe<Scalars['String']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: InputMaybe<Scalars['Int']>;
 };
 
 /** aggregate sum on columns */
 export type SupportTickets_Sum_Fields = {
   __typename?: 'supportTickets_sum_fields';
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['bigint']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Int']>;
 };
 
@@ -30716,21 +33063,27 @@ export type SupportTickets_Updates = {
 /** aggregate var_pop on columns */
 export type SupportTickets_Var_Pop_Fields = {
   __typename?: 'supportTickets_var_pop_fields';
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['Float']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Float']>;
 };
 
 /** aggregate var_samp on columns */
 export type SupportTickets_Var_Samp_Fields = {
   __typename?: 'supportTickets_var_samp_fields';
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['Float']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Float']>;
 };
 
 /** aggregate variance on columns */
 export type SupportTickets_Variance_Fields = {
   __typename?: 'supportTickets_variance_fields';
+  /** Human-readable reference for correspondence. Use the UUID for GraphQL operations. */
   number?: Maybe<Scalars['Float']>;
+  /** Revision for optimistic concurrency. Re-read the ticket after a conflicting update. */
   version?: Maybe<Scalars['Float']>;
 };
 
@@ -30747,7 +33100,7 @@ export type Timestamptz_Comparison_Exp = {
   _nin?: InputMaybe<Array<Scalars['timestamptz']>>;
 };
 
-/** columns and relationships of "unified_deployments" */
+/** Read-only history combining deployments and pipeline builds. Filter by appId and order by createdAt descending. Use source to choose the log API. */
 export type UnifiedDeployments = {
   __typename?: 'unifiedDeployments';
   /** An object relationship */
@@ -30760,6 +33113,7 @@ export type UnifiedDeployments = {
   createdAt?: Maybe<Scalars['timestamptz']>;
   endedAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
+  /** For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it. */
   source?: Maybe<Scalars['String']>;
   startedAt?: Maybe<Scalars['timestamptz']>;
   status?: Maybe<Scalars['String']>;
@@ -30817,6 +33171,7 @@ export type UnifiedDeployments_Max_Fields = {
   createdAt?: Maybe<Scalars['timestamptz']>;
   endedAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
+  /** For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it. */
   source?: Maybe<Scalars['String']>;
   startedAt?: Maybe<Scalars['timestamptz']>;
   status?: Maybe<Scalars['String']>;
@@ -30833,6 +33188,7 @@ export type UnifiedDeployments_Min_Fields = {
   createdAt?: Maybe<Scalars['timestamptz']>;
   endedAt?: Maybe<Scalars['timestamptz']>;
   id?: Maybe<Scalars['uuid']>;
+  /** For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it. */
   source?: Maybe<Scalars['String']>;
   startedAt?: Maybe<Scalars['timestamptz']>;
   status?: Maybe<Scalars['String']>;
@@ -30898,6 +33254,7 @@ export type UnifiedDeployments_Stream_Cursor_Value_Input = {
   createdAt?: InputMaybe<Scalars['timestamptz']>;
   endedAt?: InputMaybe<Scalars['timestamptz']>;
   id?: InputMaybe<Scalars['uuid']>;
+  /** For pipeline_run pass id as pipelineRunID to getPipelineRunLogs. For deployment, query deploymentLogs by deployment ID if your role exposes it. */
   source?: InputMaybe<Scalars['String']>;
   startedAt?: InputMaybe<Scalars['timestamptz']>;
   status?: InputMaybe<Scalars['String']>;
@@ -32193,12 +34550,26 @@ export type DeleteAuthUserProviderMutationVariables = Exact<{
 
 export type DeleteAuthUserProviderMutation = { __typename?: 'mutation_root', deleteAuthUserProvider?: { __typename: 'authUserProviders' } | null };
 
+export type DeleteOtherUserSessionsMutationVariables = Exact<{
+  currentSessionId: Scalars['uuid'];
+}>;
+
+
+export type DeleteOtherUserSessionsMutation = { __typename?: 'mutation_root', deleteAuthRefreshTokens?: { __typename?: 'authRefreshTokens_mutation_response', affected_rows: number } | null };
+
 export type DeleteUserAccountMutationVariables = Exact<{
   id: Scalars['uuid'];
 }>;
 
 
 export type DeleteUserAccountMutation = { __typename?: 'mutation_root', deleteUser?: { __typename: 'users' } | null };
+
+export type DeleteUserSessionMutationVariables = Exact<{
+  id: Scalars['uuid'];
+}>;
+
+
+export type DeleteUserSessionMutation = { __typename?: 'mutation_root', deleteAuthRefreshToken?: { __typename?: 'authRefreshTokens', id: any } | null };
 
 export type GetActiveMfaTypeQueryVariables = Exact<{
   id: Scalars['uuid'];
@@ -32217,31 +34588,17 @@ export type GetPersonalAccessTokensQueryVariables = Exact<{ [key: string]: never
 
 export type GetPersonalAccessTokensQuery = { __typename?: 'query_root', personalAccessTokens: Array<{ __typename?: 'authRefreshTokens', id: any, metadata?: any | null, createdAt: any, expiresAt: any }> };
 
-export type GetUserSessionsQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type GetUserSessionsQuery = { __typename?: 'query_root', sessions: Array<{ __typename?: 'authRefreshTokens', id: any, createdAt: any, expiresAt: any }> };
-
-export type DeleteOtherUserSessionsMutationVariables = Exact<{
-  currentSessionId: Scalars['uuid'];
-}>;
-
-
-export type DeleteOtherUserSessionsMutation = { __typename?: 'mutation_root', deleteAuthRefreshTokens?: { __typename?: 'authRefreshTokens_mutation_response', affected_rows: number } | null };
-
-export type DeleteUserSessionMutationVariables = Exact<{
-  id: Scalars['uuid'];
-}>;
-
-
-export type DeleteUserSessionMutation = { __typename?: 'mutation_root', deleteAuthRefreshToken?: { __typename?: 'authRefreshTokens', id: any } | null };
-
 export type SecurityKeysQueryVariables = Exact<{
   userId: Scalars['uuid'];
 }>;
 
 
 export type SecurityKeysQuery = { __typename?: 'query_root', authUserSecurityKeys: Array<{ __typename?: 'authUserSecurityKeys', id: any, nickname?: string | null }> };
+
+export type GetUserSessionsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetUserSessionsQuery = { __typename?: 'query_root', sessions: Array<{ __typename?: 'authRefreshTokens', id: any, createdAt: any, expiresAt: any }> };
 
 export type RemoveSecurityKeyMutationVariables = Exact<{
   id: Scalars['uuid'];
@@ -32264,6 +34621,22 @@ export type UpdateUserDisplayNameMutationVariables = Exact<{
 
 
 export type UpdateUserDisplayNameMutation = { __typename?: 'mutation_root', updateUser?: { __typename?: 'users', id: any, displayName: string } | null };
+
+export type GetMcpAccessQueryVariables = Exact<{
+  clientID: Scalars['String'];
+  userID: Scalars['uuid'];
+}>;
+
+
+export type GetMcpAccessQuery = { __typename?: 'query_root', organizations: Array<{ __typename?: 'organizations', id: any, name: string, apps: Array<{ __typename?: 'apps', id: any, name: string }> }>, mcpSessions: Array<{ __typename?: 'mcpSessions', allOrganizations: boolean, organizations: Array<{ __typename?: 'mcpSessionOrganizations', organizationID: any }>, apps: Array<{ __typename?: 'mcpSessionApps', appID: any }> }> };
+
+export type SaveMcpSessionMutationVariables = Exact<{
+  sessionID: Scalars['uuid'];
+  session: McpSessions_Insert_Input;
+}>;
+
+
+export type SaveMcpSessionMutation = { __typename?: 'mutation_root', deleteMcpSessions?: { __typename?: 'mcpSessions_mutation_response', affected_rows: number } | null, insertMcpSession?: { __typename?: 'mcpSessions', sessionID: any } | null };
 
 export type GetBillingMetricsQueryVariables = Exact<{
   organizationID: Scalars['uuid'];
@@ -33981,6 +36354,41 @@ export function useDeleteAuthUserProviderMutation(baseOptions?: Apollo.MutationH
 export type DeleteAuthUserProviderMutationHookResult = ReturnType<typeof useDeleteAuthUserProviderMutation>;
 export type DeleteAuthUserProviderMutationResult = Apollo.MutationResult<DeleteAuthUserProviderMutation>;
 export type DeleteAuthUserProviderMutationOptions = Apollo.BaseMutationOptions<DeleteAuthUserProviderMutation, DeleteAuthUserProviderMutationVariables>;
+export const DeleteOtherUserSessionsDocument = gql`
+    mutation DeleteOtherUserSessions($currentSessionId: uuid!) {
+  deleteAuthRefreshTokens(
+    where: {type: {_eq: regular}, id: {_neq: $currentSessionId}}
+  ) {
+    affected_rows
+  }
+}
+    `;
+export type DeleteOtherUserSessionsMutationFn = Apollo.MutationFunction<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>;
+
+/**
+ * __useDeleteOtherUserSessionsMutation__
+ *
+ * To run a mutation, you first call `useDeleteOtherUserSessionsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteOtherUserSessionsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteOtherUserSessionsMutation, { data, loading, error }] = useDeleteOtherUserSessionsMutation({
+ *   variables: {
+ *      currentSessionId: // value for 'currentSessionId'
+ *   },
+ * });
+ */
+export function useDeleteOtherUserSessionsMutation(baseOptions?: Apollo.MutationHookOptions<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>(DeleteOtherUserSessionsDocument, options);
+      }
+export type DeleteOtherUserSessionsMutationHookResult = ReturnType<typeof useDeleteOtherUserSessionsMutation>;
+export type DeleteOtherUserSessionsMutationResult = Apollo.MutationResult<DeleteOtherUserSessionsMutation>;
+export type DeleteOtherUserSessionsMutationOptions = Apollo.BaseMutationOptions<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>;
 export const DeleteUserAccountDocument = gql`
     mutation deleteUserAccount($id: uuid!) {
   deleteUser(id: $id) {
@@ -34014,6 +36422,39 @@ export function useDeleteUserAccountMutation(baseOptions?: Apollo.MutationHookOp
 export type DeleteUserAccountMutationHookResult = ReturnType<typeof useDeleteUserAccountMutation>;
 export type DeleteUserAccountMutationResult = Apollo.MutationResult<DeleteUserAccountMutation>;
 export type DeleteUserAccountMutationOptions = Apollo.BaseMutationOptions<DeleteUserAccountMutation, DeleteUserAccountMutationVariables>;
+export const DeleteUserSessionDocument = gql`
+    mutation DeleteUserSession($id: uuid!) {
+  deleteAuthRefreshToken(id: $id) {
+    id
+  }
+}
+    `;
+export type DeleteUserSessionMutationFn = Apollo.MutationFunction<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>;
+
+/**
+ * __useDeleteUserSessionMutation__
+ *
+ * To run a mutation, you first call `useDeleteUserSessionMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteUserSessionMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteUserSessionMutation, { data, loading, error }] = useDeleteUserSessionMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteUserSessionMutation(baseOptions?: Apollo.MutationHookOptions<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>(DeleteUserSessionDocument, options);
+      }
+export type DeleteUserSessionMutationHookResult = ReturnType<typeof useDeleteUserSessionMutation>;
+export type DeleteUserSessionMutationResult = Apollo.MutationResult<DeleteUserSessionMutation>;
+export type DeleteUserSessionMutationOptions = Apollo.BaseMutationOptions<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>;
 export const GetActiveMfaTypeDocument = gql`
     query getActiveMfaType($id: uuid!) {
   user(id: $id) {
@@ -34133,6 +36574,45 @@ export type GetPersonalAccessTokensQueryResult = Apollo.QueryResult<GetPersonalA
 export function refetchGetPersonalAccessTokensQuery(variables?: GetPersonalAccessTokensQueryVariables) {
       return { query: GetPersonalAccessTokensDocument, variables: variables }
     }
+export const SecurityKeysDocument = gql`
+    query securityKeys($userId: uuid!) {
+  authUserSecurityKeys(where: {userId: {_eq: $userId}}) {
+    id
+    nickname
+  }
+}
+    `;
+
+/**
+ * __useSecurityKeysQuery__
+ *
+ * To run a query within a React component, call `useSecurityKeysQuery` and pass it any options that fit your needs.
+ * When your component renders, `useSecurityKeysQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useSecurityKeysQuery({
+ *   variables: {
+ *      userId: // value for 'userId'
+ *   },
+ * });
+ */
+export function useSecurityKeysQuery(baseOptions: Apollo.QueryHookOptions<SecurityKeysQuery, SecurityKeysQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<SecurityKeysQuery, SecurityKeysQueryVariables>(SecurityKeysDocument, options);
+      }
+export function useSecurityKeysLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<SecurityKeysQuery, SecurityKeysQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<SecurityKeysQuery, SecurityKeysQueryVariables>(SecurityKeysDocument, options);
+        }
+export type SecurityKeysQueryHookResult = ReturnType<typeof useSecurityKeysQuery>;
+export type SecurityKeysLazyQueryHookResult = ReturnType<typeof useSecurityKeysLazyQuery>;
+export type SecurityKeysQueryResult = Apollo.QueryResult<SecurityKeysQuery, SecurityKeysQueryVariables>;
+export function refetchSecurityKeysQuery(variables: SecurityKeysQueryVariables) {
+      return { query: SecurityKeysDocument, variables: variables }
+    }
 export const GetUserSessionsDocument = gql`
     query GetUserSessions {
   sessions: authRefreshTokens(
@@ -34174,113 +36654,6 @@ export type GetUserSessionsLazyQueryHookResult = ReturnType<typeof useGetUserSes
 export type GetUserSessionsQueryResult = Apollo.QueryResult<GetUserSessionsQuery, GetUserSessionsQueryVariables>;
 export function refetchGetUserSessionsQuery(variables?: GetUserSessionsQueryVariables) {
       return { query: GetUserSessionsDocument, variables: variables }
-    }
-export const DeleteOtherUserSessionsDocument = gql`
-    mutation DeleteOtherUserSessions($currentSessionId: uuid!) {
-  deleteAuthRefreshTokens(
-    where: {type: {_eq: regular}, id: {_neq: $currentSessionId}}
-  ) {
-    affected_rows
-  }
-}
-    `;
-export type DeleteOtherUserSessionsMutationFn = Apollo.MutationFunction<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>;
-
-/**
- * __useDeleteOtherUserSessionsMutation__
- *
- * To run a mutation, you first call `useDeleteOtherUserSessionsMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useDeleteOtherUserSessionsMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [deleteOtherUserSessionsMutation, { data, loading, error }] = useDeleteOtherUserSessionsMutation({
- *   variables: {
- *      currentSessionId: // value for 'currentSessionId'
- *   },
- * });
- */
-export function useDeleteOtherUserSessionsMutation(baseOptions?: Apollo.MutationHookOptions<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>(DeleteOtherUserSessionsDocument, options);
-      }
-export type DeleteOtherUserSessionsMutationHookResult = ReturnType<typeof useDeleteOtherUserSessionsMutation>;
-export type DeleteOtherUserSessionsMutationResult = Apollo.MutationResult<DeleteOtherUserSessionsMutation>;
-export type DeleteOtherUserSessionsMutationOptions = Apollo.BaseMutationOptions<DeleteOtherUserSessionsMutation, DeleteOtherUserSessionsMutationVariables>;
-export const DeleteUserSessionDocument = gql`
-    mutation DeleteUserSession($id: uuid!) {
-  deleteAuthRefreshToken(id: $id) {
-    id
-  }
-}
-    `;
-export type DeleteUserSessionMutationFn = Apollo.MutationFunction<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>;
-
-/**
- * __useDeleteUserSessionMutation__
- *
- * To run a mutation, you first call `useDeleteUserSessionMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useDeleteUserSessionMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [deleteUserSessionMutation, { data, loading, error }] = useDeleteUserSessionMutation({
- *   variables: {
- *      id: // value for 'id'
- *   },
- * });
- */
-export function useDeleteUserSessionMutation(baseOptions?: Apollo.MutationHookOptions<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>(DeleteUserSessionDocument, options);
-      }
-export type DeleteUserSessionMutationHookResult = ReturnType<typeof useDeleteUserSessionMutation>;
-export type DeleteUserSessionMutationResult = Apollo.MutationResult<DeleteUserSessionMutation>;
-export type DeleteUserSessionMutationOptions = Apollo.BaseMutationOptions<DeleteUserSessionMutation, DeleteUserSessionMutationVariables>;
-export const SecurityKeysDocument = gql`
-    query securityKeys($userId: uuid!) {
-  authUserSecurityKeys(where: {userId: {_eq: $userId}}) {
-    id
-    nickname
-  }
-}
-    `;
-
-/**
- * __useSecurityKeysQuery__
- *
- * To run a query within a React component, call `useSecurityKeysQuery` and pass it any options that fit your needs.
- * When your component renders, `useSecurityKeysQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useSecurityKeysQuery({
- *   variables: {
- *      userId: // value for 'userId'
- *   },
- * });
- */
-export function useSecurityKeysQuery(baseOptions: Apollo.QueryHookOptions<SecurityKeysQuery, SecurityKeysQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<SecurityKeysQuery, SecurityKeysQueryVariables>(SecurityKeysDocument, options);
-      }
-export function useSecurityKeysLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<SecurityKeysQuery, SecurityKeysQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<SecurityKeysQuery, SecurityKeysQueryVariables>(SecurityKeysDocument, options);
-        }
-export type SecurityKeysQueryHookResult = ReturnType<typeof useSecurityKeysQuery>;
-export type SecurityKeysLazyQueryHookResult = ReturnType<typeof useSecurityKeysLazyQuery>;
-export type SecurityKeysQueryResult = Apollo.QueryResult<SecurityKeysQuery, SecurityKeysQueryVariables>;
-export function refetchSecurityKeysQuery(variables: SecurityKeysQueryVariables) {
-      return { query: SecurityKeysDocument, variables: variables }
     }
 export const RemoveSecurityKeyDocument = gql`
     mutation removeSecurityKey($id: uuid!) {
@@ -34384,6 +36757,100 @@ export function useUpdateUserDisplayNameMutation(baseOptions?: Apollo.MutationHo
 export type UpdateUserDisplayNameMutationHookResult = ReturnType<typeof useUpdateUserDisplayNameMutation>;
 export type UpdateUserDisplayNameMutationResult = Apollo.MutationResult<UpdateUserDisplayNameMutation>;
 export type UpdateUserDisplayNameMutationOptions = Apollo.BaseMutationOptions<UpdateUserDisplayNameMutation, UpdateUserDisplayNameMutationVariables>;
+export const GetMcpAccessDocument = gql`
+    query getMcpAccess($clientID: String!, $userID: uuid!) {
+  organizations(order_by: {name: asc}, where: {members: {userID: {_eq: $userID}}}) {
+    id
+    name
+    apps(order_by: {name: asc}, where: {parentAppId: {_is_null: true}}) {
+      id
+      name
+    }
+  }
+  mcpSessions(
+    where: {clientID: {_eq: $clientID}}
+    order_by: {createdAt: desc}
+    limit: 1
+  ) {
+    allOrganizations
+    organizations {
+      organizationID
+    }
+    apps {
+      appID
+    }
+  }
+}
+    `;
+
+/**
+ * __useGetMcpAccessQuery__
+ *
+ * To run a query within a React component, call `useGetMcpAccessQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetMcpAccessQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetMcpAccessQuery({
+ *   variables: {
+ *      clientID: // value for 'clientID'
+ *      userID: // value for 'userID'
+ *   },
+ * });
+ */
+export function useGetMcpAccessQuery(baseOptions: Apollo.QueryHookOptions<GetMcpAccessQuery, GetMcpAccessQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetMcpAccessQuery, GetMcpAccessQueryVariables>(GetMcpAccessDocument, options);
+      }
+export function useGetMcpAccessLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetMcpAccessQuery, GetMcpAccessQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetMcpAccessQuery, GetMcpAccessQueryVariables>(GetMcpAccessDocument, options);
+        }
+export type GetMcpAccessQueryHookResult = ReturnType<typeof useGetMcpAccessQuery>;
+export type GetMcpAccessLazyQueryHookResult = ReturnType<typeof useGetMcpAccessLazyQuery>;
+export type GetMcpAccessQueryResult = Apollo.QueryResult<GetMcpAccessQuery, GetMcpAccessQueryVariables>;
+export function refetchGetMcpAccessQuery(variables: GetMcpAccessQueryVariables) {
+      return { query: GetMcpAccessDocument, variables: variables }
+    }
+export const SaveMcpSessionDocument = gql`
+    mutation saveMcpSession($sessionID: uuid!, $session: mcpSessions_insert_input!) {
+  deleteMcpSessions(where: {sessionID: {_eq: $sessionID}}) {
+    affected_rows
+  }
+  insertMcpSession(object: $session) {
+    sessionID
+  }
+}
+    `;
+export type SaveMcpSessionMutationFn = Apollo.MutationFunction<SaveMcpSessionMutation, SaveMcpSessionMutationVariables>;
+
+/**
+ * __useSaveMcpSessionMutation__
+ *
+ * To run a mutation, you first call `useSaveMcpSessionMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSaveMcpSessionMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [saveMcpSessionMutation, { data, loading, error }] = useSaveMcpSessionMutation({
+ *   variables: {
+ *      sessionID: // value for 'sessionID'
+ *      session: // value for 'session'
+ *   },
+ * });
+ */
+export function useSaveMcpSessionMutation(baseOptions?: Apollo.MutationHookOptions<SaveMcpSessionMutation, SaveMcpSessionMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SaveMcpSessionMutation, SaveMcpSessionMutationVariables>(SaveMcpSessionDocument, options);
+      }
+export type SaveMcpSessionMutationHookResult = ReturnType<typeof useSaveMcpSessionMutation>;
+export type SaveMcpSessionMutationResult = Apollo.MutationResult<SaveMcpSessionMutation>;
+export type SaveMcpSessionMutationOptions = Apollo.BaseMutationOptions<SaveMcpSessionMutation, SaveMcpSessionMutationVariables>;
 export const GetBillingMetricsDocument = gql`
     query getBillingMetrics($organizationID: uuid!, $from: timestamptz!) {
   billingReports(

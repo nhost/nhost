@@ -1,5 +1,5 @@
 {
-  "lint/complexity/noExcessiveCognitiveComplexity": 99,
-  "lint/complexity/noExcessiveLinesPerFunction": 432,
+  "lint/complexity/noExcessiveCognitiveComplexity": 98,
+  "lint/complexity/noExcessiveLinesPerFunction": 431,
   "lint/style/noExcessiveLinesPerFile": 35
 }
