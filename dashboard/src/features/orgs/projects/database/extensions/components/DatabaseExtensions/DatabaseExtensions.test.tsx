@@ -1,11 +1,11 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { toast } from 'react-hot-toast';
-import { DEFAULT_PRELOADED_LIBRARIES } from '@/features/orgs/projects/database/extensions/constants';
-import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
-import { buildExtensionMigration } from '@/features/orgs/projects/database/extensions/hooks/useSetExtensionInstalledMutation';
-import { getInstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getInstallExtensionSQL';
-import { getUninstallExtensionSQL } from '@/features/orgs/projects/database/extensions/utils/getUninstallExtensionSQL';
+import { DEFAULT_PRELOADED_LIBRARIES } from '@/features/orgs/projects/common/extensions/constants';
+import type { PostgresExtension } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { buildExtensionMigration } from '@/features/orgs/projects/common/extensions/hooks/useSetExtensionInstalledMutation';
+import { getInstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getInstallExtensionSQL';
+import { getUninstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getUninstallExtensionSQL';
 import { mockMatchMediaValue } from '@/tests/mocks';
 import nhostGraphQLLink from '@/tests/msw/mocks/graphql/nhostGraphQLLink';
 import {

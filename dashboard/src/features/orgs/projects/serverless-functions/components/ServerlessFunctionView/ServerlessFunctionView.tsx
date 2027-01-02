@@ -2,8 +2,8 @@ import { Code } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Spinner } from '@/components/ui/v3/spinner';
+import { useGetNhostFunctions } from '@/features/orgs/projects/hooks/useGetNhostFunctions';
 import { FunctionDetailsPanel } from '@/features/orgs/projects/serverless-functions/components/FunctionDetailsPanel';
-import { useGetNhostFunctions } from '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions';
 import { isEmptyValue } from '@/lib/utils';
 
 export default function ServerlessFunctionView() {

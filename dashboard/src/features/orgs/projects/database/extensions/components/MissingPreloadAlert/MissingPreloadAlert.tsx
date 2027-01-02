@@ -1,6 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/v3/alert';
-import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
-import { getExtensionDisplayName } from '@/features/orgs/projects/database/extensions/utils/getExtensionDisplayName';
+import type { PostgresExtension } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { getExtensionDisplayName } from '@/features/orgs/projects/common/extensions/utils/getExtensionDisplayName';
 
 interface MissingPreloadAlertProps {
   extensions: PostgresExtension[];

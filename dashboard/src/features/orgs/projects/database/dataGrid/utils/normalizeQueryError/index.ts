@@ -1,1 +1,1 @@
-export { default as normalizeQueryError } from './normalizeQueryError';
+export * from '@/features/orgs/projects/common/utils/normalizeQueryError';

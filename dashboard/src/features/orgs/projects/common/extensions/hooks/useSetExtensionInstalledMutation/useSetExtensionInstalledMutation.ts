@@ -1,0 +1,106 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { POSTGRES_EXTENSIONS_QUERY_KEY } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { getExtensionDisplayName } from '@/features/orgs/projects/common/extensions/utils/getExtensionDisplayName';
+import { getInstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getInstallExtensionSQL';
+import { getUninstallExtensionSQL } from '@/features/orgs/projects/common/extensions/utils/getUninstallExtensionSQL';
+import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
+import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
+import { normalizeQueryError } from '@/features/orgs/projects/common/utils/normalizeQueryError';
+import { POSTGRES_FUNCTIONS_QUERY_KEY } from '@/features/orgs/projects/common/utils/postgresFunctionsQueryKey';
+import { useProject } from '@/features/orgs/projects/hooks/useProject';
+import { getHasuraMigrationsApiUrl } from '@/utils/env';
+import { showSuccessToast } from '@/utils/toast';
+
+interface ExtensionChange {
+  name: string;
+  installed: boolean;
+  sql: string;
+}
+
+export function buildExtensionMigration(
+  change: ExtensionChange,
+  dataSource: string,
+) {
+  const up = change.sql.trim();
+  const down = change.installed
+    ? getUninstallExtensionSQL(change.name)
+    : getInstallExtensionSQL(change.name);
+  // `cascade` cascades Hasura metadata, not SQL objects.
+  const runSql = (sql: string) => [
+    {
+      type: 'run_sql',
+      args: { cascade: false, read_only: false, source: dataSource, sql },
+    },
+  ];
+  const action = change.installed ? 'create' : 'drop';
+
+  return {
+    name: `${action}_extension_${change.name.replace(/[^a-zA-Z0-9]/g, '_')}`,
+    datasource: dataSource,
+    skip_execution: false,
+    up: runSql(up),
+    down: runSql(down),
+  };
+}
+
+export default function useSetExtensionInstalledMutation(dataSource: string) {
+  const { project } = useProject();
+  const adminApi = useAdminApiTarget();
+  const isPlatform = useIsPlatform();
+  const queryClient = useQueryClient();
+
+  return useMutation<void, Error, ExtensionChange>({
+    mutationFn: async (change) => {
+      const migration = buildExtensionMigration(change, dataSource);
+      const response = await fetch(
+        isPlatform
+          ? `${adminApi!.appUrl}/v2/query`
+          : getHasuraMigrationsApiUrl(),
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-hasura-admin-secret': adminApi!.adminSecret,
+          },
+          body: JSON.stringify(
+            isPlatform
+              ? { type: 'bulk', version: 1, args: migration.up }
+              : migration,
+          ),
+        },
+      );
+
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({
+          error: `Request failed with status ${response.status}.`,
+        }));
+
+        throw new Error(normalizeQueryError(body));
+      }
+    },
+    onSuccess: (_data, { name, installed }) => {
+      showSuccessToast(
+        `${getExtensionDisplayName(name)} has been ${installed ? 'installed' : 'uninstalled'}.`,
+      );
+    },
+    // Also after errors: a slow install can time out after Postgres committed.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [
+            POSTGRES_EXTENSIONS_QUERY_KEY,
+            project?.subdomain,
+            dataSource,
+          ],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: [
+            POSTGRES_FUNCTIONS_QUERY_KEY,
+            project?.subdomain,
+            dataSource,
+          ],
+        }),
+        queryClient.invalidateQueries({ queryKey: [dataSource] }),
+      ]),
+  });
+}

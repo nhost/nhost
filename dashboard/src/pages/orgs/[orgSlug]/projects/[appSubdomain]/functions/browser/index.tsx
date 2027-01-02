@@ -4,8 +4,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { ProjectScope } from '@/features/orgs/guards/ProjectScope';
+import { useGetNhostFunctions } from '@/features/orgs/projects/hooks/useGetNhostFunctions';
 import { FunctionsBrowserSidebar } from '@/features/orgs/projects/serverless-functions/components/FunctionsBrowserSidebar';
-import { useGetNhostFunctions } from '@/features/orgs/projects/serverless-functions/hooks/useGetNhostFunctions';
 import { FunctionsArea } from '@/features/orgs/projects/serverless-functions/layout';
 
 export default function FunctionsPage() {

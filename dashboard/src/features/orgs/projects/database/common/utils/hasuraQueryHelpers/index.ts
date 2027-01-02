@@ -1,1 +1,1 @@
-export * from './hasuraQueryHelpers';
+export * from '@/features/orgs/projects/common/utils/hasuraQueryHelpers';

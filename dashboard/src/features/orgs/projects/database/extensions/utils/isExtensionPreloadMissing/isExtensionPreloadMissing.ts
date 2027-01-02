@@ -1,5 +1,5 @@
-import { PRELOAD_LIBRARY_EXTENSIONS } from '@/features/orgs/projects/database/extensions/constants';
-import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
+import { PRELOAD_LIBRARY_EXTENSIONS } from '@/features/orgs/projects/common/extensions/constants';
+import type { PostgresExtension } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
 
 /**
  * `false` while the preloaded libraries are unknown.

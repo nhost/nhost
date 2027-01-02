@@ -5,22 +5,22 @@ import { Input } from '@/components/ui/v3/input';
 import { Spinner } from '@/components/ui/v3/spinner';
 import { TextLink } from '@/components/ui/v3/text-link';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/v3/toggle-group';
+import { InstallExtensionDialog } from '@/features/orgs/projects/common/extensions/components/InstallExtensionDialog';
+import { PreloadExtensionDialog } from '@/features/orgs/projects/common/extensions/components/PreloadExtensionDialog';
+import {
+  EXTENSIONS_DOCS_URL,
+  POPULAR_EXTENSIONS,
+} from '@/features/orgs/projects/common/extensions/constants';
+import type { PostgresExtension } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { usePostgresExtensionsQuery } from '@/features/orgs/projects/common/extensions/hooks/usePostgresExtensionsQuery';
+import { usePreloadedLibrariesQuery } from '@/features/orgs/projects/common/extensions/hooks/usePreloadedLibrariesQuery';
+import { getExtensionDisplayName } from '@/features/orgs/projects/common/extensions/utils/getExtensionDisplayName';
 import { useIsPlatform } from '@/features/orgs/projects/common/hooks/useIsPlatform';
 import type { ExtensionAction } from '@/features/orgs/projects/database/extensions/components/ExtensionActionControl';
 import { ExtensionsGrid } from '@/features/orgs/projects/database/extensions/components/ExtensionsGrid';
 import { ExtensionsTable } from '@/features/orgs/projects/database/extensions/components/ExtensionsTable';
-import { InstallExtensionDialog } from '@/features/orgs/projects/database/extensions/components/InstallExtensionDialog';
 import { MissingPreloadAlert } from '@/features/orgs/projects/database/extensions/components/MissingPreloadAlert';
-import { PreloadExtensionDialog } from '@/features/orgs/projects/database/extensions/components/PreloadExtensionDialog';
 import { UninstallExtensionDialog } from '@/features/orgs/projects/database/extensions/components/UninstallExtensionDialog';
-import {
-  EXTENSIONS_DOCS_URL,
-  POPULAR_EXTENSIONS,
-} from '@/features/orgs/projects/database/extensions/constants';
-import type { PostgresExtension } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
-import { usePostgresExtensionsQuery } from '@/features/orgs/projects/database/extensions/hooks/usePostgresExtensionsQuery';
-import { usePreloadedLibrariesQuery } from '@/features/orgs/projects/database/extensions/hooks/usePreloadedLibrariesQuery';
-import { getExtensionDisplayName } from '@/features/orgs/projects/database/extensions/utils/getExtensionDisplayName';
 import { isExtensionPreloadMissing } from '@/features/orgs/projects/database/extensions/utils/isExtensionPreloadMissing';
 
 type InstallFilter = 'all' | 'installed' | 'available';
