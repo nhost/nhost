@@ -61,12 +61,8 @@ func introspectFunction( //nolint:funlen
 	query := `
 		SELECT
 			p.proargnames AS arg_names,
-			COALESCE(
-				(SELECT array_agg(format_type(t.oid, NULL) ORDER BY ord)
-				 FROM unnest(p.proargtypes) WITH ORDINALITY AS u(oid, ord)
-				 JOIN pg_type t ON t.oid = u.oid),
-				'{}'::text[]
-			) AS arg_types,
+			arg_types.display_names,
+			arg_types.catalog_names,
 			p.pronargdefaults AS num_defaults,
 			t.typname AS return_type,
 			p.proretset AS is_setof,
@@ -90,6 +86,19 @@ func introspectFunction( //nolint:funlen
 		FROM pg_proc p
 		JOIN pg_namespace n ON p.pronamespace = n.oid
 		JOIN pg_type t ON p.prorettype = t.oid
+		CROSS JOIN LATERAL (
+			SELECT
+				COALESCE(
+					array_agg(format_type(arg_type.oid, NULL) ORDER BY u.ord),
+					'{}'::text[]
+				) AS display_names,
+				COALESCE(
+					array_agg(arg_type.typname::text ORDER BY u.ord),
+					'{}'::text[]
+				) AS catalog_names
+			FROM unnest(p.proargtypes) WITH ORDINALITY AS u(oid, ord)
+			JOIN pg_type arg_type ON arg_type.oid = u.oid
+		) arg_types
 		WHERE n.nspname = $1 AND p.proname = $2
 		LIMIT 1
 	`
@@ -97,6 +106,7 @@ func introspectFunction( //nolint:funlen
 	var (
 		argNames        []string
 		argTypes        []string
+		argCatalogTypes []string
 		numDefaults     int
 		returnType      string
 		isSetOf         bool
@@ -108,6 +118,7 @@ func introspectFunction( //nolint:funlen
 	err := q.QueryRow(ctx, query, schemaName, funcName).Scan(
 		&argNames,
 		&argTypes,
+		&argCatalogTypes,
 		&numDefaults,
 		&returnType,
 		&isSetOf,
@@ -119,7 +130,7 @@ func introspectFunction( //nolint:funlen
 		return nil, fmt.Errorf("failed to query function %s.%s: %w", schemaName, funcName, err)
 	}
 
-	arguments := buildFunctionArguments(argNames, argTypes, numDefaults)
+	arguments := buildFunctionArguments(argNames, argTypes, argCatalogTypes, numDefaults)
 
 	tableSchema := ""
 	if returnSchema != nil {
@@ -158,8 +169,7 @@ func introspectFunction( //nolint:funlen
 // buildFunctionArguments creates FunctionArgument slice from argument names and types.
 // PostgreSQL stores the number of arguments with defaults (from the end of the argument list).
 func buildFunctionArguments(
-	argNames []string,
-	argTypes []string,
+	argNames, argTypes, argCatalogTypes []string,
 	numDefaults int,
 ) []introspection.FunctionArgument {
 	if len(argTypes) == 0 {
@@ -182,9 +192,10 @@ func buildFunctionArguments(
 		}
 
 		args = append(args, introspection.FunctionArgument{
-			Name:       argName,
-			Type:       cleanType,
-			HasDefault: i >= firstDefaultArg,
+			Name:        argName,
+			Type:        cleanType,
+			CatalogType: argCatalogTypes[i],
+			HasDefault:  i >= firstDefaultArg,
 		})
 	}
 

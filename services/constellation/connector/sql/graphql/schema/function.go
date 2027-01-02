@@ -2,11 +2,20 @@ package schema
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 
 	"github.com/nhost/nhost/services/constellation/connector/sql/introspection"
 	"github.com/nhost/nhost/services/constellation/graph"
 	"github.com/nhost/nhost/services/constellation/metadata"
 )
+
+var functionScalarNamePattern = regexp.MustCompile(`^[_A-Za-z][_A-Za-z0-9]*$`)
+
+type functionArgumentInput struct {
+	field    *graph.InputField
+	argument introspection.FunctionArgument
+}
 
 // generateForFunction generates all GraphQL schema elements for a tracked function.
 // Functions returning SETOF table or table inherit permissions from the base table.
@@ -19,7 +28,7 @@ func generateForFunction( //nolint:funlen
 	queryFields *[]*graph.Field,
 	mutationFields *[]*graph.Field,
 	subscriptionFields *[]*graph.Field,
-	usedScalars map[string]struct{},
+	functionArguments *[]functionArgumentInput,
 	caps Capabilities,
 ) {
 	if !fnInfo.ReturnType.IsTableType() {
@@ -58,7 +67,7 @@ func generateForFunction( //nolint:funlen
 
 	argsTypeName := baseName + "_args"
 	generateFunctionArgsInputType(
-		schema, fnInfo, argsTypeName, sessionArg, usedScalars,
+		schema, fnInfo, argsTypeName, sessionArg, functionArguments,
 	)
 
 	// STABLE/IMMUTABLE default to query; VOLATILE defaults to mutation.
@@ -146,7 +155,7 @@ func findTableMeta(
 }
 
 // generateFunctionArgsInputType generates the input type for function arguments.
-// For example: input search_news_args { search: String }.
+// The field types are resolved once the remaining schema type names are known.
 // The sessionArgument parameter specifies an argument that should be hidden from the schema
 // (it will be injected with session variables at query execution time).
 func generateFunctionArgsInputType(
@@ -154,7 +163,7 @@ func generateFunctionArgsInputType(
 	fnInfo *introspection.Function,
 	argsTypeName string,
 	sessionArgument string,
-	usedScalars map[string]struct{},
+	functionArguments *[]functionArgumentInput,
 ) {
 	fields := make([]*graph.InputField, 0, len(fnInfo.Arguments))
 
@@ -169,20 +178,13 @@ func generateFunctionArgsInputType(
 			continue
 		}
 
-		scalarType := getGraphQLScalarType(arg.Type)
-		usedScalars[scalarType] = struct{}{}
-
-		// Arguments with defaults are nullable; others are non-null.
-		var graphqlType *graph.Type
-		if arg.HasDefault {
-			graphqlType = graph.NewNamedType(scalarType)
-		} else {
-			graphqlType = graph.NewNonNullType(scalarType)
-		}
-
-		fields = append(fields, &graph.InputField{ //nolint:exhaustruct
+		field := &graph.InputField{ //nolint:exhaustruct
 			Name: graphqlName,
-			Type: graphqlType,
+		}
+		fields = append(fields, field)
+		*functionArguments = append(*functionArguments, functionArgumentInput{
+			field:    field,
+			argument: arg,
 		})
 	}
 
@@ -192,6 +194,66 @@ func generateFunctionArgsInputType(
 			Fields: fields,
 		})
 	}
+}
+
+func resolveFunctionArgumentTypes(
+	schema *graph.Schema,
+	functionArguments []functionArgumentInput,
+	usedScalars map[string]struct{},
+) {
+	if len(functionArguments) == 0 {
+		return
+	}
+
+	nonScalarNames := make(
+		map[string]struct{},
+		len(schema.Types)+len(schema.Inputs)+len(schema.Enums),
+	)
+	for _, object := range schema.Types {
+		nonScalarNames[object.Name] = struct{}{}
+	}
+
+	for _, input := range schema.Inputs {
+		nonScalarNames[input.Name] = struct{}{}
+	}
+
+	for _, enum := range schema.Enums {
+		nonScalarNames[enum.Name] = struct{}{}
+	}
+
+	for _, input := range functionArguments {
+		scalarType := functionArgumentScalarType(input.argument, nonScalarNames)
+		usedScalars[scalarType] = struct{}{}
+
+		// The field is optional when PostgreSQL can supply a default.
+		if input.argument.HasDefault {
+			input.field.Type = graph.NewNamedType(scalarType)
+		} else {
+			input.field.Type = graph.NewNonNullType(scalarType)
+		}
+	}
+}
+
+func functionArgumentScalarType(
+	arg introspection.FunctionArgument,
+	nonScalarNames map[string]struct{},
+) string {
+	// Prefer the existing display name, then try the short catalog name.
+	for _, postgresType := range []string{arg.Type, arg.CatalogType} {
+		scalarType := getGraphQLScalarType(postgresType)
+
+		_, taken := nonScalarNames[scalarType]
+		if !taken && validFunctionScalarName(scalarType) {
+			return scalarType
+		}
+	}
+
+	// PostgreSQL still receives the value cast to its declared argument type.
+	return "String"
+}
+
+func validFunctionScalarName(name string) bool {
+	return functionScalarNamePattern.MatchString(name) && !strings.HasPrefix(name, "__")
 }
 
 // buildFunctionSelectField creates the GraphQL field for a function that returns a collection (SETOF).
