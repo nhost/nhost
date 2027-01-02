@@ -56,12 +56,17 @@ v2.50.3-ce:
 
 # Database error details and quoted `Int` inputs
 
-In production, database errors (for example a failed domain check or an invalid
-cast) return `internal server error (trace id: …)`; with `devMode` they return
-the raw error chain. Neither includes Hasura's `extensions.code` or `path`.
-GraphQL `Int` inputs are validated strictly: a quoted value such as `"3"` is
-rejected where Hasura accepts it, and out-of-range values fail at execution
-rather than during parsing.
+In production, PostgreSQL integrity constraint violations (SQLSTATE class `23`)
+return `extensions.code` (`"constraint-violation"`), `extensions.sqlstate`, and
+`extensions.constraint` (when present) without exposing raw row values or
+`DETAIL` text. Requests authenticated with `X-Hasura-Admin-Secret` additionally
+receive the PostgreSQL error message (such as trigger `RAISE EXCEPTION`
+messages), `extensions.code`, `extensions.sqlstate`, and optional `constraint`,
+`detail`, and `hint` fields. Other database errors for non-admin callers return
+`internal server error (trace id: …)`; with `devMode`, all connector errors
+return the raw error chain. GraphQL `Int` inputs are validated strictly: a
+quoted value such as `"3"` is rejected where Hasura accepts it, and
+out-of-range values fail at execution rather than during parsing.
 
 # Filter input variables
 

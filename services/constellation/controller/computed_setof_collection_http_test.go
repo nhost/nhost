@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/nhost/nhost/services/constellation/internal/lib/testdb"
@@ -137,9 +136,9 @@ LANGUAGE sql STABLE AS $$ SELECT g FROM generate_series(1,
 			}
 
 			message, ok := e["message"].(string)
-			if !ok || e["extensions"] != nil ||
-				!strings.HasPrefix(message, "internal server error (trace id:") {
-				t.Fatalf("database error was not sanitized: %+v", errors[0])
+			ext, hasExt := e["extensions"].(map[string]any)
+			if !ok || message == "" || !hasExt || ext["code"] != "postgres-error" || ext["sqlstate"] != "21000" {
+				t.Fatalf("unexpected admin-secret database error envelope: %+v", errors[0])
 			}
 
 			var (

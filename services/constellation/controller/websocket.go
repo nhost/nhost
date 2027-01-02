@@ -212,6 +212,14 @@ func (h *webSocketHandler) sendSubscriptionRuntimeError(
 		return
 	}
 
+	if !h.devMode {
+		isAdminSecret := h.session != nil && h.session.IsAdminSecret
+		if pgErrMap, ok := classifyPostgresError(ctx, logger, isAdminSecret, err); ok {
+			h.sendErrors(id, []map[string]any{pgErrMap})
+			return
+		}
+	}
+
 	h.sendError(id, sanitizeConnectorError(ctx, logger, h.devMode, err))
 }
 
