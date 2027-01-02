@@ -91,7 +91,7 @@ func TestMergeConnectorSchema_RenamesRootTypeToCombinedName(t *testing.T) {
 		combined,
 		"db",
 		fieldToConnector,
-		typeToConnector,
+		typeToConnector, nil,
 	)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -139,7 +139,7 @@ func TestMergeConnectorSchema_MergesIntoExistingRoot(t *testing.T) {
 		combined,
 		"db1",
 		fieldToConnector,
-		typeToConnector,
+		typeToConnector, nil,
 	); err != nil {
 		t.Fatalf("first merge failed: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestMergeConnectorSchema_MergesIntoExistingRoot(t *testing.T) {
 		combined,
 		"db2",
 		fieldToConnector,
-		typeToConnector,
+		typeToConnector, nil,
 	); err != nil {
 		t.Fatalf("second merge failed: %v", err)
 	}
@@ -225,7 +225,7 @@ func TestMergeConnectorSchema_CrossKindRouting(t *testing.T) {
 		combined,
 		"db",
 		fieldToConnector,
-		typeToConnector,
+		typeToConnector, nil,
 	); err != nil {
 		t.Fatalf("db merge failed: %v", err)
 	}
@@ -235,7 +235,7 @@ func TestMergeConnectorSchema_CrossKindRouting(t *testing.T) {
 		combined,
 		"rs",
 		fieldToConnector,
-		typeToConnector,
+		typeToConnector, nil,
 	); err != nil {
 		t.Fatalf("rs merge failed: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestMergeConnectorSchema_DescriptionCarriedForwardToExistingRoot(t *testing
 		combined,
 		"db",
 		map[string]string{},
-		map[string][]string{},
+		map[string][]string{}, nil,
 	); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -307,7 +307,7 @@ func TestMergeConnectorSchema_NilTypeToConnectorsIsAllowed(t *testing.T) {
 		combined,
 		"db",
 		map[string]string{},
-		nil,
+		nil, nil,
 	)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -345,7 +345,7 @@ func TestMergeConnectorSchema_PropagatesEnumConflict(t *testing.T) {
 		combined,
 		"db",
 		map[string]string{},
-		map[string][]string{},
+		map[string][]string{}, nil,
 	)
 	if err == nil || !strings.Contains(err.Error(), "Status") {
 		t.Fatalf("expected enum conflict error mentioning 'Status', got %v", err)
@@ -363,7 +363,7 @@ func TestBuildValidatedSchema_HappyPath(t *testing.T) {
 		combined,
 		"db",
 		map[string]string{},
-		map[string][]string{},
+		map[string][]string{}, nil,
 	); err != nil {
 		t.Fatalf("merge failed: %v", err)
 	}

@@ -222,7 +222,7 @@ func TestMergeConnectorSchema_EmptyInputProvenance(t *testing.T) {
 					combined,
 					"source",
 					map[string]string{},
-					nil,
+					nil, nil,
 				)
 				if (err != nil) != (i == 1 && tt.wantError) {
 					t.Fatalf("merge %d error = %v", i, err)

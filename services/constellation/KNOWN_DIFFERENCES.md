@@ -149,6 +149,19 @@ For the same reason, constellation does not generate the `_aggregate` root field
 
 Function arguments without a default value are exposed as non-null (`uuid!`) in `_args` input types. Hasura always makes them nullable (`uuid`) regardless of whether they have a default. Neither behavior is wrong since PostgreSQL will reject a missing required argument at execution time either way.
 
+## Argument scalars
+
+| PostgreSQL argument type | Hasura | Constellation |
+| --- | --- | --- |
+| `real` | `Float` | `real` |
+| `char(3)` | `bpchar` | `String` |
+| `"char"` (internal type) | `bpchar` | `char` |
+| `pair` (composite type) | `pair_scalar` | `pair` |
+
+Hasura refuses to track a function with an argument of type `"my-int"`. Constellation publishes it as `pg_my_int`. Constellation also uses `pg_` to avoid name clashes. See [function argument scalar names](./docs/user/postgres-features.md#function-argument-scalar-names).
+
+Both engines expose `text[]` as `_text` and accept a PostgreSQL array literal such as `"{a,b}"`. Constellation also accepts a list such as `["a", "b"]`, which Hasura rejects both inline and in a variable. For arrays of user-defined enums, list input can fail in Constellation. Pass an array literal such as `"{sad}"` instead.
+
 ## Permissions
 
 Constellation does not infer permissions for functions (HASURA_GRAPHQL_INFER_FUNCTION_PERMISSIONS=false and not configurable) and need to be set explicitly. Otherwise, permissions work the same way as in hasura:

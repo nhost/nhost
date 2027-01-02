@@ -42,7 +42,7 @@ func TestBuildComposedSchema_DefaultRoots(t *testing.T) {
 			unused := &graph.ObjectType{Name: "Unused"}
 			combined := &graph.Schema{RestrictedReadRoots: true, Types: append(tt.types, unused)}
 
-			_, validated, fallback, err := schemamerge.BuildComposedSchema(combined, "reader")
+			_, validated, fallback, err := schemamerge.BuildComposedSchema(combined, "reader", nil)
 			if err != nil {
 				t.Fatalf("validating role: %v", err)
 			}
