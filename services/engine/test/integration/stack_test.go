@@ -25,7 +25,7 @@ import (
 type stack struct {
 	project, admin, jwtKey, version string
 	env                             []string
-	direct, ingress                 endpoint
+	direct, ingress, private        endpoint
 }
 
 func secret() string {
@@ -88,7 +88,21 @@ func (s *stack) up(t *testing.T) {
 	t.Helper()
 	s.compose(t, "up", "-d", "--wait", "--wait-timeout", "150")
 	s.direct = endpoint{addr: s.compose(t, "port", "engine", "8000")}
-	s.ingress = endpoint{addr: s.compose(t, "port", "traefik", "80"), public: true}
+	s.ingress = endpoint{
+		addr: s.compose(t, "port", "traefik", "80"),
+		hosts: map[string]string{
+			"auth":    "auth.localhost",
+			"storage": "storage.localhost",
+			"graphql": "graphql.localhost",
+		},
+	}
+	s.private = endpoint{
+		addr: s.direct.addr,
+		hosts: map[string]string{
+			"auth":    "hasura-auth-service:4000",
+			"storage": "hasura-storage-service:5000",
+		},
+	}
 }
 
 func (s *stack) compose(t *testing.T, args ...string) string {

@@ -315,7 +315,7 @@ func TestEngineDefinitions(t *testing.T) {
 				t.Setenv(key, value)
 			}
 
-			server, definitions := engineDefinitions(t, tt.args...)
+			server, _, definitions := engineDefinitions(t, tt.args...)
 
 			headerTimeout := min(tt.readTimeout, 5*time.Second)
 			if server.Addr != tt.address || server.ReadHeaderTimeout != headerTimeout ||
@@ -368,16 +368,21 @@ func TestEngineDefinitions(t *testing.T) {
 	}
 }
 
-func engineDefinitions(t *testing.T, extraArgs ...string) (*http.Server, []serve.Definition) {
+func engineDefinitions(
+	t *testing.T,
+	extraArgs ...string,
+) (*http.Server, serve.Options, []serve.Definition) {
 	t.Helper()
 
 	var (
 		server      *http.Server
+		options     serve.Options
 		definitions []serve.Definition
 	)
 
-	start := func(_ context.Context, shared *http.Server, _ serve.Options, configured ...serve.Definition) error {
+	start := func(_ context.Context, shared *http.Server, opts serve.Options, configured ...serve.Definition) error {
 		server = shared
+		options = opts
 		definitions = configured
 
 		return errStopBeforeBind
@@ -393,7 +398,7 @@ func engineDefinitions(t *testing.T, extraArgs ...string) (*http.Server, []serve
 		t.Fatalf("loading listener definitions: %v", err)
 	}
 
-	return server, definitions
+	return server, options, definitions
 }
 
 //nolint:paralleltest // The parent sets the environment for the shared engine listener.
@@ -413,13 +418,13 @@ func TestEnginePlayground(t *testing.T) {
 		`{"type":"HS256","key":"`+strings.Repeat("fixture", 5)+`"}`,
 	)
 	t.Setenv("CONSTELLATION_ENABLE_PLAYGROUND", "true")
-	_, routes := engineDefinitions(t)
+	_, opts, routes := engineDefinitions(t)
 	// Run the composed Constellation route without starting Auth or Storage.
 	routes = slices.DeleteFunc(
 		routes,
 		func(d serve.Definition) bool { return d.Name == "auth" || d.Name == "storage" },
 	)
-	base, _ := startListener(t, routes)
+	base, _ := startListener(t, opts, routes)
 
 	tests := []struct {
 		name, path string

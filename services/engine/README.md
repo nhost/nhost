@@ -67,13 +67,25 @@ Metadata can still read every other variable, including `NHOST_ADMIN_SECRET`, `H
 
 The engine mounts Auth at `/auth`, Storage at `/storage`, and Constellation at `/graphql`. Set public URLs separately, including `AUTH_SERVER_URL` for Auth and `STORAGE_PUBLIC_URL` for Storage. The mounts don't change those URLs.
 
-At ingress, prepend the service mount to the public request path and set `X-Nhost-Engine-Ingress: 1`. For example, forward `/v1/graphql` to `/graphql/v1/graphql`. Only with that marker does the engine strip the mount from redirects that remove a trailing slash. Direct requests keep the mount in redirects. See the [Traefik example](test/integration/traefik.yaml).
+At ingress, prepend the service mount to the public request path and set `X-Nhost-Engine-Ingress: 1`. For example, forward `/v1/graphql` to `/graphql/v1/graphql`. See the [Traefik example](test/integration/traefik.yaml).
+
+Inside the cluster, use `http://hasura-auth-service:4000` or `http://hasura-storage-service:5000` with the same paths as the standalone services. Point both Kubernetes Services at the engine's listener port (`ENGINE_BIND` defaults to `:8000`). The engine accepts `name`, `name.namespace`, `name.namespace.svc`, and `name.namespace.svc.<cluster-domain>` for either service. Matching ignores case and accepts any cluster domain. A trailing dot and a port are optional. For example, `hasura-auth-service.app.svc.cluster.local.:4000` selects Auth. The engine selects the service from the `Host` header, which standalone Auth and Storage ignore. The header doesn't authenticate the caller.
+
+On these private hosts, every path goes to the selected service. `/healthz` checks that service and `/metrics` returns `404`. The engine adds the mount and marker unless the request already has both. In that case it keeps the existing mount, even if it selects a different service.
+
+Before you point the Services at the engine, check any reverse proxies that use these addresses. Each proxy must send the private name as `Host` upstream, not its client's host. With any other host, including the Service's cluster IP, API paths without a mount, such as `/v1/version`, return `404`. `/healthz` can still return `200` because it checks the engine instead, and `/metrics` serves the engine's metrics when enabled.
+
+Standalone Auth and Storage use `X-Forwarded-Prefix` in redirects that remove an extra trailing slash. The engine ignores the header, even on private hosts. If your proxy strips a path prefix and sends this header, configure it to restore the prefix in `Location` for these redirects. Stop sending the header so the proxy and the standalone service don't both add the prefix.
+
+On private hosts and through public ingress, redirects that remove a trailing slash omit the mount. Direct requests to mounted paths on other hosts keep the mount.
+
+To avoid redirect loops, the engine keeps the mount when a redirect resolves to the service root. With `STORAGE_API_ROOT_PREFIX=/`, `/files/%2e%2e/` redirects to `/storage` instead of `/`, and both paths return `404`.
 
 With `CONSTELLATION_ENABLE_PLAYGROUND=true`, open the playground at `/` on the public GraphQL host or `/graphql/` on the engine. The playground uses `/v1/graphql` for queries and subscriptions through ingress and `/graphql/v1/graphql` for direct requests.
 
 Use unique subscription operation IDs across WebSocket connections until Constellation fixes [nhost/nhost#5169](https://github.com/nhost/nhost/issues/5169).
 
-`GET /healthz` returns `200` with `ok` while serving and `503` while draining. It checks only the listener, not service dependencies. There's no `/readyz` endpoint.
+For engine health and metrics, use the pod IP. `GET /healthz` returns `200` with `ok` while serving and `503` while draining. It checks only the listener, not service dependencies. There's no `/readyz` endpoint.
 
 ## Metrics
 

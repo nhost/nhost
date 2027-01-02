@@ -12,14 +12,18 @@ import (
 	"time"
 )
 
-// Options configures server shutdown. CleanupReserve is time within the shutdown
-// budget reserved for cleanup after active connections are closed.
+// Options configures logging, routing and shutdown. CleanupReserve is time within
+// the shutdown budget reserved for cleanup after active connections are closed.
 // Commands set Expire to exit when the budget expires, including during a blocked Build.
 type Options struct {
 	Logger          *slog.Logger
 	ShutdownTimeout time.Duration
 	CleanupReserve  time.Duration
 	Expire          func()
+
+	// BeforeRouting, if set, may change a request in place before the mux
+	// selects a service. It does not run for OPTIONS *.
+	BeforeRouting func(*http.Request) `exhaustruct:"optional"`
 }
 
 // Run builds the services, binds one listener, and serves until cancellation.
@@ -88,7 +92,7 @@ func Run(
 	}
 
 	progress.Store(&shutdownProgress{stage: "drain", services: services})
-	installHTTP(server, mux, native, opts.Logger)
+	installHTTP(server, mux, native, opts)
 
 	return serveHTTP(stopping, stop, budget, server, listener, services, opts)
 }

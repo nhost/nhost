@@ -157,6 +157,7 @@ func runSharedEngine(
 			ShutdownTimeout: budget,
 			CleanupReserve:  reserve,
 			Expire:          func() { os.Exit(1) },
+			BeforeRouting:   mountPrivateHost,
 		},
 		engineRoutes(cmd.Bool(flagMetrics),
 			mount{cfg.auth.BasePath, authService},

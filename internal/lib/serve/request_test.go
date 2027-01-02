@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -76,7 +77,7 @@ func TestAfterShutdownDuringRun(t *testing.T) {
 			t.Error("request ended before drain notification")
 		}
 	})
-	addr := runServer(ctx, t, &http.Server{}, route("shutdown", nil, handler))
+	addr := runServer(ctx, t, &http.Server{}, nil, route("shutdown", nil, handler))
 
 	req, err := http.NewRequestWithContext(
 		t.Context(),
@@ -102,6 +103,77 @@ func TestAfterShutdownDuringRun(t *testing.T) {
 
 	if resp.StatusCode != http.StatusNoContent {
 		t.Errorf("status = %s", resp.Status)
+	}
+}
+
+func TestBeforeRouting(t *testing.T) {
+	t.Parallel()
+
+	before := func(r *http.Request) {
+		if r.RequestURI == "*" {
+			t.Error("called BeforeRouting for OPTIONS *")
+		}
+
+		r.URL.Path = "/upload"
+	}
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil || string(body) != "payload" {
+			t.Errorf("reading upload: got %q, %v", body, err)
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// With a read timeout, the runner doesn't replace the Connection header. If
+	// BeforeRouting ran after the unread-body check, the client would see a close.
+	server := &http.Server{ReadTimeout: 5 * time.Second}
+	addr := runServer(t.Context(), t, server, before, route("upload", nil, handler))
+
+	tests := []struct {
+		method, target, body string
+		status               int
+	}{
+		{http.MethodPost, "/unmatched", "payload", http.StatusNoContent},
+		{http.MethodOptions, "*", "", http.StatusOK},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method, func(t *testing.T) {
+			t.Parallel()
+
+			req, err := http.NewRequestWithContext(
+				t.Context(),
+				tt.method,
+				"http://"+addr,
+				strings.NewReader(tt.body),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			req.URL.Path = tt.target
+
+			// A shared transport can leave a late dial without a request, delaying shutdown.
+			client := http.Client{Transport: &http.Transport{}, Timeout: 5 * time.Second}
+			t.Cleanup(client.CloseIdleConnections)
+
+			resp, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if err := resp.Body.Close(); err != nil {
+				t.Error(err)
+			}
+
+			if resp.StatusCode != tt.status || resp.Close {
+				t.Errorf(
+					"status = %s, close = %t; want %d, keep-alive",
+					resp.Status,
+					resp.Close,
+					tt.status,
+				)
+			}
+		})
 	}
 }
 
@@ -147,7 +219,7 @@ func TestRunRequestTimeouts(t *testing.T) {
 		defs = append(defs, route(tt.name, tt.limits, handler))
 	}
 
-	addr := runServer(t.Context(), t, server, defs...)
+	addr := runServer(t.Context(), t, server, nil, defs...)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -221,6 +293,7 @@ func runServer(
 	ctx context.Context,
 	t *testing.T,
 	server *http.Server,
+	before func(*http.Request),
 	defs ...serve.Definition,
 ) string {
 	t.Helper()
@@ -228,7 +301,7 @@ func runServer(
 	server.Addr = "127.0.0.1:0"
 	bound := make(chan string, 1)
 	logger := slog.New(listenerLog{Handler: slog.DiscardHandler, bound: bound})
-	opts := serve.Options{Logger: logger, ShutdownTimeout: 5 * time.Second}
+	opts := serve.Options{Logger: logger, ShutdownTimeout: 5 * time.Second, BeforeRouting: before}
 
 	done := make(chan error, 1)
 	go func() { done <- serve.Run(ctx, server, opts, defs...) }()

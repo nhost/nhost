@@ -29,7 +29,7 @@ func installHTTP(
 	server *http.Server,
 	mux *http.ServeMux,
 	native RequestTimeouts,
-	logger *slog.Logger,
+	opts Options,
 ) {
 	optionsPolicy := native
 	optionsPolicy.Read = 0
@@ -37,7 +37,7 @@ func installHTTP(
 		http.HandlerFunc(writeGeneralOptions),
 		native,
 		optionsPolicy,
-		logger,
+		opts.Logger,
 		controlBodyWindow,
 	)
 
@@ -50,11 +50,15 @@ func installHTTP(
 			return
 		}
 
+		if opts.BeforeRouting != nil {
+			opts.BeforeRouting(r)
+		}
+
 		// Mux-generated responses bypass the service's unread-body protection.
 		if r.ProtoMajor == 1 && requestHasBody(r) {
 			next, _ := mux.Handler(r)
 			if _, matched := next.(*runningService); !matched {
-				closeAfterResponse(w, r, logger)
+				closeAfterResponse(w, r, opts.Logger)
 			}
 		}
 
