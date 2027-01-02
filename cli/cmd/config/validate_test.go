@@ -1,8 +1,10 @@
 package config_test
 
 import (
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -10,6 +12,8 @@ import (
 	"github.com/nhost/nhost/cli/clienv"
 	"github.com/nhost/nhost/cli/cmd/config"
 	"github.com/nhost/nhost/cli/project/env"
+	"github.com/pelletier/go-toml/v2"
+	"github.com/stretchr/testify/assert"
 )
 
 func expectedConfig() *model.ConfigConfig {
@@ -304,4 +308,146 @@ func TestValidate(t *testing.T) {
 			}
 		})
 	}
+}
+
+const (
+	engineBlock        = "\n[experimental.engine]\nversion = '1.2.3'\n"
+	constellationBlock = "\n[experimental.constellation]\nversion = '0.8.1'\n"
+)
+
+func mustSucceed(t *testing.T, err error) {
+	t.Helper()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func projectPaths(t *testing.T) *clienv.PathStructure {
+	t.Helper()
+	dir := t.TempDir()
+	paths := clienv.NewPathStructure(
+		dir,
+		dir,
+		filepath.Join(dir, ".nhost"),
+		filepath.Join(dir, "nhost"),
+	)
+	mustSucceed(t, os.MkdirAll(paths.OverlaysFolder(), 0o700))
+
+	return paths
+}
+
+func validationProject(t *testing.T, block string) (*clienv.CliEnv, model.Secrets) {
+	t.Helper()
+	paths := projectPaths(t)
+	fixture := filepath.Join("testdata", "validate", "success")
+	base, err := os.ReadFile(filepath.Join(fixture, "nhost", "nhost.toml"))
+	mustSucceed(t, err)
+	mustSucceed(t, os.WriteFile(paths.NhostToml(), append(base, block...), 0o600))
+
+	var secrets model.Secrets
+	mustSucceed(
+		t,
+		clienv.UnmarshalFile(filepath.Join(fixture, ".secrets"), &secrets, env.Unmarshal),
+	)
+
+	return clienv.New(io.Discard, io.Discard, paths, "", "", "", "", "main", "", "local"), secrets
+}
+
+//nolint:paralleltest // CUE schema compilation writes shared builtin state.
+func TestValidateExperimental(t *testing.T) {
+	const addEngine = `{"op":"add","path":"/experimental/engine","value":{"version":"1.2.3"}}`
+
+	tag := strings.Repeat("a", 128)
+	version := func(v string) string { return "\n[experimental.engine]\nversion = '" + v + "'\n" }
+
+	tests := []struct {
+		name, block, overlay, engine, constellation, wantError string
+	}{
+		{name: "unchanged fixture"},
+		{name: "engine", block: engineBlock, engine: "1.2.3"},
+		{name: "non semver", block: version("_nightly-1.dev"), engine: "_nightly-1.dev"},
+		{name: "128 characters", block: version(tag), engine: tag},
+		{
+			name:      "missing",
+			block:     "\n[experimental.engine]\n",
+			wantError: "failed to validate config",
+		},
+		{name: "empty", block: version(""), wantError: "failed to validate config"},
+		{name: "dot", block: version(".dev"), wantError: "failed to validate config"},
+		{name: "dash", block: version("-dev"), wantError: "failed to validate config"},
+		{name: "space", block: version("a b"), wantError: "failed to validate config"},
+		{name: "129 characters", block: version(tag + "a"), wantError: "failed to validate config"},
+		{
+			name:      "both",
+			block:     engineBlock + constellationBlock,
+			wantError: "failed to validate config",
+		},
+		{name: "constellation", block: constellationBlock, constellation: "0.8.1"},
+		{
+			name:    "switch",
+			block:   constellationBlock,
+			overlay: `[{"op":"remove","path":"/experimental/constellation"},` + addEngine + `]`,
+			engine:  "1.2.3",
+		},
+		{
+			name:      "overlay both",
+			block:     constellationBlock,
+			overlay:   `[` + addEngine + `]`,
+			wantError: "failed to validate config",
+		},
+		{
+			name:      "stale remove",
+			block:     constellationBlock,
+			overlay:   `[{"op":"remove","path":"/experimental/engine"}]`,
+			wantError: "failed to apply json patches",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ce, secrets := validationProject(t, tt.block)
+			if tt.overlay != "" {
+				mustSucceed(t, os.WriteFile(ce.Path.Overlay("local"), []byte(tt.overlay), 0o600))
+			}
+
+			cfg, err := config.Validate(ce, "local", secrets)
+			if tt.wantError != "" {
+				assert.ErrorContains(t, err, tt.wantError)
+				return
+			}
+
+			mustSucceed(t, err)
+			assert.Equal(t, "nhost-admin-secret", cfg.Hasura.AdminSecret)
+			assert.Equal(t, new("https://my.app.com"), cfg.Auth.Redirections.ClientUrl)
+
+			exp := cfg.GetExperimental()
+			if tt.constellation == "" {
+				assert.Nil(t, exp.GetConstellation())
+			} else {
+				assert.Equal(t, new(tt.constellation), exp.GetConstellation().GetVersion())
+			}
+
+			shown, err := toml.Marshal(cfg)
+			mustSucceed(t, err)
+
+			if tt.engine == "" {
+				assert.Nil(t, exp.GetEngine())
+				assert.NotContains(t, string(shown), "[experimental.engine]")
+
+				return
+			}
+
+			assert.Equal(t, new(tt.engine), exp.GetEngine().GetVersion())
+			assert.Contains(t, string(shown), "[experimental.engine]\nversion = '"+tt.engine+"'")
+		})
+	}
+}
+
+func assertSameTOML(t *testing.T, text string, contents []byte) {
+	t.Helper()
+
+	var want, got map[string]any
+	mustSucceed(t, toml.Unmarshal([]byte(text), &want))
+	mustSucceed(t, toml.Unmarshal(contents, &got))
+	assert.Equal(t, want, got)
 }

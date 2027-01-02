@@ -60,6 +60,12 @@ With this in place, your project runs both engines side by side, sharing the sam
 
 Remove the `[experimental.constellation]` block to fall straight back to the existing engine.
 
+:::caution[Switching to the experimental engine]
+You can't use `[experimental.constellation]` and `[experimental.engine]` together because the engine already includes Constellation. Engine deployment isn't available yet. Switching now removes standalone Constellation, so GraphQL falls back to Hasura both in the cloud and in local development.
+
+Before switching, save a copy of your `[experimental.constellation]` block, for example in Git or a local file, because the stored configuration no longer contains it afterward. To roll back, replace `[experimental.engine]` with the saved block in a single change or editor save.
+:::
+
 ## What Constellation serves
 
 Constellation serves these **GraphQL request-path** features:

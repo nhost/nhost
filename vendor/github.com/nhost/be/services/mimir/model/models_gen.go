@@ -28,6 +28,7 @@ type ConfigRunServiceConfigWithID struct {
 	Config    *ConfigRunServiceConfig `json:"config"`
 }
 
+// Created Run service and validated settings. The serviceID identifies it within the project.
 type InsertRunServiceConfigResponse struct {
 	ServiceID string                  `json:"serviceID"`
 	Config    *ConfigRunServiceConfig `json:"config"`

@@ -101,8 +101,6 @@ func expectedConstellation(useTLS bool) *Service {
 func callGetServices(t *testing.T, withConstellation, useTLS bool) map[string]*Service {
 	t.Helper()
 
-	tmp := t.TempDir()
-
 	cfg := getConfig()
 	cfg.Hasura.Version = new("v2.25.0")
 
@@ -114,6 +112,42 @@ func callGetServices(t *testing.T, withConstellation, useTLS bool) map[string]*S
 			},
 		}
 	}
+
+	return servicesForConfig(t, cfg, t.TempDir(), useTLS)
+}
+
+func TestEngineUsesLegacyServices(t *testing.T) {
+	t.Parallel()
+	tmp := t.TempDir()
+	cfg := getConfig()
+	cfg.Hasura.Version = new("v2.25.0")
+	cfg.Experimental = nil
+	baseline := servicesForConfig(t, cfg, tmp, false)
+	cfg.Experimental = &model.ConfigExperimental{
+		Engine: &model.ConfigEngine{Version: new("nightly")},
+	}
+
+	services := servicesForConfig(t, cfg, tmp, false)
+	if _, ok := services["constellation"]; ok {
+		t.Fatal("engine should not start standalone constellation")
+	}
+
+	if got := services["graphql"].Image; got != "nhost/graphql-engine:v2.25.0" {
+		t.Fatalf("unexpected GraphQL image: %s", got)
+	}
+
+	if diff := cmp.Diff(baseline, services); diff != "" {
+		t.Errorf("engine changed local services (-baseline +engine):\n%s", diff)
+	}
+}
+
+func servicesForConfig(
+	t *testing.T,
+	cfg *model.ConfigConfig,
+	tmp string,
+	useTLS bool,
+) map[string]*Service {
+	t.Helper()
 
 	dockerURL, err := url.Parse(defaultDockerEndpoint)
 	if err != nil {

@@ -24,11 +24,10 @@ const ZeroUUID = "00000000-0000-0000-0000-000000000000"
 // persisting mutations and only writes through values that differ from this
 // placeholder.
 //
-// The value is intentionally long (>= 64 characters) so that resolved-config
-// validation rules with minimum-length constraints (e.g. HS512 JWT keys) still
-// pass when an unrelated secret is being updated and the others resolve to
-// this placeholder.
-const placeholderSecretValue = "<placeholder-from-local-configserver-substituted-for-real-secret>"
+// Mimir validates the whole config on every save. The placeholder must be a
+// valid DNS label (at most 63 characters) for hostnames and a valid image tag
+// for experimental.engine.version.
+const placeholderSecretValue = "placeholder-from-local-configserver-for-the-real-secret"
 
 var ErrNotImpl = errors.New("not implemented")
 

@@ -32,54 +32,126 @@ type ConfigRunServiceConfigWithID {
     config: ConfigRunServiceConfig!
 }
 
+"""
+Created Run service and validated settings. The serviceID identifies it within the project.
+"""
 type InsertRunServiceConfigResponse {
     serviceID: uuid!
     config: ConfigRunServiceConfig!
 }
 
 type Query {
+    """
+    Read the project configuration as a JSON string. Use resolve: false to preserve secret
+    references before editing. Prefer config for selected fields.
+    """
     configRawJSON(
         appID: uuid! @hasAppVisibility,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ):String!
 
+    """
+    Read project settings. Start with resolve: false to keep secret placeholders. Resolving can
+    expose credentials. Use updateConfig to patch selected settings.
+    """
     config(
         appID: uuid! @hasAppVisibility,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ):ConfigConfig
+    """
+    Find stored project configurations matching the filter. Resolved values can include secrets.
+    """
     configs(
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
         where: ConfigConfigComparisonExp
     ): [ConfigAppConfig!]! @hasRole(role: ["admin"]),
 
+    """
+    Read project secrets. Select names only unless values are required. Do not print secret values
+    or include them in logs.
+    """
     appSecrets(
         appID: uuid! @hasAppVisibility,
     ): [ConfigEnvironmentVariable!]!
 
+    """
+    Read secrets grouped by project. Sensitive: avoid collecting values when only names are needed.
+    """
     appsSecrets: [ConfigAppSecrets!]
 
+    """
+    Read platform-managed settings for a project. For user-configurable service settings use config
+    instead.
+    """
     systemConfig(
         appID: uuid! @hasAppVisibility,
     ):ConfigSystemConfig
+    """
+    Filter platform-managed settings across projects.
+    """
     systemConfigs(
         where: ConfigSystemConfigComparisonExp
     ): [ConfigAppSystemConfig!]! @hasRole(role: ["admin", "sa:factorio", "sa:bragi"])
 
+    """
+    Read one Run service configuration as a JSON string. Use resolve: false when editing to retain
+    secret placeholders.
+    """
     runServiceConfigRawJSON(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ):String!
+    """
+    Read a Run service by project UUID and service UUID. Use resolve: false to keep secret
+    references. Discover service IDs with runServiceConfigs.
+    """
     runServiceConfig(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ): ConfigRunServiceConfig
+    """
+    List a project’s Run service IDs and settings. Use resolve: false to avoid exposing secret
+    values.
+    """
     runServiceConfigs(
         appID: uuid! @hasAppVisibility,
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
     ): [ConfigRunServiceConfigWithID!]!
+    """
+    List Run service configurations across all projects. Resolved configurations can contain
+    credentials.
+    """
     runServiceConfigsAll(
+        """
+        False returns stored values with secret references intact. Unset fields can be null.
+        True substitutes secrets and applies available defaults.
+        """
         resolve: Boolean!,
         where: ConfigRunServiceConfigComparisonExp,
     ): [ConfigRunServiceConfigWithID!]! @hasRole(role: ["admin"]),
@@ -87,65 +159,132 @@ type Query {
 
 
 type Mutation {
+    """
+    Read config with resolve: false before patching. Nested objects merge and omitted fields
+    keep their values. Each supplied list replaces the whole list: include every item to keep.
+    Explicit null clears an optional setting so its default can apply. The result must validate.
+    Changes can redeploy services and incur charges.
+    """
     updateConfig(
         appID: uuid! @hasAppVisibility,
         config: ConfigConfigUpdateInput!,
     ): ConfigConfig!
+    """
+    Replace the entire project configuration. Omitted settings can reset to defaults. Use
+    updateConfig for partial edits.
+    """
     replaceConfig(
         appID: uuid! @hasAppVisibility,
         config: ConfigConfigInsertInput!,
     ): ConfigConfig!
+    """
+    Replace the entire project configuration from a JSON string, not a patch. Read configRawJSON
+    with resolve: false first to preserve secret references. Omitted settings can reset to defaults.
+    """
     replaceConfigRawJSON(
         appID: uuid! @hasAppVisibility,
         rawJSON: String!,
     ):String!
+    """
+    Initialize settings, platform configuration and secrets for a new project.
+    """
     insertConfig(
         appID: uuid! @hasAppVisibility,
         config: ConfigConfigInsertInput!,
         systemConfig: ConfigSystemConfigInsertInput!,
         secrets: [ConfigEnvironmentVariableInsertInput!],
     ): ConfigInsertConfigResponse!
+    """
+    Remove the stored configuration of a project. This is not a request to pause the project.
+    """
     deleteConfig(
         appID: uuid! @hasAppVisibility,
     ): ConfigConfig
+    """
+    Use this instead of updateConfig for a PostgreSQL major upgrade on a live project. Back up
+    first and plan for downtime. Other services stop while the database is backed up, upgraded
+    and restored. Monitor appStates for live or errored. There is no automatic rollback.
+    """
     changeDatabaseVersion(
         appID: uuid! @hasAppVisibility,
+        """
+        Full supported PostgreSQL image tag in the format of config.postgres.version
+        (for example 18.7-20261118-1), with a higher major version.
+        """
         version: String!,
+        """
+        Skips version and live-state checks. Do not retry failed checks with force:
+        a downgrade can leave the project errored.
+        """
         force: Boolean,
     ): Boolean!
 
+    """
+    Add a named project secret. Reference it as {{ secrets.NAME }} in configuration. Pass sensitive
+    values as variables; do not log the response.
+    """
     insertSecret(
         appID: uuid! @hasAppVisibility,
         secret: ConfigEnvironmentVariableInsertInput!,
     ): ConfigEnvironmentVariable!
+    """
+    Rotate an existing secret by name. Project and Run service settings must still validate after
+    substitution. Do not log the returned value.
+    """
     updateSecret(
         appID: uuid! @hasAppVisibility,
         secret: ConfigEnvironmentVariableInsertInput!,
     ): ConfigEnvironmentVariable!
+    """
+    Remove a secret by key. Remove references in project and Run service configurations first or
+    validation can reject the deletion.
+    """
     deleteSecret(
         appID: uuid! @hasAppVisibility,
         key: String!,
     ): ConfigEnvironmentVariable
 
+    """
+    Patch platform-managed settings. User service settings belong in updateConfig.
+    """
     updateSystemConfig(
         appID: uuid! @hasAppVisibility,
         systemConfig: ConfigSystemConfigUpdateInput!,
     ): ConfigSystemConfig! @hasRole(role: ["admin", "sa:factorio", "sa:cd"])
 
+    """
+    Create a Run service on a live project. Choose a unique service name and provide its
+    container image. Save serviceID for configuration changes. For logs, pass the service name
+    from getServiceLabelValues to the service filter of logs.
+    """
     insertRunServiceConfig(
         appID: uuid! @hasAppVisibility,
         config: ConfigRunServiceConfigInsertInput!,
     ): InsertRunServiceConfigResponse!
+    """
+    Read runServiceConfig with resolve: false before patching. Nested objects merge and omitted
+    fields keep their values. Each supplied list replaces the whole list: include every item to
+    keep. Explicit null clears an optional setting so its default can apply. Removing a
+    resources.storage entry can delete the volume and its data. Changes can restart the service.
+    """
     updateRunServiceConfig(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
         config: ConfigRunServiceConfigUpdateInput!,
     ): ConfigRunServiceConfig!
+    """
+    Replace all settings for a Run service. Omitting a resources.storage entry can delete the
+    volume and its data. Use updateRunServiceConfig to keep unspecified fields.
+    """
     replaceRunServiceConfig(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,
         config: ConfigRunServiceConfigInsertInput!,
     ): ConfigRunServiceConfig!
+    """
+    Remove the configuration of one Run service by project and service UUID. This is destructive.
+    Check the service ID before deleting.
+    """
     deleteRunServiceConfig(
         appID: uuid! @hasAppVisibility,
         serviceID: uuid!,

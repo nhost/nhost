@@ -61,3 +61,42 @@ func TestGenerate(t *testing.T) {
 		})
 	}
 }
+
+func TestGenerateEngineVersion(t *testing.T) {
+	t.Parallel()
+
+	const schema = `#Config: { experimental?: #Experimental }
+#Experimental: {
+	engine?: #Engine
+	constellation?: #Constellation
+	_validateEngineAndConstellationAreMutuallyExclusive: (engine == _|_ | constellation == _|_) & true
+	if engine != _|_ {
+		_validateEngineVersionIsRequired: (engine.version != _|_) & true
+	}
+}
+#Engine: {
+	// Required engine image tag.
+	version?: string
+}
+#Constellation: { version?: string }
+`
+
+	got, err := generate("schema.cue", []byte(schema))
+	if err != nil {
+		t.Fatalf("generate() error = %v", err)
+	}
+
+	if strings.Contains(got, "_validate") || strings.Count(got, "\n| `") != 4 {
+		t.Errorf("expected only the four public fields, got:\n%s", got)
+	}
+
+	for _, want := range []string{
+		"| `engine?` | [`Engine`](#engine) |",
+		"| `version` | `string` |  | Required engine image tag. |",
+		"| `version?` | `string` |  | Version of the service image to deploy. |",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("generate() output does not contain %q", want)
+		}
+	}
+}
