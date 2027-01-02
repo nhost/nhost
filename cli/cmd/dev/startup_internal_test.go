@@ -1,13 +1,18 @@
 package dev
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/nhost/nhost/cli/clienv"
@@ -112,6 +117,20 @@ func TestStartProject(t *testing.T) { //nolint:paralleltest // Uses a process-wi
 			want:       slices.Concat(initializeRunStack, []string{restartRun, startRun}),
 		},
 		{
+			name:       "skips metadata reload after metadata export error",
+			services:   []string{"postgres", "auth", "graphql"},
+			failOnLast: true,
+			want: slices.Concat(
+				[]string{startBase},
+				projectCommands,
+				[]string{
+					"restart auth",
+					startBase,
+					hasura + "metadata export" + endpoint + flags,
+				},
+			),
+		},
+		{
 			name:       "starts only the base stack without Run services",
 			services:   []string{"postgres", "auth", "graphql"},
 			failOnLast: false,
@@ -153,7 +172,7 @@ func testStartProject(t *testing.T, services []string, failOnLast bool, want []s
 		file.Services[service] = nil
 	}
 
-	err := startProject(t.Context(), ce, dc, file, true)
+	err := startProject(t.Context(), ce, dc, file, true, metadataExportTimeout)
 	if (err != nil) != failOnLast {
 		t.Fatalf("startProject returned %v (failOnLast=%t)", err, failOnLast)
 	}
@@ -212,6 +231,269 @@ printf '%s\n' "$*" >> "$DOCKER_LOG"
 	dc := dockercompose.New(root, filepath.Join(root, "compose.yaml"), "test")
 
 	return ce, dc, log
+}
+
+//nolint:paralleltest // Uses a process-wide PATH override.
+func TestStartProjectExportMetadataTimeout(t *testing.T) {
+	ce, dc, log := prepareStartupFixture(t, 0)
+
+	const docker = `#!/bin/sh
+set -e
+shift 7
+printf '%s\n' "$*" >> "$DOCKER_LOG"
+case "$*" in
+  *"metadata export"*)
+    exec sleep 10
+    ;;
+esac
+`
+	if err := os.WriteFile(
+		filepath.Join(filepath.Dir(log), "docker"),
+		[]byte(docker),
+		0o700,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	file := &dockercompose.ComposeFile{
+		Services: map[string]*dockercompose.Service{
+			"postgres": nil,
+			"auth":     nil,
+			"graphql":  nil,
+		},
+		Volumes: nil,
+	}
+
+	err := startProject(t.Context(), ce, dc, file, true, 100*time.Millisecond)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("startProject returned %v, want context.DeadlineExceeded", err)
+	}
+
+	if _, ok := errors.AsType[*exec.ExitError](err); !ok {
+		t.Fatalf("startProject returned %v, want wrapped *exec.ExitError", err)
+	}
+
+	if !strings.Contains(err.Error(), "timed out exporting metadata") {
+		t.Fatalf("startProject error %q does not mention timeout", err.Error())
+	}
+
+	data, readErr := os.ReadFile(log)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+
+	commands := strings.Split(strings.TrimSpace(string(data)), "\n")
+	if last := commands[len(commands)-1]; !strings.Contains(last, "metadata export") {
+		t.Fatalf("last command = %q, want metadata export (reload must not run)", last)
+	}
+}
+
+func TestExportMetadata(t *testing.T) { //nolint:paralleltest // Uses a process-wide PATH override.
+	tests := []struct {
+		name         string
+		script       string
+		timeout      time.Duration
+		wantExitCode *int
+		wantTimeout  bool
+	}{
+		{
+			name:         "success",
+			script:       "#!/bin/sh\nexit 0\n",
+			timeout:      time.Second,
+			wantExitCode: nil,
+			wantTimeout:  false,
+		},
+		{
+			name:         "non-zero exit",
+			script:       "#!/bin/sh\nexit 1\n",
+			timeout:      time.Second,
+			wantExitCode: new(1),
+			wantTimeout:  false,
+		},
+		{
+			name:         "timeout exceeded",
+			script:       "#!/bin/sh\nexec sleep 10\n",
+			timeout:      100 * time.Millisecond,
+			wantExitCode: nil,
+			wantTimeout:  true,
+		},
+	}
+
+	for _, tt := range tests { //nolint:paralleltest // Uses a process-wide PATH override.
+		t.Run(tt.name, func(t *testing.T) {
+			dc := prepareExportDocker(t, tt.script)
+
+			err := exportMetadata(t.Context(), dc, tt.timeout)
+			assertExportMetadataError(t, err, tt.wantExitCode, tt.wantTimeout)
+		})
+	}
+}
+
+func assertExportMetadataError(
+	t *testing.T,
+	err error,
+	wantExitCode *int,
+	wantTimeout bool,
+) {
+	t.Helper()
+
+	if wantTimeout {
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("exportMetadata returned %v, want context.DeadlineExceeded", err)
+		}
+
+		if _, ok := errors.AsType[*exec.ExitError](err); !ok {
+			t.Fatalf("exportMetadata returned %v, want wrapped *exec.ExitError", err)
+		}
+
+		if !strings.Contains(err.Error(), "timed out exporting metadata") {
+			t.Fatalf("exportMetadata error %q does not mention timeout", err.Error())
+		}
+
+		return
+	}
+
+	if wantExitCode == nil {
+		if err != nil {
+			t.Fatalf("exportMetadata returned %v, want nil", err)
+		}
+
+		return
+	}
+
+	exitErr, ok := errors.AsType[*exec.ExitError](err)
+	if !ok || exitErr.ExitCode() != *wantExitCode {
+		t.Fatalf("exportMetadata returned %v, want exit error %d", err, *wantExitCode)
+	}
+
+	if errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "timed out") {
+		t.Fatalf("exportMetadata unexpectedly reported timeout: %v", err)
+	}
+}
+
+func TestExportMetadataParentCanceled(
+	t *testing.T,
+) {
+	readyFile := filepath.Join(t.TempDir(), "ready")
+	t.Setenv("READY_FILE", readyFile)
+
+	dc := prepareExportDocker(t, "#!/bin/sh\ntouch \"$READY_FILE\"\nexec sleep 10\n")
+
+	parentCtx, cancel := context.WithCancel(t.Context())
+	errCh := make(chan error, 1)
+
+	go func() {
+		errCh <- exportMetadata(parentCtx, dc, 5*time.Second)
+	}()
+
+	drained := false
+
+	defer func() {
+		cancel()
+
+		if !drained {
+			if drainErr := <-errCh; drainErr != nil {
+				t.Logf("cleanup exportMetadata error: %v", drainErr)
+			}
+		}
+	}()
+
+	waitForFile(t, readyFile, 5*time.Second)
+	cancel()
+
+	err := <-errCh
+	drained = true
+
+	if err == nil {
+		t.Fatal("exportMetadata returned nil, want cancellation error")
+	}
+
+	if errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "timed out") {
+		t.Fatalf("exportMetadata misreported cancel as timeout: %v", err)
+	}
+}
+
+//nolint:paralleltest // Uses a process-wide PATH override.
+func TestExportMetadataParentDeadlineFirst(
+	t *testing.T,
+) {
+	dc := prepareExportDocker(t, "#!/bin/sh\nexec sleep 10\n")
+
+	parentCtx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+
+	err := exportMetadata(parentCtx, dc, 5*time.Second)
+	if err == nil {
+		t.Fatal("exportMetadata returned nil, want parent deadline error")
+	}
+
+	if !errors.Is(parentCtx.Err(), context.DeadlineExceeded) {
+		t.Fatalf("parentCtx.Err() = %v, want context.DeadlineExceeded", parentCtx.Err())
+	}
+
+	if strings.Contains(err.Error(), "timed out") ||
+		!strings.HasPrefix(err.Error(), "failed to export metadata: ") {
+		t.Fatalf("exportMetadata misattributed parent deadline to export timeout: %v", err)
+	}
+}
+
+//nolint:paralleltest // Uses a process-wide PATH override.
+func TestUpErrDownOnError(
+	t *testing.T,
+) {
+	ce, dc, log := prepareStartupFixture(t, 0)
+	timeoutErr := fmt.Errorf("timed out exporting metadata: %w", context.DeadlineExceeded)
+
+	err := upErr(ce, dc, true, timeoutErr)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("upErr returned %v, want context.DeadlineExceeded", err)
+	}
+
+	data, readErr := os.ReadFile(log)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+
+	if diff := cmp.Diff(
+		[]string{"down"},
+		strings.Split(strings.TrimSpace(string(data)), "\n"),
+	); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func prepareExportDocker(t *testing.T, script string) *dockercompose.DockerCompose {
+	t.Helper()
+
+	dir := t.TempDir()
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	if err := os.WriteFile(filepath.Join(dir, "docker"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	return dockercompose.New(dir, filepath.Join(dir, "compose.yaml"), "test")
+}
+
+func waitForFile(t *testing.T, path string, timeout time.Duration) {
+	t.Helper()
+
+	deadline := time.Now().Add(timeout)
+
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		if _, err := os.Stat(path); err == nil {
+			return
+		}
+
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", path)
+		}
+
+		<-ticker.C
+	}
 }
 
 func TestParseRunServiceHealthChecks(t *testing.T) {
