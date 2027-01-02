@@ -32,7 +32,7 @@ export default function EnvironmentFormSection() {
           <Tooltip>
             <TooltipTrigger asChild>
               <button type="button" aria-label="Info" className="flex">
-                <InfoIcon className="h-4 w-4 text-primary" />
+                <InfoIcon className="h-4 w-4 text-foreground" />
               </button>
             </TooltipTrigger>
             <TooltipContent className="max-w-xs">
