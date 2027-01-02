@@ -112,6 +112,8 @@ func (p *Process) Run(ctx context.Context) {
 				p.logger.ErrorContext(
 					ctx, "error getting ai jobs to run", slog.String("error", err.Error()),
 				)
+
+				continue
 			}
 
 			for _, config := range configs.GetAiAutoEmbeddingsConfigurations() {
@@ -170,14 +172,6 @@ func (p *Process) run(
 			}
 
 			logger.InfoContext(ctx, "updating embeddings", slog.Any("id", id))
-
-			if err := p.hasura.RawQuery(ctx, *config.GetQuery(), vars, &resp); err != nil {
-				logger.ErrorContext(
-					ctx, "error running mutation", slog.String("error", err.Error()),
-				)
-
-				return
-			}
 
 			embeddings, err := genEmbeddings(ctx, generator, vv, config)
 			if err != nil {
