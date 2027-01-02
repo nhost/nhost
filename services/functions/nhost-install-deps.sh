@@ -18,6 +18,7 @@
 #   * a project-supplied yarn binary (.yarnrc yarn-path)           -> step 1 env
 #   * Yarn Berry .yarnrc.yml plugins                               -> step 5 pin
 #   * npm 10 `prepare` of a file:/git dependency (ignores the flag) -> step 5 pin
+#   * Bun bunfig.toml security scanner (--ignore-scripts skips it)   -> step 5 --config
 #
 # Berry is the awkward one: it loads plugins while starting up, BEFORE it parses
 # --ignore-scripts, so no flag or env var can stop it. The only fix is to never
@@ -32,6 +33,7 @@
 #
 # POSIX/busybox sh; needs node + npm on PATH. Tool paths use `~`, so callers
 # must export HOME if it differs from the passwd entry node would report.
+# A bun.lock project also needs bun on PATH: corepack does not manage it.
 
 # Wrapper-runtime versions. services/cd installs these into the user's project
 # (its Lambda wrapper.js requires them). services/functions declares its own
@@ -180,8 +182,14 @@ if (typeof manifest.packageManager === "string") {
 		set -- pnpm install --frozen-lockfile --ignore-workspace --ignore-scripts --ignore-pnpmfile
 	elif [ -f "$WORK_DIR/yarn.lock" ]; then
 		set -- corepack "yarn@$NHOST_YARN_CLASSIC_SPEC" install --frozen-lockfile --ignore-scripts
+	elif [ -f "$WORK_DIR/bun.lock" ]; then
+		if ! command -v bun >/dev/null 2>&1; then
+			echo "bun is not available in this runtime, so a project with a bun.lock cannot be installed" >&2
+			return 1
+		fi
+		set -- bun install --frozen-lockfile --ignore-scripts --config=/dev/null
 	else
-		echo "no lockfile in $WORK_DIR — commit a package-lock.json, pnpm-lock.yaml, or yarn.lock" >&2
+		echo "no lockfile in $WORK_DIR — commit a package-lock.json, pnpm-lock.yaml, yarn.lock, or bun.lock" >&2
 		return 1
 	fi
 

@@ -124,6 +124,7 @@ let
               serverFiles
               pkgs.busybox
               nodeRuntime
+              pkgs.bun
               pkgs.gitMinimal
               pkgs.openssh
               pkgs.cacert

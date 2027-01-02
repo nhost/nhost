@@ -395,6 +395,7 @@ const main = async () => {
     'package-lock.json',
     'yarn.lock',
     'pnpm-lock.yaml',
+    'bun.lock',
   ];
   const depMtimes = new Map();
   for (const f of depFiles) {
