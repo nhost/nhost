@@ -200,7 +200,7 @@ export default function UpgradePlanForm({
               ) : (
                 'Upgrade'
               )}
-              <ArrowUpRight className="ml-1 h-4 w-4" />
+              <ArrowUpRight className="h-4 w-4" />
             </ButtonWithLoading>
           </DialogFooter>
         </div>

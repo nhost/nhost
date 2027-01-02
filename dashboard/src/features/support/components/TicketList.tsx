@@ -253,7 +253,7 @@ export default function TicketList() {
         {(isAgent || (!loadingTickets && !emptyQueue)) && (
           <Button asChild>
             <Link href="/support/ticket">
-              <PlusIcon className="mr-2 size-4" />
+              <PlusIcon className="size-4" />
               Create ticket
             </Link>
           </Button>
@@ -315,7 +315,7 @@ export default function TicketList() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline">
-                <ListFilter aria-hidden="true" className="mr-2 size-4" /> Status
+                <ListFilter aria-hidden="true" className="size-4" /> Status
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -417,7 +417,7 @@ export default function TicketList() {
                 </p>
                 <Button asChild className="mt-6">
                   <Link href="/support/ticket">
-                    <PlusIcon className="mr-2 size-4" />
+                    <PlusIcon className="size-4" />
                     Create ticket
                   </Link>
                 </Button>

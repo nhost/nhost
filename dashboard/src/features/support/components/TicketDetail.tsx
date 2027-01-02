@@ -265,7 +265,7 @@ export default function TicketDetail() {
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="outline" disabled={isPending}>
-                      <Check aria-hidden="true" className="mr-2 size-4" />
+                      <Check aria-hidden="true" className="size-4" />
                       Mark as resolved
                     </Button>
                   </AlertDialogTrigger>
@@ -361,7 +361,7 @@ export default function TicketDetail() {
                       void changeTicket({ assigneeID: user?.id });
                     }}
                   >
-                    <UserPlus aria-hidden="true" className="mr-2 size-4" />
+                    <UserPlus aria-hidden="true" className="size-4" />
                     Assign to me
                   </Button>
                 )}

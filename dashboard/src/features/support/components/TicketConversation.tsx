@@ -352,7 +352,7 @@ export default function TicketConversation({
                             attachments.uploading
                           }
                         >
-                          <Send aria-hidden="true" className="mr-2 size-4" />
+                          <Send aria-hidden="true" className="size-4" />
                           Send reply
                         </ButtonWithLoading>
                       }
